@@ -15,23 +15,12 @@ import {
   QuizConfig,
   QuizMetadata,
   QuizData,
-  PaperBatch,
   QuizQuestion,
-  QuizSessionBankSlot,
   ScoreboardConfig,
   QuizBehaviorSettings,
   QuizWidgetKind,
-  Plc,
-  StudentOverride,
 } from '@/types';
-import {
-  previousRosterIdsFor,
-  uncheckedRosterClassIds,
-} from '@/utils/assignmentClassEdit';
-import {
-  syncTabWarningsEdit,
-  withLiveTabWarnings,
-} from './utils/liveTabWarnings';
+import { withLiveTabWarnings } from './utils/liveTabWarnings';
 import { dueLockAt } from '@/utils/periodAccess';
 import { addToOpenAssignment } from '@/utils/openAssignmentClasses';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
@@ -44,8 +33,6 @@ import {
   PAPER_HANDWRITING_AI_FEATURE,
   PAPER_HANDWRITTEN_FEATURE,
   PAPER_KEPT_PAGES_FEATURE,
-  withPaperBoxSizes,
-  withPaperBoxStyles,
 } from '@/utils/paperWritten';
 import { useDashboard } from '@/context/useDashboard';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
@@ -71,28 +58,16 @@ import {
 import { useAuth } from '@/context/useAuth';
 import { useGradeFromMonitor } from './useGradeFromMonitor';
 import { useDialog } from '@/context/useDialog';
-import { useQuiz, SyncedQuizVersionConflictError } from '@/hooks/useQuiz';
+import { useQuiz } from '@/hooks/useQuiz';
 import { useBankSources, type BankSource } from '@/hooks/useBankSources';
 import { loadCatalogCodes } from '@/hooks/useStandardsCatalog';
 import { useQuestionBanks } from '@/hooks/useQuestionBanks';
 import {
-  BankSlotResolutionError,
-  type ResolvedQuizAssignment,
-  quizHasBankSlots,
-  resolveQuizAssignment,
-  resolvedFromSession,
-  sampleQuizDraw,
-} from '@/utils/questionBanks';
-import {
   assignmentFrozenFileId,
-  paperFrozenFileId,
-  loadPaperQuizWithFallback,
-  loadAssignmentAnswerKeyQuiz,
   unfrozenAssignmentCount,
   withCurrentAnswerKeys,
   keyFixOptionsFor,
 } from '@/utils/quizAssignBankDraw';
-import { quizMissingPrintedQuestions } from '@/utils/paperReprint';
 import { BankEditorModal } from './components/BankEditorModal';
 import type { QuestionBankData, QuestionBankMetadata } from '@/types';
 import { logError } from '@/utils/logError';
@@ -105,10 +80,7 @@ import {
   syncPublishedQuizScores,
   usePublishedScoreSync,
 } from '@/hooks/quizAssignments/publishedScoreSync';
-import {
-  QUIZ_SESSIONS_COLLECTION,
-  useQuizSessionTeacher,
-} from '@/hooks/useQuizSession';
+import { useQuizSessionTeacher } from '@/hooks/useQuizSession';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { useQuizReorder } from '@/hooks/useQuizReorder';
 import { useQuizDelete } from '@/hooks/useQuizDelete';
@@ -118,6 +90,16 @@ import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { useQuizLinkShare } from '@/hooks/useQuizLinkShare';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useQuizAssign } from '@/hooks/useQuizAssign';
+import { useQuizPaperRewordSync } from '@/hooks/useQuizPaperRewordSync';
+import { useQuizAutoTranslate } from '@/hooks/useQuizAutoTranslate';
+import { useQuizPaperPrint } from '@/hooks/useQuizPaperPrint';
+import { useQuizPaperAssign } from '@/hooks/useQuizPaperAssign';
+import { useQuizLoader } from '@/hooks/useQuizLoader';
+import { useQuizArchiveActions } from '@/hooks/useQuizArchiveActions';
+import { useQuizSyncActions } from '@/hooks/useQuizSyncActions';
+import { useQuizResultsActions } from '@/hooks/useQuizResultsActions';
+import { useQuizAssignmentSettingsSave } from '@/hooks/useQuizAssignmentSettingsSave';
+import { useQuizEditorSave } from '@/hooks/useQuizEditorSave';
 import { useLibraryDuplicate } from '@/components/common/library/useLibraryDuplicate';
 import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
 import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDeleteConfirm';
@@ -146,7 +128,6 @@ import {
   subscribeSchoologyReview,
 } from '@/utils/schoologyInbox';
 import { useSyncedQuizGroupsByIds } from '@/hooks/useSyncedQuizGroups';
-import { mirrorPlcQuizHeadersBySyncGroup } from '@/hooks/usePlcQuizzes';
 import { usePlcAutoPullSync } from '@/hooks/usePlcAutoPullSync';
 import { PlcSyncConflictPrompt } from '@/components/plc/sync/PlcSyncConflictPrompt';
 import { PlcShareTargetModal } from '@/components/plc/PlcShareTargetModal';
@@ -162,33 +143,14 @@ import {
   SHUFFLED_BEHAVIOR,
   type VersionImportBuild,
 } from '@/utils/quizDocumentImport/versionPlan';
-import { getRubricDoc, saveRubricDoc } from '@/hooks/useRubrics';
-import {
-  applyRubricEdit,
-  attachRubricToQuestion,
-  fitRubricToPoints,
-  RUBRIC_SCORES_FAILED,
-  RubricSavedError,
-  updateLibraryRubrics,
-} from '@/utils/rubricPoints';
-import {
-  attachRubricToSession,
-  refreshRubricPeers,
-  writeRubricToFrozenCopy,
-} from '@/hooks/quizRubricRefresh';
+import { saveRubricDoc } from '@/hooks/useRubrics';
 import { QuizEditorModal } from './components/QuizEditorModal';
 import { QuizPreview } from './components/QuizPreview';
 import { QuizResults } from './components/QuizResults';
-import { latestArchivedAssignment } from './utils/latestArchivedAssignment';
 import { QuizAssignmentSettingsModal } from './components/QuizAssignmentSettingsModal';
 import { useTranslation } from 'react-i18next';
-import {
-  assignmentRowToTargetingValue,
-  useAssignmentDetailActions,
-} from '@/hooks/useAssignmentDetailActions';
-import { quizAssignmentRow } from '@/components/assignmentsHub/useUnifiedAssignments';
+import { useAssignmentDetailActions } from '@/hooks/useAssignmentDetailActions';
 import { loadServedLocales, servedLocalesOf } from '@/utils/quizServedLocales';
-import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import { SharePlcResultsModal } from './components/SharePlcResultsModal';
 import { QuizAssignmentImportSetupModal } from '@/components/quiz/QuizAssignmentImportSetupModal';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -199,20 +161,6 @@ import { sharedSubmitResults } from '@/utils/submitResultsLevel';
 import { sharedVisibility } from '@/components/common/library/assigned/bulkPublish';
 import { PublishInProgressDialog } from '@/components/common/library/PublishInProgressDialog';
 import { AssignToClassroomModal } from '@/components/classroomAddon/AssignToClassroomModal';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import {
-  autoTranslateForAssign,
-  type AutoTranslateResult,
-} from '@/utils/quizAutoTranslate';
-import { targetedLocaleCounts } from '@/utils/quizTranslationPublish';
-import {
-  isLocaleCovered,
-  isNonEnglishQuizSource,
-} from '@/utils/quizTranslationAdvisory';
-import {
-  QUIZ_TRANSLATION_FEATURE,
-  isTranslatableQuestionType,
-} from '@/config/quizTranslation';
 import { loadAssignedStudentView } from '@/utils/quizAssignedStudentViewLoad';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 import { QUIZ_TIME_LIMIT_FEATURE } from '@/utils/quizTimeLimit';
@@ -222,8 +170,7 @@ import {
   type StudentViewVersion,
 } from '@/utils/quizStudentViewVersions';
 import type { AssignedStudentView } from '@/utils/quizStudentViewSession';
-import { functions, db, storage, isAuthBypass } from '@/config/firebase';
-import { isStaffAudience } from '@/utils/staffAudience';
+import { functions, storage } from '@/config/firebase';
 import { ref as storageRef, uploadBytes } from 'firebase/storage';
 import {
   CLASSROOM_ASSIGN_ENABLED,
@@ -240,11 +187,6 @@ import {
   chooseCountChanges,
   sessionNeedsCounts,
 } from '@/hooks/quizCountedChoicesWrite';
-import {
-  offerToolColumnRemoval,
-  offerToolColumnsRemoval,
-  sessionHasToolColumn,
-} from '@/utils/schoologyToolColumns';
 import { RESULTS_PROTECTION_DEFAULTS, type QuizAssignment } from '@/types';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import { releasePaperRow } from '@/hooks/quizSession/joinHelpers';
@@ -253,26 +195,17 @@ import {
   PaperPrintModal,
   type PaperCopyStudent,
 } from './components/PaperPrintModal';
-import type { PrintSeat } from './components/monitor/printSeats';
 import {
   PaperImportModal,
   type PaperImportRequestExtra,
   type PaperImportWrittenResult,
 } from './components/PaperImportModal';
 import { PaperReprintModal } from './components/PaperReprintModal';
-import {
-  PaperGroupReprintModal,
-  type PaperReprintGroup,
-} from './components/PaperGroupReprintModal';
+import { PaperGroupReprintModal } from './components/PaperGroupReprintModal';
 import {
   firestoreDocData,
   readPaperImportQuota,
 } from '@/utils/paperImportQuota';
-import {
-  PAPER_REWORD_SYNC_FEATURE,
-  newlySkippedRewords,
-  paperRewordQuestions,
-} from '@/utils/paperRewordSync';
 import { PaperQuestionTextModal } from './components/PaperQuestionTextModal';
 import { usePendingQuizPreview } from './usePendingQuizPreview';
 import { useQuizExport } from './useQuizExport';
@@ -284,34 +217,7 @@ import type {
 } from '@/utils/paperImportPlan';
 import { usePaperAnswerSheetsGate } from '@/hooks/usePaperAnswerSheetsGate';
 import { PAPER_WRITTEN_HYBRID_FEATURE } from '@/utils/paperWrittenHybrid';
-import {
-  blankCopyPick,
-  hasOwnPaperVersion,
-  importStackOrder,
-  paperCopiesRecord,
-  printedGroupForPrint,
-  printedGroupQuiz,
-  printedGroupResolved,
-  printedGroupRecord,
-  STUDENT_COPY_LABEL,
-  studentCopyPick,
-  printedReprintGroups,
-  printedStackOrder,
-  recordPick,
-  unprintedCopyPicks,
-  type PrintedTranslation,
-} from '@/utils/paperPrintedVersions';
-import { printedGroupTranslations } from '@/utils/paperPrintedTranslations';
-import { QuizDriveService } from '@/utils/quizDriveService';
-import { MockQuizDriveService } from '@/utils/mockQuizDriveService';
-import type { PrintedGroupPick } from '@/components/common/library/assignStepper/modificationGroups';
-import {
-  subscribePaperBatchIndex,
-  savePaperBatch,
-  savePrintedCopyBatch,
-  listPaperBatchesForQuiz,
-  savePendingReview,
-} from '@/utils/paperBatchStore';
+import { savePaperBatch, savePendingReview } from '@/utils/paperBatchStore';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { usePaperRosterIds } from './usePaperRosterIds';
 import {
@@ -332,22 +238,16 @@ import {
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import { usePlcs } from '@/hooks/usePlcs';
-import { buildPlcLinkage } from '@/utils/plcLinkage';
 import { getQuizBehavior } from '@/utils/quizBehavior';
 import { useLastQuizAssignSettings } from '@/hooks/useLastQuizAssignSettings';
 import {
   useSetAssignmentTargets,
   type SkipReason,
 } from '@/hooks/useSetAssignmentTargets';
-import {
-  expandMixedTargeting,
-  savedStudentsByClass,
-} from '@/utils/assignTargets';
 import type { StudentTargetRef } from '@/types';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
 import { revealValueFor } from '@/utils/quizFibAlternates';
 import { useClaudeReview } from '@/hooks/useClaudeReview';
-import { isSandboxed } from '@/utils/tourSandbox';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
 import {
@@ -358,11 +258,6 @@ import {
 } from '@/hooks/useDistrictLibrary';
 import { DistrictLibraryModal } from './components/DistrictLibraryModal';
 import { useDistrictFolders } from '@/hooks/useDistrictLibraryFolders';
-import { compareLastFirst, lastFirst } from '@/utils/studentName';
-import {
-  resolveStudentTargetRef,
-  studentTargetRefKey,
-} from '@/utils/studentTargetRef';
 import { Spinner } from '@/components/common/Spinner';
 
 const QuizStudentView = lazy(() =>
@@ -370,33 +265,6 @@ const QuizStudentView = lazy(() =>
     default: m.QuizStudentView,
   }))
 );
-
-const QUIZZES_COLLECTION = 'quizzes';
-const AUTO_TRANSLATE_TIMEOUT_MS = 300_000;
-const AUTO_TRANSLATE_WAIT_MS = 45_000;
-
-const bankLoadErrorMessage = (err: unknown): string =>
-  err instanceof BankSlotResolutionError
-    ? err.problems.map((p) => p.message).join(' ')
-    : 'Could not load the question banks for this quiz.';
-
-async function sessionBankSlotsOf(
-  assignmentId: string
-): Promise<QuizSessionBankSlot[]> {
-  const snap = await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId));
-  const slots: unknown = snap.data()?.bankSlots;
-  return Array.isArray(slots) ? (slots as QuizSessionBankSlot[]) : [];
-}
-
-async function isStaffQuizAssignment(a: QuizAssignment): Promise<boolean> {
-  if (isStaffAudience(a)) return true;
-  try {
-    const snap = await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, a.id));
-    return isStaffAudience(snap.data());
-  } catch {
-    return false;
-  }
-}
 
 const LibraryPageFrame: React.FC<{
   on: boolean;
@@ -893,8 +761,6 @@ const TeacherQuizWidget: React.FC<{
     (!CLASSROOM_ASSIGN_ADMIN_ONLY || isAdmin === true) &&
     canAccessFeature('google-classroom');
 
-  const [loadedQuizData, setLoadedQuizData] = useState<QuizData | null>(null);
-  const [loadedQuizFileId, setLoadedQuizFileId] = useState<string | null>(null);
   const [studentView, setStudentView] = useState<
     | ((
         | { quiz: QuizData; behavior: QuizBehaviorSettings }
@@ -902,8 +768,6 @@ const TeacherQuizWidget: React.FC<{
       ) & { versions?: StudentViewVersion[]; initialVersionId?: string })
     | null
   >(null);
-  const [loadingQuizData, setLoadingQuizData] = useState(false);
-  const [dataError, setDataError] = useState<string | null>(null);
 
   const quizDuplicate = useLibraryDuplicate({
     duplicate: duplicateQuiz,
@@ -939,95 +803,9 @@ const TeacherQuizWidget: React.FC<{
   const [editingQuiz, setEditingQuiz] = useState<QuizData | null>(null);
   const [editingMeta, setEditingMeta] = useState<QuizMetadata | null>(null);
   const paperSheets = { enabled: usePaperAnswerSheetsGate() };
-  const [paperPrintQuiz, setPaperPrintQuiz] = useState<QuizData | null>(null);
-  const [paperPrintMeta, setPaperPrintMeta] = useState<QuizMetadata | null>(
-    null
-  );
-  const [paperPrintResolved, setPaperPrintResolved] =
-    useState<ResolvedQuizAssignment | null>(null);
-  const [paperImport, setPaperImport] = useState<{
-    quiz: QuizData;
-    meta: QuizMetadata;
-    batches: PaperBatch[];
-    assignment: QuizAssignment | null;
-  } | null>(null);
-  const [paperBatchIndex, setPaperBatchIndex] = useState<
-    { id: string; quizId: string }[]
-  >([]);
-  const createdPaperIdsRef = useRef(new Set<string>());
-  const paperAssignPlc = (() => {
-    const groupId = paperPrintMeta?.sync?.groupId;
-    const plcId = groupId ? syncedGroups.get(groupId)?.plcId : undefined;
-    const plc = plcId ? plcs.find((p) => p.id === plcId) : undefined;
-    return plc && groupId ? { plc, groupId } : null;
-  })();
 
   const paperUid = paperSheets.enabled && !isReview ? user?.uid : undefined;
-  const rewordSyncOn =
-    paperSheets.enabled && canAccessFeature(PAPER_REWORD_SYNC_FEATURE);
-  const lastRewordSync = useRef(new Map<string, string>());
-  const lastRewordErrorAt = useRef(0);
-  const rewordSkippedSeen = useRef(new Map<string, Set<string>>());
-  const rewordSyncRuns = useRef(new Map<string, Promise<void>>());
   const latestSavedQuiz = useRef<QuizData | null>(null);
-  const syncPaperRewords = async (quiz: QuizData) => {
-    if (
-      !rewordSyncOn ||
-      isSandboxed(quiz.id) ||
-      !assignments.some((a) => a.quizId === quiz.id && a.hasPaperResponses)
-    ) {
-      return;
-    }
-    const questions = paperRewordQuestions(quiz);
-    const payload = JSON.stringify(questions);
-    if (
-      questions.length === 0 ||
-      lastRewordSync.current.get(quiz.id) === payload
-    ) {
-      return;
-    }
-    const prev = rewordSyncRuns.current.get(quiz.id) ?? Promise.resolve();
-    const run = prev.then(() => callRewordSync(quiz.id, questions, payload));
-    rewordSyncRuns.current.set(quiz.id, run);
-    await run;
-  };
-  const callRewordSync = async (
-    quizId: string,
-    questions: ReturnType<typeof paperRewordQuestions>,
-    payload: string
-  ) => {
-    if (lastRewordSync.current.get(quizId) === payload) return;
-    try {
-      const res = await httpsCallable<
-        unknown,
-        { responsesSkipped?: number; questionsSkipped?: string[] } | null
-      >(
-        functions,
-        'paperRewordSyncV1'
-      )({ quizId, questions });
-      if ((res.data?.responsesSkipped ?? 0) > 0) throw new Error('skipped');
-      lastRewordSync.current.set(quizId, payload);
-      const fresh = newlySkippedRewords(
-        rewordSkippedSeen.current,
-        quizId,
-        res.data?.questionsSkipped ?? []
-      );
-      if (fresh.length > 0) {
-        addToast(
-          'Some scanned answers were not updated. Their choices changed too much.',
-          'info'
-        );
-      }
-    } catch {
-      lastRewordSync.current.delete(quizId);
-      if (Date.now() - lastRewordErrorAt.current < 60_000) return;
-      lastRewordErrorAt.current = Date.now();
-      addToast(
-        'Quiz saved, but scanned answers could not be updated. Save again to retry.',
-        'error'
-      );
-    }
-  };
   const writtenOnPaperOn =
     !!paperUid &&
     canAccessFeature(PAPER_HANDWRITTEN_FEATURE) &&
@@ -1036,431 +814,7 @@ const TeacherQuizWidget: React.FC<{
   const paperRosterIds = usePaperRosterIds(user?.uid, config, assignments);
   const studentCopyOn = !!paperUid;
   const paperCopiesMenuOn = !!paperUid;
-  const [paperGroupReprint, setPaperGroupReprint] = useState<
-    PaperReprintGroup[] | null
-  >(null);
-  const [printedQueue, setPrintedQueue] = useState<{
-    assignmentId: string;
-    groups: {
-      pick: PrintedGroupPick;
-      quiz: QuizData;
-      resolved?: ResolvedQuizAssignment;
-      translation?: PrintedTranslation;
-      studentName?: string;
-      pickable?: PaperCopyStudent[];
-    }[];
-    then?: PaperReprintGroup[];
-  } | null>(null);
-  useEffect(() => {
-    if (!paperUid) return;
-    return subscribePaperBatchIndex(paperUid, setPaperBatchIndex, (err) =>
-      console.warn('[QuizWidget] paper stacks:', err)
-    );
-  }, [paperUid]);
-  const [paperReprint, setPaperReprint] = useState<{
-    quiz: QuizData;
-    batch: PaperBatch;
-    writtenOnly: boolean;
-  } | null>(null);
-  const translationLoader = () =>
-    isAuthBypass
-      ? new MockQuizDriveService(user?.uid ?? '')
-      : googleAccessToken
-        ? new QuizDriveService(googleAccessToken, refreshGoogleToken)
-        : null;
-  const autoTranslateTargetedLocales = async (
-    meta: QuizMetadata,
-    data: QuizData,
-    overridesByKey: Record<string, StudentOverride>
-  ): Promise<QuizMetadata['translations']> => {
-    const drive = translationLoader();
-    const uid = user?.uid;
-    const locales = Object.keys(targetedLocaleCounts(overridesByKey));
-    if (
-      locales.length === 0 ||
-      !canAccessFeature(QUIZ_TRANSLATION_FEATURE) ||
-      isNonEnglishQuizSource(data.language) ||
-      quizHasBankSlots(data)
-    )
-      return meta.translations;
-    const warnMissing = (index: QuizMetadata['translations']) => {
-      for (const locale of locales)
-        if (!isLocaleCovered(locale, { index }))
-          addToast(
-            `${languageDisplayLabel(locale)} wasn't ready in time. Those students will see English.`,
-            'warning'
-          );
-      return index;
-    };
-    if (!drive || !uid || isDistrictCopy(meta))
-      return warnMissing(meta.translations);
-    const translate = httpsCallable<
-      Record<string, unknown>,
-      AutoTranslateResult
-    >(functions, 'translateQuizV1', { timeout: AUTO_TRANSLATE_TIMEOUT_MS });
-    const work = autoTranslateForAssign(
-      data,
-      meta.translations,
-      locales,
-      {
-        loadTranslation: (fileId) => drive.loadTranslation(fileId),
-        deleteTranslation: (fileId) => drive.deleteTranslation(fileId),
-        saveTranslation: (locale, payload, existingFileId) =>
-          drive.saveTranslation(
-            data.id,
-            data.title,
-            locale,
-            payload,
-            existingFileId
-          ),
-        translate: async (locale, questionIds) =>
-          (
-            await translate({
-              quizId: data.id,
-              locale,
-              title: data.title,
-              questions: data.questions.filter((q) =>
-                isTranslatableQuestionType(q.type)
-              ),
-              ...(questionIds ? { questionIds } : {}),
-            })
-          ).data,
-        writeIndex: (locale, entry) =>
-          setDoc(
-            doc(db, 'users', uid, QUIZZES_COLLECTION, meta.id),
-            { translations: { [locale]: entry } },
-            { merge: true }
-          ),
-      },
-      (locale, err) =>
-        logError('QuizWidget.assignment.autoTranslate', err, {
-          quizId: meta.id,
-          locale,
-        })
-    );
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timedOut = new Promise<undefined>((resolve) => {
-      timer = setTimeout(() => resolve(undefined), AUTO_TRANSLATE_WAIT_MS);
-    });
-    try {
-      return warnMissing(
-        (await Promise.race([work, timedOut])) ?? meta.translations
-      );
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-  const printTranslationUnavailable = (locales: string[]) => {
-    for (const locale of locales)
-      addToast(
-        `The ${languageDisplayLabel(locale)} version could not load. This copy prints in English.`,
-        'warning',
-        undefined,
-        { replaceKey: `print-tr-${locale}` }
-      );
-  };
-  const reprintGroupsFor = async (
-    quiz: QuizData,
-    copies: PaperBatch[],
-    index: QuizMetadata['translations']
-  ) => {
-    const ordered = printedStackOrder(copies);
-    const translations = await printedGroupTranslations(
-      quiz,
-      ordered.map((b, i) =>
-        recordPick(b.printedGroup ?? { number: i + 1, answerChoices: 'all' })
-      ),
-      index,
-      translationLoader(),
-      printTranslationUnavailable
-    );
-    return printedReprintGroups(quiz, ordered, translations);
-  };
-  const queuePrintedGroups = async (
-    assignmentId: string,
-    quiz: QuizData,
-    picks: PrintedGroupPick[],
-    index: QuizMetadata['translations'],
-    then?: PaperReprintGroup[],
-    resolved?: ResolvedQuizAssignment | null,
-    studentName?: string,
-    opts?: { append?: boolean; pickable?: PaperCopyStudent[] }
-  ) => {
-    const translations = await printedGroupTranslations(
-      quiz,
-      picks,
-      index,
-      translationLoader(),
-      printTranslationUnavailable
-    );
-    const groups = picks.map((given, i) => {
-      const { questionIds: _subset, ...withoutSubset } = given;
-      const { questionIds: _groupSubset, ...groupWithout } = given.group;
-      const pick = resolved ? { ...withoutSubset, group: groupWithout } : given;
-      return {
-        pick,
-        quiz: printedGroupQuiz(quiz, pick.group, pick),
-        ...(resolved
-          ? {
-              resolved: printedGroupResolved(
-                resolved,
-                quiz,
-                pick.group,
-                pick.hiddenChoices
-              ),
-            }
-          : {}),
-        ...(translations[i] ? { translation: translations[i] } : {}),
-        ...(studentName && pick.single ? { studentName } : {}),
-        ...(opts?.pickable && pick.blank ? { pickable: opts.pickable } : {}),
-      };
-    });
-    if (opts?.append)
-      setPrintedQueue((prev) =>
-        !prev
-          ? { assignmentId, groups }
-          : prev.assignmentId === assignmentId
-            ? { ...prev, groups: [...prev.groups, ...groups] }
-            : prev
-      );
-    else
-      setPrintedQueue({
-        assignmentId,
-        groups,
-        ...(then?.length ? { then } : {}),
-      });
-  };
-  const frozenBankPools = async (
-    assignment: QuizAssignment
-  ): Promise<ResolvedQuizAssignment | null | false> => {
-    if (!assignment.resolvedDriveFileId) return null;
-    try {
-      const [pool, slots] = await Promise.all([
-        loadAnswerKeyQuiz(paperAssignmentMeta(assignment), assignment),
-        sessionBankSlotsOf(assignment.id),
-      ]);
-      if (!pool || slots.length === 0) throw new Error('no bank pools');
-      return resolvedFromSession(pool.questions, pool.stimuli ?? [], slots);
-    } catch (err) {
-      addToast(bankLoadErrorMessage(err), 'error');
-      return false;
-    }
-  };
-  const printStudentCopy = async (
-    assignment: QuizAssignment,
-    seat: PrintSeat
-  ) => {
-    const meta = paperAssignmentMeta(assignment);
-    const data = await loadPaperQuiz(assignment, meta);
-    if (!data) return;
-    const resolved = await frozenBankPools(assignment);
-    if (resolved === false) return;
-    const override =
-      (seat.refKey
-        ? assignment.overridesBySourcedId?.[seat.refKey]
-        : undefined) ??
-      (seat.studentUid
-        ? assignment.overridesByStudentUid?.[seat.studentUid]
-        : undefined);
-    const student = rosters
-      .find((r) => r.id === seat.rosterId)
-      ?.students.find((st) => st.id === seat.studentId);
-    const name = student ? lastFirst(student) : seat.name;
-    await queuePrintedGroups(
-      assignment.id,
-      data,
-      [studentCopyPick(seat, override)],
-      meta.translations,
-      undefined,
-      resolved,
-      name
-    );
-  };
-  const copyStudentsOf = (assignment: QuizAssignment) => {
-    const picked =
-      assignment.targetMode === 'students'
-        ? new Set((assignment.targetStudents ?? []).map(studentTargetRefKey))
-        : null;
-    const excluded = new Set(
-      (assignment.excludedTargets ?? []).map(studentTargetRefKey)
-    );
-    return (assignment.rosterIds ?? []).flatMap((id) => {
-      const roster = rosters.find((r) => r.id === id);
-      if (!roster) return [];
-      return [...roster.students].sort(compareLastFirst).flatMap((student) => {
-        const ref = resolveStudentTargetRef(student, roster);
-        const key = ref ? studentTargetRefKey(ref) : null;
-        if (picked && (!key || !picked.has(key))) return [];
-        if (key && excluded.has(key)) return [];
-        const override = key
-          ? assignment.overridesBySourcedId?.[key]
-          : undefined;
-        return [{ roster, student, override }];
-      });
-    });
-  };
-  const printPaperCopies = async (assignment: QuizAssignment) => {
-    const meta = paperAssignmentMeta(assignment);
-    const data = await loadPaperQuiz(assignment, meta);
-    if (!data) return;
-    const resolved = await frozenBankPools(assignment);
-    if (resolved === false) return;
-    const pickable = copyStudentsOf(assignment).map(
-      ({ roster, student, override }) => ({
-        rosterId: roster.id,
-        studentId: student.id,
-        ...(hasOwnPaperVersion(override) ? { modified: true } : {}),
-      })
-    );
-    await queuePrintedGroups(
-      assignment.id,
-      data,
-      [blankCopyPick()],
-      meta.translations,
-      undefined,
-      resolved,
-      undefined,
-      { pickable }
-    );
-  };
-  const printModifiedCopies = async (
-    assignmentId: string,
-    students: PaperCopyStudent[]
-  ) => {
-    const assignment = assignments.find((a) => a.id === assignmentId);
-    if (!assignment) return;
-    const meta = paperAssignmentMeta(assignment);
-    const data = await loadPaperQuiz(assignment, meta);
-    if (!data) return;
-    const resolved = await frozenBankPools(assignment);
-    if (resolved === false) return;
-    const all = copyStudentsOf(assignment);
-    for (const s of students) {
-      const hit = all.find(
-        (x) => x.roster.id === s.rosterId && x.student.id === s.studentId
-      );
-      if (!hit) continue;
-      await queuePrintedGroups(
-        assignment.id,
-        data,
-        [studentCopyPick(s, hit.override)],
-        meta.translations,
-        undefined,
-        resolved,
-        lastFirst(hit.student),
-        { append: true }
-      );
-    }
-  };
-  const printedQueueGroup = (
-    entry: NonNullable<typeof printedQueue>['groups'][number]
-  ) => {
-    const base = printedGroupForPrint(entry.pick, entry.translation);
-    return {
-      ...base,
-      ...(entry.studentName
-        ? {
-            label: base.label.replace(STUDENT_COPY_LABEL, entry.studentName),
-          }
-        : {}),
-      ...(entry.pick.questionIds
-        ? { servedQuestionIds: entry.pick.questionIds }
-        : {}),
-      ...(entry.pickable ? { pickable: entry.pickable, label: '' } : {}),
-    };
-  };
-  const paperAssignmentMeta = (assignment: QuizAssignment): QuizMetadata =>
-    quizzes.find((q) => q.id === assignment.quizId) ?? {
-      id: assignment.quizId,
-      title: assignment.quizTitle,
-      driveFileId: assignment.quizDriveFileId,
-      questionCount: 0,
-      createdAt: assignment.createdAt,
-      updatedAt: assignment.createdAt,
-    };
-  const linkedPaperBatchIds = new Set(
-    assignments.flatMap((a) => [
-      ...(a.paperBatchId ? [a.paperBatchId] : []),
-      ...(a.paperCopyBatchIds ?? []),
-    ])
-  );
-  const looseStackQuizIds = new Set(
-    paperBatchIndex
-      .filter((b) => !linkedPaperBatchIds.has(b.id))
-      .map((b) => b.quizId)
-  );
 
-  const createPaperAssignment = async (
-    meta: QuizMetadata,
-    data: QuizData,
-    {
-      batchId,
-      periodNames,
-      pool,
-      resolved,
-    }: {
-      batchId: string;
-      periodNames: string[];
-      pool: { plc: Plc; groupId: string } | null;
-      resolved?: ResolvedQuizAssignment | null;
-    }
-  ): Promise<string> => {
-    const behavior = getQuizBehavior(meta);
-    const plc = pool ? buildPlcLinkage(pool.plc) : undefined;
-    const bankSlots = resolved?.sessionSlots.length
-      ? resolved.sessionSlots
-      : undefined;
-    const resolvedDriveFileId =
-      resolved && bankSlots
-        ? await saveDriveSnapshot({
-            ...data,
-            questions: resolved.questions,
-            stimuli: resolved.stimuli,
-            bankSlots: undefined,
-            order: undefined,
-          })
-        : undefined;
-    const frozenDriveFileId = resolvedDriveFileId
-      ? undefined
-      : await freezeForAssign(data);
-    const questions =
-      resolved && bankSlots ? resolved.questions : data.questions;
-    const stimuli = resolved && bankSlots ? resolved.stimuli : data.stimuli;
-    const { id } = await createAssignment(
-      {
-        id: meta.id,
-        title: meta.title,
-        driveFileId: resolvedDriveFileId ?? meta.driveFileId,
-        questions,
-        ...(stimuli ? { stimuli } : {}),
-      },
-      {
-        sessionMode: 'student',
-        sessionOptions: {
-          ...behavior.sessionOptions,
-          speedBonusEnabled: false,
-          streakBonusEnabled: false,
-          tabWarningsEnabled: false,
-        },
-        attemptLimit: 1,
-        ...(periodNames.length > 0
-          ? { periodName: periodNames[0], periodNames }
-          : {}),
-        ...(plc && pool ? { plc } : {}),
-        ...(frozenDriveFileId ? { frozenDriveFileId } : {}),
-        ...(resolvedDriveFileId ? { resolvedDriveFileId } : {}),
-      },
-      {
-        ...kindTag,
-        initialStatus: 'paused',
-        paperBatchId: batchId,
-        ...(bankSlots ? { bankSlots } : {}),
-        ...(plc && pool ? { plcPoolSyncGroupId: pool.groupId } : {}),
-      }
-    );
-    createdPaperIdsRef.current.add(id);
-    return id;
-  };
   const [paperOcr, setPaperOcr] = useState<{
     quiz: QuizData;
     meta: QuizMetadata;
@@ -1557,56 +911,30 @@ const TeacherQuizWidget: React.FC<{
     [updateWidget, widget.id, config]
   );
 
-  const previewBankSource = async (source: BankSource) => {
-    setLoadingQuizData(true);
-    try {
-      const content = await loadBankContent(source);
-      setLoadedQuizFileId(null);
-      setLoadedQuizData({
-        id: content.id,
-        title: content.title || source.title,
-        questions: content.questions,
-        ...(content.stimuli ? { stimuli: content.stimuli } : {}),
-        createdAt: 0,
-        updatedAt: 0,
-      });
-      setView('preview');
-    } catch (err) {
-      addToast(
-        err instanceof Error ? err.message : 'Could not open that bank.',
-        'error'
-      );
-    } finally {
-      setLoadingQuizData(false);
-    }
-  };
-
-  const loadQuiz = useCallback(
-    async (
-      meta: QuizMetadata,
-      refine?: (data: QuizData) => Promise<QuizData>,
-      quiet = false
-    ): Promise<QuizData | null> => {
-      setLoadingQuizData(true);
-      if (!quiet) setDataError(null);
-      try {
-        const loaded = await loadQuizData(meta.driveFileId);
-        const data = refine ? await refine(loaded) : loaded;
-        setLoadedQuizData(data);
-        setLoadedQuizFileId(meta.driveFileId);
-        return data;
-      } catch (err) {
-        if (quiet) throw err;
-        const msg = err instanceof Error ? err.message : 'Failed to load quiz';
-        setDataError(msg);
-        addToast(msg, 'error');
-        return null;
-      } finally {
-        setLoadingQuizData(false);
-      }
-    },
-    [loadQuizData, addToast, setLoadedQuizData]
-  );
+  const {
+    loadedQuizData,
+    setLoadedQuizData,
+    loadedQuizFileId,
+    setLoadedQuizFileId,
+    loadingQuizData,
+    dataError,
+    previewBankSource,
+    loadQuiz,
+    withSampleBankDraw,
+    freezeForAssign,
+    loadAnswerKeyQuiz,
+    loadAnswerKeyQuizQuietly,
+    loadQuizQuietly,
+    loadKeyQuizFor,
+  } = useQuizLoader({
+    quizzes,
+    loadQuizData,
+    saveDriveSnapshot,
+    loadBankContent,
+    loadBankContentsForQuiz,
+    setView,
+    addToast,
+  });
 
   useTourMaterialEditor(widget.id, 'quiz', editingQuiz?.id, (itemId) => {
     const meta = quizzes.find((q) => q.id === itemId);
@@ -1618,133 +946,75 @@ const TeacherQuizWidget: React.FC<{
     });
   });
 
-  const withSampleBankDraw = useCallback(
-    async (data: QuizData): Promise<QuizData> => {
-      if (!quizHasBankSlots(data)) return data;
-      try {
-        return sampleQuizDraw(data, await loadBankContentsForQuiz(data));
-      } catch (err) {
-        if (err instanceof BankSlotResolutionError) {
-          for (const problem of err.problems)
-            addToast(problem.message, 'error');
-        } else {
-          logError('QuizWidget.preview.sampleBankDraw', err, {
-            quizId: data.id,
-          });
-          addToast('Could not load the question banks for this quiz.', 'error');
-        }
-        return data;
-      }
-    },
-    [loadBankContentsForQuiz, addToast]
-  );
-
-  const freezeForAssign = useCallback(
-    async (data: QuizData): Promise<string | undefined> => {
-      if (quizHasBankSlots(data)) return undefined;
-      try {
-        return await saveDriveSnapshot(data);
-      } catch (err) {
-        logError('QuizWidget.assignment.freezeQuiz', err, { quizId: data.id });
-        return undefined;
-      }
-    },
-    [saveDriveSnapshot]
-  );
-
-  const loadAnswerKeyQuiz = useCallback(
-    (
-      meta: QuizMetadata,
-      assignment:
-        | Pick<QuizAssignment, 'resolvedDriveFileId' | 'frozenDriveFileId'>
-        | undefined,
-      quiet = false
-    ): Promise<QuizData | null> => {
-      const frozenId = assignmentFrozenFileId(assignment);
-      if (!frozenId || frozenId === meta.driveFileId) {
-        return loadQuiz(meta, undefined, quiet);
-      }
-      return loadQuiz(
-        { ...meta, driveFileId: frozenId },
-        (frozen) =>
-          withCurrentAnswerKeys(
-            frozen,
-            meta.driveFileId,
-            { loadQuizData, loadBankContentsForQuiz },
-            keyFixOptionsFor(assignment)
-          ),
-        quiet
-      );
-    },
-    [loadQuiz, loadQuizData, loadBankContentsForQuiz]
-  );
-
-  const loadPaperQuizUsed = (assignment: QuizAssignment, meta: QuizMetadata) =>
-    loadPaperQuizWithFallback(
-      paperFrozenFileId(assignment),
-      () => loadAnswerKeyQuiz(meta, assignment, true),
-      () => loadQuiz(meta)
-    );
-  const loadPaperQuiz = async (
-    assignment: QuizAssignment,
-    meta: QuizMetadata
-  ): Promise<QuizData | null> =>
-    (await loadPaperQuizUsed(assignment, meta)).quiz;
-  const warnLibraryFallback = (
-    loaded: { quiz: QuizData | null; usedLibrary: boolean },
-    batches: readonly PaperBatch[]
-  ) => {
-    if (
-      loaded.quiz &&
-      loaded.usedLibrary &&
-      quizMissingPrintedQuestions(loaded.quiz, batches)
-    )
-      addToast(
-        'Some questions on these sheets are no longer in this quiz.',
-        'info'
-      );
-  };
-
-  const loadAnswerKeyQuizQuietly = useCallback(
-    async (
-      meta: QuizMetadata,
-      assignment: Pick<
-        QuizAssignment,
-        'resolvedDriveFileId' | 'frozenDriveFileId'
-      >
-    ): Promise<QuizData | null> => {
-      try {
-        return await loadAssignmentAnswerKeyQuiz(
-          meta.driveFileId,
-          assignmentFrozenFileId(assignment),
-          { loadQuizData, loadBankContentsForQuiz },
-          keyFixOptionsFor(assignment)
-        );
-      } catch (err) {
-        addToast(
-          err instanceof Error ? err.message : 'Failed to load quiz',
-          'error'
-        );
-        return null;
-      }
-    },
-    [loadQuizData, loadBankContentsForQuiz, addToast]
-  );
-
   const quizExport = useQuizExport(loadQuiz);
 
-  const loadQuizQuietly = useCallback(
-    async (meta: QuizMetadata): Promise<QuizData | null> => {
-      try {
-        return await loadQuizData(meta.driveFileId);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load quiz';
-        addToast(msg, 'error');
-        return null;
-      }
-    },
-    [loadQuizData, addToast]
-  );
+  const syncPaperRewords = useQuizPaperRewordSync({
+    paperSheets,
+    canAccessFeature,
+    assignments,
+    addToast,
+  });
+  const { translationLoader, autoTranslateTargetedLocales } =
+    useQuizAutoTranslate({
+      user,
+      googleAccessToken,
+      refreshGoogleToken,
+      canAccessFeature,
+      isDistrictCopy,
+      addToast,
+    });
+  const paperPrint = useQuizPaperPrint({
+    user,
+    quizzes,
+    assignments,
+    rosters,
+    addToast,
+    loadQuiz,
+    loadAnswerKeyQuiz,
+    translationLoader,
+  });
+  const {
+    paperGroupReprint,
+    setPaperGroupReprint,
+    printedQueue,
+    setPrintedQueue,
+    paperReprint,
+    setPaperReprint,
+    queuePrintedGroups,
+    printStudentCopy,
+    printPaperCopies,
+    printModifiedCopies,
+    printedQueueGroup,
+  } = paperPrint;
+  const paperAssign = useQuizPaperAssign({
+    user,
+    paperUid,
+    plcs,
+    syncedGroups,
+    assignments,
+    kindTag,
+    addToast,
+    loadQuiz,
+    loadBankContentsForQuiz,
+    isDistrictCopy,
+    freezeForAssign,
+    saveQuiz,
+    saveDriveSnapshot,
+    createAssignment,
+    deactivateAssignment,
+    paperAssignmentMeta: paperPrint.paperAssignmentMeta,
+    loadPaperQuizUsed: paperPrint.loadPaperQuizUsed,
+    warnLibraryFallback: paperPrint.warnLibraryFallback,
+  });
+  const {
+    paperPrintQuiz,
+    paperPrintMeta,
+    paperPrintResolved,
+    paperImport,
+    setPaperImport,
+    paperAssignPlc,
+    looseStackQuizIds,
+  } = paperAssign;
 
   const reviewLaunch = useReviewLaunch({
     config,
@@ -1971,7 +1241,15 @@ const TeacherQuizWidget: React.FC<{
         claudeReview.markReviewed(meta);
       }
     },
-    [loadQuiz, isDistrictCopy, withSampleBankDraw, setView, claudeReview]
+    [
+      loadQuiz,
+      isDistrictCopy,
+      withSampleBankDraw,
+      setLoadedQuizFileId,
+      setLoadedQuizData,
+      setView,
+      claudeReview,
+    ]
   );
 
   React.useEffect(() => {
@@ -2116,20 +1394,6 @@ const TeacherQuizWidget: React.FC<{
       liveSessionMeta && liveSessionAssignment
         ? loadAnswerKeyQuizQuietly(liveSessionMeta, liveSessionAssignment)
         : Promise.resolve(liveQuizData)
-  );
-
-  const loadKeyQuizFor = useCallback(
-    (assignment: QuizAssignment): Promise<QuizData | null> => {
-      const meta = quizzes.find((q) => q.id === assignment.quizId);
-      if (!meta) return Promise.resolve(null);
-      return loadAssignmentAnswerKeyQuiz(
-        meta.driveFileId,
-        assignmentFrozenFileId(assignment),
-        { loadQuizData, loadBankContentsForQuiz },
-        keyFixOptionsFor(assignment)
-      );
-    },
-    [quizzes, loadQuizData, loadBankContentsForQuiz]
   );
 
   const syncedAssignment = config.activeAssignmentId
@@ -2489,68 +1753,78 @@ const TeacherQuizWidget: React.FC<{
     saveLastAssignSettings,
   });
 
-  const openArchiveMonitor = async (a: QuizAssignment): Promise<boolean> => {
-    const meta = quizzes.find((q) => q.id === a.quizId);
-    if (!meta) {
-      addToast(
-        'Quiz is no longer in your library — cannot open monitor.',
-        'error'
-      );
-      return false;
-    }
-    const data = await loadAnswerKeyQuiz(meta, a);
-    if (!data) return false;
-    updateWidget(
-      widget.id,
-      {
-        config: {
-          ...config,
-          view: 'monitor',
-          selectedQuizId: a.quizId,
-          selectedQuizTitle: a.quizTitle,
-          activeAssignmentId: a.id,
-          activeLiveSessionCode: a.code,
-          periodName: a.periodName ?? '',
-          periodNames: a.periodNames ?? [],
-          teacherName: a.teacherName ?? '',
-          plcMode: !!a.plc,
-          plcSheetUrl: a.plc?.sheetUrl ?? '',
-        },
-      },
-      { pickItem: true }
-    );
-    return true;
-  };
+  const archiveActions = useQuizArchiveActions({
+    widgetId: widget.id,
+    config,
+    quizzes,
+    kindAssignments,
+    addToast,
+    updateWidget,
+    showConfirm,
+    loadAnswerKeyQuiz,
+    pauseAssignment,
+    resumeAssignment,
+    deactivateAssignment,
+    reopenAssignment,
+    deleteAssignment,
+    setEditingAssignment,
+  });
+  const { openArchiveMonitor, openArchiveResults, deleteQuizAssignment } =
+    archiveActions;
 
-  const openArchiveResults = async (a: QuizAssignment): Promise<boolean> => {
-    const meta = quizzes.find((q) => q.id === a.quizId);
-    if (!meta) {
-      addToast(
-        'Quiz is no longer in your library — cannot open results.',
-        'error'
-      );
-      return false;
-    }
-    const data = await loadAnswerKeyQuiz(meta, a);
-    if (!data) return false;
-    updateWidget(
-      widget.id,
-      {
-        config: {
-          ...config,
-          view: 'results',
-          selectedQuizId: a.quizId,
-          selectedQuizTitle: a.quizTitle,
-          activeAssignmentId: a.id,
-          periodName: a.periodName ?? '',
-          periodNames: a.periodNames ?? [],
-          teacherName: a.teacherName ?? '',
-        },
-      },
-      { pickItem: true }
-    );
-    return true;
-  };
+  const syncActions = useQuizSyncActions({
+    quizzes,
+    isDistrictCopy,
+    addToast,
+    showConfirm,
+    pullSyncedQuiz,
+    detachSyncedQuiz,
+    previewSyncRemovals,
+    syncAssignmentToLatest,
+  });
+  const resultsActions = useQuizResultsActions({
+    user,
+    widgetId: widget.id,
+    config,
+    quizzes,
+    assignments,
+    addToast,
+    updateWidget,
+    loadQuizData,
+    saveQuiz,
+    saveDriveSnapshot,
+    loadBankContentsForQuiz,
+    updateAssignmentSettings,
+    setLoadedQuizData,
+  });
+  const liveTabWarnings = (a: QuizAssignment): QuizAssignment =>
+    withLiveTabWarnings(a, liveSession);
+  const saveAssignmentSettings = useQuizAssignmentSettingsSave({
+    user,
+    orgId,
+    rosters,
+    assignments,
+    addToast,
+    t,
+    liveTabWarnings,
+    updateAssignmentSettings,
+    setAssignmentRosters,
+    saveTargetingEdit,
+    setEditingAssignment,
+  });
+  const saveEditedQuiz = useQuizEditorSave({
+    editingMeta,
+    plcs,
+    addToast,
+    saveQuiz,
+    pullSyncedQuiz,
+    latestSavedQuiz,
+    setSavingQuizId,
+    setEditingQuiz,
+    setEditingMeta,
+    setLoadedQuizData,
+    setLoadedQuizFileId,
+  });
 
   useAssignmentPageIntent({
     assignments,
@@ -2962,8 +2236,6 @@ const TeacherQuizWidget: React.FC<{
     });
   };
 
-  const liveTabWarnings = (a: QuizAssignment): QuizAssignment =>
-    withLiveTabWarnings(a, liveSession);
   const renderAssignmentSettings = (
     target: QuizAssignment,
     inline: boolean
@@ -3004,110 +2276,7 @@ const TeacherQuizWidget: React.FC<{
         if (inline) setInlineSettingsRev((n) => n + 1);
         else setEditingAssignment(null);
       }}
-      onSave={async (patch, extra) => {
-        try {
-          const {
-            rosterIds,
-            periodName: _periodName,
-            periodNames: _periodNames,
-            periodAccessRows,
-            ...settingsPatch
-          } = syncTabWarningsEdit(
-            patch,
-            liveTabWarnings(target).sessionOptions?.tabWarningsEnabled,
-            target.sessionOptions?.tabWarningsEnabled
-          );
-          if (Object.keys(settingsPatch).length > 0) {
-            await updateAssignmentSettings(
-              target.id,
-              settingsPatch,
-              settingsPatch.dueAtByRosterId
-                ? dueAtByClassIdFromRosters(
-                    settingsPatch.dueAtByRosterId,
-                    rosters
-                  )
-                : undefined
-            );
-          }
-          if (rosterIds !== undefined) {
-            const selectedRosterIds = new Set(rosterIds);
-            const targets = deriveSessionTargetsFromRosters(
-              rosters.filter((r) => selectedRosterIds.has(r.id))
-            );
-            const previousIds = previousRosterIdsFor(target, rosters);
-            const uncheckedRosters = rosters.filter(
-              (r) => previousIds.includes(r.id) && !selectedRosterIds.has(r.id)
-            );
-            const removedRosterNames = uncheckedRosters.map((r) => r.name);
-            await setAssignmentRosters(
-              target.id,
-              targets,
-              periodAccessRows,
-              removedRosterNames,
-              uncheckedRosterClassIds(uncheckedRosters),
-              orgId
-            );
-          }
-          if ((extra?.overridesByKey || extra?.classes) && user?.uid) {
-            const saved = assignments.find((a) => a.id === target.id) ?? target;
-            const row = quizAssignmentRow(
-              saved,
-              new Map(rosters.map((r) => [r.id, r.name]))
-            );
-            const classIds = rosterIds ?? previousRosterIdsFor(saved, rosters);
-            const next = {
-              ...assignmentRowToTargetingValue(row),
-              ...(extra.overridesByKey
-                ? { overridesByKey: extra.overridesByKey }
-                : {}),
-            };
-            const previousClassIds = saved.studentTargetClassIds ?? [];
-            const mixedClasses =
-              saved.targetMode !== 'students' &&
-              (extra.classes ??
-                (previousClassIds.length > 0
-                  ? {
-                      classIds,
-                      studentsByClass: savedStudentsByClass(saved, rosters),
-                    }
-                  : undefined));
-            const result = await saveTargetingEdit(
-              row,
-              user.uid,
-              next,
-              {
-                rosters: rosters.filter((r) => classIds.includes(r.id)),
-                selectedRosterIds: classIds,
-              },
-              mixedClasses
-                ? {
-                    previousClassIds,
-                    current: expandMixedTargeting(next, mixedClasses, rosters, {
-                      useRosterDefaults: false,
-                    }),
-                  }
-                : undefined
-            );
-            if (result.skipped.length > 0)
-              addToast(
-                t('assignmentsHub.detail.editSkipped', {
-                  defaultValue:
-                    '{{count}} student(s) could not be saved to this assignment.',
-                  count: result.skipped.length,
-                }),
-                'warning'
-              );
-          }
-          addToast('Assignment settings saved.', 'success');
-          if (!inline) setEditingAssignment(null);
-        } catch (err) {
-          addToast(
-            err instanceof Error ? err.message : 'Failed to save settings',
-            'error'
-          );
-          throw err;
-        }
-      }}
+      onSave={saveAssignmentSettings(target, inline)}
     />
   );
   const sharePlcResultsModal = sharePlcResultsTarget ? (
@@ -3152,26 +2321,7 @@ const TeacherQuizWidget: React.FC<{
                 ),
             }
           : {})}
-        onSaveBatch={async (batch) => {
-          const { pick } = printedQueue.groups[0];
-          await savePrintedCopyBatch(user.uid, printedQueue.assignmentId, {
-            ...batch,
-            ...(pick.questionIds && !batch.versions
-              ? {
-                  versions: [
-                    {
-                      label: '',
-                      servedQuestionIds: pick.questionIds,
-                      swaps: {},
-                    },
-                  ],
-                }
-              : {}),
-            printedGroup: pick.blank
-              ? paperCopiesRecord(batch)
-              : printedGroupRecord(pick),
-          });
-        }}
+        onSaveBatch={paperPrint.savePrintedBatch}
         onClose={() => {
           setPrintedQueue((prev) =>
             prev && prev.groups.length > 1
@@ -3187,29 +2337,6 @@ const TeacherQuizWidget: React.FC<{
   const assignmentSettingsModal = editingAssignment
     ? renderAssignmentSettings(editingAssignment, false)
     : null;
-
-  const deleteQuizAssignment = async (a: QuizAssignment): Promise<boolean> => {
-    try {
-      const hadColumn = await sessionHasToolColumn('quiz', a.id);
-      await deleteAssignment(a.id);
-      addToast('Assignment deleted.', 'success');
-      if (hadColumn) {
-        await offerToolColumnRemoval({
-          functions,
-          sessionId: a.id,
-          showConfirm,
-          addToast,
-        });
-      }
-      return true;
-    } catch (err) {
-      addToast(
-        err instanceof Error ? err.message : 'Failed to delete',
-        'error'
-      );
-      return false;
-    }
-  };
 
   const pageAssignment = config.activeAssignmentId
     ? assignments.find((a) => a.id === config.activeAssignmentId)
@@ -3324,171 +2451,18 @@ const TeacherQuizWidget: React.FC<{
         <QuizResults
           key={`${config.activeAssignmentId ?? 'none'}-${resultsEnterToken}`}
           quiz={loadedQuizData}
-          onSaveRubric={async (rubric) => {
-            const meta =
-              quizzes.find((m) => m.id === config.selectedQuizId) ??
-              quizzes.find((m) => m.id === loadedQuizData.id);
-            if (!meta || !user)
-              throw new Error('This quiz is not in your library.');
-            const stored = await loadQuizData(meta.driveFileId);
-            const inQuiz = applyRubricEdit(stored.questions, rubric);
-            const shownNow = applyRubricEdit(loadedQuizData.questions, rubric);
-            const requiredTotal =
-              inQuiz.requiredTotal ?? shownNow.requiredTotal;
-            if (requiredTotal !== undefined)
-              throw new Error(
-                `Both versions of this rubric must total ${requiredTotal} points.`
-              );
-            const before = inQuiz.before ?? shownNow.before;
-            const frozenCopies = {
-              load: loadQuizData,
-              save: saveDriveSnapshot,
-            };
-            const activeFrozenId = assignmentFrozenFileId(activeAssignment);
-            if (before && activeFrozenId && activeFrozenId !== meta.driveFileId)
-              await writeRubricToFrozenCopy(
-                activeFrozenId,
-                rubric,
-                frozenCopies
-              );
-            if (inQuiz.changed) {
-              await saveQuiz(
-                {
-                  ...stored,
-                  questions: inQuiz.questions,
-                  updatedAt: Date.now(),
-                },
-                meta.driveFileId
-              );
-            }
-            const libraryIds = new Set([
-              ...inQuiz.libraryIds,
-              ...shownNow.libraryIds,
-            ]);
-            setLoadedQuizData((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    questions: applyRubricEdit(prev.questions, rubric)
-                      .questions,
-                  }
-                : prev
-            );
-            const peersOk = before
-              ? await refreshRubricPeers(assignments, {
-                  quizId: meta.id,
-                  libraryDriveFileId: meta.driveFileId,
-                  activeAssignmentId: config.activeAssignmentId,
-                  teacherUid: user.uid,
-                  rubric,
-                  before,
-                  frozenCopies,
-                  loadGradingQuiz: (a) =>
-                    loadAssignmentAnswerKeyQuiz(
-                      meta.driveFileId,
-                      assignmentFrozenFileId(a),
-                      { loadQuizData, loadBankContentsForQuiz },
-                      keyFixOptionsFor(a)
-                    ),
-                })
-              : true;
-            const { kept: libraryKept } = await updateLibraryRubrics(
-              [...libraryIds],
-              rubric,
-              before,
-              {
-                get: (id) => getRubricDoc(user.uid, id),
-                save: (next) => saveRubricDoc(user.uid, next),
-              }
-            );
-            if (!peersOk) throw new RubricSavedError(RUBRIC_SCORES_FAILED);
-            addToast(
-              libraryKept
-                ? 'Rubric saved to this quiz. Your library copy has newer edits, so it was left as is.'
-                : 'Rubric saved.',
-              'success'
-            );
-          }}
+          onSaveRubric={(rubric) =>
+            resultsActions.saveRubric(loadedQuizData, rubric)
+          }
           onAttachRubric={
             liveSession && user?.uid === liveSession.teacherUid
-              ? async (questionId, picked) => {
-                  const meta =
-                    quizzes.find((m) => m.id === config.selectedQuizId) ??
-                    quizzes.find((m) => m.id === loadedQuizData.id);
-                  if (!meta)
-                    throw new Error('This quiz is not in your library.');
-                  const question = loadedQuizData.questions.find(
-                    (q) => q.id === questionId
-                  );
-                  if (!question)
-                    throw new Error("Couldn't attach this rubric. Try again.");
-                  const rubric = fitRubricToPoints(
-                    picked,
-                    question.points ?? 1
-                  );
-                  if (!rubric)
-                    throw new Error('A rubric needs a whole number of points.');
-                  const attach = <Q extends QuizQuestion>(qs: Q[]) =>
-                    attachRubricToQuestion(
-                      qs,
-                      questionId,
-                      (q) => ({
-                        ...q,
-                        rubricId: rubric.id,
-                        rubricSnapshot: rubric,
-                      }),
-                      rubric.id
-                    );
-                  if (config.activeAssignmentId && !activeAssignment)
-                    throw new Error("Couldn't attach this rubric. Try again.");
-                  const frozenId = assignmentFrozenFileId(activeAssignment);
-                  const gradingFileId =
-                    frozenId && frozenId !== meta.driveFileId
-                      ? frozenId
-                      : undefined;
-                  if (
-                    !gradingFileId &&
-                    (isDistrictLinkedCopy(meta) || meta.sync)
-                  )
-                    throw new Error(
-                      'A rubric cannot be attached to this assignment.'
-                    );
-                  await attachRubricToSession({
-                    sessionId: liveSession.id,
+              ? (questionId, picked) =>
+                  resultsActions.attachRubric(
+                    liveSession.id,
+                    loadedQuizData,
                     questionId,
-                    rubric,
-                  });
-                  const fileId = gradingFileId ?? meta.driveFileId;
-                  const stored = await loadQuizData(fileId);
-                  const edit = attach(stored.questions);
-                  if (edit.changed) {
-                    if (gradingFileId) {
-                      const saved = await saveDriveSnapshot(
-                        { ...stored, questions: edit.questions },
-                        gradingFileId
-                      );
-                      if (saved !== gradingFileId)
-                        throw new Error(
-                          'Failed to upload quiz content to Drive'
-                        );
-                    } else {
-                      await saveQuiz(
-                        {
-                          ...stored,
-                          questions: edit.questions,
-                          updatedAt: Date.now(),
-                        },
-                        meta.driveFileId
-                      );
-                    }
-                  }
-                  setLoadedQuizData((prev) =>
-                    prev
-                      ? { ...prev, questions: attach(prev.questions).questions }
-                      : prev
-                  );
-                  addToast('Rubric attached.', 'success');
-                }
+                    picked
+                  )
               : undefined
           }
           paperSheetsEnabled={paperSheets.enabled}
@@ -3508,23 +2482,7 @@ const TeacherQuizWidget: React.FC<{
           onReopenStudent={reopenWithCurrentKey}
           onUnlockTabLockedStudent={unlockStudentAttempt}
           onSubmitStudent={submitForStudent}
-          onPlcSheetUrlReplaced={async (newUrl) => {
-            updateWidget(widget.id, {
-              config: { ...config, plcSheetUrl: newUrl },
-            });
-            if (config.activeAssignmentId && activeAssignment?.plc) {
-              try {
-                await updateAssignmentSettings(config.activeAssignmentId, {
-                  plc: { ...activeAssignment.plc, sheetUrl: newUrl },
-                });
-              } catch (err) {
-                console.error(
-                  '[QuizWidget] Failed to persist regenerated PLC URL on assignment:',
-                  err
-                );
-              }
-            }
-          }}
+          onPlcSheetUrlReplaced={resultsActions.onPlcSheetUrlReplaced}
           overridesBySourcedId={activeAssignment?.overridesBySourcedId ?? null}
           localizedFibAnswers={activeAssignment?.localizedFibAnswers ?? null}
           lenientFibLocales={activeAssignment?.lenientFibLocales ?? null}
@@ -3905,139 +2863,17 @@ const TeacherQuizWidget: React.FC<{
         onImport={() => setView('import')}
         onAssignOnPaper={
           paperSheets.enabled && !isReview && user?.uid
-            ? async (meta) => {
-                const data = await loadQuiz(meta);
-                if (!data) return;
-                let resolved: ResolvedQuizAssignment | null = null;
-                if (quizHasBankSlots(data)) {
-                  try {
-                    resolved = resolveQuizAssignment(
-                      data,
-                      await loadBankContentsForQuiz(data)
-                    );
-                  } catch (err) {
-                    addToast(bankLoadErrorMessage(err), 'error');
-                    return;
-                  }
-                }
-                setPaperPrintMeta(meta);
-                setPaperPrintResolved(resolved);
-                setPaperPrintQuiz(data);
-              }
+            ? paperAssign.openPrint
             : undefined
         }
         onImportPaperResponses={
           paperSheets.enabled && !isReview && user?.uid
-            ? async (assignment, opts) => {
-                const meta = paperAssignmentMeta(assignment);
-                const loaded = await loadPaperQuizUsed(assignment, meta);
-                const data = loaded.quiz;
-                if (!data) return;
-                const copyIds = assignment.paperCopyBatchIds ?? [];
-                const batches = (
-                  await listPaperBatchesForQuiz(user.uid, meta.id)
-                )
-                  // An assignment that took scans before Paper cards has no batch of its own; never offer another's.
-                  .filter((b) =>
-                    opts?.copies
-                      ? copyIds.includes(b.id) ||
-                        (!!assignment.hasPaperResponses &&
-                          !assignment.paperBatchId &&
-                          !linkedPaperBatchIds.has(b.id))
-                      : assignment.paperBatchId
-                        ? b.id === assignment.paperBatchId ||
-                          (!!assignment.paper && copyIds.includes(b.id))
-                        : copyIds.length
-                          ? copyIds.includes(b.id)
-                          : !linkedPaperBatchIds.has(b.id)
-                  )
-                  .sort(
-                    (a, b) =>
-                      importStackOrder(a, assignment) -
-                      importStackOrder(b, assignment)
-                  );
-                warnLibraryFallback(loaded, batches);
-                setPaperImport({ quiz: data, meta, batches, assignment });
-              }
+            ? paperAssign.openImport
             : undefined
         }
-        onReprintPaperSheets={
-          paperUid
-            ? async (assignment, opts) => {
-                const loaded = await loadPaperQuizUsed(
-                  assignment,
-                  paperAssignmentMeta(assignment)
-                );
-                const data = loaded.quiz;
-                if (!data) return;
-                const stacks = await listPaperBatchesForQuiz(
-                  paperUid,
-                  assignment.quizId
-                );
-                warnLibraryFallback(
-                  loaded,
-                  stacks.filter(
-                    (b) =>
-                      b.id === assignment.paperBatchId ||
-                      (assignment.paperCopyBatchIds ?? []).includes(b.id)
-                  )
-                );
-                const copyIds = assignment.paperCopyBatchIds ?? [];
-                const copies = stacks.filter(
-                  (b) => copyIds.includes(b.id) && !b.printedGroup?.blank
-                );
-
-                const unprinted = opts?.copies
-                  ? unprintedCopyPicks(assignment.paperCopyGroups, copies)
-                  : [];
-                const index = paperAssignmentMeta(assignment).translations;
-                if (unprinted.length > 0) {
-                  const resolved = await frozenBankPools(assignment);
-                  if (resolved === false) return;
-                  await queuePrintedGroups(
-                    assignment.id,
-                    data,
-                    unprinted,
-                    index,
-                    await reprintGroupsFor(data, copies, index),
-                    resolved
-                  );
-                  return;
-                }
-                if (
-                  copyIds.length > 0 &&
-                  (opts?.copies || !assignment.paperBatchId)
-                ) {
-                  const groups = await reprintGroupsFor(data, copies, index);
-                  if (groups.length > 0) setPaperGroupReprint(groups);
-                  else
-                    addToast('Could not find these response sheets.', 'error');
-                  return;
-                }
-                const batch = stacks.find(
-                  (b) => b.id === assignment.paperBatchId
-                );
-                if (batch)
-                  setPaperReprint({
-                    quiz: data,
-                    batch,
-                    writtenOnly: !!assignment.writtenOnPaper,
-                  });
-                else addToast('Could not find these response sheets.', 'error');
-              }
-            : undefined
-        }
+        onReprintPaperSheets={paperUid ? paperPrint.reprintSheets : undefined}
         onImportLooseStack={
-          paperUid
-            ? async (meta) => {
-                const data = await loadQuiz(meta);
-                if (!data) return;
-                const batches = (
-                  await listPaperBatchesForQuiz(paperUid, meta.id)
-                ).filter((b) => !linkedPaperBatchIds.has(b.id));
-                setPaperImport({ quiz: data, meta, batches, assignment: null });
-              }
-            : undefined
+          paperUid ? paperAssign.openLooseStackImport : undefined
         }
         onPrintPaperCopies={
           paperCopiesMenuOn
@@ -4104,31 +2940,7 @@ const TeacherQuizWidget: React.FC<{
         rosters={rosters}
         config={config}
         onAssign={quizAssign.onAssign}
-        onResults={async (meta) => {
-          const a = latestArchivedAssignment(kindAssignments, meta.id);
-          if (!a) {
-            addToast('This quiz has no finished assignment yet.', 'info');
-            return;
-          }
-          const data = await loadAnswerKeyQuiz(meta, a);
-          if (!data) return;
-          updateWidget(
-            widget.id,
-            {
-              config: {
-                ...config,
-                view: 'results',
-                selectedQuizId: a.quizId,
-                selectedQuizTitle: a.quizTitle,
-                activeAssignmentId: a.id,
-                periodName: a.periodName ?? '',
-                periodNames: a.periodNames ?? [],
-                teacherName: a.teacherName ?? '',
-              },
-            },
-            { pickItem: true }
-          );
-        }}
+        onResults={archiveActions.openLatestResults}
         onShare={linkShare.onShare}
         onShareWithPlc={onShareWithPlc}
         onBulkShareWithPlc={onBulkShareWithPlc}
@@ -4257,56 +3069,7 @@ const TeacherQuizWidget: React.FC<{
               }
             : undefined
         }
-        onArchiveStart={async (a) => {
-          const periods = a.periodNames ?? (a.periodName ? [a.periodName] : []);
-          if (periods.length === 0 && !(await isStaffQuizAssignment(a))) {
-            addToast(
-              'Select at least one class period before starting. Open Settings to add periods.',
-              'error'
-            );
-            setEditingAssignment(a);
-            return;
-          }
-          const meta = quizzes.find((q) => q.id === a.quizId);
-          if (!meta) {
-            addToast(
-              'Quiz is no longer in your library — cannot start.',
-              'error'
-            );
-            return;
-          }
-          const data = await loadAnswerKeyQuiz(meta, a);
-          if (!data) return;
-          try {
-            await resumeAssignment(a.id);
-          } catch (err) {
-            addToast(
-              err instanceof Error ? err.message : 'Failed to resume',
-              'error'
-            );
-            return;
-          }
-          if (a.openedAt != null) addToast('Assignment resumed.', 'success');
-          updateWidget(
-            widget.id,
-            {
-              config: {
-                ...config,
-                view: 'monitor',
-                selectedQuizId: a.quizId,
-                selectedQuizTitle: a.quizTitle,
-                activeAssignmentId: a.id,
-                activeLiveSessionCode: a.code,
-                periodName: a.periodName ?? '',
-                periodNames: a.periodNames ?? [],
-                teacherName: a.teacherName ?? '',
-                plcMode: !!a.plc,
-                plcSheetUrl: a.plc?.sheetUrl ?? '',
-              },
-            },
-            { pickItem: true }
-          );
-        }}
+        onArchiveStart={archiveActions.startAssignment}
         onArchiveResults={async (a) => {
           await openArchiveResults(a);
         }}
@@ -4338,164 +3101,15 @@ const TeacherQuizWidget: React.FC<{
         onArchivePublishScores={requestPublishScores}
         onArchivePublishMany={bulkPublish.request}
         onArchiveUnpublishScores={onUnpublishScores}
-        onArchivePauseResume={async (a) => {
-          try {
-            if (a.status === 'paused') {
-              await resumeAssignment(a.id);
-              addToast('Assignment resumed.', 'success');
-            } else if (a.status === 'active') {
-              await pauseAssignment(a.id);
-              addToast('Assignment paused.', 'success');
-            }
-          } catch (err) {
-            addToast(
-              err instanceof Error ? err.message : 'Failed to update status',
-              'error'
-            );
-          }
-        }}
-        onArchiveDeactivate={async (a) => {
-          const isViewOnlyAssignment = a.mode === 'view-only';
-          try {
-            await deactivateAssignment(a.id);
-            addToast(
-              isViewOnlyAssignment
-                ? 'Share ended.'
-                : `${a.quizTitle} is closed for all classes.`,
-              'success'
-            );
-          } catch (err) {
-            addToast(
-              err instanceof Error
-                ? err.message
-                : isViewOnlyAssignment
-                  ? 'Failed to end share'
-                  : 'Failed to deactivate',
-              'error'
-            );
-          }
-        }}
-        onArchiveReopen={async (a) => {
-          const isViewOnlyAssignment = a.mode === 'view-only';
-          try {
-            await reopenAssignment(a.id);
-            addToast(
-              isViewOnlyAssignment
-                ? 'Share reactivated.'
-                : "Reopened and paused. Students can't submit until you start it.",
-              'success'
-            );
-          } catch (err) {
-            addToast(
-              err instanceof Error
-                ? err.message
-                : isViewOnlyAssignment
-                  ? 'Failed to reactivate share'
-                  : 'Failed to reopen',
-              'error'
-            );
-          }
-        }}
-        onArchiveDeleteMany={async (list) => {
-          const columns: string[] = [];
-          const results = await Promise.allSettled(
-            list.map(async (a) => {
-              const hadColumn = await sessionHasToolColumn('quiz', a.id);
-              await deleteAssignment(a.id);
-              if (hadColumn) columns.push(a.id);
-            })
-          );
-          try {
-            await offerToolColumnsRemoval({
-              functions,
-              sessionIds: columns,
-              showConfirm,
-              addToast,
-            });
-          } catch (err) {
-            logError('bulkDelete.toolColumns', err);
-          }
-          return results.filter((r) => r.status === 'rejected').length;
-        }}
+        onArchivePauseResume={archiveActions.pauseOrResume}
+        onArchiveDeactivate={archiveActions.deactivate}
+        onArchiveReopen={archiveActions.reopen}
+        onArchiveDeleteMany={archiveActions.deleteManyAssignments}
         onArchiveDelete={async (a) => {
           await deleteQuizAssignment(a);
         }}
         syncedGroups={syncedGroups}
-        onPullSyncedQuiz={async (quiz) => {
-          try {
-            await pullSyncedQuiz(quiz);
-            addToast('Quiz updated to latest version.', 'success');
-          } catch (err) {
-            logError('Widget.onPullSyncedQuiz', err, {
-              quizId: quiz.id,
-              syncGroupId: quiz.sync?.groupId ?? null,
-            });
-            addToast(
-              err instanceof Error
-                ? err.message
-                : 'Failed to pull synced quiz.',
-              'error'
-            );
-          }
-        }}
-        onDetachSyncedQuiz={async (quiz) => {
-          try {
-            await detachSyncedQuiz(quiz);
-            addToast('Stopped syncing.', 'success');
-          } catch (err) {
-            logError('Widget.onDetachSyncedQuiz', err, {
-              quizId: quiz.id,
-              syncGroupId: quiz.sync?.groupId ?? null,
-            });
-            addToast(
-              err instanceof Error ? err.message : 'Failed to stop syncing.',
-              'error'
-            );
-          }
-        }}
-        onSyncAssignment={async (a) => {
-          try {
-            const quizMeta = quizzes.find((q) => q.id === a.quizId);
-            const { removed, responseCount } = await previewSyncRemovals(a.id, {
-              linkedCopy: !!quizMeta && isDistrictCopy(quizMeta),
-            }).catch((err: unknown) => {
-              logError('Widget.onSyncAssignment.preview', err, {
-                assignmentId: a.id,
-              });
-              return { removed: [] as string[], responseCount: 0 };
-            });
-            if (responseCount > 0) {
-              const ok = await showConfirm(
-                `The latest version drops ${removed.length} ${removed.length === 1 ? 'question' : 'questions'} that ${responseCount} ${responseCount === 1 ? 'student has' : 'students have'} already answered. Syncing removes those questions from this assignment. Sync anyway?`,
-                {
-                  title: 'Questions removed',
-                  variant: 'warning',
-                  confirmLabel: 'Sync anyway',
-                }
-              );
-              if (!ok) return;
-            }
-            const result = await syncAssignmentToLatest(a.id);
-            if (!result.updated) {
-              addToast('Assignment is already at the latest version.', 'info');
-              return;
-            }
-            const tagSummary =
-              result.taggedResponseCount > 0
-                ? ` ${result.taggedResponseCount} prior response${result.taggedResponseCount === 1 ? '' : 's'} tagged.`
-                : '';
-            addToast(`Assignment synced.${tagSummary}`, 'success');
-          } catch (err) {
-            logError('Widget.onSyncAssignment', err, {
-              assignmentId: a.id,
-              syncGroupId: a.sync?.groupId ?? null,
-            });
-            addToast(
-              err instanceof Error ? err.message : 'Failed to sync assignment.',
-              'error'
-            );
-          }
-        }}
+        {...syncActions}
         districtLibraryCount={districtItems.length}
         onOpenDistrictLibrary={() => setDistrictLibraryOpen(true)}
         isDistrictCopy={isDistrictCopy}
@@ -4612,61 +3226,7 @@ const TeacherQuizWidget: React.FC<{
             setEditingQuiz(null);
             setEditingMeta(null);
           }}
-          onSave={async (updated, behavior) => {
-            const isNew = !editingMeta;
-            setSavingQuizId(editingMeta?.id ?? null);
-            try {
-              const saved = await saveQuiz(
-                updated,
-                editingMeta?.driveFileId,
-                behavior
-              );
-              setEditingMeta(saved);
-              setLoadedQuizFileId(saved.driveFileId ?? null);
-              latestSavedQuiz.current = updated;
-              if (saved.sync && plcs.length > 0) {
-                const published = getQuizBehavior(saved);
-                void mirrorPlcQuizHeadersBySyncGroup(
-                  plcs.map((p) => p.id),
-                  saved.sync.groupId,
-                  {
-                    title: saved.title,
-                    questionCount: saved.questionCount,
-                    sessionMode: published.sessionMode,
-                    sessionOptions: published.sessionOptions,
-                    attemptLimit: published.attemptLimit,
-                  }
-                );
-              }
-            } catch (err) {
-              if (err instanceof SyncedQuizVersionConflictError) {
-                if (editingMeta) {
-                  try {
-                    await pullSyncedQuiz(editingMeta);
-                  } catch (pullErr) {
-                    logError('Widget.onSave.autoPullAfterConflict', pullErr, {
-                      quizId: editingMeta.id,
-                      syncGroupId: editingMeta.sync?.groupId ?? null,
-                    });
-                  }
-                }
-                setEditingQuiz(null);
-                setEditingMeta(null);
-                addToast(
-                  'Another teacher published an update to this quiz. We pulled their changes; your unsaved edits were not saved. Reopen the quiz to re-apply.',
-                  'warning'
-                );
-                return;
-              }
-              throw err;
-            } finally {
-              setSavingQuizId(null);
-            }
-            setLoadedQuizData(updated);
-            if (isNew) addToast('Quiz created!', 'success');
-            else if (editingMeta?.sync)
-              addToast('Update published to your PLC.', 'success');
-          }}
+          onSave={saveEditedQuiz}
         />
       </LibraryPageFrame>
       {syncConflicts[0] && (
@@ -4818,66 +3378,14 @@ const TeacherQuizWidget: React.FC<{
               plcMode: !!paperAssignPlc,
               plcId: paperAssignPlc?.plc.id ?? '',
             },
-            onCreateAssignment: async ({
-              batchId,
-              periodNames,
-              sharing,
-              quiz,
-              resolved,
-            }) => {
-              await createPaperAssignment(
-                paperPrintMeta,
-                quiz ?? paperPrintQuiz,
-                {
-                  batchId,
-                  periodNames,
-                  pool:
-                    paperAssignPlc && sharing?.plcMode ? paperAssignPlc : null,
-                  resolved,
-                }
-              );
-            },
+            onCreateAssignment: paperAssign.createFromPrint,
           }}
           rosters={rosters}
           {...(paperPrintResolved ? { resolved: paperPrintResolved } : {})}
           onSaveBatch={(batch) => savePaperBatch(user.uid, batch)}
           inPlcGroup={!!paperPrintMeta.sync}
-          onSavePrintSetup={
-            paperPrintMeta
-              ? async ({ stimuli: paperSheetStimuli, boxSizes, boxStyles }) => {
-                  const next: QuizData = withPaperBoxStyles(
-                    withPaperBoxSizes({ ...paperPrintQuiz }, boxSizes),
-                    boxStyles
-                  );
-                  if (paperSheetStimuli.length > 0)
-                    next.paperSheetStimuli = paperSheetStimuli;
-                  else delete next.paperSheetStimuli;
-                  if (isDistrictCopy(paperPrintMeta)) {
-                    setPaperPrintQuiz(next);
-                    return next;
-                  }
-                  try {
-                    setPaperPrintMeta(
-                      await saveQuiz(next, paperPrintMeta.driveFileId)
-                    );
-                  } catch (err) {
-                    if (!(err instanceof SyncedQuizVersionConflictError))
-                      throw err;
-                    addToast(
-                      'Another teacher published an update to this quiz, so your answer-sheet changes were not saved to it. The sheets still print.',
-                      'warning'
-                    );
-                  }
-                  setPaperPrintQuiz(next);
-                  return next;
-                }
-              : undefined
-          }
-          onClose={() => {
-            setPaperPrintQuiz(null);
-            setPaperPrintResolved(null);
-            setPaperPrintMeta(null);
-          }}
+          onSavePrintSetup={paperAssign.savePrintSetup}
+          onClose={paperAssign.closePrint}
           onError={(message) => addToast(message, 'error')}
         />
       )}
@@ -4897,32 +3405,10 @@ const TeacherQuizWidget: React.FC<{
                 assignments: assignments.filter(
                   (a) => a.quizId === paperImport.meta.id
                 ),
-                onCreateAssignment: (batchId: string) => {
-                  const { meta, quiz } = paperImport;
-                  const groupId = meta.sync?.groupId;
-                  const plcId = groupId
-                    ? syncedGroups.get(groupId)?.plcId
-                    : undefined;
-                  const plc = plcs.find((p) => p.id === plcId);
-                  return createPaperAssignment(meta, quiz, {
-                    batchId,
-                    periodNames: [],
-                    pool: plc && groupId ? { plc, groupId } : null,
-                  });
-                },
+                onCreateAssignment: (batchId: string) =>
+                  paperAssign.createFromLooseStack(paperImport, batchId),
               })}
-          onImported={(assignmentId) => {
-            const row = assignments.find((a) => a.id === assignmentId);
-            const isPaper =
-              createdPaperIdsRef.current.has(assignmentId) || !!row?.paper;
-            if (!isPaper || row?.status === 'inactive') return;
-            deactivateAssignment(assignmentId).catch((err: unknown) =>
-              addToast(
-                err instanceof Error ? err.message : 'Failed to deactivate',
-                'error'
-              )
-            );
-          }}
+          onImported={paperAssign.onImported}
           onImport={async (batchId, assignmentId, sheets, extra) => {
             const call = httpsCallable<
               {

@@ -1,6 +1,6 @@
 # Quiz widget structure
 
-Status: approved by Paul 2026-11-19 (grilling session, cloud), after an adversarial review the same day (section 7). S1 and S6 are built, S2 and S3 partly; section 8 holds the 2026-11-20 audit. Revised 2026-12-07 after Paul settled PT-276 and PT-291 (section 9).
+Status: approved by Paul 2026-11-19 (grilling session, cloud), after an adversarial review the same day (section 7). S1, S2, S3 and S6 are built (section 10); section 8 holds the 2026-11-20 audit. Revised 2026-12-07 after Paul settled PT-276 and PT-291 (section 9).
 
 ## 1. Intent
 
@@ -174,3 +174,11 @@ Paul settled PT-276 and PT-291 in a grilling session, measured on `dev-paul` the
 - **Every inline handler over about 20 lines moves (PT-291).** Eleven were left, about 530 lines, all in `Widget.tsx`. Smallest first, one per PR with its `renderHook` test written first, by the nightly drain: `onArchiveReopen` (21), the paper print `onSaveBatch` (21), `onArchiveDeleteMany` (22), `onArchiveDeactivate` (24), `onResults` (25), `onPlcSheetUrlReplaced` (26), `onSyncAssignment` (44), `onArchiveStart` (53), the editor modal's `onSave` (70), `QuizResults`'s `onSaveRubric` (89) and the assignment settings modal's `onSave` (135). The paper reprint, import and print setup handlers from the 2026-11-20 list are no longer inline.
 - **`assigned-tab` may stay indefinitely.** Paul is not sure he wants the Assigned tab, so nothing here waits for its retire. Its two paths stay in place: the archive handlers move with the flag check unchanged (D7, D13), and the library screen moves last in S5 with both paths inside it, keeping its one-release fallback switch (D15). Whether to keep the Assigned tab is its own decision (PT-420); dropping it would supersede ADR 0011 and ADR 0018.
 - **Size ratchet (D18)** on the four files this plan shrinks plus `QuizStudentApp.tsx` and `QuizResults.tsx`, so new features stop growing them while the moves go on.
+
+## 10. Progress from 2026-12-22
+
+Paul started a thread to finish the plan. Two working rules changed with it: each stage is one PR into `dev-paul` with one commit per group of moves (the project's rule for sliced work, in place of D6's one PR per handler), and the library screen gets its own PR.
+
+- **S3 done.** Every inline handler over about 20 lines is out of `Widget.tsx`, now 3,606 lines. Archive rows: `hooks/useQuizArchiveActions.ts`. PLC sync: `useQuizSyncActions.ts`. Rubric and PLC sheet on Results: `useQuizResultsActions.ts`. Assignment settings: `useQuizAssignmentSettingsSave.ts`. Editor save: `useQuizEditorSave.ts`. Paper: `useQuizPaperPrint.ts` (copies, reprints), `useQuizPaperAssign.ts` (assign on paper, scan import) and `useQuizPaperRewordSync.ts`. Translations at assign: `useQuizAutoTranslate.ts`. Each has a test in `tests/hooks/`.
+- **The first S4 group moved with it:** `hooks/useQuizLoader.ts` owns the loaded quiz, its file id, the loading gate and the load error. With the paper code gone, the lint rule could follow `loadQuiz` into two effects and would have needed new overrides, and D10 bars changing them.
+- **S2 done.** `hooks/quizSession/publicQuestion.ts` and `grading.ts` left `useQuizSession.ts`, which still exports every name. AB-39 and AB-40 had no open work on `gradeAnswer`, so nothing collided.
