@@ -19,7 +19,12 @@ import {
   resolveServerResultsVisibility,
   visibilityIncludesResponses,
 } from './quizResultsVisibilityServer';
-import { parseCountedChoices } from './quizSectionsChosen';
+import {
+  notChosenIds,
+  parseChooseSections,
+  parseCountedChoices,
+} from './quizSectionsChosen';
+import { closedPartGates } from './quizResponseTotal';
 import { assertViewAsAllowed } from './viewAsGuard';
 import {
   GRADEBOOK_COLUMNS,
@@ -338,6 +343,18 @@ export async function handleGetMyQuizAttempts(
     const served = parsed.servedQuestionIds?.length
       ? new Set(parsed.servedQuestionIds)
       : null;
+    const gates = closedPartGates({
+      questions: byId.values(),
+      answers: parsed.answers,
+      servedQuestionIds: parsed.servedQuestionIds,
+      notChosen: notChosenIds(
+        parseChooseSections(session.sections),
+        parsed.answers,
+        parsed.servedQuestionIds,
+        copyCountedChoices(c, n)?.bySection
+      ),
+      manualGrades: parsed.manualGrades,
+    });
     const answers = parsed.answers.map((a): MyAttemptAnswer => {
       const q = byId.get(a.questionId);
       const judged =
@@ -348,6 +365,7 @@ export async function handleGetMyQuizAttempts(
           ? gradeGroupAnswer(
               {
                 ...withLevelCalcValues(q, attemptKey, level),
+                ...(gates.has(q.id) ? { partGateClosed: true } : {}),
                 ...(extraPicks && q.type === 'MA'
                   ? { extraPickScoring: true }
                   : {}),

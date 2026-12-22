@@ -79,7 +79,7 @@ export function getEarnedPoints(
       q,
       r,
       gradeAnswer(
-        questionForResponse(q, r, fibGrading),
+        questionForResponse(q, r, { ...fibGrading, questions }),
         ans.answer,
         manualGrade,
         fibAnswersForResponse(fibGrading, r, q.id),
@@ -247,7 +247,7 @@ export function awaitingGradeQuestionIds(
       q,
       r,
       gradeAnswer(
-        questionForResponse(q, r, fibGrading),
+        questionForResponse(q, r, { ...fibGrading, questions }),
         ans.answer,
         manualGrade,
         fibAnswersForResponse(fibGrading, r, q.id),

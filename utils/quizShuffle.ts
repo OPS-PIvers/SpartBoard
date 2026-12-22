@@ -80,7 +80,7 @@ export function shuffleQuestionForStudent(
 export function groupIntoStimulusUnits<
   T extends Pick<
     QuizPublicQuestion,
-    'stimulusIds' | 'modifiedStimulusIds' | 'modifiedLevel2'
+    'stimulusIds' | 'modifiedStimulusIds' | 'modifiedLevel2' | 'partGroup'
   >,
 >(questions: readonly T[]): T[][] {
   const parent = questions.map((_, i) => i);
@@ -90,6 +90,7 @@ export function groupIntoStimulusUnits<
     parent[find(a)] = find(b);
   };
   const firstIndexByStimulus = new Map<string, number>();
+  const firstIndexByPart = new Map<string, number>();
   questions.forEach((q, i) => {
     for (const sid of [
       ...(q.stimulusIds ?? []),
@@ -98,6 +99,11 @@ export function groupIntoStimulusUnits<
     ]) {
       const first = firstIndexByStimulus.get(sid);
       if (first === undefined) firstIndexByStimulus.set(sid, i);
+      else union(first, i);
+    }
+    if (q.partGroup) {
+      const first = firstIndexByPart.get(q.partGroup);
+      if (first === undefined) firstIndexByPart.set(q.partGroup, i);
       else union(first, i);
     }
   });
@@ -119,7 +125,11 @@ export function groupIntoStimulusUnits<
 export function shufflePublicQuestions<
   T extends Pick<
     QuizPublicQuestion,
-    'id' | 'stimulusIds' | 'modifiedStimulusIds' | 'modifiedLevel2'
+    | 'id'
+    | 'stimulusIds'
+    | 'modifiedStimulusIds'
+    | 'modifiedLevel2'
+    | 'partGroup'
   >,
 >(questions: readonly T[], attemptSeed: string): T[] {
   const units = groupIntoStimulusUnits(questions);

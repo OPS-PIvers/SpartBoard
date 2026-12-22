@@ -173,7 +173,7 @@ export function useItemAnalysis(
           quizItemRows(
             quiz.questions,
             responses,
-            fibGradingFromAssignment(assignment)
+            fibGradingFromAssignment(assignment, quiz.questions)
           )
         );
       })().catch(fail);

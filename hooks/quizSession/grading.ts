@@ -12,6 +12,7 @@ import {
   NOT_CHOSEN,
 } from '@/types';
 import { scoreMultiAnswer } from '@/utils/quizMultiAnswer';
+import { positionMatches } from '@/utils/quizPartGroups';
 import {
   FIB_BLANK_SEP,
   isMultiBlank,
@@ -165,6 +166,16 @@ export function gradeAnswer(
       state: 'scored',
       autoPointsEarned: auto.pointsEarned,
     };
+  }
+  if (question.partGateClosed === true && !isFreeResponseType(question.type)) {
+    const own = gradeAnswer(
+      { ...question, partGateClosed: undefined },
+      studentAnswer,
+      manualGrade,
+      acceptedAnswers,
+      paperTranscript
+    );
+    return { ...own, isCorrect: false, pointsEarned: 0 };
   }
   const partial = question.allowPartialCredit === true;
   const attempted = hasSubmittedContent(studentAnswer);
@@ -341,7 +352,10 @@ export function gradeAnswer(
     }
     const correctItems = question.correctAnswer.split('|');
     const givenItems = studentAnswer.split('|');
-    const lis = longestOrderedSubsequenceLength(correctItems, givenItems);
+    const lis =
+      question.orderingCredit === 'position'
+        ? positionMatches(correctItems, givenItems, normalizeAnswer)
+        : longestOrderedSubsequenceLength(correctItems, givenItems);
     const pointsEarned =
       correctItems.length === 0 ? 0 : (lis / correctItems.length) * max;
     const partialIsCorrect = lis === correctItems.length;

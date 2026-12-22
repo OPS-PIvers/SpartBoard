@@ -121,6 +121,8 @@ export function toPublicQuestion(
     base.calcVariables = q.calc.variables.map((v) => ({ ...v }));
     base.calcSeed = q.calc.seed;
   }
+  if (q.partGroup) base.partGroup = q.partGroup;
+  if (q.partGroup && q.needsPartA) base.needsPartA = true;
   if (keepsOptionOrder(q)) base.keepOptionOrder = true;
   if (q.type === 'MC') {
     const english = [q.correctAnswer, ...q.incorrectAnswers.filter(Boolean)];

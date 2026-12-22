@@ -73,6 +73,10 @@ export interface GroupQuestion {
   calc?: CalcSpec;
   calcValues?: Record<string, number>;
   extraPickScoring?: boolean;
+  partGroup?: string;
+  needsPartA?: boolean;
+  orderingByPosition?: boolean;
+  partGateClosed?: boolean;
   video?: boolean;
 }
 
@@ -360,6 +364,18 @@ function parseRubricCriterionIds(raw: unknown): string[] {
     .filter((id) => id.length > 0);
 }
 
+function partFieldsOf(
+  r: Record<string, unknown>
+): Pick<GroupQuestion, 'partGroup' | 'needsPartA' | 'orderingByPosition'> {
+  return {
+    ...(typeof r.partGroup === 'string' && r.partGroup
+      ? { partGroup: r.partGroup }
+      : {}),
+    ...(r.needsPartA === true ? { needsPartA: true } : {}),
+    ...(r.orderingCredit === 'position' ? { orderingByPosition: true } : {}),
+  };
+}
+
 export function parseSyncedQuestion(raw: unknown): GroupQuestion | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
@@ -404,6 +420,7 @@ export function parseSyncedQuestion(raw: unknown): GroupQuestion | null {
         }
       : {}),
     allowPartialCredit: r.allowPartialCredit === true,
+    ...partFieldsOf(r),
     rubricCriterionIds: parseRubricCriterionIds(r.rubricSnapshot),
     ...(r.modifiedRubricSnapshot
       ? {
@@ -557,6 +574,9 @@ export function resolveGroupQuestions(
         alternateAnswers: keyed.alternateAnswers,
         blankAlternates: keyed.blankAlternates,
         allowPartialCredit: keyed.allowPartialCredit,
+        partGroup: keyed.partGroup,
+        needsPartA: keyed.needsPartA,
+        orderingByPosition: keyed.orderingByPosition,
       });
     }
   }
@@ -810,6 +830,26 @@ export function gradeGroupAnswer(
       state: 'scored',
     };
   }
+  const own = gradeOwnAnswer(
+    question,
+    studentAnswer,
+    manual,
+    acceptedAnswers,
+    paperTranscript
+  );
+  return question.partGateClosed === true && question.type !== 'free-response'
+    ? { ...own, isCorrect: false, pointsEarned: 0 }
+    : own;
+}
+
+function gradeOwnAnswer(
+  question: GroupQuestion,
+  studentAnswer: string,
+  manual: ManualGrade | undefined,
+  acceptedAnswers?: FibExtras,
+  paperTranscript?: RawAnswer['paperTranscript']
+): LocalGrade {
+  const max = question.points;
   const attempted = hasSubmittedContent(studentAnswer);
   if (question.type === 'FIB' && paperAnswerOwed(paperTranscript)) {
     if (manual === undefined) {
@@ -978,10 +1018,14 @@ export function gradeGroupAnswer(
   }
   if (question.type === 'Ordering' && partial) {
     const correctItems = question.correctAnswer.split('|');
-    const lis = longestOrderedSubsequenceLength(
-      correctItems,
-      studentAnswer.split('|')
-    );
+    const givenItems = studentAnswer.split('|');
+    const lis = question.orderingByPosition
+      ? correctItems.filter(
+          (item, i) =>
+            i < givenItems.length &&
+            normalizeAnswer(item) === normalizeAnswer(givenItems[i])
+        ).length
+      : longestOrderedSubsequenceLength(correctItems, givenItems);
     return {
       isCorrect: lis === correctItems.length,
       pointsEarned:
@@ -1262,6 +1306,7 @@ export function computeAssessmentAggregate(
           : answers
       );
 
+      const groupRank = new Map(groupIds.map((id, i) => [id, i]));
       const keyed: GroupQuestion[] = [];
       let unmapped = false;
       for (const sessionQid of servedSet) {
@@ -1270,6 +1315,11 @@ export function computeAssessmentAggregate(
         if (question) keyed.push({ ...question, id: sessionQid });
         else unmapped = true;
       }
+      keyed.sort(
+        (a, b) =>
+          (groupRank.get(alignment.map.get(a.id) ?? '') ?? 0) -
+          (groupRank.get(alignment.map.get(b.id) ?? '') ?? 0)
+      );
       const level =
         session.modifiedWording === false
           ? 0

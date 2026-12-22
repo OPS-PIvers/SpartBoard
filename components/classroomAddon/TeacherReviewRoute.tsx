@@ -182,10 +182,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
         : undefined,
     [assignments, sessionId]
   );
-  const fibGrading = useMemo<FibGradingContext>(
-    () => fibGradingFromAssignment(assignment),
-    [assignment]
-  );
 
   const teacherReady = isGoogleSession(user);
   useEffect(() => {
@@ -231,6 +227,10 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   const frozenDriveFileId = assignmentFrozenFileId(assignment);
   const quizLoadKey = `${session?.quizId ?? ''}|${frozenDriveFileId ?? ''}`;
   const quizData = loadedQuiz?.key === quizLoadKey ? loadedQuiz.data : null;
+  const fibGrading = useMemo<FibGradingContext>(
+    () => fibGradingFromAssignment(assignment, quizData?.questions),
+    [assignment, quizData]
+  );
   const keyFixSameText = !!keyFixOptionsFor(assignment).sameTextOnly;
   const { plcs, loading: plcsLoading } = usePlcs({ enabled: !!user?.uid });
   const waitForBanks =

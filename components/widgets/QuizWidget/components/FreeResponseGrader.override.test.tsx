@@ -164,6 +164,7 @@ describe('FreeResponseGrader auto score', () => {
       fibGrading: {
         answers: { q3: { es: ['gato'] } },
         overridesByStudentUid: { 'u-ada': { language: 'es' } },
+        questions: undefined,
       },
     });
     expect(

@@ -82,6 +82,7 @@ describe('computeStudentDrilldown', () => {
     const gradeFn = makeQuestionGradeFn({
       answers: { q1: { es: ['perro'] } },
       overridesByStudentUid: { s1: { language: 'es' } },
+      questions: undefined,
     });
     expect(computeStudentDrilldown([fib], r, gradeFn).lines[0].mark).toBe(
       'correct'

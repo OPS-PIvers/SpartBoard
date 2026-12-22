@@ -15,6 +15,9 @@ export interface ScoreOnSubmitKeyQuestion {
   alternateAnswers?: string[];
   blankAlternates?: QuizQuestion['blankAlternates'];
   allowPartialCredit?: boolean;
+  partGroup?: string;
+  needsPartA?: true;
+  orderingCredit?: 'position';
   recording?: true;
   calc?: QuizQuestion['calc'];
 }
@@ -47,6 +50,9 @@ export function buildScoreOnSubmitKey(
       ? { blankAlternates: q.blankAlternates }
       : {}),
     ...(q.allowPartialCredit ? { allowPartialCredit: true } : {}),
+    ...(q.partGroup ? { partGroup: q.partGroup } : {}),
+    ...(q.needsPartA ? { needsPartA: true as const } : {}),
+    ...(q.orderingCredit ? { orderingCredit: q.orderingCredit } : {}),
     ...(questionHasRecordingSlot(q) ? { recording: true as const } : {}),
     ...(q.type === 'FIB' && q.calc ? { calc: calcForKey(q.calc, q) } : {}),
   }));

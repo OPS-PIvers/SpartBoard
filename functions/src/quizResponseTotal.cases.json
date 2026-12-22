@@ -593,5 +593,351 @@
       "notCounted": []
     },
     "plc": 100
+  },
+  {
+    "name": "part B earns nothing when part A is wrong",
+    "questions": [
+      {
+        "id": "a",
+        "type": "MC",
+        "correctAnswer": "yes",
+        "incorrectAnswers": ["no"],
+        "points": 2,
+        "partGroup": "g"
+      },
+      {
+        "id": "b",
+        "type": "MA",
+        "correctAnswer": "x|y",
+        "incorrectAnswers": ["z"],
+        "points": 2,
+        "partGroup": "g",
+        "needsPartA": true
+      }
+    ],
+    "answers": [
+      { "questionId": "a", "answer": "no", "answeredAt": 1 },
+      { "questionId": "b", "answer": "x|y", "answeredAt": 1 }
+    ],
+    "expect": {
+      "earned": 0,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 0,
+    "onSubmit": 0
+  },
+  {
+    "name": "part B earns points when part A is right",
+    "questions": [
+      {
+        "id": "a",
+        "type": "MC",
+        "correctAnswer": "yes",
+        "incorrectAnswers": ["no"],
+        "points": 2,
+        "partGroup": "g"
+      },
+      {
+        "id": "b",
+        "type": "MA",
+        "correctAnswer": "x|y",
+        "incorrectAnswers": ["z"],
+        "points": 2,
+        "partGroup": "g",
+        "needsPartA": true
+      }
+    ],
+    "answers": [
+      { "questionId": "a", "answer": "yes", "answeredAt": 1 },
+      { "questionId": "b", "answer": "x|y", "answeredAt": 1 }
+    ],
+    "expect": {
+      "earned": 4,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 100,
+    "onSubmit": 100
+  },
+  {
+    "name": "part B earns nothing when part A is blank",
+    "questions": [
+      {
+        "id": "a",
+        "type": "MC",
+        "correctAnswer": "yes",
+        "incorrectAnswers": ["no"],
+        "points": 2,
+        "partGroup": "g"
+      },
+      {
+        "id": "b",
+        "type": "MA",
+        "correctAnswer": "x|y",
+        "incorrectAnswers": ["z"],
+        "points": 2,
+        "partGroup": "g",
+        "needsPartA": true
+      }
+    ],
+    "answers": [{ "questionId": "b", "answer": "x|y", "answeredAt": 1 }],
+    "expect": {
+      "earned": 0,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 0,
+    "onSubmit": 0
+  },
+  {
+    "name": "part B counts alone when part A was not served",
+    "questions": [
+      {
+        "id": "a",
+        "type": "MC",
+        "correctAnswer": "yes",
+        "incorrectAnswers": ["no"],
+        "points": 2,
+        "partGroup": "g"
+      },
+      {
+        "id": "b",
+        "type": "MA",
+        "correctAnswer": "x|y",
+        "incorrectAnswers": ["z"],
+        "points": 2,
+        "partGroup": "g",
+        "needsPartA": true
+      }
+    ],
+    "answers": [{ "questionId": "b", "answer": "x|y", "answeredAt": 1 }],
+    "servedQuestionIds": ["b"],
+    "expect": {
+      "earned": 2,
+      "max": 2,
+      "gradedMax": 2,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 100,
+    "onSubmit": 100
+  },
+  {
+    "name": "independent parts score on their own",
+    "questions": [
+      {
+        "id": "a",
+        "type": "MC",
+        "correctAnswer": "yes",
+        "incorrectAnswers": ["no"],
+        "points": 2,
+        "partGroup": "g"
+      },
+      {
+        "id": "b",
+        "type": "MA",
+        "correctAnswer": "x|y",
+        "incorrectAnswers": ["z"],
+        "points": 2,
+        "partGroup": "g",
+        "needsPartA": false
+      }
+    ],
+    "answers": [
+      { "questionId": "a", "answer": "no", "answeredAt": 1 },
+      { "questionId": "b", "answer": "x|y", "answeredAt": 1 }
+    ],
+    "expect": {
+      "earned": 2,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 50,
+    "onSubmit": 50
+  },
+  {
+    "name": "full credit on part A opens part B",
+    "questions": [
+      {
+        "id": "a",
+        "type": "MC",
+        "correctAnswer": "yes",
+        "incorrectAnswers": ["no"],
+        "points": 2,
+        "partGroup": "g"
+      },
+      {
+        "id": "b",
+        "type": "MA",
+        "correctAnswer": "x|y",
+        "incorrectAnswers": ["z"],
+        "points": 2,
+        "partGroup": "g",
+        "needsPartA": true
+      }
+    ],
+    "answers": [
+      { "questionId": "a", "answer": "no", "answeredAt": 1 },
+      { "questionId": "b", "answer": "x|y", "answeredAt": 1 }
+    ],
+    "manualGrades": {
+      "a": { "pointsAwarded": 2, "scoredCriterionIds": [], "override": true }
+    },
+    "expect": {
+      "earned": 4,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 100
+  },
+  {
+    "name": "an override on part B beats the closed gate",
+    "questions": [
+      {
+        "id": "a",
+        "type": "MC",
+        "correctAnswer": "yes",
+        "incorrectAnswers": ["no"],
+        "points": 2,
+        "partGroup": "g"
+      },
+      {
+        "id": "b",
+        "type": "MA",
+        "correctAnswer": "x|y",
+        "incorrectAnswers": ["z"],
+        "points": 2,
+        "partGroup": "g",
+        "needsPartA": true
+      }
+    ],
+    "answers": [
+      { "questionId": "a", "answer": "no", "answeredAt": 1 },
+      { "questionId": "b", "answer": "x|y", "answeredAt": 1 }
+    ],
+    "manualGrades": {
+      "b": { "pointsAwarded": 1, "scoredCriterionIds": [], "override": true }
+    },
+    "expect": {
+      "earned": 1,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 25
+  },
+  {
+    "name": "a written part ignores the gate",
+    "questions": [
+      {
+        "id": "a",
+        "type": "MC",
+        "correctAnswer": "yes",
+        "incorrectAnswers": ["no"],
+        "points": 2,
+        "partGroup": "g"
+      },
+      {
+        "id": "b",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": ["z"],
+        "points": 2,
+        "partGroup": "g",
+        "needsPartA": true
+      }
+    ],
+    "answers": [
+      { "questionId": "a", "answer": "no", "answeredAt": 1 },
+      { "questionId": "b", "answer": "essay", "answeredAt": 1 }
+    ],
+    "manualGrades": { "b": { "pointsAwarded": 2, "scoredCriterionIds": [] } },
+    "expect": {
+      "earned": 2,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 50
+  },
+  {
+    "name": "ordering by sequence keeps the longest run",
+    "questions": [
+      {
+        "id": "o",
+        "type": "Ordering",
+        "correctAnswer": "1|2|3|4",
+        "incorrectAnswers": [],
+        "points": 4,
+        "allowPartialCredit": true
+      }
+    ],
+    "answers": [{ "questionId": "o", "answer": "4|1|2|3", "answeredAt": 1 }],
+    "expect": {
+      "earned": 3,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 75,
+    "onSubmit": 75
+  },
+  {
+    "name": "ordering by position scores each correct spot",
+    "questions": [
+      {
+        "id": "o",
+        "type": "Ordering",
+        "correctAnswer": "1|2|3|4",
+        "incorrectAnswers": [],
+        "points": 4,
+        "allowPartialCredit": true,
+        "orderingCredit": "position"
+      }
+    ],
+    "answers": [{ "questionId": "o", "answer": "4|2|3|1", "answeredAt": 1 }],
+    "expect": {
+      "earned": 2,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 50,
+    "onSubmit": 50
   }
 ]

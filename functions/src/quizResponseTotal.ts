@@ -14,6 +14,40 @@ import { notChosenIds, type ChooseSection } from './quizSectionsChosen';
 import { withLevelCalcValues } from './quizCalculated';
 import type { ServedModificationLevel } from './quizModificationLevels.gen';
 
+const GATE_TYPES = new Set(['MC', 'MA', 'Matching', 'Ordering']);
+
+export function closedPartGates(input: {
+  questions: Iterable<GroupQuestion>;
+  answers: readonly RawAnswer[];
+  servedQuestionIds?: readonly string[] | null;
+  notChosen?: ReadonlySet<string>;
+  manualGrades?: Record<string, ManualGrade>;
+}): Set<string> {
+  const closed = new Set<string>();
+  const questions = [...input.questions];
+  const gated = questions.filter((q) => q.needsPartA === true && q.partGroup);
+  if (gated.length === 0) return closed;
+  const served = input.servedQuestionIds?.length
+    ? new Set(input.servedQuestionIds)
+    : null;
+  const answers = selectRepresentativeAnswers([...input.answers]);
+  for (const q of gated) {
+    if (!GATE_TYPES.has(q.type) && q.type !== 'FIB') continue;
+    const first = questions.find((x) => x.partGroup === q.partGroup);
+    if (!first || first.id === q.id || !GATE_TYPES.has(first.type)) continue;
+    if (served && !served.has(first.id)) continue;
+    if (input.notChosen?.has(first.id)) continue;
+    const manual = input.manualGrades?.[first.id];
+    const grade = gradeGroupAnswer(
+      first,
+      answers.get(first.id)?.answer ?? '',
+      manual?.override === true ? manual : undefined
+    );
+    if (grade.state !== 'no-key' && !grade.isCorrect) closed.add(q.id);
+  }
+  return closed;
+}
+
 export interface ResponseTotalInput {
   questions: readonly GroupQuestion[];
   answers: readonly RawAnswer[];
@@ -62,6 +96,13 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
     input.countedChoices
   );
   const representative = selectRepresentativeAnswers([...input.answers]);
+  const gates = closedPartGates({
+    questions: byId.values(),
+    answers: input.answers,
+    servedQuestionIds: subset,
+    notChosen,
+    manualGrades: input.manualGrades,
+  });
   const paperWritten = new Set(input.paperWrittenQuestionIds ?? []);
   const prepare =
     input.prepare ??
@@ -83,7 +124,8 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
   for (const [id, question] of byId) {
     if (!servedSet.has(id)) continue;
     const answer = representative.get(id);
-    const prepared = prepare(question);
+    const own = prepare(question);
+    const prepared = gates.has(id) ? { ...own, partGateClosed: true } : own;
     const grade = gradeGroupAnswer(
       input.extraPickScoring && prepared.type === 'MA'
         ? { ...prepared, extraPickScoring: true }

@@ -10,6 +10,12 @@ import { representativeAnswers } from './quizScoreOnSubmit';
 import { QUIZ_ATTEMPTS_SUBCOLLECTION } from './quizAttemptHistory';
 import { answerVerdict, type AnswerVerdictFields } from './quizAnswerVerdict';
 import { passesClassGate, type MyAttemptsClaims } from './getMyQuizAttempts';
+import {
+  notChosenIds,
+  parseChooseSections,
+  parseCountedChoices,
+} from './quizSectionsChosen';
+import { closedPartGates } from './quizResponseTotal';
 import { assertViewAsAllowed } from './viewAsGuard';
 
 type Firestore = admin.firestore.Firestore;
@@ -118,11 +124,30 @@ export async function handleGetMyPreviousAnswers(
     status: 'completed',
     completedAttempts: n,
   });
+  const gates = closedPartGates({
+    questions: byId.values(),
+    answers: parsed.answers,
+    servedQuestionIds: parsed.servedQuestionIds,
+    notChosen: notChosenIds(
+      parseChooseSections(session.sections),
+      parsed.answers,
+      parsed.servedQuestionIds,
+      parseCountedChoices({
+        ...last,
+        status: 'completed',
+        completedAttempts: n,
+      })
+    ),
+    manualGrades: parsed.manualGrades,
+  });
   const answers = picked.map((a): PreviousAnswer => {
     const q = byId.get(a.questionId);
     if (!q) return plain(a);
     const g = gradeGroupAnswer(
-      withLevelCalcValues(q, attemptKey, level),
+      {
+        ...withLevelCalcValues(q, attemptKey, level),
+        ...(gates.has(q.id) ? { partGateClosed: true } : {}),
+      },
       a.answer,
       parsed.manualGrades?.[q.id],
       q.type === 'FIB' ? fib[q.id] : undefined,

@@ -13,6 +13,8 @@ import {
   withModificationLevel,
   type ServedModificationLevel,
 } from '@/utils/quizModificationLevels';
+import { NOT_CHOSEN } from '@/types';
+import { isPartGateClosed } from '@/utils/quizCalcResponse';
 import type {
   QuestionTranslation,
   QuizData,
@@ -227,6 +229,27 @@ export function revealedRubricsFor(
   return out;
 }
 
+function withPartGate(
+  question: QuizQuestion,
+  data: QuizResponse,
+  ctx: ResponseGradingContext,
+  served: ReadonlySet<string> | null
+): QuizQuestion {
+  if (question.needsPartA !== true) return question;
+  const notChosen = notChosenQuestionIds(
+    { ...data, servedQuestionIds: served ? [...served] : undefined },
+    ctx.sections
+  );
+  return isPartGateClosed(
+    question,
+    { ...data, [NOT_CHOSEN]: notChosen },
+    [...ctx.questionsById.values()],
+    served ? [...served] : undefined
+  )
+    ? { ...question, partGateClosed: true }
+    : question;
+}
+
 function baseServedQuestionIds(
   data: QuizResponse,
   ctx: ResponseGradingContext
@@ -317,7 +340,12 @@ export function gradeResponseForPublish(
     }
     const manualGrade = scoringGradeFor(data.grading, q);
     const level = servedModificationLevel(ctx, data);
-    const levelled = withModificationLevel(q, level);
+    const levelled = withPartGate(
+      withModificationLevel(q, level),
+      data,
+      ctx,
+      baseServed
+    );
     const result = applyMediaSlots(
       q,
       data,

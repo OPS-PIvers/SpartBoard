@@ -3357,6 +3357,10 @@ export interface QuizQuestion {
   imageOnlyAnswers?: QuizImageOnlyAnswer[];
   allowPartialCredit?: boolean;
   extraPickScoring?: boolean;
+  partGroup?: string;
+  needsPartA?: boolean;
+  orderingCredit?: 'position';
+  selectCount?: number;
   placeholder?: string;
   minWords?: number;
   maxWords?: number;
@@ -3365,6 +3369,7 @@ export interface QuizQuestion {
   answerKeyboard?: AnswerKeyboard;
   calc?: CalcSpec;
   calcValues?: Record<string, number>;
+  partGateClosed?: boolean;
   paperBoxSize?: PaperBoxSize;
   paperBoxStyle?: PaperBoxStyle;
   paperBoxImage?: PaperSheetStimulus;
@@ -3825,6 +3830,9 @@ export interface QuizPublicQuestion {
   matchingRight?: string[];
   orderingItems?: string[];
   orderingImages?: string[];
+  partGroup?: string;
+  needsPartA?: boolean;
+  selectCount?: number;
   choiceImages?: string[];
   matchingLeftImages?: string[];
   matchingRightImages?: string[];
@@ -8017,6 +8025,9 @@ export type GlobalFeature =
   | 'quiz-question-audio'
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
+  | 'quiz-multi-part-items'
+  | 'quiz-categorize'
+  | 'quiz-structured-passages'
   | 'student-live-tours'
   /** Student Overview shows published results, and Up next rows say View results. */
   | 'student-results-overview'
