@@ -40,7 +40,7 @@ const CardKeyTarget: React.FC<{
   revealed: boolean;
   describedBy?: string;
 }> = ({ label, revealed, describedBy }) => (
-  // no-tour-anchor: keyboard target for a generated card, clicks land on the card itself
+  // no-tour-anchor: button for a generated card
   <button
     type="button"
     aria-label={label}
@@ -49,7 +49,7 @@ const CardKeyTarget: React.FC<{
     onKeyDown={(e) => {
       if (e.repeat) e.preventDefault();
     }}
-    className="pointer-events-none absolute inset-0 z-20 rounded-xl focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-brand-blue-primary"
+    className="absolute inset-0 z-20 cursor-pointer rounded-xl focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-brand-blue-primary"
   />
 );
 

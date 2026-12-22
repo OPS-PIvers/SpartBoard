@@ -34,10 +34,10 @@ describe('reveal grid keyboard', () => {
     expect(updateWidget).toHaveBeenCalledTimes(2);
   });
 
-  it('lets pointer clicks pass through to the card and ignores a held key', () => {
+  it('takes pointer clicks and ignores a held key', () => {
     render(<RevealGridWidget widget={widget({ cards })} />);
     const target = screen.getByRole('button', { name: 'Ion' });
-    expect(target.className).toContain('pointer-events-none');
+    expect(target.className).not.toContain('pointer-events-none');
     expect(fireEvent.keyDown(target, { key: 'Enter', repeat: true })).toBe(
       false
     );
