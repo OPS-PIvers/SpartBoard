@@ -365,10 +365,18 @@ function taggedAs(
   const { id, widgetType, fieldKey } = parseTourAnchorRef(anchor);
   if (!id) return [];
   const anyRow = isRowWildcardRef(anchor);
-  const selector =
+  const typed = widgetType
+    ? `[data-tour-widget-type=${quote(widgetType)}]`
+    : '';
+  const keyed = fieldKey && !anyRow ? fieldKey : undefined;
+  const own =
     `[data-tour=${quote(id)}]` +
-    (widgetType ? `[data-tour-widget-type=${quote(widgetType)}]` : '') +
-    (fieldKey && !anyRow ? `[data-tour-field=${quote(fieldKey)}]` : '');
+    typed +
+    (keyed ? `[data-tour-field=${quote(keyed)}]` : '');
+  const alias = keyed
+    ? `[data-tour-alias=${quote(`${id}#${keyed}`)}]`
+    : `[data-tour-alias^=${quote(`${id}#`)}]`;
+  const selector = `${own},${alias}${typed}`;
   return Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(
     usable
   );

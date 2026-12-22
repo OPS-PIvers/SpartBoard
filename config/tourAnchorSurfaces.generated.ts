@@ -1647,6 +1647,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'library-shell.card-icon-action': ['library.shell'],
     'library-shell.card-menu': ['library.shell'],
     'library-shell.card-menu-item': ['library.shell'],
+    'library-shell.card-side-menu': ['library.shell'],
+    'library-shell.card-side-menu-item': ['library.shell'],
     'library-shell.archive-primary-action': [
       'library.assignments',
       'library.shell',
