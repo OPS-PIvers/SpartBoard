@@ -1,1 +1,0 @@
-- **AB-16 QuizResults toggle conventions** (XS). Paul picked (2026-12-22): the quiz view and monitor toggles stay saved on the board. Check `QuizResults.tsx` matches the monitor's toggle, sort and filter conventions; fix any mismatch, or delete this item if there is none.

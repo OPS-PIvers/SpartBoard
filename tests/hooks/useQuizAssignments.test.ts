@@ -352,6 +352,30 @@ describe('useQuizAssignments - reopenAssignment', () => {
     expect(findSessionPatch()).toHaveProperty('pausedAt');
   });
 
+  it.each([
+    ['stamps openedAt when Pause hits a running run with none', 'active', {}],
+    ['keeps the openedAt a paused run already has', 'active', { openedAt: 5 }],
+    ['leaves openedAt off a run that was never running', 'paused', {}],
+  ])('%s', async (_name, status, assignment) => {
+    mockGetDoc.mockImplementation((ref: string) =>
+      Promise.resolve({
+        data: () =>
+          ref.startsWith('quiz_sessions/')
+            ? { id: ASSIGNMENT_ID, sessionMode: 'student', status }
+            : assignment,
+      })
+    );
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.pauseAssignment(ASSIGNMENT_ID);
+    });
+    if (status === 'active' && !('openedAt' in assignment)) {
+      expect(findAssignmentPatch().openedAt).toEqual(expect.any(Number));
+    } else {
+      expect(findAssignmentPatch()).not.toHaveProperty('openedAt');
+    }
+  });
+
   it('keeps a pause left open at End when the run is reopened', async () => {
     mockGetDoc.mockResolvedValueOnce({
       data: () => ({
