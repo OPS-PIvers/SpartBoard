@@ -238,7 +238,7 @@ describe('useLibraryFolderShare', () => {
       setFolderPlcSync,
     });
     fireEvent.click(screen.getByText('open'));
-    expect(screen.getByText('A PLC you left')).toBeTruthy();
+    expect(screen.getByText('Previous PLC')).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Stop syncing' }));
       await Promise.resolve();
@@ -269,7 +269,7 @@ describe('useLibraryFolderShare', () => {
       setFolderPlcSync: vi.fn(() => Promise.resolve()),
     });
     fireEvent.click(screen.getByText('open'));
-    expect(screen.getByText('A PLC you left')).toBeTruthy();
+    expect(screen.getByText('Previous PLC')).toBeTruthy();
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Share' }).disabled
     ).toBe(true);
@@ -283,7 +283,7 @@ describe('useLibraryFolderShare', () => {
       setFolderPlcSync: vi.fn(() => Promise.resolve()),
     });
     fireEvent.click(screen.getByText('open'));
-    expect(screen.queryByText('A PLC you left')).toBeNull();
+    expect(screen.queryByText('Previous PLC')).toBeNull();
   });
 
   it('says once per PLC that a sync pass failed, without the raw error', async () => {

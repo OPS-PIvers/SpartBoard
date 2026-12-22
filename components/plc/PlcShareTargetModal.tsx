@@ -43,7 +43,7 @@ const LeftPlcRows: React.FC<{
         <div className="flex-1 min-w-0 rounded-xl border border-slate-200 px-3 py-2.5">
           <div className="text-sm font-bold text-slate-800 truncate">
             {t('plcDashboard.shareTargetModal.leftPlc', {
-              defaultValue: 'A PLC you left',
+              defaultValue: 'Previous PLC',
             })}
           </div>
           <div className="text-xxs text-slate-500">
