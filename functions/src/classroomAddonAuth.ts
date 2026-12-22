@@ -1055,7 +1055,9 @@ export const createClassroomAttachment = onCall(
       Number.isFinite(coercedMaxPoints) &&
       coercedMaxPoints > 0
         ? Math.floor(coercedMaxPoints)
-        : DEFAULT_MAX_POINTS;
+        : data.maxPoints === 0
+          ? null
+          : DEFAULT_MAX_POINTS;
 
     const ctxResult = await classroomAddonNet.fetchAddOnContext(
       accessToken,
@@ -1086,7 +1088,7 @@ export const createClassroomAttachment = onCall(
     };
     if (itemType === 'courseWork') {
       body.studentWorkReviewUri = { uri: teacherViewUri };
-      body.maxPoints = suppliedMaxPoints;
+      if (suppliedMaxPoints !== null) body.maxPoints = suppliedMaxPoints;
     }
     const createResult = await classroomAddonNet.createAttachment(
       accessToken,

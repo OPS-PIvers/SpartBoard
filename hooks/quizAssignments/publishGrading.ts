@@ -443,7 +443,7 @@ export function gradeResponseForPublish(
   }
   const score =
     pointsMax === 0 ? 0 : Math.round((pointsEarned / pointsMax) * 100);
-  if (awaitingGrade)
+  if (awaitingGrade || (pointsMax === 0 && notScored.size > 0))
     return {
       score: null,
       answers: gradedAnswers,

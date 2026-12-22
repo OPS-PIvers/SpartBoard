@@ -51,7 +51,10 @@ import {
   hasTeacherScoredEntry,
   isTeacherScored,
 } from '@/utils/quizTeacherScored';
-import { withoutNotScoredReveals } from '@/utils/quizSectionScoring';
+import {
+  sectionAward,
+  withoutNotScoredReveals,
+} from '@/utils/quizSectionScoring';
 import { QuizQuestionNav } from './QuizQuestionNav';
 import {
   PartAReference,
@@ -6169,8 +6172,6 @@ export const PublishedScoreReview: React.FC<{
   const showChoiceList = session.recapAllOptions === true;
   const answerPoints = session.answerPoints === true;
 
-  const scorePercent =
-    typeof myResponse.score === 'number' ? myResponse.score : null;
   const scorePoints = picked
     ? picked.points &&
       typeof picked.score === 'number' &&
@@ -6231,6 +6232,14 @@ export const PublishedScoreReview: React.FC<{
   const unscored = new Set(
     sectionScoringFor(myResponse, session.sections)?.notScored
   );
+  const nothingScored =
+    unscored.size > 0 &&
+    !session.sections?.some((s) => sectionAward(s) > 0) &&
+    publicQuestions.every((q) => unscored.has(q.id));
+  const scorePercent =
+    typeof myResponse.score === 'number' && !nothingScored
+      ? myResponse.score
+      : null;
   const autoGradedQuestionIds = new Set(
     publicQuestions
       .filter((q) => !isFreeResponseType(q.type) && !unscored.has(q.id))
@@ -6553,11 +6562,13 @@ export const PublishedScoreReview: React.FC<{
             </>
           ) : (
             <p className={`text-sm ${prepText}`}>
-              {awaitingGrade
-                ? t('quizStudent.results.writtenPending')
-                : recordingAwaitingGrade
-                  ? t('quizMediaResponse.playback.provisionalScore')
-                  : t('quizMediaResponse.playback.scorePending')}
+              {nothingScored
+                ? t('quizStudent.results.notScored', 'Not scored')
+                : awaitingGrade
+                  ? t('quizStudent.results.writtenPending')
+                  : recordingAwaitingGrade
+                    ? t('quizMediaResponse.playback.provisionalScore')
+                    : t('quizMediaResponse.playback.scorePending')}
             </p>
           )}
         </section>

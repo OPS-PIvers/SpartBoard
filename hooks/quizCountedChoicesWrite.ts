@@ -10,10 +10,12 @@ import {
 import { db } from '@/config/firebase';
 import type { QuizData, QuizResponse, QuizSession } from '@/types';
 import {
+  changesSectionScoring,
   countedChoicesPatch,
-  sectionsWithCounts,
+  sectionsWithRules,
+  type SectionRuleChanges,
 } from '@/utils/quizCountedChoices';
-export { chooseCountChanges } from '@/utils/quizCountedChoices';
+export { sectionRuleChanges } from '@/utils/quizCountedChoices';
 import {
   buildResponseGradingContext,
   gradeResponseForPublish,
@@ -28,6 +30,7 @@ import {
 } from '@/hooks/useQuizSession';
 import { answersWithoutVerdicts } from '@/utils/quizResultsVisibility';
 import { quizGradeDoc, quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
+import { syncPublishedQuizScores } from '@/hooks/quizAssignments/publishedScoreSync';
 import { applyGradeWrite } from '@/hooks/quizAssignments/writers';
 
 export async function saveCountedChoices(opts: {
@@ -117,22 +120,22 @@ export async function saveCountedChoices(opts: {
 
 export async function sessionNeedsCounts(
   sessionId: string,
-  changes: ReadonlyMap<string, number | undefined>
+  changes: SectionRuleChanges
 ): Promise<boolean> {
   const snap = await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, sessionId));
   const session = snap.data() as QuizSession | undefined;
-  return sectionsWithCounts(session?.sections, changes) !== null;
+  return sectionsWithRules(session?.sections, changes) !== null;
 }
 
 export async function applySectionCounts(opts: {
   sessionId: string;
-  changes: ReadonlyMap<string, number | undefined>;
+  changes: SectionRuleChanges;
   quiz: QuizData;
 }): Promise<void> {
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, opts.sessionId);
   const session = (await getDoc(sessionRef)).data() as QuizSession | undefined;
   if (!session) return;
-  const sections = sectionsWithCounts(session.sections, opts.changes);
+  const sections = sectionsWithRules(session.sections, opts.changes);
   if (!sections) return;
   const assignmentSnap = await getDoc(
     doc(
@@ -147,9 +150,15 @@ export async function applySectionCounts(opts: {
     ...buildResponseGradingContext(opts.quiz, assignmentSnap.data()),
     sections,
   };
+  const rescoresAnswers = changesSectionScoring(opts.changes);
+  const needsRescore = (data: QuizResponse): boolean =>
+    typeof data.score === 'number' ||
+    (rescoresAnswers &&
+      data.status === 'completed' &&
+      data.resultsOverride?.mode === 'shown');
   const responses = await getDocs(collection(sessionRef, RESPONSES_COLLECTION));
-  const scored = responses.docs.filter(
-    (d) => typeof (d.data() as QuizResponse).score === 'number'
+  const scored = responses.docs.filter((d) =>
+    needsRescore(d.data() as QuizResponse)
   );
   for (let i = 0; i < scored.length; i += 20) {
     await Promise.all(
@@ -157,12 +166,18 @@ export async function applySectionCounts(opts: {
         runTransaction(db, async (tx) => {
           const fresh = await tx.get(d.ref);
           const data = fresh.data() as QuizResponse | undefined;
-          if (!data || typeof data.score !== 'number') return;
+          if (!data || !needsRescore(data)) return;
           const graded = gradeResponseForPublish(data, ctx, d.id);
+          const reveals = rescoreReveals(data, session, Date.now());
+          const answers = rescoresAnswers
+            ? reveals.verdicts
+              ? graded.answers
+              : answersWithoutVerdicts(graded.answers)
+            : null;
           applyGradeWrite(tx, {
             ref: quizGradeRef(opts.sessionId, d.id),
             data: quizGradeDoc(
-              data,
+              answers ? { ...data, answers } : data,
               graded,
               session.scoreVisibility,
               Date.now()
@@ -176,12 +191,19 @@ export async function applySectionCounts(opts: {
               opts.quiz,
               d.id,
               ctx,
-              rescoreReveals(data, session, Date.now()).classKey
+              reveals.classKey
             ),
+            ...(answers ? { answers } : {}),
           });
         })
       )
     );
   }
   await updateDoc(sessionRef, { sections });
+  if (rescoresAnswers)
+    await syncPublishedQuizScores({
+      userId: session.teacherUid,
+      assignmentId: opts.sessionId,
+      quizData: opts.quiz,
+    });
 }

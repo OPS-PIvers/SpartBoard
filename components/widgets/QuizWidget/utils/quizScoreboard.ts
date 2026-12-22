@@ -21,7 +21,11 @@ import {
 } from '@/utils/quizFibAnswers';
 import { SCOREBOARD_COLORS } from '@/config/scoreboard';
 import { gradableAnswers, isTeacherScored } from '@/utils/quizTeacherScored';
-import { awardFor, isNotScoredFor } from '@/utils/quizSectionScoring';
+import {
+  awardFor,
+  hasNotScored,
+  isNotScoredFor,
+} from '@/utils/quizSectionScoring';
 import {
   applyMediaSlots,
   collectMediaSlots,
@@ -180,7 +184,9 @@ export function getResponseScoreBreakdown(
       ? null
       : possible > 0
         ? Math.round((earned / possible) * 100)
-        : 0;
+        : hasNotScored(r)
+          ? null
+          : 0;
   return { earned, possible, awaitingPossible, percent };
 }
 
@@ -228,6 +234,17 @@ export function canScoreResponse(
   if (answers.length === 0) return true;
   const ids = new Set(questions.map((q) => q.id));
   return answers.some((a) => ids.has(a.questionId));
+}
+
+export function hasNothingScored(
+  r: QuizResponse,
+  questions: readonly QuizQuestion[]
+): boolean {
+  return (
+    hasNotScored(r) &&
+    awardFor(r) === 0 &&
+    questions.every((q) => questionPointsFor(q, r) === 0)
+  );
 }
 
 export function awaitingGradeQuestionIds(
@@ -294,6 +311,7 @@ export function selectPushableResponses(
   return responses.filter(
     (r) =>
       canScoreResponse(r, questions) &&
+      !hasNothingScored(r, questions) &&
       !isResponseAwaitingGrade(r, questions, paperWrittenQuestionIds)
   );
 }

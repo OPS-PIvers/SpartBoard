@@ -5,6 +5,7 @@ import {
 } from '@/utils/quizSections';
 import type { QuizSessionSection } from '@/types';
 import { scoresShown } from '@/utils/assignedStatus';
+import { stableStringify } from '@/utils/stableStringify';
 import { bringBackEndedRun } from '@/utils/bringBackEndedRun';
 import {
   pickedClassSizes,
@@ -40,6 +41,7 @@ import type {
   QuizMetadata,
   QuizQuestion,
   QuizResponse,
+  QuizSession,
 } from '@/types';
 import {
   AssignedLeftOpenFlag,
@@ -185,6 +187,31 @@ function useResponsesById(ids: readonly string[]) {
   return fixture ?? byId;
 }
 
+function useSessionSections(ids: readonly string[]) {
+  const fixture = useContext(AssignedResponsesFixture);
+  const key = fixture ? '' : ids.join('|');
+  const [byId, setById] = useState<Record<string, QuizSessionSection[]>>({});
+  useEffect(() => {
+    const unsubs = (key ? key.split('|') : []).map((id) =>
+      onSnapshot(
+        doc(db, 'quiz_sessions', id),
+        (snap) => {
+          if (!snap.exists()) return;
+          const sections = (snap.data() as QuizSession).sections ?? [];
+          setById((prev) =>
+            prev[id] && stableStringify(prev[id]) === stableStringify(sections)
+              ? prev
+              : { ...prev, [id]: sections }
+          );
+        },
+        (err) => logError('QuizAssignedTab.sections', err, { assignmentId: id })
+      )
+    );
+    return () => unsubs.forEach((unsub) => unsub());
+  }, [key]);
+  return byId;
+}
+
 interface GradingQuiz {
   questions: QuizQuestion[];
   unscored: QuizSessionSection[];
@@ -295,6 +322,14 @@ export function useQuizAssignedRows(
     return quizzes.filter((q) => wanted.has(q.id));
   }, [assignments, responsesById, quizzes]);
   const questionsByQuizId = useQuestionsByQuizId(gradingMetas, loadQuizData);
+  const gradedIds = useMemo(
+    () =>
+      loadedIds.filter((id) =>
+        (responsesById[id] ?? []).some((r) => r.status === 'completed')
+      ),
+    [loadedIds, responsesById]
+  );
+  const sectionsById = useSessionSections(gradedIds);
 
   const rows: QuizAssignedRowModel[] = useMemo(
     () =>
@@ -304,7 +339,9 @@ export function useQuizAssignedRows(
           live || asked.has(a.id) ? (responsesById[a.id] ?? null) : null;
         const quiz = questionsByQuizId[a.quizId];
         const qs = quiz?.questions;
-        const scored = loaded && withNotChosen(loaded, quiz?.unscored);
+        const own = sectionsById[a.id];
+        const unscored = own ? notScoredSectionsOf(own) : quiz?.unscored;
+        const scored = loaded && withNotChosen(loaded, unscored);
         const responses = live ? scored : (scored ?? []);
         let needsGrading: number | null = live ? null : 0;
         if (live && responses) {
@@ -387,6 +424,7 @@ export function useQuizAssignedRows(
       assignments,
       responsesById,
       questionsByQuizId,
+      sectionsById,
       rosters,
       featurePermissions,
       now,

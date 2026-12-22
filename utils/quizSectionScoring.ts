@@ -55,6 +55,10 @@ export function isNotScoredFor(
   return response[SECTION_SCORING]?.notScored.includes(questionId) === true;
 }
 
+export function hasNotScored(response: SectionScored): boolean {
+  return (response[SECTION_SCORING]?.notScored.length ?? 0) > 0;
+}
+
 export function notScoredQuestionIds(
   quiz: Partial<Pick<QuizData, 'order' | 'sections'>>
 ): Set<string> {

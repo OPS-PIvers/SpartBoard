@@ -11,6 +11,7 @@ import {
   getEarnedPoints,
   getResponseScoreBreakdown,
   isResponseAwaitingGrade,
+  selectPushableResponses,
 } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
 import {
   buildResponseGradingContext,
@@ -19,6 +20,8 @@ import {
 import { withNotChosen } from '@/utils/quizSections';
 import { quizLiveRaw } from '@/utils/gradebook/liveRawScores';
 import { buildQuizClassroomGradeEntries } from '@/utils/classroomGradePush';
+import { classAverage } from '@/utils/reviewResults';
+import { quizMaxPoints } from '@/utils/quizMaxPoints';
 import { computeStudentDrilldown } from '@/utils/quizStudentDrilldown';
 
 interface TotalCase {
@@ -77,7 +80,9 @@ const responseOf = (
 };
 
 const pctOf = (c: TotalCase): number | null =>
-  c.expect.awaiting ? null : Math.round((c.expect.earned / c.expect.max) * 100);
+  c.expect.awaiting || c.expect.max === 0
+    ? null
+    : Math.round((c.expect.earned / c.expect.max) * 100);
 
 describe('client totals agree with the shared section cases', () => {
   it('covers not-scored sections, awards and teacher-scored questions', () => {
@@ -94,8 +99,12 @@ describe('client totals agree with the shared section cases', () => {
 
   it.each(cases)('gradebook: $name', (c) => {
     const raw = quizLiveRaw(responseOf(c), c.questions);
-    expect(raw.max).toBe(c.expect.max);
-    expect(raw.points).toBe(c.expect.awaiting ? null : c.expect.earned);
+    const unscored = c.expect.max === 0;
+    expect(raw.max).toBe(unscored ? null : c.expect.max);
+    expect(raw.points).toBe(
+      c.expect.awaiting || unscored ? null : c.expect.earned
+    );
+    expect(raw.state).toBe(c.expect.awaiting ? 'awaiting-grade' : 'scored');
   });
 
   it.each(cases)('grade push: $name', (c) => {
@@ -105,7 +114,7 @@ describe('client totals agree with the shared section cases', () => {
       c.expect.max
     );
     expect(entry?.pointsEarned).toBe(
-      c.expect.awaiting ? undefined : c.expect.earned
+      c.expect.awaiting || c.expect.max === 0 ? undefined : c.expect.earned
     );
   });
 
@@ -138,6 +147,19 @@ describe('client totals agree with the shared section cases', () => {
     const drill = computeStudentDrilldown(c.questions, responseOf(c));
     expect(drill.pointsEarned).toBe(c.expect.earned);
     expect(drill.pointsMax).toBe(c.expect.max);
+  });
+
+  it('leaves an unscored quiz out of averages and grade pushes', () => {
+    const c = cases.find((x) => x.name.startsWith('a quiz with only'));
+    if (!c) throw new Error('missing case');
+    const r = responseOf(c);
+    expect(classAverage([r], c.questions, null, null)).toEqual({
+      average: null,
+      provisional: false,
+      skipped: 0,
+    });
+    expect(selectPushableResponses([r], c.questions)).toEqual([]);
+    expect(quizMaxPoints(c.questions, c.sections)).toBe(0);
   });
 
   it('gives no award before the student submits', () => {

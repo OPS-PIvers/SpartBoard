@@ -1262,6 +1262,9 @@ export function computeAssessmentAggregate(
   }
 
   const questionById = new Map(input.groupQuestions.map((q) => [q.id, q]));
+  const firstPartOf = (question: GroupQuestion): string =>
+    input.groupQuestions.find((q) => q.partGroup === question.partGroup)?.id ??
+    question.id;
   const teachers = new Map<string, TeacherAcc>();
   const sessionIds: string[] = [];
   let studentCount = 0;
@@ -1302,6 +1305,7 @@ export function computeAssessmentAggregate(
       teachers.set(session.teacherUid, teacher);
     }
 
+    const mappedGroupIds = new Set(alignment.map.values());
     const servedSeeds = publicCalcSeeds(session.publicQuestions);
     for (const r of completed) {
       studentCount++;
@@ -1338,11 +1342,23 @@ export function computeAssessmentAggregate(
       const groupRank = new Map(groupIds.map((id, i) => [id, i]));
       const keyed: GroupQuestion[] = [];
       let unmapped = false;
-      for (const sessionQid of servedSet) {
+      const sessionQids = new Set([
+        ...publicQuestionIds(session.publicQuestions),
+        ...servedIds,
+      ]);
+      for (const sessionQid of sessionQids) {
         const groupQid = alignment.map.get(sessionQid);
         const question = groupQid ? questionById.get(groupQid) : undefined;
-        if (question) keyed.push({ ...question, id: sessionQid });
-        else unmapped = true;
+        if (question)
+          keyed.push({
+            ...question,
+            id: sessionQid,
+            ...(question.needsPartA &&
+            !mappedGroupIds.has(firstPartOf(question))
+              ? { needsPartA: undefined }
+              : {}),
+          });
+        else if (servedSet.has(sessionQid)) unmapped = true;
       }
       keyed.sort(
         (a, b) =>
@@ -1400,9 +1416,10 @@ export function computeAssessmentAggregate(
           scoredGrades.set(t.question.id, t.grade);
       }
       const published = asFiniteNumber(r.score);
-      const score =
-        published ??
-        (gradable ? (max > 0 ? Math.round((earned / max) * 100) : 0) : null);
+      const score = total.notScored
+        ? null
+        : (published ??
+          (gradable ? (max > 0 ? Math.round((earned / max) * 100) : 0) : null));
       if (score !== null) {
         scoreSum += score;
         scoreCount++;

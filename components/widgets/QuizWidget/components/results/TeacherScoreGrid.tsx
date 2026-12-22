@@ -4,6 +4,7 @@ import { useGradeWriteQueue } from '@/hooks/useGradeWriteQueue';
 import type { QuizQuestion, QuizResponse, WrittenAnswerGrade } from '@/types';
 import { formatScore } from '@/utils/formatScore';
 import { parsePoints } from '@/utils/gradeDraft';
+import { isPartialRubricGrade } from '@/utils/quizPublicLevel2';
 import { compareNameText } from '@/utils/studentName';
 import { hasTeacherScoredEntry } from '@/utils/quizTeacherScored';
 
@@ -36,12 +37,21 @@ const savedText = (grade: WrittenAnswerGrade | undefined): string =>
   !grade || grade.excused ? '' : formatScore(grade.pointsAwarded);
 
 function typedGrade(
+  question: QuizQuestion,
   previous: WrittenAnswerGrade | undefined,
   points: number,
   teacherUid: string
 ): WrittenAnswerGrade {
   const kept: Partial<WrittenAnswerGrade> = { ...previous };
   delete kept.excused;
+  if (
+    previous &&
+    (previous.pointsAwarded !== points ||
+      isPartialRubricGrade(question, previous))
+  ) {
+    delete kept.rubricScores;
+    delete kept.paperRubric;
+  }
   return {
     ...kept,
     pointsAwarded: points,
@@ -88,7 +98,11 @@ export const TeacherScoreGrid: React.FC<{
 
   const commit = (row: (typeof rows)[number]) => {
     const text = draftOf(row)?.trim();
-    if (text === undefined || text === savedText(row.grade)) return;
+    if (text === undefined) return;
+    const unfinishedRubric =
+      !!row.grade && isPartialRubricGrade(question, row.grade);
+    if (text === savedText(row.grade) && (text === '' || !unfinishedRubric))
+      return;
     if (text === '') {
       if (!row.grade) return;
       setClearFailed(false);
@@ -103,7 +117,7 @@ export const TeacherScoreGrid: React.FC<{
     queue.enqueue(
       row.key,
       question.id,
-      typedGrade(row.grade, points, teacherUid),
+      typedGrade(question, row.grade, points, teacherUid),
       row.name
     );
   };

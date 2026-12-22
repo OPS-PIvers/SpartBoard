@@ -150,7 +150,12 @@ export function scoreAttempt(
     calcKey: responseKey ? calcAttemptKey(responseKey, response) : undefined,
     modificationLevel: ctx.modificationLevel ?? 0,
   });
-  if (total.unknownServed.length > 0 || total.noKey || total.awaiting)
+  if (
+    total.unknownServed.length > 0 ||
+    total.noKey ||
+    total.awaiting ||
+    total.notScored
+  )
     return null;
   const manual = new Set(
     ctx.questions.filter((q) => q.manual).map((q) => q.id)

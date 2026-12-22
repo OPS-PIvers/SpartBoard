@@ -4,6 +4,7 @@ import type { FibGradingContext } from '@/utils/quizFibAnswers';
 import {
   getEarnedPoints,
   canScoreResponse,
+  hasNothingScored,
   isResponseAwaitingGrade,
 } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
 import { questionPointsFor } from '@/utils/mediaGrading';
@@ -26,16 +27,14 @@ export function buildQuizClassroomGradeEntries(
 ): ClassroomGradeEntry[] {
   const dedupedQuestions = dedupeQuestionsById(questions);
   const denominatorFor = (r: QuizResponse): number =>
-    dedupedQuestions.reduce(
-      (s, q) => s + questionPointsFor(q, r),
-      awardFor(r)
-    );
+    dedupedQuestions.reduce((s, q) => s + questionPointsFor(q, r), awardFor(r));
   return responses
     .filter(
       (r) =>
         r.status === 'completed' &&
         !!r.studentUid &&
         canScoreResponse(r, dedupedQuestions) &&
+        !hasNothingScored(r, dedupedQuestions) &&
         !isResponseAwaitingGrade(r, dedupedQuestions, paperWrittenQuestionIds)
     )
     .map((r) => {

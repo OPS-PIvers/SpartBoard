@@ -635,6 +635,17 @@ describe('createClassroomAttachment (spike)', () => {
     expect(body.maxPoints).toBe(50);
   });
 
+  it('leaves the points off when the quiz has nothing scored', async () => {
+    vi.spyOn(classroomAddonNet, 'fetchAddOnContext').mockResolvedValue(
+      TEACHER_CTX
+    );
+    const createSpy = vi
+      .spyOn(classroomAddonNet, 'createAttachment')
+      .mockResolvedValue({ ok: true, status: 200, id: 'ATT0' });
+    await callAttach({ data: { ...attachData, maxPoints: 0 } });
+    expect(createSpy.mock.calls[0][5]).not.toHaveProperty('maxPoints');
+  });
+
   it('throws when the required identifier for the chosen kind is missing', async () => {
     const ctxSpy = vi.spyOn(classroomAddonNet, 'fetchAddOnContext');
     const createSpy = vi.spyOn(classroomAddonNet, 'createAttachment');

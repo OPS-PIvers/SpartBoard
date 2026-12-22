@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { QuizData, QuizQuestion, QuizResponse } from '@/types';
+import type {
+  QuizData,
+  QuizQuestion,
+  QuizResponse,
+  QuizSessionSection,
+} from '@/types';
 import { getEarnedPoints } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
 import {
   buildResponseGradingContext,
@@ -12,12 +17,14 @@ import {
   makeQuestionGradeFn,
 } from '@/utils/quizQuestionStats';
 import { shufflePublicQuestions } from '@/utils/quizShuffle';
+import { withNotChosen } from '@/utils/quizSections';
 import { partLetters } from '@/utils/quizPartGroups';
 
 interface GateCase {
   name: string;
   questions: QuizQuestion[];
   answers: QuizResponse['answers'];
+  sections?: QuizSessionSection[];
   servedQuestionIds?: string[];
   manualGrades?: Record<string, { pointsAwarded: number; override?: true }>;
   expect: { earned: number; max: number };
@@ -33,14 +40,21 @@ const cases = (
 ).filter((c) => c.questions.some((q) => q.partGroup ?? q.type === 'Ordering'));
 
 const responseOf = (c: GateCase): QuizResponse =>
-  ({
-    studentUid: 's1',
-    status: 'completed',
-    completedAttempts: 0,
-    answers: c.answers,
-    ...(c.servedQuestionIds ? { servedQuestionIds: c.servedQuestionIds } : {}),
-    grading: c.manualGrades ?? {},
-  }) as unknown as QuizResponse;
+  withNotChosen(
+    [
+      {
+        studentUid: 's1',
+        status: 'completed',
+        completedAttempts: 0,
+        answers: c.answers,
+        ...(c.servedQuestionIds
+          ? { servedQuestionIds: c.servedQuestionIds }
+          : {}),
+        grading: c.manualGrades ?? {},
+      } as unknown as QuizResponse,
+    ],
+    c.sections
+  )[0];
 
 describe('client scoring agrees with the shared part cases', () => {
   it('covers the part cases', () => {
@@ -59,7 +73,10 @@ describe('client scoring agrees with the shared part cases', () => {
     } as unknown as QuizData;
     const graded = gradeResponseForPublish(
       responseOf(c),
-      buildResponseGradingContext(quiz, { answerPoints: true }),
+      {
+        ...buildResponseGradingContext(quiz, { answerPoints: true }),
+        sections: c.sections,
+      },
       's1'
     );
     const earned = graded.answers.reduce(

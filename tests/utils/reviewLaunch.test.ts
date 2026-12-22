@@ -77,6 +77,30 @@ describe('prepareReviewQuiz', () => {
     expect(prepared.skippedCount).toBe(1);
   });
 
+  it('opens a later part whose part A was skipped', () => {
+    const part = (id: string, type: QuizQuestion['type'] = 'MC') => ({
+      ...q(id, type),
+      partGroup: 'g',
+    });
+    const questions = [
+      part('a', 'free-response'),
+      part('b'),
+      { ...part('c'), needsPartA: true },
+    ];
+    for (const prepared of [
+      prepareReviewQuiz(quiz({ questions }), null),
+      prepareReviewGame(quiz({ questions }), null),
+    ]) {
+      expect(prepared.questions.map((x) => x.id)).toEqual(['b', 'c']);
+      expect(prepared.questions[1]).not.toHaveProperty('needsPartA');
+    }
+    const kept = prepareReviewQuiz(
+      quiz({ questions: [part('a'), questions[2]] }),
+      null
+    );
+    expect(kept.questions[1].needsPartA).toBe(true);
+  });
+
   it('draws one bank set for the whole class, in slot position', () => {
     const bank: BankContent = {
       id: 'bank',

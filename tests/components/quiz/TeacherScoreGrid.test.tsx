@@ -113,4 +113,58 @@ describe('TeacherScoreGrid', () => {
     expect(onClearGrade).toHaveBeenCalledWith('a', 'q1');
     expect(onSaveGrade).not.toHaveBeenCalled();
   });
+
+  describe('a score typed over a rubric', () => {
+    const rubricQuestion = {
+      ...question,
+      rubricSnapshot: {
+        id: 'r',
+        title: 'R',
+        criteria: ['c1', 'c2'].map((id) => ({ id, name: id, levels: [] })),
+      },
+    } as unknown as QuizQuestion;
+    const graded = (criteria: string[]) =>
+      response('a', {
+        grading: {
+          q1: {
+            pointsAwarded: 4,
+            rubricScores: criteria.map((criterionId) => ({
+              criterionId,
+              levelId: 'l',
+              points: 2,
+            })),
+            overallComment: 'Nice',
+            gradedBy: 't1',
+            gradedAt: 1,
+          },
+        },
+      });
+    const type = async (criteria: string[], values: string[]) => {
+      const actions = renderGrid([graded(criteria)], rubricQuestion);
+      const input = screen.getByRole('textbox');
+      for (const value of values)
+        fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+      await flush();
+      return actions.onSaveGrade;
+    };
+
+    it('drops the rubric scores when the total changes', async () => {
+      const save = await type(['c1', 'c2'], ['5']);
+      const saved = save.mock.calls[0][2] as object;
+      expect(saved).toMatchObject({ pointsAwarded: 5, overallComment: 'Nice' });
+      expect(saved).not.toHaveProperty('rubricScores');
+    });
+
+    it('drops a half-finished rubric when the same total is typed', async () => {
+      const save = await type(['c1'], ['', '4']);
+      const saved = save.mock.calls[0][2] as object;
+      expect(saved).toMatchObject({ pointsAwarded: 4 });
+      expect(saved).not.toHaveProperty('rubricScores');
+    });
+
+    it('saves nothing when a finished rubric already gives that total', async () => {
+      expect(await type(['c1', 'c2'], ['', '4'])).not.toHaveBeenCalled();
+    });
+  });
 });

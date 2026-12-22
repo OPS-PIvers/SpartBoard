@@ -131,11 +131,17 @@ const sectionScoresHtml = (drilldown: StudentDrilldown): string =>
       )}</p>`
     : '';
 
+const unscoredLabel = (drilldown: StudentReportJob['drilldown']): string =>
+  drilldown.pointsMax === 0 &&
+  drilldown.lines.some((l) => l.mark === 'notScored')
+    ? 'Score: not scored'
+    : 'Score: not scored yet';
+
 export function buildStudentReportHtml(job: StudentReportJob): string {
   const { drilldown } = job;
   const scoreLine =
     drilldown.percent === null
-      ? 'Score: not scored yet'
+      ? unscoredLabel(drilldown)
       : `Score: ${drilldown.percent}% (${formatExportPoints(drilldown.pointsEarned)} of ${formatExportPoints(drilldown.pointsMax)} points)${drilldown.provisional ? ', provisional until every written answer is graded' : ''}`;
 
   const questions = drilldown.lines
@@ -312,7 +318,7 @@ const formatDate = (ms: number): string =>
 
 const formatScore = (student: ResultsPrintStudent): string => {
   const d = student.drilldown;
-  if (d.percent === null) return 'Score: not scored yet';
+  if (d.percent === null) return unscoredLabel(d);
   const soFar = d.provisional || student.status !== 'completed';
   return `Score: ${formatExportPoints(d.pointsEarned)} / ${formatExportPoints(d.pointsMax)} (${d.percent}%)${soFar ? ' so far' : ''}`;
 };

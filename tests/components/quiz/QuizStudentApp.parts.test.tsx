@@ -181,3 +181,36 @@ describe('parts in published results', () => {
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 });
+
+describe('a published quiz with nothing scored', () => {
+  it('shows Not scored instead of a percent', () => {
+    render(
+      <PublishedScoreReview
+        session={{
+          ...SESSION,
+          status: 'ended',
+          sections: [
+            {
+              id: 's',
+              title: 'Survey',
+              questionIds: ['a', 'b'],
+              notScored: true,
+            },
+          ],
+        }}
+        myResponse={{
+          ...response({
+            status: 'completed',
+            completedAttempts: 1,
+            score: null,
+          }),
+          _responseKey: 'student-1',
+        }}
+        visibility="score-only"
+        pin=""
+      />
+    );
+    expect(screen.getByText('Not scored')).toBeVisible();
+    expect(screen.queryByText(/%/)).toBeNull();
+  });
+});

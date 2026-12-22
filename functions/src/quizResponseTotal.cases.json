@@ -7,9 +7,7 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
@@ -23,9 +21,7 @@
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": [
-          "D"
-        ]
+        "incorrectAnswers": ["D"]
       }
     ],
     "answers": [
@@ -62,9 +58,7 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
@@ -78,9 +72,7 @@
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": [
-          "D"
-        ]
+        "incorrectAnswers": ["D"]
       }
     ],
     "answers": [
@@ -128,9 +120,7 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
@@ -144,9 +134,7 @@
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": [
-          "D"
-        ]
+        "incorrectAnswers": ["D"]
       }
     ],
     "answers": [
@@ -188,9 +176,7 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
@@ -226,9 +212,7 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q3",
@@ -267,9 +251,7 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q3",
@@ -313,37 +295,28 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "B",
-        "incorrectAnswers": [
-          "A"
-        ]
+        "incorrectAnswers": ["A"]
       },
       {
         "id": "q3",
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": [
-          "D"
-        ]
+        "incorrectAnswers": ["D"]
       }
     ],
     "sections": [
       {
         "id": "s",
         "chooseCount": 1,
-        "questionIds": [
-          "q2",
-          "q3"
-        ]
+        "questionIds": ["q2", "q3"]
       }
     ],
     "answers": [
@@ -363,9 +336,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "q2"
-      ]
+      "notCounted": ["q2"]
     },
     "onSubmit": 100,
     "plc": 100
@@ -378,43 +349,32 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "B",
-        "incorrectAnswers": [
-          "A"
-        ]
+        "incorrectAnswers": ["A"]
       },
       {
         "id": "q3",
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": [
-          "D"
-        ]
+        "incorrectAnswers": ["D"]
       }
     ],
     "sections": [
       {
         "id": "s",
         "chooseCount": 1,
-        "questionIds": [
-          "q2",
-          "q3"
-        ]
+        "questionIds": ["q2", "q3"]
       }
     ],
     "countedChoices": {
-      "s": [
-        "q3"
-      ]
+      "s": ["q3"]
     },
     "answers": [
       {
@@ -437,9 +397,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "q2"
-      ]
+      "notCounted": ["q2"]
     },
     "onSubmit": 50,
     "plc": 50
@@ -452,18 +410,14 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "B",
-        "incorrectAnswers": [
-          "A"
-        ]
+        "incorrectAnswers": ["A"]
       }
     ],
     "answers": [
@@ -497,9 +451,7 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       }
     ],
     "answers": [
@@ -534,18 +486,14 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "",
-        "incorrectAnswers": [
-          "A"
-        ]
+        "incorrectAnswers": ["A"]
       }
     ],
     "answers": [
@@ -578,33 +526,24 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "B",
-        "incorrectAnswers": [
-          "A"
-        ]
+        "incorrectAnswers": ["A"]
       },
       {
         "id": "q3",
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": [
-          "D"
-        ]
+        "incorrectAnswers": ["D"]
       }
     ],
-    "servedQuestionIds": [
-      "q1",
-      "q3"
-    ],
+    "servedQuestionIds": ["q1", "q3"],
     "answers": [
       {
         "questionId": "q1",
@@ -631,15 +570,10 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       }
     ],
-    "servedQuestionIds": [
-      "q1",
-      "qx"
-    ],
+    "servedQuestionIds": ["q1", "qx"],
     "answers": [
       {
         "questionId": "q1",
@@ -652,9 +586,7 @@
       "gradedMax": 1,
       "awaiting": false,
       "noKey": false,
-      "unknownServed": [
-        "qx"
-      ],
+      "unknownServed": ["qx"],
       "notCounted": []
     },
     "onSubmit": null,
@@ -668,27 +600,21 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q1",
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "B",
-        "incorrectAnswers": [
-          "A"
-        ]
+        "incorrectAnswers": ["A"]
       }
     ],
     "answers": [
@@ -716,9 +642,7 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
@@ -728,9 +652,7 @@
         "points": 2
       }
     ],
-    "paperWrittenQuestionIds": [
-      "q2"
-    ],
+    "paperWrittenQuestionIds": ["q2"],
     "answers": [
       {
         "questionId": "q1",
@@ -757,9 +679,7 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q2",
@@ -769,9 +689,7 @@
         "points": 2
       }
     ],
-    "paperWrittenQuestionIds": [
-      "q2"
-    ],
+    "paperWrittenQuestionIds": ["q2"],
     "answers": [
       {
         "questionId": "q1",
@@ -803,9 +721,7 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B"
-        ]
+        "incorrectAnswers": ["B"]
       },
       {
         "id": "q3",
@@ -844,9 +760,7 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": [
-          "no"
-        ],
+        "incorrectAnswers": ["no"],
         "points": 2,
         "partGroup": "g"
       },
@@ -854,9 +768,7 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": [
-          "z"
-        ],
+        "incorrectAnswers": ["z"],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
@@ -893,9 +805,7 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": [
-          "no"
-        ],
+        "incorrectAnswers": ["no"],
         "points": 2,
         "partGroup": "g"
       },
@@ -903,9 +813,7 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": [
-          "z"
-        ],
+        "incorrectAnswers": ["z"],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
@@ -942,9 +850,7 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": [
-          "no"
-        ],
+        "incorrectAnswers": ["no"],
         "points": 2,
         "partGroup": "g"
       },
@@ -952,9 +858,7 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": [
-          "z"
-        ],
+        "incorrectAnswers": ["z"],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
@@ -986,9 +890,7 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": [
-          "no"
-        ],
+        "incorrectAnswers": ["no"],
         "points": 2,
         "partGroup": "g"
       },
@@ -996,9 +898,7 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": [
-          "z"
-        ],
+        "incorrectAnswers": ["z"],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
@@ -1011,9 +911,7 @@
         "answeredAt": 1
       }
     ],
-    "servedQuestionIds": [
-      "b"
-    ],
+    "servedQuestionIds": ["b"],
     "expect": {
       "earned": 2,
       "max": 2,
@@ -1033,9 +931,7 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": [
-          "no"
-        ],
+        "incorrectAnswers": ["no"],
         "points": 2,
         "partGroup": "g"
       },
@@ -1043,9 +939,7 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": [
-          "z"
-        ],
+        "incorrectAnswers": ["z"],
         "points": 2,
         "partGroup": "g",
         "needsPartA": false
@@ -1082,9 +976,7 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": [
-          "no"
-        ],
+        "incorrectAnswers": ["no"],
         "points": 2,
         "partGroup": "g"
       },
@@ -1092,9 +984,7 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": [
-          "z"
-        ],
+        "incorrectAnswers": ["z"],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
@@ -1137,9 +1027,7 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": [
-          "no"
-        ],
+        "incorrectAnswers": ["no"],
         "points": 2,
         "partGroup": "g"
       },
@@ -1147,9 +1035,7 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": [
-          "z"
-        ],
+        "incorrectAnswers": ["z"],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
@@ -1192,9 +1078,7 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": [
-          "no"
-        ],
+        "incorrectAnswers": ["no"],
         "points": 2,
         "partGroup": "g"
       },
@@ -1202,9 +1086,7 @@
         "id": "b",
         "type": "free-response",
         "correctAnswer": "",
-        "incorrectAnswers": [
-          "z"
-        ],
+        "incorrectAnswers": ["z"],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
@@ -1309,10 +1191,7 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": [
-          "Literal",
-          "Figurative"
-        ],
+        "categories": ["Literal", "Figurative"],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": false
@@ -1344,10 +1223,7 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": [
-          "Literal",
-          "Figurative"
-        ],
+        "categories": ["Literal", "Figurative"],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": false
@@ -1379,10 +1255,7 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": [
-          "Literal",
-          "Figurative"
-        ],
+        "categories": ["Literal", "Figurative"],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": true
@@ -1414,10 +1287,7 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": [
-          "Literal",
-          "Figurative"
-        ],
+        "categories": ["Literal", "Figurative"],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": true
@@ -1449,10 +1319,7 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": [
-          "Literal",
-          "Figurative"
-        ],
+        "categories": ["Literal", "Figurative"],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": false
@@ -1484,10 +1351,7 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": [
-          "Literal",
-          "Figurative"
-        ],
+        "categories": ["Literal", "Figurative"],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": false
@@ -1519,20 +1383,14 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
         "id": "q2",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 3
       }
     ],
@@ -1552,16 +1410,12 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "q1"
-        ]
+        "questionIds": ["q1"]
       },
       {
         "id": "s2",
         "title": "s2",
-        "questionIds": [
-          "q2"
-        ],
+        "questionIds": ["q2"],
         "notScored": true
       }
     ],
@@ -1572,9 +1426,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "q2"
-      ]
+      "notCounted": ["q2"]
     },
     "plc": 100,
     "onSubmit": 100
@@ -1586,20 +1438,14 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
         "id": "q2",
         "type": "MC",
         "correctAnswer": "",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 3
       }
     ],
@@ -1619,16 +1465,12 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "q1"
-        ]
+        "questionIds": ["q1"]
       },
       {
         "id": "s2",
         "title": "s2",
-        "questionIds": [
-          "q2"
-        ],
+        "questionIds": ["q2"],
         "notScored": true
       }
     ],
@@ -1639,9 +1481,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "q2"
-      ]
+      "notCounted": ["q2"]
     },
     "plc": 0,
     "onSubmit": 0
@@ -1653,20 +1493,14 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 6
       },
       {
         "id": "q2",
         "type": "MC",
         "correctAnswer": "",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 3
       }
     ],
@@ -1681,16 +1515,12 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "q1"
-        ]
+        "questionIds": ["q1"]
       },
       {
         "id": "s2",
         "title": "s2",
-        "questionIds": [
-          "q2"
-        ],
+        "questionIds": ["q2"],
         "notScored": true,
         "awardPoints": 2
       }
@@ -1702,9 +1532,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "q2"
-      ]
+      "notCounted": ["q2"]
     },
     "plc": 25,
     "onSubmit": 25
@@ -1716,10 +1544,7 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 6
       }
     ],
@@ -1734,9 +1559,7 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "q1"
-        ],
+        "questionIds": ["q1"],
         "awardPoints": 2
       }
     ],
@@ -1759,20 +1582,14 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
         "id": "q2",
         "type": "MC",
         "correctAnswer": "",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 3
       }
     ],
@@ -1787,16 +1604,12 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "q1"
-        ]
+        "questionIds": ["q1"]
       },
       {
         "id": "s2",
         "title": "s2",
-        "questionIds": [
-          "q2"
-        ],
+        "questionIds": ["q2"],
         "notScored": true,
         "awardPoints": 1.5
       }
@@ -1808,9 +1621,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "q2"
-      ]
+      "notCounted": ["q2"]
     },
     "plc": 100,
     "onSubmit": 100
@@ -1822,10 +1633,7 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
@@ -1852,16 +1660,12 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "q1"
-        ]
+        "questionIds": ["q1"]
       },
       {
         "id": "s2",
         "title": "s2",
-        "questionIds": [
-          "q2"
-        ],
+        "questionIds": ["q2"],
         "notScored": true
       }
     ],
@@ -1872,9 +1676,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "q2"
-      ]
+      "notCounted": ["q2"]
     },
     "plc": 100,
     "onSubmit": 100
@@ -1886,10 +1688,7 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
@@ -1916,16 +1715,12 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "q1"
-        ]
+        "questionIds": ["q1"]
       },
       {
         "id": "s2",
         "title": "s2",
-        "questionIds": [
-          "q2"
-        ],
+        "questionIds": ["q2"],
         "notScored": true,
         "awardPoints": 1
       }
@@ -1943,9 +1738,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "q2"
-      ]
+      "notCounted": ["q2"]
     },
     "plc": 100
   },
@@ -1956,30 +1749,21 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
         "id": "q2",
         "type": "MC",
         "correctAnswer": "",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 1
       },
       {
         "id": "q3",
         "type": "MC",
         "correctAnswer": "",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 1
       }
     ],
@@ -1999,17 +1783,12 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "q1"
-        ]
+        "questionIds": ["q1"]
       },
       {
         "id": "s2",
         "title": "s2",
-        "questionIds": [
-          "q2",
-          "q3"
-        ],
+        "questionIds": ["q2", "q3"],
         "notScored": true,
         "chooseCount": 1
       }
@@ -2021,10 +1800,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "q2",
-        "q3"
-      ]
+      "notCounted": ["q2", "q3"]
     },
     "plc": 100,
     "onSubmit": 100
@@ -2036,10 +1812,7 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
@@ -2077,10 +1850,7 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
@@ -2122,10 +1892,7 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
@@ -2167,10 +1934,7 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
@@ -2189,9 +1953,7 @@
         "answeredAt": 1
       }
     ],
-    "servedQuestionIds": [
-      "q1"
-    ],
+    "servedQuestionIds": ["q1"],
     "expect": {
       "earned": 2,
       "max": 2,
@@ -2211,10 +1973,7 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
@@ -2237,16 +1996,12 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "q1"
-        ]
+        "questionIds": ["q1"]
       },
       {
         "id": "s2",
         "title": "s2",
-        "questionIds": [
-          "q2"
-        ],
+        "questionIds": ["q2"],
         "notScored": true
       }
     ],
@@ -2257,9 +2012,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "q2"
-      ]
+      "notCounted": ["q2"]
     },
     "plc": 100,
     "onSubmit": 100
@@ -2279,30 +2032,21 @@
         "id": "q1",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
         "id": "q2",
         "type": "MC",
         "correctAnswer": "A",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 2
       },
       {
         "id": "r1",
         "type": "MC",
         "correctAnswer": "",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 1
       },
       {
@@ -2339,25 +2083,17 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "f"
-        ]
+        "questionIds": ["f"]
       },
       {
         "id": "s2",
         "title": "s2",
-        "questionIds": [
-          "q1",
-          "q2"
-        ]
+        "questionIds": ["q1", "q2"]
       },
       {
         "id": "s3",
         "title": "s3",
-        "questionIds": [
-          "r1",
-          "r2"
-        ],
+        "questionIds": ["r1", "r2"],
         "notScored": true,
         "awardPoints": 2
       }
@@ -2374,10 +2110,7 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "r1",
-        "r2"
-      ]
+      "notCounted": ["r1", "r2"]
     },
     "plc": 75
   },
@@ -2396,10 +2129,7 @@
         "id": "r1",
         "type": "MC",
         "correctAnswer": "",
-        "incorrectAnswers": [
-          "B",
-          "C"
-        ],
+        "incorrectAnswers": ["B", "C"],
         "points": 1
       }
     ],
@@ -2414,16 +2144,12 @@
       {
         "id": "s1",
         "title": "s1",
-        "questionIds": [
-          "f"
-        ]
+        "questionIds": ["f"]
       },
       {
         "id": "s2",
         "title": "s2",
-        "questionIds": [
-          "r1"
-        ],
+        "questionIds": ["r1"],
         "notScored": true,
         "awardPoints": 2
       }
@@ -2435,11 +2161,222 @@
       "awaiting": true,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": [
-        "r1"
-      ]
+      "notCounted": ["r1"]
     },
     "plc": null,
     "onSubmit": null
+  },
+  {
+    "name": "a later part does not stand in for a part A that was not served",
+    "questions": [
+      {
+        "id": "a",
+        "type": "MC",
+        "text": "a",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"],
+        "points": 1,
+        "partGroup": "g"
+      },
+      {
+        "id": "b",
+        "type": "MC",
+        "text": "b",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"],
+        "points": 1,
+        "partGroup": "g"
+      },
+      {
+        "id": "c",
+        "type": "MC",
+        "text": "c",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"],
+        "points": 1,
+        "partGroup": "g",
+        "needsPartA": true
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "b",
+        "answer": "B",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "c",
+        "answer": "A",
+        "answeredAt": 2
+      }
+    ],
+    "servedQuestionIds": ["b", "c"],
+    "expect": {
+      "earned": 1,
+      "max": 2,
+      "gradedMax": 2,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "onSubmit": 50,
+    "plc": 50
+  },
+  {
+    "name": "a later part does not stand in for a part A that was not chosen",
+    "questions": [
+      {
+        "id": "a",
+        "type": "MC",
+        "text": "a",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"],
+        "points": 1,
+        "partGroup": "g"
+      },
+      {
+        "id": "b",
+        "type": "MC",
+        "text": "b",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"],
+        "points": 1,
+        "partGroup": "g"
+      },
+      {
+        "id": "c",
+        "type": "MC",
+        "text": "c",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"],
+        "points": 1,
+        "partGroup": "g",
+        "needsPartA": true
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "b",
+        "answer": "B",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "c",
+        "answer": "A",
+        "answeredAt": 2
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": ["a", "b", "c"],
+        "chooseCount": 2
+      }
+    ],
+    "expect": {
+      "earned": 1,
+      "max": 2,
+      "gradedMax": 2,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": ["a"]
+    },
+    "onSubmit": 50,
+    "plc": 50
+  },
+  {
+    "name": "a quiz with only a not-scored section has no score",
+    "questions": [
+      {
+        "id": "r1",
+        "type": "MC",
+        "text": "r1",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"],
+        "points": 1
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "r1",
+        "answer": "B",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": ["r1"],
+        "notScored": true
+      }
+    ],
+    "expect": {
+      "earned": 0,
+      "max": 0,
+      "gradedMax": 0,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": ["r1"]
+    },
+    "onSubmit": null,
+    "plc": null
+  },
+  {
+    "name": "a scored section the student was not served leaves no score",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "text": "q1",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"],
+        "points": 1
+      },
+      {
+        "id": "r1",
+        "type": "MC",
+        "text": "r1",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"],
+        "points": 1
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "r1",
+        "answer": "A",
+        "answeredAt": 1
+      }
+    ],
+    "servedQuestionIds": ["r1"],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": ["q1"]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": ["r1"],
+        "notScored": true
+      }
+    ],
+    "expect": {
+      "earned": 0,
+      "max": 0,
+      "gradedMax": 0,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": ["r1"]
+    },
+    "onSubmit": null,
+    "plc": null
   }
 ]

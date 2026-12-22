@@ -111,6 +111,7 @@ import {
   buildPinToExportNameMap,
   buildScoreboardTeams,
   canScoreResponse,
+  hasNothingScored,
   getResponseScore,
   getResponseScoreBreakdown,
   getScoreSuffix,
@@ -2023,7 +2024,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     }
     const maxPoints = validAttachments[0].maxPoints;
     const eligible = completed.filter(
-      (r) => !!r.studentUid && canScoreResponse(r, quiz.questions)
+      (r) =>
+        !!r.studentUid &&
+        canScoreResponse(r, quiz.questions) &&
+        !hasNothingScored(r, quiz.questions)
     );
     if (eligible.length === 0) {
       addToast(NOTHING_TO_PUSH_TOAST, 'info');
@@ -2207,7 +2211,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         ),
         maxPoints
       );
-      if (!session?.id) return null;
+      if (!session?.id || maxPoints <= 0) return null;
       return {
         maxPoints,
         finalScores: { includeMissing: true },

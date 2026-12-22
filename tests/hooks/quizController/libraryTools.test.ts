@@ -5,7 +5,7 @@ import { useQuizPublishState } from '@/components/widgets/QuizWidget/controller/
 import { useQuizChooseCounts } from '@/components/widgets/QuizWidget/controller/useQuizChooseCounts';
 import {
   applySectionCounts,
-  chooseCountChanges,
+  sectionRuleChanges,
   sessionNeedsCounts,
 } from '@/hooks/quizCountedChoicesWrite';
 import type { QuizAssignment, QuizData, QuizMetadata } from '@/types';
@@ -13,7 +13,7 @@ import type { QuizAssignment, QuizData, QuizMetadata } from '@/types';
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 vi.mock('@/hooks/quizCountedChoicesWrite', () => ({
   applySectionCounts: vi.fn(),
-  chooseCountChanges: vi.fn(),
+  sectionRuleChanges: vi.fn(),
   sessionNeedsCounts: vi.fn(),
 }));
 
@@ -119,7 +119,7 @@ describe('useQuizChooseCounts', () => {
   const showConfirm = vi.fn();
   const addToast = vi.fn();
   const after = quiz('a');
-  const changes = new Map([['s', 2]]);
+  const changes = new Map([['s', { chooseCount: 2 }]]);
   const offer = () =>
     renderHook(() =>
       useQuizChooseCounts({
@@ -136,7 +136,7 @@ describe('useQuizChooseCounts', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(chooseCountChanges).mockReturnValue(changes);
+    vi.mocked(sectionRuleChanges).mockReturnValue(changes);
     vi.mocked(sessionNeedsCounts).mockResolvedValue(true);
   });
 
@@ -149,10 +149,25 @@ describe('useQuizChooseCounts', () => {
     expect(addToast).toHaveBeenCalledWith('Assignment updated.', 'success');
   });
 
+  it('names what changed in the question', async () => {
+    showConfirm.mockResolvedValue(false);
+    await offer();
+    vi.mocked(sectionRuleChanges).mockReturnValue(
+      new Map([['s', { notScored: true, awardPoints: 0 }]])
+    );
+    await offer();
+    expect(
+      showConfirm.mock.calls.map(([message]) => message as string)
+    ).toEqual([
+      'This quiz has 1 assignment. Use the new answer count there too? Scores update to match.',
+      'This quiz has 1 assignment. Use the new section scoring there too? Scores update to match.',
+    ]);
+  });
+
   it('writes nothing after a no, or when no count changed', async () => {
     showConfirm.mockResolvedValue(false);
     await offer();
-    vi.mocked(chooseCountChanges).mockReturnValue(new Map());
+    vi.mocked(sectionRuleChanges).mockReturnValue(new Map());
     await offer();
     expect(showConfirm).toHaveBeenCalledTimes(1);
     expect(applySectionCounts).not.toHaveBeenCalled();

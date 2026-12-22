@@ -10,6 +10,8 @@ vi.mock('@/components/widgets/QuizWidget/utils/quizScoreboard', () => ({
   getEarnedPoints: getEarnedPointsMock,
   canScoreResponse: (r: unknown) =>
     (r as { __scoreable?: boolean }).__scoreable !== false,
+  hasNothingScored: (r: unknown) =>
+    (r as { __nothingScored?: boolean }).__nothingScored === true,
   isResponseAwaitingGrade: (r: unknown) =>
     (r as { __awaitingGrade?: boolean }).__awaitingGrade === true,
 }));
@@ -42,6 +44,11 @@ describe('buildQuizClassroomGradeEntries', () => {
       20
     );
     expect(grades).toEqual([{ pseudonymUid: 'u1', pointsEarned: 17 }]);
+  });
+
+  it('sends no grade for a student with nothing scored', () => {
+    const unscored = { ...resp('u1', 'completed', 0), __nothingScored: true };
+    expect(buildQuizClassroomGradeEntries([unscored], [q(20)], 20)).toEqual([]);
   });
 
   it('rescales onto maxPoints when the quiz total drifts (edited after attach)', () => {

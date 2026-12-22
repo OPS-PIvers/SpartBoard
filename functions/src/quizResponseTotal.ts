@@ -12,6 +12,7 @@ import {
 import type { FibExtras } from './quizFibMatch';
 import {
   notChosenIds,
+  notScoredIds,
   sectionsAward,
   type ChooseSection,
 } from './quizSectionsChosen';
@@ -84,6 +85,7 @@ export interface ResponseTotal {
   award: number;
   awaiting: boolean;
   noKey: boolean;
+  notScored: boolean;
   unknownServed: string[];
   questions: QuestionTotal[];
 }
@@ -124,6 +126,7 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
     award,
     awaiting: false,
     noKey: false,
+    notScored: false,
     unknownServed: [],
     questions: [],
   };
@@ -171,5 +174,9 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
     out.earned += grade.pointsEarned;
     out.gradedMax += grade.pointsMax;
   }
+  out.notScored =
+    out.max === 0 &&
+    out.unknownServed.length === 0 &&
+    [...notScoredIds(input.sections)].some((id) => servedSet.has(id));
   return out;
 }

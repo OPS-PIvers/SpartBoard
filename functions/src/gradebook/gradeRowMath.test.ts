@@ -240,6 +240,25 @@ describe('scoreQuizResponse', () => {
     ]);
   });
 
+  it('keeps a quiz of only not-scored questions out of points and percents', () => {
+    const session = {
+      sections: [{ id: 's', questionIds: ['q1', 'q2', 'q3'], notScored: true }],
+    };
+    for (const extra of [{}, { score: 0 }, { score: 50 }])
+      expect(
+        scoreQuizResponse(
+          session,
+          { status: 'completed', studentUid: 's1', answers, ...extra },
+          quizCtx()
+        )
+      ).toMatchObject({
+        state: 'scored',
+        rawPct: null,
+        points: null,
+        max: null,
+      });
+  });
+
   it('trusts a stored score from publish or score-on-submit', () => {
     const r = scoreQuizResponse(
       {},

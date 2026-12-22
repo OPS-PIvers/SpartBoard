@@ -45,6 +45,7 @@ import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import { resolveResponseDisplayName } from '@/components/widgets/QuizWidget/utils/resolveDisplayName';
 import {
   canScoreResponse,
+  hasNothingScored,
   getDisplayScore,
   hasNoGradedScore,
   isResponseAwaitingGrade,
@@ -514,6 +515,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
           r.status === 'completed' &&
           !!r.studentUid &&
           canScoreResponse(r, questions) &&
+          !hasNothingScored(r, questions) &&
           !isResponseAwaitingGrade(
             r,
             questions,

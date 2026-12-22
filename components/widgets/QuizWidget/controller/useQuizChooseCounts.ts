@@ -8,10 +8,14 @@ import {
 import { logError } from '@/utils/logError';
 import {
   applySectionCounts,
-  chooseCountChanges,
+  sectionRuleChanges,
   sessionNeedsCounts,
 } from '@/hooks/quizCountedChoicesWrite';
 import { type QuizAssignment } from '@/types';
+import {
+  changesSectionScoring,
+  type SectionRuleChanges,
+} from '@/utils/quizCountedChoices';
 
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 import type { DialogContextValue } from '@/context/DialogContextValue';
@@ -35,7 +39,7 @@ export const useQuizChooseCounts = ({
 }: UseQuizChooseCountsArgs) => {
   const applyChooseCounts = useCallback(
     async (
-      changes: ReadonlyMap<string, number | undefined>,
+      changes: SectionRuleChanges,
       after: QuizData,
       meta: QuizMetadata
     ): Promise<void> => {
@@ -48,10 +52,13 @@ export const useQuizChooseCounts = ({
           const targets = mine.filter((_, i) => needs[i]);
           if (targets.length === 0) return;
           if (ask) {
+            const what = changesSectionScoring(changes)
+              ? 'section scoring'
+              : 'answer count';
             const ok = await showConfirm(
               targets.length === 1
-                ? 'This quiz has 1 assignment. Use the new answer count there too? Scores update to match.'
-                : `This quiz has ${targets.length} assignments. Use the new answer count there too? Scores update to match.`,
+                ? `This quiz has 1 assignment. Use the new ${what} there too? Scores update to match.`
+                : `This quiz has ${targets.length} assignments. Use the new ${what} there too? Scores update to match.`,
               { title: 'Update assignments', confirmLabel: 'Update' }
             );
             if (!ok) return;
@@ -94,7 +101,7 @@ export const useQuizChooseCounts = ({
       after: QuizData,
       meta: QuizMetadata
     ): Promise<void> => {
-      const changes = chooseCountChanges(before, after);
+      const changes = sectionRuleChanges(before, after);
       if (changes.size === 0) return;
       await applyChooseCounts(changes, after, meta);
     },

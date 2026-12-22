@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest';
 import type { QuizResponse, QuizSessionSection } from '@/types';
 import { NOT_CHOSEN } from '@/types';
 import {
-  chooseCountChanges,
+  sectionRuleChanges,
   countedChoiceSections,
   countedChoicesPatch,
   restorePassedAnswers,
-  sectionsWithCounts,
+  sectionsWithRules,
 } from '@/utils/quizCountedChoices';
 import {
   chosenQuestionIds,
@@ -240,15 +240,56 @@ describe('changing a section count', () => {
         { id: 's3', title: 'New', chooseCount: 1 },
       ],
     };
-    expect([...chooseCountChanges(before, after)]).toEqual([['s1', 2]]);
+    expect([...sectionRuleChanges(before, after)]).toEqual([
+      ['s1', { chooseCount: 2 }],
+    ]);
   });
 
   it('writes the count onto session sections, or null when nothing changes', () => {
-    const next = sectionsWithCounts([section], new Map([['s1', 1]]));
+    const next = sectionsWithRules(
+      [section],
+      new Map([['s1', { chooseCount: 1 }]])
+    );
     expect(next?.[0].chooseCount).toBe(1);
-    expect(sectionsWithCounts([section], new Map([['s1', 2]]))).toBeNull();
-    const cleared = sectionsWithCounts([section], new Map([['s1', undefined]]));
+    expect(
+      sectionsWithRules([section], new Map([['s1', { chooseCount: 2 }]]))
+    ).toBeNull();
+    const cleared = sectionsWithRules(
+      [section],
+      new Map([['s1', { chooseCount: undefined }]])
+    );
     expect(cleared?.[0]).not.toHaveProperty('chooseCount');
+  });
+
+  it('carries not scored and its award without touching the count', () => {
+    const plain = { id: 's1', title: 'A', chooseCount: 3 };
+    const unscored = { ...plain, notScored: true, awardPoints: 2 };
+    const on = sectionRuleChanges(
+      { sections: [plain] },
+      { sections: [unscored] }
+    );
+    expect([...on]).toEqual([['s1', { notScored: true, awardPoints: 2 }]]);
+    const next = sectionsWithRules([section], on);
+    expect(next?.[0]).toEqual({ ...section, notScored: true, awardPoints: 2 });
+    const off = sectionRuleChanges(
+      { sections: [unscored] },
+      { sections: [plain] }
+    );
+    expect(sectionsWithRules(next ?? [], off)?.[0]).toEqual(section);
+  });
+
+  it('carries a new award only onto a not-scored section', () => {
+    const base = { id: 's1', title: 'A', notScored: true };
+    const change = sectionRuleChanges(
+      { sections: [base] },
+      { sections: [{ ...base, awardPoints: 3 }] }
+    );
+    expect([...change]).toEqual([['s1', { awardPoints: 3 }]]);
+    expect(sectionsWithRules([section], change)).toBeNull();
+    expect(
+      sectionsWithRules([{ ...section, notScored: true }], change)?.[0]
+        .awardPoints
+    ).toBe(3);
   });
 });
 
