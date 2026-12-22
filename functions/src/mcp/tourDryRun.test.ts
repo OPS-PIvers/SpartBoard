@@ -604,18 +604,22 @@ describe('library card side menus', () => {
     );
   const kebab = 'library-shell.card-menu:quiz#row-1';
 
+  const onlyShows = (opener: string): unknown[] => [
+    expect.stringContaining(`only shows once "${opener}" is clicked`),
+  ];
+
   it.each([
     ['preview', 'check-answers'],
     ['preview', 'student-view'],
     ['share', 'get-link'],
     ['share', 'share-with-plc'],
-  ])('reaches %s then %s through the parent row', (parent, child) => {
-    const report = tour(
-      kebab,
-      `library-shell.card-side-menu:quiz#row-1-item-${parent}`,
-      `library-shell.card-side-menu-item:quiz#row-1-item-${parent}.${child}`
+  ])('reaches %s then %s only through the parent row', (parent, child) => {
+    const opener = `library-shell.card-side-menu:quiz#row-1-item-${parent}`;
+    const row = `library-shell.card-side-menu-item:quiz#row-1-item-${parent}.${child}`;
+    expect(tour(kebab, opener, row).errors).toEqual([]);
+    expect(messages(tour(kebab, row).errors)).toEqual(
+      onlyShows('library-shell.card-side-menu')
     );
-    expect(report.errors).toEqual([]);
   });
 
   it('accepts the quiz Share row as the way in', () => {
@@ -627,15 +631,9 @@ describe('library card side menus', () => {
     expect(report.errors).toEqual([]);
   });
 
-  it('refuses a side menu row when no step opens the side menu', () => {
-    const report = tour(
-      kebab,
-      'library-shell.card-side-menu-item:quiz#row-1-item-preview.student-view'
-    );
-    expect(messages(report.errors)).toEqual([
-      expect.stringContaining(
-        'only shows once "library-shell.card-side-menu" is clicked'
-      ),
-    ]);
+  it('leaves a plain card menu row unchecked, as before', () => {
+    expect(
+      tour('library-shell.card-menu-item:quiz#row-1-item-edit').errors
+    ).toEqual([]);
   });
 });

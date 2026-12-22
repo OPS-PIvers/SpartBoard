@@ -413,7 +413,7 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       'components/widgets/Flashcards/FlashcardAssignmentSettingsModal.tsx',
     ],
-    opensWith: 'library-shell.archive-menu-item:flashcards#row-1-item-2',
+    opensWith: 'library-shell.archive-menu-item:flashcards#row-1-item-settings',
     parent: 'library.flashcards',
     needs: ['library-item'],
   },

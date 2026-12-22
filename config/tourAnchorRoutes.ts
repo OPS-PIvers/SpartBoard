@@ -126,12 +126,18 @@ export function tourAnchorRoutes(ref: string): TourAnchorRoute[] {
   });
 }
 
-const SIDE_ROW_KEY = /^(row-\d+)-item-([^.]+)\.[^.]+$/;
+const CARD_ROW_KEY = /^(row-\d+)-item-([^.]+)/;
+
+const ROW_KEYED_IDS = new Set([
+  'library-shell.card-menu-item',
+  'library-shell.card-side-menu',
+  'library-shell.card-side-menu-item',
+]);
 
 function ownCardRoutes(ref: string): TourAnchorRoute[] | null {
   const { id, widgetType, fieldKey } = parseTourAnchorRef(ref);
-  if (id !== 'library-shell.card-side-menu-item' || !widgetType) return null;
-  const match = SIDE_ROW_KEY.exec(fieldKey ?? '');
+  if (!ROW_KEYED_IDS.has(id) || !widgetType) return null;
+  const match = CARD_ROW_KEY.exec(fieldKey ?? '');
   if (!match) return null;
   const [, row, parent] = match;
   const keyed: Readonly<Record<string, string>> = {

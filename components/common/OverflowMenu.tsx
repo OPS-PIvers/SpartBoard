@@ -67,7 +67,11 @@ export interface OverflowMenuProps {
     item: OverflowMenuItem,
     parent?: OverflowMenuItem
   ) => TourAnchorAttrs | undefined;
-  itemAlias?: (path: string, item: OverflowMenuItem) => string | undefined;
+  itemAlias?: (
+    path: string,
+    item: OverflowMenuItem,
+    parent?: OverflowMenuItem
+  ) => string | undefined;
   destructiveLast?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -369,7 +373,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
       (tourId && tourScope
         ? tourFieldAttr(tourId, tourScope, item.id ?? `item-${index + 1}`)
         : {});
-    const alias = itemAlias?.(path, item);
+    const alias = itemAlias?.(path, item, parent);
     return alias ? { ...attrs, 'data-tour-alias': alias } : attrs;
   };
 

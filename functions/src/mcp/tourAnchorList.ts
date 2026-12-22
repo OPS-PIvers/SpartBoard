@@ -4,6 +4,7 @@ export interface TourAnchorEntry {
   label: string;
   scope: 'board' | 'widget' | 'widget type' | 'field';
   panel?: true;
+  side_menu?: true;
   destructive?: true;
   persists?: true;
   sandboxed?: true;
@@ -24482,6 +24483,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Delete attempt row in the Quiz monitor student menu; opens the attempts side menu",
     "scope": "widget type",
     "panel": true,
+    "side_menu": true,
     "persists": true,
     "keys": [
       "quiz"
@@ -31091,6 +31093,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Row in a library item card menu that opens a side menu",
     "scope": "field",
     "panel": true,
+    "side_menu": true,
     "row_list": "library-cards",
     "routes": [
       {
@@ -83236,7 +83239,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.flashcards.assignment-settings",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu-item:flashcards#row-1-item-2"
+          "library-shell.archive-menu-item:flashcards#row-1-item-settings"
         ],
         "needs": [
           "library-item",
@@ -83258,7 +83261,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.flashcards.assignment-settings",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu-item:flashcards#row-1-item-2"
+          "library-shell.archive-menu-item:flashcards#row-1-item-settings"
         ],
         "needs": [
           "library-item",
@@ -96847,6 +96850,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Share row in a quiz card menu; opens the share side menu",
     "scope": "widget type",
     "panel": true,
+    "side_menu": true,
     "keys": [
       "quiz"
     ],
@@ -97320,6 +97324,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Paper row in a quiz assignment row menu; opens the paper side menu",
     "scope": "widget type",
     "panel": true,
+    "side_menu": true,
     "keys": [
       "quiz"
     ],
@@ -97343,6 +97348,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Share row in a quiz assignment row menu; opens the share side menu",
     "scope": "widget type",
     "panel": true,
+    "side_menu": true,
     "keys": [
       "quiz"
     ],
@@ -97366,6 +97372,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Published scores row in a quiz assignment row menu; opens the published scores side menu",
     "scope": "widget type",
     "panel": true,
+    "side_menu": true,
     "keys": [
       "quiz"
     ],

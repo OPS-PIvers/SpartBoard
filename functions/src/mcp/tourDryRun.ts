@@ -447,7 +447,14 @@ function checkAnchor(
     );
 
   if (entry.requires && AUTO_OPENED.has(entry.requires)) return;
-  if (routes.length === 0 || routes.some((r) => r.kind === 'shared')) return;
+  const inSideMenu = routes.some(
+    (r) => r.reveal && ANCHORS.get(parseRef(r.reveal).id)?.side_menu
+  );
+  if (
+    !inSideMenu &&
+    (routes.length === 0 || routes.some((r) => r.kind === 'shared'))
+  )
+    return;
   const mapped = routes.filter((r) => r.path !== undefined);
   if (mapped.length === 0) return;
   const best = mapped.reduce((a, r) =>

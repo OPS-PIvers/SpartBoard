@@ -24,7 +24,15 @@ const items = [
     label: 'Share',
     onClick: noop,
     anchor: tourTypeAttr('quiz-library.card-share-menu', 'quiz'),
-    submenu: [{ id: 'get-link', label: 'Get link', onClick: noop }],
+    submenu: [
+      { id: 'get-link', label: 'Get link', onClick: noop },
+      {
+        id: 'share-with-plc',
+        label: 'Share with PLC',
+        onClick: noop,
+        anchor: tourTypeAttr('quiz-library.card-share-plc', 'quiz'),
+      },
+    ],
   },
 ];
 
@@ -91,6 +99,24 @@ describe('library card menu tour anchors', () => {
     expect(
       found('library-shell.card-side-menu-item:quiz#row-1-item-share.get-link')
     ).toBe('Get link');
+    expect(
+      found(
+        'library-shell.card-side-menu-item:quiz#row-1-item-share.share-with-plc'
+      )
+    ).toBe('Share with PLC');
+    expect(found('quiz-library.card-share-plc:quiz')).toBe('Share with PLC');
+  });
+
+  it.each([
+    ['card-menu-item', 'edit'],
+    ['card-menu-item', '2'],
+    ['card-side-menu', 'share'],
+  ])('heals %s %s through its own card', (id, key) => {
+    expect(
+      tourAnchorHealRoutes(`library-shell.${id}:quiz#row-2-item-${key}`).map(
+        (route) => route.path
+      )
+    ).toEqual([['library-shell.card-menu:quiz#row-2']]);
   });
 
   it('heals a side menu row through its own card and parent row', () => {

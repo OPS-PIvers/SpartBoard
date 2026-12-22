@@ -18,6 +18,16 @@ export function libraryMenuProps({
   archive?: boolean;
   anchor?: TourAnchorAttrs;
 }): Partial<OverflowMenuProps> {
+  const rowKeyOfItem = (
+    path: string,
+    item: OverflowMenuItem,
+    parent?: OverflowMenuItem
+  ) =>
+    `${rowKey}-item-${
+      parent
+        ? `${keyPart(parent, path)}.${keyPart(item, path)}`
+        : keyPart(item, path)
+    }`;
   const box = archive ? 'min(30px, 8cqmin)' : 'min(32px, 9cqmin)';
   return {
     triggerAnchor: !rowKey
@@ -28,10 +38,7 @@ export function libraryMenuProps({
     itemAnchor: !rowKey
       ? undefined
       : (path, item, parent) => {
-          const own = parent
-            ? `${keyPart(parent, path)}.${keyPart(item, path)}`
-            : keyPart(item, path);
-          const key = `${rowKey}-item-${own}`;
+          const key = rowKeyOfItem(path, item, parent);
           if (archive)
             return tourFieldAttr(
               'library-shell.archive-menu-item',
@@ -50,16 +57,18 @@ export function libraryMenuProps({
         },
     itemAlias: !rowKey
       ? undefined
-      : (path, item) => {
+      : (path, item, parent) => {
           if (!item.anchor) {
             const id = archive
               ? 'library-shell.archive-menu-item'
               : 'library-shell.card-menu-item';
             return `${id}#${rowKey}-item-${path}`;
           }
-          return !archive && item.submenu?.length
-            ? `library-shell.card-side-menu#${rowKey}-item-${keyPart(item, path)}`
-            : undefined;
+          if (archive || !(parent ?? item.submenu?.length)) return undefined;
+          const id = parent
+            ? 'library-shell.card-side-menu-item'
+            : 'library-shell.card-side-menu';
+          return `${id}#${rowKeyOfItem(path, item, parent)}`;
         },
     triggerClassName:
       'rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700',
