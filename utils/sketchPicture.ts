@@ -1,10 +1,10 @@
-import { toPng } from 'html-to-image';
 import { doc, updateDoc } from 'firebase/firestore';
 import { deleteObject, ref, uploadBytes } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
 import { snapshotFontEmbedCss } from '@/components/tours/snapshotFonts';
 import { SKETCHES_COLLECTION } from '@/types/sketch';
 import { logError } from '@/utils/logError';
+import { loadHtmlToImage } from '@/utils/htmlToImage';
 
 const isNotFound = (err: unknown): boolean =>
   typeof err === 'object' &&
@@ -27,6 +27,7 @@ export function pictureRatio(width: number, height: number): number {
 }
 
 export async function renderSketchPicture(element: HTMLElement): Promise<Blob> {
+  const { toPng } = await loadHtmlToImage();
   const width = element.scrollWidth || element.offsetWidth;
   const height = element.scrollHeight || element.offsetHeight;
   const dataUrl = await toPng(element, {

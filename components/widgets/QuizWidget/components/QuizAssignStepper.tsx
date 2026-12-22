@@ -111,7 +111,7 @@ export interface QuizAssignStepperProps {
   handRaiseMode: QuizHandRaiseMode;
   submitLabel: string;
   written?: React.ComponentProps<typeof WrittenAnswersStep>;
-  onAssignOnPaper?: () => void;
+  onAssignOnPaper?: (classes?: AssignClassesValue) => void;
   printedVersionsAvailable?: boolean;
   onClose: () => void;
   onSubmit: (extra: {
@@ -538,7 +538,7 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
           ? {
               label: 'Assign on paper',
               icon: Printer,
-              onClick: onAssignOnPaper,
+              onClick: () => onAssignOnPaper(staff ? undefined : classes),
               anchor: tourTypeAttr('quiz-library.assign-paper', 'quiz'),
             }
           : undefined

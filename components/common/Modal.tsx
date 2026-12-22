@@ -21,11 +21,8 @@ import { PortalRootContext, usePortalRoot } from './portalRoot';
 import { usePopOutWindow } from './usePopOutWindow';
 import { PoppedOutNotice } from './PoppedOutNotice';
 import { useWidgetAccent, widgetAccentVars } from './widgetAccentContext';
-import {
-  tourAttr,
-  tourFieldAttr,
-  type TourAnchorId,
-} from '@/config/tourAnchors';
+import type { TourAnchorId } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAttrs';
 
 const isFromOwnPortal = (e: KeyboardEvent, root: HTMLElement | null) =>
   isElementNode(e.target) &&

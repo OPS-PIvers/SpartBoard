@@ -35,6 +35,7 @@ import {
 import { uploadParsedNotebook } from '@/utils/notebookUpload';
 import { getAdminBuildingConfig } from '@/utils/adminBuildingConfig';
 import { AnnotationOverlay } from './AnnotationOverlay';
+import { useWarmScreenshots } from '@/hooks/useWarmScreenshots';
 import { BoardNavFab } from './BoardNavFab';
 import { AnnouncementOverlay } from '@/components/announcements/AnnouncementOverlay';
 import { GroupReminderHost } from '@/components/groupReminders/GroupReminderHost';
@@ -235,6 +236,7 @@ export const DashboardView: React.FC = () => {
   } = useDashboard();
   useClaudeBoardActivity();
   usePreviewReach();
+  useWarmScreenshots();
 
   const lastPlcToastRef = React.useRef<Map<string, number>>(new Map());
   useEffect(() => {

@@ -1,8 +1,8 @@
 import { useState, useCallback } from 'react';
-import { toPng } from 'html-to-image';
 import { useStorage } from './useStorage';
 import { useAuth } from '@/context/useAuth';
 import { snapshotFontEmbedCss } from '@/components/tours/snapshotFonts';
+import { loadHtmlToImage } from '@/utils/htmlToImage';
 
 interface UseScreenshotResult {
   takeScreenshot: (options?: { upload?: boolean }) => Promise<string | void>;
@@ -41,6 +41,7 @@ export const useScreenshot = (
 
         await new Promise((resolve) => setTimeout(resolve, 10));
 
+        const { toPng } = await loadHtmlToImage();
         const dataUrl = await toPng(node, {
           cacheBust: true,
           pixelRatio: 2,

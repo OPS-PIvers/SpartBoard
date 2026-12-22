@@ -1,7 +1,8 @@
+import { execFileSync } from 'child_process';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join, resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { TOUR_ANCHORS } from '@/config/tourAnchors';
 import {
   addedLines,
@@ -26,6 +27,20 @@ describe('tour anchors saved tours use', () => {
     expect(registryIds(read('config/tourAnchors.ts'))).toEqual(
       Object.keys(TOUR_ANCHORS)
     );
+  });
+
+  it('loads in plain Node, as the live tour validator does', () => {
+    const count = execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        'const m = await import(process.argv[1]); console.log(Object.keys(m.TOUR_ANCHORS).length, typeof m.tourAttr);',
+        pathToFileURL(join(repoRoot, 'config/tourAnchors.ts')).href,
+      ],
+      { encoding: 'utf8' }
+    );
+    expect(count.trim()).toBe(`${Object.keys(TOUR_ANCHORS).length} function`);
   });
 
   it('keeps every anchor in config/tourAnchorsInUse.json registered', () => {

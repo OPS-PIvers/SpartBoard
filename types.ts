@@ -10,6 +10,7 @@ import type {
   SupportRunState,
 } from '@/utils/supportStaff/contract';
 import type { ImportAttribution } from '@/utils/import/contract';
+import type { TourAnchorId } from '@/config/tourAnchors';
 import type { TourConditionRef, TourDoneFact } from '@/config/tourConditions';
 
 export type WidgetType =
@@ -7837,7 +7838,7 @@ export interface Toast {
     label: string;
     onClick: () => void;
     secondary?: { label: string; onClick: () => void };
-    tourId?: string;
+    tourId?: TourAnchorId;
     persist?: boolean;
   };
   leaving?: boolean;

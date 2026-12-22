@@ -1419,6 +1419,35 @@ describe('PaperPrintModal on the Assign on paper stepper', () => {
     ).toBeInTheDocument();
   });
 
+  it('opens on the classes picked in the assign dialog, minus ones that failed to load', async () => {
+    const { onCreateAssignment } = assignSetup(
+      {
+        initialClasses: {
+          classIds: ['r1', 'broken', 'gone'],
+          studentsByClass: {},
+        },
+      },
+      {
+        rosters: [
+          roster,
+          { ...roster, id: 'broken', name: 'Period 9', loadError: 'offline' },
+        ],
+      }
+    );
+    expect(
+      screen.getByLabelText(/Period 1/, { selector: 'input' })
+    ).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: /Assign and print/ }));
+    await waitFor(() =>
+      expect(onCreateAssignment).toHaveBeenCalledWith(
+        expect.objectContaining({
+          rosterIds: ['r1'],
+          periodNames: ['Period 1'],
+        })
+      )
+    );
+  });
+
   it('saves the batch, then makes the paper assignment, then prints', async () => {
     const order: string[] = [];
     const onSaveBatch = vi.fn((_batch: PaperBatch) => {
