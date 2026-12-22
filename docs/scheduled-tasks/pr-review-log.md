@@ -5452,3 +5452,12 @@ rather than "no data") is also still open.
   - Ready with minor notes: #8011. Needs Paul's OK on the release-note wording. ADR 0042 still has sections for the deleted v1 Seating Chart files.
   - Ready with minor notes: #7987. The carry-back to `dev-paul` is done. Retitle it and add a description before the `main` merge.
   - Needs changes (release sequencing): #7203. Unchanged since ecb75858. `lunch-count-server-send` is still `admin` on both branches (PT-388, PT-386).
+
+## 2026-12-22
+
+- PRs reviewed: #8032 Fix the flaky stop-sharing E2E (share folder dialog dropped Escape while the clipboard was pending), plus #8011, #7987 and #7203 checked for changes
+- Comments processed: 0 needing action. 0 fixed, 0 explained. There are no unresolved inline threads and no new comments since the Dec 21 run. #8032 has only the CI bot's pass comment.
+- Fixes pushed: none
+- Reviews posted: 1
+  - Ready: #8032. A one-line root-cause fix (`busy && !shareUrl`) with unit tests for both sides and a fail-fast E2E check. CI is green. It is still a draft.
+  - Not re-reviewed: #8011, #7987 and #7203. Their heads (ac79fb84, 44d01ef5, ecb75858) are the commits the Dec 21 reviews covered, so those verdicts stand: #8011 and #7987 are Ready with minor notes, #7203 needs release sequencing (PT-388, PT-386).
