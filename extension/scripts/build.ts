@@ -14,11 +14,23 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/postcss';
 import { LISTINGS, type ListingId } from '../src/listings.ts';
 import { manifestFor, type Manifest } from '../src/manifest.ts';
+import { createBundleSources } from './bundleSources.ts';
 import { propertyDefaults } from './propertyDefaults.ts';
 import { remToPx } from './remToPx.ts';
 
 const extDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const repoRoot = path.dirname(extDir);
+
+const prodSources = createBundleSources(repoRoot);
+
+const BUILD_INPUTS = [
+  'extension/src/listings.ts',
+  'extension/src/manifest.ts',
+  'extension/scripts/propertyDefaults.ts',
+  'extension/scripts/remToPx.ts',
+  'extension/scripts/tailwind.overlay.config.ts',
+  'tailwind.config.js',
+];
 
 const ENTRIES: { entry: string; fileName: string; format: 'es' | 'iife' }[] = [
   {
@@ -71,7 +83,10 @@ const configFor = (
   root: extDir,
   logLevel: 'warn',
   mode: 'production',
-  plugins: [react()],
+  plugins: [
+    react(),
+    ...(listing === 'prod' && !bench ? [prodSources.plugin] : []),
+  ],
   resolve: { alias: { '@': repoRoot } },
   define: {
     __SPART_ORIGINS__: JSON.stringify(LISTINGS[listing].origins),
@@ -113,33 +128,19 @@ async function buildListing(listing: ListingId, zip: boolean, bench = false) {
     path.join(outDir, 'manifest.json'),
     `${JSON.stringify(manifestFor(base, listing), null, 2)}\n`
   );
-  copyFileSync(
-    path.join(extDir, 'src/sidepanel/index.html'),
-    path.join(outDir, 'sidepanel/index.html')
-  );
-  copyFileSync(
-    path.join(extDir, 'src/focus/page/index.html'),
-    path.join(outDir, 'focus/index.html')
-  );
-  mkdirSync(path.join(outDir, 'student'), { recursive: true });
-  copyFileSync(
-    path.join(extDir, 'src/student/index.html'),
-    path.join(outDir, 'student/index.html')
-  );
-  copyFileSync(
-    path.join(extDir, 'managed_schema.json'),
-    path.join(outDir, 'managed_schema.json')
-  );
-  copyFileSync(
-    path.join(repoRoot, 'public/icon-128.png'),
-    path.join(outDir, 'icon-128.png')
-  );
-  mkdirSync(path.join(outDir, 'fonts'), { recursive: true });
+  const ship = (from: string, to: string) => {
+    mkdirSync(path.dirname(path.join(outDir, to)), { recursive: true });
+    copyFileSync(path.join(repoRoot, from), path.join(outDir, to));
+    if (listing === 'prod' && !bench)
+      prodSources.add(path.join(repoRoot, from));
+  };
+  ship('extension/src/sidepanel/index.html', 'sidepanel/index.html');
+  ship('extension/src/focus/page/index.html', 'focus/index.html');
+  ship('extension/src/student/index.html', 'student/index.html');
+  ship('extension/managed_schema.json', 'managed_schema.json');
+  ship('public/icon-128.png', 'icon-128.png');
   for (const file of readdirSync(path.join(extDir, 'fonts')))
-    copyFileSync(
-      path.join(extDir, 'fonts', file),
-      path.join(outDir, 'fonts', file)
-    );
+    ship(`extension/fonts/${file}`, `fonts/${file}`);
   if (zip) {
     const zipPath = path.join(
       extDir,
@@ -179,4 +180,9 @@ if (process.argv.includes('--bench')) {
   for (const listing of Object.keys(LISTINGS) as ListingId[]) {
     await buildListing(listing, zip);
   }
+  for (const file of BUILD_INPUTS) prodSources.add(path.join(repoRoot, file));
+  writeFileSync(
+    path.join(extDir, 'dist/prod-sources.json'),
+    `${JSON.stringify(prodSources.list(), null, 2)}\n`
+  );
 }

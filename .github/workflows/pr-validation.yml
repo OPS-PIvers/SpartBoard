@@ -614,12 +614,19 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
 
       - name: Build and zip the extension
         run: pnpm run build:extension
+
+      - name: Extension changes need a version bump
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        working-directory: extension
+        run: node scripts/checkVersionBump.ts
 
       - name: Upload extension zips
         uses: actions/upload-artifact@v4
