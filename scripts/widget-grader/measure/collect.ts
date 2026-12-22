@@ -102,13 +102,15 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
     let chain = rest;
     if ((clipsX || clipsY) && el instanceof HTMLElement) {
       const r = el.getBoundingClientRect();
+      const scaleX = el.offsetWidth ? r.width / el.offsetWidth : 1;
+      const scaleY = el.offsetHeight ? r.height / el.offsetHeight : 1;
       chain = [
         {
           clip: {
-            x: clipsX ? r.left + el.clientLeft : -1e6,
-            y: clipsY ? r.top + el.clientTop : -1e6,
-            w: clipsX ? el.clientWidth : 2e6,
-            h: clipsY ? el.clientHeight : 2e6,
+            x: clipsX ? r.left + el.clientLeft * scaleX : -1e6,
+            y: clipsY ? r.top + el.clientTop * scaleY : -1e6,
+            w: clipsX ? el.clientWidth * scaleX : 2e6,
+            h: clipsY ? el.clientHeight * scaleY : 2e6,
           },
           scrolls:
             (clipsX && isScrollStyle(style.overflowX)) ||

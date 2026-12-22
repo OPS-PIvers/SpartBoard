@@ -19143,6 +19143,10 @@ export const TOUR_ANCHORS = {
     label: 'Photos switch in Seating Chart Seats mode',
     perWidget: true,
   },
+  'seating.toolbar-menu': {
+    label: 'More actions menu in a narrow Seating Chart toolbar',
+    perWidget: true,
+  },
   'seating.print-option': {
     label:
       'Print this class or Print every class in the Seating Chart print menu',
