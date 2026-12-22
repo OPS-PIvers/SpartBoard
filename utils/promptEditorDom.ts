@@ -1,5 +1,6 @@
 import {
   classifyPromptLine,
+  closedItalicText,
   markMayCloseBefore,
   markMayOpenAfter,
   parsePromptInline,
@@ -221,4 +222,57 @@ export function readPromptEditor(root: HTMLElement): string {
   });
   flush();
   return lines.join('\n');
+}
+
+function lineText(range: Range): string {
+  const fragment = range.cloneContents();
+  fragment.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  return fragment.textContent ?? '';
+}
+
+function isItalicAt(node: Node, root: HTMLElement): boolean {
+  for (let el = node.parentElement; el && el !== root; el = el.parentElement) {
+    if (formatOf(el).includes('i')) return true;
+  }
+  return false;
+}
+
+export function italicizeTypedMark(root: HTMLElement): boolean {
+  const doc = root.ownerDocument;
+  const sel = doc.getSelection();
+  const node = sel?.anchorNode;
+  if (!sel?.isCollapsed || !node || !root.contains(node)) return false;
+  if (node.nodeType !== Node.TEXT_NODE || isItalicAt(node, root)) return false;
+  const caret = sel.anchorOffset;
+  const block = node.parentElement?.closest('p, div, li');
+  const line = block && root.contains(block) ? block : root;
+  const before = doc.createRange();
+  before.selectNodeContents(line);
+  before.setEnd(node, caret);
+  const after = doc.createRange();
+  after.selectNodeContents(line);
+  after.setStart(node, caret);
+  const inner = closedItalicText(
+    lineText(before).split('\n').at(-1) ?? '',
+    lineText(after)[0]
+  );
+  if (inner === null) return false;
+  const start = caret - inner.length - 2;
+  if (start < 0) return false;
+  const marked = doc.createRange();
+  marked.setStart(node, start);
+  marked.setEnd(node, caret);
+  sel.removeAllRanges();
+  sel.addRange(marked);
+  const italic = doc.createElement('i');
+  italic.textContent = inner;
+  doc.execCommand('insertHTML', false, italic.outerHTML);
+  if (doc.queryCommandState('italic')) doc.execCommand('italic');
+  return true;
+}
+
+export function collapseRestoredMark(root: HTMLElement): void {
+  const sel = root.ownerDocument.getSelection();
+  if (!sel || sel.isCollapsed || !/^\*[^*]+\*$/.test(sel.toString())) return;
+  if (sel.anchorNode && root.contains(sel.anchorNode)) sel.collapseToEnd();
 }

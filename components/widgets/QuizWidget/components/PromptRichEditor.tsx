@@ -9,7 +9,12 @@ import { Bold, Italic, List, ListOrdered, Underline } from 'lucide-react';
 import { ensureTopLevelBlocks } from '@/utils/contentEditableBlocks';
 import { toggleList } from '@/utils/contentEditableLists';
 import { installDragSelectEnhancer } from '@/utils/contentEditableDragSelect';
-import { fillPromptEditor, readPromptEditor } from '@/utils/promptEditorDom';
+import {
+  collapseRestoredMark,
+  fillPromptEditor,
+  italicizeTypedMark,
+  readPromptEditor,
+} from '@/utils/promptEditorDom';
 import { type TourAnchorAttrs, tourTypeAttr } from '@/config/tourAnchors';
 import type { SharedEditorTourType } from './stimulusTourType';
 
@@ -162,6 +167,17 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
     onChange(text);
   };
 
+  const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
+    const editor = editorRef.current;
+    const { inputType, data } = e.nativeEvent as InputEvent;
+    if (editor && !readOnly) {
+      if (inputType === 'insertText' && data === '*')
+        italicizeTypedMark(editor);
+      if (inputType === 'historyUndo') collapseRestoredMark(editor);
+    }
+    emit();
+  };
+
   const run = (tool: Tool) => {
     const editor = editorRef.current;
     if (!editor || readOnly) return;
@@ -275,7 +291,7 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
           aria-readonly={readOnly}
           contentEditable={!readOnly}
           suppressContentEditableWarning
-          onInput={emit}
+          onInput={handleInput}
           onBlur={onBlur}
           onPaste={handlePaste}
           onKeyDown={handleKeyDown}
