@@ -98,6 +98,7 @@ import {
   type BackendRefreshOutcome,
 } from '@/utils/googleOAuthRefresh';
 import { logError } from '@/utils/logError';
+import { LAST_ACTIVITY_KEY } from '@/utils/teacherSession';
 import { usePageSpellCheck } from '@/hooks/usePageSpellCheck';
 import {
   FEATURE_DEFAULTS,
@@ -249,7 +250,6 @@ const DEFAULT_SETTINGS_DRAWER_WIDTH = 400;
 const clampSettingsDrawerWidth = (n: number): number =>
   Math.min(MAX_SETTINGS_DRAWER_WIDTH, Math.max(MIN_SETTINGS_DRAWER_WIDTH, n));
 
-const LAST_ACTIVITY_KEY = 'spart_last_activity';
 const INACTIVITY_TIMEOUT_MS = 30 * 24 * 60 * 60 * 1000;
 const ACTIVITY_UPDATE_INTERVAL_MS = 5 * 60 * 1000;
 

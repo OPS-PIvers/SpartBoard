@@ -8,7 +8,6 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { toPng } from 'html-to-image';
 import {
   ArrowRight,
   Camera,
@@ -69,6 +68,7 @@ import { snapshotFontEmbedCss } from '@/components/tours/snapshotFonts';
 import { getAnnotationWorldRect } from '@/utils/annotationSize';
 import { nextZ } from '@/utils/migrateDrawingConfig';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { loadHtmlToImage } from '@/utils/htmlToImage';
 
 const TOOL_BUTTONS: ReadonlyArray<{
   tool: ShapeTool;
@@ -554,6 +554,7 @@ export const AnnotationOverlay: React.FC = () => {
   const capturePng = useCallback(async (): Promise<string | null> => {
     const root = document.getElementById('dashboard-root');
     if (!root) return null;
+    const { toPng } = await loadHtmlToImage();
     const dataUrl = await toPng(root, {
       cacheBust: true,
       pixelRatio: 2,
