@@ -208,8 +208,11 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
     if (e.inputType !== 'insertText' || !e.data) return;
     pendingItalicRef.current = null;
     restoringRef.current = true;
-    if (restoreMarkBefore(editor, inner, e.data)) e.preventDefault();
-    restoringRef.current = false;
+    try {
+      if (restoreMarkBefore(editor, inner, e.data)) e.preventDefault();
+    } finally {
+      restoringRef.current = false;
+    }
   });
 
   useEffect(() => {
