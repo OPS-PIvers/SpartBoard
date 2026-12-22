@@ -1,6 +1,7 @@
 import {
   expandSlashWords,
   parseFlashcardAnswerVariants,
+  sayCompoundTerms,
   spacedSlashSwapVariants,
 } from '../flashcardMatch';
 
@@ -33,13 +34,14 @@ export function spokenVariants(
       .filter(isWord)
       .join(' ');
     for (const text of expandSlashWords(cleaned, spanish)) {
-      const words = wordCount(text);
+      const spoken = sayCompoundTerms(text);
+      const words = wordCount(spoken);
       if (words === 0) continue;
       if (words > MAX_SPOKEN_WORDS) {
         tooManyWords = true;
         continue;
       }
-      if (!texts.includes(text)) texts.push(text);
+      if (!texts.includes(spoken)) texts.push(spoken);
     }
   }
   return { texts: texts.slice(0, MAX_SPOKEN_VARIANTS), tooManyWords };
