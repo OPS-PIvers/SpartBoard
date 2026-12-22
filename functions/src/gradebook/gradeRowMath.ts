@@ -589,15 +589,9 @@ export function scoreVideoResponse(
     };
   }
   const max = q.max > 0 ? q.max : null;
-  const current = q.awaiting ? null : pctOf(q.earned, q.max);
-  const marksDecide =
-    !q.noKey &&
-    questions.some(
-      (x) => x.type === 'SA' && answers.some((a) => a.questionId === x.id)
-    );
-  const trusted = marksDecide ? current : stored;
-  const exact = trusted !== null ? exactStored(trusted, q) : null;
-  const rawPct = exact?.rawPct ?? trusted ?? current;
+  const exact = stored !== null ? exactStored(stored, q) : null;
+  const rawPct =
+    exact?.rawPct ?? stored ?? (q.awaiting ? null : pctOf(q.earned, q.max));
   return {
     classId,
     published,

@@ -595,64 +595,44 @@ describe('scoreVideoResponse after publish', () => {
     { id: 'v1', type: 'MC', text: 'x', correctAnswer: 'A', points: 1 },
     { id: 'sa', type: 'SA', text: 'Why?', correctAnswer: '', points: 3 },
   ]);
-  const published = {
+  const response = {
     completedAt: 9,
-    score: 75,
     answers: [
-      { questionId: 'v1', answer: 'A', answeredAt: 1 },
+      { questionId: 'v1', answer: 'B', answeredAt: 1 },
       { questionId: 'sa', answer: 'Because light', answeredAt: 2 },
     ],
+    grading: {
+      sa: { pointsAwarded: 3, gradedBy: 't', gradedAt: 5, answeredAt: 2 },
+    },
   };
-  const mark = (pointsAwarded: number) => ({
-    sa: { pointsAwarded, gradedBy: 't', gradedAt: 5, answeredAt: 2 },
-  });
-  const session = { scorePublishedAt: 4 };
 
-  it('keeps the published score while the mark is unchanged', () => {
-    const r = scoreVideoResponse(
-      session,
-      { ...published, grading: mark(2) },
-      questions
-    );
-    expect(r).toMatchObject({ rawPct: 75, points: 3, published: true });
-  });
-
-  it('follows a re-mark without waiting for a republish', () => {
-    const r = scoreVideoResponse(
-      session,
-      { ...published, grading: mark(3) },
-      questions
-    );
+  it('keeps the stored score when the key snapshot disagrees', () => {
+    const r = scoreVideoResponse({}, { ...response, score: 100 }, questions);
     expect(r).toMatchObject({ rawPct: 100, points: 4, state: 'scored' });
   });
 
-  it('awaits a grade again when the mark is cleared', () => {
+  it('follows the stored score rewritten after a re-mark', () => {
     const r = scoreVideoResponse(
-      session,
-      { ...published, grading: {} },
+      {},
+      {
+        ...response,
+        score: 25,
+        grading: {
+          sa: { pointsAwarded: 1, gradedBy: 't', gradedAt: 6, answeredAt: 2 },
+        },
+      },
       questions
     );
-    expect(r).toMatchObject({
-      rawPct: null,
-      points: null,
-      state: 'awaiting-grade',
-    });
+    expect(r).toMatchObject({ rawPct: 25, points: 1 });
   });
 
-  it('keeps the published score when another question has no key', () => {
+  it('awaits a grade again once a cleared mark has removed the score', () => {
     const r = scoreVideoResponse(
-      session,
-      { ...published, grading: mark(3) },
-      keyQuestions(
-        undefined,
-        [],
-        [
-          { id: 'v1', type: 'MC', text: 'x' },
-          { id: 'sa', type: 'SA', text: 'Why?' },
-        ]
-      )
+      {},
+      { ...response, score: null, grading: {} },
+      questions
     );
-    expect(r).toMatchObject({ rawPct: 75 });
+    expect(r).toMatchObject({ rawPct: null, state: 'awaiting-grade' });
   });
 });
 

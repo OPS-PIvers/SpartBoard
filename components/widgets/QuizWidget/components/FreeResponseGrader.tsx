@@ -117,6 +117,7 @@ import {
   type GradeDraft,
   type GradeDraftContext,
 } from '@/utils/gradeDraft';
+import { logError } from '@/utils/logError';
 import {
   buildTraversal,
   collectStudents,
@@ -1823,9 +1824,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
           ? onClearGrade(info.responseKey, info.key)
           : onClearGrade(info.responseKey, info.key, info.attempt));
       } catch (err) {
-        setSaveError(
-          err instanceof Error ? err.message : tg('errors.undoFailed')
-        );
+        logError('FreeResponseGrader.clearBlankedMark', err);
+        setSaveError(tg('errors.saveFailed'));
       }
     },
     [onClearGrade, cancelWrite, tg]
@@ -1849,7 +1849,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
           void clearBlankedMark({
             ...info,
             responseKey: info.responseKey,
-            key: info.key,
           });
           return true;
         }

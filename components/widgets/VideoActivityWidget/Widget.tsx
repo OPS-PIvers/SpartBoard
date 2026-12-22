@@ -134,6 +134,7 @@ import { fetchImageThroughServer } from '@/utils/quizDocumentImport/remoteImageF
 import { driveStimulusUploader } from '@/utils/quizDocumentImport/driveStimulusUploader';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { usePublishedScoreSync } from '@/hooks/quizAssignments/publishedScoreSync';
+import { useFlushPublishedScores } from '@/hooks/useFlushPublishedScores';
 import { videoActivityPublishedSource } from '@/hooks/videoActivityPublishedSync';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -335,7 +336,7 @@ const TeacherVideoActivityWidget: React.FC<{
     }),
     [syncedVisibility, syncedPublishedAt, syncedContentAt]
   );
-  usePublishedScoreSync({
+  const publishedSync = {
     assignmentId:
       uid && !editingActivity && syncedVisibility && syncedVisibility !== 'none'
         ? syncedAssignment?.id
@@ -348,8 +349,9 @@ const TeacherVideoActivityWidget: React.FC<{
         ? videoActivityPublishedSource(uid, syncedAssignment.id, data.questions)
         : null;
     },
-    version: publishedSyncVersion,
-  });
+  };
+  usePublishedScoreSync({ ...publishedSync, version: publishedSyncVersion });
+  useFlushPublishedScores(publishedSync);
   const [importedActivityId, setImportedActivityId] = useState<string | null>(
     null
   );

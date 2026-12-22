@@ -72,6 +72,8 @@ vi.mock('@/hooks/useViewAsOutward', () => ({
 describe('ImportScreenHost', () => {
   afterEach(() => {
     inboxItems.length = 0;
+    auth.off.clear();
+    auth.formsOn = true;
     dashboard.widgets.length = 0;
     dashboard.addWidget.mockClear();
     act(() => resetImportHandoffsForTest());
@@ -252,7 +254,6 @@ describe('ImportScreenHost', () => {
     renderHost();
     act(() => openImportScreen());
     expect(screen.queryByRole('button', { name: 'Poll' })).toBeNull();
-    auth.formsOn = true;
   });
 
   it.each(['import-notebook', 'import-guided-learning'])(
@@ -266,7 +267,6 @@ describe('ImportScreenHost', () => {
       expect(screen.queryByRole('button', { name })).toBeNull();
       const other = name === 'Notebook' ? 'Guided Learning' : 'Notebook';
       expect(screen.getByRole('button', { name: other })).toBeTruthy();
-      auth.off.clear();
     }
   );
 
