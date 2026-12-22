@@ -789,6 +789,7 @@ export const useQuizAssignments = (
         ...(openAt != null && !perPeriod ? { openAt } : {}),
         ...(closeAt != null && !perPeriod ? { closeAt } : {}),
         ...dueLockField,
+        ...(options?.manualDue && !perPeriod ? { manualDue: true } : {}),
         ...studentTimesField,
         ...(passwordAll && perPeriod ? { passwordAll: true } : {}),
         ...(workKind ? { workKind } : {}),

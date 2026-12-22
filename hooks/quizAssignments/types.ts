@@ -61,6 +61,7 @@ export interface CreateAssignmentOptions extends AudienceSessionFields {
   accessMode?: AccessMode;
   periodAccess?: Record<string, PeriodAccess>;
   manualLate?: boolean;
+  manualDue?: boolean;
   studentTimes?: boolean;
   passwordAll?: boolean;
 }
