@@ -1,68 +1,42 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import ts from 'typescript';
-import type { BundleSource } from './bundleSources.ts';
 import { compareVersions } from './webStore.ts';
 
-export const MANIFEST_PATH = 'extension/manifest.json';
+export type Dist = Map<string, Buffer>;
 
-export type ReadSource = (file: string) => string | null;
+export function readDist(dir: string): Dist {
+  const files = readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name));
+  return new Map(
+    files.map((file) => [
+      path.relative(dir, file).split(path.sep).join('/'),
+      readFileSync(file),
+    ])
+  );
+}
 
-const emitted = (file: string, source: string) =>
-  ts.transpileModule(source, {
-    fileName: file,
-    compilerOptions: {
-      target: ts.ScriptTarget.ESNext,
-      module: ts.ModuleKind.ESNext,
-      jsx: ts.JsxEmit.Preserve,
-      removeComments: true,
-    },
-  }).outputText;
+export const versionRose = (base: string, head: string) =>
+  compareVersions(head, base) > 0;
 
-const pick = (source: string, keys: string[]) => {
-  const json = JSON.parse(source) as Record<string, unknown>;
-  return keys.map((key) => json[key]);
+const withoutVersion = (manifest: Buffer) => {
+  const fields = JSON.parse(manifest.toString('utf8')) as Record<
+    string,
+    unknown
+  >;
+  delete fields.version;
+  return fields;
 };
 
-function shipsDifferently(
-  { path: file, jsonKeys }: BundleSource,
-  before: string | null,
-  after: string | null
-) {
-  if (before === null || after === null) return true;
-  if (jsonKeys && !jsonKeys.includes('default'))
-    return !isDeepStrictEqual(pick(before, jsonKeys), pick(after, jsonKeys));
-  if (/\.tsx?$/.test(file))
-    return emitted(file, before) !== emitted(file, after);
-  return before !== after;
+function sameFile(file: string, before?: Buffer, after?: Buffer) {
+  if (!before || !after) return false;
+  if (file === 'manifest.json')
+    return isDeepStrictEqual(withoutVersion(before), withoutVersion(after));
+  return before.equals(after);
 }
 
-export function changesNeedingBump({
-  changed,
-  sources,
-  readBase,
-  readHead,
-}: {
-  changed: string[];
-  sources: BundleSource[];
-  readBase: ReadSource;
-  readHead: ReadSource;
-}): { version: string; files: string[] } {
-  const manifest = (read: ReadSource) =>
-    JSON.parse(read(MANIFEST_PATH) ?? '{}') as Record<string, unknown>;
-  const { version: baseVersion, ...base } = manifest(readBase);
-  const { version: headVersion, ...head } = manifest(readHead);
-  const version = String(headVersion);
-  if (compareVersions(version, String(baseVersion)) > 0)
-    return { version, files: [] };
-
-  const bundled = new Map(sources.map((source) => [source.path, source]));
-  const files = changed.filter((file) => {
-    if (file === MANIFEST_PATH) return !isDeepStrictEqual(base, head);
-    const source = bundled.get(file);
-    return (
-      source !== undefined &&
-      shipsDifferently(source, readBase(file), readHead(file))
-    );
-  });
-  return { version, files };
-}
+export const changedFiles = (base: Dist, head: Dist): string[] =>
+  [...new Set([...base.keys(), ...head.keys()])]
+    .filter((file) => !sameFile(file, base.get(file), head.get(file)))
+    .sort();
