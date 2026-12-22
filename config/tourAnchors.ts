@@ -2248,6 +2248,7 @@ export const TOUR_ANCHORS = {
       'Modify questions button on a student in the Assign dialog modifications view',
     perField: true,
     panel: true,
+    rows: true,
   },
   'student-version.question': {
     label: 'Question menu in the Student versions dialog',
@@ -8134,7 +8135,7 @@ export const TOUR_ANCHORS = {
     destructive: true,
     perField: true,
     panel: true,
-    keyPattern: '[a-z-]+#(close|move-to-done|publish|delete)',
+    keyPattern: '[a-z-]+#(close|move-to-done|publish|merge|delete)',
     keyHint: 'quiz#delete is Delete for the picked quizzes',
   },
   'library-shell.assigned-select-cancel': {
@@ -8744,6 +8745,7 @@ export const TOUR_ANCHORS = {
   'admin-plc.recovery-reassign': {
     label: 'Recovery reassign button in the PLC admin tools',
     perField: true,
+    rows: true,
   },
   'admin-plc.recovery-dissolve': {
     label: 'Recovery dissolve button in the PLC admin tools',
@@ -11312,6 +11314,7 @@ export const TOUR_ANCHORS = {
     perField: true,
     destructive: true,
     panel: true,
+    rowList: 'admin-announcements',
   },
   'admin.announcements.remove-cancel': {
     label: 'Cancel delete button on an announcement row',
@@ -11463,6 +11466,7 @@ export const TOUR_ANCHORS = {
     label: 'View poll results button on an announcement row',
     perField: true,
     panel: true,
+    rows: true,
   },
   'admin.announcements.poll-results-close': {
     label: 'Close button on the poll results panel',
@@ -12052,6 +12056,7 @@ export const TOUR_ANCHORS = {
     label: 'Edit button in a short link row',
     perField: true,
     panel: true,
+    rows: true,
   },
   'admin.links.edit-cancel': {
     label: 'Cancel button in the edit short link dialog',
@@ -16413,6 +16418,7 @@ export const TOUR_ANCHORS = {
   'web-tours.edit': {
     label: 'Edit button for a web tour on the Web tours page',
     perField: true,
+    rows: true,
   },
   'web-tours.check': {
     label: 'Check tour button for a web tour on the Web tours page',
@@ -16431,6 +16437,7 @@ export const TOUR_ANCHORS = {
   'web-tours.copy-link': {
     label: 'Share button for a web tour on the Web tours page',
     perField: true,
+    rows: true,
   },
   'web-tours.share-tour-url': {
     label: 'Tour URL item in a web tour Share menu on the Web tours page',

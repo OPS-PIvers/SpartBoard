@@ -4033,6 +4033,7 @@ export interface QuizSession
   passwordAll?: boolean;
   passwordStudents?: Record<string, true>;
   passwordPassed?: Record<string, true>;
+  manualDue?: boolean;
   assignmentId: string;
   quizId: string;
   hasStudentVersions?: boolean;
