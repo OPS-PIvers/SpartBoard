@@ -1332,6 +1332,8 @@ describe('getStudentClassDirectoryV1', () => {
       seedOwner('inactive', { roleId: 'teacher', status: 'inactive' });
       seedOwner('kid', { roleId: 'student', status: 'active' });
       seedOwner('norole', { status: 'active' });
+      seedOwner('blank', { roleId: '  ', status: 'active' });
+      seedOwner('caps', { roleId: 'Student', status: 'active' });
       h.axiosGet = async () => {
         throw new Error('classlink down');
       };
@@ -1385,6 +1387,42 @@ describe('getStudentClassDirectoryV1', () => {
       });
       expect(res.classes).toEqual([]);
       expect(res.customToken).toBeUndefined();
+    });
+
+    it('never names an unconfirmed staff class owned in another org for an Orono student', async () => {
+      const other = { id: 'org-other', domain: 'other.example' };
+      seedOwner('real', { roleId: 'teacher', status: 'active' }, {}, other);
+      h.axiosGet = async () => {
+        throw new Error('classlink down');
+      };
+      expect(await names()).toEqual([]);
+    });
+
+    it('falls back to the class id when unconfirmed staff rosters disagree on the name', async () => {
+      seedOwner('a', { roleId: 'teacher', status: 'active' });
+      seedOwner('b', { roleId: 'teacher', status: 'active' });
+      h.docStore.set('users/b/rosters/r1', {
+        classlinkClassId: 'CL4',
+        name: 'Other Name',
+        updatedAt: 9e15,
+      });
+      h.axiosGet = async () => {
+        throw new Error('classlink down');
+      };
+      expect(await names()).toEqual(['CL4']);
+    });
+
+    it('keeps the shared name when unconfirmed staff rosters agree', async () => {
+      seedOwner('a', { roleId: 'teacher', status: 'active' });
+      seedOwner('b', { roleId: 'teacher', status: 'active' });
+      h.docStore.set('users/b/rosters/r1', {
+        classlinkClassId: 'CL4',
+        name: 'Class of a',
+      });
+      h.axiosGet = async () => {
+        throw new Error('classlink down');
+      };
+      expect(await names()).toEqual(['Class of a']);
     });
 
     it("never names an unconfirmed staff class from outside the student's district", async () => {

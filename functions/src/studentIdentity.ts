@@ -171,9 +171,12 @@ async function rosterOwnerKinds(
             : null;
           const memberData = member?.data();
           if (memberData?.roleId === 'student') return;
+          const roleId: unknown = memberData?.roleId;
+          const role = typeof roleId === 'string' ? roleId.trim() : '';
           const staff =
-            typeof memberData?.roleId === 'string' &&
-            memberData.status === 'active';
+            role.length > 0 &&
+            role.toLowerCase() !== 'student' &&
+            memberData?.status === 'active';
           kinds.set(user.uid, { kind: 'candidate', email, orgId, staff });
         })
       );
@@ -292,11 +295,14 @@ async function lookupRostersBySection(
         owner?.kind === 'candidate' &&
         ownerInStudentDistrict(owner.orgId, scope);
       const namesClass = doc.get('classlinkClassId') === classId;
+      const inOwnOrg =
+        owner?.kind === 'candidate' &&
+        owner.orgId === (studentOrgId || DEFAULT_CLASSLINK_ORG_ID);
       if (!inDistrict || !(ids instanceof Set) || !ids.has(classId)) {
         unverified.add(ownerOf(doc));
         if (ids === 'unavailable') {
           uncertainIds.add(classId);
-          if (inDistrict && owner.staff && namesClass) {
+          if (inDistrict && inOwnOrg && owner.staff && namesClass) {
             addTo(unconfirmedStaff, classId, doc);
           }
         }
@@ -745,7 +751,8 @@ export const getStudentClassDirectoryV1 = onCall(
 
     const buildEntryFromRosters = async (
       classId: string,
-      rosterDocs: readonly RosterSnap[]
+      rosterDocs: readonly RosterSnap[],
+      unconfirmed = false
     ): Promise<DirectoryEntry> => {
       const ordered = [...rosterDocs].sort(
         (a, b) => rosterUpdatedAt(b) - rosterUpdatedAt(a)
@@ -764,10 +771,17 @@ export const getStudentClassDirectoryV1 = onCall(
       const bellPeriod = ordered
         .map((d) => readBellPeriod(d.data()))
         .find(Boolean);
+      const rosterNames = new Set<unknown>(
+        ordered.map((d): unknown => d.get('name'))
+      );
+      const ownersDisagree =
+        unconfirmed && teacherUids.length > 1 && rosterNames.size > 1;
       return {
         classId,
         name:
-          typeof newest.name === 'string' && newest.name.length > 0
+          !ownersDisagree &&
+          typeof newest.name === 'string' &&
+          newest.name.length > 0
             ? newest.name
             : classId,
         teacherDisplayName: teacherDisplayNames.join(' & '),
@@ -884,7 +898,7 @@ export const getStudentClassDirectoryV1 = onCall(
         const testClass = testClassDocs.get(classId);
         const fromStaff = unconfirmedStaff.get(classId);
         if (!testClass && fromStaff)
-          return buildEntryFromRosters(classId, fromStaff);
+          return buildEntryFromRosters(classId, fromStaff, true);
         const data = testClass?.data() ?? {};
         return {
           classId,
