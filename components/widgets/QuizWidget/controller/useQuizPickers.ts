@@ -82,6 +82,13 @@ export const useQuizPickers = ({
   }, [ensureGoogleScope, openPicker, getDriveDocumentAsBlob]);
 
   const documentImagesRef = useRef<readonly ExtractedImage[]>([]);
+  const rememberDocumentImages = useCallback(
+    (images: readonly ExtractedImage[]) => {
+      documentImagesRef.current = images;
+    },
+    []
+  );
+  const latestDocumentImages = useCallback(() => documentImagesRef.current, []);
 
   const stimulusUploader = useMemo(
     () => driveStimulusUploader(driveService),
@@ -115,7 +122,8 @@ export const useQuizPickers = ({
     pickSheet,
     pickScanFromDrive,
     pickDocument,
-    documentImagesRef,
+    rememberDocumentImages,
+    latestDocumentImages,
     stimulusUploader,
     attachDocumentImages,
   };

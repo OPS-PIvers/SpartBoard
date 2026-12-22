@@ -1,8 +1,5 @@
-import { Button } from '@/components/common/Button';
 import React, { lazy, Suspense, useMemo } from 'react';
 import { WidgetData, QuizConfig, QuizWidgetKind } from '@/types';
-import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
-import { normalizeQuizView } from '@/utils/quizView';
 import {
   PAPER_HANDWRITING_AI_FEATURE,
   PAPER_KEPT_PAGES_FEATURE,
@@ -18,32 +15,15 @@ import {
   type SharedBoardLocal,
 } from '@/components/sharedBoard/SharedBoardItemGate';
 import { type SharedBoardQuizPayload } from '@/utils/sharedBoardItems';
-import { loadCatalogCodes } from '@/hooks/useStandardsCatalog';
 import { unfrozenAssignmentCount } from '@/utils/quizAssignBankDraw';
 import { BankEditorModal } from './components/BankEditorModal';
 import { logError } from '@/utils/logError';
-import { attachDocumentImages as attachImagesToQuiz } from '@/utils/quizDocumentImport';
 import { readTestAndKey } from '@/utils/quizDocumentImport/readTestAndKey';
-import { fetchImageThroughServer } from '@/utils/quizDocumentImport/remoteImageFetcher';
-import { CartridgeBankImportModal } from './components/CartridgeBankImportModal';
-import { SchoologyInboxModal } from './components/SchoologyInboxModal';
-import {
-  completeImportHandoff,
-  takeImportHandoff,
-} from '@/components/import/importHandoff';
 import { PlcSyncConflictPrompt } from '@/components/plc/sync/PlcSyncConflictPrompt';
 import { PlcShareTargetModal } from '@/components/plc/PlcShareTargetModal';
 import { QuizManager } from './components/QuizManager';
-import { ImportWizard } from '@/components/common/library/importer';
-import { SchoologyExportGuide } from '@/components/common/library/importer/SchoologyExportGuide';
-import { createQuizImportAdapter } from './adapters/quizImportAdapter';
-import {
-  extractQuizFromDocument,
-  extractTestSetFromDocument,
-} from '@/utils/quizDocumentImport/aiReaderApi';
+import { extractQuizFromDocument } from '@/utils/quizDocumentImport/aiReaderApi';
 import { QuizEditorModal } from './components/QuizEditorModal';
-import { QuizPreview } from './components/QuizPreview';
-import { QuizResults } from './components/QuizResults';
 import { QuizAssignmentImportSetupModal } from '@/components/quiz/QuizAssignmentImportSetupModal';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ViewAsDriveEmptyState } from '@/components/viewAs/ViewAsDriveEmptyState';
@@ -57,8 +37,6 @@ import {
 } from '@/utils/quizStudentViewVersions';
 import { functions, storage } from '@/config/firebase';
 import { ref as storageRef, uploadBytes } from 'firebase/storage';
-import { releasePaperRow } from '@/hooks/quizSession/joinHelpers';
-import { QuizLiveMonitor } from './components/QuizLiveMonitor';
 import { PaperPrintModal } from './components/PaperPrintModal';
 import {
   PaperImportModal,
@@ -99,7 +77,11 @@ import {
   QuizPublishDialogs,
   QuizSharePlcResultsDialog,
 } from './screens/QuizSharedDialogs';
-import { QuizAssignmentPageBar } from './screens/QuizAssignmentPageBar';
+import { openImportScreen } from './screens/openImportScreen';
+import { QuizImportScreens } from './screens/QuizImportScreens';
+import { QuizPreviewScreen } from './screens/QuizPreviewScreen';
+import { QuizResultsScreen } from './screens/QuizResultsScreen';
+import { QuizMonitorScreen } from './screens/QuizMonitorScreen';
 
 const QuizStudentView = lazy(() =>
   import('@/components/quiz/QuizStudentView').then((m) => ({
@@ -131,9 +113,9 @@ const TeacherQuizWidget: React.FC<{
 }> = ({ widget, variant = 'quiz', local, page }) => {
   const controller = useQuizWidgetController({ widget, variant, local, page });
   const {
+    view,
     config,
     isReview,
-    updateWidget,
     addToast,
     setView,
     user,
@@ -141,7 +123,6 @@ const TeacherQuizWidget: React.FC<{
     googleAccessToken,
     viewAsDrive,
     canAccessFeature,
-    ensureGoogleScope,
     rosters,
     plcs,
     syncedGroups,
@@ -151,15 +132,11 @@ const TeacherQuizWidget: React.FC<{
     kindAssignments,
     activeAssignmentLockedCount,
     assignSkippedByAssignmentId,
-    backToLibrary,
     addClassesToAssignment,
-    pageFor,
     paperPrint,
     paperAssign,
   } = controller;
   const {
-    canUseQuizAi,
-    canImportFromSchoology,
     canImportDocuments,
     canUseAiReader,
     bankAiAllowed,
@@ -170,24 +147,18 @@ const TeacherQuizWidget: React.FC<{
     paperUid,
     writtenOnPaperOn,
     printedVersionsOn,
-    studentCopyOn,
     paperCopiesMenuOn,
   } = controller.paperGates;
   const {
     quizzes,
     loading: quizzesLoading,
     error: quizzesError,
-    importFromSheet,
-    importFromCSV,
-    createQuizTemplate,
-    loadQuizData,
     saveQuiz,
     duplicateQuiz,
     addLinkedDistrictQuiz,
     isDriveConnected,
   } = controller.quizLibrary;
-  const { quizFolders, moveQuizItem, createQuizFolder } =
-    controller.quizFolders;
+  const { quizFolders, moveQuizItem } = controller.quizFolders;
   const {
     loadedQuizData,
     setLoadedQuizData,
@@ -199,29 +170,9 @@ const TeacherQuizWidget: React.FC<{
     loadQuizQuietly,
     withSampleBankDraw,
   } = controller.loader;
-  const {
-    driveService,
-    pickSheet,
-    pickScanFromDrive,
-    pickDocument,
-    documentImagesRef,
-    stimulusUploader,
-    attachDocumentImages,
-  } = controller.pickers;
-  const {
-    bankImportOpen,
-    setBankImportOpen,
-    pendingHandoff,
-    bankCartridge,
-    setBankCartridge,
-    quizCartridge,
-    setQuizCartridge,
-    savedCartridgeQuizzes,
-    schoologyInbox,
-    schoologyReviewOpen,
-    setSchoologyReviewOpen,
-    saveVersionImport,
-  } = controller.imports;
+  const { pickScanFromDrive } = controller.pickers;
+  const { setBankImportOpen, schoologyInbox, setSchoologyReviewOpen } =
+    controller.imports;
   const {
     banks,
     banksLoading,
@@ -237,7 +188,6 @@ const TeacherQuizWidget: React.FC<{
     bankApi,
     bankFolders,
     moveBankItem,
-    createBankFolder,
     editingBank,
     setEditingBank,
     editingBankMeta,
@@ -260,53 +210,17 @@ const TeacherQuizWidget: React.FC<{
   const {
     assignments,
     loading: assignmentsLoading,
-    pauseAssignment,
-    resumeAssignment,
-    deactivateAssignment,
-    reopenAssignment,
-    reopenForStudents,
     setAssignmentRosters,
-    setAssignmentExportUrl,
-    setAssignmentExportedResponseIds,
-    publishResultsForStudents,
-    hideResultsForStudents,
-    clearResultsOverride,
   } = controller.assignmentsApi;
   const {
     editingAssignment,
     setEditingAssignment,
-    inlineSettingsRev,
     pendingAssignmentSetupId,
     clearPendingAssignmentSetup,
   } = controller.settings;
-  const {
-    session: liveSession,
-    responses,
-    responsesLoaded: liveResponsesLoaded,
-    advanceQuestion,
-    endQuizSession,
-    removeStudent,
-    unlockStudentAttempt,
-    submitForStudent,
-    unlockResultsForStudent,
-    clearHandForStudent,
-    allowAnyBrowserForStudent,
-    revealAnswer,
-    hideAnswer,
-    reopenWithCurrentKey,
-    reopenPickFor,
-    setReopenPickFor,
-    quizDropsScoreboard,
-    paperRosterIds,
-    resultsEnterToken,
-    gradeFlow,
-  } = controller.live;
-  const {
-    liveAssessmentOnly,
-    hasConnectionTabHere,
-    liveScoreboardLink,
-    handleUpdateQuizConfig,
-  } = controller.scoreboard;
+  const { session: liveSession, setReopenPickFor } = controller.live;
+  const { hasConnectionTabHere, handleUpdateQuizConfig } =
+    controller.scoreboard;
   const { bulkPublish, requestPublishScores, onUnpublishScores } =
     controller.publish;
   const {
@@ -341,7 +255,6 @@ const TeacherQuizWidget: React.FC<{
     setPaperGroupReprint,
     paperReprint,
     setPaperReprint,
-    printStudentCopy,
     printPaperCopies,
   } = paperPrint;
   const {
@@ -361,7 +274,6 @@ const TeacherQuizWidget: React.FC<{
     quizAssign,
     archiveActions,
     syncActions,
-    resultsActions,
     quizDelete,
     quizDuplicate,
     quizExport,
@@ -414,290 +326,20 @@ const TeacherQuizWidget: React.FC<{
     );
   }
 
-  const view = normalizeQuizView(config.view);
-  const importHandoff =
-    pendingHandoff &&
-    view === 'manager' &&
-    !editingQuiz &&
-    !editingBank &&
-    !bankImportOpen
-      ? pendingHandoff
-      : null;
+  const importScreen = openImportScreen(controller);
+  if (importScreen)
+    return <QuizImportScreens controller={controller} screen={importScreen} />;
 
-  const sharedImportDeps = {
-    importFromSheet,
-    importFromCSV,
-    createQuizTemplate: async (token?: string | null) =>
-      createQuizTemplate(token),
-    ensureDriveScope: () =>
-      ensureGoogleScope('drive.file', { interactive: true }),
-    pickSheet,
-    canUseAi: canUseQuizAi,
-    aiTimeLimits: isReview,
-  };
+  if (view === 'preview' && loadedQuizData)
+    return <QuizPreviewScreen controller={controller} quiz={loadedQuizData} />;
 
-  if (schoologyReviewOpen && canImportFromSchoology) {
+  if (view === 'results' && loadedQuizData)
+    return <QuizResultsScreen controller={controller} quiz={loadedQuizData} />;
+
+  if (view === 'monitor' && liveSession)
     return (
-      <SchoologyInboxModal
-        items={schoologyInbox.items}
-        quizzes={{
-          existing: quizzes,
-          folders: quizFolders,
-          createFolder: createQuizFolder,
-          load: (existing) => loadQuizData(existing.driveFileId),
-          save: async (data, { folderId, replaces, behavior }) => {
-            if (replaces) {
-              await saveQuiz(data, replaces.driveFileId);
-              return;
-            }
-            let id = savedCartridgeQuizzes.current.get(data.id);
-            if (!id) {
-              id = (await saveQuiz(data, undefined, behavior)).id;
-              savedCartridgeQuizzes.current.set(data.id, id);
-            }
-            if (folderId) await moveQuizItem(id, folderId);
-          },
-        }}
-        banks={{
-          existing: banks,
-          folders: bankFolders,
-          createFolder: createBankFolder,
-          load: (existing) => loadBankData(existing.driveFileId),
-          save: async (data, { folderId, replaces }) => {
-            const {
-              order: _order,
-              sections: _sections,
-              bankSlots: _bankSlots,
-              paperSheetStimuli: _paper,
-              ...bank
-            } = data;
-            await saveBank(
-              bank,
-              replaces?.driveFileId,
-              folderId && !replaces ? { folderId } : undefined
-            );
-          },
-        }}
-        loadImages={schoologyInbox.loadImages}
-        removeItem={schoologyInbox.remove}
-        attachPictures={(quiz, images) =>
-          attachImagesToQuiz(quiz, images, stimulusUploader)
-        }
-        canUploadPictures={!!driveService}
-        onClose={(summary) => {
-          setSchoologyReviewOpen(false);
-          if (summary && summary.saved > 0) {
-            addToast(
-              `${summary.saved} ${summary.saved === 1 ? 'item' : 'items'} saved from Schoology.`,
-              'success'
-            );
-          }
-        }}
-      />
+      <QuizMonitorScreen controller={controller} liveSession={liveSession} />
     );
-  }
-
-  if (bankCartridge) {
-    return (
-      <CartridgeBankImportModal
-        file={bankCartridge}
-        onClose={(summary) => {
-          setBankCartridge(null);
-          if (summary && summary.saved > 0) {
-            addToast(
-              `${summary.saved} question ${summary.saved === 1 ? 'bank' : 'banks'} imported.`,
-              'success'
-            );
-          }
-        }}
-        existing={banks}
-        folders={bankFolders}
-        createFolder={createBankFolder}
-        saveItem={async (quiz, folderId) => {
-          await saveBank(
-            {
-              id: crypto.randomUUID(),
-              title: quiz.title,
-              questions: quiz.questions,
-              ...(quiz.stimuli ? { stimuli: quiz.stimuli } : {}),
-              createdAt: quiz.createdAt,
-              updatedAt: quiz.updatedAt,
-            },
-            undefined,
-            { folderId }
-          );
-        }}
-        attachPictures={(quiz, images) =>
-          attachImagesToQuiz(quiz, images, stimulusUploader)
-        }
-        canUploadPictures={!!driveService}
-        fetchRemoteImage={fetchImageThroughServer}
-      />
-    );
-  }
-
-  if (quizCartridge) {
-    return (
-      <CartridgeBankImportModal
-        kind="quiz"
-        file={quizCartridge}
-        onClose={(summary) => {
-          setQuizCartridge(null);
-          if (summary && summary.saved > 0) {
-            addToast(
-              `${summary.saved} ${summary.saved === 1 ? 'quiz' : 'quizzes'} imported.`,
-              'success'
-            );
-            setView('manager');
-          }
-        }}
-        existing={quizzes}
-        folders={quizFolders}
-        createFolder={createQuizFolder}
-        saveItem={async (quiz, folderId) => {
-          let id = savedCartridgeQuizzes.current.get(quiz.id);
-          if (!id) {
-            id = (await saveQuiz(quiz)).id;
-            savedCartridgeQuizzes.current.set(quiz.id, id);
-          }
-          await moveQuizItem(id, folderId);
-        }}
-        attachPictures={(quiz, images) =>
-          attachImagesToQuiz(quiz, images, stimulusUploader)
-        }
-        canUploadPictures={!!driveService}
-        fetchRemoteImage={fetchImageThroughServer}
-      />
-    );
-  }
-
-  if (bankImportOpen || importHandoff?.target === 'questionBank') {
-    const closeBankImport = () => {
-      if (importHandoff) takeImportHandoff(widget.id);
-      setBankImportOpen(false);
-    };
-    const baseAdapter = createQuizImportAdapter({
-      ...sharedImportDeps,
-      widgetLabel: 'Question bank',
-      saveQuiz: async (data) => {
-        await saveBank({
-          id: crypto.randomUUID(),
-          title: data.title,
-          questions: data.questions,
-          ...(data.stimuli ? { stimuli: data.stimuli } : {}),
-          ...(data.language ? { language: data.language } : {}),
-          createdAt: data.createdAt,
-          updatedAt: data.updatedAt,
-        });
-      },
-    });
-    const adapter = {
-      ...baseAdapter,
-      bulkSource: {
-        title: 'From Schoology',
-        description:
-          'Choose a Schoology export (.imscc). Every question bank in it comes in as its own bank.',
-        accept: '.imscc',
-        guide: (
-          <SchoologyExportGuide kind="banks" canSend={canImportFromSchoology} />
-        ),
-        onFile: (file: File) => {
-          closeBankImport();
-          setBankCartridge(file);
-        },
-      },
-    };
-    return (
-      <ImportWizard
-        key={importHandoff?.id ?? 'bank-import'}
-        isOpen
-        onClose={closeBankImport}
-        adapter={adapter}
-        initialSource={importHandoff?.source}
-        onSaved={() => {
-          addToast('Question bank saved to Drive!', 'success');
-          if (importHandoff) completeImportHandoff(widget.id);
-          setBankImportOpen(false);
-        }}
-      />
-    );
-  }
-
-  if (view === 'import' || importHandoff?.target === 'quiz') {
-    const closeQuizImport = () => {
-      if (importHandoff) takeImportHandoff(widget.id);
-      else setView('manager');
-    };
-    const adapter = createQuizImportAdapter({
-      ...sharedImportDeps,
-      canImportDocuments,
-      loadStandardCodes: loadCatalogCodes,
-      pickDocument,
-      ...(canUseAiReader ? { aiExtract: extractQuizFromDocument } : {}),
-      ...(canImportDocuments
-        ? {
-            plainVersions: canAccessFeature('quiz-import-versions-plain'),
-            saveVersionImport,
-            ...(canUseAiReader
-              ? { aiExtractVersions: extractTestSetFromDocument }
-              : {}),
-          }
-        : {}),
-      onDocumentImages: (images) => {
-        documentImagesRef.current = images;
-      },
-      documentImages: () => documentImagesRef.current,
-      attachDocumentImages,
-      fetchRemoteImage: fetchImageThroughServer,
-      saveQuiz: async (data) => {
-        await saveQuiz(data);
-      },
-    });
-    const quizAdapter = {
-      ...adapter,
-      bulkSource: {
-        title: 'From Schoology',
-        description:
-          'Choose a Schoology export (.imscc). Every quiz and test in it comes in as its own quiz.',
-        accept: '.imscc',
-        guide: (
-          <SchoologyExportGuide
-            kind="quizzes"
-            canSend={canImportFromSchoology}
-          />
-        ),
-        onFile: (file: File) => {
-          if (importHandoff) takeImportHandoff(widget.id);
-          setQuizCartridge(file);
-        },
-      },
-    };
-    return (
-      <ImportWizard
-        key={importHandoff?.id ?? 'quiz-import'}
-        isOpen
-        onClose={closeQuizImport}
-        adapter={quizAdapter}
-        initialSource={importHandoff?.source}
-        onSaved={() => {
-          addToast('Quiz saved to Drive!', 'success');
-          if (importHandoff) completeImportHandoff(widget.id);
-          else setView('manager');
-        }}
-      />
-    );
-  }
-
-  if (view === 'preview' && loadedQuizData) {
-    return (
-      <QuizPreview
-        quiz={loadedQuizData}
-        onBack={backToLibrary}
-        passageToolsOn={canAccessFeature('quiz-passage-tools')}
-        stimulusQuotesOn={canAccessFeature('quiz-stimulus-quotes')}
-      />
-    );
-  }
 
   const assignmentSettingsModal = editingAssignment ? (
     <QuizAssignmentSettings
@@ -705,385 +347,6 @@ const TeacherQuizWidget: React.FC<{
       target={editingAssignment}
     />
   ) : null;
-
-  if (view === 'results' && loadedQuizData) {
-    const activeAssignmentId = config.activeAssignmentId;
-    const activeAssignment = activeAssignmentId
-      ? assignments.find((a) => a.id === activeAssignmentId)
-      : undefined;
-    return (
-      <>
-        <QuizResults
-          key={`${config.activeAssignmentId ?? 'none'}-${resultsEnterToken}`}
-          quiz={loadedQuizData}
-          onSaveRubric={(rubric) =>
-            resultsActions.saveRubric(loadedQuizData, rubric)
-          }
-          onAttachRubric={
-            liveSession && user?.uid === liveSession.teacherUid
-              ? (questionId, picked) =>
-                  resultsActions.attachRubric(
-                    liveSession.id,
-                    loadedQuizData,
-                    questionId,
-                    picked
-                  )
-              : undefined
-          }
-          paperSheetsEnabled={paperSheets.enabled}
-          responses={responses}
-          config={config}
-          onBack={backToLibrary}
-          pageViews={
-            pageFor ? (
-              <QuizAssignmentPageBar
-                controller={controller}
-                pageFor={pageFor}
-                current="results"
-              />
-            ) : undefined
-          }
-          {...gradeFlow.results}
-          tabWarningsEnabled={liveSession?.tabWarningsEnabled ?? true}
-          session={liveSession}
-          paperRosterIds={paperRosterIds}
-          paperCopyBatchIds={
-            printedVersionsOn ? activeAssignment?.paperCopyBatchIds : undefined
-          }
-          onDeleteResponse={removeStudent}
-          onUnlockResultsForStudent={unlockResultsForStudent}
-          onReopenStudent={reopenWithCurrentKey}
-          onUnlockTabLockedStudent={unlockStudentAttempt}
-          onSubmitStudent={submitForStudent}
-          onPlcSheetUrlReplaced={resultsActions.onPlcSheetUrlReplaced}
-          overridesBySourcedId={activeAssignment?.overridesBySourcedId ?? null}
-          localizedFibAnswers={activeAssignment?.localizedFibAnswers ?? null}
-          lenientFibLocales={activeAssignment?.lenientFibLocales ?? null}
-          overridesByStudentUid={
-            activeAssignment?.overridesByStudentUid ?? null
-          }
-          servedLanguageByStudentUid={
-            activeAssignment?.servedLanguageByStudentUid ?? null
-          }
-          initialExportUrl={activeAssignment?.exportUrl ?? null}
-          plcSheetUrl={activeAssignment?.plc?.sheetUrl ?? null}
-          onExportUrlSaved={
-            activeAssignmentId
-              ? (url) => setAssignmentExportUrl(activeAssignmentId, url)
-              : undefined
-          }
-          initialExportedResponseIds={
-            activeAssignment?.exportedResponseIds ?? null
-          }
-          initialExportedAttempts={activeAssignment?.exportedAttempts ?? null}
-          onExportedResponseIdsSaved={
-            activeAssignmentId
-              ? (ids, attempts) =>
-                  setAssignmentExportedResponseIds(
-                    activeAssignmentId,
-                    ids,
-                    attempts
-                  )
-              : undefined
-          }
-          variant={isReview ? 'review' : 'quiz'}
-          studentResultsActions={
-            activeAssignmentId && !isReview
-              ? {
-                  publish: (keys, visibility, expiresAt, protection) =>
-                    publishResultsForStudents(
-                      activeAssignmentId,
-                      loadedQuizData,
-                      keys,
-                      visibility,
-                      expiresAt,
-                      protection
-                    ),
-                  hide: (keys) =>
-                    hideResultsForStudents(activeAssignmentId, keys),
-                  clear: (keys) =>
-                    clearResultsOverride(
-                      activeAssignmentId,
-                      keys,
-                      loadedQuizData
-                    ),
-                }
-              : undefined
-          }
-          onPublishScores={
-            activeAssignment && !isReview
-              ? () => requestPublishScores(activeAssignment)
-              : undefined
-          }
-        />
-        <QuizPublishDialogs controller={controller} />
-        {pageFor && <QuizSharePlcResultsDialog controller={controller} />}
-        {pageFor && assignmentSettingsModal}
-      </>
-    );
-  }
-
-  if (view === 'monitor' && liveSession) {
-    const monitorActiveAssignment = config.activeAssignmentId
-      ? assignments.find((a) => a.id === config.activeAssignmentId)
-      : undefined;
-    if (liveSession.mode === 'view-only') {
-      return (
-        <div
-          className="flex flex-col items-center justify-center h-full text-center text-slate-300"
-          style={{
-            gap: 'min(12px, 3cqmin)',
-            padding: 'min(32px, 7cqmin)',
-          }}
-        >
-          <p
-            className="font-bold text-white"
-            style={{
-              fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            View-only share
-          </p>
-          <p
-            className="text-slate-400 max-w-md"
-            style={{
-              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Open counts are in the Shared archive.
-          </p>
-          <Button
-            type="button"
-            onClick={() =>
-              updateWidget(widget.id, {
-                config: {
-                  ...config,
-                  view: 'manager',
-                  managerTab: 'active',
-                },
-              })
-            }
-            textCase="sentence"
-            size="sm"
-            style={{
-              marginTop: 'min(8px, 2cqmin)',
-              gap: 'min(6px, 1.5cqmin)',
-              paddingInline: 'min(12px, 3cqmin)',
-              paddingBlock: 'min(8px, 2cqmin)',
-              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Back to library
-          </Button>
-        </div>
-      );
-    }
-
-    if (!loadedQuizData) {
-      return (
-        <div
-          className="flex flex-col items-center justify-center h-full text-slate-400"
-          style={{ gap: 'min(12px, 3cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-          />
-          <span
-            style={{
-              fontSize:
-                'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Resuming session…
-          </span>
-          {/* no-tour-anchor: only shows while a session reloads */}
-          <button
-            type="button"
-            onClick={() =>
-              updateWidget(widget.id, {
-                config: { ...config, view: 'manager', managerTab: 'active' },
-              })
-            }
-            className="rounded-lg font-bold text-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
-            style={{
-              paddingInline: 'min(12px, 3cqmin)',
-              paddingBlock: 'min(6px, 1.5cqmin)',
-              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Back to assignments
-          </button>
-        </div>
-      );
-    }
-    return (
-      <>
-        <QuizLiveMonitor
-          reopenPicker={
-            reopenPickFor && reopenPickFor === config.activeAssignmentId
-              ? {
-                  onClose: () => {
-                    setReopenPickFor(null);
-                    updateWidget(widget.id, {
-                      config: {
-                        ...config,
-                        view: 'manager',
-                        managerTab: 'archive',
-                      },
-                    });
-                  },
-                  onDone: () => setReopenPickFor(null),
-                  onStart: () => reopenAssignment(reopenPickFor),
-                  onAbort: () => deactivateAssignment(reopenPickFor),
-                  onConfirm: (uids) =>
-                    reopenForStudents(reopenPickFor, {
-                      uids,
-                      letInUids: uids,
-                      rosters,
-                    }),
-                }
-              : null
-          }
-          widgetId={widget.id}
-          session={liveSession}
-          responses={responses}
-          quizData={loadedQuizData}
-          onAdvance={async () => {
-            await advanceQuestion();
-          }}
-          onEnd={async () => {
-            const assignmentId = config.activeAssignmentId;
-            if (assignmentId) {
-              await deactivateAssignment(assignmentId);
-            } else {
-              await endQuizSession();
-            }
-            updateWidget(widget.id, {
-              config: {
-                ...config,
-                view: 'manager',
-                managerTab: 'archive',
-              },
-            });
-          }}
-          onPause={
-            config.activeAssignmentId
-              ? async () => {
-                  const id = config.activeAssignmentId;
-                  if (!id) return;
-                  await pauseAssignment(id);
-                  addToast('Assignment paused.', 'success');
-                }
-              : undefined
-          }
-          onResume={
-            config.activeAssignmentId
-              ? async () => {
-                  const id = config.activeAssignmentId;
-                  if (!id) return;
-                  await resumeAssignment(id);
-                  addToast('Assignment resumed.', 'success');
-                }
-              : undefined
-          }
-          config={config}
-          rosters={rosters}
-          assessmentOnly={liveAssessmentOnly}
-          hideLiveScoreboard={quizDropsScoreboard}
-          liveScoreboardLink={liveScoreboardLink}
-          onUpdateConfig={handleUpdateQuizConfig}
-          onRemoveStudent={removeStudent}
-          onUnlockStudent={unlockStudentAttempt}
-          onReopenStudent={reopenWithCurrentKey}
-          onSubmitForStudent={submitForStudent}
-          onReleasePaperRow={(key) => releasePaperRow(liveSession.id, key)}
-          onPrintPaperCopy={
-            studentCopyOn &&
-            monitorActiveAssignment &&
-            getAssignmentWidgetKind(monitorActiveAssignment) === 'quiz'
-              ? (seat) =>
-                  void printStudentCopy(monitorActiveAssignment, seat).catch(
-                    (err: unknown) =>
-                      addToast(
-                        err instanceof Error
-                          ? err.message
-                          : 'Could not print this copy.',
-                        'error'
-                      )
-                  )
-              : undefined
-          }
-          onUnlockResultsForStudent={unlockResultsForStudent}
-          onClearHand={clearHandForStudent}
-          onAllowAnyBrowser={allowAnyBrowserForStudent}
-          onRevealAnswer={revealAnswer}
-          onHideAnswer={hideAnswer}
-          {...gradeFlow.monitor}
-          onBack={() => {
-            updateWidget(widget.id, {
-              config: {
-                ...config,
-                view: 'manager',
-                managerTab: 'active',
-              },
-            });
-          }}
-          overridesBySourcedId={
-            monitorActiveAssignment?.overridesBySourcedId ?? null
-          }
-          overridesByStudentUid={
-            monitorActiveAssignment?.overridesByStudentUid ?? null
-          }
-          servedLanguageByStudentUid={
-            monitorActiveAssignment?.servedLanguageByStudentUid ?? null
-          }
-          localizedFibAnswers={
-            monitorActiveAssignment?.localizedFibAnswers ?? null
-          }
-          lenientFibLocales={monitorActiveAssignment?.lenientFibLocales ?? null}
-          rosterTargets={monitorActiveAssignment ?? null}
-          responsesLoaded={liveResponsesLoaded}
-          pageViews={
-            pageFor ? (
-              <QuizAssignmentPageBar
-                controller={controller}
-                pageFor={pageFor}
-                current="students"
-              />
-            ) : undefined
-          }
-          assignedTab={
-            (canAccessFeature('assigned-tab') || !!pageFor) &&
-            !isReview &&
-            monitorActiveAssignment &&
-            getAssignmentWidgetKind(monitorActiveAssignment) === 'quiz'
-              ? {
-                  assignment: monitorActiveAssignment,
-                  lifecycle: assignedTabLifecycle,
-                }
-              : null
-          }
-          assignmentSettings={
-            monitorActiveAssignment &&
-            getAssignmentWidgetKind(monitorActiveAssignment) === 'quiz' ? (
-              <React.Fragment key={inlineSettingsRev}>
-                <QuizAssignmentSettings
-                  controller={controller}
-                  target={monitorActiveAssignment}
-                  inline
-                />
-              </React.Fragment>
-            ) : undefined
-          }
-        />
-        {assignmentSettingsModal}
-        <QuizSharePlcResultsDialog controller={controller} />
-        <QuizPrintedQueueDialog controller={controller} />
-        {pageFor && <QuizPublishDialogs controller={controller} />}
-      </>
-    );
-  }
 
   return (
     <>
