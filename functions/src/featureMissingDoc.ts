@@ -61,7 +61,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'lunch-count-server-send',
   'need-do-put-then-redesign',
   'weather-details',
-  'seating-chart-plans',
   'noise-meter-pro',
   'document-camera-pro',
   'whiteboard-pro',
