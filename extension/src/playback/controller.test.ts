@@ -932,6 +932,14 @@ describe('playback controller, check mode (C12)', () => {
     expect(await c.isPlaying(7)).toBe(false);
   });
 
+  it('carries on from the page the pick navigated to', async () => {
+    const { h, c, arrived } = await pickOnTheWay();
+    await c.historyChanged(7, 0, 'https://a.example/course/1');
+    await c.carryOn(7, true);
+    expect(arrived).toEqual([[7, 'set1']]);
+    expect(h.posts.some((p) => p.type === 'web-tour/check-end')).toBe(false);
+  });
+
   it('goes back to the same step when the pick on the way is cancelled', async () => {
     const { h, c, arrived } = await pickOnTheWay();
     await c.carryOn(7, false);

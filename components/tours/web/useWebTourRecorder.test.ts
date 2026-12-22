@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { EXTENSION_PROTOCOL_VERSION } from './extensionProtocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RECORDER_PORT } from './recorderProtocol';
-import { useWebTourRecorder } from './useWebTourRecorder';
+import { RECORD_END_WAIT_MS, useWebTourRecorder } from './useWebTourRecorder';
 
 type Listener = (msg: unknown) => void;
 
@@ -127,6 +127,37 @@ describe('useWebTourRecorder', () => {
     expect(onRecordEnded).not.toHaveBeenCalled();
     act(() => saved());
     await waitFor(() => expect(onRecordEnded).toHaveBeenCalledWith(1, false));
+  });
+
+  it('stops waiting on a save that never finishes and reports the recording over', async () => {
+    vi.useFakeTimers();
+    try {
+      const onRecordEnded = vi.fn();
+      const { result } = renderHook(() =>
+        useWebTourRecorder({
+          setId: 't1',
+          title: 'Tour',
+          onStep: () => new Promise<void>(() => undefined),
+          onRecordEnded,
+        })
+      );
+      act(() => result.current.connect());
+      act(() => {
+        port.emit({ type: 'recorder/step', setId: 't1', step: step('a') });
+        port.emit({
+          type: 'recorder/record-ended',
+          setId: 't1',
+          added: 1,
+          failed: false,
+        });
+      });
+      await act(() => vi.advanceTimersByTimeAsync(RECORD_END_WAIT_MS - 1));
+      expect(onRecordEnded).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(onRecordEnded).toHaveBeenCalledWith(1, false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('reconnects when the extension restarts after attaching', () => {

@@ -437,7 +437,8 @@ const WebTourEditorBody: React.FC<{
         s.id === recorded.id ? { ...s, web } : s
       ),
     });
-    siteAt.current = afterStep(recorded.id);
+    siteAt.current =
+      recorded.id === headedFor.current ? afterStep(recorded.id) : null;
     setStatus(
       retake
         ? `Step ${index + 1} has a new picture.`
@@ -821,7 +822,9 @@ const WebTourEditorBody: React.FC<{
     )
       return;
     const url = pageUrlOf([step as HubStep], 0);
-    if (url) recorder.repick(step.id, { url, n: index + 1, retake: false });
+    if (!url) return;
+    headedFor.current = step.id;
+    recorder.repick(step.id, { url, n: index + 1, retake: false });
   });
   useEffect(() => {
     if (startFix && playProtocol >= PAGE_BAR_PROTOCOL) beginFix();

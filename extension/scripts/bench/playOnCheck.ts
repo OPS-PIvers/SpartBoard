@@ -54,7 +54,7 @@ await editor.evaluate(
     rec.postMessage({
       type: 'recorder/hello',
       setId: 'set-on',
-      protocol: 23,
+      protocol: 22,
     });
     rec.postMessage({
       type: 'recorder/attach',
@@ -75,7 +75,7 @@ await editor.evaluate(
     watch.postMessage({
       type: 'web-tour/watch',
       setId: 'set-on',
-      protocol: 23,
+      protocol: 22,
     });
     return chrome.runtime.sendMessage<unknown, unknown>(id, msg);
   },

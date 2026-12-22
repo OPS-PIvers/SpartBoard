@@ -1426,6 +1426,25 @@ describe('WebTourEditor', () => {
     expect(ext.startWebTour).toHaveBeenCalledTimes(1);
   });
 
+  it('does not take the site to be after a step picked on the way to another', async () => {
+    ext.protocol = 22;
+    const set = threeSteps();
+    set.steps.push({ ...set.steps[0], id: 's4', label: 'Fourth' });
+    renderEditor(set);
+    await waitFor(() => expect(main()).toBeEnabled());
+    fixRow(3);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    await act(() => rec.onRepicked?.(repicked('s2')) ?? Promise.resolve());
+    fixRow(2);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    expect(rec.repick).toHaveBeenLastCalledWith(
+      's3',
+      expect.objectContaining({ play: true })
+    );
+    expect(sentTour(1)).not.toHaveProperty('resume');
+    expect(sentIndex(1)).toBe(0);
+  });
+
   it('drops the written marker once Fix on site records the step', async () => {
     ext.protocol = 22;
     const set = threeSteps();

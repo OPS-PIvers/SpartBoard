@@ -999,6 +999,29 @@ describe('recorder worker Page bar', () => {
     expect(store['recorder.pick']).toEqual({ setId: 't1', stepId: 's2' });
   });
 
+  it('takes only one of two clicks on the pick', async () => {
+    const { posted, send, site, calls } = await onTheWay();
+    await Promise.all([send(click, site), send(click, site)]);
+    await vi.waitFor(() => expect(calls).toEqual([['carryOn', 21, true]]));
+    await flush();
+    expect(calls).toHaveLength(1);
+    expect(posted.filter((m) => m.type === 'recorder/repicked')).toHaveLength(
+      1
+    );
+    expect(posted.map((m) => m.type)).not.toContain('recorder/fix-ended');
+  });
+
+  it('shows no bar on arrival once the waiting pick is cancelled', async () => {
+    const { worker, store, send } = await setup();
+    const { post } = await attach(worker);
+    post({ ...fix, play: true });
+    await vi.waitFor(() => expect(store['recorder.waiting']).toBeDefined());
+    await send({ type: 'rec/cancelPick' }, { url: PANEL_URL });
+    await worker.arrive(33, 't1');
+    expect(store['recorder.bar']).toBeUndefined();
+    expect(store['recorder.pick']).toBeUndefined();
+  });
+
   it('goes back to the run when the pick on the way is cancelled', async () => {
     const { store, posted, send, site, calls } = await onTheWay();
     await send({ type: 'rec/barCancel' }, site);

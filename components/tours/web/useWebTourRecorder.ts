@@ -16,6 +16,16 @@ import {
 const KEEP_ALIVE_MS = 25_000;
 const RECONNECT_MS = 1_000;
 const MAX_RECONNECTS = 5;
+export const RECORD_END_WAIT_MS = 30_000;
+
+const settledWithin = (work: Promise<unknown>, ms: number) =>
+  new Promise<void>((resolve) => {
+    const id = setTimeout(resolve, ms);
+    void work.finally(() => {
+      clearTimeout(id);
+      resolve();
+    });
+  });
 
 export type RecorderLink = 'off' | 'connecting' | 'connected' | 'unavailable';
 
@@ -177,7 +187,7 @@ export function useWebTourRecorder({
             return;
           }
           if (msg.type === 'recorder/record-ended') {
-            queue.current = queue.current.then(() =>
+            void settledWithin(queue.current, RECORD_END_WAIT_MS).then(() =>
               onRecordEndedRef.current?.(msg.added, msg.failed)
             );
             return;

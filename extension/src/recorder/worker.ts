@@ -479,13 +479,25 @@ async function addBarStep(bar: BarFix, capture: RawCapture): Promise<void> {
   }
 }
 
+let barClaim: Promise<unknown> = Promise.resolve();
+
+function claimBar(bar: BarFix): Promise<boolean> {
+  const run = barClaim.then(async () => {
+    const now = await readBar();
+    if (now?.tabId !== bar.tabId || now.stepId !== bar.stepId) return false;
+    await session.remove(BAR_KEY);
+    return true;
+  });
+  barClaim = run.catch(() => undefined);
+  return run;
+}
+
 async function finishBarFix(bar: BarFix, capture: RawCapture): Promise<void> {
-  const sent = await sendFix(
-    { setId: bar.setId, stepId: bar.stepId },
-    await fixStepOf(capture)
-  ).catch(() => false);
-  await session.remove(BAR_KEY);
+  if (!(await claimBar(bar))) return;
   await stopRecording();
+  const sent = await fixStepOf(capture)
+    .then((step) => sendFix({ setId: bar.setId, stepId: bar.stepId }, step))
+    .catch(() => false);
   if (sent && bar.onward) runHooks.carryOn(bar.tabId, true);
   else if (sent && bar.recheck)
     postToEditors(bar.setId, { type: 'recorder/recheck', setId: bar.setId });
@@ -950,6 +962,13 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
   });
 }
 
+async function cancelPick(): Promise<void> {
+  const [pick, waiting] = await Promise.all([readPick(), readWaiting()]);
+  if (pick && waiting?.setId === pick.setId && waiting.stepId === pick.stepId)
+    await session.remove(WAITING_KEY);
+  await session.remove(PICK_KEY);
+}
+
 export function installRecorder(
   origins: readonly string[] = [],
   staff?: () => Promise<boolean>
@@ -1044,7 +1063,7 @@ export function installRecorder(
       return true;
     }
     if (isRecorderInternal(msg, 'rec/cancelPick')) {
-      void session.remove(PICK_KEY).then(() => {
+      void cancelPick().then(() => {
         notifyPanel();
         reply(true);
       });
