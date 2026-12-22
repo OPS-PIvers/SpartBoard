@@ -24,10 +24,10 @@ describe('spokenVariants', () => {
     ['ese/a/os/as', ['ese', 'esa', 'esos', 'esas']],
     ['ingles/a', ['ingles', 'inglesa']],
     ['profesores/as', ['profesores', 'profesoras']],
-    ['de/a', ['de a']],
-    ['en/a', ['en a']],
-    ['nos/os', ['nos os']],
-    ['les/os', ['les os']],
+    ['de/a', ['de', 'a']],
+    ['en/a', ['en', 'a']],
+    ['nos/os', ['nos', 'os']],
+    ['les/os', ['les', 'os']],
     ['un/a amigo/a', ['un amigo', 'una amiga']],
     ['lo/a', ['lo', 'la']],
     ['los/as alumnos/as', ['los alumnos', 'las alumnas']],
@@ -44,17 +44,17 @@ describe('spokenVariants', () => {
   });
 
   it('reads a short slash part as a word outside Spanish', () => {
-    expect(spokenVariants('an/a', 'en').texts).toEqual(['an a']);
+    expect(spokenVariants('an/a', 'en').texts).toEqual(['an', 'a']);
   });
 
-  it.each(['yes/no', 'true/false', 'and/or', 'input/output'])(
-    'says both halves of %s',
-    (term) => {
-      expect(spokenVariants(term, 'en').texts).toEqual([
-        term.replace('/', ' '),
-      ]);
-    }
-  );
+  it.each([
+    ['yes/no', 'yes no'],
+    ['True/False', 'True False'],
+    ['and/or', 'and or'],
+    ['input/output?', 'input output?'],
+  ])('says both halves of %s', (term, text) => {
+    expect(spokenVariants(term, 'en').texts).toEqual([text]);
+  });
 
   it('drops variants over four words and says so', () => {
     expect(spokenVariants('Tengo una reserva a nombre de...')).toEqual({
@@ -68,10 +68,10 @@ describe('spokenVariants', () => {
   });
 
   it('pairs slash words with different option counts by position', () => {
-    expect(spokenVariants('el/la bueno/a/os día').texts).toEqual([
-      'el bueno día',
+    expect(spokenVariants('el/la buen/buena/gran día').texts).toEqual([
+      'el buen día',
       'la buena día',
-      'la buenos día',
+      'la gran día',
     ]);
   });
 

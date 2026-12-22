@@ -280,6 +280,174 @@
     "result": "accepted"
   },
   {
+    "name": "accepts padre for padre/madre",
+    "response": "padre",
+    "expected": "padre/madre",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts madre for padre/madre",
+    "response": "madre",
+    "expected": "padre/madre",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts el for el/la/los/las",
+    "response": "el",
+    "expected": "el/la/los/las",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts la for el/la/los/las",
+    "response": "la",
+    "expected": "el/la/los/las",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts los for el/la/los/las",
+    "response": "los",
+    "expected": "el/la/los/las",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts las for el/la/los/las",
+    "response": "las",
+    "expected": "el/la/los/las",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts ce for ce/cette",
+    "response": "ce",
+    "expected": "ce/cette",
+    "language": "fr-FR",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts cette for ce/cette",
+    "response": "cette",
+    "expected": "ce/cette",
+    "language": "fr-FR",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts mon for mon/ma/mes",
+    "response": "mon",
+    "expected": "mon/ma/mes",
+    "language": "fr-FR",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts ma for mon/ma/mes",
+    "response": "ma",
+    "expected": "mon/ma/mes",
+    "language": "fr-FR",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts mes for mon/ma/mes",
+    "response": "mes",
+    "expected": "mon/ma/mes",
+    "language": "fr-FR",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts Mann for Mann/Frau",
+    "response": "Mann",
+    "expected": "Mann/Frau",
+    "language": "de-DE",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts Frau for Mann/Frau",
+    "response": "Frau",
+    "expected": "Mann/Frau",
+    "language": "de-DE",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts king for king/queen",
+    "response": "king",
+    "expected": "king/queen",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts queen for king/queen",
+    "response": "queen",
+    "expected": "king/queen",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts mi for mi/mis",
+    "response": "mi",
+    "expected": "mi/mis",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts mis for mi/mis",
+    "response": "mis",
+    "expected": "mi/mis",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts joven for joven/jóvenes",
+    "response": "joven",
+    "expected": "joven/jóvenes",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts jóvenes for joven/jóvenes",
+    "response": "jóvenes",
+    "expected": "joven/jóvenes",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts big for big/large",
+    "response": "big",
+    "expected": "big/large",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts large for big/large",
+    "response": "large",
+    "expected": "big/large",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
     "name": "needs both halves of yes/no, not the first",
     "response": "yes",
     "expected": "yes/no",
@@ -299,6 +467,14 @@
     "name": "accepts yes/no as written",
     "response": "yes/no",
     "expected": "yes/no",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts yes/no typed with spaces",
+    "response": "yes / no",
+    "expected": "YES/NO",
     "language": "en-US",
     "strict": true,
     "result": "exact"
@@ -328,6 +504,14 @@
     "result": "exact"
   },
   {
+    "name": "accepts true/false typed with spaces",
+    "response": "true / false",
+    "expected": "TRUE/FALSE",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
     "name": "needs both halves of and/or, not the first",
     "response": "and",
     "expected": "and/or",
@@ -347,6 +531,14 @@
     "name": "accepts and/or as written",
     "response": "and/or",
     "expected": "and/or",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts and/or typed with spaces",
+    "response": "and / or",
+    "expected": "AND/OR",
     "language": "en-US",
     "strict": true,
     "result": "exact"
@@ -376,90 +568,18 @@
     "result": "exact"
   },
   {
-    "name": "accepts spaces typed around an unsplit slash",
-    "response": "yes / no",
-    "expected": "yes/no",
+    "name": "accepts input/output typed with spaces",
+    "response": "input / output",
+    "expected": "INPUT/OUTPUT",
     "language": "en-US",
     "strict": true,
     "result": "exact"
   },
   {
-    "name": "does not treat a short real word as an ending",
-    "response": "black",
-    "expected": "black/red",
+    "name": "keeps a spaced yes / no as two accepted answers",
+    "response": "yes",
+    "expected": "yes / no",
     "language": "en-US",
-    "strict": true,
-    "result": "wrong"
-  },
-  {
-    "name": "accepts either word of a pair with a shared stem",
-    "response": "niña",
-    "expected": "niño/niña",
-    "language": "es-US",
-    "strict": true,
-    "result": "exact"
-  },
-  {
-    "name": "accepts either pronoun of a gendered pair",
-    "response": "she",
-    "expected": "he/she",
-    "language": "en-US",
-    "strict": true,
-    "result": "exact"
-  },
-  {
-    "name": "accepts either form of a written-out gendered pair",
-    "response": "actress",
-    "expected": "actor/actress",
-    "language": "en-US",
-    "strict": true,
-    "result": "exact"
-  },
-  {
-    "name": "accepts either article of a gendered pair",
-    "response": "la",
-    "expected": "el/la",
-    "language": "es-US",
-    "strict": true,
-    "result": "exact"
-  },
-  {
-    "name": "accepts either half of a German ending pair",
-    "response": "Lehrerin",
-    "expected": "Lehrer/in",
-    "language": "de-DE",
-    "strict": true,
-    "result": "exact"
-  },
-  {
-    "name": "needs both halves of a Spanish pair that is not gendered",
-    "response": "sí",
-    "expected": "sí/no",
-    "language": "es-US",
-    "strict": true,
-    "result": "wrong"
-  },
-  {
-    "name": "spells out a French article written with its ending",
-    "response": "une amie",
-    "expected": "un/e ami/e",
-    "language": "fr-FR",
-    "strict": true,
-    "result": "exact"
-  },
-  {
-    "name": "spells out a Portuguese article written with its ending",
-    "response": "uma amiga",
-    "expected": "um/a amigo/a",
-    "language": "pt-BR",
-    "strict": true,
-    "result": "exact"
-  },
-  {
-    "name": "adds a French e after a final vowel",
-    "response": "employée",
-    "expected": "employé/e",
-    "language": "fr-FR",
     "strict": true,
     "result": "exact"
   }

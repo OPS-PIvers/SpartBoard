@@ -1,6 +1,7 @@
 import {
   expandSlashWords,
   parseFlashcardAnswerVariants,
+  sayCompoundTerms,
   spacedSlashSwapVariants,
 } from '../flashcardMatch';
 
@@ -12,7 +13,6 @@ export interface SpokenVariants {
   tooManyWords: boolean;
 }
 
-const UNSPLIT_SLASH = /(?<=\p{L})\/(?=\p{L})/gu;
 const isWord = (w: string) => /[\p{L}\p{N}]/u.test(w);
 const wordCount = (text: string) => text.split(' ').filter(isWord).length;
 
@@ -34,7 +34,7 @@ export function spokenVariants(
       .filter(isWord)
       .join(' ');
     for (const text of expandSlashWords(cleaned, spanish)) {
-      const spoken = text.replace(UNSPLIT_SLASH, ' ');
+      const spoken = sayCompoundTerms(text);
       const words = wordCount(spoken);
       if (words === 0) continue;
       if (words > MAX_SPOKEN_WORDS) {

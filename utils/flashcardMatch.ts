@@ -47,6 +47,22 @@ const validLocale = (language: string): string | undefined => {
   }
 };
 
+const COMPOUND_TERMS = ['yes/no', 'true/false', 'and/or', 'input/output'];
+
+const compoundPattern = (slash: string): RegExp =>
+  new RegExp(
+    `(?<![\\p{L}\\p{N}/])(?:${COMPOUND_TERMS.map((term) =>
+      term.replace('/', slash)
+    ).join('|')})(?![\\p{L}\\p{N}/])`,
+    'giu'
+  );
+
+const SPACED_COMPOUND = compoundPattern(' ?/ ?');
+const WRITTEN_COMPOUND = compoundPattern('/');
+
+export const sayCompoundTerms = (text: string): string =>
+  text.replace(WRITTEN_COMPOUND, (term) => term.replace('/', ' '));
+
 const normalizeAlways = (value: string, language: string): string => {
   const normalized = value
     .normalize('NFC')
@@ -54,7 +70,7 @@ const normalizeAlways = (value: string, language: string): string => {
     .replace(/[()]/gu, ' ')
     .trim()
     .replace(/\s+/gu, ' ')
-    .replace(/ ?\/ ?/gu, '/')
+    .replace(SPACED_COMPOUND, (term) => term.replace(/ /gu, ''))
     .toLocaleLowerCase(validLocale(language))
     .replace(/[.,;:!?]+$/gu, '');
   return primaryLanguage(language) === 'ru'
@@ -135,12 +151,7 @@ const withEnding = (first: string, part: string): string => {
   if (SWAPPED_ENDING.test(part) && wordEnding.test(first)) {
     return first.replace(wordEnding, part);
   }
-  if (
-    part.length === 1 &&
-    part !== 'e' &&
-    VOWEL_END.test(part) &&
-    VOWEL_END.test(first)
-  ) {
+  if (part.length === 1 && VOWEL_END.test(part) && VOWEL_END.test(first)) {
     return first.slice(0, -1) + part;
   }
   const stem = /^[aeiou]/u.test(part)
@@ -165,84 +176,13 @@ const WHOLE_WORDS = new Set([
   'vos',
 ]);
 
-const ENDINGS = new Set(
-  'a o e s as os es esa esas ora oras ona onas ana anas ina inas in ne nes le les te tes se ses ve ves ere eres ive ives'.split(
-    ' '
-  )
-);
-
-const TWO_LETTER_ARTICLES = new Set(['un', 'um']);
-
 const isEnding = (first: string, part: string, spanish: boolean): boolean =>
-  ENDINGS.has(plain(part.toLowerCase())) &&
+  part.length <= 3 &&
   (first.length > part.length + 1 ||
-    (TWO_LETTER_ARTICLES.has(first.toLowerCase()) && /^[ae]$/u.test(part)) ||
     (spanish &&
       SWAPPED_ENDING.test(part) &&
       first.length > part.length &&
       !WHOLE_WORDS.has(first.toLowerCase())));
-
-const GENDERED_WORDS = [
-  'el la',
-  'los las',
-  'un una uno',
-  'unos unas',
-  'le la',
-  'il la lo',
-  'i gli le',
-  'o a',
-  'os as',
-  'um uma',
-  'der die das',
-  'ein eine',
-  'er sie',
-  'el ella',
-  'ellos ellas',
-  'il elle',
-  'ils elles',
-  'ele ela',
-  'eles elas',
-  'mon ma',
-  'ton ta',
-  'son sa',
-  'he she',
-  'him her',
-  'his her hers',
-].map((group) => new Set(group.split(' ')));
-
-const GENDERED_SUFFIXES = [
-  ['o', 'a'],
-  ['os', 'as'],
-  ['e', 'a'],
-  ['es', 'as'],
-  ['', 'a'],
-  ['', 'e'],
-  ['', 'in'],
-  ['', 'innen'],
-  ['', 'ne'],
-  ['', 'le'],
-  ['', 'te'],
-  ['', 'ess'],
-  ['er', 'ress'],
-  ['or', 'ress'],
-  ['or', 'riz'],
-  ['eur', 'rice'],
-  ['eur', 'euse'],
-  ['eux', 'euse'],
-  ['f', 've'],
-];
-
-const isGenderedPair = (first: string, part: string): boolean => {
-  const a = plain(first.toLowerCase());
-  const b = plain(part.toLowerCase());
-  if (GENDERED_WORDS.some((group) => group.has(a) && group.has(b))) return true;
-  return GENDERED_SUFFIXES.some((pair) =>
-    [pair, [...pair].reverse()].some(([x, y]) => {
-      const stem = a.slice(0, a.length - x.length);
-      return stem.length >= 2 && a === stem + x && b === stem + y;
-    })
-  );
-};
 
 const slashOptions = (word: string, spanish: boolean): string[] => {
   const [, lead, core, trail] =
@@ -253,15 +193,15 @@ const slashOptions = (word: string, spanish: boolean): string[] => {
       '',
     ];
   const parts = core.split('/');
+  if (COMPOUND_TERMS.includes(core.toLowerCase())) return [word];
   if (parts.length < 2 || parts.some((p) => !/\p{L}/u.test(p))) return [word];
   const [first, ...rest] = parts;
-  const options = [first];
-  for (const part of rest) {
-    if (isEnding(first, part, spanish)) options.push(withEnding(first, part));
-    else if (isGenderedPair(first, part)) options.push(part);
-    else return [word];
-  }
-  return options.map((option) => lead + option + trail);
+  return [
+    first,
+    ...rest.map((part) =>
+      isEnding(first, part, spanish) ? withEnding(first, part) : part
+    ),
+  ].map((option) => lead + option + trail);
 };
 
 export const expandSlashWords = (text: string, spanish: boolean): string[] => {
