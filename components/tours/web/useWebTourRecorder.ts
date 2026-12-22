@@ -177,7 +177,9 @@ export function useWebTourRecorder({
             return;
           }
           if (msg.type === 'recorder/record-ended') {
-            onRecordEndedRef.current?.(msg.added, msg.failed);
+            queue.current = queue.current.then(() =>
+              onRecordEndedRef.current?.(msg.added, msg.failed)
+            );
             return;
           }
           if (msg.type === 'recorder/fix-ended') {

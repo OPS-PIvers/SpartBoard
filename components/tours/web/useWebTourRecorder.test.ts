@@ -99,6 +99,36 @@ describe('useWebTourRecorder', () => {
     expect(port.posted).toHaveLength(2);
   });
 
+  it('reports a recording over only once its last step is saved', async () => {
+    let saved: () => void = () => undefined;
+    const onStep = vi.fn(
+      () => new Promise<void>((resolve) => (saved = resolve))
+    );
+    const onRecordEnded = vi.fn();
+    const { result } = renderHook(() =>
+      useWebTourRecorder({
+        setId: 't1',
+        title: 'Tour',
+        onStep,
+        onRecordEnded,
+      })
+    );
+    act(() => result.current.connect());
+    act(() => {
+      port.emit({ type: 'recorder/step', setId: 't1', step: step('a') });
+      port.emit({
+        type: 'recorder/record-ended',
+        setId: 't1',
+        added: 1,
+        failed: false,
+      });
+    });
+    await waitFor(() => expect(onStep).toHaveBeenCalled());
+    expect(onRecordEnded).not.toHaveBeenCalled();
+    act(() => saved());
+    await waitFor(() => expect(onRecordEnded).toHaveBeenCalledWith(1, false));
+  });
+
   it('reconnects when the extension restarts after attaching', () => {
     vi.useFakeTimers();
     try {

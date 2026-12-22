@@ -275,6 +275,8 @@ const WebTourEditorBody: React.FC<{
   const headedFor = useRef<string | null>(null);
   const askAgain = useRef<(() => void) | null>(null);
   const recordBatch = useRef<string | null>(null);
+  const recordedIds = useRef<string[]>([]);
+  const [newSteps, setNewSteps] = useState<ReadonlySet<string>>();
   const fixedOnSite = useRef(0);
   const [onSite, setOnSite] = useState(false);
   const [viaPanel, setViaPanel] = useState(false);
@@ -365,6 +367,7 @@ const WebTourEditorBody: React.FC<{
   });
 
   const select = (id: string | null) => {
+    setNewSteps(undefined);
     setSelectedId(id);
     setPictureSelected(false);
   };
@@ -392,6 +395,7 @@ const WebTourEditorBody: React.FC<{
       true,
       recordBatch.current ?? undefined
     );
+    if (recordBatch.current) recordedIds.current.push(recorded.id);
     if (after) {
       recordAfter.current = recorded.id;
       setRecordAt(recorded.id);
@@ -458,6 +462,7 @@ const WebTourEditorBody: React.FC<{
     onRecordEnded: (added, failed) => {
       setOnSite(false);
       recordBatch.current = null;
+      if (added > 0) setNewSteps(new Set(recordedIds.current));
       siteAt.current = failed
         ? null
         : added === 0
@@ -629,6 +634,7 @@ const WebTourEditorBody: React.FC<{
     if (!url) return false;
     setOnSite(true);
     recordBatch.current = crypto.randomUUID();
+    recordedIds.current = [];
     const nextWeb = steps.slice(index + 1).find((s) => s.web);
     const target = nextWeb?.id ?? 'end';
     if (playProtocol >= PLAY_TO_PROTOCOL && near && index >= 0) {
@@ -1113,6 +1119,7 @@ const WebTourEditorBody: React.FC<{
       )
     ),
     selected: selectedIndex,
+    highlighted: newSteps,
     onSelect: (i) => select(steps[i]?.id ?? null),
     onMove: moveStep,
     stepMenu: (stepId, index): TourShellStepMenuItem[] => [
