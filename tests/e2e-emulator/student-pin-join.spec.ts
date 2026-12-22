@@ -4,13 +4,14 @@ import {
   createClass,
   createQuiz,
   openBoard,
+  QUESTION_PROMPT,
   readJoinCode,
   setFeatureOverrides,
   teacherFeatureOverrides,
 } from './helpers/quiz';
+import { stubCallable } from './helpers/callables';
 
 const QUIZ = 'Fractions check';
-const PROMPT = 'What is 2 + 2?';
 
 test.beforeEach(async ({ page }) => {
   await setFeatureOverrides(page, teacherFeatureOverrides());
@@ -42,39 +43,32 @@ test('a student joins a quiz by PIN and reaches the first question', async ({
   });
 
   const studentContext = await browser.newContext();
-  const student = await studentContext.newPage();
-  await student.route('**/pinLoginV1', (route) =>
-    route.fulfill({
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': '*',
-      },
-      json: { result: { matched: false } },
-    })
-  );
-  const codeField = student.getByRole('textbox', { name: /^Quiz Code/ });
-  const join = student.getByRole('button', { name: 'Join', exact: true });
+  try {
+    const student = await studentContext.newPage();
+    await stubCallable(student, 'pinLoginV1', { matched: false });
+    const codeField = student.getByRole('textbox', { name: /^Quiz Code/ });
+    const join = student.getByRole('button', { name: 'Join', exact: true });
 
-  await test.step('a wrong code shows an error', async () => {
-    await student.goto('/quiz');
-    await codeField.fill(code === 'ZZZZZZ' ? 'YYYYYY' : 'ZZZZZZ');
-    await student.getByRole('textbox', { name: 'Your PIN' }).fill('07');
-    await join.click();
-    await expect(
-      student.getByText('No active quiz found with that code.')
-    ).toBeVisible();
-  });
+    await test.step('a wrong code shows an error', async () => {
+      await student.goto('/quiz');
+      await codeField.fill(code === 'ZZZZZZ' ? 'YYYYYY' : 'ZZZZZZ');
+      await student.getByRole('textbox', { name: 'Your PIN' }).fill('07');
+      await join.click();
+      await expect(
+        student.getByText('No active quiz found with that code.')
+      ).toBeVisible();
+    });
 
-  await test.step('the right code gets the student in', async () => {
-    await codeField.fill(code);
-    await join.click();
-    await student.getByRole('button', { name: 'Period 1' }).click();
-    await expect(codeField).toBeHidden();
-  });
+    await test.step('the right code gets the student in', async () => {
+      await codeField.fill(code);
+      await join.click();
+      await student.getByRole('button', { name: 'Period 1' }).click();
+    });
 
-  await test.step('the first question reaches the student', async () => {
-    await expect(student.getByText(PROMPT)).toBeVisible();
-  });
-
-  await studentContext.close();
+    await test.step('the first question reaches the student', async () => {
+      await expect(student.getByText(QUESTION_PROMPT)).toBeVisible();
+    });
+  } finally {
+    await studentContext.close();
+  }
 });

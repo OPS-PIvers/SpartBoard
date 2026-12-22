@@ -3,6 +3,8 @@ import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 
 const OVERRIDES_KEY = 'authBypassFeatureOverrides';
 
+export const QUESTION_PROMPT = 'What is 2 + 2?';
+
 export const setFeatureOverrides = async (
   page: Page,
   overrides: Record<string, boolean>
@@ -78,7 +80,7 @@ export const createQuiz = async (page: Page, title: string): Promise<void> => {
   await editor.getByRole('button', { name: 'Add', exact: true }).click();
   await editor
     .getByRole('textbox', { name: 'Question prompt' })
-    .fill('What is 2 + 2?');
+    .fill(QUESTION_PROMPT);
   const options = { A: '3', B: '4', C: '5', D: '22' };
   for (const [letter, text] of Object.entries(options)) {
     await editor
