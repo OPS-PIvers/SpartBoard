@@ -12,6 +12,11 @@ export const SURFACES: TourSurfaceMap = {
       'library-shell.new-menu-item': 'library-shell.new',
       'library-shell.secondary-menu-item': 'library-shell.secondary-action',
       'library-shell.card-menu-item': 'library-shell.card-menu',
+      'library-shell.card-side-menu': 'library-shell.card-menu',
+      'library-shell.card-side-menu-item': [
+        'library-shell.card-side-menu',
+        'quiz-library.card-share-menu:quiz',
+      ],
       'library-shell.assigned-class-action': 'library-shell.assigned-classes',
       'library-shell.assigned-results': 'library-shell.assigned-classes',
       'library-shell.assigned-close-all': 'library-shell.assigned-status',

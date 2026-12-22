@@ -31087,6 +31087,45 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.card-side-menu",
+    "label": "Row in a library item card menu that opens a side menu",
+    "scope": "field",
+    "panel": true,
+    "row_list": "library-cards",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.card-menu"
+        ],
+        "reveal": "library-shell.card-menu"
+      }
+    ]
+  },
+  {
+    "id": "library-shell.card-side-menu-item",
+    "label": "Item in a side menu of a library item card menu",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "row_list": "library-cards",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.card-menu",
+          "library-shell.card-side-menu"
+        ],
+        "reveal": "library-shell.card-side-menu",
+        "opened_by": [
+          "quiz-library.card-share-menu:quiz"
+        ]
+      }
+    ]
+  },
+  {
     "id": "library-shell.archive-primary-action",
     "label": "Primary action button on an assignment row (In Progress or Archive tab)",
     "scope": "field",

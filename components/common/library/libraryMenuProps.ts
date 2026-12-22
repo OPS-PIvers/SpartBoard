@@ -1,5 +1,11 @@
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
-import type { OverflowMenuProps } from '@/components/common/OverflowMenu';
+import type {
+  OverflowMenuItem,
+  OverflowMenuProps,
+} from '@/components/common/OverflowMenu';
+
+const keyPart = (item: OverflowMenuItem, path: string) =>
+  item.id?.replace(/[^A-Za-z0-9_-]/g, '_') ?? path;
 
 export function libraryMenuProps({
   rowKey,
@@ -21,19 +27,40 @@ export function libraryMenuProps({
         : tourFieldAttr('library-shell.card-menu', widgetType, rowKey),
     itemAnchor: !rowKey
       ? undefined
-      : archive
-        ? (path) =>
-            tourFieldAttr(
+      : (path, item, parent) => {
+          const own = parent
+            ? `${keyPart(parent, path)}.${keyPart(item, path)}`
+            : keyPart(item, path);
+          const key = `${rowKey}-item-${own}`;
+          if (archive)
+            return tourFieldAttr(
               'library-shell.archive-menu-item',
               widgetType,
-              `${rowKey}-item-${path}`
-            )
-        : (path) =>
-            tourFieldAttr(
-              'library-shell.card-menu-item',
+              key
+            );
+          if (parent)
+            return tourFieldAttr(
+              'library-shell.card-side-menu-item',
               widgetType,
-              `${rowKey}-item-${path}`
-            ),
+              key
+            );
+          return item.submenu?.length
+            ? tourFieldAttr('library-shell.card-side-menu', widgetType, key)
+            : tourFieldAttr('library-shell.card-menu-item', widgetType, key);
+        },
+    itemAlias: !rowKey
+      ? undefined
+      : (path, item) => {
+          if (!item.anchor) {
+            const id = archive
+              ? 'library-shell.archive-menu-item'
+              : 'library-shell.card-menu-item';
+            return `${id}#${rowKey}-item-${path}`;
+          }
+          return !archive && item.submenu?.length
+            ? `library-shell.card-side-menu#${rowKey}-item-${keyPart(item, path)}`
+            : undefined;
+        },
     triggerClassName:
       'rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700',
     triggerStyle: { width: box, height: box },

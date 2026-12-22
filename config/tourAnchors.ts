@@ -7675,6 +7675,20 @@ export const TOUR_ANCHORS = {
     panel: true,
     rowList: 'library-cards',
   },
+  'library-shell.card-side-menu': {
+    label: 'Row in a library item card menu that opens a side menu',
+    perField: true,
+    panel: true,
+    sideMenu: true,
+    rowList: 'library-cards',
+  },
+  'library-shell.card-side-menu-item': {
+    label: 'Item in a side menu of a library item card menu',
+    persists: true,
+    perField: true,
+    panel: true,
+    rowList: 'library-cards',
+  },
   'library-shell.archive-primary-action': {
     label:
       'Primary action button on an assignment row (In Progress or Archive tab)',
@@ -23930,7 +23944,8 @@ export type TourAnchorAttrs = Partial<
     | 'data-tour'
     | 'data-tour-widget'
     | 'data-tour-widget-type'
-    | 'data-tour-field',
+    | 'data-tour-field'
+    | 'data-tour-alias',
     string
   >
 >;

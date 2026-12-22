@@ -5,7 +5,11 @@ import {
   type TourSurfaceNeed,
 } from './tourSurfaces';
 import { TOUR_ANCHOR_SURFACES } from './tourAnchorSurfaces.generated';
-import { isSideMenuAnchor, parseTourAnchorRef } from './tourAnchors';
+import {
+  isSideMenuAnchor,
+  parseTourAnchorRef,
+  tourAnchorRef,
+} from './tourAnchors';
 
 export interface TourAnchorRoute {
   surface: string;
@@ -122,8 +126,36 @@ export function tourAnchorRoutes(ref: string): TourAnchorRoute[] {
   });
 }
 
+const SIDE_ROW_KEY = /^(row-\d+)-item-([^.]+)\.[^.]+$/;
+
+function ownCardRoutes(ref: string): TourAnchorRoute[] | null {
+  const { id, widgetType, fieldKey } = parseTourAnchorRef(ref);
+  if (id !== 'library-shell.card-side-menu-item' || !widgetType) return null;
+  const match = SIDE_ROW_KEY.exec(fieldKey ?? '');
+  if (!match) return null;
+  const [, row, parent] = match;
+  const keyed: Readonly<Record<string, string>> = {
+    'library-shell.card-menu': tourAnchorRef(
+      'library-shell.card-menu',
+      widgetType,
+      row
+    ),
+    'library-shell.card-side-menu': tourAnchorRef(
+      'library-shell.card-side-menu',
+      widgetType,
+      `${row}-item-${parent}`
+    ),
+  };
+  return tourAnchorRoutes(ref).map((route) => ({
+    ...route,
+    path: route.path.map((step) => keyed[step] ?? step),
+  }));
+}
+
 export function tourAnchorHealRoutes(ref: string): TourAnchorRoute[] {
   const { id } = parseTourAnchorRef(ref);
+  const own = ownCardRoutes(ref);
+  if (own) return own;
   return tourAnchorRoutes(ref).flatMap((route) => {
     const def = TOUR_SURFACES[route.surface];
     const reach = route.path.slice(

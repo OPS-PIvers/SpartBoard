@@ -591,3 +591,51 @@ describe('wildcard row refs', () => {
     }
   });
 });
+
+describe('library card side menus', () => {
+  const tour = (...clicks: string[]) =>
+    dryRunTour(
+      [
+        step('board.whole'),
+        ...clicks.map((c) => step(c, 'click')),
+        step('board.whole'),
+      ],
+      { widgets: ['quiz'] }
+    );
+  const kebab = 'library-shell.card-menu:quiz#row-1';
+
+  it.each([
+    ['preview', 'check-answers'],
+    ['preview', 'student-view'],
+    ['share', 'get-link'],
+    ['share', 'share-with-plc'],
+  ])('reaches %s then %s through the parent row', (parent, child) => {
+    const report = tour(
+      kebab,
+      `library-shell.card-side-menu:quiz#row-1-item-${parent}`,
+      `library-shell.card-side-menu-item:quiz#row-1-item-${parent}.${child}`
+    );
+    expect(report.errors).toEqual([]);
+  });
+
+  it('accepts the quiz Share row as the way in', () => {
+    const report = tour(
+      kebab,
+      'quiz-library.card-share-menu:quiz',
+      'library-shell.card-side-menu-item:quiz#row-1-item-share.get-link'
+    );
+    expect(report.errors).toEqual([]);
+  });
+
+  it('refuses a side menu row when no step opens the side menu', () => {
+    const report = tour(
+      kebab,
+      'library-shell.card-side-menu-item:quiz#row-1-item-preview.student-view'
+    );
+    expect(messages(report.errors)).toEqual([
+      expect.stringContaining(
+        'only shows once "library-shell.card-side-menu" is clicked'
+      ),
+    ]);
+  });
+});
