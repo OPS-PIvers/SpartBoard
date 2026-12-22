@@ -4,7 +4,7 @@ import { Button } from '@/components/common/Button';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { Modal } from '@/components/common/Modal';
 import { useAllWindows } from '@/components/common/portalRoot';
-import { PART_GATE_NOTE, questionPartLabels } from '@/utils/quizPartGroups';
+import { partGateNote, questionPartLabels } from '@/utils/quizPartGroups';
 import { isPartGateClosed } from '@/utils/quizCalcResponse';
 import { isTextEntryTarget } from '@/utils/domHelpers';
 import { promptLabel } from '@/utils/quizPromptText';
@@ -3530,7 +3530,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
               </div>
               {gateClosed && (
                 <p className="mt-1.5 text-sm text-slate-600">
-                  {PART_GATE_NOTE}
+                  {partGateNote(partLabel)}
                 </p>
               )}
               {pointsOutOfRange && (

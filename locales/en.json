@@ -3872,7 +3872,7 @@
     "yourAnswer": "Your answer:",
     "selectN": "Select {{n}}",
     "selectFull": "You already selected {{n}}. Unselect one to change your answer.",
-    "gateNote": "Part A must be correct to earn these points.",
+    "gateNote": "Part A must be correct in order to earn credit for Part {{letter}}.",
     "questionN": "Question {{n}}, Part {{letter}}"
   },
   "quizReview": {

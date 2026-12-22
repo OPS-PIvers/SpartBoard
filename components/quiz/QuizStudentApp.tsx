@@ -6853,7 +6853,10 @@ export const PublishedScoreReview: React.FC<{
                               )}
                             </>
                           )}
-                          <PartGateLine show={showsPartGate(q)} />
+                          <PartGateLine
+                            show={showsPartGate(q)}
+                            letter={resultPartLetters.get(q.id)}
+                          />
                           {session.showExplanations === true && (
                             <StudentExplanation
                               entry={revealedExplanations?.[q.id]}

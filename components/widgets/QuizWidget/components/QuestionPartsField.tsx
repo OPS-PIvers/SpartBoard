@@ -10,6 +10,7 @@ import { canAddPart } from '@/utils/quizPartEditing';
 import {
   canGateLaterParts,
   canNeedPartA,
+  partGateNote,
   partLetters,
   partMembers,
 } from '@/utils/quizPartGroups';
@@ -36,7 +37,7 @@ export const QuestionPartHeader: React.FC<{
           onChange={(checked) =>
             onChange({ needsPartA: checked ? true : undefined })
           }
-          label="Only scores if Part A is correct"
+          label={partGateNote(`Part ${letter}`)}
           labelClassName="block text-xs font-bold text-slate-700"
           className="select-none"
           anchor={tourTypeAttr('quiz-editor.part-needs-a', 'quiz')}

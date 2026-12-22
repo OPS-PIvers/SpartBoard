@@ -19,7 +19,6 @@ import {
   splitKeyLines,
   withMatchingCount,
 } from './key';
-import { paragraphsOf } from './passages';
 import { scanTest } from './scan';
 
 const MAX_KEY_LINE = 4000;
@@ -33,14 +32,7 @@ function readScanned(
 ): ParsedTest {
   const scan = scanTest(lines, keyedCategoryNames(key));
   const read = parseDocument(scan.lines, options);
-  const shaped = applyStructure(scan, lines, read);
-  const notes = scan.passages
-    .filter((p) => p.uncertain)
-    .map(
-      (p) =>
-        `Numbered lines 1 to ${paragraphsOf(p).length} came in as a passage. Check that none of them is a question.`
-    );
-  return { ...read, ...shaped, warnings: [...read.warnings, ...notes] };
+  return { ...read, ...applyStructure(scan, lines, read) };
 }
 
 const matchedBy = (quiz: { keySummary?: KeySummary } | null): number =>

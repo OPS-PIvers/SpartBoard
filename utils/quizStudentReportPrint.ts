@@ -1,4 +1,4 @@
-import { PART_GATE_NOTE } from '@/utils/quizPartGroups';
+import { partGateNote } from '@/utils/quizPartGroups';
 import { splitPictureLabels } from './quizAnswerImages';
 import { plainMathText, promptPrintHtml } from './promptMath';
 import {
@@ -120,7 +120,9 @@ const linePartHtml = (line: StudentQuestionLine): string =>
     : '';
 
 const gateLineHtml = (line: StudentQuestionLine): string =>
-  line.partGateClosed ? `<div class="key">${PART_GATE_NOTE}</div>` : '';
+  line.partGateClosed
+    ? `<div class="key">${escapeHtml(partGateNote(line.partLabel))}</div>`
+    : '';
 
 const sectionScoresHtml = (drilldown: StudentDrilldown): string =>
   drilldown.sections?.length

@@ -267,7 +267,7 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
             placeholder={cellPlaceholder(card, 'Card')}
             aria-label={`Card ${n}`}
             anchor={tourFieldAttr('quiz-editor.category-card', 'quiz', cardKey)}
-            className="min-w-0 flex-1 basis-48 font-bold"
+            className="min-w-0 flex-1 basis-48 rounded-xl! border-2! border-emerald-500/20! font-bold text-emerald-800! shadow-xs focus:border-emerald-500! focus:ring-0!"
           />
           {(onUploadImage ?? card.image) && (
             <AnswerImageControl
@@ -366,7 +366,7 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
                   'quiz',
                   String(i + 1)
                 )}
-                className="min-w-0 flex-1 rounded-none! border-b-2! border-b-slate-200! px-1! font-black"
+                className="min-w-0 flex-1 rounded-none! border-0! border-b-2! border-emerald-500/30! px-1! py-1.5! font-black text-emerald-800! focus:border-emerald-500! focus:ring-0!"
               />
               <button
                 type="button"

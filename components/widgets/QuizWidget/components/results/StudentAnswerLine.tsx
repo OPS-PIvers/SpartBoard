@@ -30,7 +30,7 @@ import { placeOrderingAnswer } from '@/utils/quizOrderingPlacement';
 import { CategorizeAnswer } from './CategorizeAnswer';
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
 import type { AnswerPicture } from '@/utils/quizAnswerImages';
-import { PART_GATE_NOTE, questionRef } from '@/utils/quizPartGroups';
+import { partGateNote, questionRef } from '@/utils/quizPartGroups';
 
 const NO_PICTURES: ReadonlyMap<string, AnswerPicture> = new Map();
 const PICTURE_SIZE = 'min(40px, 10cqmin)';
@@ -410,7 +410,9 @@ export const StudentAnswerLine: React.FC<{
         {!orderSpots && showsMissedKey(line) && translatedKey && (
           <Field label={translatedKey.label}>{translatedKey.text}</Field>
         )}
-        {line.partGateClosed && <Field label="Points">{PART_GATE_NOTE}</Field>}
+        {line.partGateClosed && (
+          <Field label="Points">{partGateNote(line.partLabel)}</Field>
+        )}
         {comment && <Field label="Comment">{comment}</Field>}
         {rubricRows.map((row) => (
           <Field key={row.id} label={row.name}>

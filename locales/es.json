@@ -2260,7 +2260,7 @@
     "yourAnswer": "Tu respuesta:",
     "selectN": "Selecciona {{n}}",
     "selectFull": "Ya seleccionaste {{n}}. Quita una para cambiar tu respuesta.",
-    "gateNote": "La Parte A debe ser correcta para ganar estos puntos.",
+    "gateNote": "La Parte A debe ser correcta para obtener puntos en la Parte {{letter}}.",
     "questionN": "Pregunta {{n}}, Parte {{letter}}"
   },
   "quizReview": {

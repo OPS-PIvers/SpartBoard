@@ -2898,7 +2898,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-editor.part-needs-a': {
-    label: 'Only scores if Part A is correct checkbox in the Quiz editor',
+    label: 'Part A must be correct checkbox in the Quiz editor',
     perWidgetType: true,
     panel: true,
   },

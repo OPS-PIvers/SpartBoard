@@ -25,7 +25,6 @@ export interface FoundPassage {
   range?: [number, number];
   cue?: string;
   imageIds: string[];
-  uncertain?: boolean;
 }
 
 type Style = 'bare' | 'bracket' | 'dotted';
@@ -311,7 +310,12 @@ export function findPassages(
     if (!found || !isProse(found, style, lines, i)) continue;
     const above = headingAbove(lines, i, floor);
     const cue = cueAbove(lines, above.start, floor);
-    if (!cue && (style === 'dotted' || !mentioned)) continue;
+    if (
+      couldBeQuestions(style, lines[i])
+        ? !cue || !mentioned
+        : !cue && !mentioned
+    )
+      continue;
     const range = cue ? rangeIn(cue.text) : undefined;
     out.push({
       ...(above.title ? { title: above.title } : {}),
@@ -333,7 +337,6 @@ export function findPassages(
       ...(range ? { range } : {}),
       ...(cue?.removable ? { cue: cue.text } : {}),
       imageIds: found.imageIds,
-      ...(couldBeQuestions(style, lines[i]) ? { uncertain: true } : {}),
     });
     floor = found.end;
     i = found.end - 1;

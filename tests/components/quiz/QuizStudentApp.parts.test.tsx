@@ -168,7 +168,7 @@ const results = (aRight: boolean, bRight: boolean) =>
   );
 
 describe('parts in published results', () => {
-  const NOTE = 'Part A must be correct to earn these points.';
+  const NOTE = 'Part A must be correct in order to earn credit for Part B.';
 
   it('explains a Part B that Part A closed', () => {
     results(false, false);

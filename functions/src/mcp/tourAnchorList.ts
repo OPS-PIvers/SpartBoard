@@ -12194,7 +12194,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-editor.part-needs-a",
-    "label": "Only scores if Part A is correct checkbox in the Quiz editor",
+    "label": "Part A must be correct checkbox in the Quiz editor",
     "scope": "widget type",
     "panel": true,
     "keys": [

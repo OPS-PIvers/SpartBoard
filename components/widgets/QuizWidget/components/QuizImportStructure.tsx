@@ -4,7 +4,11 @@ import { MathText } from '@/components/common/MathText';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
-import { gatePartFor, questionPartLabels } from '@/utils/quizPartGroups';
+import {
+  gatePartFor,
+  partGateNote,
+  questionPartLabels,
+} from '@/utils/quizPartGroups';
 
 const pointWord = (n: number): string => (n === 1 ? 'point' : 'points');
 
@@ -50,8 +54,8 @@ export const ImportQuestionFacts: React.FC<{
         </StatusBadge>
       )}
       {gatePartFor(question, questions) && (
-        <span className="text-xs text-slate-500">
-          Part A must be correct to earn points
+        <span className="order-last basis-full text-xs text-slate-500">
+          {partGateNote(part)}
         </span>
       )}
       {showPoints && question.points !== undefined && (

@@ -477,7 +477,7 @@ describe('QuizDocumentReview with imported structure', () => {
       'Categorize',
       'Quotes paragraph 4',
       'Quotes paragraphs 8 to 9',
-      'Part A must be correct to earn points',
+      'Part A must be correct in order to earn credit for Part B.',
     ])
       expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByText('Figurative').closest('li')).toHaveTextContent(

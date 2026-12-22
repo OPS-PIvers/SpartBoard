@@ -55,13 +55,12 @@ describe('numbered questions after a reading cue', () => {
     expect(answers({ questions: questions.slice(3) })).toEqual(['one', 'two']);
   });
 
-  it('says so when dotted paragraphs come in as a passage', () => {
-    const { texts, warnings } = read(
-      `Read the passage.\n${[1, 2, 3].map((n) => `${n}. ${paragraph(n)} ${paragraph(n)}`).join('\n')}\n${items(2).join('\n')}`
-    );
-    expect(texts).toHaveLength(1);
-    expect(warnings).toContain(
-      'Numbered lines 1 to 3 came in as a passage. Check that none of them is a question.'
+  it('reads dotted paragraphs as a passage only when a question names one', () => {
+    const passage = `Read the passage.\n${[1, 2, 3].map((n) => `${n}. ${paragraph(n)} ${paragraph(n)}`).join('\n')}`;
+    const named = `1. Read paragraph 2. What is shown?\n${CHOICES}`;
+    expect(read(`${passage}\n${named}`).questions).toHaveLength(1);
+    expect(read(`${passage}\n${items(2).join('\n')}`).questions).toHaveLength(
+      today(`${passage}\n${items(2).join('\n')}`).questions.length
     );
   });
 });

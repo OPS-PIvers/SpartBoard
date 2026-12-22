@@ -303,7 +303,11 @@ describe('QuizEditorModal isDirty', () => {
       )
     );
     expect(dirtyAttr()).toBe('false');
-    fireEvent.click(screen.getByLabelText('Only scores if Part A is correct'));
+    fireEvent.click(
+      screen.getByLabelText(
+        'Part A must be correct in order to earn credit for Part B.'
+      )
+    );
     expect(dirtyAttr()).toBe('true');
   });
 

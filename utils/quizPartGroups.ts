@@ -95,7 +95,8 @@ export function positionMatches(
   ).length;
 }
 
-export const PART_GATE_NOTE = 'Part A must be correct to earn these points.';
+export const partGateNote = (partLabel = 'Part B'): string =>
+  `Part A must be correct in order to earn credit for ${partLabel}.`;
 
 export function questionPartLabels(
   questions: readonly PartQuestion[]

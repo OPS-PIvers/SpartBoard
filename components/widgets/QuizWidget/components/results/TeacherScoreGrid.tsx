@@ -265,7 +265,7 @@ export const TeacherScoreGrid: React.FC<{
                     focusRow(i - 1);
                   }
                 }}
-                className={`w-auto shrink-0 text-right font-sans font-semibold tabular-nums ${invalid ? 'border-brand-red!' : ''}`}
+                className={`w-auto shrink-0 text-right font-sans font-semibold tabular-nums text-brand-gray-darkest! ${invalid ? 'border-brand-red-primary!' : 'border-brand-gray-light!'}`}
                 style={{
                   ...BODY_TEXT,
                   width: 'max(48px, min(56px, 16cqmin))',

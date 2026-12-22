@@ -147,14 +147,16 @@ export const SelectHint: React.FC<{
 
 export const PartGateLine: React.FC<{
   show: boolean;
+  letter?: string;
   className?: string;
-}> = ({ show, className = 'text-xs text-slate-600' }) => {
+}> = ({ show, letter = 'B', className = 'text-xs text-slate-600' }) => {
   const { t } = useTranslation();
   return show ? (
     <p className={className}>
       {t(
         'quizItemParts.gateNote',
-        'Part A must be correct to earn these points.'
+        'Part A must be correct in order to earn credit for Part {{letter}}.',
+        { letter }
       )}
     </p>
   ) : null;
