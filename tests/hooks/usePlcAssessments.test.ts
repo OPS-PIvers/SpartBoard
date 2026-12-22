@@ -302,10 +302,20 @@ describe('usePlcAssessments — snapshot handling', () => {
     },
   };
 
+  const quizDoc = {
+    id: 'quiz',
+    data: {
+      ...videoDoc.data,
+      title: 'Unit 4 CFA',
+      kind: 'quiz',
+      syncGroupId: 'gq',
+    },
+  };
+
   it('hides video results until the preview is on', () => {
     const { result, emit } = renderWithCapturedSnapshot();
-    emit([videoDoc]);
-    expect(result.current.assessments).toHaveLength(0);
+    emit([quizDoc, videoDoc]);
+    expect(result.current.assessments.map((a) => a.id)).toEqual(['quiz']);
   });
 
   it('shows video results with the preview on', () => {
@@ -315,8 +325,11 @@ describe('usePlcAssessments — snapshot handling', () => {
     const { result, emit } = renderWithCapturedSnapshot(({ children }) =>
       React.createElement(AuthContext.Provider, { value }, children)
     );
-    emit([videoDoc]);
-    expect(result.current.assessments.map((a) => a.id)).toEqual(['video']);
+    emit([quizDoc, videoDoc]);
+    expect(result.current.assessments.map((a) => a.id)).toEqual([
+      'quiz',
+      'video',
+    ]);
   });
 
   it('drops a malformed doc while keeping a sibling valid one', () => {
