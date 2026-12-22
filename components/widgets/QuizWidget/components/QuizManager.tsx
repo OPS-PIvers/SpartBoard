@@ -2922,10 +2922,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             : {})}
           {...(onAssignOnPaper
             ? {
-                onAssignOnPaper: () => {
+                onAssignOnPaper: (classes) => {
                   const quiz = assignTarget;
                   resetAssign();
-                  onAssignOnPaper(quiz);
+                  onAssignOnPaper(quiz, classes);
                 },
               }
             : {})}

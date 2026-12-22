@@ -7,10 +7,15 @@ import type {
   QuizMetadata,
   QuizWidgetKind,
 } from '@/types';
+import {
+  EMPTY_ASSIGN_CLASSES_VALUE,
+  type AssignClassesValue,
+} from '@/components/common/library/assignStepper/assignClassesValue';
 import type { AuthContextType } from '@/context/AuthContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 import type { UseBankSourcesResult } from '@/hooks/useBankSources';
 import type {
+  PaperAssignOptions,
   PaperAssignPicks,
   PaperPrintSetup,
 } from '@/components/widgets/QuizWidget/components/PaperPrintModal';
@@ -85,6 +90,8 @@ export const useQuizPaperAssign = ({
   );
   const [paperPrintResolved, setPaperPrintResolved] =
     useState<ResolvedQuizAssignment | null>(null);
+  const [paperPrintClasses, setPaperPrintClasses] =
+    useState<AssignClassesValue>(EMPTY_ASSIGN_CLASSES_VALUE);
   const [paperImport, setPaperImport] = useState<{
     quiz: QuizData;
     meta: QuizMetadata;
@@ -191,7 +198,10 @@ export const useQuizPaperAssign = ({
     return id;
   };
 
-  const openPrint = async (meta: QuizMetadata) => {
+  const openPrint = async (
+    meta: QuizMetadata,
+    classes: AssignClassesValue = EMPTY_ASSIGN_CLASSES_VALUE
+  ) => {
     const data = await loadQuiz(meta);
     if (!data) return;
     let resolved: ResolvedQuizAssignment | null = null;
@@ -208,6 +218,7 @@ export const useQuizPaperAssign = ({
     }
     setPaperPrintMeta(meta);
     setPaperPrintResolved(resolved);
+    setPaperPrintClasses(classes);
     setPaperPrintQuiz(data);
   };
 
@@ -326,6 +337,16 @@ export const useQuizPaperAssign = ({
     );
   };
 
+  const printAssign: PaperAssignOptions = {
+    plcs: paperAssignPlc ? [paperAssignPlc.plc] : [],
+    initialSharing: {
+      plcMode: !!paperAssignPlc,
+      plcId: paperAssignPlc?.plc.id ?? '',
+    },
+    initialClasses: paperPrintClasses,
+    onCreateAssignment: createFromPrint,
+  };
+
   return {
     paperPrintQuiz,
     paperPrintMeta,
@@ -337,7 +358,7 @@ export const useQuizPaperAssign = ({
     },
     paperImport,
     setPaperImport,
-    paperAssignPlc,
+    printAssign,
     looseStackQuizIds,
     openPrint,
     openImport,

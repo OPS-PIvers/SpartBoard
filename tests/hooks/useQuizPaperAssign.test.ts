@@ -95,6 +95,16 @@ describe('useQuizPaperAssign (assign on paper and scan answers in)', () => {
     expect(result.current.paperPrintQuiz).toBeNull();
   });
 
+  it('opens on the classes it was given, and on none the next time', async () => {
+    const result = render();
+    const classes = { classIds: ['c1'], studentsByClass: {} };
+    await act(() => result.current.openPrint(meta, classes));
+    expect(result.current.printAssign.initialClasses).toEqual(classes);
+    act(() => result.current.closePrint());
+    await act(() => result.current.openPrint(meta));
+    expect(result.current.printAssign.initialClasses?.classIds).toEqual([]);
+  });
+
   it('closes a paper assignment once its scans are in, never another', async () => {
     const result = render({
       assignments: [assignment(), assignment({ id: 'paper', paper: true })],

@@ -66,7 +66,17 @@ describe('QuizAssignStepper Assign on paper', () => {
     const onAssignOnPaper = vi.fn();
     render(<Harness onAssignOnPaper={onAssignOnPaper} />);
     fireEvent.click(screen.getByRole('button', { name: 'Assign on paper' }));
-    expect(onAssignOnPaper).toHaveBeenCalledTimes(1);
+    expect(onAssignOnPaper).toHaveBeenCalledExactlyOnceWith({
+      classIds: ['c1', 'c2'],
+      studentsByClass: {},
+    });
+  });
+
+  it('takes no classes along when the quiz is for staff', () => {
+    const onAssignOnPaper = vi.fn();
+    render(<Harness staff onAssignOnPaper={onAssignOnPaper} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Assign on paper' }));
+    expect(onAssignOnPaper).toHaveBeenCalledExactlyOnceWith(undefined);
   });
 });
 
