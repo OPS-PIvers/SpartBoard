@@ -781,10 +781,13 @@ export function tidyStructuredFields(
       delete out.needsPartA;
     }
     if (typeof q.selectCount === 'number') {
+      const right = (q.correctAnswer ?? '')
+        .split('|')
+        .filter((s) => s.trim()).length;
       const options =
-        (q.correctAnswer ?? '').split('|').filter((s) => s.trim()).length +
-        (q.incorrectAnswers ?? []).filter((s) => s.trim()).length;
-      if (q.type !== 'MA' || q.selectCount > options) delete out.selectCount;
+        right + (q.incorrectAnswers ?? []).filter((s) => s.trim()).length;
+      if (q.type !== 'MA' || q.selectCount > options || q.selectCount < right)
+        delete out.selectCount;
     }
     return out;
   });

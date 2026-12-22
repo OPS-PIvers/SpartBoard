@@ -1,4 +1,5 @@
 import React from 'react';
+import { flushSync } from 'react-dom';
 import {
   DndContext,
   PointerSensor,
@@ -8,6 +9,7 @@ import {
   pointerWithin,
   rectIntersection,
   useDroppable,
+  type Announcements,
   type CollisionDetection,
   type DragEndEvent,
 } from '@dnd-kit/core';
@@ -63,6 +65,45 @@ function savedPlacements(
     used.add(index);
   }
   return placements;
+}
+
+interface Layout {
+  id: string;
+  cards: readonly string[];
+  categories: readonly string[];
+}
+
+function carriedIndices(
+  before: readonly string[],
+  after: readonly string[],
+  fallback: boolean
+): (number | null)[] {
+  return before.map((text, i) => {
+    const same = after.indexOf(text);
+    if (same >= 0) return same;
+    return fallback && i < after.length && !before.includes(after[i])
+      ? i
+      : null;
+  });
+}
+
+function carryPlacements(
+  placements: Placements,
+  before: Layout,
+  after: Layout
+): Placements {
+  const relabelled =
+    before.cards.length === after.cards.length &&
+    !before.cards.some((c) => after.cards.includes(c));
+  const cardAt = carriedIndices(before.cards, after.cards, relabelled);
+  const categoryAt = carriedIndices(before.categories, after.categories, true);
+  const next: Placements = after.cards.map(() => null);
+  placements.forEach((column, i) => {
+    const card = cardAt[i];
+    if (column === null || card === null || card === undefined) return;
+    next[card] = categoryAt[column] ?? null;
+  });
+  return next;
 }
 
 const underPointerFirst: CollisionDetection = (args) => {
@@ -153,11 +194,23 @@ export const CategorizeResponseInput: React.FC<
   const [selected, setSelected] = React.useState<number | null>(null);
   const [undo, setUndo] = React.useState<Placements | null>(null);
 
-  useResetOnChange(question.id, () => {
-    setPlacements(initial);
+  const [layout, setLayout] = React.useState<Layout>({
+    id: question.id,
+    cards,
+    categories,
+  });
+  useResetOnChange(JSON.stringify([question.id, cards, categories]), () => {
+    const next = { id: question.id, cards, categories };
+    setPlacements(
+      layout.id === question.id
+        ? carryPlacements(placements, layout, next)
+        : initial
+    );
+    setLayout(next);
     setSelected(null);
     setUndo(null);
   });
+  const root = React.useRef<HTMLDivElement>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -220,10 +273,17 @@ export const CategorizeResponseInput: React.FC<
       place(card, Number(overId.slice(ZONE_PREFIX.length)));
   };
 
+  const returnToBank = (card: number) => {
+    flushSync(() => place(card, null));
+    root.current
+      ?.querySelector<HTMLElement>(`[data-card="${card}"] button`)
+      ?.focus();
+  };
+
   const tapCard = (card: number) => {
     if (disabled) return;
     if (selected !== card) setSelected(card);
-    else if ((placements[card] ?? null) !== null) place(card, null);
+    else if ((placements[card] ?? null) !== null) returnToBank(card);
     else setSelected(null);
   };
 
@@ -242,6 +302,7 @@ export const CategorizeResponseInput: React.FC<
   const card = (index: number, category: string | null) => (
     <span
       key={index}
+      data-card={index}
       className={`pointer-events-auto gap-1 rounded-xl ${
         category !== null
           ? 'flex items-center'
@@ -273,6 +334,48 @@ export const CategorizeResponseInput: React.FC<
     </span>
   );
 
+  const zoneName = (id: string) =>
+    categories[Number(id.slice(ZONE_PREFIX.length))] ?? '';
+  const draggedName = (id: string) =>
+    cardName(Number(id.slice(CARD_PREFIX.length)));
+  const announcements: Announcements = {
+    onDragStart: ({ active }) =>
+      t('quizStudent.cardDrag.pickedUp', 'Picked up {{name}}', {
+        name: draggedName(String(active.id)),
+      }),
+    onDragOver: ({ active, over }) => {
+      if (!over) return undefined;
+      const name = draggedName(String(active.id));
+      return over.id === BANK_ID
+        ? t('quizStudent.cardDrag.overBank', '{{name}} is over Cards.', {
+            name,
+          })
+        : t('quizStudent.cardDrag.over', '{{name}} is over {{category}}', {
+            name,
+            category: zoneName(String(over.id)),
+          });
+    },
+    onDragEnd: ({ active, over }) => {
+      const name = draggedName(String(active.id));
+      if (!over)
+        return t('quizStudent.cardDrag.cancelled', '{{name}} was not moved.', {
+          name,
+        });
+      return over.id === BANK_ID
+        ? t('quizStudent.cardDrag.droppedBank', '{{name}} is now in Cards.', {
+            name,
+          })
+        : t('quizStudent.cardDrag.dropped', '{{name}} is now in {{category}}', {
+            name,
+            category: zoneName(String(over.id)),
+          });
+    },
+    onDragCancel: ({ active }) =>
+      t('quizStudent.cardDrag.cancelled', '{{name}} was not moved.', {
+        name: draggedName(String(active.id)),
+      }),
+  };
+
   const bankCards = order.filter((i) => (placements[i] ?? null) === null);
   const columns =
     categories.length === 3
@@ -286,11 +389,23 @@ export const CategorizeResponseInput: React.FC<
   return (
     <AnswerImageReloadArea light={light === true}>
       <DndContext
+        accessibility={{
+          announcements,
+          screenReaderInstructions: {
+            draggable: t(
+              'quizStudent.cardDrag.instructions',
+              'Press Space to pick up a card. Use the arrow keys to move it. Press Space to drop it. Press Escape to cancel.'
+            ),
+          },
+        }}
         sensors={sensors}
         collisionDetection={underPointerFirst}
         onDragEnd={handleDragEnd}
       >
-        <div className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}>
+        <div
+          ref={root}
+          className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}
+        >
           <div className={`grid grid-cols-1 gap-3 ${columns}`}>
             {categories.map((category, column) => (
               <CategoryColumn
@@ -359,7 +474,7 @@ export const CategorizeResponseInput: React.FC<
                 <button
                   // no-tour-anchor: only shown while a card is selected
                   type="button"
-                  onClick={() => place(selected, null)}
+                  onClick={() => returnToBank(selected)}
                   className={`min-h-[44px] rounded-xl border-2 border-dashed px-3 text-sm font-bold ${light ? 'border-brand-blue-light text-brand-blue-primary' : 'border-brand-blue-lighter text-white'}`}
                 >
                   {t('quizStudent.returnToCards')}

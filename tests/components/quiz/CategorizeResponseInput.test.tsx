@@ -81,4 +81,82 @@ describe('CategorizeResponseInput', () => {
     await user.click(screen.getByRole('button', { name: /undo/i }));
     expect(onChange).toHaveBeenLastCalledWith('The room was a zoo.:Figurative');
   });
+
+  const saved = 'The dog ran.:Literal|The room was a zoo.:Figurative';
+  const view = (q: QuizPublicQuestion, onChange = vi.fn()) => (
+    <CategorizeResponseInput
+      question={q}
+      savedAnswer={saved}
+      onChange={onChange}
+    />
+  );
+
+  it('keeps cards in their categories when a sync reorders them', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(view(question, onChange));
+    rerender(
+      view(
+        {
+          ...question,
+          categoryCards: [...(question.categoryCards ?? [])].reverse(),
+          categories: ['Figurative', 'Literal'],
+        },
+        onChange
+      )
+    );
+    expect(card('The dog ran')).toHaveAccessibleName(
+      'The dog ran., in Literal'
+    );
+    expect(card('The room')).toHaveAccessibleName(
+      'The room was a zoo., in Figurative'
+    );
+    expect(card('under the tree')).toHaveAccessibleName(
+      'under the tree, in card bank'
+    );
+    await user.click(card('under the tree'));
+    await user.click(column('Literal'));
+    expect(onChange.mock.lastCall?.[0].split('|').sort()).toEqual([
+      'The dog ran.:Literal',
+      'The room was a zoo.:Figurative',
+      'under the tree:Literal',
+    ]);
+  });
+
+  it('keeps places when the labels are translated', () => {
+    const { rerender } = render(view(question));
+    rerender(
+      view({
+        ...question,
+        categories: ['Literal ES', 'Figurado'],
+        categoryCards: ['El perro.', 'El zoo.', 'bajo el arbol'],
+      })
+    );
+    expect(card('El perro')).toHaveAccessibleName('El perro., in Literal ES');
+    expect(card('bajo')).toHaveAccessibleName('bajo el arbol, in card bank');
+  });
+
+  it('moves focus to the card sent back to Cards', async () => {
+    const user = userEvent.setup();
+    render(view(question));
+    await user.click(card('The dog ran'));
+    await user.click(
+      screen.getByRole('button', { name: 'Move card back to Cards' })
+    );
+    expect(card('The dog ran')).toHaveFocus();
+    expect(card('The dog ran')).toHaveAccessibleName(
+      'The dog ran., in card bank'
+    );
+  });
+
+  it('announces a picked up card by its name', async () => {
+    const user = userEvent.setup();
+    render(view(question));
+    card('The dog ran').focus();
+    await user.keyboard(' ');
+    expect(
+      await screen.findByText(/Picked up The dog ran/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/draggable item/i)).toBeNull();
+  });
 });

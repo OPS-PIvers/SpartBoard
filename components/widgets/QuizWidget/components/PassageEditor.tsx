@@ -230,13 +230,13 @@ export const PassageEditor: React.FC<{
                 tourWidgetType={tourType}
                 onPasteParagraphs={
                   block.kind === 'paragraph'
-                    ? (before, parts, after) =>
+                    ? (parts) =>
                         replaceAt(
                           index,
-                          ...parts.map((part, i) => ({
+                          ...parts.map((text, i) => ({
                             id: i === 0 ? block.id : crypto.randomUUID(),
                             kind: 'paragraph' as const,
-                            text: `${i === 0 ? before : ''}${part}${i === parts.length - 1 ? after : ''}`,
+                            text,
                           }))
                         )
                     : undefined

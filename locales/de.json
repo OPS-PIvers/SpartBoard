@@ -2499,6 +2499,15 @@
     "inCategory": "{{name}}, in {{category}}",
     "putInCategory": "Karte in {{category}} legen",
     "returnToCards": "Karte zurücklegen",
+    "cardDrag": {
+      "pickedUp": "{{name}} aufgenommen",
+      "over": "{{name}} ist über {{category}}",
+      "overBank": "{{name}} ist über den Karten.",
+      "dropped": "{{name}} ist jetzt in {{category}}",
+      "droppedBank": "{{name}} ist jetzt bei den Karten.",
+      "cancelled": "{{name}} wurde nicht verschoben.",
+      "instructions": "Drücke die Leertaste, um eine Karte aufzunehmen. Bewege sie mit den Pfeiltasten. Drücke die Leertaste, um sie abzulegen. Drücke Escape, um abzubrechen."
+    },
     "allCardsPlaced": "Alle Karten sind eingeordnet.",
     "ordering": {
       "position": "Position {{n}}",

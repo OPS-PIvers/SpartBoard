@@ -1,4 +1,11 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { rekeyOptionExplanations } from '@/utils/quizExplanations';
 import {
   QuizBankSlot,
@@ -28,10 +35,16 @@ import {
   insertAfterParts,
   orderKeepingParts,
   questionsInOrder,
+  questionsReducer,
   sectionInsertIndex,
   unlinkPart,
   withoutPartFields,
 } from '@/utils/quizPartEditing';
+import {
+  followPassageRefs,
+  withoutPassageRef,
+  type QuotedMemory,
+} from '@/utils/quizPassage';
 
 const dropFromOrder = (
   order: QuizOrderEntry[],
@@ -190,7 +203,10 @@ export function useQuizEditorState({
 
   const [title, setTitle] = useState<string>(originalTitle);
   const [language, setLanguage] = useState<string>(originalLanguage);
-  const [questions, setQuestions] = useState<QuizQuestion[]>(originalQuestions);
+  const [questions, setQuestions] = useReducer(
+    questionsReducer,
+    originalQuestions
+  );
   const [stimuli, setStimuli] = useState<QuizStimulus[]>(originalStimuli);
   const [bankSlots, setBankSlots] = useState<QuizBankSlot[]>(originalBankSlots);
   const [order, setOrder] = useState<QuizOrderEntry[]>(originalOrder);
@@ -217,7 +233,7 @@ export function useQuizEditorState({
     setPrevQuizId(quiz?.id ?? null);
     setTitle(originalTitle);
     setLanguage(originalLanguage);
-    setQuestions(originalQuestions);
+    setQuestions({ reset: originalQuestions });
     setStimuli(originalStimuli);
     setBankSlots(originalBankSlots);
     setOrder(originalOrder);
@@ -536,8 +552,30 @@ export function useQuizEditorState({
     setStimuli((prev) => [...prev, stimulus]);
   }, []);
 
+  const stimuliRef = useRef(stimuli);
+  useLayoutEffect(() => {
+    stimuliRef.current = stimuli;
+  }, [stimuli]);
+  const quotedRef = useRef(new Map<string, QuotedMemory>());
+
   const updateStimulus = useCallback(
     (id: string, updates: Partial<QuizStimulus>) => {
+      const before = stimuliRef.current.find((s) => s.id === id)?.passage;
+      if (before && 'passage' in updates) {
+        const next = followPassageRefs(
+          questionsRef.current,
+          id,
+          before,
+          updates.passage,
+          quotedRef.current
+        );
+        if (next.some((q, i) => q !== questionsRef.current[i]))
+          setQuestions(next);
+        questionsRef.current = next;
+        stimuliRef.current = stimuliRef.current.map((s) =>
+          s.id === id ? { ...s, ...updates } : s
+        );
+      }
       setStimuli((prev) =>
         prev.map((s) => (s.id === id ? { ...s, ...updates } : s))
       );
@@ -549,7 +587,7 @@ export function useQuizEditorState({
     setStimuli((prev) => prev.filter((s) => s.id !== id));
     setQuestions((qs) =>
       qs.map((q) => {
-        let out = q;
+        let out = withoutPassageRef(q, id);
         for (const key of ['stimulusIds', 'modifiedStimulusIds'] as const) {
           const ids = q[key];
           if (!ids?.includes(id)) continue;
@@ -621,7 +659,7 @@ export function useQuizEditorState({
             ? current.filter((sid) => sid !== stimulusId)
             : [...current, stimulusId];
           return {
-            ...q,
+            ...(attached && !modified ? withoutPassageRef(q, stimulusId) : q),
             [key]: nextIds.length > 0 ? nextIds : undefined,
           };
         })
@@ -662,7 +700,7 @@ export function useQuizEditorState({
               : [...current, stimulusId]
             : current.filter((sid) => sid !== stimulusId);
           return {
-            ...q,
+            ...(attached ? q : withoutPassageRef(q, stimulusId)),
             stimulusIds: nextIds.length > 0 ? nextIds : undefined,
             ...(modified
               ? {

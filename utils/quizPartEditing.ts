@@ -1,6 +1,46 @@
 import type { QuizOrderEntry, QuizQuestion } from '@/types';
 import { MAX_PARTS, partMembers } from '@/utils/quizPartGroups';
 
+export type QuestionsAction =
+  | QuizQuestion[]
+  | ((prev: QuizQuestion[]) => QuizQuestion[])
+  | { reset: QuizQuestion[] };
+
+const firstMembers = (questions: readonly QuizQuestion[]) => {
+  const first = new Map<string, string>();
+  for (const q of questions)
+    if (q.partGroup && !first.has(q.partGroup)) first.set(q.partGroup, q.id);
+  return first;
+};
+
+export function clearMovedGates(
+  prev: readonly QuizQuestion[],
+  next: QuizQuestion[]
+): QuizQuestion[] {
+  const before = firstMembers(prev);
+  const moved = new Set(
+    [...firstMembers(next)]
+      .filter(([group, id]) => before.has(group) && before.get(group) !== id)
+      .map(([group]) => group)
+  );
+  const stale = (q: QuizQuestion) =>
+    q.needsPartA !== undefined && !!q.partGroup && moved.has(q.partGroup);
+  if (!next.some(stale)) return next;
+  return next.map((q) => {
+    if (!stale(q)) return q;
+    const { needsPartA: _gate, ...rest } = q;
+    return rest;
+  });
+}
+
+export function questionsReducer(
+  prev: QuizQuestion[],
+  action: QuestionsAction
+): QuizQuestion[] {
+  if (typeof action === 'function') return clearMovedGates(prev, action(prev));
+  return Array.isArray(action) ? clearMovedGates(prev, action) : action.reset;
+}
+
 export interface PartEdit {
   questions: QuizQuestion[];
   order: QuizOrderEntry[];

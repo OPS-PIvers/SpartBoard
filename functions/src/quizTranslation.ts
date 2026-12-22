@@ -51,6 +51,7 @@ export interface TranslatableRubric {
 export interface TranslatableQuestion extends HashableQuestion {
   id: string;
   incorrectAnswers?: string[];
+  needsKey?: boolean;
   matchingDistractors?: string[];
   rubricSnapshot?: TranslatableRubric;
   imageOnlyAnswers?: { text?: unknown }[];
@@ -384,7 +385,9 @@ export const filteredChoices = (q: TranslatableQuestion): string[] =>
         ...(q.incorrectAnswers ?? []).filter(nonBlank),
       ]
     : [
-        ...[q.correctAnswer].filter(nonBlank),
+        ...(q.needsKey
+          ? [q.correctAnswer ?? '']
+          : [q.correctAnswer].filter(nonBlank)),
         ...(q.incorrectAnswers ?? []).filter(Boolean),
       ];
 

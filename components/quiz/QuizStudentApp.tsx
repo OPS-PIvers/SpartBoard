@@ -4232,9 +4232,11 @@ export const ActiveQuiz: React.FC<{
             <StudentOfflineBanner hidden={isAttemptSubmitted(myResponse)} />
             {/* Header */}
             <div
-              className={`flex min-h-11 flex-wrap items-center justify-between gap-y-1 ${whiteboardConfig ? 'mb-3' : 'mb-6'}`}
+              className={`flex min-h-11 items-center justify-between ${partLetter ? 'flex-wrap gap-y-1' : ''} ${whiteboardConfig ? 'mb-3' : 'mb-6'}`}
             >
-              <div className="flex flex-wrap items-center gap-2">
+              <div
+                className={`flex items-center gap-2 ${partLetter ? 'flex-wrap' : ''}`}
+              >
                 {isStudentPaced && !quizDone && !watching ? (
                   <QuizQuestionNav
                     index={localIndex}
