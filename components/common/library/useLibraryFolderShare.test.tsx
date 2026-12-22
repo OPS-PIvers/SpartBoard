@@ -11,6 +11,8 @@ import { useLibraryFolderShare } from './useLibraryFolderShare';
 import type { FolderPlcShareAdapter } from './folderShare';
 
 const lockHeld = { current: false };
+const ownPlcs = { plcs: [] as Plc[], loading: false, error: null as unknown };
+vi.mock('@/hooks/usePlcs', () => ({ usePlcs: () => ownPlcs }));
 vi.mock('./folderSyncLock', () => ({
   withFolderSyncLock: async (
     _uid: string,
@@ -98,6 +100,7 @@ const renderShare = (
 afterEach(() => {
   vi.useRealTimers();
   lockHeld.current = false;
+  ownPlcs.loading = false;
 });
 
 describe('useLibraryFolderShare', () => {
@@ -241,5 +244,65 @@ describe('useLibraryFolderShare', () => {
       await Promise.resolve();
     });
     expect(setFolderPlcSync).toHaveBeenCalledWith('f1', []);
+  });
+
+  it('offers only Stop syncing when the teacher is in no PLC', () => {
+    renderShare({
+      folders: [folder('f1', { plcSync: [{ plcId: 'gone', since: 1 }] })],
+      adapter: { ...makeAdapter(), plcs: [] },
+      setFolderPlcSync: vi.fn(() => Promise.resolve()),
+    });
+    fireEvent.click(screen.getByText('open'));
+    expect(screen.getByRole('button', { name: 'Stop syncing' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Sync' })).toBeNull();
+  });
+
+  it('does not preselect a left PLC for a teacher in two PLCs', () => {
+    const adapter = {
+      ...makeAdapter(),
+      plcs: [plc, { ...plc, id: 'p2', name: 'Grade 6 Science' }],
+    };
+    renderShare({
+      folders: [folder('f1', { plcSync: [{ plcId: 'gone', since: 1 }] })],
+      adapter,
+      setFolderPlcSync: vi.fn(() => Promise.resolve()),
+    });
+    fireEvent.click(screen.getByText('open'));
+    expect(screen.getByText('A PLC you left')).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Share' }).disabled
+    ).toBe(true);
+  });
+
+  it('names no left PLC until the PLC list has loaded', () => {
+    ownPlcs.loading = true;
+    renderShare({
+      folders: [folder('f1', { plcSync: [{ plcId: 'gone', since: 1 }] })],
+      adapter: { ...makeAdapter(), plcs: [] },
+      setFolderPlcSync: vi.fn(() => Promise.resolve()),
+    });
+    fireEvent.click(screen.getByText('open'));
+    expect(screen.queryByText('A PLC you left')).toBeNull();
+  });
+
+  it('says once per PLC that a sync pass failed, without the raw error', async () => {
+    vi.useFakeTimers();
+    const adapter = makeAdapter();
+    adapter.loadShared = vi.fn(() =>
+      Promise.reject(new Error('Missing or insufficient permissions.'))
+    );
+    const props = {
+      folders: [folder('f1', { plcSync: [{ plcId: 'p1', since: 1 }] })],
+      adapter,
+      setFolderPlcSync: vi.fn(() => Promise.resolve()),
+    };
+    const { addToast } = renderShare(props);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(addToast.mock.calls).toEqual([
+      ['Could not share A, B. Try again.', 'error'],
+    ]);
   });
 });

@@ -6,7 +6,11 @@ import {
   type FolderPlcShareAdapter,
   type FolderShareItem,
 } from '@/components/common/library/folderShare';
-import { withFreshSync } from '@/components/common/library/freshSync';
+import {
+  bankSyncOf,
+  quizSyncOf,
+  withFreshSync,
+} from '@/components/common/library/freshSync';
 import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
 import type { UseFoldersResult } from '@/hooks/useFolderTree';
@@ -63,15 +67,21 @@ function useQuizFolderPlcAdapter({
         folderId: q.folderId ?? null,
       })),
     ];
-    const freshBanks = () => withFreshSync(userId, 'question_banks', banks);
-    const freshQuizzes = () => withFreshSync(userId, 'quizzes', ownQuizzes);
+    const freshBankById = new Map<string, QuestionBankMetadata>();
+    const freshQuizById = new Map<string, QuizMetadata>();
     return {
       lockScope: 'QuizFolderShare',
       plcs: share.plcs,
       items,
-      loadShared: async (plc, keepRemoved) => {
+      loadShared: async (plc, keepRemoved, itemIds) => {
         const shared = new Map<string, number>();
-        for (const b of await freshBanks()) {
+        for (const b of await withFreshSync(
+          userId,
+          'question_banks',
+          banks.filter((b) => itemIds.has(`${BANK}${b.id}`)),
+          bankSyncOf
+        )) {
+          freshBankById.set(b.id, b);
           if (b.sync?.plcIds.includes(plc.id))
             shared.set(`${BANK}${b.id}`, Infinity);
         }
@@ -81,9 +91,20 @@ function useQuizFolderPlcAdapter({
         );
         const groups = new Set(entries.map((e) => e.data.syncGroupId));
         const quizIds = new Set(entries.map((e) => e.data.quizId));
-        for (const q of await freshQuizzes()) {
-          if (quizIds.has(q.id) || (q.sync && groups.has(q.sync.groupId)))
-            shared.set(q.id, Infinity);
+        const unlisted: QuizMetadata[] = [];
+        for (const q of ownQuizzes) {
+          if (!itemIds.has(q.id)) continue;
+          if (quizIds.has(q.id)) shared.set(q.id, Infinity);
+          else unlisted.push(q);
+        }
+        for (const q of await withFreshSync(
+          userId,
+          'quizzes',
+          unlisted,
+          quizSyncOf
+        )) {
+          freshQuizById.set(q.id, q);
+          if (q.sync && groups.has(q.sync.groupId)) shared.set(q.id, Infinity);
         }
         return shared;
       },
@@ -99,15 +120,14 @@ function useQuizFolderPlcAdapter({
           },
           'QuizFolderShare.bank'
         );
-        const ownBanks = (await freshBanks()).map(
-          (b) => sharedBanks.get(b.id) ?? b
+        const ownBanks = banks.map(
+          (b) => sharedBanks.get(b.id) ?? freshBankById.get(b.id) ?? b
         );
-        const current = new Map((await freshQuizzes()).map((q) => [q.id, q]));
         failed.push(
           ...(await shareEach(
             itemIds.filter((id) => quizById.has(id)),
             async (id) => {
-              const quiz = current.get(id);
+              const quiz = freshQuizById.get(id) ?? quizById.get(id);
               if (quiz) await share.shareQuiz(quiz, plc.id, ownBanks);
             },
             'QuizFolderShare.quiz'

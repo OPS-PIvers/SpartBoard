@@ -69,6 +69,7 @@ export function useLibraryFolderShare({
     : null;
 
   const failedSync = useRef(new Set<string>());
+  const toastedPlcs = useRef(new Set<string>());
   const syncRunning = useRef(false);
   const syncAgain = useRef(false);
   const [syncTick, setSyncTick] = useState(0);
@@ -87,7 +88,7 @@ export function useLibraryFolderShare({
     itemIds: ReadonlySet<string>,
     fromSync: boolean
   ): Promise<{ shared: number; failedIds: string[]; failed: string[] }> => {
-    const shared = await a.loadShared(plc, fromSync);
+    const shared = await a.loadShared(plc, fromSync, itemIds);
     const items = a.items.filter((i) => itemIds.has(i.id));
     const plan = folderSharePlan(items, shared, fromSync && !!a.update);
     const failedIds = plan.toShare.length
@@ -156,7 +157,15 @@ export function useLibraryFolderShare({
             }
           } catch (err) {
             logError('useLibraryFolderShare.sync', err, { plcId });
-            addToast?.(`Could not share. ${errorText(err)}`, 'error');
+            if (toastedPlcs.current.has(plcId)) continue;
+            toastedPlcs.current.add(plcId);
+            const titles = items
+              .filter((i) => ids.has(i.id))
+              .map((i) => i.title || 'Untitled');
+            addToast?.(
+              `Could not share ${titles.join(', ')}. Try again.`,
+              'error'
+            );
           }
         }
       };

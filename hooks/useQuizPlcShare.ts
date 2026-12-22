@@ -21,6 +21,7 @@ import { writePlcQuizEntry } from '@/hooks/usePlcQuizzes';
 import {
   quizHasBankSlots,
   quizServedQuestionCount,
+  randomBankSlots,
 } from '@/utils/questionBanks';
 import {
   reconcileBankSlotsForPlcShare,
@@ -337,12 +338,20 @@ export const useQuizPlcShare = ({
             shareQuiz: handleShareWithPlc,
             shareBank: shareBankWithPlc,
             shareLink: shareQuiz
-              ? (meta: QuizMetadata, carried: Set<string>) =>
-                  shareQuiz(meta, (quiz) => {
-                    for (const slot of quiz.bankSlots ?? [])
-                      carried.add(slot.bankId);
-                    return loadBankContentsForQuiz(quiz);
-                  })
+              ? async (meta: QuizMetadata, carried: Set<string>) => {
+                  const drawn: string[] = [];
+                  const url = await shareQuiz(
+                    meta,
+                    loadBankContentsForQuiz &&
+                      ((quiz) => {
+                        for (const slot of randomBankSlots(quiz))
+                          drawn.push(slot.bankId);
+                        return loadBankContentsForQuiz(quiz);
+                      })
+                  );
+                  for (const id of drawn) carried.add(id);
+                  return url;
+                }
               : undefined,
           }
         : undefined,

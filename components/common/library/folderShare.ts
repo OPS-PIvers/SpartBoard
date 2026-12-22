@@ -15,7 +15,11 @@ export interface FolderPlcShareAdapter {
   lockScope: string;
   plcs: Plc[];
   items: FolderShareItem[];
-  loadShared: (plc: Plc, keepRemoved: boolean) => Promise<Map<string, number>>;
+  loadShared: (
+    plc: Plc,
+    keepRemoved: boolean,
+    itemIds: ReadonlySet<string>
+  ) => Promise<Map<string, number>>;
   share: (itemIds: string[], plc: Plc) => Promise<string[]>;
   update?: (itemIds: string[], plc: Plc) => Promise<string[]>;
 }
@@ -125,6 +129,8 @@ export function syncGroupFolderAdapter<
   shareOne: (item: T, plc: Plc) => Promise<void>;
   logScope: string;
 }): FolderPlcShareAdapter {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const fresh = new Map<string, T>();
   return {
     lockScope: logScope,
     plcs,
@@ -133,30 +139,31 @@ export function syncGroupFolderAdapter<
       title: i.title,
       folderId: folderOf(i),
     })),
-    loadShared: async (plc, keepRemoved) => {
+    loadShared: async (plc, keepRemoved, itemIds) => {
       const groups = new Set(
         presentEntries(await loadEntries(plc), keepRemoved).map(
           (e) => e.data.syncGroupId
         )
       );
       const shared = new Map<string, number>();
-      for (const item of await refresh(items)) {
+      for (const item of await refresh(
+        items.filter((i) => itemIds.has(i.id))
+      )) {
+        fresh.set(item.id, item);
         const group = syncGroupOf(item);
         if (group && groups.has(group)) shared.set(item.id, Infinity);
       }
       return shared;
     },
-    share: async (itemIds, plc) => {
-      const byId = new Map((await refresh(items)).map((i) => [i.id, i]));
-      return shareEach(
+    share: (itemIds, plc) =>
+      shareEach(
         itemIds,
         async (id) => {
-          const item = byId.get(id);
+          const item = fresh.get(id) ?? byId.get(id);
           if (item) await shareOne(item, plc);
         },
         logScope
-      );
-    },
+      ),
   };
 }
 

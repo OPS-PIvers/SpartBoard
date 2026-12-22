@@ -52,11 +52,15 @@ export async function withFolderSyncLock<T>(
     if (Date.now() >= deadline) return { ran: false };
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
-  const heartbeat = setInterval(() => void claim(), HEARTBEAT_MS);
+  let beat: Promise<unknown> = Promise.resolve();
+  const heartbeat = setInterval(() => {
+    beat = beat.then(claim);
+  }, HEARTBEAT_MS);
   try {
     return { ran: true, value: await run() };
   } finally {
     clearInterval(heartbeat);
+    await beat;
     await release();
   }
 }
