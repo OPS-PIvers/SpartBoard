@@ -176,7 +176,10 @@ const zip = process.argv.includes('--zip');
 if (process.argv.includes('--bench')) {
   await buildListing('dev', false, true);
 } else {
-  for (const listing of Object.keys(LISTINGS) as ListingId[]) {
+  const listings: ListingId[] = process.argv.includes('--prod')
+    ? ['prod']
+    : (Object.keys(LISTINGS) as ListingId[]);
+  for (const listing of listings) {
     await buildListing(listing, zip);
   }
 }
