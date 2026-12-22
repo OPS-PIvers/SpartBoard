@@ -27,6 +27,7 @@ import {
   type PlMail,
   type PlOpenItem,
 } from './plReminderLogic';
+import { assignedPeople } from './plReportLogic';
 
 type Db = admin.firestore.Firestore;
 
@@ -219,11 +220,10 @@ export async function sendAssignedEmails(
   if (!row) return 0;
   if (!(await audience.anyoneMayGet())) return 0;
   const work = await loadWork(db, row.a.moduleId);
-  const open = openWork({
-    ...work,
-    assignments: work.assignments.filter((r) => r.id === assignmentId),
-    now,
-  });
+  const reached = new Set(assignedPeople([row.a], work.staff));
+  const open = new Map(
+    [...openWork({ ...work, now })].filter(([email]) => reached.has(email))
+  );
   let sent = 0;
   for (const [email, items] of await recipients(
     open,

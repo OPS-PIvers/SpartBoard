@@ -5,6 +5,7 @@ import {
   learningReturnHref,
 } from '@/config/professionalLearning';
 import * as server from '@/functions/src/plProgressLogic';
+import * as reminders from '@/functions/src/plReminderLogic';
 import {
   assignmentCycle,
   assignmentReaches,
@@ -389,6 +390,118 @@ describe('repeating assignments', () => {
     expect(assignmentCycle(yearly, firstRound, at(2026, 9, 2)).dueAt).toBe(
       yearly.dueAt
     );
+  });
+});
+
+describe('repeat rounds match the reminder emails', () => {
+  const at = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d, 12);
+  const now = at(2026, 12, 22);
+  const email = 'pat@x.org';
+  const oldDue = at(2026, 4, 15);
+  const assigned = (id: string, extra: Record<string, unknown> = {}) => {
+    const data = {
+      moduleId: 'm',
+      emails: [email],
+      createdAt: at(2026, 4, 1),
+      dueAt: oldDue,
+      ...extra,
+    };
+    const mine = parseAssignment(id, data);
+    if (!mine) throw new Error('no assignment');
+    const a = server.readAssignment(data);
+    if (!a) throw new Error('no assignment');
+    return {
+      mine,
+      row: { id, a, dueAt: data.dueAt, createdAt: data.createdAt },
+    };
+  };
+  const completed = {
+    moduleId: 'm',
+    state: 'completed',
+    completedAt: at(2026, 5, 20),
+    parts: {},
+  };
+  const started = {
+    moduleId: 'm',
+    state: 'in-progress',
+    cycleFrom: at(2026, 5, 20),
+    startedAt: at(2026, 12, 21),
+    parts: {},
+  };
+  const both = (rows: ReturnType<typeof assigned>[], data: object) => {
+    const stored = server.readProgress(data);
+    if (!stored) throw new Error('no progress');
+    const item = reminders
+      .openWork({
+        assignments: rows.map((r) => r.row),
+        titles: new Map([['m', 'Privacy']]),
+        staff: {
+          members: [{ email, positionId: 'teacher', buildingIds: [] }],
+        },
+        progress: new Map([['m', new Map([[email, stored]])]]),
+        now,
+      })
+      .get(email)?.[0];
+    const page = learnerCycle(
+      rows.map((r) => r.mine),
+      'm',
+      parseProgress('m', data),
+      now
+    );
+    return { page: page.dueAt, mail: item?.dueAt };
+  };
+  const sevenMonths = assigned('seven', {
+    repeat: { kind: 'after', months: 7 },
+  });
+  const reopenedDue = at(2026, 12, 20) + (oldDue - at(2026, 4, 1));
+
+  it('dates two repeats from the one that has reopened', () => {
+    const yearly = assigned('yearly', {
+      repeat: { kind: 'yearly', month: 5, day: 1 },
+    });
+    for (const data of [completed, started]) {
+      expect(both([yearly, sevenMonths], data)).toEqual({
+        page: reopenedDue,
+        mail: reopenedDue,
+      });
+    }
+  });
+
+  it('dates a one-time assignment made during a repeat round', () => {
+    const due = at(2026, 12, 24);
+    const once = assigned('once', {
+      createdAt: at(2026, 12, 21),
+      dueAt: due,
+    });
+    for (const data of [completed, started]) {
+      expect(both([sevenMonths, once], data)).toEqual({
+        page: due,
+        mail: due,
+      });
+    }
+  });
+
+  it('keeps an early one-time satisfied once the repeat is removed or lengthened', () => {
+    const early = assigned('early', {
+      createdAt: at(2026, 6, 1),
+      dueAt: at(2026, 7, 1),
+    });
+    const lengthened = assigned('seven', {
+      repeat: { kind: 'after', months: 12 },
+    });
+    for (const changed of [assigned('seven'), lengthened]) {
+      expect(both([changed, early], started)).toEqual({
+        page: null,
+        mail: null,
+      });
+    }
+  });
+
+  it('has no due date once a repeat is removed mid-round', () => {
+    expect(both([assigned('seven')], started)).toEqual({
+      page: null,
+      mail: null,
+    });
   });
 });
 
