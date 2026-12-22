@@ -2499,6 +2499,15 @@
     "inCategory": "{{name}}, dans {{category}}",
     "putInCategory": "Placer la carte dans {{category}}",
     "returnToCards": "Remettre la carte",
+    "cardDrag": {
+      "pickedUp": "{{name}} sélectionnée",
+      "over": "{{name}} est au-dessus de {{category}}",
+      "overBank": "{{name}} est au-dessus des cartes.",
+      "dropped": "{{name}} est maintenant dans {{category}}",
+      "droppedBank": "{{name}} est maintenant dans les cartes.",
+      "cancelled": "{{name}} n’a pas été déplacée.",
+      "instructions": "Appuyez sur Espace pour prendre une carte. Déplacez-la avec les flèches. Appuyez sur Espace pour la déposer. Appuyez sur Échap pour annuler."
+    },
     "allCardsPlaced": "Toutes les cartes sont placées.",
     "ordering": {
       "position": "position {{n}}",

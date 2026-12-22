@@ -56,31 +56,38 @@ interface CategorizeEditorProps {
   onUploadImage?: UploadAnswerImage;
 }
 
-const defaultName = (index: number) => `Category ${index + 1}`;
+const freeName = (taken: readonly string[]) => {
+  const used = new Set(taken.map((name) => name.trim().toLowerCase()));
+  let n = 1;
+  while (used.has(`category ${n}`)) n += 1;
+  return `Category ${n}`;
+};
 
 const blankCard = (): CardRow => ({ id: newId(), text: '' });
 
 function readBoard(question: CategorizeFields): Board {
   const listed = question.categories ?? [];
   const names = listed.length > 0 ? [...listed] : categoriesOf(question);
-  while (names.length < MIN_CATEGORIES) names.push(defaultName(names.length));
+  while (names.length < MIN_CATEGORIES) names.push(freeName(names));
   const toCard = (text: string): CardRow => ({
     id: newId(),
     ...readCell(text, question.answerImages, question.imageOnlyAnswers),
   });
   const pairs = parseCategorizeAnswer(question.correctAnswer);
-  const categories = names.map((name) => ({
+  const columnOf = (category: string) =>
+    category ? names.findIndex((n) => n.trim() === category) : -1;
+  const categories = names.map((name, column) => ({
     id: newId(),
     name,
     cards: pairs
-      .filter((p) => !!p.category && p.category === name.trim())
+      .filter((p) => columnOf(p.category) === column)
       .map((p) => toCard(p.card)),
   }));
   if (pairs.length === 0) categories.forEach((c) => c.cards.push(blankCard()));
   return {
     categories,
     extras: pairs
-      .filter((p) => !p.category || !names.some((n) => n.trim() === p.category))
+      .filter((p) => columnOf(p.category) < 0)
       .map((p) => toCard(p.card)),
   };
 }
@@ -132,7 +139,9 @@ const wireKey = (fields: CategorizeFields) =>
   ]);
 
 const hasRepeat = (values: string[]) => {
-  const used = values.map((v) => v.trim().toLowerCase()).filter(Boolean);
+  const used = values
+    .map((v) => v.toLowerCase().replace(/\s+/g, ''))
+    .filter(Boolean);
   return new Set(used).size !== used.length;
 };
 
@@ -224,7 +233,7 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
         ...board.categories,
         {
           id: newId(),
-          name: defaultName(board.categories.length),
+          name: freeName(board.categories.map((c) => c.name)),
           cards: [blankCard()],
         },
       ],
@@ -247,7 +256,7 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
     const field = String(n);
     return (
       <div key={card.id} className="space-y-1">
-        <div className="flex items-center gap-1 min-w-0">
+        <div className="flex flex-wrap items-center justify-end gap-1 min-w-0">
           <input
             type="text"
             value={card.text}
@@ -260,7 +269,7 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
             placeholder={cellPlaceholder(card, 'Card')}
             aria-label={`Card ${n}`}
             {...tourFieldAttr('quiz-editor.category-card', 'quiz', field)}
-            className={INPUT}
+            className={`${INPUT} basis-48`}
           />
           {(onUploadImage ?? card.image) && (
             <AnswerImageControl
@@ -328,56 +337,61 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
   return (
     <div className="space-y-4">
       {images.fileInput}
-      {board.categories.map((category, i) => (
-        <div
-          key={category.id}
-          role="group"
-          aria-label={category.name || defaultName(i)}
-          className="space-y-1.5"
-        >
-          <div className="flex items-center gap-1">
-            <input
-              type="text"
-              value={category.name}
-              onChange={(e) =>
-                rename(category.id, sanitizeDefinition(e.target.value))
-              }
-              onFocus={(e) => {
-                if (category.name === defaultName(i)) e.target.select();
-              }}
-              onBlur={() => {
-                if (!category.name.trim()) rename(category.id, defaultName(i));
-              }}
-              placeholder={defaultName(i)}
-              aria-label={`Category ${i + 1} name`}
-              {...tourFieldAttr(
-                'quiz-editor.category-name',
-                'quiz',
-                String(i + 1)
-              )}
-              className="min-w-0 flex-1 border-0 border-b-2 border-emerald-500/30 bg-transparent px-1 py-1.5 text-sm font-black text-emerald-800 focus:border-emerald-500 focus:outline-hidden"
-            />
-            <button
-              type="button"
-              onClick={() => removeCategory(category.id)}
-              disabled={board.categories.length <= MIN_CATEGORIES}
-              className={REMOVE}
-              aria-label={`Remove category ${i + 1}`}
-              {...tourFieldAttr(
-                'quiz-editor.category-remove',
-                'quiz',
-                String(i + 1)
-              )}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+      {board.categories.map((category, i) => {
+        const fallback = freeName(
+          board.categories.filter((c) => c !== category).map((c) => c.name)
+        );
+        return (
+          <div
+            key={category.id}
+            role="group"
+            aria-label={category.name || fallback}
+            className="space-y-1.5"
+          >
+            <div className="flex items-center gap-1">
+              <input
+                type="text"
+                value={category.name}
+                onChange={(e) =>
+                  rename(category.id, sanitizeDefinition(e.target.value))
+                }
+                onFocus={(e) => {
+                  if (/^Category \d+$/.test(category.name)) e.target.select();
+                }}
+                onBlur={() => {
+                  if (!category.name.trim()) rename(category.id, fallback);
+                }}
+                placeholder={fallback}
+                aria-label={`Category ${i + 1} name`}
+                {...tourFieldAttr(
+                  'quiz-editor.category-name',
+                  'quiz',
+                  String(i + 1)
+                )}
+                className="min-w-0 flex-1 border-0 border-b-2 border-emerald-500/30 bg-transparent px-1 py-1.5 text-sm font-black text-emerald-800 focus:border-emerald-500 focus:outline-hidden"
+              />
+              <button
+                type="button"
+                onClick={() => removeCategory(category.id)}
+                disabled={board.categories.length <= MIN_CATEGORIES}
+                className={REMOVE}
+                aria-label={`Remove category ${i + 1}`}
+                {...tourFieldAttr(
+                  'quiz-editor.category-remove',
+                  'quiz',
+                  String(i + 1)
+                )}
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-1.5 pl-4">
+              {category.cards.map(cardRow)}
+              {addCardButton(category.id, String(i + 1))}
+            </div>
           </div>
-          <div className="space-y-1.5 pl-4">
-            {category.cards.map(cardRow)}
-            {addCardButton(category.id, String(i + 1))}
-          </div>
-        </div>
-      ))}
+        );
+      })}
       {board.categories.length < MAX_CATEGORIES && (
         <button
           type="button"

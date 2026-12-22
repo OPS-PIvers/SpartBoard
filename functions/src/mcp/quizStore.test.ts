@@ -720,6 +720,11 @@ describe('structured question fields', () => {
     expect(changed).not.toHaveProperty('orderingCredit');
   });
 
+  it('drops a select count below the number of correct answers', () => {
+    const [, low] = tidyStructuredFields([partA, { ...partB, selectCount: 1 }]);
+    expect(low).not.toHaveProperty('selectCount');
+  });
+
   it('tidies fields that no longer fit', () => {
     expect(tidyStructuredFields([partA, partB])[1]).toMatchObject({
       partGroup: 'g',

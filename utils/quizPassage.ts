@@ -131,3 +131,58 @@ export const passageUpdates = (
   passage,
   text: flattenPassage(passage),
 });
+
+export interface QuotedMemory {
+  key: string;
+  ids: string[];
+}
+
+const quoteKey = (ref: QuizPassageRef): string =>
+  `${ref.stimulusId}:${ref.from}:${ref.to}`;
+
+const quotedIds = (passage: QuizPassage, ref: QuizPassageRef): string[] =>
+  passageExcerpt(passage, ref).flatMap((row) =>
+    row.number === null ? [] : [row.block.id]
+  );
+
+export const withoutPassageRef = <Q extends { passageRef?: QuizPassageRef }>(
+  question: Q,
+  stimulusId: string
+): Q => {
+  if (question.passageRef?.stimulusId !== stimulusId) return question;
+  const { passageRef: _quote, ...rest } = question;
+  return rest as Q;
+};
+
+export function followPassageRefs<
+  Q extends { id: string; passageRef?: QuizPassageRef },
+>(
+  questions: readonly Q[],
+  stimulusId: string,
+  before: QuizPassage,
+  after: QuizPassage | undefined,
+  memory: Map<string, QuotedMemory>
+): Q[] {
+  return questions.map((q) => {
+    const ref = q.passageRef;
+    if (ref?.stimulusId !== stimulusId) return q;
+    if (!after) return withoutPassageRef(q, stimulusId);
+    const held = memory.get(q.id);
+    const ids = held?.key === quoteKey(ref) ? held.ids : quotedIds(before, ref);
+    if (ids.length === 0) return q;
+    const kept = ids.filter((id) =>
+      after.blocks.some((b) => b.id === id && b.kind === 'paragraph')
+    );
+    if (kept.length === 0) return withoutPassageRef(q, stimulusId);
+    const numbers = passageRows(after).flatMap((row) =>
+      row.number !== null && kept.includes(row.block.id) ? [row.number] : []
+    );
+    const next = numbers.length
+      ? { ...ref, from: Math.min(...numbers), to: Math.max(...numbers) }
+      : ref;
+    memory.set(q.id, { key: quoteKey(next), ids: kept });
+    return next.from === ref.from && next.to === ref.to
+      ? q
+      : { ...q, passageRef: next };
+  });
+}

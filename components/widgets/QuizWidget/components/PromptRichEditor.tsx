@@ -33,14 +33,41 @@ interface PromptRichEditorProps {
   toolbarEnd?: React.ReactElement[];
   footer?: React.ReactNode;
   inlineOnly?: boolean;
-  onPasteParagraphs?: (
-    before: string,
-    paragraphs: string[],
-    after: string
-  ) => void;
+  onPasteParagraphs?: (paragraphs: string[]) => void;
 }
 
-const CARET_MARK = '\uE000';
+function splitAround(
+  editor: HTMLElement,
+  range: Range | null,
+  paragraphs: readonly string[]
+): string[] {
+  const half = (side: 'before' | 'after') => {
+    const part = editor.ownerDocument.createRange();
+    part.selectNodeContents(editor);
+    if (range && side === 'before') {
+      part.setEnd(range.startContainer, range.startOffset);
+    } else if (range) {
+      part.setStart(range.endContainer, range.endOffset);
+    } else if (side === 'after') {
+      part.collapse(false);
+    }
+    const box = editor.ownerDocument.createElement('div');
+    box.appendChild(part.cloneContents());
+    return box;
+  };
+  const join = (side: 'before' | 'after', text: string) => {
+    const box = half(side);
+    const blocks = box.querySelectorAll('p, div, li');
+    const host = blocks[side === 'before' ? blocks.length - 1 : 0] ?? box;
+    if (side === 'before') host.append(text);
+    else host.prepend(text);
+    return readPromptEditor(box);
+  };
+  const last = paragraphs.length - 1;
+  return paragraphs.map((text, i) =>
+    i === 0 ? join('before', text) : i === last ? join('after', text) : text
+  );
+}
 
 function selectionIn(editor: HTMLElement): Range | null {
   const sel = window.getSelection();
@@ -219,19 +246,9 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
     const paragraphs = onPasteParagraphs ? splitPastedParagraphs(text) : [];
     const editor = editorRef.current;
     if (onPasteParagraphs && editor && paragraphs.length > 1) {
-      const range = selectionIn(editor);
-      const mark = document.createTextNode(CARET_MARK);
-      if (range) {
-        range.deleteContents();
-        range.insertNode(mark);
-      } else {
-        (editor.lastElementChild ?? editor).appendChild(mark);
-      }
-      const [before = '', after = ''] =
-        readPromptEditor(editor).split(CARET_MARK);
-      mark.remove();
+      const split = splitAround(editor, selectionIn(editor), paragraphs);
       renderedRef.current = null;
-      onPasteParagraphs(before, paragraphs, after);
+      onPasteParagraphs(split);
       return;
     }
     document.execCommand(

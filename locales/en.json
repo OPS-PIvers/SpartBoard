@@ -3793,6 +3793,15 @@
     "inCategory": "{{name}}, in {{category}}",
     "putInCategory": "Put card in {{category}}",
     "returnToCards": "Move card back to Cards",
+    "cardDrag": {
+      "pickedUp": "Picked up {{name}}",
+      "over": "{{name}} is over {{category}}",
+      "overBank": "{{name}} is over Cards.",
+      "dropped": "{{name}} is now in {{category}}",
+      "droppedBank": "{{name}} is now in Cards.",
+      "cancelled": "{{name}} was not moved.",
+      "instructions": "Press Space to pick up a card. Use the arrow keys to move it. Press Space to drop it. Press Escape to cancel."
+    },
     "allCardsPlaced": "All cards placed.",
     "ordering": {
       "position": "position {{n}}",

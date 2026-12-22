@@ -16,9 +16,9 @@ type ChoiceFields = Pick<
 const stripPipes = (s: string) => s.replace(/\|/g, '');
 
 export const singleChoiceOptions = (
-  q: Pick<QuizQuestion, 'correctAnswer' | 'incorrectAnswers'>
+  q: Pick<QuizQuestion, 'correctAnswer' | 'incorrectAnswers' | 'needsKey'>
 ): string[] => [
-  ...(q.correctAnswer?.trim() ? [q.correctAnswer] : []),
+  ...(q.needsKey || q.correctAnswer?.trim() ? [q.correctAnswer] : []),
   ...(q.incorrectAnswers ?? []).filter(Boolean),
 ];
 

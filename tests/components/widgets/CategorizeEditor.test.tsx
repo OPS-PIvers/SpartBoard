@@ -46,7 +46,7 @@ describe('CategorizeEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Add category' }));
     expect(last()?.categories).toHaveLength(3);
     await user.type(screen.getByRole('textbox', { name: 'Card 3' }), 'a:b|c');
-    expect(last()?.correctAnswer).toContain('a：b｜c:Category 3');
+    expect(last()?.correctAnswer).toContain('a：b｜c:Category 1');
 
     await user.click(screen.getByRole('button', { name: 'Remove category 3' }));
     expect(last()?.categories).toEqual(['Plain｜', 'Figurative']);
@@ -64,5 +64,39 @@ describe('CategorizeEditor', () => {
     expect(
       screen.getByText('Two categories share a name.')
     ).toBeInTheDocument();
+  });
+});
+
+describe('CategorizeEditor category names', () => {
+  it('adds the first unused name and keeps each card in one column', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn<(next: CategorizeFields) => void>();
+    render(
+      <CategorizeEditor
+        question={{
+          categories: ['Category 3', 'Other'],
+          correctAnswer: 'a:Other',
+        }}
+        onChange={onSave}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Add category' }));
+    await user.click(screen.getByRole('button', { name: 'Add category' }));
+    expect(onSave.mock.lastCall?.[0].categories).toEqual([
+      'Category 3',
+      'Other',
+      'Category 1',
+      'Category 2',
+    ]);
+  });
+
+  it('shows a card once when two categories share a name', () => {
+    render(
+      <CategorizeEditor
+        question={{ categories: ['Same', 'Same'], correctAnswer: 'a:Same' }}
+        onChange={vi.fn()}
+      />
+    );
+    expect(screen.getAllByDisplayValue('a')).toHaveLength(1);
   });
 });

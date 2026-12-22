@@ -180,3 +180,36 @@ describe('QuizGamePlay', () => {
     expect(screen.getByTestId('game-final-rank')).toHaveTextContent('2nd');
   });
 });
+
+describe('QuizGamePlay select hint', () => {
+  const ma = (selectCount?: number): QuizPublicQuestion => ({
+    id: 'ma',
+    type: 'MA',
+    text: 'Pick some',
+    timeLimit: 0,
+    choices: ['one', 'two', 'three'],
+    ...(selectCount ? { selectCount } : {}),
+  });
+  const play = (question: QuizPublicQuestion) =>
+    render(
+      <QuizGamePlay
+        session={session({ publicQuestions: [question], totalQuestions: 1 })}
+        myResponse={response}
+        servedQuestions={[question]}
+        pin="1234"
+        onSetHandRaised={vi.fn().mockResolvedValue(undefined)}
+        reportTabSwitch={vi.fn().mockResolvedValue(0)}
+      />
+    );
+
+  it('shows no hint on a question with no select limit', () => {
+    play(ma());
+    expect(screen.getByText('Pick some')).toBeInTheDocument();
+    expect(screen.queryByText(/select all|choose all/i)).toBeNull();
+  });
+
+  it('shows the limit when the question has one', () => {
+    play(ma(2));
+    expect(screen.getByText('Select 2')).toBeInTheDocument();
+  });
+});

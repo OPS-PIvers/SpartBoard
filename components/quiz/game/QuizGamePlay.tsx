@@ -854,11 +854,13 @@ const GameQuestion: React.FC<{
 
       {question.type === 'MA' && (
         <AnswerImageReloadArea light>
-          <SelectHint
-            limit={selectLimit(question, choices.length)}
-            full={selectFull}
-            className="mb-3 text-sm font-semibold text-slate-600"
-          />
+          {selectLimit(question, choices.length) !== null && (
+            <SelectHint
+              limit={selectLimit(question, choices.length)}
+              full={selectFull}
+              className="mb-3 text-sm font-semibold text-slate-600"
+            />
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {choices.map((choice, i) => {
               const on = picked.has(choice);

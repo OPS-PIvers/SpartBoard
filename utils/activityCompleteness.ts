@@ -52,7 +52,7 @@ export const quizIncompleteReason = (
     const maProblem = multiAnswerProblem(q);
     if (maProblem) return `Question ${i + 1}: ${maProblem}`;
     const sortProblem = categorizeProblem(q);
-    if (sortProblem) return `question ${i + 1}: ${sortProblem}`;
+    if (sortProblem) return `Question ${i + 1}: ${sortProblem}`;
     const blankProblem = blankTypeProblem(q);
     if (blankProblem) return `Question ${i + 1}: ${blankProblem}`;
     const calcProblem =
@@ -84,6 +84,8 @@ const questionKeyProblem = (
       return `question ${i + 1} has no correct answer`;
     const maProblem = multiAnswerProblem(q);
     if (maProblem) return `question ${i + 1}: ${maProblem}`;
+    const sortProblem = categorizeProblem(q);
+    if (sortProblem) return `question ${i + 1}: ${sortProblem}`;
     const blankProblem = blankTypeProblem(q);
     if (blankProblem) return `question ${i + 1}: ${blankProblem}`;
     const calcProblem =
@@ -97,17 +99,30 @@ const questionKeyProblem = (
   return null;
 };
 
+const looseKey = (text: string): string =>
+  text.toLowerCase().replace(/\s+/g, '');
+
+export const categorizeAssignBlocker = (
+  questions: QuizQuestion[]
+): string | null => {
+  for (let i = 0; i < questions.length; i += 1) {
+    const problem = categorizeProblem(questions[i]);
+    if (problem) return `question ${i + 1}: ${problem}`;
+  }
+  return null;
+};
+
 const categorizeProblem = (q: QuizQuestion): string | null => {
   if (q.type !== 'Categorize') return null;
   const names = (q.categories ?? []).map((c) => c.trim());
   if (names.length < MIN_CATEGORIES) return 'add at least two categories';
   if (names.some((c) => !c)) return 'name every category';
-  if (new Set(names.map((c) => c.toLowerCase())).size !== names.length)
+  if (new Set(names.map(looseKey)).size !== names.length)
     return 'give each category a different name';
   const pairs = parseCategorizeAnswer(q.correctAnswer);
   if (!q.needsKey && pairs.every((p) => !p.category))
     return 'put at least one card in a category';
-  const cards = pairs.map((p) => p.card.toLowerCase());
+  const cards = pairs.map((p) => looseKey(p.card));
   if (new Set(cards).size !== cards.length)
     return 'give each card different text';
   return null;
@@ -196,7 +211,10 @@ export const quizAssignBlocker = ({
 }: Omit<QuizCompletenessInput, 'title'>): string | null => {
   if (questions.length === 0 && bankSlots.length === 0)
     return 'it has no questions';
-  return questionKeyProblem(questions, notScoredQuestionIds({ order, sections }));
+  return questionKeyProblem(
+    questions,
+    notScoredQuestionIds({ order, sections })
+  );
 };
 
 export const videoActivityAssignBlocker = ({

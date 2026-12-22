@@ -125,7 +125,7 @@ import {
 import { getPlcMemberEmails, importedPlcLinkage } from '@/utils/plc';
 import { prepareQuizReadAloudInBackground } from '@/utils/quizReadAloudApi';
 import { readAloudTranslationLocales } from '@/config/quizReadAloud';
-import { alignToPreviousOrder } from '@/utils/quizLocalizedArrays';
+import { assertAskable, keepOrder } from '@/utils/quizSessionQuestions';
 import { freshQuestionIdsByLocale } from '@/utils/quizTranslationIndex';
 import {
   buildScoreOnSubmitKey,
@@ -528,6 +528,7 @@ export const useQuizAssignments = (
         userId,
         targetRosterIds
       );
+      assertAskable(quiz.questions, isViewOnlyShare);
       const sessionQuestions = dedupeQuestionsById(quiz.questions);
       const questionSnapshot = sessionQuestions.flatMap((question) =>
         (question.targets?.length ?? 0) > 0 || question.dok != null
@@ -2058,9 +2059,7 @@ export const useQuizAssignments = (
           hasServedTranslations ? servedTranslations : undefined,
           freshByLocale
         );
-        return servedLocales.size > 0
-          ? alignToPreviousOrder(projected, previousById.get(q.id))
-          : projected;
+        return keepOrder(projected, previousById.get(q.id), servedLocales);
       });
       const quizTitleLocalized: Record<string, string> = {};
       for (const [locale, payload] of Object.entries(servedTranslations)) {
