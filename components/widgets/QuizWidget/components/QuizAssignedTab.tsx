@@ -215,6 +215,7 @@ function useSessionSections(ids: readonly string[]) {
 interface GradingQuiz {
   questions: QuizQuestion[];
   unscored: QuizSessionSection[];
+  hasSections: boolean;
 }
 
 const questionCache = new Map<string, Promise<GradingQuiz | null>>();
@@ -233,14 +234,15 @@ function useQuestionsByQuizId(
       let pending = questionCache.get(cacheKey);
       if (!pending) {
         pending = load(meta)
-          .then((d) =>
-            d
-              ? {
-                  questions: d.questions,
-                  unscored: notScoredSectionsOf(sessionSectionsFor(d)),
-                }
-              : null
-          )
+          .then((d) => {
+            if (!d) return null;
+            const sections = sessionSectionsFor(d);
+            return {
+              questions: d.questions,
+              unscored: notScoredSectionsOf(sections),
+              hasSections: sections.length > 0,
+            };
+          })
           .catch(() => null)
           .then((qs) => {
             if (!qs) questionCache.delete(cacheKey);
@@ -324,10 +326,15 @@ export function useQuizAssignedRows(
   const questionsByQuizId = useQuestionsByQuizId(gradingMetas, loadQuizData);
   const gradedIds = useMemo(
     () =>
-      loadedIds.filter((id) =>
-        (responsesById[id] ?? []).some((r) => r.status === 'completed')
-      ),
-    [loadedIds, responsesById]
+      assignments
+        .filter(
+          (a) =>
+            questionsByQuizId[a.quizId]?.hasSections === true &&
+            loadedIds.includes(a.id) &&
+            (responsesById[a.id] ?? []).some((r) => r.status === 'completed')
+        )
+        .map((a) => a.id),
+    [assignments, questionsByQuizId, loadedIds, responsesById]
   );
   const sectionsById = useSessionSections(gradedIds);
 
