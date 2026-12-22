@@ -9,8 +9,10 @@ const execCommand = vi.fn((command: string, _ui?: boolean, html?: string) => {
   if (command !== 'insertHTML' || !sel || !html) return true;
   const range = sel.getRangeAt(0);
   range.deleteContents();
-  range.insertNode(range.createContextualFragment(html));
-  sel.collapseToEnd();
+  const fragment = range.createContextualFragment(html);
+  const inserted = fragment.lastChild as Node;
+  range.insertNode(fragment);
+  sel.collapse(inserted, inserted.childNodes.length);
   return true;
 });
 
@@ -19,7 +21,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  execCommand.mockClear();
+  execCommand.mockReset();
 });
 
 const auth = (on: boolean) =>
@@ -90,6 +92,53 @@ describe('PromptRichEditor typed italic', () => {
       ['undo'],
       ['insertText', false, 'b'],
     ]);
+  });
+
+  it.each(['*a*', 'say *a*'])(
+    'saves %s plus a second asterisk as typed, without converting again',
+    (typedSoFar) => {
+      const { editor, onChange } = typeAsterisk(typedSoFar);
+      const paragraph = editor.querySelector('p') as HTMLParagraphElement;
+      execCommand.mockImplementation((command, _ui, typed) => {
+        if (command === 'undo') {
+          const restored = document.createTextNode(typedSoFar);
+          paragraph.replaceChildren(restored);
+          window
+            .getSelection()
+            ?.setBaseAndExtent(
+              restored,
+              typedSoFar.length - 3,
+              restored,
+              typedSoFar.length
+            );
+        }
+        if (command === 'insertText') {
+          const text = paragraph.firstChild as Text;
+          expect(window.getSelection()?.isCollapsed).toBe(true);
+          text.appendData(typed ?? '');
+          window.getSelection()?.collapse(text, text.length);
+          fireEvent.input(editor, { inputType: 'insertText', data: typed });
+        }
+        return true;
+      });
+      editor.dispatchEvent(
+        new InputEvent('beforeinput', {
+          inputType: 'insertText',
+          data: '*',
+          cancelable: true,
+        })
+      );
+      expect(editor.innerHTML).toBe(`<p>${typedSoFar}*</p>`);
+      expect(onChange).toHaveBeenLastCalledWith(`${typedSoFar}*`);
+    }
+  );
+
+  it('leaves an undo selection alone when the preview is off', () => {
+    const { editor } = typeAsterisk('say *hi*', { on: false });
+    const text = editor.querySelector('p')?.firstChild as Text;
+    window.getSelection()?.setBaseAndExtent(text, 4, text, 8);
+    fireEvent.input(editor, { inputType: 'historyUndo' });
+    expect(window.getSelection()?.toString()).toBe('*hi*');
   });
 
   it('keeps the italic when a space follows', () => {

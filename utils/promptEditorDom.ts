@@ -299,7 +299,8 @@ export function restoreMarkBefore(
   if (markMayCloseBefore(next) || !caretEndsItalic(root, inner)) return false;
   const doc = root.ownerDocument;
   doc.execCommand('undo');
-  collapseRestoredMark(root);
+  const sel = doc.getSelection();
+  if (sel && !sel.isCollapsed) sel.collapseToEnd();
   doc.execCommand('insertText', false, typed);
   return true;
 }
@@ -310,6 +311,6 @@ export function endRedoneItalic(root: HTMLElement, inner: string): void {
 
 export function collapseRestoredMark(root: HTMLElement): void {
   const sel = root.ownerDocument.getSelection();
-  if (!sel || sel.isCollapsed || !/^\*[^*]+\*$/.test(sel.toString())) return;
+  if (!sel || sel.isCollapsed || !/^\*[\s\S]*\*$/.test(sel.toString())) return;
   if (sel.anchorNode && root.contains(sel.anchorNode)) sel.collapseToEnd();
 }

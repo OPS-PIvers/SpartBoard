@@ -138,6 +138,7 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
   const savedRangeRef = useRef<Range | null>(null);
   const italicRef = useRef<string | null>(null);
   const pendingItalicRef = useRef<string | null>(null);
+  const restoringRef = useRef(false);
   const liveItalic =
     useContext(AuthContext)?.canAccessFeature('prompt-live-italic') ?? false;
   const [active, setActive] = useState<Set<Tool>>(() => new Set());
@@ -181,8 +182,10 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
     const editor = editorRef.current;
     const { inputType, data, isComposing } = e.nativeEvent as InputEvent;
     pendingItalicRef.current = null;
-    if (editor && !readOnly && !isComposing) {
-      if (liveItalic && inputType === 'insertText' && data === '*') {
+    const convertible =
+      liveItalic && !readOnly && !isComposing && !restoringRef.current;
+    if (editor && convertible) {
+      if (inputType === 'insertText' && data === '*') {
         const inner = italicizeTypedMark(editor);
         if (inner !== null) {
           italicRef.current = inner;
@@ -204,7 +207,9 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
     if (!editor || inner === null || e.isComposing) return;
     if (e.inputType !== 'insertText' || !e.data) return;
     pendingItalicRef.current = null;
+    restoringRef.current = true;
     if (restoreMarkBefore(editor, inner, e.data)) e.preventDefault();
+    restoringRef.current = false;
   });
 
   useEffect(() => {
