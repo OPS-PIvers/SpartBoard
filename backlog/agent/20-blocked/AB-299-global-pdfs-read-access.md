@@ -1,1 +1,0 @@
-- **AB-299 `global_pdfs` read access** (S, security, rules). Blocked on PT-261. If Paul says tighten, limit `global_pdfs` reads in `firestore.rules` and `storage.rules` to staff and admins, with rules tests and a check of every student-facing reader first.

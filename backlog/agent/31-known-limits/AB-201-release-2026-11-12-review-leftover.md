@@ -1,0 +1,1 @@
+- **AB-201 Release 2026.11.12 review leftover (flag-on minor)** Teachers named on a District library item can read its whole target list and uploader. Staff only, no student data. (Paul, 2026-12-22.)

@@ -1,0 +1,1 @@
+- **AB-234 Paused work is submitted at a Manual due time** (S, flag-on only). Paul picked (2026-12-22): submit at the due time, like sessions with class periods. A Manual due on a session without per-period rows gets no `dueLocks`, and `isPeriodFrozen` is false there, so the sweep (`functions/src/finalizeIdleQuizAttempts.ts`) needs a no-period path, not just `dueLocks`.
