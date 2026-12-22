@@ -160,7 +160,13 @@ describe('district-qualified class ids', () => {
       0,
       'lakeview'
     );
-    expect(Object.keys(qualified?.periodAccess ?? {})).toEqual(['cl-1']);
+    expect(Object.keys(qualified?.periodAccess ?? {})).toEqual([
+      'lakeview:cl-1',
+    ]);
+    expect(qualified?.periodAccess['lakeview:cl-1']).toMatchObject({
+      rosterId: 'r1',
+      label: 'P1 Bio',
+    });
     const onlyQualified = perClassConversion(
       { ...base, classIds: ['lakeview:cl-1'] },
       rosters,

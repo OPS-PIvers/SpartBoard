@@ -17,6 +17,8 @@ import {
   type KindConfig,
   type SessionKind,
 } from '@/hooks/useStudentAssignments';
+import { qualifyClassId } from '@/utils/districtClassId';
+import { sameClassId } from '@/utils/districtClassMatch';
 
 export type ClassPreviewStatus = 'loading' | 'ready' | 'error';
 
@@ -45,11 +47,19 @@ export function studentPageListsSession(
   );
 }
 
+export function previewClassIds(
+  classId: string,
+  orgId: string | null | undefined
+): string[] {
+  return [...new Set([classId, qualifyClassId(orgId, classId)])];
+}
+
 export function classPreviewAssignments(
   docs: ReadonlyArray<{ kind: SessionKind; id: string; data: DocumentData }>,
-  classId: string
+  classId: string,
+  orgId?: string | null
 ): AssignmentSummary[] {
-  const classIds = new Set([classId]);
+  const classIds = new Set(previewClassIds(classId, orgId));
   const byKey = new Map<string, AssignmentSummary>();
   const endedByKind = new Map<SessionKind, AssignmentSummary[]>();
   for (const { kind, id, data } of docs) {
@@ -63,7 +73,11 @@ export function classPreviewAssignments(
       data,
       classIds
     );
-    if (row.individualTargeting || !row.classIds.includes(classId)) continue;
+    if (
+      row.individualTargeting ||
+      !row.classIds.some((c) => sameClassId(c, classId, orgId))
+    )
+      continue;
     if (row.channel === 'ended') {
       if (KIND_CONFIG[kind].endedOrderBy && row.endedAt === undefined) continue;
       const list = endedByKind.get(kind) ?? [];
@@ -90,15 +104,18 @@ export function classPreviewAssignments(
 async function readKind(
   kind: SessionKind,
   teacherUid: string,
-  classId: string
+  classIds: readonly string[]
 ): Promise<{ kind: SessionKind; id: string; data: DocumentData }[]> {
   const config = KIND_CONFIG[kind];
   const col = collection(db, config.collectionName);
+  const single = classIds.length === 1 ? classIds[0] : null;
   const shapes = [
     query(
       col,
       where('teacherUid', '==', teacherUid),
-      where('classIds', 'array-contains', classId)
+      single !== null
+        ? where('classIds', 'array-contains', single)
+        : where('classIds', 'array-contains-any', [...classIds])
     ),
   ];
   if (config.dualQuery) {
@@ -106,7 +123,9 @@ async function readKind(
       query(
         col,
         where('teacherUid', '==', teacherUid),
-        where('classId', '==', classId)
+        single !== null
+          ? where('classId', '==', single)
+          : where('classId', 'in', [...classIds])
       )
     );
   }
@@ -121,21 +140,22 @@ async function readKind(
 export function useClassStudentPagePreview(
   teacherUid: string | null | undefined,
   classId: string,
-  writingEnabled = true
+  writingEnabled = true,
+  orgId: string | null = null
 ): { status: ClassPreviewStatus; assignments: AssignmentSummary[] } {
   const [result, setResult] = useState<{
     key: string;
     status: 'ready' | 'error';
     assignments: AssignmentSummary[];
   } | null>(null);
-  const key = `${teacherUid ?? ''}|${classId}|${writingEnabled ? 'w' : ''}`;
+  const key = `${teacherUid ?? ''}|${classId}|${writingEnabled ? 'w' : ''}|${orgId ?? ''}`;
 
   useEffect(() => {
     if (isAuthBypass || !teacherUid || !classId) return;
     let cancelled = false;
     void Promise.allSettled(
       SESSION_KINDS.filter((k) => writingEnabled || k !== 'writing').map((k) =>
-        readKind(k, teacherUid, classId)
+        readKind(k, teacherUid, previewClassIds(classId, orgId))
       )
     ).then((perKind) => {
       if (cancelled) return;
@@ -148,14 +168,15 @@ export function useClassStudentPagePreview(
         status: failed.length > 0 ? 'error' : 'ready',
         assignments: classPreviewAssignments(
           perKind.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
-          classId
+          classId,
+          orgId
         ),
       });
     });
     return () => {
       cancelled = true;
     };
-  }, [key, teacherUid, classId, writingEnabled]);
+  }, [key, teacherUid, classId, writingEnabled, orgId]);
 
   if (isAuthBypass || !teacherUid) return { status: 'ready', assignments: [] };
   if (!result || result.key !== key)

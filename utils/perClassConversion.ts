@@ -65,13 +65,22 @@ export function perClassConversion(
       ? 'paused'
       : 'closed';
   const periodAccess: Record<string, PeriodAccess> = {};
-  const add = (key: string, roster: PeriodRoster | undefined) => {
-    if (
-      key === '' ||
-      key in periodAccess ||
-      Object.keys(periodAccess).some((k) => sameClassId(k, key, orgId))
-    )
+  const add = (
+    key: string,
+    roster: PeriodRoster | undefined,
+    sessionKey = false
+  ) => {
+    if (key === '') return;
+    const existing = Object.keys(periodAccess).find((k) =>
+      sameClassId(k, key, orgId)
+    );
+    if (existing !== undefined) {
+      if (sessionKey && existing !== key) {
+        periodAccess[key] = periodAccess[existing];
+        delete periodAccess[existing];
+      }
       return;
+    }
     periodAccess[key] = {
       state,
       openAt,
@@ -93,7 +102,8 @@ export function perClassConversion(
     if (typeof classId !== 'string') continue;
     add(
       classId,
-      rosters.find((r) => sameClassId(periodKeyForRoster(r), classId, orgId))
+      rosters.find((r) => sameClassId(periodKeyForRoster(r), classId, orgId)),
+      true
     );
   }
   if (Object.keys(periodAccess).length === 0) return null;

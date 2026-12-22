@@ -36,16 +36,23 @@ export interface OpenAssignmentClasses {
   joinTarget: { id: string; rosterIds: string[]; names: string[] } | null;
 }
 
-const rowFor = (
+const classOpenOnRows = (
   periodAccess: Record<string, PeriodAccess> | undefined,
   roster: ClassRoster,
-  orgId: string | null | undefined
-): PeriodAccess | undefined => {
+  orgId: string | null | undefined,
+  nowMs: number
+): boolean | undefined => {
   if (!periodAccess) return undefined;
+  const own = Object.values(periodAccess).find(
+    (row) => row.rosterId === roster.id
+  );
+  if (own) return !isClassClosed(own, nowMs);
   const key = periodKeyForRoster(roster);
-  return Object.entries(periodAccess).find(
-    ([k, row]) => row.rosterId === roster.id || sameClassId(k, key, orgId)
-  )?.[1];
+  const matched = Object.entries(periodAccess).filter(([k]) =>
+    sameClassId(k, key, orgId)
+  );
+  if (matched.length === 0) return undefined;
+  return matched.some(([, row]) => !isClassClosed(row, nowMs));
 };
 
 function openRosterIds(
@@ -59,8 +66,8 @@ function openRosterIds(
   return rosters
     .filter((r) => targeted.has(r.id))
     .filter((r) => {
-      const row = rowFor(a.periodAccess, r, orgId);
-      if (row) return !isClassClosed(row, nowMs);
+      const onRows = classOpenOnRows(a.periodAccess, r, orgId, nowMs);
+      if (onRows !== undefined) return onRows;
       return a.closeAt == null || a.closeAt > nowMs;
     })
     .map((r) => r.id);

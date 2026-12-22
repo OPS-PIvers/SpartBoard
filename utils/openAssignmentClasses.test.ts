@@ -137,6 +137,25 @@ describe('district-qualified period keys', () => {
     expect(openIds('other:cl-1', 'lakeview')).toEqual(['r1']);
   });
 
+  it('trusts the class own row, else any matching row that is open', () => {
+    const openRow = { state: 'open' } as PeriodAccess;
+    const idsFor = (periodAccess: Record<string, PeriodAccess>) => [
+      ...findOpenAssignmentClasses(
+        [input({ rosterIds: ['r1'], periodAccess })],
+        [synced],
+        NOW,
+        undefined,
+        'lakeview'
+      ).ids,
+    ];
+    expect(
+      idsFor({ 'cl-1': openRow, k2: { ...closedRow, rosterId: 'r1' } })
+    ).toEqual([]);
+    expect(idsFor({ 'cl-1': closedRow, 'lakeview:cl-1': openRow })).toEqual([
+      'r1',
+    ]);
+  });
+
   it('keeps Orono keys exact', () => {
     expect(openIds('cl-1', 'orono')).toEqual([]);
     expect(openIds('lakeview:cl-1', 'orono')).toEqual(['r1']);
