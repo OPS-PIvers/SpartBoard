@@ -587,18 +587,16 @@ export function createPlaybackController(host: PlaybackHost) {
     rec: TabRecord,
     step: PlaybackStep,
     settled: boolean
-  ): { checkWait?: 'press' | 'value'; canPick?: true } {
+  ): Pick<OverlayState, 'checkWait' | 'canPick'> {
     if (!rec.check || !rec.auto || !settled || step.message) return {};
     const result = rec.results?.[step.id];
-    if (result === 'found')
-      return step.press === undefined || rec.stuckStep === step.id
-        ? {
-            checkWait:
-              step.action === 'type' || step.action === 'select'
-                ? 'value'
-                : 'press',
-          }
-        : {};
+    if (result === 'found') {
+      const stuck = rec.stuckStep === step.id;
+      if (step.press !== undefined && !stuck) return {};
+      if (step.action !== 'type' && step.action !== 'select')
+        return { checkWait: 'press' };
+      return { checkWait: stuck ? 'stuck' : 'value' };
+    }
     return result && host.pickHere ? { canPick: true } : {};
   }
 

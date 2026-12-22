@@ -771,6 +771,26 @@ describe('playback controller, check mode (C12)', () => {
     expect(h.lastRender()).toMatchObject({ current: 1, checkWait: 'press' });
   });
 
+  it('names a typed or chosen step the frame could not do as stuck', async () => {
+    for (const action of ['type', 'select'] as const) {
+      const h = fakeHost();
+      const c = createPlaybackController(h.host);
+      const start = autoStart();
+      start.tour.steps[0] = { ...start.tour.steps[0], action };
+      await c.start(start);
+      await c.committed(7, 0, 'https://a.example/home');
+      const token = h.lastSeek().msg.token as string;
+      await c.frameReport(7, 0, {
+        type: 'wt:found',
+        token,
+        weak: false,
+        url: '',
+      });
+      await c.frameReport(7, 0, { type: 'wt:stuck', token });
+      expect(h.lastRender()).toMatchObject({ checkWait: 'stuck' });
+    }
+  });
+
   it('never moves a learner tour, or a check the author drives, on wt:auto', async () => {
     for (const start of [parsed(), checkStart()]) {
       const h = fakeHost();
