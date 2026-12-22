@@ -81076,6 +81076,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "seating.toolbar-menu",
+    "label": "More actions menu in a narrow Seating Chart toolbar",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "seating.print-option",
     "label": "Print this class or Print every class in the Seating Chart print menu",
     "scope": "field",

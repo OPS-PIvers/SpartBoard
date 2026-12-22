@@ -4377,6 +4377,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'seating.add-photo': ['widgets.seating-chart.face'],
     'seating.clear-seats': ['widgets.seating-chart.face'],
     'seating.show-photos': ['widgets.seating-chart.face'],
+    'seating.toolbar-menu': ['widgets.seating-chart.face'],
     'seating.print-option': ['widgets.seating-chart.face'],
     'music.play-pause': ['widgets.music.face'],
     'music.launch-timer': ['widgets.music.face'],
