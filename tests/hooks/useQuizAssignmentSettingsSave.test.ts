@@ -12,12 +12,12 @@ vi.mock('@/hooks/useAssignmentDetailActions', async (importOriginal) => {
 });
 
 type Args = Parameters<typeof useQuizAssignmentSettingsSave>[0];
-type Patch = Parameters<ReturnType<ReturnType<
-  typeof useQuizAssignmentSettingsSave
->>>[0];
-type Extra = Parameters<ReturnType<ReturnType<
-  typeof useQuizAssignmentSettingsSave
->>>[1];
+type Patch = Parameters<
+  ReturnType<ReturnType<typeof useQuizAssignmentSettingsSave>>
+>[0];
+type Extra = Parameters<
+  ReturnType<ReturnType<typeof useQuizAssignmentSettingsSave>>
+>[1];
 
 const roster = (id: string): ClassRoster =>
   ({

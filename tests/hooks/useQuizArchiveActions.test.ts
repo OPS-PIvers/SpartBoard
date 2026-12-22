@@ -198,15 +198,12 @@ describe('useQuizArchiveActions (what each Assigned row action does)', () => {
     ['view-only', 'deactivate', 'Failed to end share'],
     [undefined, 'reopen', 'Failed to reopen'],
     ['view-only', 'reopen', 'Failed to reactivate share'],
-  ] as const)(
-    '%s %s without a message says "%s"',
-    async (mode, name, text) => {
-      mutators.deactivateAssignment.mockRejectedValue('x');
-      mutators.reopenAssignment.mockRejectedValue('x');
-      await render()[name](assignment({ mode }));
-      expect(addToast).toHaveBeenCalledWith(text, 'error');
-    }
-  );
+  ] as const)('%s %s without a message says "%s"', async (mode, name, text) => {
+    mutators.deactivateAssignment.mockRejectedValue('x');
+    mutators.reopenAssignment.mockRejectedValue('x');
+    await render()[name](assignment({ mode }));
+    expect(addToast).toHaveBeenCalledWith(text, 'error');
+  });
 
   it('offers to remove the Schoology column after a delete', async () => {
     vi.mocked(sessionHasToolColumn).mockResolvedValue(true);
