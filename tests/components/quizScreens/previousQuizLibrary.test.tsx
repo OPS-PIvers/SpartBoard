@@ -147,7 +147,7 @@ const makeController = () =>
       paperPrintMeta: null,
       paperPrintResolved: null,
       paperImport: null,
-      paperAssignPlc: null,
+      printAssign: { plcs: [] },
       looseStackQuizIds: new Set(),
     }),
     classroom: group({ assigningToClassroom: null }),

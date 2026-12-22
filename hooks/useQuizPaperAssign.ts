@@ -15,6 +15,7 @@ import type { AuthContextType } from '@/context/AuthContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 import type { UseBankSourcesResult } from '@/hooks/useBankSources';
 import type {
+  PaperAssignOptions,
   PaperAssignPicks,
   PaperPrintSetup,
 } from '@/components/widgets/QuizWidget/components/PaperPrintModal';
@@ -336,11 +337,20 @@ export const useQuizPaperAssign = ({
     );
   };
 
+  const printAssign: PaperAssignOptions = {
+    plcs: paperAssignPlc ? [paperAssignPlc.plc] : [],
+    initialSharing: {
+      plcMode: !!paperAssignPlc,
+      plcId: paperAssignPlc?.plc.id ?? '',
+    },
+    initialClasses: paperPrintClasses,
+    onCreateAssignment: createFromPrint,
+  };
+
   return {
     paperPrintQuiz,
     paperPrintMeta,
     paperPrintResolved,
-    paperPrintClasses,
     closePrint: () => {
       setPaperPrintQuiz(null);
       setPaperPrintResolved(null);
@@ -348,7 +358,7 @@ export const useQuizPaperAssign = ({
     },
     paperImport,
     setPaperImport,
-    paperAssignPlc,
+    printAssign,
     looseStackQuizIds,
     openPrint,
     openImport,

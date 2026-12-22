@@ -99,10 +99,10 @@ describe('useQuizPaperAssign (assign on paper and scan answers in)', () => {
     const result = render();
     const classes = { classIds: ['c1'], studentsByClass: {} };
     await act(() => result.current.openPrint(meta, classes));
-    expect(result.current.paperPrintClasses).toEqual(classes);
+    expect(result.current.printAssign.initialClasses).toEqual(classes);
     act(() => result.current.closePrint());
     await act(() => result.current.openPrint(meta));
-    expect(result.current.paperPrintClasses.classIds).toEqual([]);
+    expect(result.current.printAssign.initialClasses?.classIds).toEqual([]);
   });
 
   it('closes a paper assignment once its scans are in, never another', async () => {

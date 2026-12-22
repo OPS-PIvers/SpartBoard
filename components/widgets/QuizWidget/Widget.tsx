@@ -244,10 +244,8 @@ const TeacherQuizWidget: React.FC<{
     paperPrintQuiz,
     paperPrintMeta,
     paperPrintResolved,
-    paperPrintClasses,
     paperImport,
     setPaperImport,
-    paperAssignPlc,
     looseStackQuizIds,
   } = paperAssign;
   const { assigningToClassroom, setAssigningToClassroom } =
@@ -881,15 +879,7 @@ const TeacherQuizWidget: React.FC<{
       {paperPrintQuiz && paperPrintMeta && user?.uid && (
         <PaperPrintModal
           quiz={paperPrintQuiz}
-          assign={{
-            plcs: paperAssignPlc ? [paperAssignPlc.plc] : [],
-            initialSharing: {
-              plcMode: !!paperAssignPlc,
-              plcId: paperAssignPlc?.plc.id ?? '',
-            },
-            initialClasses: paperPrintClasses,
-            onCreateAssignment: paperAssign.createFromPrint,
-          }}
+          assign={paperAssign.printAssign}
           rosters={rosters}
           {...(paperPrintResolved ? { resolved: paperPrintResolved } : {})}
           onSaveBatch={(batch) => savePaperBatch(user.uid, batch)}
