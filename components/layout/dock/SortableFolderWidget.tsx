@@ -61,7 +61,7 @@ export const SortableFolderWidget = React.memo(
         <div className="relative">
           <button
             type="button"
-            {...attributes}
+            {...(isEditMode ? attributes : { tabIndex: attributes.tabIndex })}
             {...listeners}
             {...tourTypeAttr('dock.folder-item', type)}
             onClick={() => {
