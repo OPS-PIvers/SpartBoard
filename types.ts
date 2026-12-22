@@ -3278,6 +3278,31 @@ export interface QuizStimulus {
   wordBankColumns?: 1 | 2 | 3;
   placement?: QuizStimulusPlacement;
   paperPlacement?: QuizStimulusPaperPlacement;
+  passage?: QuizPassage;
+}
+
+export type QuizPassageBlock =
+  | { id: string; kind: 'heading'; text: string }
+  | { id: string; kind: 'paragraph'; text: string }
+  | {
+      id: string;
+      kind: 'image';
+      url: string;
+      driveFileId?: string;
+      alt?: string;
+    };
+
+export interface QuizPassage {
+  title?: string;
+  byline?: string;
+  numbered?: boolean;
+  blocks: QuizPassageBlock[];
+}
+
+export interface QuizPassageRef {
+  stimulusId: string;
+  from: number;
+  to: number;
 }
 
 export type QuizStimulusPaperPlacement = 'question' | 'resource';
@@ -3361,6 +3386,7 @@ export interface QuizQuestion {
   needsPartA?: boolean;
   orderingCredit?: 'position';
   selectCount?: number;
+  passageRef?: QuizPassageRef;
   placeholder?: string;
   minWords?: number;
   maxWords?: number;
@@ -3548,6 +3574,8 @@ export interface QuizSection {
   chooseCount?: number;
   stopAfter?: boolean;
   keepOrder?: boolean;
+  notScored?: boolean;
+  awardPoints?: number;
 }
 
 export interface QuizPartsOpen {
@@ -3833,6 +3861,7 @@ export interface QuizPublicQuestion {
   partGroup?: string;
   needsPartA?: boolean;
   selectCount?: number;
+  passageRef?: QuizPassageRef;
   choiceImages?: string[];
   matchingLeftImages?: string[];
   matchingRightImages?: string[];
@@ -8028,6 +8057,9 @@ export type GlobalFeature =
   | 'quiz-multi-part-items'
   | 'quiz-categorize'
   | 'quiz-structured-passages'
+  | 'quiz-section-scoring'
+  | 'quiz-teacher-scored-items'
+  | 'quiz-import-structure'
   | 'student-live-tours'
   /** Student Overview shows published results, and Up next rows say View results. */
   | 'student-results-overview'

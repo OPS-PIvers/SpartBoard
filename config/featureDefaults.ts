@@ -76,6 +76,7 @@ import {
   Split,
   Columns3,
   BookOpenText,
+  FileInput,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -1776,6 +1777,45 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: BookOpenText,
     description:
       'Passages can have numbered paragraphs, subheadings and images. Questions can quote paragraphs.',
+    group: 'questions',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'quiz-section-scoring': {
+    label: 'Unscored sections and subtotals',
+    icon: ListChecks,
+    description:
+      'Teachers leave a section out of the score. Results show a score for each section.',
+    group: 'questions',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'quiz-teacher-scored-items': {
+    label: 'Teacher-scored questions',
+    icon: Mic,
+    description:
+      'Teachers score a question that needs no student answer. Reading aloud is one example.',
+    group: 'questions',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'quiz-import-structure': {
+    label: 'Import sections, parts and passages',
+    icon: FileInput,
+    description:
+      'Quiz import finds sections, linked parts, passages and categories without AI.',
     group: 'questions',
     stage: 'preview',
     afterLaunch: 'keep',
