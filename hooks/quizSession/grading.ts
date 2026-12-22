@@ -96,6 +96,7 @@ export function isWrittenAnswerAwaitingGrade(
 ): boolean {
   if (!grade)
     return (
+      question?.teacherScored === true ||
       paperTranscript === 'pending' ||
       paperTranscript === 'image' ||
       hasSubmittedContent(studentAnswer)

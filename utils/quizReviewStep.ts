@@ -4,6 +4,7 @@ import type {
   QuizSession,
 } from '@/types';
 import { partLetters } from './quizPartGroups';
+import { isTeacherScored } from './quizTeacherScored';
 import { cleanBlankAnswer } from './quizFibBlanks';
 
 export function reviewStepActive(
@@ -26,7 +27,7 @@ export function hasAnswerContent(
   return raw.trim() !== '';
 }
 
-export type ReviewStatus = 'answered' | 'unanswered' | 'locked';
+export type ReviewStatus = 'answered' | 'unanswered' | 'locked' | 'teacher';
 
 export interface ReviewRow {
   id: string;
@@ -40,7 +41,7 @@ export interface ReviewRow {
 export function reviewRows(
   questions: readonly Pick<
     QuizPublicQuestion,
-    'id' | 'type' | 'text' | 'partGroup'
+    'id' | 'type' | 'text' | 'partGroup' | 'teacherScored'
   >[],
   answers: readonly Pick<
     QuizResponseAnswer,
@@ -65,7 +66,13 @@ export function reviewRows(
       id: q.id,
       index,
       text: q.text,
-      status: isLocked(q.id) ? 'locked' : answered ? 'answered' : 'unanswered',
+      status: isLocked(q.id)
+        ? 'locked'
+        : isTeacherScored(q)
+          ? 'teacher'
+          : answered
+            ? 'answered'
+            : 'unanswered',
       marked: marked.has(q.id),
       ...(letters.has(q.id) ? { part: letters.get(q.id) } : {}),
     };

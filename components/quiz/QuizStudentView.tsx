@@ -1,3 +1,4 @@
+import { answeredElsewhereIds } from '@/utils/quizTeacherScored';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, Minus, Plus, RotateCcw, X } from 'lucide-react';
@@ -376,7 +377,7 @@ const StudentViewAttempt: React.FC<{
         answeredCount={countAnsweredQuestions(
           response.answers,
           servedIds,
-          session.paperWrittenQuestionIds
+          answeredElsewhereIds(session)
         )}
         totalQuestions={servedIds.length}
         hideReturnButton

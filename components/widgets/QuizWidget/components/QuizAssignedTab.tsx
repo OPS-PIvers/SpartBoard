@@ -1,3 +1,9 @@
+import {
+  notScoredSectionsOf,
+  sessionSectionsFor,
+  withNotChosen,
+} from '@/utils/quizSections';
+import type { QuizSessionSection } from '@/types';
 import { scoresShown } from '@/utils/assignedStatus';
 import { bringBackEndedRun } from '@/utils/bringBackEndedRun';
 import {
@@ -179,13 +185,18 @@ function useResponsesById(ids: readonly string[]) {
   return fixture ?? byId;
 }
 
-const questionCache = new Map<string, Promise<QuizQuestion[] | null>>();
+interface GradingQuiz {
+  questions: QuizQuestion[];
+  unscored: QuizSessionSection[];
+}
+
+const questionCache = new Map<string, Promise<GradingQuiz | null>>();
 
 function useQuestionsByQuizId(
   metas: readonly QuizMetadata[],
   load: ((quiz: QuizMetadata) => Promise<QuizData | null>) | undefined
 ) {
-  const [byId, setById] = useState<Record<string, QuizQuestion[] | null>>({});
+  const [byId, setById] = useState<Record<string, GradingQuiz | null>>({});
   const key = metas.map((m) => `${m.id}:${m.updatedAt ?? 0}`).join('|');
   useEffect(() => {
     if (!load || !key) return undefined;
@@ -195,7 +206,14 @@ function useQuestionsByQuizId(
       let pending = questionCache.get(cacheKey);
       if (!pending) {
         pending = load(meta)
-          .then((d) => d?.questions ?? null)
+          .then((d) =>
+            d
+              ? {
+                  questions: d.questions,
+                  unscored: notScoredSectionsOf(sessionSectionsFor(d)),
+                }
+              : null
+          )
           .catch(() => null)
           .then((qs) => {
             if (!qs) questionCache.delete(cacheKey);
@@ -284,13 +302,15 @@ export function useQuizAssignedRows(
         const live = wantsLiveData(a);
         const loaded =
           live || asked.has(a.id) ? (responsesById[a.id] ?? null) : null;
-        const responses = live ? loaded : (loaded ?? []);
+        const quiz = questionsByQuizId[a.quizId];
+        const qs = quiz?.questions;
+        const scored = loaded && withNotChosen(loaded, quiz?.unscored);
+        const responses = live ? scored : (scored ?? []);
         let needsGrading: number | null = live ? null : 0;
         if (live && responses) {
           const completed = responses.filter((r) => r.status === 'completed');
           if (completed.length === 0) needsGrading = 0;
           else {
-            const qs = questionsByQuizId[a.quizId];
             if (qs)
               needsGrading = completed.filter((r) =>
                 isResponseAwaitingGrade(r, qs)
@@ -318,7 +338,6 @@ export function useQuizAssignedRows(
         const sizes = picked
           ? pickedClassSizes(picked, a.periodAccess, classSizes)
           : classSizes;
-        const qs = questionsByQuizId[a.quizId];
         const scoring = { paperWrittenQuestionIds: a.paperWrittenQuestionIds };
         const status = deriveAssignedStatus(
           quizAssignedInput(a, {

@@ -1,6 +1,8 @@
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import React from 'react';
 import { GripVertical, Heading, Trash2 } from 'lucide-react';
+import { DraftNumberInput } from './DraftNumberInput';
+import { MAX_SECTION_AWARD } from '@/utils/quizSectionScoring';
 import type { QuizSection } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
@@ -10,6 +12,7 @@ interface SectionRowProps {
   section: QuizSection;
   questionCount: number;
   canStop?: boolean;
+  scoringOn?: boolean;
   onUpdate: (id: string, patch: Partial<QuizSection>) => void;
   onRemove: (id: string) => void;
   dragHandleAttributes: React.HTMLAttributes<HTMLElement>;
@@ -20,12 +23,14 @@ export const SectionRow: React.FC<SectionRowProps> = ({
   section,
   questionCount,
   canStop = false,
+  scoringOn = false,
   onUpdate,
   onRemove,
   dragHandleAttributes,
   dragHandleListeners,
 }) => {
   const count = section.chooseCount;
+  const notScored = section.notScored === true;
   const choices = Array.from(
     { length: Math.max(0, questionCount - 1) },
     (_, i) => i + 1
@@ -112,6 +117,48 @@ export const SectionRow: React.FC<SectionRowProps> = ({
             <option value="keep">Keep in order</option>
           </Select>
         </label>
+        {(scoringOn || notScored) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
+            <label className="flex flex-wrap items-center gap-1.5">
+              Scoring
+              <Select
+                value={notScored ? 'off' : 'on'}
+                onChange={(value) =>
+                  onUpdate(
+                    section.id,
+                    value === 'off'
+                      ? { notScored: true }
+                      : { notScored: undefined, awardPoints: undefined }
+                  )
+                }
+                anchor={tourTypeAttr('quiz-editor.section-scoring', 'quiz')}
+                size="xs"
+                className="w-auto"
+              >
+                <option value="on">Scored</option>
+                <option value="off">Not scored</option>
+              </Select>
+            </label>
+            {notScored && (
+              <label className="flex flex-wrap items-center gap-1.5">
+                Points for everyone who submits
+                <DraftNumberInput
+                  integer
+                  min={0}
+                  max={MAX_SECTION_AWARD}
+                  value={section.awardPoints ?? 0}
+                  onCommit={(points) =>
+                    onUpdate(section.id, {
+                      awardPoints: points > 0 ? points : undefined,
+                    })
+                  }
+                  className="h-7 w-16! px-2! py-0! text-xs"
+                  anchor={tourTypeAttr('quiz-editor.section-award', 'quiz')}
+                />
+              </label>
+            )}
+          </div>
+        )}
         {canStop && (
           <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
             After this section

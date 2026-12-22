@@ -2814,6 +2814,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.add-teacher-scored': {
+    label: 'Add-menu item: Teacher scored question in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.add-section': {
     label: 'Add-menu item: Section in the Quiz editor',
     perWidgetType: true,
@@ -3563,6 +3568,17 @@ export const TOUR_ANCHORS = {
   },
   'quiz-editor.section-order': {
     label: '"Question order" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.section-scoring': {
+    label: '"Scoring" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.section-award': {
+    label:
+      '"Points for everyone who submits" field, not-scored section in the Quiz editor',
     perWidgetType: true,
     panel: true,
   },
@@ -5198,6 +5214,25 @@ export const TOUR_ANCHORS = {
       'Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question',
     perField: true,
     persists: true,
+  },
+  'quiz-results.teacher-score': {
+    label:
+      'Score field beside a student on a teacher-scored question in Quiz results, by student',
+    perField: true,
+    rows: true,
+    rowList: 'quiz-results-teacher-score',
+  },
+  'quiz-results.teacher-score-rubric': {
+    label:
+      'Rubric button beside a student on a teacher-scored question in Quiz results, by student',
+    perField: true,
+    rows: true,
+    rowList: 'quiz-results-teacher-score',
+  },
+  'quiz-results.teacher-score-retry': {
+    label:
+      'Try again button for unsaved teacher-scored questions in Quiz results',
+    perWidgetType: true,
   },
   'quiz-results.count-instead': {
     label:

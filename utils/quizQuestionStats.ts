@@ -12,7 +12,7 @@ import {
   fibAnswersForResponse,
   type FibGradingContext,
 } from '@/utils/quizFibAnswers';
-import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
+import { gradableAnswers } from '@/utils/quizTeacherScored';
 import {
   applyMediaSlots,
   collectMediaSlots,
@@ -95,7 +95,7 @@ export function computeQuestionStats(
   }
 
   for (const r of responses) {
-    const representative = selectRepresentativeAnswers(r.answers ?? []);
+    const representative = gradableAnswers(r, questionsById.values());
     representative.forEach((entry, questionId) => {
       const qStats = stats.get(questionId);
       const q = questionsById.get(questionId);

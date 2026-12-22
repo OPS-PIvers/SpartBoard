@@ -1,3 +1,4 @@
+import { sectionAward } from '@/utils/quizSectionScoring';
 import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import { isGoogleSheetUrl } from '@/utils/googleSheetUrl';
@@ -134,6 +135,13 @@ import {
 import { scoreColorClasses } from '@/utils/scoreColor';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { FreeResponseGrader } from './FreeResponseGrader';
+import type { SectionSubtotal } from '@/utils/quizSectionSubtotals';
+import { SectionSubtotalLine } from './results/SectionSubtotalLine';
+import {
+  TeacherScoreGrid,
+  type TeacherScoreGridActions,
+} from './results/TeacherScoreGrid';
+import { isTeacherScored } from '@/utils/quizTeacherScored';
 import {
   StudentResultsSelectionContext,
   useStudentResultsSelection,
@@ -1697,6 +1705,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         fibGrading,
         paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
         timeAway: canAccessFeature('tab-away-timer'),
+        sections: session?.sections,
         attempts: await exportAttempts(),
       };
       let url: string;
@@ -2555,6 +2564,18 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               showStudentNames={!plcView}
               onSelectStudents={handleSelectStudents}
               onOpenStudent={handleOpenStudent}
+              teacherScore={
+                canOpenGrader && !plcView && user?.uid
+                  ? {
+                      teacherUid: user.uid,
+                      keyOf: responseDocKeyString,
+                      nameOf: hideNames ? resolveShownName : printSortName,
+                      onSaveGrade: saveWrittenGrade,
+                      onClearGrade: clearWrittenGrade,
+                      onOpenGrader: openGrader,
+                    }
+                  : undefined
+              }
             />
           )}
           {effectiveScreen === 'targets' && hasTargetsScreen && (
@@ -2915,6 +2936,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           modified={fibGrading}
           rubricFor={printRubric}
           drawOrder={!!session?.bankSlots?.length}
+          sections={session?.sections}
           periodOrder={printPeriodOrder}
           rosters={printRosters}
           listNameFor={printListName}
@@ -3475,6 +3497,7 @@ const QuestionDrilldownPanel: React.FC<{
     (c) => c.key !== 'partial' || outcomes.partial.length > 0
   );
   const strips = OUTCOME_STRIPS.filter((s) => outcomes[s.key].length > 0);
+  const scored = drilldown.notScored !== true;
   const rowProps = (key: string) => ({
     total: servedCount,
     isOpen: openRows.has(key),
@@ -3626,7 +3649,7 @@ const QuestionDrilldownPanel: React.FC<{
             </div>
           )}
 
-        {servedCount > 0 && (
+        {servedCount > 0 && scored && (
           <div
             className="grid"
             style={{
@@ -3711,6 +3734,7 @@ const QuestionsScreen: React.FC<{
   showStudentNames: boolean;
   onSelectStudents?: (keys: string[]) => void;
   onOpenStudent?: (responseKey: string) => void;
+  teacherScore?: TeacherScoreGridActions;
 }> = ({
   questions,
   responses,
@@ -3720,6 +3744,7 @@ const QuestionsScreen: React.FC<{
   showStudentNames,
   onSelectStudents,
   onOpenStudent,
+  teacherScore,
 }) => {
   const { t } = useTranslation();
   const [sortBy, setSortBy] = useState<QuestionSort>('order');
@@ -3814,18 +3839,27 @@ const QuestionsScreen: React.FC<{
         const isOpen = expanded.has(q.id);
         const panelId = `quiz-results-question-${q.id}`;
         const manualByShape = isFreeResponseType(q.type) || !!q.recording;
+        const notScored = drilldown?.notScored === true;
+        const scoreGrid =
+          teacherScore && !notScored && isTeacherScored(q)
+            ? teacherScore
+            : undefined;
         const showAuto =
-          stats.autoTotal > 0 || (stats.manualTotal === 0 && !manualByShape);
+          !notScored &&
+          (stats.autoTotal > 0 || (stats.manualTotal === 0 && !manualByShape));
         const showManual =
-          stats.manualTotal > 0 || (stats.autoTotal === 0 && manualByShape);
-        const caption = !showManual
-          ? null
-          : pct === null
-            ? t('quizResults.stats.notGradedYet')
-            : t('quizResults.stats.gradedOf', {
-                n: stats.graded,
-                m: stats.manualTotal,
-              });
+          !notScored &&
+          (stats.manualTotal > 0 || (stats.autoTotal === 0 && manualByShape));
+        const caption = notScored
+          ? 'Not scored'
+          : !showManual
+            ? null
+            : pct === null
+              ? t('quizResults.stats.notGradedYet')
+              : t('quizResults.stats.gradedOf', {
+                  n: stats.graded,
+                  m: stats.manualTotal,
+                });
         const byItem = q.type === 'Ordering';
         const commonWrong = byItem
           ? null
@@ -3962,107 +3996,126 @@ const QuestionsScreen: React.FC<{
               </p>
             )}
 
-            <div
-              className="flex items-center flex-wrap"
-              style={{
-                gap: 'min(12px, 3cqmin)',
-                marginTop: 'min(6px, 1.5cqmin)',
-              }}
-            >
-              {showAuto && (
-                <>
-                  <div
-                    className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
-                    style={{
-                      gap: 'min(4px, 1cqmin)',
-                      fontSize:
-                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                    }}
-                  >
-                    <CheckCircle2
-                      aria-hidden
-                      style={{
-                        width: 'min(13px, 4cqmin)',
-                        height: 'min(13px, 4cqmin)',
-                      }}
-                    />
-                    {stats.correct} Correct
-                  </div>
-                  <div
-                    className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
-                    style={{
-                      gap: 'min(4px, 1cqmin)',
-                      fontSize:
-                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                    }}
-                  >
-                    <XCircle
-                      aria-hidden
-                      style={{
-                        width: 'min(13px, 4cqmin)',
-                        height: 'min(13px, 4cqmin)',
-                      }}
-                    />
-                    {stats.autoTotal - stats.correct} Missed
-                  </div>
-                </>
-              )}
-              {showManual && (
-                <>
-                  <div
-                    className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
-                    style={{
-                      gap: 'min(4px, 1cqmin)',
-                      fontSize:
-                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                    }}
-                  >
-                    <CheckCircle2
-                      aria-hidden
-                      style={{
-                        width: 'min(13px, 4cqmin)',
-                        height: 'min(13px, 4cqmin)',
-                      }}
-                    />
-                    {stats.graded} Graded
-                  </div>
-                  <div
-                    className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
-                    style={{
-                      gap: 'min(4px, 1cqmin)',
-                      fontSize:
-                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                    }}
-                  >
-                    <XCircle
-                      aria-hidden
-                      style={{
-                        width: 'min(13px, 4cqmin)',
-                        height: 'min(13px, 4cqmin)',
-                      }}
-                    />
-                    {stats.manualTotal - stats.graded} Ungraded
-                  </div>
-                </>
-              )}
+            {!notScored && (
               <div
-                role="img"
-                aria-label={
-                  pct === null
-                    ? t('quizResults.stats.notGradedYet')
-                    : t('quizResults.stats.barLabel', { pct })
-                }
-                className="flex-1 bg-brand-gray-lightest rounded-full overflow-hidden min-w-0"
-                style={{ height: 'min(8px, 2cqmin)' }}
+                className="flex items-center flex-wrap"
+                style={{
+                  gap: 'min(12px, 3cqmin)',
+                  marginTop: 'min(6px, 1.5cqmin)',
+                }}
               >
+                {showAuto && (
+                  <>
+                    <div
+                      className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
+                      style={{
+                        gap: 'min(4px, 1cqmin)',
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      }}
+                    >
+                      <CheckCircle2
+                        aria-hidden
+                        style={{
+                          width: 'min(13px, 4cqmin)',
+                          height: 'min(13px, 4cqmin)',
+                        }}
+                      />
+                      {stats.correct} Correct
+                    </div>
+                    <div
+                      className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
+                      style={{
+                        gap: 'min(4px, 1cqmin)',
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      }}
+                    >
+                      <XCircle
+                        aria-hidden
+                        style={{
+                          width: 'min(13px, 4cqmin)',
+                          height: 'min(13px, 4cqmin)',
+                        }}
+                      />
+                      {stats.autoTotal - stats.correct} Missed
+                    </div>
+                  </>
+                )}
+                {showManual && (
+                  <>
+                    <div
+                      className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
+                      style={{
+                        gap: 'min(4px, 1cqmin)',
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      }}
+                    >
+                      <CheckCircle2
+                        aria-hidden
+                        style={{
+                          width: 'min(13px, 4cqmin)',
+                          height: 'min(13px, 4cqmin)',
+                        }}
+                      />
+                      {stats.graded} Graded
+                    </div>
+                    <div
+                      className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
+                      style={{
+                        gap: 'min(4px, 1cqmin)',
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      }}
+                    >
+                      <XCircle
+                        aria-hidden
+                        style={{
+                          width: 'min(13px, 4cqmin)',
+                          height: 'min(13px, 4cqmin)',
+                        }}
+                      />
+                      {stats.manualTotal - stats.graded} Ungraded
+                    </div>
+                  </>
+                )}
                 <div
-                  data-testid={`question-stat-bar-${q.id}`}
-                  className={`h-full rounded-full ${scoreColorClasses(pct ?? 0).bar}`}
-                  style={{ width: `${pct ?? 0}%` }}
+                  role="img"
+                  aria-label={
+                    pct === null
+                      ? t('quizResults.stats.notGradedYet')
+                      : t('quizResults.stats.barLabel', { pct })
+                  }
+                  className="flex-1 bg-brand-gray-lightest rounded-full overflow-hidden min-w-0"
+                  style={{ height: 'min(8px, 2cqmin)' }}
+                >
+                  <div
+                    data-testid={`question-stat-bar-${q.id}`}
+                    className={`h-full rounded-full ${scoreColorClasses(pct ?? 0).bar}`}
+                    style={{ width: `${pct ?? 0}%` }}
+                  />
+                </div>
+              </div>
+            )}
+            {isOpen && scoreGrid && (
+              <div
+                id={panelId}
+                className="border-t border-brand-gray-lightest"
+                style={{
+                  marginTop: 'min(8px, 2cqmin)',
+                  paddingTop: 'min(8px, 2cqmin)',
+                }}
+              >
+                <TeacherScoreGrid
+                  question={q}
+                  number={i + 1}
+                  responses={responses}
+                  actions={scoreGrid}
                 />
               </div>
-            </div>
-            {isOpen && drilldown && (
+            )}
+            {isOpen && drilldown && !scoreGrid && (
               <QuestionDrilldownPanel
                 id={panelId}
                 drilldown={drilldown}
@@ -4207,9 +4260,10 @@ const StudentDrilldownPanel: React.FC<{
           rubricFor: (q) => rubricFor(response, q),
           drawOrder,
           modified: fibGrading,
+          sections,
         }
       ),
-    [questions, response, fibGrading, rubricFor, drawOrder]
+    [questions, response, fibGrading, rubricFor, drawOrder, sections]
   );
   const questionById = useMemo(
     () => new Map(questions.map((q) => [q.id, q])),
@@ -4348,6 +4402,7 @@ const StudentDrilldownPanel: React.FC<{
           />
         </div>
       )}
+      <SectionSubtotalLine subtotals={drilldown.sections} />
       {drilldown.lines.length === 0 ? (
         <p className="font-sans text-brand-gray-primary" style={SMALL_TEXT}>
           No questions served to this student yet.
@@ -4373,6 +4428,7 @@ const StudentDrilldownPanel: React.FC<{
                 line.manual &&
                 line.mark !== 'noAnswer' &&
                 line.mark !== 'notChosen' &&
+                line.mark !== 'notScored' &&
                 !!question &&
                 canGradeQuestion(question);
               return (
@@ -4582,6 +4638,21 @@ const StudentsScreen: React.FC<{
   );
   const gamified = resultsInPoints(session);
   const isGame = isGameSession(session);
+  const sessionSections = session?.sections;
+  const subtotalsByKey = useMemo(() => {
+    const out = new Map<string, SectionSubtotal[]>();
+    if (gamified || (sessionSections?.length ?? 0) < 2) return out;
+    const gradeFn = makeQuestionGradeFn(fibGrading);
+    for (const r of responses) {
+      if (r.status !== 'completed') continue;
+      const { sections } = computeStudentDrilldown(questions, r, gradeFn, {
+        sections: sessionSections,
+        modified: fibGrading,
+      });
+      if (sections) out.set(getResponseDocKey(r), sections);
+    }
+    return out;
+  }, [gamified, sessionSections, responses, questions, fibGrading]);
   const showPoints = view.display === 'points' && !gamified;
 
   const handleUnlockResultsForStudent = useCallback(
@@ -4758,7 +4829,10 @@ const StudentsScreen: React.FC<{
               ? getResponseScoreBreakdown(r, questions, session, fibGrading)
               : null;
           const rowMaxPoints =
-            breakdown && breakdown.awaitingPossible > 0
+            breakdown &&
+            (breakdown.awaitingPossible > 0 ||
+              (r.status !== 'completed' &&
+                session?.sections?.some((s) => sectionAward(s) > 0)))
               ? breakdown.possible
               : maxPoints;
           const nothingGraded = breakdown?.percent === null;
@@ -5361,6 +5435,15 @@ const StudentsScreen: React.FC<{
                   </div>
                 </div>
               </div>
+              {!isExpanded && (
+                <SectionSubtotalLine
+                  subtotals={subtotalsByKey.get(rowKey)}
+                  style={{
+                    marginTop: 'min(3px, 0.8cqmin)',
+                    paddingLeft: 'min(16px, 4.8cqmin)',
+                  }}
+                />
+              )}
               {isExpanded && (
                 <StudentDrilldownPanel
                   rubricFor={rubricFor}

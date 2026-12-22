@@ -1,3 +1,4 @@
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import type {
   QuizData,
   QuizOrderEntry,
@@ -87,7 +88,13 @@ export function prepareReviewQuiz(
     });
     stimuli = resolved.stimuli;
   }
-  const playable = questions.filter((q) => !questionNeedsManualGrading(q));
+  const unscored = notScoredQuestionIds({
+    order,
+    sections: quiz.sections,
+  });
+  const playable = questions.filter(
+    (q) => !questionNeedsManualGrading(q) && !unscored.has(q.id)
+  );
   const playableIds = new Set(playable.map((q) => q.id));
   return {
     questions: playable,

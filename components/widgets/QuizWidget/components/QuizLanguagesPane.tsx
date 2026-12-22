@@ -17,6 +17,7 @@ import type { UseQuizTranslations } from '@/hooks/useQuizTranslations';
 import { fibTranslationIssue } from '@/utils/quizFibTranslation';
 import { QuizAuthoringAdvisory } from './QuizAuthoringAdvisory';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
+import { singleChoiceOptions } from '@/utils/quizChoiceRows';
 import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -348,7 +349,7 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
   const englishChoices =
     question.type === 'MA'
       ? multiAnswerOptions(question)
-      : [question.correctAnswer, ...question.incorrectAnswers.filter(Boolean)];
+      : singleChoiceOptions(question);
 
   const pictures = imageOnlyPictures(question);
   const row = (

@@ -10,6 +10,7 @@ import type {
   PaperBatch,
   QuizData,
   QuizQuestion,
+  QuizSessionSection,
   QuizResponse,
   QuizResponseAnswer,
   Rubric,
@@ -87,6 +88,7 @@ export interface ResultsPrintModalProps {
     question: QuizQuestion
   ) => Rubric | undefined;
   drawOrder?: boolean;
+  sections?: readonly QuizSessionSection[];
   periodOrder: readonly string[];
   sessionLive: boolean;
   sheetsAvailable?: boolean;
@@ -223,6 +225,7 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   modified,
   rubricFor,
   drawOrder = false,
+  sections,
   periodOrder,
   sessionLive,
   sheetsAvailable = false,
@@ -362,6 +365,7 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
               : undefined,
           rubricFor: (q) => rubricFor(r, q),
           drawOrder,
+          sections,
         }),
         targets: targetsFor(r),
         lettered: !!batch?.choiceOrder,
@@ -389,6 +393,7 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     modified,
     rubricFor,
     drawOrder,
+    sections,
     targetsFor,
     periodOrder,
   ]);
@@ -415,6 +420,7 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
                   showExtraAnswers: true,
                   rubricFor: (q) => rubricFor(r, q),
                   drawOrder,
+                  sections,
                 }),
                 sheet: undefined,
               },

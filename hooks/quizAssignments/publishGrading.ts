@@ -15,6 +15,8 @@ import {
 } from '@/utils/quizModificationLevels';
 import { NOT_CHOSEN } from '@/types';
 import { isPartGateClosed } from '@/utils/quizCalcResponse';
+import { gradableAnswers } from '@/utils/quizTeacherScored';
+import { sectionScoringFor } from '@/utils/quizSections';
 import type {
   QuestionTranslation,
   QuizData,
@@ -323,14 +325,30 @@ export function gradeResponseForPublish(
   const answers = wellFormedAnswers(data.answers);
   const baseServed = baseServedQuestionIds(data, ctx);
   const servedIds = servedQuestionIdSet(data, ctx);
-  const keyServedIds =
+  const scoring = sectionScoringFor(
+    {
+      servedQuestionIds: baseServed ? [...baseServed] : undefined,
+      status: data.status,
+    },
+    ctx.sections
+  );
+  const notScored = new Set(scoring?.notScored);
+  const servedKeyIds =
     ctx.bankDraw && !baseServed ? new Set<string>() : baseServed;
+  const keyServedIds =
+    notScored.size > 0
+      ? new Set(
+          [...(servedKeyIds ?? questionsById.keys())].filter(
+            (id) => !notScored.has(id)
+          )
+        )
+      : servedKeyIds;
   const servedLocale =
     overridesByStudentUid[data.studentUid]?.language ??
     servedLanguageByStudentUid[data.studentUid] ??
     undefined;
-  let pointsEarned = 0;
-  let pointsMax = 0;
+  let pointsEarned = scoring?.award ?? 0;
+  let pointsMax = scoring?.award ?? 0;
   let awaitingGrade = false;
   const representativeAnswers = selectRepresentativeAnswers(answers);
   const gradedAnswers: QuizResponseAnswer[] = answers.map((a) => {
@@ -383,6 +401,7 @@ export function gradeResponseForPublish(
       pointsMax += result.pointsMax;
       if (result.state === 'awaiting-grade') awaitingGrade = true;
     }
+    if (notScored.has(a.questionId)) return withoutAnswerVerdict(a);
     return {
       ...withoutAnswerVerdict(a),
       ...answerVerdict(
@@ -402,6 +421,19 @@ export function gradeResponseForPublish(
       isPaperWrittenSlotAwaiting(data, qId, ctx.paperWrittenQuestionIds)
     )
       awaitingGrade = true;
+  }
+  const ownIds = new Set(representativeAnswers.keys());
+  const counted = {
+    ...data,
+    answers,
+    servedQuestionIds: servedIds ? [...servedIds] : undefined,
+  };
+  for (const qId of gradableAnswers(counted, questionsById.values()).keys()) {
+    const q = questionsById.get(qId);
+    if (!q || ownIds.has(qId) || (servedIds && !servedIds.has(qId))) continue;
+    const result = gradeAnswer(q, '', scoringGradeFor(data.grading, q));
+    pointsEarned += result.pointsEarned;
+    if (result.state === 'awaiting-grade') awaitingGrade = true;
   }
   for (const [qId, q] of questionsById) {
     if (servedIds && !servedIds.has(qId)) continue;

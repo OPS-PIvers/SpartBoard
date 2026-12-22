@@ -318,11 +318,31 @@ function checkKeyShape(q: Rec, qPath: string, errors: string[]): void {
   }
 }
 
+const recordsOf = (value: unknown): Rec[] =>
+  Array.isArray(value) ? value.filter(isRec) : [];
+
+function unscoredIdsOf(raw: Rec): Set<string> {
+  const unscoredSections = new Set(
+    recordsOf(raw.sections)
+      .filter((s) => s.notScored === true)
+      .map((s) => s.id)
+  );
+  const out = new Set<string>();
+  let inside = false;
+  for (const entry of recordsOf(raw.order)) {
+    if (entry.kind === 'section') inside = unscoredSections.has(entry.id);
+    else if (entry.kind === 'question' && inside && isNonEmptyStr(entry.id))
+      out.add(entry.id);
+  }
+  return out;
+}
+
 function checkQuestions(
   questions: unknown,
   stimulusIds: ReadonlySet<string>,
   path: string,
-  errors: string[]
+  errors: string[],
+  unscored: ReadonlySet<string>
 ): Set<string> {
   const seen = new Set<string>();
   if (!Array.isArray(questions)) {
@@ -351,12 +371,14 @@ function checkQuestions(
     if (q.correctAnswer !== undefined && typeof q.correctAnswer !== 'string') {
       errors.push(`${qPath}: correctAnswer must be text.`);
     }
-    if (q.needsKey === true) {
+    const keyless =
+      typeof q.correctAnswer !== 'string' || q.correctAnswer.trim() === '';
+    if (isNonEmptyStr(q.id) && unscored.has(q.id) && keyless) {
+      if (q.correctAnswer === undefined)
+        errors.push(`${qPath}: correctAnswer must be text.`);
+    } else if (q.needsKey === true) {
       errors.push(`${qPath} is marked as needing an answer key.`);
-    } else if (
-      q.type !== 'free-response' &&
-      (typeof q.correctAnswer !== 'string' || q.correctAnswer.trim() === '')
-    ) {
+    } else if (q.type !== 'free-response' && keyless) {
       errors.push(`${qPath} has no answer key.`);
     } else {
       checkKeyShape(q, qPath, errors);
@@ -629,7 +651,13 @@ export function validateDistrictPackageEntryFile(
   }
   if (!isNonEmptyStr(raw.title)) errors.push(`${path} has no title.`);
   const stimulusIds = checkStimuli(raw.stimuli, path, errors);
-  const questionIds = checkQuestions(raw.questions, stimulusIds, path, errors);
+  const questionIds = checkQuestions(
+    raw.questions,
+    stimulusIds,
+    path,
+    errors,
+    unscoredIdsOf(raw)
+  );
   if (
     Array.isArray(raw.questions) &&
     raw.questions.length !== entry.questionCount

@@ -22,6 +22,7 @@ import {
   type StudentDrilldown,
   type StudentQuestionLine,
 } from './quizStudentDrilldown';
+import { sectionSubtotalScore } from './quizSectionSubtotals';
 import { formatExportPoints } from './assignmentExportShared';
 import {
   buildFilledSheetHtml,
@@ -74,6 +75,7 @@ export const MARK_LABEL: Record<StudentOutcome, string> = {
   noAnswer: 'No answer',
   excused: 'Excused',
   notChosen: 'Not chosen',
+  notScored: 'Not scored',
 };
 
 export const markLabel = (line: {
@@ -120,6 +122,15 @@ const linePartHtml = (line: StudentQuestionLine): string =>
 const gateLineHtml = (line: StudentQuestionLine): string =>
   line.partGateClosed ? `<div class="key">${PART_GATE_NOTE}</div>` : '';
 
+const sectionScoresHtml = (drilldown: StudentDrilldown): string =>
+  drilldown.sections?.length
+    ? `<p class="sub">${escapeHtml(
+        drilldown.sections
+          .map((s) => `${s.title} ${sectionSubtotalScore(s)}`)
+          .join(' · ')
+      )}</p>`
+    : '';
+
 export function buildStudentReportHtml(job: StudentReportJob): string {
   const { drilldown } = job;
   const scoreLine =
@@ -130,7 +141,7 @@ export function buildStudentReportHtml(job: StudentReportJob): string {
   const questions = drilldown.lines
     .map((line) => {
       const pts =
-        line.mark === 'excused'
+        line.mark === 'excused' || line.mark === 'notScored'
           ? ''
           : `<div class="pts">${formatExportPoints(line.pointsEarned)}/${formatExportPoints(line.pointsMax)}</div>`;
       const answer = line.answerText
@@ -158,7 +169,7 @@ export function buildStudentReportHtml(job: StudentReportJob): string {
 
   return `<h1>${escapeHtml(job.quizTitle)}</h1>
 <p class="student">${escapeHtml(job.studentName)}</p>
-<p class="score">${escapeHtml(scoreLine)}</p>${targets}
+<p class="score">${escapeHtml(scoreLine)}</p>${sectionScoresHtml(drilldown)}${targets}
 <h2>Questions</h2><ol class="q">${questions}</ol>`;
 }
 
@@ -273,6 +284,7 @@ const RESULT_GLYPH: Record<StudentOutcome, string> = {
   noAnswer: '— No answer',
   excused: 'Excused',
   notChosen: 'Not chosen',
+  notScored: 'Not scored',
 };
 
 const STIMULUS_KIND: Record<QuizStimulus['type'], string> = {
@@ -315,7 +327,9 @@ const markCell = (
       : '<div class="mark"></div>';
   }
   const pts =
-    line.mark === 'excused' || line.mark === 'ungraded'
+    line.mark === 'excused' ||
+    line.mark === 'ungraded' ||
+    line.mark === 'notScored'
       ? ''
       : `<div class="pts">${formatExportPoints(line.pointsEarned)}/${formatExportPoints(line.pointsMax)}</div>`;
   const label =
@@ -354,7 +368,10 @@ function mcAnswer(
           ? `<span class="letter">${CHOICE_LETTERS[i]}.</span> `
           : '';
       const mark =
-        opt.picked && options.markAnswers && (multi || !verdict)
+        opt.picked &&
+        options.markAnswers &&
+        line.mark !== 'notScored' &&
+        (multi || !verdict)
           ? ` ${tick(opt.correct)}`
           : '';
       const key =
@@ -502,6 +519,7 @@ function writtenBody(
       notes: notesHtml(rendered.notes),
     };
   };
+  if (line.teacherScored) return { body: '', notes: '' };
   if (line.recorded) {
     return {
       body: `<div class="answer">[${line.recorded} response]</div>`,
@@ -558,7 +576,9 @@ function writtenAnswer(
   const { body, notes } = writtenBody(line, annotations, paper, mode, markup);
   if (!feedback) return body;
   if (!grade) {
-    return line.mark === 'noAnswer'
+    return line.mark === 'noAnswer' ||
+      line.mark === 'notScored' ||
+      line.teacherScored
       ? body
       : `${body}<div class="feedback"><em>Not yet graded</em></div>`;
   }
@@ -681,7 +701,7 @@ function studentHeader(
   }
   return `<div class="head" data-unit>${name}<h1>${escapeHtml(job.quizTitle)}</h1>${
     options.showScore
-      ? `<p class="score">${escapeHtml(formatScore(student))}</p>`
+      ? `<p class="score">${escapeHtml(formatScore(student))}</p>${sectionScoresHtml(student.drilldown)}`
       : ''
   }${meta.length ? `<p class="sub">${meta.join(' · ')}</p>` : ''}</div>`;
 }
@@ -774,7 +794,12 @@ export function writtenSheetFill(
     const line = lines.get(questionId);
     const fill: SheetWrittenFill =
       paper.cropSrc === undefined ? {} : { crop: paper.cropSrc };
-    if (options.markAnswers && line && line.mark !== 'excused') {
+    if (
+      options.markAnswers &&
+      line &&
+      line.mark !== 'excused' &&
+      line.mark !== 'notScored'
+    ) {
       fill.points =
         line.mark === 'ungraded'
           ? 'Not graded'

@@ -3395,6 +3395,7 @@ export interface QuizQuestion {
   orderingCredit?: 'position';
   selectCount?: number;
   passageRef?: QuizPassageRef;
+  teacherScored?: boolean;
   placeholder?: string;
   minWords?: number;
   maxWords?: number;
@@ -3873,6 +3874,7 @@ export interface QuizPublicQuestion {
   needsPartA?: boolean;
   selectCount?: number;
   passageRef?: QuizPassageRef;
+  teacherScored?: boolean;
   choiceImages?: string[];
   matchingLeftImages?: string[];
   matchingRightImages?: string[];
@@ -4393,9 +4395,17 @@ export interface QuizScorePoints {
 
 export const NOT_CHOSEN: unique symbol = Symbol('notChosen');
 
+export const SECTION_SCORING: unique symbol = Symbol('sectionScoring');
+
+export interface SectionScoring {
+  notScored: string[];
+  award: number;
+}
+
 export interface QuizResponse extends StaffResponseFields {
   _responseKey?: string;
   [NOT_CHOSEN]?: string[];
+  [SECTION_SCORING]?: SectionScoring;
   studentUid: string;
   pin?: string;
   joinedAt: number;

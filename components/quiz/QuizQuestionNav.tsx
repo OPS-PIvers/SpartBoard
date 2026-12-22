@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Circle,
   Lock,
+  UserRound,
 } from 'lucide-react';
 import {
   OverflowMenu,
@@ -26,6 +27,10 @@ const OpenIcon: React.FC<IconProps> = ({ className, ...p }) => (
 );
 const LockedIcon: React.FC<IconProps> = ({ className, ...p }) => (
   <Lock {...p} className={`${className ?? ''} text-slate-400`} />
+);
+
+const TeacherIcon: React.FC<IconProps> = ({ className, ...p }) => (
+  <UserRound {...p} className={`${className ?? ''} text-slate-500`} />
 );
 
 const arrowCls =
@@ -48,7 +53,9 @@ export const QuizQuestionNav: React.FC<{
         ? t('quizReview.answered', 'Answered')
         : row.status === 'locked'
           ? t('quizReview.locked', 'Locked')
-          : t('quizReview.unanswered', 'Not answered');
+          : row.status === 'teacher'
+            ? t('quizReview.teacherScored', 'Your teacher scores this one.')
+            : t('quizReview.unanswered', 'Not answered');
     return row.marked
       ? `${status} · ${t('quizReview.markedShort', 'marked for review')}`
       : status;
@@ -63,7 +70,9 @@ export const QuizQuestionNav: React.FC<{
           ? AnsweredIcon
           : row.status === 'locked'
             ? LockedIcon
-            : OpenIcon,
+            : row.status === 'teacher'
+              ? TeacherIcon
+              : OpenIcon,
       checked: row.index === index,
       disabled: disabled || !canReach(row.index),
       onClick: () => onJump(row.index),

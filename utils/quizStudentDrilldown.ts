@@ -5,6 +5,7 @@ import {
   type QuizPassageRef,
   type QuizQuestion,
   type QuizResponse,
+  type QuizSessionSection,
   type Rubric,
   type WrittenAnswerGrade,
 } from '@/types';
@@ -12,7 +13,12 @@ import { NOT_CHOSEN } from '@/types';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { explanationsForQuestion } from '@/utils/quizExplanations';
 import type { RevealedExplanations } from '@/types';
-import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
+import { gradableAnswers, isTeacherScored } from '@/utils/quizTeacherScored';
+import {
+  sectionSubtotals,
+  type SectionSubtotal,
+} from '@/utils/quizSectionSubtotals';
+import { awardFor, isNotScoredFor } from '@/utils/quizSectionScoring';
 import { formatQuizAnswerText } from '@/utils/assignmentExportShared';
 import { isQuestionExcused, readSlotGrade } from '@/utils/mediaGrading';
 import { paperChoiceOrder } from '@/utils/paperSheetPlan';
@@ -71,6 +77,7 @@ export interface StudentQuestionLine {
   passageRef?: QuizPassageRef;
   partLabel?: string;
   partGateClosed?: boolean;
+  teacherScored?: true;
   pictures?: ReadonlyMap<string, AnswerPicture>;
 }
 
@@ -101,6 +108,7 @@ export interface StudentDrilldownOptions {
   rubricFor?: (question: QuizQuestion) => Rubric | undefined;
   showExtraAnswers?: boolean;
   drawOrder?: boolean;
+  sections?: readonly QuizSessionSection[];
   modified?: ModifiedSource | null;
 }
 
@@ -108,6 +116,8 @@ export interface StudentDrilldown {
   lines: StudentQuestionLine[];
   pointsEarned: number;
   pointsMax: number;
+  award?: number;
+  sections?: SectionSubtotal[];
   percent: number | null;
   provisional: boolean;
   submittedAt: number | null;
@@ -211,7 +221,7 @@ export function computeStudentDrilldown(
   gradeFn: QuestionGradeFn = gradeQuestionForResponse,
   options: StudentDrilldownOptions = {}
 ): StudentDrilldown {
-  const answers = selectRepresentativeAnswers(response.answers ?? []);
+  const answers = gradableAnswers(response, questions);
   const seen = new Set<string>();
   const lines: StudentQuestionLine[] = [];
 
@@ -262,6 +272,7 @@ export function computeStudentDrilldown(
       | 'passageRef'
       | 'partLabel'
       | 'pictures'
+      | 'teacherScored'
     > = {
       questionId: q.id,
       number,
@@ -294,6 +305,7 @@ export function computeStudentDrilldown(
     if (q.passageRef) base.passageRef = q.passageRef;
     const partLabel = partLabels.get(q.id);
     if (partLabel) base.partLabel = partLabel;
+    if (isTeacherScored(q)) base.teacherScored = true;
     if (options.includeExplanations) {
       const explained = explanationsForQuestion(q);
       if (explained) base.explanation = explained;
@@ -332,6 +344,23 @@ export function computeStudentDrilldown(
       if (html) base.answerHtml = html;
     }
 
+    if (isNotScoredFor(response, q.id)) {
+      lines.push({
+        ...base,
+        correctAnswerText: null,
+        explanation: undefined,
+        options: base.options?.map((o) => ({ ...o, correct: false })),
+        pairs: undefined,
+        order: undefined,
+        rubric: undefined,
+        mark: 'notScored',
+        pointsEarned: 0,
+        pointsMax: 0,
+        answerText:
+          entry && !entry.unresponded ? formatQuizAnswerText(q, entry) : '',
+      });
+      return;
+    }
     if (response[NOT_CHOSEN]?.includes(q.id)) {
       const written =
         options.showExtraAnswers &&
@@ -400,8 +429,19 @@ export function computeStudentDrilldown(
     });
   });
 
-  let pointsEarned = 0;
-  let pointsMax = 0;
+  const sections = sectionSubtotals(
+    options.sections,
+    lines.map((l) => ({
+      questionId: l.questionId,
+      earned: l.pointsEarned,
+      max: l.pointsMax,
+      ungraded: l.mark === 'ungraded',
+    })),
+    response.status === 'completed'
+  );
+  const award = awardFor(response);
+  let pointsEarned = award;
+  let pointsMax = award;
   for (const line of lines) {
     pointsEarned += line.pointsEarned;
     pointsMax += line.pointsMax;
@@ -410,6 +450,8 @@ export function computeStudentDrilldown(
     lines,
     pointsEarned,
     pointsMax,
+    ...(award > 0 ? { award } : {}),
+    ...(sections.length > 0 ? { sections } : {}),
     percent:
       pointsMax > 0 ? Math.round((pointsEarned / pointsMax) * 100) : null,
     provisional: lines.some((l) => l.mark === 'ungraded'),

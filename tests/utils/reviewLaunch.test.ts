@@ -56,6 +56,27 @@ describe('prepareReviewQuiz', () => {
     expect(prepared.order?.map((e) => e.id)).toEqual(['s1', 'a', 'b']);
   });
 
+  it('skips questions in a not-scored section', () => {
+    const prepared = prepareReviewQuiz(
+      quiz({
+        questions: [q('a'), q('b')],
+        sections: [
+          { id: 's1', title: 'Part 1' },
+          { id: 's2', title: 'Part 2', notScored: true, awardPoints: 2 },
+        ],
+        order: [
+          { kind: 'section', id: 's1' },
+          { kind: 'question', id: 'a' },
+          { kind: 'section', id: 's2' },
+          { kind: 'question', id: 'b' },
+        ],
+      }),
+      null
+    );
+    expect(prepared.questions.map((x) => x.id)).toEqual(['a']);
+    expect(prepared.skippedCount).toBe(1);
+  });
+
   it('draws one bank set for the whole class, in slot position', () => {
     const bank: BankContent = {
       id: 'bank',

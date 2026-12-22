@@ -1,5 +1,12 @@
 import React from 'react';
-import { ArrowLeft, Bookmark, CheckCircle2, Circle, Lock } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bookmark,
+  CheckCircle2,
+  Circle,
+  Lock,
+  UserRound,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MathText } from '@/components/common/MathText';
 import { reviewCounts, type ReviewRow } from '@/utils/quizReviewStep';
@@ -64,6 +71,8 @@ const StatusIcon: React.FC<{ status: ReviewRow['status'] }> = ({ status }) =>
     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" aria-hidden />
   ) : status === 'locked' ? (
     <Lock className="w-5 h-5 text-slate-400 shrink-0" aria-hidden />
+  ) : status === 'teacher' ? (
+    <UserRound className="w-5 h-5 text-slate-500 shrink-0" aria-hidden />
   ) : (
     <Circle className="w-5 h-5 text-amber-500 shrink-0" aria-hidden />
   );
@@ -100,7 +109,9 @@ export const QuizReviewScreen: React.FC<{
       ? t('quizReview.answered', 'Answered')
       : status === 'locked'
         ? t('quizReview.locked', 'Locked')
-        : t('quizReview.unanswered', 'Not answered');
+        : status === 'teacher'
+          ? t('quizReview.teacherScored', 'Your teacher scores this one.')
+          : t('quizReview.unanswered', 'Not answered');
   const summary = [
     t('quizReview.countAnswered', '{{count}} answered', {
       count: counts.answered,

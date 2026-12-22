@@ -4,7 +4,7 @@ import type { ToolContext } from './activity';
 import { publicOrigin } from './config';
 import type { FlashcardCard, FlashcardSet } from './flashcardStore';
 import {
-  questionNeedsKey,
+  quizNeedsKeyTotal,
   toFriendlyQuestion,
   type QuizContent,
   type QuizKind,
@@ -254,7 +254,7 @@ export function quizView(
     shared_with_plc: Boolean(meta.sync),
     updated_at: content.updatedAt,
     total_points: content.questions.reduce((s, q) => s + questionPoints(q), 0),
-    missing_answer_keys: content.questions.filter(questionNeedsKey).length,
+    missing_answer_keys: quizNeedsKeyTotal(content),
     sections: count(content.sections),
     passages: count(content.stimuli),
     bank_pulls: count(content.bankSlots),

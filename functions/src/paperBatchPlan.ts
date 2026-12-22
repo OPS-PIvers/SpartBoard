@@ -37,6 +37,7 @@ export interface PaperQuestion {
   paperOwnTest?: boolean;
   keepOptionOrder?: boolean;
   recording?: unknown;
+  teacherScored?: boolean;
   answerImages?: { text: string; url: string }[];
   imageOnlyAnswers?: { text: string; alt?: string }[];
   maxWords?: number;
@@ -294,7 +295,7 @@ export function paperChoiceOrder(
   >
 ): string[] {
   const choices = [
-    question.correctAnswer,
+    ...(question.correctAnswer?.trim() ? [question.correctAnswer] : []),
     ...(question.incorrectAnswers ?? []),
   ].slice(0, MAX_CHOICE_COUNT);
   if (isPlaceholderLetterChoices(choices)) {
@@ -359,7 +360,10 @@ export function paperGroupOrder(question: PaperQuestion): string[] {
 }
 
 const questionChoiceCount = (question: PaperQuestion): number =>
-  clampChoices(1 + (question.incorrectAnswers?.length ?? 0));
+  clampChoices(
+    (question.correctAnswer?.trim() ? 1 : 0) +
+      (question.incorrectAnswers?.length ?? 0)
+  );
 
 const PAPER_BOX_LINES: Record<
   Exclude<PaperBoxSize, 'full' | PaperBoxPages | number>,
@@ -442,7 +446,7 @@ export function analyzePaperQuiz(
   questions.forEach((question, index) => {
     const label = String(index + 1);
     if (options.written && question.type === 'free-response') {
-      if (question.recording) return;
+      if (question.recording || question.teacherScored) return;
       const size = isPaperBoxSize(question.paperBoxSize)
         ? question.paperBoxSize
         : defaultPaperBoxSize(question.maxWords);

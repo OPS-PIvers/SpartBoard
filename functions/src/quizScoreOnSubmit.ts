@@ -14,7 +14,11 @@ import {
   type RawAnswer,
 } from './plcAssessmentMath';
 import { fibExtrasParts, type FibExtras } from './quizFibMatch';
-import { parseChooseSections, parseCountedChoices } from './quizSectionsChosen';
+import {
+  notScoredIds,
+  parseChooseSections,
+  parseCountedChoices,
+} from './quizSectionsChosen';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { scoreResponseTotal } from './quizResponseTotal';
 import { parsePaperWrittenQuestionIds } from './recomputePlcAssessments';
@@ -154,10 +158,11 @@ export function scoreAttempt(
   if (total.questions.some((t) => t.counted && manual.has(t.question.id)))
     return null;
 
+  const unscored = notScoredIds(ctx.sections);
   const verdicts = new Map<number, AnswerVerdictFields>();
   for (const t of total.questions) {
     const i = t.answer ? entryOf.get(t.answer) : undefined;
-    if (i !== undefined)
+    if (i !== undefined && !unscored.has(t.question.id))
       verdicts.set(
         i,
         answerVerdict(

@@ -1,5 +1,7 @@
 import { questionPartLabels } from '@/utils/quizPartGroups';
 import { printedSelectCount } from '@/utils/quizSelectCount';
+import { notScoredQuestionIds } from './quizSectionScoring';
+import { isTeacherScored } from './quizTeacherScored';
 import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { flattenPassage } from './quizPassage';
 import type { QuizData, QuizQuestion, QuizStimulus } from '@/types';
@@ -63,6 +65,7 @@ export interface QuizExportQuestion {
   answer: string;
   explanation?: string;
   points: number;
+  keyNote?: string;
   section?: string;
 }
 
@@ -266,6 +269,7 @@ export function quizExportItems(quiz: QuizData): QuizExportItem[] {
   const partLabels = questionPartLabels(
     order.flatMap((e) => (e.kind === 'question' ? (byId.get(e.id) ?? []) : []))
   );
+  const unscored = notScoredQuestionIds({ order, sections: quiz.sections });
   const out: QuizExportItem[] = [];
   let number = 0;
   let section: string | undefined;
@@ -290,7 +294,14 @@ export function quizExportItems(quiz: QuizData): QuizExportItem[] {
       number += 1;
       out.push({
         kind: 'question',
-        question: quizExportQuestion(q, number, section, partLabels.get(q.id)),
+        question: {
+          ...quizExportQuestion(q, number, section, partLabels.get(q.id)),
+          ...(unscored.has(q.id)
+            ? { keyNote: 'Not scored', points: 0 }
+            : isTeacherScored(q)
+              ? { keyNote: 'Teacher scored' }
+              : {}),
+        },
       });
     } else {
       const slot = slots.get(entry.id);
@@ -382,7 +393,7 @@ function answerKeyHtml(questions: readonly QuizExportQuestion[]): string {
       const why = q.explanation ? escapeHtml(plainMathText(q.explanation)) : '';
       const main = q.answer
         ? escapeHtml(q.answer)
-        : why || '<span class="muted">No answer key</span>';
+        : why || `<span class="muted">${q.keyNote ?? 'No answer key'}</span>`;
       const extra = q.answer && why ? `<p class="why">${why}</p>` : '';
       return `<li><span class="num">${q.number}.</span><div>${partHtml(q)}<div class="text">${main}</div>${extra}</div></li>`;
     })

@@ -64,10 +64,18 @@ export interface PaperVersionPlan {
 }
 
 export function needsPromptPage(
-  question: Pick<QuizQuestion, 'type' | 'text' | 'stimulusIds' | 'recording'>,
+  question: Pick<
+    QuizQuestion,
+    'type' | 'text' | 'stimulusIds' | 'recording' | 'teacherScored'
+  >,
   stimuli: readonly Pick<QuizStimulus, 'id' | 'type'>[]
 ): boolean {
-  if (question.type !== 'free-response' || question.recording) return false;
+  if (
+    question.type !== 'free-response' ||
+    question.recording ||
+    question.teacherScored
+  )
+    return false;
   const text = question.text ?? '';
   if (text.includes('\n') || text.length > LONG_PROMPT_CHARS) return true;
   const ids = new Set(question.stimulusIds ?? []);

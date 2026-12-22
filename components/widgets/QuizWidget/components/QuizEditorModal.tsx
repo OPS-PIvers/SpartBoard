@@ -181,6 +181,7 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
       (qa.maxWords ?? 0) !== (qb.maxWords ?? 0) ||
       (qa.enforceWordLimit === true) !== (qb.enforceWordLimit === true) ||
       (qa.noSpellCheck === true) !== (qb.noSpellCheck === true) ||
+      (qa.teacherScored === true) !== (qb.teacherScored === true) ||
       qa.answerKeyboard !== qb.answerKeyboard ||
       (qa.paperBoxSize ?? '') !== (qb.paperBoxSize ?? '') ||
       (qa.paperBoxStyle ?? '') !== (qb.paperBoxStyle ?? '') ||
@@ -391,8 +392,12 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   );
 
   const incompleteNotice = useMemo(
-    () => quizIncompleteReason({ title, questions, bankSlots }, isBank),
-    [title, questions, bankSlots, isBank]
+    () =>
+      quizIncompleteReason(
+        { title, questions, bankSlots, order, sections },
+        isBank
+      ),
+    [title, questions, bankSlots, order, sections, isBank]
   );
 
   const draftToken = useMemo(

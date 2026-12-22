@@ -1,3 +1,4 @@
+import { sectionAward } from './quizSectionsChosen';
 import { parseCalcSpec } from './quizCalculated';
 import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -289,6 +290,7 @@ interface KeyQuestion {
   maxWords?: number;
   enforceWordLimit?: boolean;
   noSpellCheck?: boolean;
+  teacherScored?: boolean;
   answerKeyboard?: unknown;
   calc?: unknown;
   stimulusIds?: string[];
@@ -546,6 +548,9 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
       return typeof url === 'string' && url.startsWith('https://') ? url : '';
     });
     if (images.some(Boolean)) base.orderingImages = images;
+  } else if (q.type === 'free-response' && q.teacherScored === true) {
+    base.teacherScored = true;
+    if (q.points && q.points > 0) base.points = q.points;
   } else if (q.type === 'free-response') {
     if (q.placeholder) base.placeholder = q.placeholder;
     if (q.minWords && q.minWords > 0) base.minWords = q.minWords;
@@ -557,7 +562,8 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     if (q.points && q.points > 0) base.points = q.points;
   }
   if (
-    (q.type === 'FIB' || q.type === 'free-response') &&
+    (q.type === 'FIB' ||
+      (q.type === 'free-response' && q.teacherScored !== true)) &&
     typeof q.answerKeyboard === 'string' &&
     ANSWER_KEYBOARDS.has(q.answerKeyboard)
   )
@@ -640,6 +646,11 @@ export function sessionSectionsFromKey(
     if (unique.length === 0) continue;
     for (const id of unique) claimed.add(id);
     const count = s.chooseCount;
+    const award = sectionAward({
+      notScored: s.notScored === true,
+      awardPoints:
+        typeof s.awardPoints === 'number' ? s.awardPoints : undefined,
+    });
     out.push({
       id: s.id,
       title: s.title,
@@ -650,6 +661,8 @@ export function sessionSectionsFromKey(
         ? { chooseCount: count }
         : {}),
       ...(s.keepOrder === true ? { keepOrder: true } : {}),
+      ...(s.notScored === true ? { notScored: true } : {}),
+      ...(award > 0 ? { awardPoints: award } : {}),
       questionIds: unique,
     });
   }

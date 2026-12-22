@@ -96,6 +96,7 @@ const ANSWER_KEY_FIELDS = [
   'partGroup',
   'needsPartA',
   'orderingCredit',
+  'teacherScored',
   'orderingImages',
   'answerImages',
   'matchingTermImages',

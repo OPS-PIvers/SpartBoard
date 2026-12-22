@@ -1,3 +1,4 @@
+import { withoutNotScoredReveals } from '@/utils/quizSectionScoring';
 import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
@@ -48,6 +49,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
   };
 
   const isSelfPaced = session.sessionMode === 'student';
+  const { revealedAnswers } = withoutNotScoredReveals(session);
   const isLast = session.currentQuestionIndex >= session.totalQuestions - 1;
   const pct = total > 0 ? Math.round((answered / total) * 100) : 0;
   const partLabel =
@@ -244,7 +246,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
           cqScaled
         />
       )}
-      {session.revealedAnswers?.[currentQ.id] && (
+      {revealedAnswers?.[currentQ.id] && (
         <p
           className="text-brand-gray-dark"
           style={{
@@ -256,8 +258,8 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
             <MathText
               text={
                 currentQ.type === 'MA'
-                  ? session.revealedAnswers[currentQ.id].split('|').join(', ')
-                  : formatRevealedAnswer(session.revealedAnswers[currentQ.id])
+                  ? revealedAnswers[currentQ.id].split('|').join(', ')
+                  : formatRevealedAnswer(revealedAnswers[currentQ.id])
               }
             />
           </span>

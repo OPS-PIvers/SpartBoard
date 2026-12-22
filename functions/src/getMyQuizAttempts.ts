@@ -21,6 +21,7 @@ import {
 } from './quizResultsVisibilityServer';
 import {
   notChosenIds,
+  notScoredIds,
   parseChooseSections,
   parseCountedChoices,
 } from './quizSectionsChosen';
@@ -355,10 +356,12 @@ export async function handleGetMyQuizAttempts(
       ),
       manualGrades: parsed.manualGrades,
     });
+    const unscored = notScoredIds(parseChooseSections(session.sections));
     const answers = parsed.answers.map((a): MyAttemptAnswer => {
       const q = byId.get(a.questionId);
       const judged =
         representative.get(a.questionId) === a &&
+        !unscored.has(a.questionId) &&
         (!served || served.has(a.questionId));
       const g =
         q && judged

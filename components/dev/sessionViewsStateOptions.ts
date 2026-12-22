@@ -59,6 +59,7 @@ export type StateKey =
   | 'picture-only'
   | 'choose-n'
   | 'parts'
+  | 'section-scoring'
   | 'paper-copies'
   | 'bank-draw'
   | 'retakes'
@@ -133,6 +134,8 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'picture-only': 'Picture-only answers (results)',
   'choose-n': 'Answer any 2 of 3, answered extra (results)',
   parts: 'Part A and Part B (results)',
+  'section-scoring':
+    'Teacher-scored and not-scored sections (monitor, results)',
   'paper-copies': 'Printed group copies (monitor, results)',
   'bank-draw': 'Bank draw, 3 of 5 questions (results)',
   retakes: 'Retakes with a Final score (results, ?policy=)',

@@ -7,9 +7,9 @@ import type {
   QuizResponse,
   QuizSessionSection,
 } from '@/types';
-import { NOT_CHOSEN } from '@/types';
+import { NOT_CHOSEN, SECTION_SCORING } from '@/types';
 import { logError } from '@/utils/logError';
-import { notChosenQuestionIds } from '@/utils/quizSections';
+import { notChosenQuestionIds, sectionScoringFor } from '@/utils/quizSections';
 
 export type QuizAttemptCopy = Partial<QuizResponse> & {
   n: number;
@@ -43,6 +43,7 @@ export function attemptAsResponse(
     score: copy.score ?? null,
     submittedAt: copy.submittedAt ?? null,
     [NOT_CHOSEN]: notChosen.length > 0 ? notChosen : undefined,
+    [SECTION_SCORING]: sectionScoringFor(asCompleted, sections),
     countedChoices: undefined,
     tabSwitchWarnings: copy.tabSwitchWarnings,
     tabExits: copy.tabExits,

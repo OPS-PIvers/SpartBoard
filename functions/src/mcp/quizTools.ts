@@ -27,7 +27,7 @@ import {
   clearSatisfiedNeedsKey,
   metaPath,
   normalizeContent,
-  questionNeedsKey,
+  quizNeedsKeyTotal,
   readMetadata,
   reconcileQuestionOrder,
   toFriendlyQuestion,
@@ -562,7 +562,7 @@ async function saveContent(
       ...summarize(kind, content.id, meta),
       ...(revisionId ? { previous_version_revision_id: revisionId } : {}),
       questions_missing_answer_key:
-        content.questions.filter(questionNeedsKey).length,
+        quizNeedsKeyTotal(content),
     },
     content,
     meta,

@@ -11,12 +11,14 @@ import {
   normalizeAnswer,
   type ResponseDocKey,
 } from '@/hooks/useQuizSession';
-import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
+import { gradableAnswers } from '@/utils/quizTeacherScored';
+import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import {
   multiAnswerCorrectOptions,
   multiAnswerOptions,
   parseMultiAnswer,
 } from '@/utils/quizMultiAnswer';
+import { singleChoiceOptions } from '@/utils/quizChoiceRows';
 import { isQuestionExcused } from '@/utils/mediaGrading';
 import { placeOrderingAnswer } from '@/utils/quizOrderingPlacement';
 import {
@@ -62,10 +64,7 @@ export function groupAnswersByOption<T>(
   const groups = new Map<string, AnswerGroup<T>>();
   const isMc = question.type === 'MC';
   if (isMc) {
-    const options = [
-      question.correctAnswer,
-      ...question.incorrectAnswers.filter(Boolean),
-    ];
+    const options = singleChoiceOptions(question);
     for (const label of options) {
       const key = normalizeAnswer(label);
       if (!groups.has(key)) groups.set(key, { key, label, items: [] });
@@ -91,7 +90,8 @@ export type StudentOutcome =
   | 'noAnswer'
   | 'excused'
   /** Left out of a choose-N section (QUIZ_EXAMVIEW_IMPORT.md E14). */
-  | 'notChosen';
+  | 'notChosen'
+  | 'notScored';
 
 export interface DrilldownStudent {
   responseKey: ResponseDocKey;
@@ -136,6 +136,7 @@ export interface QuestionDrilldown {
   commonWrongAnswer: { label: string; count: number } | null;
   orderingItems?: DrilldownOrderingItemRow[];
   oftenOutOfOrder?: string[];
+  notScored?: true;
 }
 
 const byName = (a: DrilldownStudent, b: DrilldownStudent) =>
@@ -150,6 +151,7 @@ function emptyOutcomes(): Record<StudentOutcome, DrilldownStudent[]> {
     noAnswer: [],
     excused: [],
     notChosen: [],
+    notScored: [],
   };
 }
 
@@ -249,6 +251,25 @@ function buildDistribution(
   return { kind: 'options', rows };
 }
 
+function tallyDistribution(
+  question: QuizQuestion,
+  answered: AnsweredEntry[]
+): QuestionDistribution {
+  if (question.type !== 'MC' && question.type !== 'MA') return { kind: 'none' };
+  return {
+    kind: 'options',
+    rows: groupAnswersByOption(
+      question,
+      answered.map((e) => ({ answer: e.answer, item: e.student }))
+    ).map((g) => ({
+      key: g.key,
+      label: g.label,
+      isCorrect: false,
+      students: g.items.sort(byName),
+    })),
+  };
+}
+
 function buildOrderingItems(
   question: QuizQuestion,
   answered: AnsweredEntry[]
@@ -318,7 +339,7 @@ export function computeQuestionDrilldowns(
       responseKey: getResponseDocKey(r),
       name: resolveName(r),
     },
-    answers: selectRepresentativeAnswers(r.answers ?? []),
+    answers: gradableAnswers(r, questions),
   }));
 
   const result = new Map<string, QuestionDrilldown>();
@@ -329,6 +350,17 @@ export function computeQuestionDrilldowns(
 
     for (const { response, student, answers } of representatives) {
       if (!isServed(response, q.id)) continue;
+      if (isNotScoredFor(response, q.id)) {
+        outcomes.notScored.push(student);
+        const given = answers.get(q.id);
+        if (given && !given.unresponded && given.answer.trim())
+          answered.push({
+            student,
+            answer: given.answer,
+            outcome: 'notScored',
+          });
+        continue;
+      }
       if (response[NOT_CHOSEN]?.includes(q.id)) {
         outcomes.notChosen.push(student);
         continue;
@@ -360,9 +392,22 @@ export function computeQuestionDrilldowns(
     for (const list of Object.values(outcomes)) list.sort(byName);
     const servedCount = (Object.keys(outcomes) as StudentOutcome[]).reduce(
       (sum, k) =>
-        k === 'excused' || k === 'notChosen' ? sum : sum + outcomes[k].length,
+        k === 'excused' || k === 'notChosen' || k === 'notScored'
+          ? sum
+          : sum + outcomes[k].length,
       0
     );
+    if (outcomes.notScored.length > 0) {
+      result.set(q.id, {
+        questionId: q.id,
+        servedCount: outcomes.notScored.length,
+        outcomes,
+        distribution: tallyDistribution(q, answered),
+        commonWrongAnswer: null,
+        notScored: true,
+      });
+      continue;
+    }
     const distribution = buildDistribution(q, answered);
     const drilldown: QuestionDrilldown = {
       questionId: q.id,

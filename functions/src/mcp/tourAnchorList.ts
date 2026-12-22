@@ -11848,6 +11848,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-editor.add-teacher-scored",
+    "label": "Add-menu item: Teacher scored question in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.add-menu:quiz"
+        ],
+        "reveal": "quiz-editor.add-menu:quiz",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-editor.add-section",
     "label": "Add-menu item: Section in the Quiz editor",
     "scope": "widget type",
@@ -14889,6 +14913,50 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-editor.section-order",
     "label": "\"Question order\" menu, section in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.section-scoring",
+    "label": "\"Scoring\" menu, section in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.section-award",
+    "label": "\"Points for everyone who submits\" field, not-scored section in the Quiz editor",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -21680,6 +21748,49 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question",
     "scope": "field",
     "persists": true,
+    "routes": [
+      {
+        "surface": "quiz.student-answer-line",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-results.teacher-score",
+    "label": "Score field beside a student on a teacher-scored question in Quiz results, by student",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "quiz-results-teacher-score",
+    "routes": [
+      {
+        "surface": "quiz.student-answer-line",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-results.teacher-score-rubric",
+    "label": "Rubric button beside a student on a teacher-scored question in Quiz results, by student",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "quiz-results-teacher-score",
+    "routes": [
+      {
+        "surface": "quiz.student-answer-line",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-results.teacher-score-retry",
+    "label": "Try again button for unsaved teacher-scored questions in Quiz results",
+    "scope": "widget type",
+    "keys": [
+      "quiz"
+    ],
     "routes": [
       {
         "surface": "quiz.student-answer-line",

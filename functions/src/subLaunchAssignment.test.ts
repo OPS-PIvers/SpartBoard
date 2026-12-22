@@ -1488,6 +1488,24 @@ describe('sessionSectionsFromKey', () => {
     ]);
   });
 
+  it('carries not-scored and a valid award, and drops a bad one', () => {
+    const run = (extra: Record<string, unknown>) =>
+      sessionSectionsFromKey(
+        [{ id: 's1', title: 'A', questionIds: ['q1'], ...extra }],
+        questions
+      )[0];
+    expect(run({ notScored: true, awardPoints: 2 })).toMatchObject({
+      notScored: true,
+      awardPoints: 2,
+    });
+    for (const bad of [
+      { notScored: true, awardPoints: '2' },
+      { notScored: true, awardPoints: 2.5 },
+      { awardPoints: 2 },
+    ])
+      expect(run(bad)).not.toHaveProperty('awardPoints');
+  });
+
   it('drops stopAfter because a sub cannot open the next part', () => {
     expect(
       sessionSectionsFromKey(
