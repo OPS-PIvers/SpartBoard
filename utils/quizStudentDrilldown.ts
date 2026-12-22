@@ -35,6 +35,7 @@ import {
   revealValueFor,
 } from '@/utils/quizFibAlternates';
 import {
+  isPartGateClosed,
   modificationLevelForResponse,
   questionForResponse,
   type ModifiedSource,
@@ -43,6 +44,7 @@ import {
   modifiedPartsFor,
   modifiedTextFor,
 } from '@/utils/quizModificationLevels';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import { fillCalcPrompt, formatCalcAnswer } from '@/utils/quizCalculated';
 
 export interface StudentQuestionLine {
@@ -67,6 +69,8 @@ export interface StudentQuestionLine {
   recorded?: 'audio' | 'video';
   stimulusIds?: string[];
   passageRef?: QuizPassageRef;
+  partLabel?: string;
+  partGateClosed?: boolean;
   pictures?: ReadonlyMap<string, AnswerPicture>;
 }
 
@@ -216,6 +220,9 @@ export function computeStudentDrilldown(
     options.drawOrder && drawn?.length
       ? orderServedQuestions(questions, drawn)
       : questions;
+  const partLabels = questionPartLabels(
+    ordered.filter((q) => isServed(response, q.id))
+  );
 
   ordered.forEach((q) => {
     if (seen.has(q.id)) return;
@@ -253,6 +260,7 @@ export function computeStudentDrilldown(
       | 'recorded'
       | 'stimulusIds'
       | 'passageRef'
+      | 'partLabel'
       | 'pictures'
     > = {
       questionId: q.id,
@@ -284,6 +292,8 @@ export function computeStudentDrilldown(
       : q.stimulusIds;
     if (shownStimulusIds?.length) base.stimulusIds = [...shownStimulusIds];
     if (q.passageRef) base.passageRef = q.passageRef;
+    const partLabel = partLabels.get(q.id);
+    if (partLabel) base.partLabel = partLabel;
     if (options.includeExplanations) {
       const explained = explanationsForQuestion(q);
       if (explained) base.explanation = explained;
@@ -375,6 +385,16 @@ export function computeStudentDrilldown(
       pointsMax: mark === 'excused' ? 0 : grade.pointsMax,
       ...(grade.autoPointsEarned !== undefined
         ? { autoPointsEarned: grade.autoPointsEarned }
+        : {}),
+      ...(mark === 'incorrect' &&
+      isPartGateClosed(
+        q,
+        response,
+        questions,
+        options.modified?.overridesByStudentUid?.[response.studentUid]
+          ?.questionIds
+      )
+        ? { partGateClosed: true }
         : {}),
       answerText: formatQuizAnswerText(q, entry),
     });

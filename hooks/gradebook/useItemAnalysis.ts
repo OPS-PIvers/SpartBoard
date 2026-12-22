@@ -27,6 +27,7 @@ import type {
   VideoActivityResponse,
   VideoActivitySession,
 } from '@/types';
+import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
 import {
   assignmentFrozenFileId,
@@ -42,9 +43,14 @@ export interface ItemAnalysisRow {
   pct: number | null;
 }
 
-function rowLabel(n: number, targets?: QuestionTargetTag[]): string {
+function rowLabel(
+  n: number,
+  targets?: QuestionTargetTag[],
+  partLabel?: string
+): string {
   const code = targets?.[0]?.code;
-  return code ? `Q${n} · ${code}` : `Q${n}`;
+  const ref = questionRef(n, partLabel);
+  return code ? `${ref} · ${code}` : ref;
 }
 
 export function quizItemRows(
@@ -57,12 +63,13 @@ export function quizItemRows(
     responses,
     makeQuestionGradeFn(fibGrading)
   );
+  const partLabels = questionPartLabels(questions);
   return questions.map((q, i) => {
     const s = stats.get(q.id);
     const auto = s && s.autoTotal > 0 ? (s.correct / s.autoTotal) * 100 : null;
     return {
       id: q.id,
-      label: rowLabel(i + 1, q.targets),
+      label: rowLabel(i + 1, q.targets, partLabels.get(q.id)),
       title: q.text,
       pct: s?.averagePct ?? auto,
     };

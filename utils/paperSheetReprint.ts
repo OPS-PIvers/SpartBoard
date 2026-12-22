@@ -1,5 +1,6 @@
 import { choicePictureFields } from '@/utils/quizAnswerImages';
 import { promptLabelOf } from '@/utils/quizPromptText';
+import { printedSelectCount } from '@/utils/quizSelectCount';
 import type {
   PaperBatch,
   PaperPageMap,
@@ -188,6 +189,7 @@ export function planSheetReprint(
             ? letteredBlanks(promptLabelOf(question))
             : promptLabelOf(question),
         options,
+        ...printedSelectCount(question),
         ...(row.group === 'match'
           ? {
               terms: matchingPairs(question.correctAnswer).map(([l]) => l),

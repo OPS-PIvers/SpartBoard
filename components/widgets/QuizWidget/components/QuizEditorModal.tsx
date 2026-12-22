@@ -169,6 +169,10 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
       (qa.points ?? 1) !== (qb.points ?? 1) ||
       (qa.allowPartialCredit === true) !== (qb.allowPartialCredit === true) ||
       (qa.keepOptionOrder === true) !== (qb.keepOptionOrder === true) ||
+      (qa.partGroup ?? '') !== (qb.partGroup ?? '') ||
+      (qa.needsPartA === true) !== (qb.needsPartA === true) ||
+      qa.orderingCredit !== qb.orderingCredit ||
+      qa.selectCount !== qb.selectCount ||
       (qa.optionOrder ?? []).join() !== (qb.optionOrder ?? []).join() ||
       qa.incorrectAnswers.length !== qb.incorrectAnswers.length ||
       (qa.placeholder ?? '') !== (qb.placeholder ?? '') ||
@@ -670,6 +674,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
             state={editorState}
             aiEnabled={aiEnabled}
             bankApi={isBank ? undefined : bankApi}
+            allowSections={!isBank}
           />
         ) : activeTab === 'languages' ? (
           translationAvailable && !translationBlockedByBank ? (

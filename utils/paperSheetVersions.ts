@@ -1,4 +1,5 @@
 import { promptLabelOf } from '@/utils/quizPromptText';
+import { printedSelectCount } from '@/utils/quizSelectCount';
 import {
   choicePictureFields,
   groupPictureFields,
@@ -519,6 +520,7 @@ export function groupTextsFor(
       options,
       ...(terms ? { terms } : {}),
       ...(g.partChoices ? { partChoices: g.partChoices } : {}),
+      ...printedSelectCount(q),
       ...(choicePictures ? { pictures: choicePictures } : {}),
       ...(termPictures ? { termPictures } : {}),
     };

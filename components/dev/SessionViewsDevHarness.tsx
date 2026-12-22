@@ -41,6 +41,7 @@ import type {
 import { PresentScreen } from '@/components/widgets/QuizWidget/components/present/PresentScreen';
 import { AudioCaptureDevView } from './AudioCaptureDevView';
 import { RecordingControlsDevView } from './RecordingControlsDevView';
+import { partsQuiz, partsResults } from './partsFixture';
 import { QuizEditorDevView } from './QuizEditorDevView';
 import { MediaGradingDevView } from './MediaGradingDevView';
 import { ResultsPlaybackDevView } from './ResultsPlaybackDevView';
@@ -721,6 +722,21 @@ export const SessionView: React.FC<{
 
   if (view === 'quiz-results' && state === 'choose-n') {
     return <ChooseNResultsDev />;
+  }
+
+  if (view === 'quiz-results' && state === 'parts') {
+    const { session, response } = partsResults();
+    return (
+      <QuizResults
+        quiz={partsQuiz()}
+        responses={[{ ...response, pin: '1004', classPeriod: 'Period 3' }]}
+        config={makeQuizConfig()}
+        session={{ ...makeQuizSession('ended'), ...session }}
+        onBack={() => undefined}
+        onSubmitStudent={noop}
+        studentResultsActions={HARNESS_RESULTS_ACTIONS}
+      />
+    );
   }
 
   if (

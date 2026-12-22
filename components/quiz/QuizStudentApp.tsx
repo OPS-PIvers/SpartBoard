@@ -46,6 +46,15 @@ import {
 } from './QuizSectionParts';
 import { QuizQuestionNav } from './QuizQuestionNav';
 import {
+  PartAReference,
+  PartGateLine,
+  PartLabel,
+  SelectHint,
+} from './QuizItemParts';
+import { isSelectFull, selectLimit } from '@/utils/quizSelectCount';
+import { answerForReference, partAOf } from '@/utils/quizPartReference';
+import { partGateShown, partLetters } from '@/utils/quizPartGroups';
+import {
   SupportsButton,
   SupportsDivider,
   SupportsPanel,
@@ -2562,6 +2571,7 @@ export const ActiveQuiz: React.FC<{
     attemptIndex
   );
   const [answerCache, setAnswerCache] = useState(kept.initialAnswers);
+  const [selectFullFor, setSelectFullFor] = useState<string | null>(null);
   const currentAnswerRef = useRef<{
     qid: string | undefined;
     value: string | undefined;
@@ -3648,7 +3658,11 @@ export const ActiveQuiz: React.FC<{
     if (!multiPicked) return;
     const next = new Set(multiPicked);
     if (next.has(opt)) next.delete(opt);
-    else next.add(opt);
+    else if (isSelectFull(currentQuestion, next.size)) {
+      setSelectFullFor(currentQuestion.id);
+      return;
+    } else next.add(opt);
+    setSelectFullFor(null);
     setCacheForCurrent(
       toCanonicalAnswer(
         currentQuestion,
@@ -3821,16 +3835,18 @@ export const ActiveQuiz: React.FC<{
       id,
       sectionServedIds
     );
+  const servedVersion = (base: QuizPublicQuestion) =>
+    applyModifiedRubric(
+      applyStudentVersion(
+        applyModifiedWording(base, isStudentPaced ? modificationLevel : 0),
+        isStudentPaced ? override?.studentVersions : undefined
+      ),
+      modificationLevel
+    );
   const currentReviewRows = () =>
     reviewRows(
       orderedPublicQuestions.map((base) => {
-        const q = applyModifiedRubric(
-          applyStudentVersion(
-            applyModifiedWording(base, isStudentPaced ? modificationLevel : 0),
-            isStudentPaced ? override?.studentVersions : undefined
-          ),
-          modificationLevel
-        );
+        const q = servedVersion(base);
         return applyLocalizedStrings(
           q,
           serveLocalizedQuestion(q, assignedLocale)
@@ -3841,6 +3857,17 @@ export const ActiveQuiz: React.FC<{
       markedIds,
       isReviewLocked
     );
+  const partLetter = partLetters(orderedPublicQuestions).get(
+    currentQuestion.id
+  );
+  const partA = partAOf(currentQuestion, orderedPublicQuestions);
+  const partAIndex = partA ? orderedPublicQuestions.indexOf(partA) : -1;
+  const canReturnToPartA =
+    isStudentPaced &&
+    !quizDone &&
+    !watching &&
+    !submitting &&
+    partOf(partA) === partOf(currentQuestion);
 
   const reviewScreen =
     reviewOn && reviewOpen && !quizDone ? (
@@ -4184,13 +4211,14 @@ export const ActiveQuiz: React.FC<{
             <StudentOfflineBanner hidden={isAttemptSubmitted(myResponse)} />
             {/* Header */}
             <div
-              className={`flex min-h-11 items-center justify-between ${whiteboardConfig ? 'mb-3' : 'mb-6'}`}
+              className={`flex min-h-11 flex-wrap items-center justify-between gap-y-1 ${whiteboardConfig ? 'mb-3' : 'mb-6'}`}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {isStudentPaced && !quizDone && !watching ? (
                   <QuizQuestionNav
                     index={localIndex}
                     total={effectiveTotalQuestions}
+                    part={partLetter}
                     getRows={currentReviewRows}
                     canReach={(i) =>
                       partOf(orderedPublicQuestions[i]) ===
@@ -4201,7 +4229,8 @@ export const ActiveQuiz: React.FC<{
                   />
                 ) : (
                   <span className="text-sm font-semibold text-slate-600">
-                    {currentIndex + 1} / {effectiveTotalQuestions}
+                    {currentIndex + 1} / {effectiveTotalQuestions}{' '}
+                    <PartLabel letter={partLetter} />
                   </span>
                 )}
                 {attemptDeadline != null && !isAttemptSubmitted(myResponse) && (
@@ -4325,6 +4354,27 @@ export const ActiveQuiz: React.FC<{
               passageRef={currentQuestion.passageRef}
               stimuli={currentStimuli}
               className="mb-4"
+            />
+            <PartAReference
+              question={partA && servedVersion(partA)}
+              answer={
+                partA
+                  ? answerForReference(
+                      partA,
+                      answerCache,
+                      myResponse?.answers ?? []
+                    )
+                  : ''
+              }
+              recorded={myResponse?.answers.some(
+                (a) =>
+                  a.questionId === partA?.id && (a.artifacts?.length ?? 0) > 0
+              )}
+              locale={localeAvailable ? activeLocale : assignedLocale}
+              onBack={
+                canReturnToPartA ? () => setLocalIndex(partAIndex) : undefined
+              }
+              className="mb-5"
             />
             {/* Question; a modified prompt plays only its own recording. */}
             {readAloudOn &&
@@ -4543,12 +4593,11 @@ export const ActiveQuiz: React.FC<{
                     <AnswerImageReloadArea resetKey={currentQuestion.id} light>
                       <div className="space-y-3 flex-1">
                         {isMultiAnswer && (
-                          <p
+                          <SelectHint
                             id={`ma-hint-${currentQuestion.id}`}
-                            className="text-sm font-semibold text-slate-500"
-                          >
-                            {t('quizStudent.answer.chooseAll')}
-                          </p>
+                            limit={selectLimit(currentQuestion, options.length)}
+                            full={selectFullFor === currentQuestion.id}
+                          />
                         )}
                         {options.map((opt) => {
                           const isLocked = choiceLocked;
@@ -6156,6 +6205,19 @@ export const PublishedScoreReview: React.FC<{
       .map((q) => [q.id, q] as const)
   );
   const notChosen = new Set(notChosenQuestionIds(myResponse, session.sections));
+  const resultPartLetters = partLetters(publicQuestions);
+  const showsPartGate = (q: QuizPublicQuestion): boolean => {
+    const own = answerById.get(q.id);
+    if (!own || (own.earnedPoints ?? 0) > 0) return false;
+    if (myResponse.grading?.[q.id]?.override === true) return false;
+    return partGateShown(q, publicQuestions, (id) =>
+      answerById.has(id)
+        ? answerById.get(id)?.isCorrect
+        : notChosen.has(id)
+          ? undefined
+          : false
+    );
+  };
   const awaitingGrade = myResponse.answers.some((a) => {
     const q = writtenQuestionsById.get(a.questionId);
     return (
@@ -6569,6 +6631,10 @@ export const PublishedScoreReview: React.FC<{
                           >
                             {idx + 1}
                           </span>
+                          <PartLabel
+                            letter={resultPartLetters.get(q.id)}
+                            className="shrink-0 text-sm"
+                          />
                           <p
                             className={`flex-1 min-w-0 wrap-break-word whitespace-pre-line text-sm font-semibold ${qTextCls}`}
                           >
@@ -6706,6 +6772,7 @@ export const PublishedScoreReview: React.FC<{
                               )}
                             </>
                           )}
+                          <PartGateLine show={showsPartGate(q)} />
                           {session.showExplanations === true && (
                             <StudentExplanation
                               entry={revealedExplanations?.[q.id]}

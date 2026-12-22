@@ -24,6 +24,11 @@ import {
 import { QuizData, QuizQuestion, isFreeResponseType } from '@/types';
 import { gradeAnswer } from '@/hooks/useQuizSession';
 import { inEditorOrder, keepsOptionOrder } from '@/utils/quizChoiceRows';
+import { PartAReference, SelectHint } from '@/components/quiz/QuizItemParts';
+import { toPublicQuestion } from '@/hooks/quizSession/publicQuestion';
+import { selectLimit } from '@/utils/quizSelectCount';
+import { partAOf } from '@/utils/quizPartReference';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import { sampleCalcQuestion } from '@/utils/quizCalcResponse';
 import {
   encodeMultiAnswer,
@@ -97,6 +102,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
     },
     null
   );
+  const [picks, setPicks] = useState<Record<string, string>>({});
   const [written, setWritten] = useState<Record<string, string>>({});
   const [writtenRev, setWrittenRev] = useState(0);
   const writtenRef = useRef<WrittenResponseEditorHandle | null>(null);
@@ -182,6 +188,12 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
   }
 
   const stimuli = resolveStimuli(question.stimulusIds, quiz.stimuli);
+  const partLabel = questionPartLabels(quiz.questions).get(question.id);
+  const partA = partAOf(question, quiz.questions);
+  const pick = (answer: string) => {
+    setSelectedAnswer(answer);
+    setPicks((all) => ({ ...all, [question.id]: answer }));
+  };
   const writtenBox =
     stimulusQuotesOn &&
     isFreeResponseType(question.type) &&
@@ -247,7 +259,8 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
                 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
-            {currentIndex + 1} of {quiz.questions.length} · {quiz.title}
+            {currentIndex + 1} of {quiz.questions.length}
+            {partLabel ? ` · ${partLabel}` : ''} · {quiz.title}
           </p>
         </div>
 
@@ -299,6 +312,16 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
           <PassageExcerpt
             passageRef={question.passageRef}
             stimuli={stimuli}
+            cqScaled
+          />
+          <PartAReference
+            question={partA && toPublicQuestion(partA)}
+            answer={partA ? (picks[partA.id] ?? written[partA.id] ?? '') : ''}
+            onBack={() =>
+              setCurrentIndex(
+                quiz.questions.findIndex((q) => q.id === partA?.id)
+              )
+            }
             cqScaled
           />
 
@@ -369,7 +392,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
                 question={question}
                 showAnswer={showAnswer}
                 onSelect={(ans) => {
-                  setSelectedAnswer(ans);
+                  pick(ans);
                   setShowAnswer(true);
                 }}
               />
@@ -381,7 +404,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
                 selectedAnswer={selectedAnswer ?? ''}
                 question={question}
                 showAnswer={showAnswer}
-                onChange={setSelectedAnswer}
+                onChange={pick}
                 onReveal={() => setShowAnswer(true)}
               />
             )}
@@ -670,17 +693,23 @@ const MultiAnswerArea: React.FC<{
 }) => {
   const selected = new Set(parseMultiAnswer(selectedAnswer));
   const correct = new Set(multiAnswerCorrectOptions(question.correctAnswer));
+  const limit = selectLimit(question, options.length);
+  const [full, setFull] = useState(false);
   const toggle = (opt: string) => {
     const next = new Set(selected);
     if (next.has(opt)) next.delete(opt);
-    else next.add(opt);
+    else if (limit !== null && next.size >= limit) {
+      setFull(true);
+      return;
+    } else next.add(opt);
+    setFull(false);
     onChange(encodeMultiAnswer(next, options));
   };
   const result = showAnswer ? gradeAnswer(question, selectedAnswer) : null;
   return (
     <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
       <SectionLabel
-        as="p"
+        as="div"
         size="inherit"
         weight="black"
         tone="brand"
@@ -689,7 +718,7 @@ const MultiAnswerArea: React.FC<{
           fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
         }}
       >
-        Choose all that apply
+        <SelectHint limit={limit} full={full} className="space-y-1" />
       </SectionLabel>
       {options.map((opt, optIndex) => {
         const isSelected = selected.has(opt);

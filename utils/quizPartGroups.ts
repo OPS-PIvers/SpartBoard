@@ -94,3 +94,28 @@ export function positionMatches(
     (item, i) => i < given.length && normalize(item) === normalize(given[i])
   ).length;
 }
+
+export const PART_GATE_NOTE = 'Part A must be correct to earn these points.';
+
+export function questionPartLabels(
+  questions: readonly PartQuestion[]
+): Map<string, string> {
+  return new Map(
+    [...partLetters(questions)].map(([id, letter]) => [id, `Part ${letter}`])
+  );
+}
+
+export function questionRef(number: number, partLabel?: string): string {
+  return partLabel ? `Q${number} ${partLabel}` : `Q${number}`;
+}
+
+export function partGateShown(
+  question: GatedQuestion,
+  questions: readonly GatedQuestion[],
+  verdictOf: (id: string) => boolean | undefined
+): boolean {
+  const gate = gatePartFor(question, questions);
+  return (
+    !!gate && verdictOf(question.id) === false && verdictOf(gate.id) === false
+  );
+}

@@ -93,6 +93,8 @@ export interface TeammateTestPaperRow {
   choices: string[];
   written?: true;
   group?: PaperRowGroup;
+  part?: string;
+  selectCount?: number;
   terms?: string[];
   choicePictures?: ({ url: string; alt?: string; only?: true } | null)[];
 }
@@ -137,6 +139,23 @@ const testPaperRow = (
     ...(pictures ? { choicePictures: pictures } : {}),
   };
 };
+
+const PART_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+export function withPartLabels(
+  rows: TeammateTestPaperRow[],
+  questionsById: ReadonlyMap<string, PaperQuestion>
+): TeammateTestPaperRow[] {
+  const groupOf = (row: TeammateTestPaperRow) =>
+    questionsById.get(row.questionId)?.partGroup;
+  return rows.map((row) => {
+    const group = groupOf(row);
+    const members = group ? rows.filter((r) => groupOf(r) === group) : [];
+    return members.length > 1
+      ? { ...row, part: PART_LETTERS[members.indexOf(row)] }
+      : row;
+  });
+}
 
 export interface PendingQuizCopy {
   groupId: string;
@@ -336,6 +355,12 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
       : {}),
     ...(raw.paperOwnTest === true ? { paperOwnTest: true } : {}),
     ...(raw.keepOptionOrder === true ? { keepOptionOrder: true } : {}),
+    ...(typeof raw.partGroup === 'string' && raw.partGroup
+      ? { partGroup: raw.partGroup }
+      : {}),
+    ...(typeof raw.selectCount === 'number' && raw.selectCount >= 1
+      ? { selectCount: raw.selectCount }
+      : {}),
     ...(Array.isArray(raw.matchingDistractors)
       ? {
           matchingDistractors: raw.matchingDistractors.filter(
@@ -824,6 +849,11 @@ export async function handleCreateTeammatePaperBatch(
               text,
               choices: choicesOf(q),
               group: e.group,
+              ...(e.group === 'all' &&
+              q.selectCount &&
+              q.selectCount <= choicesOf(q).length
+                ? { selectCount: q.selectCount }
+                : {}),
               ...(e.group === 'match'
                 ? { terms: matchingPairs(q.correctAnswer).map(([l]) => l) }
                 : {}),
@@ -849,7 +879,7 @@ export async function handleCreateTeammatePaperBatch(
     sheets: planned.sheets,
     quizTitle: content.title,
     printedForTeacherName: targetName,
-    testPaper,
+    testPaper: withPartLabels(testPaper, questionsById),
     ...(Object.keys(blankAnswers).length > 0 ? { blankAnswers } : {}),
     ...(pageMaps && analysis.rubrics.length > 0
       ? {

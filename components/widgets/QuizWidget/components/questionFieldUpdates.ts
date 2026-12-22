@@ -4,6 +4,7 @@ import {
   type QuizQuestionType,
   isFreeResponseType,
 } from '@/types';
+import { canNeedPartA } from '@/utils/quizPartGroups';
 import {
   countTextBlanks,
   fibBlankCount,
@@ -99,6 +100,9 @@ export function questionTypeChangeUpdates(
         ? joinBlanks(Array(countTextBlanks(q.text)).fill(''))
         : '',
     matchingDistractors: undefined,
+    ...(canNeedPartA({ type: nextType }) ? {} : { needsPartA: undefined }),
+    orderingCredit: undefined,
+    selectCount: undefined,
     orderingImages: undefined,
     answerImages: undefined,
     matchingTermImages: undefined,

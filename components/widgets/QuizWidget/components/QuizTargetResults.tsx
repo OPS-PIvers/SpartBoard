@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { questionRef } from '@/utils/quizPartGroups';
 import { useTranslation } from 'react-i18next';
 import { MathText } from '@/components/common/MathText';
 import {
@@ -156,7 +157,7 @@ const MasteryRow: React.FC<{ row: TargetStat }> = ({ row }) => {
               }}
             >
               <span className="shrink-0 font-mono font-bold text-brand-blue-primary">
-                Q{question.index + 1}
+                {questionRef(question.index + 1, question.partLabel)}
               </span>
               <span className="min-w-0 flex-1 truncate">
                 <MathText text={question.text} format />

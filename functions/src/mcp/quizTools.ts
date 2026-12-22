@@ -31,6 +31,7 @@ import {
   readMetadata,
   reconcileQuestionOrder,
   toFriendlyQuestion,
+  tidyStructuredFields,
   toStoredQuestion,
   type FriendlyQuestion,
   type QuizContent,
@@ -409,7 +410,7 @@ async function buildQuestions(
     return q;
   });
   await attachRubrics(ctx, inputs, built);
-  return built;
+  return tidyStructuredFields(built);
 }
 
 async function attachRubrics(

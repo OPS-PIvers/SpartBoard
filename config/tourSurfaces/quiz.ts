@@ -118,6 +118,8 @@ export const SURFACES: TourSurfaceMap = {
       `${C}PromptRichEditor.tsx`,
       `${C}PromptAudioField.tsx`,
       `${C}ChoiceOptionsEditor.tsx`,
+      `${C}SelectCountControl.tsx`,
+      `${C}QuestionPartsField.tsx`,
       `${C}FibBlanksEditor.tsx`,
       `${C}FibBlankTypeEditor.tsx`,
       `${C}StimulusTabFields.tsx`,

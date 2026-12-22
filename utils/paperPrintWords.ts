@@ -2,6 +2,7 @@ export interface PaperPrintWords {
   useResources: (letters: readonly string[]) => string;
   resource: (letter: string) => string;
   question: (row: string | number) => string;
+  part: (letter: string) => string;
   continued: (title: string) => string;
   writeOnSheet: string;
   name: string;
@@ -22,12 +23,14 @@ export interface GroupInstructionOpts {
   across: boolean;
   unusedLetters: boolean;
   parts?: number;
+  selectCount?: number;
   firstRow?: string;
 }
 
 interface GroupWords {
   titles: Record<PaperGroupKind, string>;
   all: string;
+  some: (count: number) => string;
   match: string;
   blank: string;
   blankOne: string;
@@ -41,6 +44,7 @@ interface WordSet {
   use: (list: string, plural: boolean) => string;
   resource: string;
   question: string;
+  part: string;
   continued: string;
   and: (next: string) => string;
   writeOnSheet: string;
@@ -57,6 +61,7 @@ const WORDS: Record<string, WordSet> = {
     use: (l, p) => `Use ${p ? 'Resources' : 'Resource'} ${l}.`,
     resource: 'Resource',
     question: 'Question',
+    part: 'Part',
     continued: 'continued',
     and: () => 'and',
     writeOnSheet: 'Write your answer on your response sheet.',
@@ -73,6 +78,7 @@ const WORDS: Record<string, WordSet> = {
         blank: 'Fill in',
       },
       all: 'Select all that apply.',
+      some: (n) => `Select ${n}.`,
       match: 'Bubble one letter for each term.',
       blank: 'Bubble one letter for each blank.',
       blankOne: 'Bubble one letter for the blank.',
@@ -87,6 +93,7 @@ const WORDS: Record<string, WordSet> = {
     use: (l, p) => `Usa ${p ? 'los recursos' : 'el recurso'} ${l}.`,
     resource: 'Recurso',
     question: 'Pregunta',
+    part: 'Parte',
     continued: 'continuación',
     and: (next) => (/^i/i.test(next) ? 'e' : 'y'),
     writeOnSheet: 'Escribe tu respuesta en tu hoja de respuestas.',
@@ -103,6 +110,7 @@ const WORDS: Record<string, WordSet> = {
         blank: 'Completa',
       },
       all: 'Selecciona todas las respuestas correctas.',
+      some: (n) => `Selecciona ${n}.`,
       match: 'Rellena una letra para cada término.',
       blank: 'Rellena una letra para cada espacio.',
       blankOne: 'Rellena una letra para el espacio.',
@@ -117,6 +125,7 @@ const WORDS: Record<string, WordSet> = {
     use: (l, p) => `Isticmaal ${p ? 'Ilaha' : 'Isha'} ${l}.`,
     resource: 'Isha',
     question: "Su'aal",
+    part: 'Qaybta',
     continued: 'sii socda',
     and: () => 'iyo',
     writeOnSheet: 'Ku qor jawaabtaada warqadda jawaabaha.',
@@ -133,6 +142,7 @@ const WORDS: Record<string, WordSet> = {
         blank: 'Buuxi',
       },
       all: 'Dooro dhammaan jawaabaha saxda ah.',
+      some: (n) => `Dooro ${n}.`,
       match: 'Buuxi hal xaraf eray kasta.',
       blank: 'Buuxi hal xaraf meel bannaan kasta.',
       blankOne: 'Buuxi hal xaraf meesha bannaan.',
@@ -147,6 +157,7 @@ const WORDS: Record<string, WordSet> = {
     use: (l) => `Siv Ntaub Ntawv ${l}.`,
     resource: 'Ntaub Ntawv',
     question: 'Lo Lus Nug',
+    part: 'Feem',
     continued: 'txuas ntxiv',
     and: () => 'thiab',
     writeOnSheet: 'Sau koj cov lus teb rau ntawm koj daim ntawv teb.',
@@ -163,6 +174,7 @@ const WORDS: Record<string, WordSet> = {
         blank: 'Sau rau qhov khoob',
       },
       all: 'Xaiv txhua cov lus teb uas yog.',
+      some: (n) => `Xaiv ${n}.`,
       match: 'Pleev ib tug tsiaj ntawv rau txhua lo lus.',
       blank: 'Pleev ib tug tsiaj ntawv rau txhua qhov khoob.',
       blankOne: 'Pleev ib tug tsiaj ntawv rau qhov khoob.',
@@ -177,6 +189,7 @@ const WORDS: Record<string, WordSet> = {
     use: (l, p) => `Используй ${p ? 'источники' : 'источник'} ${l}.`,
     resource: 'Источник',
     question: 'Вопрос',
+    part: 'Часть',
     continued: 'продолжение',
     and: () => 'и',
     writeOnSheet: 'Запиши ответ на бланке ответов.',
@@ -193,6 +206,7 @@ const WORDS: Record<string, WordSet> = {
         blank: 'Заполни пропуски',
       },
       all: 'Выбери все правильные ответы.',
+      some: (n) => `Выбери ${n}.`,
       match: 'Закрась одну букву для каждого термина.',
       blank: 'Закрась одну букву для каждого пропуска.',
       blankOne: 'Закрась одну букву для пропуска.',
@@ -219,6 +233,7 @@ export function paperPrintWords(language?: string): PaperPrintWords {
     },
     resource: (letter) => `${w.resource} ${letter}`,
     question: (row) => `${w.question} ${row}`,
+    part: (letter) => `${w.part} ${letter}`,
     continued: (title) => `${title} (${w.continued})`,
     writeOnSheet: w.writeOnSheet,
     name: w.name,
@@ -229,7 +244,8 @@ export function paperPrintWords(language?: string): PaperPrintWords {
       letter ? `${w.group.blankTerm} ${letter}` : w.group.blankTerm,
     groupTitle: (group) => w.group.titles[group],
     groupInstruction: (group, opts) => {
-      if (group === 'all') return w.group.all;
+      if (group === 'all')
+        return opts.selectCount ? w.group.some(opts.selectCount) : w.group.all;
       if (group === 'blank') {
         const line = (opts.parts ?? 2) > 1 ? w.group.blank : w.group.blankOne;
         return opts.unusedLetters && (opts.parts ?? 2) > 1

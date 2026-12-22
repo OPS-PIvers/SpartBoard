@@ -4,6 +4,8 @@ import { Button } from '@/components/common/Button';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { Modal } from '@/components/common/Modal';
 import { useAllWindows } from '@/components/common/portalRoot';
+import { PART_GATE_NOTE, questionPartLabels } from '@/utils/quizPartGroups';
+import { isPartGateClosed } from '@/utils/quizCalcResponse';
 import { isTextEntryTarget } from '@/utils/domHelpers';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
@@ -1264,6 +1266,15 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
           fibGrading
         ).pointsEarned
       : null;
+  const partQuestions = fibGrading?.questions ?? questions;
+  const gateClosed =
+    autoPoints === 0 &&
+    !savedGrade?.override &&
+    !!question &&
+    !!response &&
+    isPartGateClosed(question, response, partQuestions);
+  const partLabel =
+    question && questionPartLabels(partQuestions).get(question.id);
   const position = findPosition(
     traversal,
     questionIdx,
@@ -2320,6 +2331,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     <span className="flex flex-wrap items-center gap-2">
       <span>
         {tg('questionOf', { index: questionIdx + 1, total: questions.length })}
+        {partLabel && ` · ${partLabel}`}
       </span>
       {student && (
         <>
@@ -3508,6 +3520,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                 </div>
                 <div className="ml-auto">{scoreCollapseButton}</div>
               </div>
+              {gateClosed && (
+                <p className="mt-1.5 text-sm text-slate-600">
+                  {PART_GATE_NOTE}
+                </p>
+              )}
               {pointsOutOfRange && (
                 <p className="mt-1.5 text-xs font-bold text-brand-red-dark">
                   {tg('errors.range', { max: maxPoints })}

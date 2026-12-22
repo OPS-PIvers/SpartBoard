@@ -18,6 +18,7 @@ import { normalizeRecordingConfig } from '@/config/quizRecordingDefaults';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
 import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
+import { selectLimit } from '@/utils/quizSelectCount';
 import {
   keepsOptionOrder,
   permutationLike,
@@ -142,6 +143,8 @@ export function toPublicQuestion(
     base.choices = permutation.map((i) => english[i]);
     const images = imagesForLabels(base.choices, q.answerImages);
     if (images) base.choiceImages = images;
+    const limit = selectLimit(q, english.length);
+    if (limit) base.selectCount = limit;
     for (const [loc, tr] of entries) {
       const choices = permuteAligned(tr.choices, english.length, permutation);
       if (

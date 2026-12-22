@@ -2253,6 +2253,15 @@
     "noteOwnWork": "Regarde seulement ton propre travail",
     "noteKeepGoing": "Continue"
   },
+  "quizItemParts": {
+    "label": "Partie {{letter}}",
+    "backToA": "Retour à la partie A",
+    "yourAnswer": "Ta réponse :",
+    "selectN": "Sélectionne {{n}}",
+    "selectFull": "Tu as déjà sélectionné {{n}}. Désélectionnes-en une pour changer ta réponse.",
+    "gateNote": "La partie A doit être correcte pour gagner ces points.",
+    "questionN": "Question {{n}}, partie {{letter}}"
+  },
   "quizReview": {
     "reviewButton": "VÉRIFIER",
     "reviewLink": "Vérifier",

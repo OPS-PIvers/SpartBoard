@@ -3,6 +3,8 @@ import { ArrowLeft, Bookmark, CheckCircle2, Circle, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MathText } from '@/components/common/MathText';
 import { reviewCounts, type ReviewRow } from '@/utils/quizReviewStep';
+import { PartLabel } from './QuizItemParts';
+import { questionName } from './questionName';
 import { clearAllReviewStates } from '@/utils/quizReviewMarksStore';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -154,7 +156,7 @@ export const QuizReviewScreen: React.FC<{
           {rows.map((row) => {
             const locked = row.status === 'locked';
             const label = [
-              t('quizReview.questionN', 'Question {{n}}', { n: row.index + 1 }),
+              questionName(t, row),
               statusText(row.status),
               row.marked && t('quizReview.markedShort', 'marked for review'),
             ]
@@ -183,6 +185,7 @@ export const QuizReviewScreen: React.FC<{
                   <span className="w-8 shrink-0 text-sm font-black text-slate-500 tabular-nums">
                     {row.index + 1}
                   </span>
+                  <PartLabel letter={row.part} className="shrink-0 text-sm" />
                   <span className="flex-1 min-w-0 text-sm text-slate-800 line-clamp-2">
                     <MathText
                       text={
