@@ -131,3 +131,43 @@ describe('QuestionInteraction screen reader names', () => {
     expect(pressed()).toEqual(['false', 'true']);
   });
 });
+
+describe('QuestionInteraction control names', () => {
+  it('names each matching dropdown after its term', () => {
+    render(
+      <QuestionInteraction
+        step={authored({
+          type: 'matching',
+          text: 'Match the sounds',
+          matchingPairs: PAIRS,
+        })}
+        onAnswer={() => undefined}
+        onContinue={() => undefined}
+      />
+    );
+    for (const p of PAIRS)
+      expect(screen.getByRole('combobox', { name: p.left })).toBeTruthy();
+  });
+
+  it('names each sort button after its item', () => {
+    render(
+      <QuestionInteraction
+        step={authored({
+          type: 'sorting',
+          text: 'Put them in order',
+          sortingItems: ORDER,
+        })}
+        onAnswer={() => undefined}
+        onContinue={() => undefined}
+      />
+    );
+    for (const item of ORDER) {
+      expect(
+        screen.getByRole('button', { name: `Move ${item} up` })
+      ).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: `Move ${item} down` })
+      ).toBeTruthy();
+    }
+  });
+});

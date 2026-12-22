@@ -236,6 +236,7 @@ export const QuestionInteraction: React.FC<Props> = ({
                       →
                     </span>
                     <Select
+                      aria-label={left}
                       anchor={tourAttr('gl-player.match-select')}
                       size="scaled"
                       scaledFontSize={
@@ -326,7 +327,9 @@ export const QuestionInteraction: React.FC<Props> = ({
                           fontSize:
                             'var(--gl-text-small, calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1)))',
                         }}
-                        aria-label={t('glPlayer.question.moveUp')}
+                        aria-label={t('quizStudent.ordering.moveUp', {
+                          position: item,
+                        })}
                       >
                         ▲
                       </button>
@@ -343,7 +346,9 @@ export const QuestionInteraction: React.FC<Props> = ({
                           fontSize:
                             'var(--gl-text-small, calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1)))',
                         }}
-                        aria-label={t('glPlayer.question.moveDown')}
+                        aria-label={t('quizStudent.ordering.moveDown', {
+                          position: item,
+                        })}
                       >
                         ▼
                       </button>

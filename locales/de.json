@@ -4713,8 +4713,6 @@
       "matchPrompt": "Ordne jedem Eintrag links sein Gegenstück zu:",
       "sortPrompt": "Ziehe die Einträge oder nutze die Pfeile, um sie richtig zu ordnen:",
       "selectPlaceholder": "-- auswählen --",
-      "moveUp": "Nach oben",
-      "moveDown": "Nach unten",
       "submit": "Antwort abgeben",
       "correct": "Richtig!",
       "notQuite": "Nicht ganz",
