@@ -938,6 +938,7 @@ describe('runFinalizeIdleQuizAttempts - Manual due without class periods', () =>
           createdAt: T - 2 * IDLE_MS,
           dueAt: DUE,
           closeAt: DUE,
+          manualDue: true,
           ...session,
         },
       },
@@ -981,14 +982,33 @@ describe('runFinalizeIdleQuizAttempts - Manual due without class periods', () =>
       { dueAt: null },
       { closeAt: null },
       { closeAt: DUE + 5 * MIN },
-      { openAt: DUE - 60 * MIN },
-      { dueLocks: false },
     ];
     for (const session of sessions) {
       const { result, response } = await sweep(session);
       expect(result.finalized).toBe(0);
       expect(response.status).toBe('in-progress');
     }
+  });
+
+  it('leaves an unmarked session waiting, however old its due', async () => {
+    const old = CLOSE_SWEEP_SINCE_MS + 24 * 60 * MIN;
+    for (const session of [
+      { manualDue: undefined },
+      { manualDue: undefined, dueAt: old, closeAt: old },
+    ]) {
+      const { result, response } = await sweep(session);
+      expect(result.skippedPaused).toBe(1);
+      expect(response.status).toBe('in-progress');
+    }
+  });
+
+  it('leaves a Scheduled session that was opened early waiting', async () => {
+    const { result, response } = await sweep({
+      manualDue: undefined,
+      openAt: null,
+    });
+    expect(result.finalized).toBe(0);
+    expect(response.status).toBe('in-progress');
   });
 
   it('leaves a session with class periods to its period rows', async () => {

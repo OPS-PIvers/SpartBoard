@@ -73,9 +73,9 @@ interface QuizSessionDoc {
   completenessModel?: number;
   endedAt?: admin.firestore.Timestamp | number | null;
   closeAt?: admin.firestore.Timestamp | number | null;
-  openAt?: unknown;
   dueAt?: number | null;
   dueLocks?: boolean;
+  manualDue?: boolean;
   periodAccess?: unknown;
   studentAccess?: unknown;
   studentAccessFrom?: unknown;
@@ -105,9 +105,8 @@ function sessionRunOver(data: QuizSessionDoc, now: number): boolean {
 function manualDueWithoutPeriods(data: QuizSessionDoc): boolean {
   const dueAtMs = toMillis(data.dueAt);
   return (
-    data.dueLocks == null &&
+    data.manualDue === true &&
     data.periodAccess == null &&
-    data.openAt == null &&
     dueAtMs !== null &&
     toMillis(data.closeAt) === dueAtMs
   );

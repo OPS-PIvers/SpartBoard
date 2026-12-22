@@ -475,6 +475,7 @@ export const useQuizAssignments = (
         paperBatchId,
         paperWritten,
         manualLate,
+        manualDue,
         studentTimes,
         passwordAll,
       } = options ?? {};
@@ -789,6 +790,7 @@ export const useQuizAssignments = (
         ...(openAt != null && !perPeriod ? { openAt } : {}),
         ...(closeAt != null && !perPeriod ? { closeAt } : {}),
         ...dueLockField,
+        ...(manualDue && !perPeriod ? { manualDue: true } : {}),
         ...studentTimesField,
         ...(passwordAll && perPeriod ? { passwordAll: true } : {}),
         ...(workKind ? { workKind } : {}),
