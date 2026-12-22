@@ -62,7 +62,7 @@ describe('buildAssignSessionTargets per-class times without bells', () => {
 });
 
 describe('buildAssignCreateOptions Manual due mark', () => {
-  const due = combineDateAndTime('2026-12-03', '09:00');
+  const due = combineDateAndTime('2026-12-03', '09:00') ?? 0;
   const build = (
     manualStart: boolean,
     closeAt: number | undefined,
