@@ -591,3 +591,49 @@ describe('wildcard row refs', () => {
     }
   });
 });
+
+describe('library card side menus', () => {
+  const tour = (...clicks: string[]) =>
+    dryRunTour(
+      [
+        step('board.whole'),
+        ...clicks.map((c) => step(c, 'click')),
+        step('board.whole'),
+      ],
+      { widgets: ['quiz'] }
+    );
+  const kebab = 'library-shell.card-menu:quiz#row-1';
+
+  const onlyShows = (opener: string): unknown[] => [
+    expect.stringContaining(`only shows once "${opener}" is clicked`),
+  ];
+
+  it.each([
+    ['preview', 'check-answers'],
+    ['preview', 'student-view'],
+    ['share', 'get-link'],
+    ['share', 'share-with-plc'],
+  ])('reaches %s then %s only through the parent row', (parent, child) => {
+    const opener = `library-shell.card-side-menu:quiz#row-1-item-${parent}`;
+    const row = `library-shell.card-side-menu-item:quiz#row-1-item-${parent}.${child}`;
+    expect(tour(kebab, opener, row).errors).toEqual([]);
+    expect(messages(tour(kebab, row).errors)).toEqual(
+      onlyShows('library-shell.card-side-menu')
+    );
+  });
+
+  it('accepts the quiz Share row as the way in', () => {
+    const report = tour(
+      kebab,
+      'quiz-library.card-share-menu:quiz',
+      'library-shell.card-side-menu-item:quiz#row-1-item-share.get-link'
+    );
+    expect(report.errors).toEqual([]);
+  });
+
+  it('leaves a plain card menu row unchecked, as before', () => {
+    expect(
+      tour('library-shell.card-menu-item:quiz#row-1-item-edit').errors
+    ).toEqual([]);
+  });
+});
