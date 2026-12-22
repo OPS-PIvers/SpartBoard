@@ -25,6 +25,7 @@ import {
   type QuizTranslationIndexEntry,
 } from '@/types';
 import { QuizDriveService } from '@/utils/quizDriveService';
+import { assignSnapshotOf } from '@/utils/quizAssignBankDraw';
 import {
   MockQuizDriveService,
   QuizDriveLike,
@@ -504,14 +505,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         await drive.patchQuiz({ ...quiz, updatedAt: now }, existingDriveFileId);
         return existingDriveFileId;
       }
-      const snapshot: QuizData = {
-        ...quiz,
-        id: crypto.randomUUID(),
-        title: `${quiz.title} (assigned ${new Date(now).toLocaleDateString()})`,
-        createdAt: now,
-        updatedAt: now,
-      };
-      return drive.saveQuiz(snapshot);
+      return drive.saveQuiz(assignSnapshotOf(quiz, now));
     },
     [userId, getDriveService]
   );

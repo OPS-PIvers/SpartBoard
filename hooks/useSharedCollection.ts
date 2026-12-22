@@ -36,6 +36,8 @@ import { QuizDriveService } from '@/utils/quizDriveService';
 import { MockQuizDriveService } from '@/utils/mockQuizDriveService';
 import { GuidedLearningDriveService } from '@/utils/guidedLearningDriveService';
 import { MockGuidedLearningDriveService } from '@/utils/mockGuidedLearningDriveService';
+import { BankDriveService } from '@/utils/bankDriveService';
+import { assignSnapshotOf } from '@/utils/quizAssignBankDraw';
 import { normalizeQuizQuestions } from '@/utils/quizQuestionNormalize';
 import { normalizeVideoActivityQuestions } from '@/utils/videoActivityNormalize';
 import { useAuth } from '@/context/useAuth';
@@ -379,6 +381,8 @@ export const useSharedCollection = () => {
                   questions: normalizeQuizQuestions(raw.questions),
                 };
               },
+              saveDriveSnapshot: (quiz: QuizData): Promise<string> =>
+                quizDrive.saveQuiz(assignSnapshotOf(quiz, Date.now())),
               loadVideoActivity: async (
                 fileId: string
               ): Promise<VideoActivityData> => {
@@ -389,6 +393,20 @@ export const useSharedCollection = () => {
                   ...raw,
                   questions: normalizeVideoActivityQuestions(raw.questions),
                 };
+              },
+            }
+          : {}),
+        ...(quizDrive && hostUid
+          ? {
+              loadBankContentsForQuiz: async (
+                quiz: Pick<QuizData, 'bankSlots'>
+              ) => {
+                const { loadBankContentsOnce } =
+                  await import('@/hooks/useBankSources');
+                const bankDrive = new BankDriveService(quizDrive);
+                return loadBankContentsOnce(quiz, hostUid, (fileId) =>
+                  bankDrive.loadBank(fileId)
+                );
               },
             }
           : {}),

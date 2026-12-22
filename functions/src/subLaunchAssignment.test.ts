@@ -1083,6 +1083,95 @@ describe('the content the session carries', () => {
     expect(written[0].data).not.toHaveProperty('sections');
   });
 
+  describe('with a question bank pull', () => {
+    const poolQuestion = (id: string) => ({
+      id,
+      type: 'MC',
+      text: id,
+      correctAnswer: 'a',
+      incorrectAnswers: ['b'],
+    });
+    const bankSlot = {
+      id: 'slot-1',
+      count: 2,
+      points: 1,
+      poolQuestionIds: ['b1', 'b2', 'b3'],
+      position: 2,
+    };
+    const launchBankQuiz = (over: Record<string, unknown> = {}) =>
+      launch({
+        key: {
+          payload: {
+            quiz: {
+              id: QUIZ,
+              title: 'Cells',
+              questions: [
+                ...KEY_QUESTIONS,
+                ...['b1', 'b2', 'b3'].map(poolQuestion),
+              ],
+              sessionBankSlots: [bankSlot],
+              resolvedDriveFileId: 'resolved-file-1',
+              ...over,
+            },
+          },
+        },
+      });
+
+    it('launches the fixed questions and the pool, counting only the draw', async () => {
+      const { run, written } = launchBankQuiz();
+
+      await run();
+
+      const session = written[0].data as {
+        publicQuestions: { id: string }[];
+        totalQuestions: number;
+        bankSlots: unknown;
+      };
+      expect(session.publicQuestions.map((q) => q.id)).toEqual([
+        'q1',
+        'q2',
+        'b1',
+        'b2',
+        'b3',
+      ]);
+      expect(session.bankSlots).toEqual([bankSlot]);
+      expect(session.totalQuestions).toBe(4);
+      expect(findAnswerField(session)).toBeNull();
+    });
+
+    it('points the teacher’s assignment at the copy with the bank questions', async () => {
+      const { run, written } = launchBankQuiz();
+
+      await run();
+
+      expect(written[1].data.quizDriveFileId).toBe('resolved-file-1');
+      expect(written[1].data.resolvedDriveFileId).toBe('resolved-file-1');
+    });
+
+    it('never draws more than the questions that reached the session', async () => {
+      const { run, written } = launchBankQuiz({
+        sessionBankSlots: [
+          { ...bankSlot, count: 3, poolQuestionIds: ['b1', 'gone', 'b2'] },
+        ],
+      });
+
+      await run();
+
+      expect(written[0].data.bankSlots).toEqual([
+        { ...bankSlot, count: 2, poolQuestionIds: ['b1', 'b2'] },
+      ]);
+    });
+  });
+
+  it('leaves bank pulls off a key that has none', async () => {
+    const { run, written } = launch();
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('bankSlots');
+    expect(written[1].data).not.toHaveProperty('resolvedDriveFileId');
+  });
+
   it('refuses a key whose quiz has no questions', async () => {
     await expect(
       launch({
