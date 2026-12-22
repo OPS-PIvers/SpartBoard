@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import type { Collection, Dashboard } from '@/types';
 
 vi.mock('react-i18next', () => ({
@@ -83,9 +83,10 @@ describe('BoardsModal bulk move', () => {
     render(<BoardsModal onClose={vi.fn()} />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Select' })[0]);
     fireEvent.click(screen.getByRole('button', { name: /move/i }));
-    expect(screen.getByText('Move to')).toBeInTheDocument();
+    const menu = screen.getByText('Move to').parentElement;
+    if (!menu) throw new Error('menu not found');
     expect(
-      screen.getByRole('button', { name: /All Boards/ })
+      within(menu).getByRole('button', { name: /All Boards/ })
     ).toBeInTheDocument();
   });
 });
