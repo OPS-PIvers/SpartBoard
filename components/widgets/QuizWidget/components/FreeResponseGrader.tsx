@@ -1846,7 +1846,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
           info.hasScoredMark &&
           isClearedMark(info.draft, info.ctx)
         ) {
-          void clearBlankedMark({ ...info, key: info.key });
+          void clearBlankedMark({
+            ...info,
+            responseKey: info.responseKey,
+            key: info.key,
+          });
           return true;
         }
         if (!silent) setSaveError(tg(`errors.${built.error}`));
