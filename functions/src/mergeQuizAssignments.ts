@@ -370,7 +370,7 @@ function keptClassName(target: Loaded, classId: string): string {
 
 interface ClassNames {
   byClassId: Record<string, string>;
-  retired: ReadonlySet<string>;
+  retiredSegments: ReadonlySet<string>;
 }
 
 const classIdsOf = (a: Loaded) => {
@@ -393,8 +393,13 @@ function renameToKeptClass(
   for (const [key, a] of from) {
     const parts = pinParts(key);
     if (a === target || destOf.has(key) || !parts) continue;
-    const classId = str(a.responses.get(key)?.classId);
-    const name = classId ? keptClassName(target, classId) : '';
+    const row = a.responses.get(key);
+    const classId = str(row?.classId);
+    const ownName =
+      str(rec(a.session.classPeriodByClassId)[classId]) ||
+      str(row?.classPeriod);
+    if (!classId || encodeResponseKeySegment(ownName) !== parts[1]) continue;
+    const name = keptClassName(target, classId);
     const seg = encodeResponseKeySegment(name);
     if (!name || seg === parts[1]) continue;
     const destKey = `pin-${seg}-${parts[2]}`;
@@ -471,8 +476,10 @@ function mergedClassNames(
   }
   return {
     byClassId,
-    retired: new Set(
-      [...candidates].filter((n) => !used.has(encodeResponseKeySegment(n)))
+    retiredSegments: new Set(
+      [...candidates]
+        .map((n) => encodeResponseKeySegment(n))
+        .filter((seg) => !used.has(seg))
     ),
   };
 }
@@ -674,14 +681,16 @@ export function mergedTargeting(
   sources: readonly Loaded[],
   keptFromSource: ReadonlySet<string>,
   now: number,
-  names: ClassNames = { byClassId: {}, retired: new Set() }
+  names: ClassNames = { byClassId: {}, retiredSegments: new Set() }
 ): { session: Doc; assignment: Doc } {
   const all = [target, ...sources];
   const union = (field: string, of: (a: Loaded) => Doc) => [
     ...new Set(all.flatMap((a) => strs(of(a)[field]))),
   ];
   const periodNamesOf = (of: (a: Loaded) => Doc) =>
-    union('periodNames', of).filter((n) => !names.retired.has(n));
+    union('periodNames', of).filter(
+      (n) => !names.retiredSegments.has(encodeResponseKeySegment(n))
+    );
   const classIds = [...new Set(all.flatMap(classIdsOf))];
   const students = (a: Loaded) => a.assignment.targetMode === 'students';
   const whole = new Set(
@@ -736,6 +745,9 @@ export function mergedTargeting(
         closedAt: num(rec(row).closedAt) || now,
       };
   Object.assign(periodAccess, rec(target.session.periodAccess));
+  for (const [cls, label] of Object.entries(names.byClassId))
+    if (periodAccess[cls])
+      periodAccess[cls] = { ...rec(periodAccess[cls]), label };
   const dueAtByClassId: Doc = {};
   for (const a of [...sources, target]) {
     const own = rec(a.session.dueAtByClassId);
