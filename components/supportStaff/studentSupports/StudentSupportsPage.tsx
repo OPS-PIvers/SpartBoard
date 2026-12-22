@@ -410,7 +410,6 @@ export const StudentSupportsPage: React.FC<{
   };
 
   const editStaffButton = (
-    s: SupportedStudent,
     i: number,
     ci: number,
     cls: SupportedClass,
@@ -456,7 +455,6 @@ export const StudentSupportsPage: React.FC<{
                   {cls.className}
                 </h4>
                 {editStaffButton(
-                  s,
                   i,
                   ci,
                   cls,
@@ -548,7 +546,6 @@ export const StudentSupportsPage: React.FC<{
       {list.length === 1 && (
         <footer className="flex justify-end border-t border-slate-200 bg-slate-50 px-4 py-3">
           {editStaffButton(
-            s,
             i,
             0,
             list[0],

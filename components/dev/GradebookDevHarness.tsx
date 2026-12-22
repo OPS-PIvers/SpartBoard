@@ -171,7 +171,7 @@ function seeded(i: number, j: number): number {
 
 function buildRows(): GradeIndexRow[] {
   const rows: GradeIndexRow[] = [];
-  STUDENTS.forEach((s, i) => {
+  STUDENTS.forEach((_, i) => {
     ASSIGN.forEach((a, j) => {
       const r = seeded(i, j);
       const assigned = !(i === 12 && j === 1);

@@ -13,7 +13,7 @@ let fail: ErrHandler = () => undefined;
 const unsubscribe = vi.fn();
 
 vi.mock('firebase/firestore', () => ({
-  collection: vi.fn((db: unknown, path: string) => ({ path })),
+  collection: vi.fn((_db: unknown, path: string) => ({ path })),
   query: vi.fn((...args: unknown[]) => ({ args })),
   where: vi.fn((field: string, op: string, value: unknown) => ({
     field,
