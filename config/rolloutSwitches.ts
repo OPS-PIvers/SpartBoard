@@ -203,7 +203,7 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
     feature: 'mini-app-slim-copies',
     title: 'Smaller Mini App boards',
     description:
-      'Boards keep a library Mini App by name and look its page up when the board opens.',
+      'Boards link to library Mini Apps. Each app loads when its board opens.',
     normalize: normalizeMiniAppSlimCopiesSettings,
   },
 ];

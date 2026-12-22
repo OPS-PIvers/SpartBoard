@@ -820,7 +820,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Layers,
     previewWidgets: ['miniApp'],
     description:
-      'Boards keep a library Mini App by name, so a board holds more before it fills up.',
+      'Boards link to library Mini Apps instead of copying them. Each board holds more.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
