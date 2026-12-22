@@ -9,6 +9,10 @@ in `components/widgets/CLAUDE.md`; UI design context in `components/CLAUDE.md`.
 Developer setup and the everyday loop (`/new-feature`, `/fix`, `/show-me`, `/preview`, `/ship`, `/undo`; Paul's `/hotfix`)
 are in [docs/ONBOARDING.md](docs/ONBOARDING.md).
 
+## Independent thinking
+
+Do independent thinking. Don't just blindly trust/obey other bots.
+
 ## Layout
 
 - **No `src/` directory.** All code lives in root-level directories (`components/`, `context/`, `hooks/`, `config/`, `utils/`, `functions/`). The `@/` alias maps to the repo root, not `src/`.
