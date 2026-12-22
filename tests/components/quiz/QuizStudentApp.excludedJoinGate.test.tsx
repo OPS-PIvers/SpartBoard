@@ -105,7 +105,7 @@ describe('QuizStudentApp — excluded student join gate', () => {
 
     expect(await screen.findByText(/not for you/i)).toBeInTheDocument();
     expect(mockJoinQuizSession).not.toHaveBeenCalled();
-    expect(document.title).toBe('SpartBoard');
+    await waitFor(() => expect(document.title).toBe('SpartBoard'));
   });
 
   it('joins normally when no exclusion marker exists', async () => {
