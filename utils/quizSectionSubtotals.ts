@@ -20,6 +20,15 @@ export interface SubtotalItem {
 const REST_ID = '';
 const REST_TITLE = 'Other questions';
 
+export function subtotalSections(
+  sections: readonly QuizSessionSection[] | undefined,
+  featureOn: boolean
+): readonly QuizSessionSection[] | undefined {
+  return featureOn || sections?.some((s) => s.notScored === true)
+    ? sections
+    : undefined;
+}
+
 export function sectionSubtotalTitles(
   sections: readonly QuizSessionSection[] | undefined,
   questionIds: readonly string[]

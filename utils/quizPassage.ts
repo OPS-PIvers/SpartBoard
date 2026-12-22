@@ -124,3 +124,10 @@ export function questionExcerpt(
     rows: passageExcerpt(passage, range),
   };
 }
+
+export const passageUpdates = (
+  passage: QuizPassage
+): Pick<QuizStimulus, 'passage' | 'text'> => ({
+  passage,
+  text: flattenPassage(passage),
+});

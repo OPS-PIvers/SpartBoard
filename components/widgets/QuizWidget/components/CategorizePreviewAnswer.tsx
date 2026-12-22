@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { CategorizeResponseInput } from '@/components/quiz/CategorizeResponseInput';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { toPublicQuestion } from '@/hooks/quizSession/publicQuestion';
 import type { QuizQuestion } from '@/types';
@@ -23,15 +24,17 @@ export const CategorizePreviewAnswer: React.FC<{
         sideBank={false}
       />
       {!showAnswer && (
-        <button
-          type="button"
+        <TextLinkButton
           onClick={onReveal}
-          {...tourTypeAttr('quiz-library.preview-reveal-sequence', 'quiz')}
-          className="flex items-center gap-2 self-start text-sm font-bold text-brand-blue-primary hover:underline"
+          anchor={tourTypeAttr('quiz-library.preview-reveal-sequence', 'quiz')}
+          tone="brand"
+          size="sm"
+          icon={Eye}
+          underline
+          className="self-start"
         >
-          <Eye className="h-4 w-4" />
           Reveal answer
-        </button>
+        </TextLinkButton>
       )}
     </div>
   );

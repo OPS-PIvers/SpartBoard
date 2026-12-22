@@ -135,7 +135,10 @@ import {
 import { scoreColorClasses } from '@/utils/scoreColor';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { FreeResponseGrader } from './FreeResponseGrader';
-import type { SectionSubtotal } from '@/utils/quizSectionSubtotals';
+import {
+  subtotalSections,
+  type SectionSubtotal,
+} from '@/utils/quizSectionSubtotals';
 import { SectionSubtotalLine } from './results/SectionSubtotalLine';
 import {
   TeacherScoreGrid,
@@ -1705,7 +1708,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         fibGrading,
         paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
         timeAway: canAccessFeature('tab-away-timer'),
-        sections: session?.sections,
+        sections: subtotalSections(
+          session?.sections,
+          canAccessFeature('quiz-section-scoring')
+        ),
         attempts: await exportAttempts(),
       };
       let url: string;
@@ -2936,7 +2942,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           modified={fibGrading}
           rubricFor={printRubric}
           drawOrder={!!session?.bankSlots?.length}
-          sections={session?.sections}
+          sections={subtotalSections(
+            session?.sections,
+            canAccessFeature('quiz-section-scoring')
+          )}
           periodOrder={printPeriodOrder}
           rosters={printRosters}
           listNameFor={printListName}
@@ -4205,6 +4214,7 @@ const StudentDrilldownPanel: React.FC<{
   onAcceptFibAnswer,
   renderUploadAudio,
 }) => {
+  const { canAccessFeature } = useAuth();
   const [includeAnswers, setIncludeAnswers] = useState(true);
   const liveKey = getResponseDocKey(liveResponse) as string;
   const copies = useQuizResponseAttempts(sessionId, liveKey, true);
@@ -4404,7 +4414,9 @@ const StudentDrilldownPanel: React.FC<{
           />
         </div>
       )}
-      <SectionSubtotalLine subtotals={drilldown.sections} />
+      {subtotalSections(sections, canAccessFeature('quiz-section-scoring')) && (
+        <SectionSubtotalLine subtotals={drilldown.sections} />
+      )}
       {drilldown.lines.length === 0 ? (
         <p className="font-sans text-brand-gray-primary" style={SMALL_TEXT}>
           No questions served to this student yet.
@@ -4640,7 +4652,11 @@ const StudentsScreen: React.FC<{
   );
   const gamified = resultsInPoints(session);
   const isGame = isGameSession(session);
-  const sessionSections = session?.sections;
+  const { canAccessFeature } = useAuth();
+  const sessionSections = subtotalSections(
+    session?.sections,
+    canAccessFeature('quiz-section-scoring')
+  );
   const subtotalsByKey = useMemo(() => {
     const out = new Map<string, SectionSubtotal[]>();
     if (gamified || (sessionSections?.length ?? 0) < 2) return out;

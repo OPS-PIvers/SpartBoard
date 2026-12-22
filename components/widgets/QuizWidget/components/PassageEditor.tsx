@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
+import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 import { TextField } from '@/components/common/TextField';
@@ -18,15 +19,11 @@ import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import type { QuizPassage, QuizPassageBlock, QuizStimulus } from '@/types';
 import { driveViewUrl, uploadDriveAsset } from '@/utils/driveAssetUpload';
 import { driveImageUrl } from '@/utils/quizStimuli';
-import { flattenPassage } from '@/utils/quizPassage';
+import { passageUpdates } from '@/utils/quizPassage';
 import { PromptRichEditor } from './PromptRichEditor';
 import type { SharedEditorTourType } from './stimulusTourType';
 
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
-
-export const passageUpdates = (
-  passage: QuizPassage
-): Partial<QuizStimulus> => ({ passage, text: flattenPassage(passage) });
 
 export const PassageEditor: React.FC<{
   passage: QuizPassage;
@@ -36,8 +33,6 @@ export const PassageEditor: React.FC<{
 }> = ({ passage, onChange, onRemoveStructure, tourType = 'quiz' }) => {
   const { driveService } = useGoogleDrive();
   const { showAlert, showConfirm } = useDialog();
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const save = (patch: Partial<QuizPassage>) =>
     onChange(passageUpdates({ ...passage, ...patch }));
@@ -58,42 +53,29 @@ export const PassageEditor: React.FC<{
   const add = (kind: 'paragraph' | 'heading') =>
     setBlocks([...passage.blocks, { id: crypto.randomUUID(), kind, text: '' }]);
 
-  const addImage = async (file: File) => {
+  const addImage = async (file: File): Promise<boolean> => {
     if (!driveService) {
       await showAlert('Connect Google Drive to upload images.', {
         variant: 'warning',
       });
-      return;
+      return false;
     }
-    if (!file.type.startsWith('image/') || file.size > MAX_IMAGE_BYTES) {
-      await showAlert('Select an image under 20MB.', { variant: 'warning' });
-      return;
-    }
-    setUploading(true);
-    try {
-      const uploaded = await uploadDriveAsset(driveService, {
-        blob: file,
-        name: `passage-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`,
-        folder: 'Assets/QuizStimuli',
-        audience: 'anyone',
-      });
-      setBlocks([
-        ...passage.blocks,
-        {
-          id: crypto.randomUUID(),
-          kind: 'image',
-          url: driveViewUrl(uploaded.id),
-          driveFileId: uploaded.id,
-        },
-      ]);
-    } catch (err) {
-      await showAlert(
-        err instanceof Error ? err.message : 'Upload failed. Try again.',
-        { variant: 'error' }
-      );
-    } finally {
-      setUploading(false);
-    }
+    const uploaded = await uploadDriveAsset(driveService, {
+      blob: file,
+      name: `passage-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`,
+      folder: 'Assets/QuizStimuli',
+      audience: 'anyone',
+    });
+    setBlocks([
+      ...passage.blocks,
+      {
+        id: crypto.randomUUID(),
+        kind: 'image',
+        url: driveViewUrl(uploaded.id),
+        driveFileId: uploaded.id,
+      },
+    ]);
+    return true;
   };
 
   const removeStructure = async () => {
@@ -295,37 +277,30 @@ export const PassageEditor: React.FC<{
           <Heading className="h-4 w-4" aria-hidden />
           Add subheading
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          textCase="sentence"
-          size="sm"
-          disabled={uploading}
-          onClick={() => fileRef.current?.click()}
-          {...tourFieldAttr(
-            'quiz-stimuli.passage-add-image',
-            tourType,
-            'image'
-          )}
-        >
-          {uploading ? (
-            <Spinner size="xs" />
-          ) : (
-            <ImagePlus className="h-4 w-4" aria-hidden />
-          )}
-          Add image
-        </Button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          hidden
-          data-testid="passage-image-input"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (file) void addImage(file);
+        <ImagePicker
+          layout="button"
+          label="Add image"
+          pasteScope="off"
+          maxBytes={MAX_IMAGE_BYTES}
+          takeFiles={(files) => addImage(files[0])}
+          tourScope={{ type: tourType, field: 'passage-image' }}
+          tourOverrides={{
+            open: tourFieldAttr(
+              'quiz-stimuli.passage-add-image',
+              tourType,
+              'image'
+            ),
           }}
+          buttonContent={(busy) => (
+            <>
+              {busy ? (
+                <Spinner size="xs" />
+              ) : (
+                <ImagePlus className="h-4 w-4" aria-hidden />
+              )}
+              Add image
+            </>
+          )}
         />
         <Button
           type="button"

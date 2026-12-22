@@ -5,7 +5,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import type { QuizStimulus } from '@/types';
 import { passageFromText } from '@/utils/quizPassage';
-import { passageUpdates } from './PassageEditor';
+import { passageUpdates } from '@/utils/quizPassage';
 import type { SharedEditorTourType } from './stimulusTourType';
 
 export const PassageStructureButton: React.FC<{
