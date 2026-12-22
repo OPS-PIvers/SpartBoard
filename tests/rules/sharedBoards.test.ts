@@ -399,6 +399,88 @@ describe('shared_boards — collaborator update', () => {
   });
 });
 
+describe('shared_boards — removed members list', () => {
+  const REMOVED_UID = 'removed-teacher-uid';
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), `shared_boards/${SHARE_ID}`),
+        seededShare({ removed: { [REMOVED_UID]: 1500 } })
+      );
+    });
+  });
+
+  it('host can remove a member and record them as removed in one update', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), {
+        [`participants.${VIEWER_UID}`]: deleteField(),
+        [`removed.${VIEWER_UID}`]: 2000,
+      })
+    );
+  });
+
+  it('host can clear a removed entry', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), {
+        [`removed.${REMOVED_UID}`]: deleteField(),
+      })
+    );
+  });
+
+  it('host CANNOT store more than 200 removed entries', async () => {
+    const full = Object.fromEntries(
+      Array.from({ length: 200 }, (_, i) => [`uid-${i}`, 1])
+    );
+    await assertSucceeds(
+      updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), { removed: full })
+    );
+    await assertFails(
+      updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), {
+        removed: { ...full, 'uid-200': 1 },
+      })
+    );
+  });
+
+  it('host CANNOT store removed as a non-map', async () => {
+    await assertFails(
+      updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), {
+        removed: ['uid-1'],
+      })
+    );
+  });
+
+  it('collaborator CANNOT clear a removed entry to let them rejoin', async () => {
+    await assertFails(
+      updateDoc(doc(asCollab(), `shared_boards/${SHARE_ID}`), {
+        [`removed.${REMOVED_UID}`]: deleteField(),
+        updatedAt: 2000,
+        updatedBy: COLLAB_UID,
+      })
+    );
+  });
+
+  it('collaborator CANNOT add a uid to removed to block another teacher', async () => {
+    await assertFails(
+      updateDoc(doc(asCollab(), `shared_boards/${SHARE_ID}`), {
+        [`removed.${STRANGER_UID}`]: 2000,
+        updatedAt: 2000,
+        updatedBy: COLLAB_UID,
+      })
+    );
+  });
+
+  it('collaborator can still update content while removed entries exist', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asCollab(), `shared_boards/${SHARE_ID}`), {
+        name: 'Renamed by collab',
+        updatedAt: 2000,
+        updatedBy: COLLAB_UID,
+      })
+    );
+  });
+});
+
 describe('shared_boards — viewer (read-only)', () => {
   it('viewer CANNOT update content', async () => {
     await assertFails(
