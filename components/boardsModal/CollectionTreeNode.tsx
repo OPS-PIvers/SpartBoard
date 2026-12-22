@@ -5,6 +5,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/core';
 import type { Collection, Dashboard } from '@/types';
 import { DropInsertionBar } from './DropInsertionBar';
 import { useDropMode } from './dropIndicator';
+import { openOnEnter } from './openOnEnter';
 
 interface CollectionTreeNodeProps {
   node: Collection;
@@ -35,6 +36,7 @@ export const CollectionTreeNode: React.FC<CollectionTreeNodeProps> = ({
     attributes,
     listeners,
     setNodeRef: setDragRef,
+    setActivatorNodeRef,
     isDragging,
   } = useDraggable({ id: dndId });
   const { setNodeRef: setDropRef } = useDroppable({ id: dndId });
@@ -43,6 +45,7 @@ export const CollectionTreeNode: React.FC<CollectionTreeNodeProps> = ({
 
   const setRef = (n: HTMLDivElement | null) => {
     setDragRef(n);
+    setActivatorNodeRef(n);
     setDropRef(n);
   };
 
@@ -52,6 +55,11 @@ export const CollectionTreeNode: React.FC<CollectionTreeNodeProps> = ({
         ref={setRef}
         {...attributes}
         {...listeners}
+        onKeyDown={openOnEnter(
+          () => onSelectCollection(node.id),
+          listeners,
+          isDragging
+        )}
         {...tourAttr('boards-modal.tree-collection')}
         className={`relative flex items-center gap-1 px-1 py-1 rounded-md text-sm cursor-pointer transition-colors ${
           isDragging ? 'opacity-50' : ''

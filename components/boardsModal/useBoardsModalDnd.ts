@@ -33,6 +33,12 @@ interface ParsedDndId {
   surface: DndSurface;
 }
 
+const KEYBOARD_DRAG_CODES = {
+  start: ['Space'],
+  cancel: ['Escape'],
+  end: ['Space', 'Enter', 'Tab'],
+};
+
 export const parseDndId = (raw: UniqueIdentifier): ParsedDndId => {
   const value = String(raw);
   const sep = value.indexOf(':');
@@ -155,7 +161,10 @@ export const useBoardsModalDnd = ({
     useSensor(TouchSensor, {
       activationConstraint: { delay: 350, tolerance: 5 },
     }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: KEYBOARD_DRAG_CODES,
+    })
   );
 
   const parentOf = useCallback(

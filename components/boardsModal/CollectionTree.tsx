@@ -82,7 +82,14 @@ export const CollectionTree: React.FC<CollectionTreeProps> = ({
               ? 'bg-brand-blue-lighter text-brand-blue-primary font-bold'
               : 'text-slate-700 hover:bg-slate-100'
           }`}
+          role="button"
+          tabIndex={0}
           onClick={() => onSelectCollection(null)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            onSelectCollection(null);
+          }}
           {...tourAttr('boards-modal.tree-all-boards')}
         >
           <span className="flex-1 truncate">

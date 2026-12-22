@@ -1132,9 +1132,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
     render(<ActivityWallWidget widget={{ ...baseWidget, config: {} }} />);
 
     await userEvent.click(
-      (
-        await screen.findAllByRole('button', { name: /open on board|warm up/i })
-      )[0]
+      (await screen.findAllByRole('button', { name: /open on board/i }))[0]
     );
 
     await waitFor(() =>
