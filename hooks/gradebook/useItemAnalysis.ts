@@ -20,7 +20,7 @@ import {
 import { notScoredSectionsOf, withNotChosen } from '@/utils/quizSections';
 import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { logError } from '@/utils/logError';
-import { applyQuizGrade } from '@/utils/applyQuizGrades';
+import { readQuizGrade } from '@/utils/readQuizGrade';
 import type {
   QuestionTargetTag,
   QuizAssignment,
@@ -196,7 +196,7 @@ export function useItemAnalysis(
           snap.docs
             .map((d) =>
               wellFormedQuizResponse(
-                applyQuizGrade(d.data() as QuizResponse, gradeByKey.get(d.id))
+                readQuizGrade(d.data() as QuizResponse, gradeByKey.get(d.id))
               )
             )
             .filter((r) => inClass.has(r.studentUid)),

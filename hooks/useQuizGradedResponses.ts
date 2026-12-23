@@ -7,11 +7,8 @@ import {
   QUIZ_GRADES_COLLECTION,
   quizGradeRef,
 } from '@/hooks/quizAssignments/gradeDocs';
-import {
-  applyQuizGrade,
-  applyQuizGrades,
-  type QuizGradesByKey,
-} from '@/utils/applyQuizGrades';
+import { applyQuizGrades, type QuizGradesByKey } from '@/utils/applyQuizGrades';
+import { readQuizGrade } from '@/utils/readQuizGrade';
 import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
 import { logError } from '@/utils/logError';
 
@@ -94,7 +91,7 @@ export function useMyGradedQuizResponse<T extends QuizResponse>(
       ? loaded.grade
       : undefined;
   return useMemo(
-    () => (response ? applyQuizGrade(response, grade) : response),
+    () => (response ? readQuizGrade(response, grade) : response),
     [response, grade]
   );
 }

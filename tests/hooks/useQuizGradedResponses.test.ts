@@ -213,4 +213,20 @@ describe('quiz grade doc readers', () => {
     expect(call).not.toHaveBeenCalled();
     expect(listened).toEqual([]);
   });
+
+  it('keep the raw response when a student grade listener is refused', () => {
+    grades.set('r1', gradeDoc);
+    const refused = vi.fn();
+    vi.mocked(onSnapshot).mockImplementation(((
+      _path: string,
+      _next: unknown,
+      fail: (err: Error) => void
+    ) => {
+      refused();
+      fail(new Error('permission-denied'));
+      return () => undefined;
+    }) as unknown as typeof onSnapshot);
+    expect(studentRead(newShape)).toBe(newShape);
+    expect(refused).toHaveBeenCalled();
+  });
 });

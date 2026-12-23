@@ -87,11 +87,12 @@ function missingKeys(own: unknown, fromGrade: Doc): Doc | null {
   return added.length > 0 ? { ...base, ...Object.fromEntries(added) } : null;
 }
 
-export function readQuizGrade(
-  response: Doc,
+export function readQuizGrade<T extends object>(
+  own: T,
   grade: Doc | null | undefined
-): Doc {
-  if (!quizGradeApplies(response, grade)) return response;
+): T {
+  const response = own as Doc;
+  if (!quizGradeApplies(response, grade)) return own;
   const patch: Doc = {};
   if (!has(response, 'score') && finite(grade.score) !== null)
     patch.score = grade.score;
@@ -106,5 +107,5 @@ export function readQuizGrade(
       ? withVerdicts(response.answers, grade.isCorrect)
       : null;
   if (answers) patch.answers = answers;
-  return Object.keys(patch).length > 0 ? { ...response, ...patch } : response;
+  return Object.keys(patch).length > 0 ? { ...own, ...patch } : own;
 }
