@@ -47,6 +47,7 @@ import { isForeignPointer } from '../pointerOwnership';
 import { quizGradeRef, quizGradesOf } from '../quizGradeDocs';
 import { readQuizGrade } from '../readQuizGrade';
 import { readGuidedLearningGrade } from '../readGuidedLearningGrade';
+import { readVideoActivityGrade } from '../readVideoActivityGrade';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -421,6 +422,7 @@ const GRADE_READERS: Partial<
   Record<GradeKind, (response: Doc, grade: Doc | undefined) => Doc>
 > = {
   quiz: readQuizGrade,
+  'video-activity': readVideoActivityGrade,
   'guided-learning': readGuidedLearningGrade,
 };
 

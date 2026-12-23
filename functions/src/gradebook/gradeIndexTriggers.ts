@@ -165,7 +165,7 @@ export const gradeIndexQuizResponse = onDocumentWritten(
   (event) => handleQuizResponseWrite(event)
 );
 async function handleGradeDocWrite(
-  kind: 'quiz' | 'guided-learning',
+  kind: 'quiz' | 'video-activity' | 'guided-learning',
   event: WriteEvent
 ): Promise<void> {
   const { sessionId, docId } = event.params;
@@ -205,6 +205,13 @@ export const gradeIndexQuizGrade = onDocumentWritten(
     document: `${SESSION_COLLECTION.quiz}/{sessionId}/${QUIZ_GRADES_COLLECTION}/{docId}`,
   },
   (event) => handleQuizGradeWrite(event)
+);
+export const gradeIndexVideoGrade = onDocumentWritten(
+  {
+    ...TRIGGER_OPTS,
+    document: `${SESSION_COLLECTION['video-activity']}/{sessionId}/${QUIZ_GRADES_COLLECTION}/{docId}`,
+  },
+  (event) => handleGradeDocWrite('video-activity', event)
 );
 export const gradeIndexGuidedLearningGrade = onDocumentWritten(
   {

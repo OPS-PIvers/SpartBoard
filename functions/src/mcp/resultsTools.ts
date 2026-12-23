@@ -275,14 +275,18 @@ export async function videoSessionSummary(
   ctx: Pick<ToolContext, 'db' | 'uid'>,
   sessionDoc: admin.firestore.DocumentSnapshot
 ) {
-  const [recompute, { sessionClassPredicate }] = await Promise.all([
-    import('../recomputePlcAssessments'),
-    import('../sessionClassFilter'),
-  ]);
+  const [recompute, { sessionClassPredicate }, gradeDocs, videoGrades] =
+    await Promise.all([
+      import('../recomputePlcAssessments'),
+      import('../sessionClassFilter'),
+      import('../quizGradeDocs'),
+      import('../readVideoActivityGrade'),
+    ]);
   const s: Data = sessionDoc.data() ?? {};
-  const [responses, keySnap] = await Promise.all([
+  const [responses, keySnap, grades] = await Promise.all([
     sessionDoc.ref.collection('responses').get(),
     sessionDoc.ref.collection('key').doc('answers').get(),
+    gradeDocs.quizGradesOf(sessionDoc.ref),
   ]);
   const keepClass = sessionClassPredicate(s);
   const completed = responses.docs.filter(
@@ -325,7 +329,9 @@ export async function videoSessionSummary(
         publicQuestions:
           publicQuestions.length > 0 ? publicQuestions : keyQuestions,
         responses: completed.map((d) =>
-          recompute.parseCompletedResponse(d.data())
+          recompute.parseCompletedResponse(
+            videoGrades.readVideoGradeSnaps(d, grades.get(d.id))
+          )
         ),
         scorePublishedAt:
           typeof s.scorePublishedAt === 'number' ? s.scorePublishedAt : null,

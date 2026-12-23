@@ -32,6 +32,7 @@ import {
   studentPreviewBlocksWrite,
 } from '@/utils/viewAsTab';
 import { useVideoActivitySessionStudent } from '@/hooks/useVideoActivitySession';
+import { useMyGradedVideoActivityResponse } from '@/hooks/useVideoActivityGradedResponses';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import {
@@ -215,7 +216,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
 
   const {
     session,
-    myResponse,
+    myResponse: ownResponse,
     joinStatus,
     error,
     lookupSession,
@@ -231,6 +232,11 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     retakePending,
     responseDocId,
   } = useVideoActivitySessionStudent();
+  const myResponse = useMyGradedVideoActivityResponse(
+    session,
+    ownResponse,
+    responseDocId
+  );
 
   const isViewOnly = session?.mode === 'view-only';
 
