@@ -1,11 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
+import {
+  DashboardContext,
+  type DashboardContextValue,
+} from '@/context/DashboardContextValue';
 import { AssignmentArchiveCard } from './AssignmentArchiveCard';
+import { skippedRefs, skippedRosters } from './excludedStudentCountFixture';
 
-const ref = (id: string) => ({ kind: 'classlink' as const, sourcedId: id });
-
-const renderCard = (excluded: string[], enabled: boolean) =>
+const renderCard = (
+  assignment: Record<string, unknown>,
+  { enabled = true } = {}
+) =>
   render(
     <AuthContext.Provider
       value={
@@ -14,33 +20,56 @@ const renderCard = (excluded: string[], enabled: boolean) =>
         } as unknown as AuthContextType
       }
     >
-      <AssignmentArchiveCard
-        assignment={{ excludedTargets: excluded.map(ref) }}
-        mode="active"
-        status={{ label: 'Live', tone: 'success' }}
-        title="Unit quiz"
-      />
+      <DashboardContext.Provider
+        value={{ rosters: skippedRosters } as unknown as DashboardContextValue}
+      >
+        <AssignmentArchiveCard
+          assignment={assignment}
+          mode="active"
+          status={{ label: 'Live', tone: 'success' }}
+          title="Unit quiz"
+        />
+      </DashboardContext.Provider>
     </AuthContext.Provider>
   );
 
+const count = () => screen.queryByTestId('excluded-student-count');
+const { ada, ben, cy, dee } = skippedRefs;
+
 describe('ExcludedStudentCount on assignment cards', () => {
   it('counts each skipped student once', () => {
-    renderCard(['a', 'b', 'a'], true);
-    expect(screen.getByText('2 students skipped')).toBeInTheDocument();
+    renderCard({ rosterIds: ['p3'], excludedTargets: [ada, ben, ada] });
+    expect(count()).toHaveTextContent('2 students skipped');
   });
 
-  it('uses the singular for one student', () => {
-    renderCard(['a'], true);
-    expect(screen.getByText('1 student skipped')).toBeInTheDocument();
+  it('leaves out students from a class removed from the assignment', () => {
+    renderCard({ rosterIds: ['p3'], excludedTargets: [ada, cy] });
+    expect(count()).toHaveTextContent('1 student skipped');
+  });
+
+  it('leaves out students who left the roster', () => {
+    renderCard({
+      rosterIds: ['p3'],
+      excludedTargets: [{ kind: 'classlink', sourcedId: 'gone' }],
+    });
+    expect(count()).toBeNull();
+  });
+
+  it('counts a student without a ClassLink id', () => {
+    renderCard({ rosterIds: ['mock'], excludedTargets: [dee] });
+    expect(count()).toHaveTextContent('1 student skipped');
   });
 
   it('shows nothing when no student was skipped', () => {
-    renderCard([], true);
-    expect(screen.queryByTestId('excluded-student-count')).toBeNull();
+    renderCard({ rosterIds: ['p3'], excludedTargets: [] });
+    expect(count()).toBeNull();
   });
 
   it('shows nothing without the preview flag', () => {
-    renderCard(['a'], false);
-    expect(screen.queryByTestId('excluded-student-count')).toBeNull();
+    renderCard(
+      { rosterIds: ['p3'], excludedTargets: [ada] },
+      { enabled: false }
+    );
+    expect(count()).toBeNull();
   });
 });

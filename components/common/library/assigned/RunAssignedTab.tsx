@@ -665,6 +665,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
         {reopenDialog}
         {makeUpDialog}
         <AssignedSplitRows
+          assignment={a}
           title={title}
           status={status}
           now={now}
@@ -734,6 +735,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
     <>
       {reopenDialog}
       <AssignedRow
+        assignment={a}
         title={title}
         status={status}
         nowMs={now}

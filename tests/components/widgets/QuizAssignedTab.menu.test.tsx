@@ -4,6 +4,15 @@ import type { PeriodAccess, QuizAssignment, QuizResponse } from '@/types';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { QuizAssignedTab } from '@/components/widgets/QuizWidget/components/QuizAssignedTab';
 import { AssignedResponsesFixture } from '@/components/widgets/QuizWidget/components/assignedResponsesFixture';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
+import {
+  DashboardContext,
+  type DashboardContextValue,
+} from '@/context/DashboardContextValue';
+import {
+  skippedRefs,
+  skippedRosters,
+} from '@/components/common/library/excludedStudentCountFixture';
 
 const classActions = {
   openClass: vi.fn(() => Promise.resolve([])),
@@ -391,5 +400,50 @@ describe('QuizAssignedTab join code', () => {
     expect(
       within(dialog).queryByRole('radio', { name: 'Selected students only' })
     ).toBeNull();
+  });
+});
+
+describe('Quiz Assigned row skipped students', () => {
+  it('shows the count of skipped students still on the class lists', () => {
+    render(
+      <AuthContext.Provider
+        value={{ canAccessFeature: () => true } as unknown as AuthContextType}
+      >
+        <DashboardContext.Provider
+          value={
+            { rosters: skippedRosters } as unknown as DashboardContextValue
+          }
+        >
+          <AssignedResponsesFixture.Provider value={{ a1: [] }}>
+            <QuizAssignedTab
+              assignments={[
+                quiz({
+                  rosterIds: ['p3'],
+                  excludedTargets: [skippedRefs.ada, skippedRefs.cy],
+                }),
+              ]}
+              loading={false}
+              quizzes={[]}
+              rosters={skippedRosters}
+              lifecycle={{
+                pauseAssignment: vi.fn(),
+                resumeAssignment: vi.fn(),
+                deactivateAssignment: vi.fn(),
+                reopenAssignment: vi.fn(),
+              }}
+              emptyTitle="Nothing active"
+              emptySub="Assign a quiz from the Library."
+              onMonitor={vi.fn()}
+              onResults={vi.fn()}
+              legacyPrimary={() => null}
+              menu={() => []}
+            />
+          </AssignedResponsesFixture.Provider>
+        </DashboardContext.Provider>
+      </AuthContext.Provider>
+    );
+    expect(screen.getByTestId('excluded-student-count')).toHaveTextContent(
+      '1 student skipped'
+    );
   });
 });

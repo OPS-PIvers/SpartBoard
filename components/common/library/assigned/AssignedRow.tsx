@@ -30,6 +30,7 @@ import {
   type PickedStudents,
 } from '@/utils/assignedStudents';
 import { PANEL_GRID } from './assignedGrid';
+import { ExcludedStudentCount } from '../ExcludedStudentCount';
 import { StudentNameList } from '@/components/common/StudentNameList';
 import type { PeriodAccess } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -52,6 +53,7 @@ export interface AssignedRowProps {
   bellLabel?: (c: AssignedClass) => string | null;
   footer?: string[];
   meta?: React.ReactNode;
+  assignment?: unknown;
   menuActions: LibraryMenuAction[];
   busy?: boolean;
   tourIndex: number;
@@ -173,6 +175,7 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
   bellLabel,
   footer,
   meta,
+  assignment,
   menuActions,
   busy = false,
   tourIndex,
@@ -406,6 +409,7 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                 </span>
               )}
               {meta}
+              <ExcludedStudentCount assignment={assignment} />
             </div>
           </div>
           <div
