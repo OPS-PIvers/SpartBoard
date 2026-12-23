@@ -96,7 +96,14 @@ const sortKeys = (_key: string, value: unknown): unknown =>
 const contentKey = (s: Sketch): string => {
   const c = readSketch(s.id, toStored(s));
   return JSON.stringify(
-    [c.title, c.frames, c.pieces, c.instructions, c.chosenFrameId ?? null],
+    [
+      s.schemaVersion,
+      c.title,
+      c.frames,
+      c.pieces,
+      c.instructions,
+      c.chosenFrameId ?? null,
+    ],
     sortKeys
   );
 };
