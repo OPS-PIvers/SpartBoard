@@ -398,9 +398,11 @@ describe('rescoring writers write the grade doc beside the response', () => {
         answer: 'a',
         quiz: quizData,
       });
-    rescoreQuizAttempts.mockResolvedValueOnce(undefined);
+    rescoreQuizAttempts.mockResolvedValueOnce({ failures: 0 });
     await expect(accept()).resolves.toBe(true);
     expect(rescoreQuizAttempts).toHaveBeenCalledWith(ASSIGNMENT_ID, 'q1');
+    rescoreQuizAttempts.mockResolvedValueOnce({ failures: 1 });
+    await expect(accept()).resolves.toBe(false);
     rescoreQuizAttempts.mockRejectedValueOnce(new Error('offline'));
     await expect(accept()).resolves.toBe(false);
   });

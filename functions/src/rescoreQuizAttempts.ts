@@ -137,7 +137,7 @@ export async function handleRescoreQuizAttempts(
   db: Firestore,
   caller: RescoreAttemptsCaller | null,
   raw: unknown
-): Promise<{ attempts: number }> {
+): Promise<{ attempts: number; failures: number }> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (caller.anonymous || caller.studentRole)
     throw new HttpsError('permission-denied', 'Teachers only.');
@@ -157,58 +157,92 @@ export async function handleRescoreQuizAttempts(
       'Only the teacher who owns this quiz can re-score it.'
     );
 
-  const ctx = await loadSessionContext(db, 'quiz', sessionId);
   let attempts = 0;
-  let rowsChanged = false;
-  if (ctx) {
-    const indexOn = await isGradeIndexEnabled(db);
-    const responses = (
-      await sessionRef.collection('responses').get()
-    ).docs.filter((d) => {
-      const data = d.data() ?? {};
-      return data.status === 'completed' || Number(data.completedAttempts) >= 1;
+  let failures = 0;
+  const failed = (responseKey: string, err: unknown): void => {
+    failures++;
+    logger.error('rescoreQuizAttempts: attempt failed', {
+      sessionId,
+      responseKey,
+      error: err instanceof Error ? err.message : String(err),
     });
-    for (let i = 0; i < responses.length; i += BATCH) {
-      await Promise.all(
-        responses.slice(i, i + BATCH).map(async (response) => {
-          const live = response.data() ?? {};
-          const copies = await response.ref
-            .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
-            .get();
-          for (const copyDoc of copies.docs) {
-            const copy = copyDoc.data() ?? {};
-            const n = Number(copy.n) || Number(copyDoc.id) || 0;
-            if (
-              n < 1 ||
-              copy.studentUid !== live.studentUid ||
-              !answered(copy, questionId)
-            )
-              continue;
-            const { row } = await rescoreAttemptCopy(
-              db,
+  };
+  try {
+    const ctx = await loadSessionContext(db, 'quiz', sessionId);
+    if (ctx) {
+      const indexOn = await isGradeIndexEnabled(db);
+      const responses = (
+        await sessionRef.collection('responses').get()
+      ).docs.filter((d) => {
+        const data = d.data() ?? {};
+        return (
+          data.status === 'completed' || Number(data.completedAttempts) >= 1
+        );
+      });
+      for (let i = 0; i < responses.length; i += BATCH) {
+        await Promise.all(
+          responses.slice(i, i + BATCH).map(async (response) => {
+            const live = response.data() ?? {};
+            const patch = acceptedAnswerPatch(
               ctx,
-              indexOn,
-              { sessionId, responseKey: response.id, n },
-              acceptedAnswerPatch(ctx, response.id, live.joinedAt, questionId)
+              response.id,
+              live.joinedAt,
+              questionId
             );
-            attempts++;
-            rowsChanged = rowsChanged || row;
-          }
-        })
-      );
+            try {
+              const copies = await response.ref
+                .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
+                .get();
+              for (const copyDoc of copies.docs) {
+                const copy = copyDoc.data() ?? {};
+                const n = Number(copy.n) || Number(copyDoc.id) || 0;
+                if (
+                  n < 1 ||
+                  copy.studentUid !== live.studentUid ||
+                  !answered(copy, questionId)
+                )
+                  continue;
+                try {
+                  await rescoreAttemptCopy(
+                    db,
+                    ctx,
+                    indexOn,
+                    { sessionId, responseKey: response.id, n },
+                    patch
+                  );
+                  attempts++;
+                } catch (err) {
+                  failed(response.id, err);
+                }
+              }
+            } catch (err) {
+              failed(response.id, err);
+            }
+          })
+        );
+      }
     }
+  } finally {
+    await markLinkedSessionDirty(db, sessionId, false);
+    await markGradesDirty(db, sessionId);
   }
+  logger.info('rescoreQuizAttempts: done', { sessionId, attempts, failures });
+  return { attempts, failures };
+}
 
-  await markLinkedSessionDirty(db, sessionId, false);
-  if (rowsChanged)
-    await markSessionDirty(db, 'quiz', sessionId).catch((err: unknown) =>
-      logger.warn('rescoreQuizAttempts: recompute request failed', {
-        sessionId,
-        error: err instanceof Error ? err.message : String(err),
-      })
-    );
-  logger.info('rescoreQuizAttempts: done', { sessionId, attempts });
-  return { attempts };
+async function markGradesDirty(
+  db: Firestore,
+  sessionId: string
+): Promise<void> {
+  try {
+    if (await isGradeIndexEnabled(db))
+      await markSessionDirty(db, 'quiz', sessionId);
+  } catch (err) {
+    logger.warn('rescoreQuizAttempts: recompute request failed', {
+      sessionId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
 }
 
 export const rescoreQuizAttemptsV1 = onCall(

@@ -375,6 +375,30 @@ export interface AttemptGradeWrite {
   after: Doc | undefined;
 }
 
+const scoredRatio = (a: {
+  points: number | null;
+  max: number | null;
+  state: string;
+}): number | null =>
+  a.state === 'scored' && a.points !== null && a.max ? a.points / a.max : null;
+
+function raiseAttempt(
+  previous: readonly IndexAttempt[],
+  score: RowScore
+): IndexAttempt[] {
+  const next = scoredRatio(score);
+  const at = score.submittedAt ?? 0;
+  const better = previous.some((a) => {
+    const held = scoredRatio(a);
+    return (
+      held !== null &&
+      (a.n === score.attemptNumber || (at > 0 && a.at === at)) &&
+      (next === null || held > next)
+    );
+  });
+  return better ? [...previous] : mergeAttempts(previous, score);
+}
+
 export async function rescoreAttemptCopy(
   db: Firestore,
   ctx: SessionContext,
@@ -425,11 +449,12 @@ export async function rescoreAttemptCopy(
     const patched = patch !== null;
     if (!list.exists) return { row: false, patched };
     const rescored = { ...score, attemptNumber: n };
+    const merge = patchCopy ? raiseAttempt : mergeAttempts;
     const now = Date.now();
     const entries: unknown = list.data()?.attempts;
     tx.set(listRef, {
       ...list.data(),
-      attempts: mergeAttempts(
+      attempts: merge(
         Array.isArray(entries) ? (entries as IndexAttempt[]) : [],
         rescored
       ),
@@ -440,7 +465,7 @@ export async function rescoreAttemptCopy(
         return { row: true, patched };
       const rowAttempts: unknown = indexSnap.data()?.attempts;
       tx.update(targetRef, {
-        attempts: mergeAttempts(
+        attempts: merge(
           Array.isArray(rowAttempts) ? (rowAttempts as IndexAttempt[]) : [],
           rescored
         ),

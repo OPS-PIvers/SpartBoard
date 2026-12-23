@@ -32,6 +32,8 @@ import {
   type RescoreAttemptsCaller,
 } from './rescoreQuizAttempts';
 import { __resetGradeIndexEnabledCache } from './gradebook/gradeIndex';
+import { legacyRowId, rowId } from './gradebook/gradeRowMath';
+import { GRADE_INDEX, GRADE_INDEX_QUEUE } from './gradebook/gradeIndex';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
 
 type Db = Parameters<typeof handleRescoreQuizAttempts>[0];
@@ -118,7 +120,7 @@ beforeEach(() => {
 describe('handleRescoreQuizAttempts', () => {
   it('rescores an earlier attempt copy and its saved score', async () => {
     const stub = seed();
-    await expect(call(stub)).resolves.toEqual({ attempts: 1 });
+    await expect(call(stub)).resolves.toEqual({ attempts: 1, failures: 0 });
     expect(stub.get(COPY(1))).toMatchObject({
       score: 100,
       closed: true,
@@ -132,7 +134,7 @@ describe('handleRescoreQuizAttempts', () => {
   it('marks the PLC aggregate dirty even with no earlier attempts', async () => {
     const stub = seed();
     stub.store.delete(COPY(1));
-    await expect(call(stub)).resolves.toEqual({ attempts: 0 });
+    await expect(call(stub)).resolves.toEqual({ attempts: 0, failures: 0 });
     expect(markLinkedSessionDirty).toHaveBeenCalledWith(stub.db, 'qs1', false);
   });
 
@@ -164,8 +166,57 @@ describe('handleRescoreQuizAttempts', () => {
     const stub = seed({
       [COPY(1)]: attempt(1, { closed: true, studentUid: 'other' }),
     });
-    await expect(call(stub)).resolves.toEqual({ attempts: 0 });
+    await expect(call(stub)).resolves.toEqual({ attempts: 0, failures: 0 });
     expect(stub.get(COPY(1))?.score).toBe(0);
+  });
+
+  const full = { n: 1, at: T + 1, points: 2, max: 2, state: 'scored' };
+  it.each([
+    ['new', rowId('quiz', 'qs1', 'u1')],
+    ['legacy', legacyRowId('qs1', 'u1')],
+  ])(
+    'never lowers the saved attempt score or the %s gradebook row',
+    async (_name, id) => {
+      const stub = seed({
+        'admin_settings/gradebook_index': { enabled: true },
+        [SCORES]: { sessionId: 'qs1', studentUid: 'u1', attempts: [full] },
+        [`${GRADE_INDEX}/${id}`]: { kind: 'quiz', attempts: [full] },
+      });
+      stub.store.set('users/t1/quiz_assignments/qs1', {});
+      await expect(call(stub)).resolves.toEqual({ attempts: 1, failures: 0 });
+      expect(stub.get(SCORES)?.attempts).toEqual([full]);
+      expect(stub.get(`${GRADE_INDEX}/${id}`)?.attempts).toEqual([full]);
+    }
+  );
+
+  it('rescores the open copy of the current attempt', async () => {
+    const stub = seed({ [COPY(2)]: attempt(2) });
+    await expect(call(stub)).resolves.toEqual({ attempts: 2, failures: 0 });
+    expect(stub.get(COPY(2))).toMatchObject({
+      score: 100,
+      answers: [{ isCorrect: true }],
+    });
+    expect(stub.get(COPY(2))?.closed).toBeUndefined();
+    expect(stub.get(SCORES)?.attempts).toMatchObject([
+      { n: 1, points: 2 },
+      { n: 2, points: 2 },
+    ]);
+  });
+
+  it('finishes the other copies and still marks dirty when one fails', async () => {
+    const stub = seed({
+      'admin_settings/gradebook_index': { enabled: true },
+      [COPY(2)]: attempt(2),
+    });
+    stub.hooks.beforeWrite = (_op, path) => {
+      if (path === COPY(1)) throw new Error('contention');
+    };
+    await expect(call(stub)).resolves.toEqual({ attempts: 1, failures: 1 });
+    expect(stub.get(COPY(2))?.score).toBe(100);
+    expect(markLinkedSessionDirty).toHaveBeenCalled();
+    expect(stub.writes.some((w) => w.path.startsWith(GRADE_INDEX_QUEUE))).toBe(
+      true
+    );
   });
 
   it('refuses another teacher, a student and a signed-out caller', async () => {

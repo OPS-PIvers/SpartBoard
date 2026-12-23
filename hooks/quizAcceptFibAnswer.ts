@@ -103,8 +103,11 @@ export async function acceptFibAnswer(opts: {
     );
   }
   try {
-    await rescoreQuizAttempts(opts.sessionId, opts.questionId);
-    return true;
+    const { failures } = await rescoreQuizAttempts(
+      opts.sessionId,
+      opts.questionId
+    );
+    return !(failures > 0);
   } catch (err) {
     logError('acceptFibAnswer.rescoreQuizAttempts', err, {
       sessionId: opts.sessionId,
