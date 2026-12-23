@@ -33,6 +33,7 @@ import {
   schoolYearStart,
   sessionClassIdsIn,
   studentDoc,
+  gradedStudentDoc,
   titleOf,
   toMillis,
   workRow,
@@ -592,7 +593,7 @@ export async function handleRunLive(
   const input = parseRunInput(raw);
   const target = await resolveRunTarget(db, caller, input, deps);
   const { session, uid } = target;
-  const found = await studentDoc(db, input.kind, input.sessionId, uid);
+  const found = await gradedStudentDoc(db, input.kind, input.sessionId, uid);
   const row = workRow(
     input.studentSourcedId,
     uid,

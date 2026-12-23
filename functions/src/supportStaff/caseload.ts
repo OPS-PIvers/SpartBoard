@@ -27,6 +27,7 @@ import {
   type CaseloadProgress,
   type SessionProgressInfo,
 } from './progress';
+import { withGradeDocs } from '../gradebook/gradeReaders';
 
 export const CASELOAD_KINDS = [
   'quiz',
@@ -650,6 +651,30 @@ export interface WorkDeps {
   >;
 }
 
+export function gradedStudentDocs(
+  db: Firestore,
+  kind: CaseloadKind,
+  sessionId: string,
+  found: ({ id: string; data: Doc } | null)[]
+): Promise<({ id: string; data: Doc } | null)[]> {
+  return withGradeDocs(
+    db,
+    kind,
+    db.collection(SESSION_COLLECTION[kind]).doc(sessionId),
+    found
+  );
+}
+
+export async function gradedStudentDoc(
+  db: Firestore,
+  kind: CaseloadKind,
+  sessionId: string,
+  uid: string
+): Promise<{ id: string; data: Doc } | null> {
+  const found = await studentDoc(db, kind, sessionId, uid);
+  return (await gradedStudentDocs(db, kind, sessionId, [found]))[0];
+}
+
 export async function studentDoc(
   db: Firestore,
   kind: CaseloadKind,
@@ -822,28 +847,38 @@ export async function buildCaseloadWork(
     sessionProgressInfo(input.kind, sessionRef, session).catch(() => null),
   ]);
   const docs = new Map<string, Doc>();
-  const rows = await Promise.all(
-    students.map(async ({ sid, uid }): Promise<CaseloadWorkRow> => {
-      const [found, gl] = await Promise.all([
+  const loaded = await Promise.all(
+    students.map(({ uid }) =>
+      Promise.all([
         studentDoc(db, input.kind, input.sessionId, uid),
         input.kind === 'guided-learning'
           ? readGlProgress(db, input.sessionId, uid)
           : null,
-      ]);
-      if (found) docs.set(sid, found.data);
-      const row = workRow(sid, uid, found, score, {
-        kind: input.kind,
-        info,
-        gl,
-      });
-      return sid === input.studentSourcedId
-        ? {
-            ...row,
-            detail: detailOf(input.kind, found?.data ?? null, info, gl),
-          }
-        : row;
-    })
+      ])
+    )
   );
+  const graded = await gradedStudentDocs(
+    db,
+    input.kind,
+    input.sessionId,
+    loaded.map(([found]) => found)
+  );
+  const rows = students.map(({ sid, uid }, i): CaseloadWorkRow => {
+    const found = graded[i];
+    const gl = loaded[i][1];
+    if (found) docs.set(sid, found.data);
+    const row = workRow(sid, uid, found, score, {
+      kind: input.kind,
+      info,
+      gl,
+    });
+    return sid === input.studentSourcedId
+      ? {
+          ...row,
+          detail: detailOf(input.kind, found?.data ?? null, info, gl),
+        }
+      : row;
+  });
   const answersShown =
     input.kind === 'quiz' && rows.every((r) => r.status === 'done');
   const questions =
@@ -1070,7 +1105,7 @@ export async function buildCaseloadStudent(
     let row = rows.get(key);
     if (!row) {
       row = Promise.all([
-        studentDoc(db, kind, id, uid),
+        gradedStudentDoc(db, kind, id, uid),
         kind === 'guided-learning' ? readGlProgress(db, id, uid) : null,
       ]).then(async ([found, gl]) => ({
         row: workRow(

@@ -9,3 +9,5 @@ Notes from AB-617 (#8039), to settle before the contract step:
 3. **Old tabs at the `main` release.** A teacher tab running the previous client still stamps `updatedAt` with the teacher's clock instead of `quizGradeStamp`. Its hide action writes `updatedAt = override.publishedAt`, and its reopen leaves the grade doc in place. The 15 s slack covers small clock drift only. The contract step should wait until those tabs are gone, or the backfill (AB-581) should run again after the release.
 
 From AB-253, folded in here: Paul picked (2026-12-22): students must not read short-answer marks (Quiz or Video Activity) before release, including per-answer under Quiz's written return mode, which the grade doc rule does not cover (it gates the whole doc).
+
+From AB-681: Guided Learning answers carry a teacher-written `isCorrect`, which the grade doc rule does not allow (`score`, `attempt`, `updatedAt` only), so the contract step must keep it on the response or derive it.
