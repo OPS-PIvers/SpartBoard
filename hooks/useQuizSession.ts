@@ -187,6 +187,7 @@ import {
   AttemptLimitReachedError,
   computeQuizResponseKey,
   computeResponseKey,
+  overrideStrip,
   retakeKeyStrip,
   SessionEndedError,
 } from '@/hooks/quizSession/responseKeys';
@@ -633,10 +634,7 @@ export const useQuizSessionTeacher = (
         revealedRubricExamples: deleteField(),
         revealedExplanations: deleteField(),
         revealedRubrics: deleteField(),
-        'resultsOverride.revealedAnswers': deleteField(),
-        'resultsOverride.revealedRubricExamples': deleteField(),
-        'resultsOverride.revealedExplanations': deleteField(),
-        'resultsOverride.revealedRubrics': deleteField(),
+        ...overrideStrip(reopen, rawSession?.teacherUid, auth.currentUser?.uid),
         unlocked: true,
         unlockedAt: Date.now(),
         ...warningTakeBack(target, back),
@@ -667,6 +665,7 @@ export const useQuizSessionTeacher = (
       rawSession?.periodAccess,
       rawSession?.studentAccess,
       rawSession?.studentAccessFrom,
+      rawSession?.teacherUid,
     ]
   );
   const unlockStudentAttempt = useCallback(

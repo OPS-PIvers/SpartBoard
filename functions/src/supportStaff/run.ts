@@ -338,10 +338,14 @@ async function reopenQuiz(
       revealedRubricExamples: FieldValue.delete(),
       revealedExplanations: FieldValue.delete(),
       revealedRubrics: FieldValue.delete(),
-      'resultsOverride.revealedAnswers': FieldValue.delete(),
-      'resultsOverride.revealedRubricExamples': FieldValue.delete(),
-      'resultsOverride.revealedExplanations': FieldValue.delete(),
-      'resultsOverride.revealedRubrics': FieldValue.delete(),
+      ...(reopen
+        ? { resultsOverride: FieldValue.delete() }
+        : {
+            'resultsOverride.revealedAnswers': FieldValue.delete(),
+            'resultsOverride.revealedRubricExamples': FieldValue.delete(),
+            'resultsOverride.revealedExplanations': FieldValue.delete(),
+            'resultsOverride.revealedRubrics': FieldValue.delete(),
+          }),
       unlocked: true,
       unlockedAt: deps.now,
       unlockKind: reopen ? 'reopen' : FieldValue.delete(),

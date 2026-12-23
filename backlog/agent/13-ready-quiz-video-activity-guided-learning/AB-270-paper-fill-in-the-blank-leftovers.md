@@ -1,1 +1,0 @@
-- **AB-270 Paper fill-in-the-blank: Use new scan clears the old mark** (S). Paul picked (2026-12-22): `handleApplyPaperNewerScan` (`functions/src/paperWrittenCallables.ts`) clears the old scan's mark on a FIB box, like a fresh box, with a test.

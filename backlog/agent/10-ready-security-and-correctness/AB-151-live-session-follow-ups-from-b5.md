@@ -1,1 +1,0 @@
-- **AB-151 Deleting a board ends its live session** (S). Paul picked (2026-12-22): deleting a board ends its live session. Cover it with a test.

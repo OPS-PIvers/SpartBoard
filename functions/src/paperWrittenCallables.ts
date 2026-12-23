@@ -1025,10 +1025,11 @@ export async function handleApplyPaperNewerScan(
           (a) => isRec(a) && a.kind !== 'handwriting'
         )
       : [];
+    const clearsMark = !!blanks;
     const nextAnswers = answers.map((a, i) =>
       i === index
         ? {
-            ...a,
+            ...(clearsMark ? withoutAnswerVerdict(a) : a),
             answer: '',
             answeredAt: now,
             paperScanId: newScanId,
@@ -1049,19 +1050,31 @@ export async function handleApplyPaperNewerScan(
     );
     const grading = isRec(data?.grading) ? data.grading : {};
     const grade = grading[target.questionId];
+    const otherGrades = { ...grading };
+    delete otherGrades[target.questionId];
+    const staleScore =
+      clearsMark &&
+      (typeof data?.score === 'number' || isRec(data?.scorePoints));
     const responsePatch = {
       answers: nextAnswers,
+      ...(staleScore ? { score: null, scorePoints: null } : {}),
       ...(isRec(grade)
         ? {
-            grading: {
-              ...grading,
-              [target.questionId]: withoutSnapshot(grade),
-            },
+            grading: clearsMark
+              ? otherGrades
+              : {
+                  ...grading,
+                  [target.questionId]: withoutSnapshot(grade),
+                },
           }
         : {}),
     };
     tx.update(responseRef, responsePatch);
-    if (isRec(grade))
+    if (
+      isRec(grade) ||
+      staleScore ||
+      (clearsMark && typeof old.isCorrect === 'boolean')
+    )
       setGradeDoc(
         tx,
         deps.db,

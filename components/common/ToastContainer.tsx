@@ -22,6 +22,18 @@ export const ToastContainer: React.FC = () => {
         right: 'calc(1.5rem + env(safe-area-inset-right, 0px))',
       }}
     >
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="false"
+        className="sr-only"
+      >
+        {toasts
+          .filter((toast) => toast.type !== 'error')
+          .map((toast) => (
+            <p key={toast.id}>{toast.message}</p>
+          ))}
+      </div>
       {toasts.map((toast) => {
         const getStyles = () => {
           switch (toast.type) {
@@ -55,12 +67,11 @@ export const ToastContainer: React.FC = () => {
           }
         };
 
-        const isError = toast.type === 'error';
         return (
           <div
             key={toast.id}
-            role={isError ? 'alert' : 'status'}
-            aria-live={isError ? undefined : 'polite'}
+            data-toast=""
+            role={toast.type === 'error' ? 'alert' : undefined}
             onClick={() => removeToast(toast.id)}
             className={`flex items-center gap-3 px-5 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border cursor-pointer transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 starting:translate-x-4 motion-reduce:transition-opacity motion-reduce:starting:translate-x-0 ${
               toast.leaving

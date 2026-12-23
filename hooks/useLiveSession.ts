@@ -12,7 +12,13 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db, auth } from '@/config/firebase';
-import { LiveSession, LiveStudent, WidgetType, WidgetConfig } from '@/types';
+import {
+  Dashboard,
+  LiveSession,
+  LiveStudent,
+  WidgetType,
+  WidgetConfig,
+} from '@/types';
 import { hydrateMiniAppConfig } from '@/utils/hydrateMiniAppHtml';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
@@ -58,6 +64,77 @@ async function claimOwnCode(teacherUid: string, code: string): Promise<void> {
   const pointer = await getDoc(ref);
   if (pointer.exists()) return;
   await setDoc(ref, { teacherUid, createdAt: Date.now() });
+}
+
+export async function endLiveSession(userId: string): Promise<void> {
+  const sessionRef = doc(db, SESSIONS_COLLECTION, userId);
+  const ended = await getDoc(sessionRef).catch(() => null);
+  const endedCode = ended?.exists()
+    ? (ended.data() as LiveSession).code
+    : undefined;
+  const endedOk = await updateDoc(sessionRef, {
+    isActive: false,
+    activeWidgetId: null,
+    activeWidgetType: null,
+    activeWidgetConfig: deleteField(),
+    frozen: false,
+  }).then(
+    () => true,
+    (err: unknown) => {
+      console.error('Failed to end session:', err);
+      return false;
+    }
+  );
+  if (endedOk && endedCode) {
+    void deleteDoc(doc(db, CODES_COLLECTION, endedCode)).catch(() => undefined);
+  }
+
+  const studentsRef = collection(
+    db,
+    SESSIONS_COLLECTION,
+    userId,
+    STUDENTS_COLLECTION
+  );
+  const studentsSnapshot = await getDocs(studentsRef).catch((err) => {
+    console.error('Failed to fetch students for disconnection:', err);
+    return null;
+  });
+
+  if (studentsSnapshot) {
+    const disconnectPromises = studentsSnapshot.docs.map((doc) =>
+      updateDoc(doc.ref, { status: 'disconnected' }).catch((err) => {
+        console.error(`Failed to disconnect student ${doc.id}:`, err);
+      })
+    );
+    await Promise.all(disconnectPromises);
+  }
+}
+
+const endingForDeletedBoard = new Set<string>();
+
+export async function endLiveSessionForDeletedBoard(
+  userId: string,
+  deleted: Dashboard,
+  remaining: Dashboard[]
+): Promise<void> {
+  if (deleted.widgets.length === 0) return;
+  try {
+    const snap = await getDoc(doc(db, SESSIONS_COLLECTION, userId));
+    const liveState = deriveLiveSessionState(
+      snap.exists() ? (snap.data() as LiveSession) : null
+    );
+    if (liveState.kind !== 'live') return;
+    const holdsLiveWidget = (board: Dashboard) =>
+      board.widgets.some((w) => w.id === liveState.widgetId);
+    if (!holdsLiveWidget(deleted) || remaining.some(holdsLiveWidget)) return;
+    if (endingForDeletedBoard.has(userId)) return;
+    endingForDeletedBoard.add(userId);
+    await endLiveSession(userId).finally(() =>
+      endingForDeletedBoard.delete(userId)
+    );
+  } catch (err) {
+    console.error('Failed to end the live session of a deleted board:', err);
+  }
 }
 
 export interface UseLiveSessionResult {
@@ -446,49 +523,7 @@ export const useLiveSession = (
 
   const endSession = useCallback(async () => {
     if (!userId) return;
-    const sessionRef = doc(db, SESSIONS_COLLECTION, userId);
-    const ended = await getDoc(sessionRef).catch(() => null);
-    const endedCode = ended?.exists()
-      ? (ended.data() as LiveSession).code
-      : undefined;
-    const endedOk = await updateDoc(sessionRef, {
-      isActive: false,
-      activeWidgetId: null,
-      activeWidgetType: null,
-      activeWidgetConfig: deleteField(),
-      frozen: false,
-    }).then(
-      () => true,
-      (err: unknown) => {
-        console.error('Failed to end session:', err);
-        return false;
-      }
-    );
-    if (endedOk && endedCode) {
-      void deleteDoc(doc(db, CODES_COLLECTION, endedCode)).catch(
-        () => undefined
-      );
-    }
-
-    const studentsRef = collection(
-      db,
-      SESSIONS_COLLECTION,
-      userId,
-      STUDENTS_COLLECTION
-    );
-    const studentsSnapshot = await getDocs(studentsRef).catch((err) => {
-      console.error('Failed to fetch students for disconnection:', err);
-      return null;
-    });
-
-    if (studentsSnapshot) {
-      const disconnectPromises = studentsSnapshot.docs.map((doc) =>
-        updateDoc(doc.ref, { status: 'disconnected' }).catch((err) => {
-          console.error(`Failed to disconnect student ${doc.id}:`, err);
-        })
-      );
-      await Promise.all(disconnectPromises);
-    }
+    await endLiveSession(userId);
   }, [userId]);
 
   useEffect(() => {

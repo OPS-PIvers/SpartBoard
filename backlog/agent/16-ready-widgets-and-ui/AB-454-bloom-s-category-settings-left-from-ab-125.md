@@ -1,1 +1,0 @@
-- **AB-454 Remove the unused Bloom's widget setting** (S). Paul picked (2026-12-22): the admin building settings (`availableCategories`, `defaultEnabledCategories`) stay. Remove the per-widget `enabledCategories` key, which nothing writes (`DetailWidget.tsx` only reads it), keeping the admin defaults working.
