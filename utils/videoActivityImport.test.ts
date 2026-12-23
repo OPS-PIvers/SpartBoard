@@ -129,6 +129,15 @@ describe('leftOutSummary', () => {
     );
   });
 
+  it('states the question and note limit before the rest', () => {
+    expect(leftOutSummary({ overLimit: 5 })).toBe(
+      '200 question and note limit reached. 5 were skipped.'
+    );
+    expect(leftOutSummary({ overLimit: 1, voiceover: 1 })).toBe(
+      '200 question and note limit reached. 1 was skipped. Left out: voiceover narration.'
+    );
+  });
+
   it('passes on what the reader left out', () => {
     const out = videoContentFromLesson({
       youtubeId: 'WjqqUjDkh1c',

@@ -100793,7 +100793,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student.video-activity.note-continue",
-    "label": "Continue button on a student Video Activity note stop",
+    "label": "Continue button on a student Video Activity note",
     "scope": "board",
     "routes": [
       {

@@ -3,10 +3,11 @@ import type {
   VideoActivityNote,
   VideoActivityQuestion,
 } from '@/types';
-import type {
-  ImportVideoLeftOut,
-  ImportVideoLesson,
-  ImportVideoStop,
+import {
+  IMPORT_MAX_VIDEO_STOPS,
+  type ImportVideoLeftOut,
+  type ImportVideoLesson,
+  type ImportVideoStop,
 } from '@/utils/import/contract';
 import { normalizeClip } from './videoActivityClip';
 import {
@@ -31,7 +32,12 @@ type LeftOutCounts = Partial<
 const plural = (n: number, one: string, many: string) =>
   n === 1 ? `1 ${one}` : `${n} ${many}`;
 
-const PHRASES: Record<keyof LeftOutCounts, (n: number) => string> = {
+type ListedKind = Exclude<keyof LeftOutCounts, 'overLimit'>;
+
+const limitSentence = (skipped: number) =>
+  `${IMPORT_MAX_VIDEO_STOPS} question and note limit reached. ${skipped} ${skipped === 1 ? 'was' : 'were'} skipped.`;
+
+const PHRASES: Record<ListedKind, (n: number) => string> = {
   question: (n) =>
     plural(
       n,
@@ -47,8 +53,8 @@ const PHRASES: Record<keyof LeftOutCounts, (n: number) => string> = {
     `${plural(n, 'cut', 'cuts')} in the middle of the video (students see that part)`,
 };
 
-export function leftOutSummary(counts: LeftOutCounts): string | null {
-  const parts = (Object.keys(PHRASES) as (keyof LeftOutCounts)[])
+function listedSentence(counts: LeftOutCounts): string | null {
+  const parts = (Object.keys(PHRASES) as ListedKind[])
     .filter((k) => (counts[k] ?? 0) > 0)
     .map((k) => PHRASES[k](counts[k] ?? 0));
   if (!parts.length) return null;
@@ -57,6 +63,15 @@ export function leftOutSummary(counts: LeftOutCounts): string | null {
       ? parts[0]
       : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
   return `Left out: ${list}.`;
+}
+
+export function leftOutSummary(counts: LeftOutCounts): string | null {
+  const overLimit = counts.overLimit ?? 0;
+  const sentences = [
+    overLimit > 0 ? limitSentence(overLimit) : null,
+    listedSentence(counts),
+  ].filter((s) => s !== null);
+  return sentences.length ? sentences.join(' ') : null;
 }
 
 type PictureFor = (stop: ImportVideoStop) => { imageDriveFileId?: string };

@@ -23909,7 +23909,7 @@ export const TOUR_ANCHORS = {
     persists: true,
   },
   'student.video-activity.note-continue': {
-    label: 'Continue button on a student Video Activity note stop',
+    label: 'Continue button on a student Video Activity note',
   },
   'student.video-activity.resume': {
     label:
