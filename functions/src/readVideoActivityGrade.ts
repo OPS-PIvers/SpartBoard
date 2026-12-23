@@ -8,6 +8,11 @@ const isRecord = (v: unknown): v is Doc =>
 const has = (doc: Doc, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(doc, key);
 
+const millisOf = (at: unknown): unknown =>
+  isRecord(at) && typeof at.toMillis === 'function'
+    ? (at as { toMillis: () => number }).toMillis()
+    : at;
+
 function answerList(answers: unknown): Doc[] {
   return Array.isArray(answers) ? (answers as unknown[]).filter(isRecord) : [];
 }
@@ -53,8 +58,7 @@ export function readVideoActivityGrade(
   const submission = {
     status: 'completed',
     completedAttempts: response.completedAttempts,
-    submittedAt: completedAt,
-    turnIn: response.turnIn,
+    submittedAt: millisOf(completedAt),
   };
   if (!quizGradeApplies(submission, grade)) return response;
   const patch: Doc = {};

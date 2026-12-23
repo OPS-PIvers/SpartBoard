@@ -31,7 +31,9 @@ const responses: Record<string, unknown>[] = [
   { ...completed, completedAttempts: 2 },
   { ...completed, score: 40 },
   { ...completed, score: 0, verdictsWithheld: false },
-  { ...completed, turnIn: { at: 60_000, claimed: 100 } },
+  { ...completed, completedAt: 60_000, turnIn: { at: 100, claimed: 100 } },
+  { ...completed, completedAt: { toMillis: () => 100 } },
+  { ...completed, completedAt: { toMillis: () => 60_000 } },
   { ...completed, grading: { q1: { ...mark, pointsAwarded: 1 } } },
   { ...completed, answers: [{ ...answers[0], answeredAt: 9 }] },
   {
@@ -80,6 +82,23 @@ describe('readVideoActivityGrade', () => {
       expect(client(later, grade)).toBe(later);
     const regraded = { ...completed, score: 40, grading: { q1: mark } };
     expect(client(regraded, grade)).toBe(regraded);
+  });
+
+  it('checks freshness against completedAt, not an older turn-in stamp', () => {
+    const resubmitted = {
+      ...completed,
+      completedAt: 60_000,
+      turnIn: { at: 100, claimed: 100 },
+    };
+    const between = { ...grade, updatedAt: 200 };
+    expect(client(resubmitted, between)).toBe(resubmitted);
+    expect(server(resubmitted, between)).toBe(resubmitted);
+  });
+
+  it('accepts a Timestamp completedAt', () => {
+    const stamped = { ...completed, completedAt: { toMillis: () => 100 } };
+    expect(client(stamped, grade).score).toBe(80);
+    expect(server(stamped, grade).score).toBe(80);
   });
 
   it('drops a mark made for an answer the student has since changed', () => {

@@ -14,6 +14,15 @@ import {
 } from '@/utils/readVideoActivityGrade';
 import { logError } from '@/utils/logError';
 
+function logGradeReadError(
+  context: string,
+  err: unknown,
+  sessionId: string
+): void {
+  if ((err as { code?: unknown } | null)?.code === 'permission-denied') return;
+  logError(context, err, { sessionId });
+}
+
 export function subscribeVideoActivityGrades(
   sessionId: string,
   onGrades: (grades: VideoActivityGradesByKey) => void
@@ -21,7 +30,7 @@ export function subscribeVideoActivityGrades(
   return onSnapshot(
     collection(db, 'video_activity_sessions', sessionId, VA_GRADES_COLLECTION),
     (snap) => onGrades(new Map(snap.docs.map((d) => [d.id, d.data()]))),
-    (err) => logError('subscribeVideoActivityGrades', err, { sessionId })
+    (err) => logGradeReadError('subscribeVideoActivityGrades', err, sessionId)
   );
 }
 
@@ -117,7 +126,8 @@ export function useMyGradedVideoActivityResponse<
     return onSnapshot(
       vaGradeRef(sessionId, responseKey),
       (snap) => setLoaded({ path, grade: snap.data() }),
-      (err) => logError('useMyGradedVideoActivityResponse', err, { sessionId })
+      (err) =>
+        logGradeReadError('useMyGradedVideoActivityResponse', err, sessionId)
     );
   }, [sessionId, responseKey]);
 

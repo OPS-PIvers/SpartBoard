@@ -5,6 +5,7 @@ import {
   useMyGradedVideoActivityResponse,
   useVideoActivityGradedResponses,
 } from '@/hooks/useVideoActivityGradedResponses';
+import { logError } from '@/utils/logError';
 import type { VideoActivityResponse, VideoActivitySession } from '@/types';
 
 vi.mock('firebase/firestore', () => ({
@@ -31,18 +32,19 @@ const response = {
 } as unknown as VideoActivityResponse;
 const responses = [response];
 const listened: string[] = [];
-let denied = false;
+let failure: { code: string } | null = null;
 
 beforeEach(() => {
   listened.length = 0;
-  denied = false;
+  failure = null;
+  vi.mocked(logError).mockClear();
   vi.mocked(onSnapshot).mockImplementation(((
     path: string,
     next: (snap: unknown) => void,
     error: (err: unknown) => void
   ) => {
     listened.push(path);
-    if (denied) error(new Error('permission-denied'));
+    if (failure) error(failure);
     else
       next(
         path.split('/').length === 4
@@ -69,7 +71,7 @@ describe('useVideoActivityGradedResponses', () => {
   });
 
   it('keeps the responses when the grade docs cannot be read', () => {
-    denied = true;
+    failure = { code: 'permission-denied' };
     const { result } = renderHook(() =>
       useVideoActivityGradedResponses('s1', responses)
     );
@@ -95,7 +97,26 @@ describe('useMyGradedVideoActivityResponse', () => {
   });
 
   it('keeps the response when the read is denied', () => {
-    denied = true;
+    failure = { code: 'permission-denied' };
     expect(mine(session('score-only'))).toBe(response);
+  });
+});
+
+describe('grade doc read errors', () => {
+  const readBoth = () => {
+    renderHook(() => useVideoActivityGradedResponses('s1', responses));
+    mine(session('score-only'));
+  };
+
+  it('stays quiet when the read is denied', () => {
+    failure = { code: 'permission-denied' };
+    readBoth();
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('logs any other failure', () => {
+    failure = { code: 'unavailable' };
+    readBoth();
+    expect(logError).toHaveBeenCalledTimes(2);
   });
 });
