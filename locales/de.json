@@ -5341,5 +5341,11 @@
       "body": "Die Person, die das Modul erstellt hat, kann das sehen.",
       "strikes": "Du hast die Seite zu oft verlassen. Deine Arbeit wurde abgegeben."
     }
+  },
+  "shareWithSub": {
+    "addSubForCalendars": "Füge eine Vertretung hinzu, um diese Kalender zu teilen."
+  },
+  "quizPaperPublish": {
+    "noPinRecord": "Kein PIN-Eintrag für {{names}}."
   }
 }

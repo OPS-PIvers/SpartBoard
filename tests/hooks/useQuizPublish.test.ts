@@ -49,6 +49,11 @@ vi.mock('@/components/common/library/assigned/bulkPublish', () => ({
 
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
+const mockNoPinNames = vi.hoisted(() => vi.fn());
+vi.mock('@/utils/paperNoPinNames', () => ({
+  paperNoPinRecordNames: mockNoPinNames,
+}));
+
 const mockDoc = doc as Mock;
 const mockGetDoc = getDoc as Mock;
 const mockHttpsCallable = httpsCallable as Mock;
@@ -101,6 +106,8 @@ describe('useQuizPublish', () => {
     user: { uid: 'teacher-1', email: 't@school.org' } as Args['user'],
     quizzes: [quizMeta],
     addToast,
+    rosters: [],
+    orgId: 'org-1',
     canAssignToClassroom: false,
     paperSheets: { enabled: false },
     updateAppSettings,
@@ -456,6 +463,42 @@ describe('useQuizPublish', () => {
             "2 paper scores were published. They won't show in those students' My Assignments.",
             'info',
           ],
+        ]);
+      });
+
+      it('names students with no PIN record instead of asking for a roster sync', async () => {
+        mockNoPinNames.mockResolvedValue('Doe, Jane');
+        const noPinRecord = [
+          {
+            studentUid: 'uid-1',
+            classId: 'class-1',
+            pin: '01',
+            classPeriod: 'Period 1',
+          },
+        ];
+        link.mockResolvedValue({
+          data: {
+            pointersWritten: 0,
+            unlinked: 0,
+            unplaced: 1,
+            noPinRecord,
+          },
+        });
+        await render({ paperSheets: { enabled: true } }).publishQuizScoresFor(
+          assignment({ hasPaperResponses: true }),
+          'score-only',
+          undefined,
+          undefined,
+          { quiet: true }
+        );
+        expect(mockNoPinNames).toHaveBeenCalledWith(noPinRecord, {
+          assignmentId: 'asg-1',
+          orgId: 'org-1',
+          teacherUid: 'teacher-1',
+          rosters: [],
+        });
+        expect(addToast.mock.calls).toEqual([
+          ['No PIN record for Doe, Jane.', 'info'],
         ]);
       });
 

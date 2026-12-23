@@ -1,4 +1,5 @@
 import type {
+  ClassRoster,
   QuizAssignment,
   QuizData,
   QuizMetadata,
@@ -18,11 +19,18 @@ import { getClassroomAttachments } from '@/utils/classroomAttachments';
 import { hasValidMaxPoints } from '@/utils/runClassroomGradePush';
 import { runPublishGradePush } from '@/utils/publishGradePush';
 import { logError } from '@/utils/logError';
+import i18n from '@/i18n/index';
+import {
+  paperNoPinRecordNames,
+  type PaperNoPinRecord,
+} from '@/utils/paperNoPinNames';
 
 interface UseQuizPublishArgs {
   user: AuthContextType['user'];
   quizzes: QuizMetadata[];
   addToast: DashboardContextValue['addToast'];
+  rosters: ClassRoster[];
+  orgId: string | null | undefined;
   canAssignToClassroom: boolean;
   paperSheets: { enabled: boolean };
   updateAppSettings: AuthContextType['updateAppSettings'];
@@ -47,6 +55,8 @@ export const useQuizPublish = ({
   user,
   quizzes,
   addToast,
+  rosters,
+  orgId,
   canAssignToClassroom,
   paperSheets,
   updateAppSettings,
@@ -132,6 +142,7 @@ export const useQuizPublish = ({
             pointersWritten: number;
             unlinked: number;
             unplaced: number;
+            noPinRecord?: PaperNoPinRecord[];
             foreign?: number;
           }
         >(functions, 'publishPaperResultsV1');
@@ -142,9 +153,26 @@ export const useQuizPublish = ({
             'info'
           );
         }
-        if (linked.unplaced > 0) {
+        const noPinRecord = linked.noPinRecord ?? [];
+        const noClassLink = linked.unplaced - noPinRecord.length;
+        if (noClassLink > 0) {
           toast(
-            `${linked.unplaced} paper response${linked.unplaced === 1 ? ' belongs' : 's belong'} to a student whose roster has no class link yet; sync the roster and publish again to reach them.`,
+            `${noClassLink} paper response${noClassLink === 1 ? ' belongs' : 's belong'} to a student whose roster has no class link yet; sync the roster and publish again to reach them.`,
+            'info'
+          );
+        }
+        if (noPinRecord.length > 0) {
+          const names = await paperNoPinRecordNames(noPinRecord, {
+            assignmentId: target.id,
+            orgId,
+            teacherUid: user?.uid ?? '',
+            rosters,
+          });
+          toast(
+            i18n.t('quizPaperPublish.noPinRecord', {
+              names,
+              defaultValue: 'No PIN record for {{names}}.',
+            }),
             'info'
           );
         }
