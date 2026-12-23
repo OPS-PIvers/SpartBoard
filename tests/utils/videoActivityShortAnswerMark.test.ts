@@ -6,6 +6,7 @@ import {
 } from '@/utils/videoActivityShortAnswerMark';
 
 const docs = new Map<string, Record<string, unknown>>();
+const unreadable = new Set<string>();
 const writes: unknown[][] = [];
 const DELETE = { __delete: true };
 
@@ -24,7 +25,7 @@ vi.mock('firebase/firestore', () => {
   return {
     doc: (_db: unknown, ...path: string[]) => path.join('/'),
     getDoc: (path: string) =>
-      docs.get(path) === 'unreadable'
+      unreadable.has(path)
         ? Promise.reject(new Error('unavailable'))
         : Promise.resolve(snap(path)),
     deleteField: () => DELETE,
@@ -55,6 +56,7 @@ const response = {
 
 beforeEach(() => {
   docs.clear();
+  unreadable.clear();
   writes.length = 0;
   docs.set(RESPONSE, { ...response });
   vi.spyOn(Date, 'now').mockReturnValue(1000);
@@ -120,7 +122,7 @@ describe('VA short-answer mark before responses are published', () => {
   });
 
   it('fails the clear when the grade doc cannot be read', async () => {
-    docs.set(GRADE, 'unreadable' as never);
+    unreadable.add(GRADE);
     await expect(
       clearShortAnswerMark('s1', 'r1', 'q1', response, undefined)
     ).rejects.toThrow('unavailable');
