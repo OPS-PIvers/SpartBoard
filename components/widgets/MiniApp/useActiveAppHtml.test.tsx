@@ -59,6 +59,18 @@ describe('useActiveAppHtml', () => {
     });
   });
 
+  it.each([
+    ['their own deleted app', 'u1', true],
+    ['an app from another library', 'u2', false],
+    ['an app with no recorded library', undefined, false],
+  ])('reports deleted for %s: %s', async (_label, owner, deleted) => {
+    vi.mocked(getDoc).mockResolvedValue(snap());
+    const slimApp = app(owner ? { libraryOwnerUid: owner } : {});
+    const { result } = renderHook(() => useActiveAppHtml(slimApp, 'u1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.deleted).toBe(deleted);
+  });
+
   it('leaves an inline activeApp alone and reads nothing', () => {
     const inline = app({ html: '<p>inline</p>' });
     const { result } = renderHook(() => useActiveAppHtml(inline, 'u1'));

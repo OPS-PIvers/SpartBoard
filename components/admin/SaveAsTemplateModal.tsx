@@ -25,6 +25,11 @@ import {
   isCollectionTemplate,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
+import { useDashboard } from '@/context/useDashboard';
+import {
+  MINI_APPS_TOO_LARGE_TOAST_KEY,
+  miniAppsTooLargeMessage,
+} from '@/utils/miniAppShareNotice';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { logError } from '@/utils/logError';
 import { sanitizeBoardForRecipient } from '@/utils/dashboardSanitize';
@@ -48,19 +53,15 @@ const TEMPLATES_COLLECTION = 'dashboard_templates';
 
 const hydrateTarget = async (
   target: SaveTemplateTarget,
-  ownerUid: string | undefined
-): Promise<SaveTemplateTarget> =>
-  target.kind === 'board'
-    ? {
-        kind: 'board',
-        dashboard: await hydrateBoardMiniApps(target.dashboard, ownerUid),
-      }
-    : {
-        ...target,
-        boards: await Promise.all(
-          target.boards.map((board) => hydrateBoardMiniApps(board, ownerUid))
-        ),
-      };
+  ownerUid: string | undefined,
+  onTooLarge: () => void
+): Promise<SaveTemplateTarget> => {
+  const fill = (board: Dashboard) =>
+    hydrateBoardMiniApps(board, ownerUid, undefined, onTooLarge);
+  return target.kind === 'board'
+    ? { kind: 'board', dashboard: await fill(target.dashboard) }
+    : { ...target, boards: await Promise.all(target.boards.map(fill)) };
+};
 
 export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
   isOpen,
@@ -68,6 +69,12 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
   target,
 }) => {
   const { user } = useAuth();
+  const { addToast } = useDashboard();
+  const warnMiniAppsTooLarge = () =>
+    addToast(miniAppsTooLargeMessage(), 'warning', undefined, {
+      replaceKey: MINI_APPS_TOO_LARGE_TOAST_KEY,
+      persist: true,
+    });
   const BUILDINGS = useAdminBuildings();
   const [templates, setTemplates] = useState<AnyTemplate[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(true);
@@ -202,7 +209,11 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     setUpdating(true);
     setMessage(null);
     try {
-      const source = await hydrateTarget(target, user?.uid);
+      const source = await hydrateTarget(
+        target,
+        user?.uid,
+        warnMiniAppsTooLarge
+      );
       if (isAuthBypass) {
         const existing = mockTemplateStore
           .getAll()
@@ -277,7 +288,11 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     setSaving(true);
     setMessage(null);
     try {
-      const source = await hydrateTarget(target, user?.uid);
+      const source = await hydrateTarget(
+        target,
+        user?.uid,
+        warnMiniAppsTooLarge
+      );
       const now = Date.now();
       let payload:
         Omit<DashboardTemplate, 'id'> | Omit<CollectionTemplate, 'id'>;

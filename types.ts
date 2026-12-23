@@ -2746,6 +2746,7 @@ export interface MiniAppItem {
   title: string;
   claudeReviewPendingAt?: number | null;
   html: string;
+  libraryOwnerUid?: string;
   htmlFile?: MiniAppHtmlFile;
   createdAt: number;
   order?: number;

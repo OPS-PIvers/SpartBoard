@@ -43,6 +43,10 @@ const slimAppId = (widget: WidgetData): string | null => {
 };
 
 const LIBRARY_FIELDS = ['collectsResults', 'manifest', 'submitCheck'] as const;
+const SLIM_ONLY_FIELDS: readonly string[] = [
+  ...LIBRARY_FIELDS,
+  'libraryOwnerUid',
+];
 
 const libraryFields = (lib: LibraryDoc): Record<string, unknown> =>
   Object.fromEntries(
@@ -56,9 +60,7 @@ const withoutLibraryFields = (
   app: Record<string, unknown>
 ): Record<string, unknown> =>
   Object.fromEntries(
-    Object.entries(app).filter(
-      ([key]) => !(LIBRARY_FIELDS as readonly string[]).includes(key)
-    )
+    Object.entries(app).filter(([key]) => !SLIM_ONLY_FIELDS.includes(key))
   );
 
 const fillWidgets = (
@@ -133,21 +135,26 @@ export async function hydrateMiniAppConfig<T>(
 const withinBudget = <T extends Dashboard>(
   board: T,
   next: T,
-  budgetBytes: number
-): T =>
-  new TextEncoder().encode(JSON.stringify(next)).length > budgetBytes
-    ? board
-    : next;
+  budgetBytes: number,
+  onTooLarge?: () => void
+): T => {
+  if (new TextEncoder().encode(JSON.stringify(next)).length <= budgetBytes) {
+    return next;
+  }
+  onTooLarge?.();
+  return board;
+};
 
 export async function hydrateBoardMiniApps<T extends Dashboard>(
   board: T,
   ownerUid: string | undefined,
-  budgetBytes = MAX_HYDRATED_BOARD_BYTES
+  budgetBytes = MAX_HYDRATED_BOARD_BYTES,
+  onTooLarge?: () => void
 ): Promise<T> {
   if (!Array.isArray(board.widgets)) return board;
   const widgets = await hydrateMiniAppHtml(board.widgets, ownerUid);
   if (widgets === board.widgets) return board;
-  return withinBudget(board, { ...board, widgets }, budgetBytes);
+  return withinBudget(board, { ...board, widgets }, budgetBytes, onTooLarge);
 }
 
 export function fillBoardMiniAppsFromCache<T extends Dashboard>(

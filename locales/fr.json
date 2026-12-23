@@ -1706,6 +1706,10 @@
       "delete": "Supprimer"
     }
   },
+  "miniAppNotices": {
+    "tooLargeToShare": "Certaines mini-applications sont trop volumineuses pour être partagées. Elles apparaîtront vides pour les autres.",
+    "deletedFromLibrary": "Cette application a été supprimée de votre bibliothèque."
+  },
   "shareCollection": {
     "title": "Partager le dossier",
     "subtitle": "Partage de {{count}} tableau(x) de ce dossier.",

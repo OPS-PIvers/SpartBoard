@@ -535,6 +535,7 @@ async function libraryPatch(
         return {
           activeApp: {
             id,
+            libraryOwnerUid: session.ctx.uid,
             title,
             createdAt: num(item.createdAt) || Date.now(),
             ...(item.collectsResults === true ? { collectsResults: true } : {}),

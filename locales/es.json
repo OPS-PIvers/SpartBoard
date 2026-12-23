@@ -1707,6 +1707,10 @@
       "delete": "Eliminar"
     }
   },
+  "miniAppNotices": {
+    "tooLargeToShare": "Algunas mini apps son demasiado grandes para compartirlas. Aparecerán vacías para los demás.",
+    "deletedFromLibrary": "Esta app se eliminó de tu biblioteca."
+  },
   "shareCollection": {
     "title": "Compartir carpeta",
     "subtitle": "Compartiendo {{count}} tablero(s) de esta carpeta.",

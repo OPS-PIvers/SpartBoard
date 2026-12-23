@@ -137,6 +137,7 @@ interface ShareCollectionInput {
   hostUid: string;
   hostDisplayName: string | null;
   tree?: CopyShareTree;
+  onMiniAppsTooLarge?: () => void;
 }
 
 export interface CopyShareTree {
@@ -221,18 +222,25 @@ async function commitBoardBatches({
   hostUid,
   boards: rawBoards,
   scope,
+  onMiniAppsTooLarge,
 }: {
   shareId: string;
   hostUid: string | undefined;
   boards: Dashboard[];
   scope: 'shareCollection' | 'shareSubstituteCollection' | 'updateSubShare';
+  onMiniAppsTooLarge?: () => void;
 }): Promise<void> {
   const sanitize =
     scope === 'shareCollection'
       ? sanitizeBoardForRecipient
       : sanitizeBoardForSubShare;
+  let miniAppsTooLarge = false;
   const boards = await Promise.all(
-    rawBoards.map((board) => hydrateBoardMiniApps(board, hostUid))
+    rawBoards.map((board) =>
+      hydrateBoardMiniApps(board, hostUid, undefined, () => {
+        miniAppsTooLarge = true;
+      })
+    )
   );
   const BATCH_LIMIT = 400;
   let currentBatch = writeBatch(db);
@@ -292,6 +300,7 @@ async function commitBoardBatches({
       { cause: err }
     );
   }
+  if (miniAppsTooLarge) onMiniAppsTooLarge?.();
 }
 
 async function collectSubShareNames(
@@ -464,6 +473,7 @@ export const useSharedCollection = () => {
         hostUid: input.hostUid,
         boards: input.boards,
         scope: 'shareCollection',
+        onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 
       return shareId;
@@ -542,6 +552,7 @@ export const useSharedCollection = () => {
         hostUid: input.hostUid,
         boards: input.boards,
         scope: 'shareSubstituteCollection',
+        onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 
       const bundle = await bundleSubShareContent({
@@ -576,6 +587,7 @@ export const useSharedCollection = () => {
         sharedRosters?: SubstituteShareRoster[];
         onBundle?: (bundle: SubShareBundle) => void;
         names?: SubShareNamesServices;
+        onMiniAppsTooLarge?: () => void;
       }
     ): Promise<void> => {
       const { shareId } = input;
@@ -660,6 +672,7 @@ export const useSharedCollection = () => {
         hostUid: current.hostUid,
         boards: input.boards,
         scope: 'updateSubShare',
+        onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 
       const bundle = await bundleSubShareContent({
