@@ -1,8 +1,9 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { QuizData, QuizResponse } from '@/types';
 import { ActiveQuiz } from '@/components/quiz/QuizStudentApp';
 import { buildStudentViewSession } from '@/utils/quizStudentViewSession';
+import { auth } from '@/config/firebase';
 import {
   __forgetTabDraftsForTests,
   __resetQuizDraftStoreForTests,
@@ -327,7 +328,7 @@ describe('ActiveQuiz keeps typing across a pause', () => {
   });
 
   it("keeps a PIN student's answers through an anonymous sign-in until they sign back in", () => {
-    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid', true);
+    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid', false);
     keepQuizDrafts(
       key,
       { q1: '<p>Unsent.</p>' },
@@ -345,7 +346,7 @@ describe('ActiveQuiz keeps typing across a pause', () => {
   });
 
   it("drops another student's answers when a student signs in", () => {
-    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid', true);
+    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid', false);
     keepQuizDrafts(
       key,
       { q1: '<p>Unsent.</p>' },
@@ -566,11 +567,108 @@ describe('kept quiz typing on a shared device', () => {
     expect(keptOnDevice()).toBe(false);
   });
 
+  it("stops the old student's tab when it notices the new sign-in first", async () => {
+    const oldTab = await openSecondTab();
+    const key = oldTab.quizDraftKey(ESSAY.id, 'sso-1', 1, 0, 'sso-1', true);
+    keepOne(oldTab, key, '<p>Unsent.</p>');
+
+    oldTab.dropOtherStudentsQuizDrafts({ uid: 'sso-2', isAnonymous: false });
+    keepOne(oldTab, key, '<p>Typed after the switch.</p>');
+    expect(keptOnDevice()).toBe(false);
+
+    const newOwner = oldTab.quizDraftKey(ESSAY.id, 'x', 1, 0, 'sso-2', true);
+    keepOne(oldTab, newOwner, '<p>Even the new student.</p>');
+    expect(keptOnDevice()).toBe(false);
+  });
+
+  it("keeps nothing for a student who isn't the one signed in", () => {
+    keepOne(
+      { keepQuizDrafts },
+      quizDraftKey(ESSAY.id, 'a', 1, 0, 'sso-1', true),
+      '<p>Mine.</p>'
+    );
+    expect(keptOnDevice()).toBe(true);
+    __resetQuizDraftStoreForTests();
+    dropOtherStudentsQuizDrafts({ uid: 'sso-2', isAnonymous: false });
+    keepOne(
+      { keepQuizDrafts },
+      quizDraftKey(ESSAY.id, 'a', 1, 0, 'sso-1', true),
+      '<p>Not mine.</p>'
+    );
+    expect(keptOnDevice()).toBe(false);
+  });
+
   it('lets a tab opened after the sign-out keep typing again', async () => {
     clearAllQuizDrafts();
     const freshTab = await openSecondTab();
     const key = freshTab.quizDraftKey(ESSAY.id, 'sso-3', 1, 0, 'sso-3', true);
     keepOne(freshTab, key, '<p>Next student.</p>');
     expect(keptOnDevice()).toBe(true);
+  });
+});
+
+const savedCopy = () => {
+  const k = Object.keys(localStorage).find((x) =>
+    x.startsWith('spartboard:quiz-draft:')
+  );
+  return k
+    ? (JSON.parse(localStorage.getItem(k) ?? '{}') as { signedIn?: boolean })
+    : null;
+};
+
+const typeAs = async (
+  user: { uid: string; isAnonymous: boolean },
+  response = joined('<p>Fun.</p>', { studentUid: user.uid })
+) => {
+  Object.defineProperty(auth, 'currentUser', {
+    configurable: true,
+    writable: true,
+    value: user,
+  });
+  const view = render(
+    renderQuiz(ESSAY, response, () => Promise.reject(new Error('offline')))
+  );
+  fireEvent.change(await screen.findByLabelText('Essay'), {
+    target: { value: '<p>Fun. Unsent.</p>' },
+  });
+  view.unmount();
+};
+
+describe('how long the quiz screen keeps typing for each kind of sign-in', () => {
+  beforeEach(() => {
+    __resetQuizDraftStoreForTests();
+    sessionStorage.clear();
+  });
+  afterEach(() => {
+    Object.defineProperty(auth, 'currentUser', {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+    sessionStorage.clear();
+  });
+
+  it('keeps a code-joined student for a day', async () => {
+    await typeAs({ uid: 'anon-1', isAnonymous: true });
+    expect(savedCopy()?.signedIn).toBe(false);
+  });
+
+  it('keeps a PIN-joined student for a day', async () => {
+    sessionStorage.setItem('sb_pin_login_uid', 'pin-uid');
+    await typeAs({ uid: 'pin-uid', isAnonymous: false });
+    expect(savedCopy()?.signedIn).toBe(false);
+  });
+
+  it('keeps a ClassLink student for 14 days', async () => {
+    await typeAs({ uid: 'sso-1', isAnonymous: false });
+    expect(savedCopy()?.signedIn).toBe(true);
+  });
+
+  it('keeps nothing when the answers belong to another student', async () => {
+    await typeAs(
+      { uid: 'sso-2', isAnonymous: false },
+      joined('<p>Fun.</p>', { studentUid: 'sso-1' })
+    );
+    expect(savedCopy()).toBeNull();
   });
 });

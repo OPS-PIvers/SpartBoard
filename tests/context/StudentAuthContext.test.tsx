@@ -7,6 +7,7 @@ import * as firebaseAuth from 'firebase/auth';
 import { auth } from '@/config/firebase';
 import { StudentAuthProvider } from '@/context/StudentAuthContext';
 import { useStudentAuth } from '@/context/useStudentAuth';
+import { isStudentSessionStale } from '@/hooks/useStudentIdleTimeout';
 import {
   __resetQuizDraftStoreForTests,
   keepQuizDrafts,
@@ -19,6 +20,7 @@ vi.mock('@/hooks/useStudentIdleTimeout', async () => {
   >('@/hooks/useStudentIdleTimeout');
   return {
     ...actual,
+    isStudentSessionStale: vi.fn(actual.isStudentSessionStale),
     useStudentIdleTimeout: vi.fn(() => ({ warning: false })),
   };
 });
@@ -399,6 +401,18 @@ describe('StudentAuthContext — kept quiz answers on a shared device', () => {
       expect(screen.getByTestId('status').textContent).toBe('unauthenticated');
     });
     expect(keptKeys()).toHaveLength(1);
+  });
+
+  it('clears kept answers when an idle session is signed out', async () => {
+    keepFor('pseudo-good');
+    vi.mocked(isStudentSessionStale).mockResolvedValueOnce(true);
+    renderProvider();
+    await signIn(validStudent('pseudo-good'));
+
+    await waitFor(() => {
+      expect(firebaseAuth.signOut).toHaveBeenCalledWith(auth);
+    });
+    expect(keptKeys()).toHaveLength(0);
   });
 
   it('clears kept answers when the account is not a student', async () => {

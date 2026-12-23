@@ -16,6 +16,7 @@ import { countWords } from '@/utils/wordCount';
 import { wordLimitStatus } from '@/utils/wordLimit';
 import { logError } from '@/utils/logError';
 import { isViewAsTab, studentPreviewBlocksWrite } from '@/utils/viewAsTab';
+import { pinLoginProvenInThisTab } from '@/utils/pinLoginScope';
 import {
   dropOtherStudentsQuizDrafts,
   keepQuizDrafts,
@@ -41,21 +42,25 @@ export function useKeptQuizDrafts(
   response: QuizResponse | null | undefined,
   attempt: number
 ) {
-  const [draftKey] = useState(() =>
-    !watching &&
-    !studentPreviewBlocksWrite() &&
-    !isViewAsTab &&
-    response?._responseKey
-      ? quizDraftKey(
-          sessionId,
-          response._responseKey,
-          response.joinedAt ?? 0,
-          attempt,
-          auth.currentUser?.uid ?? response.studentUid,
-          auth.currentUser?.isAnonymous === false
-        )
-      : null
-  );
+  const [draftKey] = useState(() => {
+    const user = auth.currentUser;
+    if (
+      watching ||
+      studentPreviewBlocksWrite() ||
+      isViewAsTab ||
+      !response?._responseKey ||
+      (user && user.uid !== response.studentUid)
+    )
+      return null;
+    return quizDraftKey(
+      sessionId,
+      response._responseKey,
+      response.joinedAt ?? 0,
+      attempt,
+      user?.uid ?? response.studentUid,
+      !!user && !user.isAnonymous && !pinLoginProvenInThisTab(user.uid)
+    );
+  });
   const [restored] = useState<Record<string, QuizDraft>>(() => {
     if (draftKey !== null) dropOtherStudentsQuizDrafts(auth.currentUser);
     return restoreQuizDrafts(draftKey, savedOf(response?.answers));

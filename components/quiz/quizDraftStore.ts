@@ -86,6 +86,8 @@ let pruned = false;
 
 let cleared = false;
 
+let confirmedOwner: string | null = null;
+
 const readClearMark = (): string | null => {
   try {
     return safeStorage()?.getItem(CLEAR_MARK) ?? null;
@@ -153,6 +155,7 @@ const tabOrDeviceDrafts = (key: string): Record<string, QuizDraft> => {
 
 const store = (key: string, drafts: Record<string, QuizDraft>): void => {
   if (isCleared()) return;
+  if (confirmedOwner !== null && ownerOf(key) !== confirmedOwner) return;
   const storage = safeStorage();
   if (Object.keys(drafts).length === 0) {
     tabDrafts.delete(key);
@@ -172,6 +175,7 @@ const store = (key: string, drafts: Record<string, QuizDraft>): void => {
       signedIn: signedInKeys.has(key),
     };
     storage?.setItem(PREFIX + key, JSON.stringify(copy));
+    if (isCleared()) storage?.removeItem(PREFIX + key);
   } catch {
     // Full or blocked storage: the tab copy still covers a pause.
   }
@@ -278,15 +282,23 @@ function removeWhere(match: (key: string) => boolean): boolean {
 
 export function clearAllQuizDrafts(): void {
   cleared = true;
-  writeClearMark();
   removeWhere(() => true);
+  writeClearMark();
 }
 
 export function dropOtherStudentsQuizDrafts(
   user: { uid: string; isAnonymous: boolean } | null
 ): void {
-  if (!user || user.isAnonymous) return;
-  isCleared();
+  if (!user) return;
+  confirmedOwner = user.uid;
+  if (user.isAnonymous) return;
+  if (
+    !isCleared() &&
+    [...tabDrafts.keys()].some((k) => ownerOf(k) !== user.uid)
+  ) {
+    cleared = true;
+    tabDrafts.clear();
+  }
   if (removeWhere((key) => ownerOf(key) !== user.uid)) writeClearMark();
 }
 
@@ -300,6 +312,7 @@ export function __resetQuizDraftStoreForTests(): void {
   pruned = false;
   removeWhere(() => true);
   signedInKeys.clear();
+  confirmedOwner = null;
   try {
     safeStorage()?.removeItem(CLEAR_MARK);
   } catch {
