@@ -135,6 +135,19 @@ describe('lessonFromEdpuzzle', () => {
     });
   });
 
+  it('counts the questions and notes past the limit', () => {
+    const read = lessonFromEdpuzzle(
+      lesson({
+        notes: Array.from({ length: 205 }, (_, i) => ({
+          time: i,
+          body: html(`<p>Note ${i}</p>`),
+        })),
+      })
+    );
+    expect(read.ok && read.video.stops).toHaveLength(200);
+    expect(read.ok && read.video.leftOut).toEqual({ overLimit: 5 });
+  });
+
   it('refuses a video Edpuzzle hosts itself', () => {
     expect(
       lessonFromEdpuzzle(

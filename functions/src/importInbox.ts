@@ -260,7 +260,7 @@ function seconds(v: unknown, what: string): number {
 }
 
 function parseStop(v: unknown, i: number): ImportVideoStop {
-  const what = `video stop ${i + 1}`;
+  const what = `video question or note ${i + 1}`;
   if (!isObj(v)) throw malformed(what);
   const time = seconds(v.time, what);
   const body = text(v.text, IMPORT_MAX_VIDEO_TEXT_CHARS, what);
