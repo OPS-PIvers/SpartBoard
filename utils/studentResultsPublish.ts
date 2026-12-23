@@ -511,7 +511,7 @@ export async function clearResultsOverride(
     const session = await getDoc(doc(db, VA_SESSIONS_COLLECTION, sessionId));
     const classVisibility = session.data()?.scoreVisibility as
       QuizScoreVisibility | undefined;
-    if (visibilityShowsResponses(classVisibility)) {
+    if (classVisibility && visibilityShowsResponses(classVisibility)) {
       await restoreVaResults(sessionId, responseKeys, classVisibility);
       return;
     }
