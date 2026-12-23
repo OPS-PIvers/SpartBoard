@@ -787,7 +787,7 @@ const QuestionRow = React.memo(function QuestionRow({
         variant="danger-hover"
         size="xs"
         shape="tight"
-        className="opacity-0 group-hover:opacity-100"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         onClick={(e) => {
           e.stopPropagation();
           onDelete(question.id);

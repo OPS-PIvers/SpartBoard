@@ -33,9 +33,9 @@ describe('SettingsLabel tone', () => {
     const defaultClass =
       defaultContainer.querySelector('label')?.className ?? '';
     const drawerClass = drawerContainer.querySelector('label')?.className ?? '';
-    expect(defaultClass).toContain('text-slate-400');
+    expect(defaultClass).toContain('text-slate-500');
     expect(drawerClass).toContain('text-slate-700');
-    expect(drawerClass.replace('text-slate-700', 'text-slate-400')).toBe(
+    expect(drawerClass.replace('text-slate-700', 'text-slate-500')).toBe(
       defaultClass
     );
   });
@@ -60,7 +60,7 @@ describe('SettingsLabel tone', () => {
       </SettingsLabelToneProvider>
     );
     expect(container.querySelector('label')?.className).toContain(
-      'text-slate-400'
+      'text-slate-500'
     );
   });
 });

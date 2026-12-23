@@ -165,7 +165,7 @@ export const FileField: React.FC<FileFieldProps> = ({
   return (
     <div className="space-y-2">
       <label
-        className="block cursor-pointer"
+        className="block cursor-pointer rounded-xl has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand-blue-primary has-[input:focus-visible]:ring-offset-2"
         {...tour(tourAttr('student.activity-wall.file-pick'))}
       >
         <div

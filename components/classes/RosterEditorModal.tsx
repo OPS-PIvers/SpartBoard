@@ -1291,7 +1291,7 @@ const RosterRow: React.FC<RosterRowProps> = ({
         ),
       }}
     >
-      <span className="text-xs text-slate-400 font-mono text-right pr-1">
+      <span className="text-xs text-slate-500 font-mono text-right pr-1">
         {index + 1}
       </span>
       <StudentPhotoButton
@@ -1424,7 +1424,7 @@ const RosterEmptyState: React.FC<RosterEmptyStateProps> = ({
       <SectionLabel as="p" size="sm" weight="black" space="none">
         {title}
       </SectionLabel>
-      <p className="text-xs text-slate-400 max-w-xs">{subtitle}</p>
+      <p className="text-xs text-slate-500 max-w-xs">{subtitle}</p>
     </div>
     <Button
       onClick={onAdd}
@@ -1518,7 +1518,7 @@ const ClassRail: React.FC<ClassNavProps> = (props) => {
               {classLabel(r, props)}
             </span>
             <span
-              className={`mt-0.5 shrink-0 text-xs tabular-nums ${on ? 'opacity-80' : 'text-slate-400'}`}
+              className={`mt-0.5 shrink-0 text-xs tabular-nums ${on ? 'opacity-80' : 'text-slate-500'}`}
               title={count(r.studentCount)}
             >
               {r.studentCount}

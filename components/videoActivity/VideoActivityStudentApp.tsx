@@ -60,6 +60,7 @@ import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
 import { ResultsProtectionGate } from '@/components/student/ResultsProtectionGate';
 import { isQuestionClosedError } from '@/utils/videoActivityLiveStudent';
 import { useStaffAudienceGate } from '@/components/student/useStaffAudienceGate';
+import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
 import { isStaffAudience } from '@/utils/staffAudience';
 import { usePreviewMode } from '@/hooks/usePreviewMode';
 import {
@@ -658,6 +659,16 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     ).fullscreen,
   });
   const tabWarningThreshold = tabPolicy.rules.threshold;
+
+  useStudentTabTitle(
+    !sessionId || sessionId.includes('/') || pointer?.excluded
+      ? undefined
+      : joinStatus === 'joined'
+        ? session?.activityTitle
+        : periodStep
+          ? periodTitle
+          : t('studentJoin.title')
+  );
 
   if (!sessionId || sessionId.includes('/')) {
     return (

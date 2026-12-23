@@ -55,7 +55,7 @@ const TRACKING: Record<SectionLabelTracking, string> = {
 const TONE: Record<SectionLabelTone, string> = {
   muted: 'text-slate-500',
   strong: 'text-slate-700',
-  faint: 'text-slate-400',
+  faint: 'text-slate-500',
   secondary: 'text-slate-600',
   ink: 'text-slate-800',
   inherit: '',

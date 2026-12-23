@@ -192,7 +192,7 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
 
           {showResponses && log.length > 0 && (
             <section className="mt-6">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-600">
                 {t('flashcards.assignment.answersTitle')}
               </h3>
               <ol className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">

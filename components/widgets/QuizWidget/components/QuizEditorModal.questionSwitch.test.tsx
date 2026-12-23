@@ -137,4 +137,17 @@ describe('Quiz editor question switching', () => {
       );
     }
   });
+
+  it('shows each delete button when it has keyboard focus', () => {
+    render(
+      <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
+    );
+    const buttons = within(screen.getByTestId('context-pane')).getAllByRole(
+      'button',
+      { name: 'Delete question' }
+    );
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons)
+      expect(button).toHaveClass('focus-visible:opacity-100');
+  });
 });
