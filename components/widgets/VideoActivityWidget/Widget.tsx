@@ -802,7 +802,9 @@ const TeacherVideoActivityWidget: React.FC<{
     };
     return (
       <Results
-        session={selectedSession}
+        session={
+          liveSession?.id === selectedSession.id ? liveSession : selectedSession
+        }
         responses={responses}
         plc={resultsAssignment?.plc}
         onBack={exitResults}

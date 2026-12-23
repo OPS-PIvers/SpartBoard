@@ -38,6 +38,11 @@ import {
   dedupeStepsById,
   isAnswerCorrect,
 } from '@/hooks/useGuidedLearningSession';
+import {
+  vaGradeDoc,
+  vaGradeRef,
+  type VaGradeDoc,
+} from '@/utils/videoActivityGradeDocs';
 
 type ShownVisibility = Exclude<QuizScoreVisibility, 'none'>;
 
@@ -270,13 +275,31 @@ const responseRef = (
   key: string
 ): DocumentReference => doc(db, collectionName, sessionId, RESPONSES, key);
 
-async function commitPatches(
-  patches: { ref: DocumentReference; patch: Record<string, unknown> }[]
-): Promise<void> {
-  for (let i = 0; i < patches.length; i += MAX_BATCH_WRITES) {
+interface ResponsePatch {
+  ref: DocumentReference;
+  patch: Record<string, unknown>;
+  grade?: { ref: DocumentReference; data: VaGradeDoc };
+  clearPublished?: DocumentReference;
+}
+
+async function commitPatches(patches: ResponsePatch[]): Promise<void> {
+  const step = patches.some((p) => p.grade ?? p.clearPublished)
+    ? MAX_BATCH_WRITES / 2
+    : MAX_BATCH_WRITES;
+  for (let i = 0; i < patches.length; i += step) {
     const batch = writeBatch(db);
-    for (const { ref, patch } of patches.slice(i, i + MAX_BATCH_WRITES)) {
+    for (const { ref, patch, grade, clearPublished } of patches.slice(
+      i,
+      i + step
+    )) {
       batch.update(ref, patch);
+      if (grade) batch.set(grade.ref, grade.data);
+      if (clearPublished)
+        batch.set(
+          clearPublished,
+          { isCorrect: deleteField(), grading: deleteField() },
+          { merge: true }
+        );
     }
     await batch.commit();
   }
@@ -304,15 +327,19 @@ async function publishForStudents<T extends { completedAt: number | null }>(
   collectionName: string,
   sessionId: string,
   responseKeys: string[],
-  buildPatch: (data: T, key: string) => Record<string, unknown>
+  buildPatch: (data: T, key: string) => Record<string, unknown>,
+  buildGrade?: (
+    data: T,
+    key: string,
+    patch: Record<string, unknown>
+  ) => ResponsePatch['grade']
 ): Promise<PublishForStudentsResult> {
   const snaps = await Promise.all(
     Array.from(new Set(responseKeys)).map((key) =>
       getDoc(responseRef(collectionName, sessionId, key))
     )
   );
-  const patches: { ref: DocumentReference; patch: Record<string, unknown> }[] =
-    [];
+  const patches: ResponsePatch[] = [];
   let skipped = 0;
   for (const snap of snaps) {
     const data = snap.exists() ? (snap.data() as T) : null;
@@ -320,7 +347,12 @@ async function publishForStudents<T extends { completedAt: number | null }>(
       skipped += 1;
       continue;
     }
-    patches.push({ ref: snap.ref, patch: buildPatch(data, snap.id) });
+    const patch = buildPatch(data, snap.id);
+    patches.push({
+      ref: snap.ref,
+      patch,
+      grade: buildGrade?.(data, snap.id, patch),
+    });
   }
   await commitPatches(patches);
   return { responsesUpdated: patches.length, skipped };
@@ -366,6 +398,15 @@ export async function publishVideoActivityResultsForStudents(
         revealedAnswers,
         protection
       ),
+    }),
+    (data, key, patch) => ({
+      ref: vaGradeRef(sessionId, key),
+      data: vaGradeDoc(
+        data,
+        patch,
+        sessionData?.scoreVisibility ?? 'none',
+        now
+      ),
     })
   );
 }
@@ -402,16 +443,62 @@ export async function publishGuidedLearningResultsForStudents(
   );
 }
 
+async function patchResultsOverride(
+  collectionName: string,
+  sessionId: string,
+  responseKeys: string[],
+  resultsOverride: unknown
+): Promise<void> {
+  await commitPatches(
+    Array.from(new Set(responseKeys)).map((key) => ({
+      ref: responseRef(collectionName, sessionId, key),
+      patch: { resultsOverride },
+      ...(collectionName === VA_SESSIONS_COLLECTION
+        ? { clearPublished: vaGradeRef(sessionId, key) }
+        : {}),
+    }))
+  );
+}
+
 export async function hideResultsForStudents(
   collectionName: string,
   sessionId: string,
   responseKeys: string[]
 ): Promise<void> {
+  await patchResultsOverride(collectionName, sessionId, responseKeys, {
+    mode: 'hidden',
+    publishedAt: Date.now(),
+  });
+}
+
+async function restoreVaResults(
+  sessionId: string,
+  responseKeys: string[],
+  classVisibility: QuizScoreVisibility
+): Promise<void> {
+  const now = Date.now();
+  const snaps = await Promise.all(
+    Array.from(new Set(responseKeys)).map((key) =>
+      getDoc(responseRef(VA_SESSIONS_COLLECTION, sessionId, key))
+    )
+  );
   await commitPatches(
-    Array.from(new Set(responseKeys)).map((key) => ({
-      ref: responseRef(collectionName, sessionId, key),
-      patch: { resultsOverride: { mode: 'hidden', publishedAt: Date.now() } },
-    }))
+    snaps.map((snap) => {
+      const data = snap.data() as VideoActivityResponse;
+      return {
+        ref: snap.ref,
+        patch: { resultsOverride: deleteField() },
+        grade: {
+          ref: vaGradeRef(sessionId, snap.id),
+          data: vaGradeDoc(
+            { ...data, resultsOverride: undefined },
+            { verdictsWithheld: data.verdictsWithheld },
+            classVisibility,
+            now
+          ),
+        },
+      };
+    })
   );
 }
 
@@ -420,11 +507,20 @@ export async function clearResultsOverride(
   sessionId: string,
   responseKeys: string[]
 ): Promise<void> {
-  await commitPatches(
-    Array.from(new Set(responseKeys)).map((key) => ({
-      ref: responseRef(collectionName, sessionId, key),
-      patch: { resultsOverride: deleteField() },
-    }))
+  if (collectionName === VA_SESSIONS_COLLECTION) {
+    const session = await getDoc(doc(db, VA_SESSIONS_COLLECTION, sessionId));
+    const classVisibility = session.data()?.scoreVisibility as
+      QuizScoreVisibility | undefined;
+    if (classVisibility && visibilityShowsResponses(classVisibility)) {
+      await restoreVaResults(sessionId, responseKeys, classVisibility);
+      return;
+    }
+  }
+  await patchResultsOverride(
+    collectionName,
+    sessionId,
+    responseKeys,
+    deleteField()
   );
 }
 
