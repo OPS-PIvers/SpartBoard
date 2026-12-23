@@ -401,6 +401,15 @@ service cloud.firestore {
              (request.auth.token.classIds is list &&
               sessionClassIds.hasAny(request.auth.token.classIds));
     }
+    // A grade doc's owning student reads it once results are published to them (GRADEBOOK D37); r is the response, s the session.
+    // An unexpired per-student override wins over the class's published level.
+    function gradeMine(r, u, s) {
+      let o = r.get('resultsOverride', null);
+      return r.studentUid == u && passesStudentClassGateIds(s.get('classIds', [])) &&
+      ((o == null || (o.get('expiresAt', null) is number && nowMs() >= o.expiresAt))
+        ? s.get('scoreVisibility', 'none') != 'none'
+        : o.get('mode', '') == 'shown');
+    }
     // A session with no orgId is Orono's. A token with no district or a PIN token (it carries ClassLink's org id) keeps today's path.
     function studentDistrictOk(s) {
       let to = request.auth.token.get('orgId', '');
@@ -4040,15 +4049,7 @@ service cloud.firestore {
           return liveU(s.teacherUid, u) || docSiteAdmin(s) || isSubMonitor(s, u) ||
           (c == 'live' &&
            dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data.studentUid == u) ||
-          (c == 'grades' && qgMine(dbGet4('quiz_sessions', sessionId, 'responses', docId).data, u, s));
-        }
-        // An unexpired per-student override wins over the class's published level.
-        function qgMine(r, u, s) {
-          let o = r.get('resultsOverride', null);
-          return r.studentUid == u && passesStudentClassGateIds(s.get('classIds', [])) &&
-          ((o == null || (o.get('expiresAt', null) is number && nowMs() >= o.expiresAt))
-            ? s.get('scoreVisibility', 'none') != 'none'
-            : o.get('mode', '') == 'shown');
+          (c == 'grades' && gradeMine(dbGet4('quiz_sessions', sessionId, 'responses', docId).data, u, s));
         }
         // Only the session teacher writes live; the teacher or a site admin writes grades, in these keys only.
         allow write: if coll in ['live', 'grades'] && signedIn() && qkWriteOk(coll, pinUid(), sessionData());
@@ -4580,13 +4581,22 @@ service cloud.firestore {
       // create batch write it alongside the session.
       // A sub monitoring the run they launched grades with it; the share
       // already bundled them the same key, so this grants nothing new.
-      match /key/{keyId} {
-        allow read: if vkReadOk(pinUid());
-        function vkReadOk(u) { return vaOwner(vaS(), u) || isSubMonitor(vaS(), u); }
-        allow write: if vkWriteOk(pinUid());
-        function vkWriteOk(u) {
-          return vaOwner(vaS(), u) ||
-          vaOwner(dbGetAfter('video_activity_sessions', sessionId).data, u);
+      // grades: teacher-written grades (GRADEBOOK D37), keyed by response key; the owning student reads one only once results are published.
+      // One rule for key and grades (compile time).
+      match /{coll}/{docId} {
+        allow read: if coll in ['key', 'grades'] && vkReadOk(coll, pinUid(), vaS());
+        function vkReadOk(c, u, s) {
+          return vaOwner(s, u) || isSubMonitor(s, u) ||
+          (c == 'grades' && signedIn() &&
+           gradeMine(dbGet4('video_activity_sessions', sessionId, 'responses', docId).data, u, s));
+        }
+        // The teacher or a site admin writes grades, in these keys only.
+        allow write: if coll in ['key', 'grades'] && vkWriteOk(coll, pinUid());
+        function vkWriteOk(c, u) {
+          return c == 'key'
+            ? (vaOwner(vaS(), u) || vaOwner(dbGetAfter('video_activity_sessions', sessionId).data, u))
+            : (vaOwner(vaS(), u) && (request.resource == null ||
+               incoming().keys().hasOnly(['score', 'isCorrect', 'grading', 'verdictsWithheld', 'attempt', 'updatedAt'])));
         }
       }
 
