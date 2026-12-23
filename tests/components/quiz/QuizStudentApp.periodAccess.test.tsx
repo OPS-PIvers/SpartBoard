@@ -182,7 +182,7 @@ describe('QuizStudentApp — per-period access', () => {
       expect(screen.getByText('Not open yet')).toBeInTheDocument()
     );
     expect(screen.queryByText('What is 2 + 2?')).toBeNull();
-    expect(document.title).toBe('Test quiz · SpartBoard');
+    await waitFor(() => expect(document.title).toBe('Test quiz · SpartBoard'));
   });
 
   it('names the scheduled open time', async () => {
