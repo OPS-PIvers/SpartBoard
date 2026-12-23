@@ -608,6 +608,7 @@ describe('RunAssignedTab skipped students', () => {
               toResponses={miniAppRowResponses}
               fallbackPrimary={() => ({ label: 'Copy link', onClick: vi.fn() })}
               menu={() => []}
+              replacedMenuIds={[]}
               split={
                 split
                   ? { kindLabel: 'App', searchPlaceholder: 'Search apps' }
