@@ -53,6 +53,26 @@ const asTeacher = () => staff(TEACHER_UID, 'teacher@orono.k12.mn.us');
 const asOtherTeacher = () => staff(OTHER_TEACHER_UID, 'other@orono.k12.mn.us');
 const asAdmin = () => staff('site-admin-uid', ADMIN_EMAIL);
 const asSub = () => staff(SUB_UID, 'sub@orono.k12.mn.us');
+const DOMAIN_ADMIN_EMAIL = 'domain-admin@orono.k12.mn.us';
+const asDomainAdmin = () => staff('domain-admin-uid', DOMAIN_ADMIN_EMAIL);
+const VIEW_AS_SID = 'view-as-sid-gl-grades';
+const asViewAsTeacher = (ro: boolean) =>
+  testEnv
+    .authenticatedContext(TEACHER_UID, {
+      email: 'teacher@orono.k12.mn.us',
+      email_verified: true,
+      studentRole: false,
+      classIds: [],
+      firebase: { sign_in_provider: 'custom' },
+      viewAs: {
+        by: ADMIN_EMAIL,
+        sid: VIEW_AS_SID,
+        ro,
+        adminTarget: false,
+        exp: Date.now() + 30 * 60 * 1000,
+      },
+    })
+    .firestore();
 const asStudent = (uid: string) =>
   testEnv
     .authenticatedContext(uid, {
@@ -79,6 +99,16 @@ const seed = async (
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), {});
+    await setDoc(doc(db, `admins/${DOMAIN_ADMIN_EMAIL}`), {
+      source: 'organizationMembersSync',
+      orgId: 'orono',
+      roleId: 'domain_admin',
+    });
+    await setDoc(doc(db, `view_as_sessions/${VIEW_AS_SID}`), {
+      by: ADMIN_EMAIL,
+      targetUid: TEACHER_UID,
+      endedAt: null,
+    });
     await setDoc(doc(db, SESSION_PATH), {
       id: SESSION_ID,
       setId: 'set-1',
@@ -370,6 +400,42 @@ describe('guided learning grade docs: writes', () => {
     );
   });
 
+  it('a sub monitor cannot delete one', async () => {
+    await assertFails(deleteDoc(doc(asSub(), gradePath(STUDENT_UID))));
+  });
+
+  it('a district admin reads and writes in their own district only', async () => {
+    await assertSucceeds(getDoc(doc(asDomainAdmin(), gradePath(STUDENT_UID))));
+    await testEnv.clearFirestore();
+    await seed({ scoreVisibility: 'score-only', orgId: 'other-district' });
+    await assertFails(getDoc(doc(asDomainAdmin(), gradePath(STUDENT_UID))));
+    await assertFails(
+      updateDoc(doc(asDomainAdmin(), gradePath(STUDENT_UID)), { score: 70 })
+    );
+    await assertFails(
+      setDoc(doc(asDomainAdmin(), gradePath('new-key')), { score: 70 })
+    );
+  });
+
+  it('a read-only View as tab of the teacher cannot write one; an unlocked tab can', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asViewAsTeacher(false), gradePath(STUDENT_UID)), {
+        score: 90,
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asViewAsTeacher(true), gradePath(STUDENT_UID)), {
+        score: 100,
+      })
+    );
+    await assertFails(
+      setDoc(doc(asViewAsTeacher(true), gradePath('new-key')), { score: 100 })
+    );
+    await assertFails(
+      deleteDoc(doc(asViewAsTeacher(true), gradePath(STUDENT_UID)))
+    );
+  });
+
   it('other session subcollections are not opened by the shared match', async () => {
     await assertFails(
       setDoc(doc(asTeacher(), `${SESSION_PATH}/notes/x`), { score: 1 })
@@ -456,6 +522,23 @@ describe('guided learning views keep their rule in the shared match', () => {
       addDoc(collection(asPinStudent(), `${SESSION_PATH}/views`), {
         viewedAt: serverTimestamp(),
       })
+    );
+  });
+
+  it('a view shape cannot be written as a grade, nor a grade as a view', async () => {
+    await seed({ assignmentMode: 'view-only' });
+    await assertFails(
+      setDoc(doc(asPinStudent(), gradePath('x')), {
+        viewedAt: serverTimestamp(),
+      })
+    );
+    await assertFails(
+      setDoc(doc(asStudent(STUDENT_UID), gradePath('x')), {
+        viewedAt: serverTimestamp(),
+      })
+    );
+    await assertFails(
+      setDoc(doc(asTeacher(), `${SESSION_PATH}/views/x`), { score: 1 })
     );
   });
 
