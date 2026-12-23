@@ -1,0 +1,1 @@
+- **AB-665 Say "Skipped" on import notes** (XS, copy). Needs: PT-520. `leftOutSummary` in `utils/videoActivityImport.ts` and `cardSetLeftOut` in `components/widgets/Flashcards/utils/flashcardCardSet.ts` start the note with "Left out:". `.claude/rules/ui-copy.md` says "Skipped", never "Left out". Use the wording Paul picks in PT-520 and update both test files.

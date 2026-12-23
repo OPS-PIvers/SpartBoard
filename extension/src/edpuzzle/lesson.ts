@@ -218,7 +218,7 @@ export function lessonFromEdpuzzle(raw: unknown): EdpuzzleRead {
       .filter((c) => isObj(c) && firstImage(c.body) !== undefined).length,
     cut: sorted.filter((s, i) => i > 0 && s.start - sorted[i - 1].end > 0.5)
       .length,
-    overLimit: all.length - stops.length,
+    overLimit: Math.min(all.length - stops.length, 10_000),
   };
   const leftOut = Object.fromEntries(
     Object.entries(counts).filter(([, n]) => n > 0)
