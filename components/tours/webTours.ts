@@ -29,6 +29,7 @@ import { normalizeGuidedLearningSet } from '@/components/widgets/GuidedLearning/
 import { assertGuidedLearningDocFits } from '@/utils/firestoreDocSize';
 import { logError } from '@/utils/logError';
 import { buildTourContent, GL_TOURS_COLLECTION } from './tourSnapshot';
+import { webTourListing } from './webTourListing';
 import { newWebTour } from './web/recordedSteps';
 import { firstTargetedIndex } from './web/tourSequence';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
@@ -390,11 +391,14 @@ export async function publishWebTour(
   if (previous.exists() && previous.get('surface') !== 'web') {
     throw new Error('A SpartBoard tour already uses this id');
   }
+  const content = buildTourContent(draft);
+  const publishedAt = Date.now();
   const data = {
-    set: { ...buildTourContent(draft), surface: 'web' },
+    set: { ...content, surface: 'web' },
     surface: 'web',
-    publishedAt: Date.now(),
+    publishedAt,
     publishedBy: uid,
+    listing: { at: publishedAt, ...webTourListing(content.steps) },
   };
   assertGuidedLearningDocFits(`${GL_TOURS_COLLECTION}/${setId}`, data);
   await setDoc(snapshotRef(setId), data);

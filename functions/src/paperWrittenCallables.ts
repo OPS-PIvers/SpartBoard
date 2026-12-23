@@ -48,6 +48,10 @@ import {
   type AnswerVerdictFields,
 } from './quizAnswerVerdict';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
+import {
+  rescoreClearedPaperResponse,
+  SCORE_CLEARED_BY_NEW_SCAN,
+} from './paperRescore';
 
 export const MAX_CROP_BYTES = 3 * 1024 * 1024;
 
@@ -819,7 +823,7 @@ export async function handleUpdatePaperTranscript(
     ? blankAnswerFromTranscript(data.text.split('\u001F').join('\n'), blanks)
     : transcriptToHtml(data.text);
 
-  return deps.db.runTransaction(async (tx) => {
+  const result = await deps.db.runTransaction(async (tx) => {
     const [responseSnap, privateSnap, liveSession] = await Promise.all([
       tx.get(responseRef),
       tx.get(privateRef),
@@ -890,6 +894,8 @@ export async function handleUpdatePaperTranscript(
     });
     return { answer: html, snapshotRewritten: hasSnapshot };
   });
+  await rescoreClearedPaperResponse(deps, target.sessionId, target.responseKey);
+  return result;
 }
 
 export interface ApplyNewerScanResult {
@@ -1057,7 +1063,13 @@ export async function handleApplyPaperNewerScan(
       (typeof data?.score === 'number' || isRec(data?.scorePoints));
     const responsePatch = {
       answers: nextAnswers,
-      ...(staleScore ? { score: null, scorePoints: null } : {}),
+      ...(staleScore
+        ? {
+            score: null,
+            scorePoints: null,
+            scoreClearedBy: SCORE_CLEARED_BY_NEW_SCAN,
+          }
+        : {}),
       ...(isRec(grade)
         ? {
             grading: clearsMark
@@ -1341,7 +1353,7 @@ export const getPaperPageV1 = onCall(
 );
 
 export const updatePaperTranscriptV1 = onCall(
-  CALLABLE_OPTS,
+  { ...CALLABLE_OPTS, secrets: QUIZ_MEDIA_GOOGLE_SECRETS },
   withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request);
     return handleUpdatePaperTranscript(

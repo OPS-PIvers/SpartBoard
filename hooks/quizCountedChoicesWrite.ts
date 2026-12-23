@@ -88,6 +88,7 @@ export async function saveCountedChoices(opts: {
       const shown = rescoreReveals(data, session, Date.now());
       Object.assign(
         update,
+        data.scoreClearedBy ? { scoreClearedBy: null } : {},
         publishScoreFields(graded),
         refreshedKeyFields(
           next,
@@ -185,6 +186,7 @@ export async function applySectionCounts(opts: {
           });
           tx.update(d.ref, {
             ...publishScoreFields(graded),
+            ...(data.scoreClearedBy ? { scoreClearedBy: null } : {}),
             ...refreshedKeyFields(
               data,
               graded,
