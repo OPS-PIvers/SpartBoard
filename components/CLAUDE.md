@@ -112,7 +112,7 @@ SpartBoard is the quiet, competent tool that just works. It doesn't demand atten
 
 ### Design Principles
 
-1. **Clarity over cleverness** -- Every element earns its place. If it doesn't help the teacher understand or act, remove it. UI should be self-explanatory; if you need a tooltip, the design isn't done.
+1. **Clarity over cleverness** -- Every element earns its place. If it doesn't help the teacher understand or act, remove it. UI should be self-explanatory: a teacher can use a control without its tooltip, which holds only rarely needed detail.
 
 2. **Calm confidence** -- The interface should feel like a deep breath. Neutral surfaces, consistent spacing, predictable interactions. Teachers are managing 30 kids -- the tool must never add cognitive load.
 

@@ -9,14 +9,14 @@ registration checklist). Admin-level widget config modals: use the `admin-widget
 
 ## Content scaling with container queries
 
-`skipScaling: true` widgets (most of them; `WidgetRegistry.ts`) put their content in a CSS container (`container-type: size`), so every size is a container unit. `skipScaling: false` (drawing, seating-chart) uses `transform: scale()`.
+`skipScaling: true` widgets (nearly all; `WidgetRegistry.ts`) put their content in a CSS container (`container-type: size`), so every size is a container unit. `drawing` omits it and uses `transform: scale()`.
 
 - Text uses `cqmin` only, never `cqw` and `cqh` mixed. Cap with `min(Npx, Xcqmin)` so text never grows past N px.
 - Never use fixed Tailwind text or size classes (`text-sm`, `w-12`, `gap-4`, an `<Icon size={24}>`) in front-face content. Use inline `min(Npx, Xcqmin)` for font size, icon size, gap and padding.
-- Hero text scales hard (`min(24px, 25cqmin)`); labels around 5cqmin; metadata 3.5-4.5cqmin. Keep headers and footers compact so content dominates.
+- Hero text scales hard (`min(48px, 25cqmin)`, or a higher cap for a clock or timer); labels around 5cqmin; metadata 3.5-4.5cqmin. Keep headers and footers compact so content dominates.
 - Settings render in the drawer outside the container, so a `custom` field uses normal Tailwind classes.
 - Empty and error states use `ScaledEmptyState`. `renderCatalystIcon(name, 'min(32px, 8cqmin)')` takes CSS sizes on a front face.
-- Reference widgets: `WeatherWidget.tsx`, `RecessGearWidget.tsx`, `LunchCount/redesign/RedesignedLunchCount.tsx`.
+- Reference widgets: `Weather/Widget.tsx`, `RecessGear/Widget.tsx`, `LunchCount/redesign/RedesignedLunchCount.tsx`.
 
 ## Audio
 
@@ -26,7 +26,7 @@ Sound goes through the shared `AudioContext` in `utils/timeToolAudio.ts` (`getAu
 
 - Update widget state via `updateWidget(id, { config: {...} })`; it debounces and syncs to Firestore. `saveCurrentDashboard()` is only for rare manual saves.
 - Widget z-index starts at 1; never set it manually — use `bringToFront(id)`. Dimensions are px, not percentages.
-- The `flipped` flag (it now means the widget's settings drawer is open; widgets no longer flip) is managed by `DraggableWindow` and `SettingsDrawerHost`, not individual widgets.
+- The `flipped` flag means the widget's settings drawer is open. It is managed by `DraggableWindow` and `SettingsDrawerHost`, not individual widgets.
 - A live-tour anchor (`tourAttr`) that only shows after setup declares it with `requires` in `config/tourAnchors.ts` (`widget-selected`, `widget-restored`, `in-view`, `dock-expanded`).
 - A tour anchor whose click assigns, shares, publishes, starts a live session or changes account settings is tagged `persists: true` (`destructive: true` if it deletes or clears); `tests/tourAnchors.test.ts` fails on an assign/share/publish/delete id with neither.
 
