@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { signOut as firebaseSignOut, type User } from 'firebase/auth';
 import { auth } from '@/config/firebase';
-import { clearStudentFirstName } from '@/context/StudentAuthContextValue';
+import { clearStudentDeviceData } from '@/context/StudentAuthContextValue';
 import { resolveNextTarget } from '@/utils/studentJoinRouting';
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 
@@ -116,7 +116,7 @@ export async function signOutStaleStudentSession(): Promise<boolean> {
   } catch {
     return false;
   }
-  clearStudentFirstName();
+  clearStudentDeviceData();
   knownSession = null;
   await firebaseSignOut(auth).catch(() => undefined);
   if (pinLogin) return false;
@@ -143,7 +143,7 @@ export function useStudentIdleTimeout(
 
     const triggerIdleSignOut = () => {
       const target = idleLoginWithNext(redirectPath);
-      clearStudentFirstName();
+      clearStudentDeviceData();
       knownSession = null;
       let redirected = false;
       const redirect = () => {
