@@ -344,7 +344,7 @@ Add entries to these three exports:
   baseWidth: 300,    // reasonable default spawn width
   baseHeight: 250,   // reasonable default spawn height
   canSpread: true,   // true = fills container; false = fixed at baseWidth/Height
-  skipScaling: true, // ALWAYS true for new widgets (see scaling rules below)
+  skipScaling: true, // true for every new widget (see scaling rules below)
   padding: 0,
 },
 ```
@@ -358,9 +358,9 @@ Both are empty legacy maps kept only for the old panel slot; a widget in
 - `true` — widget content fills the full container naturally (most widgets)
 - `false` — widget has a fixed aspect ratio or must not stretch (e.g., QR code, traffic light)
 
-**Never omit `skipScaling: true`** on a new widget. The only exceptions that
-intentionally omit it are `drawing` (canvas coordinates) and `seating-chart`
-(absolute-positioned nodes). All new widgets use container queries.
+**Never omit `skipScaling: true`** on a new widget. The only entries that
+omit it are `drawing` (canvas coordinates) and `sticker` (rendered by its own
+component). All new widgets use container queries.
 
 > **`WIDGET_SCALING_CONFIG` is exhaustive — omitting an entry is a compile error,
 > not a silent runtime fallback.** Unlike `WIDGET_COMPONENTS` and
@@ -602,7 +602,7 @@ disagreement case. Run `pnpm exec vitest related --run <files>`.
 
 ---
 
-## Backgrounds and Transparency (CRITICAL)
+## Backgrounds and Transparency
 
 ### The Rule
 
@@ -623,7 +623,7 @@ Internal surfaces — list rows, grid cells, day cells, sidebar panels, the "quo
 - **WRONG**: Internal rows/cells forced to `'transparent'` when the widget type defines `cardColor`/`cardOpacity` — drops user styling silently.
 - **RIGHT**: Root stays transparent; internal row/cell wrappers apply `hexToRgba(cardColor, cardOpacity)` from config.
 
-## Scaling Rules (Critical — read before writing any JSX)
+## Scaling Rules (read before writing any JSX)
 
 ### The Rule
 

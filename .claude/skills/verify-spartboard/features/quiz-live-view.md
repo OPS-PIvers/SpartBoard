@@ -31,5 +31,5 @@ Preconditions:
 ## Gotchas
 
 - Isolated mode has no backend: the stamp, Nudge, log and Screenshot writes fail quietly, so those are proven only on `vite-dev` with a test student joined from a second browser.
-- The eye button shows only when the mock session's `teacherUid` is the signed-in user and the session is self-paced; the default `quiz-monitor` state is teacher-paced, so use `state=multi-class`.
+- The eye button shows only when the mock session's `teacherUid` is the signed-in user and the session is self-paced. The default `quiz-monitor` state (`live`) is self-paced; `state=review` is teacher-paced, so don't use it here.
 - The student-side banner and Nudge border are covered by `components/quiz/LiveViewNotice.test.tsx`, not by a harness page.
