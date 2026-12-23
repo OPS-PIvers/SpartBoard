@@ -7,6 +7,7 @@ import type {
 
 const docs = new Map<string, Record<string, unknown>>();
 const writes: { path: string; patch: Record<string, unknown> }[] = [];
+const grades = new Map<string, Record<string, unknown>>();
 const DELETE = { __delete: true };
 
 vi.mock('@/config/firebase', () => ({ db: {} }));
@@ -15,6 +16,7 @@ vi.mock('firebase/firestore', () => ({
   getDoc: (path: string) =>
     Promise.resolve({
       ref: path,
+      id: path.split('/').pop(),
       exists: () => docs.has(path),
       data: () => docs.get(path),
     }),
@@ -23,6 +25,9 @@ vi.mock('firebase/firestore', () => ({
     return {
       update: (path: string, patch: Record<string, unknown>) => {
         pending.push({ path, patch });
+      },
+      set: (path: string, data: Record<string, unknown>) => {
+        grades.set(path, data);
       },
       commit: () => {
         writes.push(...pending);
@@ -72,6 +77,7 @@ const glMc = (id: string, correctAnswer: string): GuidedLearningStep => ({
 beforeEach(() => {
   docs.clear();
   writes.length = 0;
+  grades.clear();
 });
 
 describe('gradeVideoActivityResponseForPublish', () => {
@@ -405,6 +411,28 @@ describe('publishGuidedLearningResultsForStudents', () => {
       protection
     );
     expect(writes[0].patch.resultsOverride).toMatchObject({ protection });
+  });
+});
+
+describe('Guided Learning grade docs from per-student publish', () => {
+  it('writes the same score to the response and its grade doc', async () => {
+    docs.set('guided_learning_sessions/g1/responses/u1', {
+      completedAt: 5,
+      answers: [{ stepId: 's1', answer: 'b', isCorrect: null }],
+    });
+    await publishGuidedLearningResultsForStudents(
+      'g1',
+      [glMc('s1', 'b'), glMc('s2', 'a')],
+      ['u1'],
+      'score-only',
+      null
+    );
+    expect(writes[0].patch.score).toBe(50);
+    expect(grades.get('guided_learning_sessions/g1/grades/u1')).toEqual({
+      score: 50,
+      attempt: 0,
+      updatedAt: expect.any(Number) as number,
+    });
   });
 });
 

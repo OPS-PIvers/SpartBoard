@@ -38,6 +38,11 @@ import {
   dedupeStepsById,
   isAnswerCorrect,
 } from '@/hooks/useGuidedLearningSession';
+import {
+  glGradeDoc,
+  glGradeRef,
+  type GlGradeDoc,
+} from '@/utils/guidedLearningGradeDocs';
 
 type ShownVisibility = Exclude<QuizScoreVisibility, 'none'>;
 
@@ -270,13 +275,21 @@ const responseRef = (
   key: string
 ): DocumentReference => doc(db, collectionName, sessionId, RESPONSES, key);
 
-async function commitPatches(
-  patches: { ref: DocumentReference; patch: Record<string, unknown> }[]
-): Promise<void> {
-  for (let i = 0; i < patches.length; i += MAX_BATCH_WRITES) {
+interface ResponsePatch {
+  ref: DocumentReference;
+  patch: Record<string, unknown>;
+  grade?: { ref: DocumentReference; data: GlGradeDoc };
+}
+
+async function commitPatches(patches: ResponsePatch[]): Promise<void> {
+  const step = patches.some((p) => p.grade)
+    ? MAX_BATCH_WRITES / 2
+    : MAX_BATCH_WRITES;
+  for (let i = 0; i < patches.length; i += step) {
     const batch = writeBatch(db);
-    for (const { ref, patch } of patches.slice(i, i + MAX_BATCH_WRITES)) {
+    for (const { ref, patch, grade } of patches.slice(i, i + step)) {
       batch.update(ref, patch);
+      if (grade) batch.set(grade.ref, grade.data);
     }
     await batch.commit();
   }
@@ -304,15 +317,19 @@ async function publishForStudents<T extends { completedAt: number | null }>(
   collectionName: string,
   sessionId: string,
   responseKeys: string[],
-  buildPatch: (data: T, key: string) => Record<string, unknown>
+  buildPatch: (data: T, key: string) => Record<string, unknown>,
+  buildGrade?: (
+    data: T,
+    key: string,
+    patch: Record<string, unknown>
+  ) => ResponsePatch['grade']
 ): Promise<PublishForStudentsResult> {
   const snaps = await Promise.all(
     Array.from(new Set(responseKeys)).map((key) =>
       getDoc(responseRef(collectionName, sessionId, key))
     )
   );
-  const patches: { ref: DocumentReference; patch: Record<string, unknown> }[] =
-    [];
+  const patches: ResponsePatch[] = [];
   let skipped = 0;
   for (const snap of snaps) {
     const data = snap.exists() ? (snap.data() as T) : null;
@@ -320,7 +337,12 @@ async function publishForStudents<T extends { completedAt: number | null }>(
       skipped += 1;
       continue;
     }
-    patches.push({ ref: snap.ref, patch: buildPatch(data, snap.id) });
+    const patch = buildPatch(data, snap.id);
+    patches.push({
+      ref: snap.ref,
+      patch,
+      grade: buildGrade?.(data, snap.id, patch),
+    });
   }
   await commitPatches(patches);
   return { responsesUpdated: patches.length, skipped };
@@ -386,6 +408,7 @@ export async function publishGuidedLearningResultsForStudents(
     const formatted = formatCanonicalAnswer(s);
     if (formatted !== null) revealedAnswers[s.id] = formatted;
   }
+  const now = Date.now();
   return publishForStudents<GuidedLearningResponse>(
     GL_SESSIONS_COLLECTION,
     sessionId,
@@ -398,6 +421,10 @@ export async function publishGuidedLearningResultsForStudents(
         revealedAnswers,
         protection
       ),
+    }),
+    (data, key, patch) => ({
+      ref: glGradeRef(sessionId, key),
+      data: glGradeDoc(data, Number(patch.score), now),
     })
   );
 }
