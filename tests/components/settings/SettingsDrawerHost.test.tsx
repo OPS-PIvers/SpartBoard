@@ -14,6 +14,7 @@ import {
 } from '@/components/settings/settingsCloseSignal';
 import { registerPanSetter } from '@/components/settings/panSetterRegistry';
 import { WIDGET_SETTINGS_SCHEMAS } from '@/components/widgets/WidgetRegistry';
+import type { WidgetType } from '@/types';
 import { makeBoard, makeWidget, renderWithCanvas } from './settingsHostHarness';
 
 vi.mock('@/hooks/useHelpResources', () => ({
@@ -300,6 +301,21 @@ describe('SettingsDrawerHost schema chunk load failure', () => {
     } finally {
       WIDGET_SETTINGS_SCHEMAS.clock = originalLoader;
     }
+  });
+});
+
+describe('SettingsDrawerHost unknown widget type', () => {
+  it('opens the drawer for a type newer than this build', () => {
+    const w = makeWidget({
+      flipped: true,
+      type: 'not-a-widget' as WidgetType,
+    });
+
+    expect(() =>
+      renderWithCanvas(<SettingsDrawerHost />, makeBoard([w]))
+    ).not.toThrow();
+    expect(drawer()).not.toBeNull();
+    expect(screen.queryByTestId('settings-drawer-skeleton')).toBeNull();
   });
 });
 

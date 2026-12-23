@@ -364,7 +364,12 @@ export const SettingsDrawerHost: React.FC = () => {
   });
   useEffect(() => {
     if (!widgetType) return undefined;
-    const loader = WIDGET_SETTINGS_SCHEMAS[widgetType];
+    const loader: (() => Promise<WidgetSettingsSchema>) | undefined =
+      WIDGET_SETTINGS_SCHEMAS[widgetType];
+    if (!loader) {
+      dispatchSchema({ type: widgetType, schema: null });
+      return undefined;
+    }
     dispatchSchema({ type: widgetType, schema: undefined });
     let cancelled = false;
     void loader()

@@ -1770,7 +1770,6 @@ export const DashboardView: React.FC = () => {
         </button>
       )}
 
-      {/* Settings drawer surface (flag-gated inside the host). */}
       <SettingsDrawerHost />
 
       <LiveTourRunner />
