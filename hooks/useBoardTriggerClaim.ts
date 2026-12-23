@@ -7,12 +7,16 @@ export const useBoardTriggerClaim = (widgetId: string) => {
   const board = activeDashboard?.widgets.some((w) => w.id === widgetId)
     ? activeDashboard
     : undefined;
-  const boardId =
-    board && !(board.linkedShareRole === 'viewer' && !board.linkedShareEnded)
-      ? board.id
-      : undefined;
+  const isGuestCopy =
+    !!board?.linkedShareRole &&
+    board.linkedShareRole !== 'owner' &&
+    !board.linkedShareEnded;
+  const boardId = board?.id;
   return useCallback(
-    (value: number) => claimBoardTrigger(boardId, widgetId, value),
-    [boardId, widgetId]
+    (value: number) =>
+      isGuestCopy
+        ? Promise.resolve(false)
+        : claimBoardTrigger(boardId, widgetId, value),
+    [isGuestCopy, boardId, widgetId]
   );
 };

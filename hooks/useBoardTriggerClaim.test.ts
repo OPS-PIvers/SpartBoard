@@ -31,16 +31,34 @@ describe('useBoardTriggerClaim', () => {
     expect(claimBoardTrigger).toHaveBeenCalledWith(undefined, 'r1', 1);
   });
 
-  it('acts without a claim on a view-only copy or with no board', async () => {
-    showing({ id: 'v', linkedShareRole: 'viewer', widgets: [{ id: 'r1' }] });
-    const viewer = renderHook(() => useBoardTriggerClaim('r1'));
-    await viewer.result.current(1);
-    showing(null);
-    const none = renderHook(() => useBoardTriggerClaim('r1'));
-    await none.result.current(2);
+  it('leaves the trigger to the host on a co-teacher or view-only copy', async () => {
+    for (const linkedShareRole of ['collaborator', 'viewer']) {
+      showing({ id: 'g', linkedShareRole, widgets: [{ id: 'r1' }] });
+      const { result } = renderHook(() => useBoardTriggerClaim('r1'));
+      expect(await result.current(1)).toBe(false);
+    }
+    expect(claimBoardTrigger).not.toHaveBeenCalled();
+  });
+
+  it("claims on the host's copy and on a copy whose share ended", async () => {
+    for (const board of [
+      { id: 'host', linkedShareRole: 'owner' },
+      { id: 'left', linkedShareRole: 'collaborator', linkedShareEnded: true },
+    ]) {
+      showing({ ...board, widgets: [{ id: 'r1' }] });
+      const { result } = renderHook(() => useBoardTriggerClaim('r1'));
+      expect(await result.current(1)).toBe(true);
+    }
     expect(vi.mocked(claimBoardTrigger).mock.calls).toEqual([
-      [undefined, 'r1', 1],
-      [undefined, 'r1', 2],
+      ['host', 'r1', 1],
+      ['left', 'r1', 1],
     ]);
+  });
+
+  it('acts without a claim with no board', async () => {
+    showing(null);
+    const { result } = renderHook(() => useBoardTriggerClaim('r1'));
+    await result.current(2);
+    expect(claimBoardTrigger).toHaveBeenCalledWith(undefined, 'r1', 2);
   });
 });
