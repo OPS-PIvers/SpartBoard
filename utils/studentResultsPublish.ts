@@ -39,6 +39,11 @@ import {
   isAnswerCorrect,
 } from '@/hooks/useGuidedLearningSession';
 import {
+  glGradeDoc,
+  glGradeRef,
+  type GlGradeDoc,
+} from '@/utils/guidedLearningGradeDocs';
+import {
   vaGradeDoc,
   vaGradeRef,
   type VaGradeDoc,
@@ -278,7 +283,7 @@ const responseRef = (
 interface ResponsePatch {
   ref: DocumentReference;
   patch: Record<string, unknown>;
-  grade?: { ref: DocumentReference; data: VaGradeDoc };
+  grade?: { ref: DocumentReference; data: VaGradeDoc | GlGradeDoc };
   clearPublished?: DocumentReference;
 }
 
@@ -427,6 +432,7 @@ export async function publishGuidedLearningResultsForStudents(
     const formatted = formatCanonicalAnswer(s);
     if (formatted !== null) revealedAnswers[s.id] = formatted;
   }
+  const now = Date.now();
   return publishForStudents<GuidedLearningResponse>(
     GL_SESSIONS_COLLECTION,
     sessionId,
@@ -439,6 +445,10 @@ export async function publishGuidedLearningResultsForStudents(
         revealedAnswers,
         protection
       ),
+    }),
+    (data, key, patch) => ({
+      ref: glGradeRef(sessionId, key),
+      data: glGradeDoc(data, Number(patch.score), now),
     })
   );
 }

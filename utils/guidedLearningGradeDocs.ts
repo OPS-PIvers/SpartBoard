@@ -1,0 +1,31 @@
+import { doc } from 'firebase/firestore';
+import { db } from '@/config/firebase';
+import type { GuidedLearningResponse } from '@/types';
+import { quizGradeStamp } from '@/utils/readQuizGrade';
+
+export const GL_GRADES_COLLECTION = 'grades';
+
+export interface GlGradeDoc {
+  score: number;
+  attempt: number;
+  updatedAt: number;
+}
+
+export const glGradeRef = (sessionId: string, responseKey: string) =>
+  doc(
+    db,
+    'guided_learning_sessions',
+    sessionId,
+    GL_GRADES_COLLECTION,
+    responseKey
+  );
+
+export const glGradeDoc = (
+  response: Pick<GuidedLearningResponse, 'completedAt'>,
+  score: number,
+  now: number
+): GlGradeDoc => ({
+  score,
+  attempt: 0,
+  updatedAt: quizGradeStamp({ submittedAt: response.completedAt }, now),
+});
