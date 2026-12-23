@@ -1,1 +1,0 @@
-- **AB-645 Say when an imported lesson drops stops past 200** (S). Needs: PT-500. Left over from AB-67. `extension/src/edpuzzle/lesson.ts` cuts `stops` to `IMPORT_MAX_VIDEO_STOPS` without counting the rest, so the editor's "Left out" line never mentions them. Needs a new count in `ImportVideoLesson.leftOut` and a new phrase in `utils/videoActivityImport.ts`.
