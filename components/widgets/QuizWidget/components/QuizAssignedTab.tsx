@@ -5,6 +5,8 @@ import {
 } from '@/utils/quizSections';
 import type { QuizSessionSection } from '@/types';
 import { scoresShown } from '@/utils/assignedStatus';
+import { subscribeQuizGrades } from '@/hooks/useQuizGradedResponses';
+import { applyQuizGrades, type QuizGradesByKey } from '@/utils/applyQuizGrades';
 import { stableStringify } from '@/utils/stableStringify';
 import { bringBackEndedRun } from '@/utils/bringBackEndedRun';
 import {
@@ -148,6 +150,9 @@ function useResponsesById(ids: readonly string[]) {
   const fixture = useContext(AssignedResponsesFixture);
   const key = fixture ? '' : ids.join('|');
   const [byId, setById] = useState<Record<string, QuizResponse[]>>({});
+  const [gradesById, setGradesById] = useState<Record<string, QuizGradesByKey>>(
+    {}
+  );
   const [subs] = useState(() => new Map<string, () => void>());
   useEffect(() => {
     const wanted = new Set(key ? key.split('|') : []);
@@ -158,23 +163,28 @@ function useResponsesById(ids: readonly string[]) {
       }
     for (const id of wanted) {
       if (subs.has(id)) continue;
-      subs.set(
-        id,
-        onSnapshot(
-          collection(db, 'quiz_sessions', id, 'responses'),
-          (snap) =>
-            setById((prev) => ({
-              ...prev,
-              [id]: snap.docs.map((d) =>
-                wellFormedQuizResponse(d.data() as QuizResponse)
-              ),
+      const unsubResponses = onSnapshot(
+        collection(db, 'quiz_sessions', id, 'responses'),
+        (snap) =>
+          setById((prev) => ({
+            ...prev,
+            [id]: snap.docs.map((d) => ({
+              ...wellFormedQuizResponse(d.data() as QuizResponse),
+              _responseKey: d.id,
             })),
-          (err) => {
-            logError('QuizAssignedTab.responses', err, { assignmentId: id });
-            setById((prev) => ({ ...prev, [id]: [] }));
-          }
-        )
+          })),
+        (err) => {
+          logError('QuizAssignedTab.responses', err, { assignmentId: id });
+          setById((prev) => ({ ...prev, [id]: [] }));
+        }
       );
+      const unsubGrades = subscribeQuizGrades(id, (grades) =>
+        setGradesById((prev) => ({ ...prev, [id]: grades }))
+      );
+      subs.set(id, () => {
+        unsubResponses();
+        unsubGrades();
+      });
     }
   }, [key, subs]);
   useEffect(
@@ -184,7 +194,17 @@ function useResponsesById(ids: readonly string[]) {
     },
     [subs]
   );
-  return fixture ?? byId;
+  const graded = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(byId).map(([id, list]) => [
+          id,
+          applyQuizGrades(list, gradesById[id]),
+        ])
+      ),
+    [byId, gradesById]
+  );
+  return fixture ?? graded;
 }
 
 function useSessionSections(ids: readonly string[]) {

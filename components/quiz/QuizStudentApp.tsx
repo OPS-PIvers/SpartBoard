@@ -419,6 +419,7 @@ import {
   resolveResultsVisibility,
 } from '@/utils/quizResultsVisibility';
 import { useQuizScoreOnSubmit } from '@/hooks/useQuizScoreOnSubmit';
+import { useMyGradedQuizResponse } from '@/hooks/useQuizGradedResponses';
 import { useMyPreviousAnswers } from '@/hooks/useMyPreviousAnswers';
 import { PreviousAnswerPanel } from './PreviousAnswerPanel';
 import {
@@ -625,7 +626,7 @@ const QuizJoinFlow: React.FC<{
 
   const {
     session: loadedSession,
-    myResponse,
+    myResponse: ownResponse,
     loading,
     error,
     lookupSession,
@@ -662,7 +663,8 @@ const QuizJoinFlow: React.FC<{
     [loadedSession]
   );
   usePreloadWhiteboardCapture(session);
-  useQuizScoreOnSubmit(session, myResponse);
+  useQuizScoreOnSubmit(session, ownResponse);
+  const myResponse = useMyGradedQuizResponse(session, ownResponse);
   const [responseSeenFor, setResponseSeenFor] = useState<string | null>(null);
   if (myResponse && session && responseSeenFor !== session.id) {
     setResponseSeenFor(session.id);

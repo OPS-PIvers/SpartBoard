@@ -67,6 +67,10 @@ vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => null,
 }));
 
+vi.mock('@/hooks/useQuizGradedResponses', () => ({
+  useMyGradedQuizResponse: (_session: unknown, response: unknown) => response,
+}));
+
 vi.mock('@/config/firebase', () => ({
   isConfigured: false,
   isAuthBypass: false,

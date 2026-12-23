@@ -9,6 +9,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useQuiz } from '@/hooks/useQuiz';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { useQuizSessionTeacher } from '@/hooks/useQuizSession';
+import { useQuizGradedResponses } from '@/hooks/useQuizGradedResponses';
 import { logError } from '@/utils/logError';
 import {
   assignmentFrozenFileId,
@@ -68,7 +69,7 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
   } = useQuizAssignments(user?.uid);
   const {
     session,
-    responses,
+    responses: ownResponses,
     responsesLoaded,
     advanceQuestion,
     endQuizSession,
@@ -81,6 +82,7 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     revealAnswer,
     hideAnswer,
   } = useQuizSessionTeacher(assignmentId);
+  const responses = useQuizGradedResponses(session?.id, ownResponses);
 
   const assignment = useMemo(
     () => assignments.find((a) => a.id === assignmentId) ?? null,
