@@ -51,8 +51,7 @@ const hasGradeNeedingClient = (grading: unknown): boolean =>
 async function driveQuestions(
   deps: PaperRescoreDeps,
   teacherUid: string,
-  assignment: Rec,
-  level: number
+  assignment: Rec
 ): Promise<unknown[] | null> {
   const quizId = docId(assignment.quizId);
   const library = quizId
@@ -65,19 +64,18 @@ async function driveQuestions(
           .get()
       ).data()
     : undefined;
-  const fileId = [
-    assignment.resolvedDriveFileId,
-    assignment.frozenDriveFileId,
-    library?.driveFileId,
-    assignment.quizDriveFileId,
-  ].find((id): id is string => typeof id === 'string' && id.length > 0);
-  if (!fileId) return null;
+  const libraryFileId: unknown = library?.driveFileId;
+  if (typeof libraryFileId !== 'string' || !libraryFileId) return null;
+  const usedFileId: unknown =
+    assignment.resolvedDriveFileId ??
+    assignment.frozenDriveFileId ??
+    libraryFileId;
+  if (usedFileId !== libraryFileId) return null;
   const token = await deps.getAccessToken(teacherUid);
-  const file = await deps.downloadDriveFile(token, fileId);
+  const file = await deps.downloadDriveFile(token, libraryFileId);
   const quiz: unknown = JSON.parse(file.toString('utf8'));
   const questions = rec(quiz).questions;
   if (!Array.isArray(questions)) return null;
-  if (level > 0 && questions.some((q) => !!rec(q).calc)) return null;
   return questions.map((q: unknown) =>
     rec(q).recording ? { ...rec(q), recording: true } : q
   );
@@ -105,15 +103,11 @@ async function rescore(
     assignmentRef.get(),
   ]);
   const assignment = assignmentSnap.data() ?? {};
-  const studentUid =
-    typeof first.studentUid === 'string' ? first.studentUid : '';
-  const override = rec(rec(assignment.overridesByStudentUid)[studentUid]);
-  const level =
-    session.sessionMode === 'student' ? servedLevelOf(first, override) : 0;
   const keyed: unknown = keySnap.data()?.questions;
+  const fromDrive = !Array.isArray(keyed);
   const raw = Array.isArray(keyed)
     ? (keyed as unknown[])
-    : await driveQuestions(deps, teacherUid, assignment, level);
+    : await driveQuestions(deps, teacherUid, assignment);
   if (!raw) return false;
   const questions = parseKeyQuestions(raw);
   const recorded = new Set(
@@ -128,6 +122,12 @@ async function rescore(
     const data = snap.data();
     if (!data || !awaitsRescore(data)) return false;
     if (hasGradeNeedingClient(data.grading)) return false;
+    const studentUid =
+      typeof data.studentUid === 'string' ? data.studentUid : '';
+    const override = rec(rec(assignment.overridesByStudentUid)[studentUid]);
+    const level =
+      session.sessionMode === 'student' ? servedLevelOf(data, override) : 0;
+    if (fromDrive && level > 0 && raw.some((q) => !!rec(q).calc)) return false;
     const served =
       Array.isArray(data.servedQuestionIds) && data.servedQuestionIds.length
         ? (data.servedQuestionIds as unknown[])

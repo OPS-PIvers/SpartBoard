@@ -317,6 +317,20 @@ describe('handleImportPaperResponses', () => {
     });
   });
 
+  it('drops the new-scan marker so a re-import is not scored early', async () => {
+    const docs = baseDocs();
+    docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`] = {
+      studentUid: 'pin-period_1-01',
+      paperBatchId: BATCH,
+      score: null,
+      scoreClearedBy: 'newScan',
+    };
+    await call(docs, [sheet(1)]);
+    expect(
+      docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`]
+    ).not.toHaveProperty('scoreClearedBy');
+  });
+
   it('keys an indexed student by the SSO pseudonym so the result reaches My Assignments', async () => {
     const { docs } = await call(baseDocs(), [sheet(2)]);
     const doc = docs[`quiz_sessions/${ASSIGNMENT}/responses/pseudo-s2`];

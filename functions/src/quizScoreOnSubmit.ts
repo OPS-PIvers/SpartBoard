@@ -343,6 +343,7 @@ export async function handleScoreQuizOnSubmit(
         ? result.answers
         : withoutVerdicts(result.answers),
       scoredOnSubmitAttempt: attempt,
+      ...(data.scoreClearedBy ? { scoreClearedBy: null } : {}),
     };
     tx.update(responseRef, patch);
     tx.set(

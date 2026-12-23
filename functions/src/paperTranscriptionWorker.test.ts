@@ -892,10 +892,49 @@ describe('re-scoring a response whose score a new scan cleared', () => {
     );
     const store = marked();
     delete store[KEY];
+    store['users/t1/quizzes/quiz1'] = { driveFileId: 'library-file' };
     const s = setup(store, { downloadDriveFile });
     await run(s);
-    expect(downloadDriveFile).toHaveBeenCalledWith('tok', 'old-file');
+    expect(downloadDriveFile).toHaveBeenCalledWith('tok', 'library-file');
     expect(s.get(RESPONSE)).toMatchObject({ score: 50 });
+  });
+
+  it('leaves the score pending when the assignment uses a frozen copy', async () => {
+    const stale = questions.map((q) =>
+      q.id === 'q1' ? { ...q, correctAnswer: 'old key' } : q
+    );
+    const files: Record<string, unknown[]> = {
+      'frozen-file': stale,
+      'library-file': questions,
+    };
+    const downloadDriveFile = vi.fn((_token: string, id: string) =>
+      Promise.resolve(Buffer.from(JSON.stringify({ questions: files[id] })))
+    );
+    const store = marked();
+    delete store[KEY];
+    store[ASSIGNMENT] = { quizId: 'quiz1', frozenDriveFileId: 'frozen-file' };
+    store['users/t1/quizzes/quiz1'] = { driveFileId: 'library-file' };
+    const s = setup(store, { downloadDriveFile });
+    await run(s);
+    expect(s.get(RESPONSE)).toMatchObject({
+      score: null,
+      scoreClearedBy: 'newScan',
+    });
+    expect(s.get(GRADE)).toBeUndefined();
+  });
+
+  it('leaves the score pending when Drive cannot be read', async () => {
+    const store = marked();
+    delete store[KEY];
+    store['users/t1/quizzes/quiz1'] = { driveFileId: 'library-file' };
+    const downloadDriveFile = vi.fn(() => Promise.reject(new Error('404')));
+    const s = setup(store, { downloadDriveFile });
+    expect(await run(s)).toBe('done');
+    expect(downloadDriveFile).toHaveBeenCalled();
+    expect(s.get(RESPONSE)).toMatchObject({
+      score: null,
+      scoreClearedBy: 'newScan',
+    });
   });
 
   it('counts the grades a teacher already gave', async () => {

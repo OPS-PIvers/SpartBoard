@@ -85,7 +85,7 @@ export async function acceptFibAnswer(opts: {
           tx.update(d.ref, {
             ...publishScoreFields(graded),
             ...(answers ? { answers } : {}),
-            ...(cleared ? { scoreClearedBy: null } : {}),
+            ...(data.scoreClearedBy ? { scoreClearedBy: null } : {}),
           });
           applyGradeWrite(tx, {
             ref: quizGradeRef(opts.sessionId, d.id),

@@ -762,6 +762,43 @@ describe('updatePaperTranscriptV1', () => {
     });
   });
 
+  it('re-scores a response a new scan cleared', async () => {
+    const store = seed({
+      [`${JOBS}/scan1_3_1_0`]: job('scan1', 1, 0, 'done', [], {
+        boxes: [{ questionId: 'q1', storagePath: crop('q1'), blanks: 1 }],
+      }),
+      'users/t1/quiz_assignments/s1/key/answers': {
+        questions: [
+          {
+            id: 'm1',
+            type: 'MC',
+            points: 1,
+            correctAnswer: 'B',
+            incorrectAnswers: ['A'],
+          },
+          { id: 'q1', type: 'FIB', points: 1, correctAnswer: 'cell' },
+          { id: 'q2', type: 'FIB', points: 2, correctAnswer: 'wall' },
+        ],
+      },
+    });
+    store[RESPONSE] = {
+      ...store[RESPONSE],
+      status: 'completed',
+      score: null,
+      scoreClearedBy: 'newScan',
+    };
+    const { deps, stub } = makeDeps(store);
+    await handleUpdatePaperTranscript(deps, TEACHER, {
+      ...target,
+      text: 'cell',
+    });
+    expect(stub.get(RESPONSE)).toMatchObject({
+      score: 50,
+      scoreClearedBy: null,
+    });
+    expect(stub.get(GRADE)).toMatchObject({ score: 50 });
+  });
+
   it('stores a fill-in-the-blank edit as one answer per blank', async () => {
     const store = seed({
       [`${JOBS}/scan1_3_1_0`]: job('scan1', 1, 0, 'done', [], {
