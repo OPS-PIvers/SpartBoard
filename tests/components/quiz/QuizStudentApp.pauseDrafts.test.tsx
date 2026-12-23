@@ -327,7 +327,7 @@ describe('ActiveQuiz keeps typing across a pause', () => {
   });
 
   it("keeps a PIN student's answers through an anonymous sign-in until they sign back in", () => {
-    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid');
+    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid', true);
     keepQuizDrafts(
       key,
       { q1: '<p>Unsent.</p>' },
@@ -345,7 +345,7 @@ describe('ActiveQuiz keeps typing across a pause', () => {
   });
 
   it("drops another student's answers when a student signs in", () => {
-    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid');
+    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid', true);
     keepQuizDrafts(
       key,
       { q1: '<p>Unsent.</p>' },
@@ -450,5 +450,127 @@ describe('ActiveQuiz keeps typing across a pause', () => {
     expect(await screen.findByLabelText('Essay')).toHaveValue(
       '<p>Other device.</p>'
     );
+  });
+});
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const keepOne = (
+  draftStore: { keepQuizDrafts: typeof keepQuizDrafts },
+  key: string,
+  value: string
+) =>
+  draftStore.keepQuizDrafts(
+    key,
+    { q1: value },
+    { q1: Date.now() },
+    () => undefined
+  );
+
+const openSecondTab = async () => {
+  vi.resetModules();
+  return import('@/components/quiz/quizDraftStore');
+};
+
+describe('kept quiz typing on a shared device', () => {
+  beforeEach(() => {
+    __resetQuizDraftStoreForTests();
+    vi.useRealTimers();
+  });
+
+  it("forgets a code-joined student's typing after a day", () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(1_000_000_000_000);
+    const key = quizDraftKey(ESSAY.id, 'anon-1', 1, 0, 'anon-1', false);
+    keepOne({ keepQuizDrafts }, key, '<p>Unsent.</p>');
+    __forgetTabDraftsForTests();
+
+    vi.setSystemTime(1_000_000_000_000 + DAY - 60_000);
+    expect(restoreQuizDrafts(key, () => undefined).q1?.value).toBe(
+      '<p>Unsent.</p>'
+    );
+    __forgetTabDraftsForTests();
+
+    vi.setSystemTime(1_000_000_000_000 + 2 * DAY);
+    expect(restoreQuizDrafts(key, () => undefined)).toEqual({});
+    expect(keptOnDevice()).toBe(false);
+  });
+
+  it("keeps a signed-in student's typing for 14 days", () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(1_000_000_000_000);
+    const key = quizDraftKey(ESSAY.id, 'sso-1', 1, 0, 'sso-1', true);
+    keepOne({ keepQuizDrafts }, key, '<p>Unsent.</p>');
+    __forgetTabDraftsForTests();
+
+    vi.setSystemTime(1_000_000_000_000 + 13 * DAY);
+    expect(restoreQuizDrafts(key, () => undefined).q1?.value).toBe(
+      '<p>Unsent.</p>'
+    );
+    __forgetTabDraftsForTests();
+
+    vi.setSystemTime(1_000_000_000_000 + 28 * DAY);
+    expect(restoreQuizDrafts(key, () => undefined)).toEqual({});
+  });
+
+  it("never writes a signed-out student's typing back from another open tab", async () => {
+    const otherTab = await openSecondTab();
+    const key = otherTab.quizDraftKey(ESSAY.id, 'sso-1', 1, 0, 'sso-1', true);
+    keepOne(otherTab, key, '<p>Unsent.</p>');
+    expect(keptOnDevice()).toBe(true);
+
+    clearAllQuizDrafts();
+    keepOne(otherTab, key, '<p>Typed after sign-out.</p>');
+
+    expect(keptOnDevice()).toBe(false);
+    expect(otherTab.restoreQuizDrafts(key, () => undefined)).toEqual({});
+  });
+
+  it('stops another tab keeping the last student once a new one signs in', async () => {
+    const otherTab = await openSecondTab();
+    const oldKey = otherTab.quizDraftKey(
+      ESSAY.id,
+      'anon-1',
+      1,
+      0,
+      'anon-1',
+      false
+    );
+    keepOne(otherTab, oldKey, '<p>Code-joined.</p>');
+
+    dropOtherStudentsQuizDrafts({ uid: 'sso-2', isAnonymous: false });
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'spartboard:quiz-drafts-cleared' })
+    );
+    keepOne(otherTab, oldKey, '<p>Code-joined, still typing.</p>');
+    expect(keptOnDevice()).toBe(false);
+
+    const newKey = quizDraftKey(ESSAY.id, 'sso-2', 1, 0, 'sso-2', true);
+    keepOne({ keepQuizDrafts }, newKey, '<p>New student.</p>');
+    expect(keptOnDevice()).toBe(true);
+    expect(otherTab.restoreQuizDrafts(newKey, () => undefined)).toEqual({});
+  });
+
+  it('keeps a signed-out tab stopped when a new student signs in there', async () => {
+    const otherTab = await openSecondTab();
+    const key = otherTab.quizDraftKey(ESSAY.id, 'sso-1', 1, 0, 'sso-1', true);
+    keepOne(otherTab, key, '<p>Unsent.</p>');
+    clearAllQuizDrafts();
+    localStorage.setItem(
+      'spartboard:quiz-draft:quiz-2/anon-9/1/0/anon-9',
+      JSON.stringify({ v: 2, drafts: {}, savedAt: Date.now() })
+    );
+    otherTab.dropOtherStudentsQuizDrafts({ uid: 'sso-2', isAnonymous: false });
+
+    keepOne(otherTab, key, '<p>Typed after sign-out.</p>');
+    expect(keptOnDevice()).toBe(false);
+  });
+
+  it('lets a tab opened after the sign-out keep typing again', async () => {
+    clearAllQuizDrafts();
+    const freshTab = await openSecondTab();
+    const key = freshTab.quizDraftKey(ESSAY.id, 'sso-3', 1, 0, 'sso-3', true);
+    keepOne(freshTab, key, '<p>Next student.</p>');
+    expect(keptOnDevice()).toBe(true);
   });
 });

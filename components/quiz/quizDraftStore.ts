@@ -12,12 +12,17 @@ interface DeviceCopy {
   v: 2;
   drafts: Record<string, QuizDraft>;
   savedAt: number;
+  signedIn: boolean;
 }
 
 const PREFIX = 'spartboard:quiz-draft:';
-const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+const CLEAR_MARK = 'spartboard:quiz-drafts-cleared';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SIGNED_IN_MAX_AGE_MS = 14 * DAY_MS;
+const CODE_JOINED_MAX_AGE_MS = DAY_MS;
 
 const tabDrafts = new Map<string, Record<string, QuizDraft>>();
+const signedInKeys = new Set<string>();
 
 const safeStorage = (): Storage | null => {
   try {
@@ -49,8 +54,12 @@ function parseCopy(raw: string | null): DeviceCopy | null {
     )
       drafts[qid] = { value: d.value, editedAt: d.editedAt };
   }
-  return { v: 2, drafts, savedAt: v.savedAt };
+  return { v: 2, drafts, savedAt: v.savedAt, signedIn: v.signedIn === true };
 }
+
+const isExpired = (copy: DeviceCopy, now: number): boolean =>
+  now - copy.savedAt >
+  (copy.signedIn ? SIGNED_IN_MAX_AGE_MS : CODE_JOINED_MAX_AGE_MS);
 
 function readCopy(storage: Storage, key: string): DeviceCopy | null {
   try {
@@ -66,7 +75,7 @@ function pruneOld(storage: Storage, now: number): void {
       const k = storage.key(i);
       if (!k?.startsWith(PREFIX)) continue;
       const copy = readCopy(storage, k);
-      if (!copy || now - copy.savedAt > MAX_AGE_MS) storage.removeItem(k);
+      if (!copy || isExpired(copy, now)) storage.removeItem(k);
     }
   } catch {
     // Blocked storage holds nothing to prune.
@@ -77,13 +86,53 @@ let pruned = false;
 
 let cleared = false;
 
+const readClearMark = (): string | null => {
+  try {
+    return safeStorage()?.getItem(CLEAR_MARK) ?? null;
+  } catch {
+    return null;
+  }
+};
+
+let seenClearMark = readClearMark();
+
+const writeClearMark = (): void => {
+  const mark = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  try {
+    safeStorage()?.setItem(CLEAR_MARK, mark);
+  } catch {
+    return;
+  }
+  seenClearMark = mark;
+};
+
+const isCleared = (): boolean => {
+  if (!cleared && readClearMark() !== seenClearMark) {
+    cleared = true;
+    tabDrafts.clear();
+  }
+  return cleared;
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === CLEAR_MARK || e.key === null) isCleared();
+  });
+}
+
 export const quizDraftKey = (
   sessionId: string,
   responseKey: string,
   joinedAt: number,
   attempt: number,
-  ownerUid: string
-): string => `${sessionId}/${responseKey}/${joinedAt}/${attempt}/${ownerUid}`;
+  ownerUid: string,
+  signedIn: boolean
+): string => {
+  const key = `${sessionId}/${responseKey}/${joinedAt}/${attempt}/${ownerUid}`;
+  if (signedIn) signedInKeys.add(key);
+  else signedInKeys.delete(key);
+  return key;
+};
 
 const ownerOf = (key: string): string => key.slice(key.lastIndexOf('/') + 1);
 
@@ -98,11 +147,12 @@ const tabOrDeviceDrafts = (key: string): Record<string, QuizDraft> => {
     pruned = true;
     pruneOld(storage, Date.now());
   }
-  return readCopy(storage, PREFIX + key)?.drafts ?? {};
+  const copy = readCopy(storage, PREFIX + key);
+  return copy && !isExpired(copy, Date.now()) ? copy.drafts : {};
 };
 
 const store = (key: string, drafts: Record<string, QuizDraft>): void => {
-  if (cleared) return;
+  if (isCleared()) return;
   const storage = safeStorage();
   if (Object.keys(drafts).length === 0) {
     tabDrafts.delete(key);
@@ -115,7 +165,12 @@ const store = (key: string, drafts: Record<string, QuizDraft>): void => {
   }
   tabDrafts.set(key, drafts);
   try {
-    const copy: DeviceCopy = { v: 2, drafts, savedAt: Date.now() };
+    const copy: DeviceCopy = {
+      v: 2,
+      drafts,
+      savedAt: Date.now(),
+      signedIn: signedInKeys.has(key),
+    };
     storage?.setItem(PREFIX + key, JSON.stringify(copy));
   } catch {
     // Full or blocked storage: the tab copy still covers a pause.
@@ -126,7 +181,7 @@ export function restoreQuizDrafts(
   key: string | null,
   saved: (questionId: string) => SavedQuizAnswer | undefined
 ): Record<string, QuizDraft> {
-  if (key === null || cleared) return {};
+  if (key === null || isCleared()) return {};
   const kept: Record<string, QuizDraft> = {};
   for (const [qid, d] of Object.entries(tabOrDeviceDrafts(key))) {
     const server = saved(qid);
@@ -149,7 +204,7 @@ export function keepQuizDrafts(
   editedAt: Readonly<Record<string, number>>,
   saved: (questionId: string) => SavedQuizAnswer | undefined
 ): void {
-  if (key === null || cleared) return;
+  if (key === null || isCleared()) return;
   const prev = tabDrafts.get(key) ?? {};
   const next: Record<string, QuizDraft> = { ...prev };
   let changed = false;
@@ -201,23 +256,29 @@ export function clearQuizDrafts(sessionId: string, responseKey: string): void {
   }
 }
 
-function removeWhere(match: (key: string) => boolean): void {
-  for (const k of [...tabDrafts.keys()]) if (match(k)) tabDrafts.delete(k);
+function removeWhere(match: (key: string) => boolean): boolean {
+  let removed = false;
+  for (const k of [...tabDrafts.keys()])
+    if (match(k)) removed = tabDrafts.delete(k) || removed;
   try {
     const storage = safeStorage();
-    if (!storage) return;
+    if (!storage) return removed;
     for (let i = storage.length - 1; i >= 0; i--) {
       const k = storage.key(i);
-      if (k?.startsWith(PREFIX) && match(k.slice(PREFIX.length)))
+      if (k?.startsWith(PREFIX) && match(k.slice(PREFIX.length))) {
         storage.removeItem(k);
+        removed = true;
+      }
     }
   } catch {
     // Blocked storage holds no copy to clear.
   }
+  return removed;
 }
 
 export function clearAllQuizDrafts(): void {
   cleared = true;
+  writeClearMark();
   removeWhere(() => true);
 }
 
@@ -225,7 +286,8 @@ export function dropOtherStudentsQuizDrafts(
   user: { uid: string; isAnonymous: boolean } | null
 ): void {
   if (!user || user.isAnonymous) return;
-  removeWhere((key) => ownerOf(key) !== user.uid);
+  isCleared();
+  if (removeWhere((key) => ownerOf(key) !== user.uid)) writeClearMark();
 }
 
 /** @internal test-only: a reload, which keeps only the device copies. */
@@ -237,5 +299,12 @@ export function __forgetTabDraftsForTests(): void {
 export function __resetQuizDraftStoreForTests(): void {
   pruned = false;
   removeWhere(() => true);
+  signedInKeys.clear();
+  try {
+    safeStorage()?.removeItem(CLEAR_MARK);
+  } catch {
+    seenClearMark = null;
+  }
+  seenClearMark = readClearMark();
   cleared = false;
 }

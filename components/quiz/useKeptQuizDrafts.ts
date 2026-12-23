@@ -51,7 +51,8 @@ export function useKeptQuizDrafts(
           response._responseKey,
           response.joinedAt ?? 0,
           attempt,
-          auth.currentUser?.uid ?? response.studentUid
+          auth.currentUser?.uid ?? response.studentUid,
+          auth.currentUser?.isAnonymous === false
         )
       : null
   );

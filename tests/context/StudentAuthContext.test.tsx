@@ -318,7 +318,7 @@ const keptKeys = () =>
   Object.keys(localStorage).filter((k) => k.startsWith(KEY_PREFIX));
 const keepFor = (uid: string) =>
   keepQuizDrafts(
-    quizDraftKey('quiz-1', uid, 1, 0, uid),
+    quizDraftKey('quiz-1', uid, 1, 0, uid, true),
     { q1: `Unsent answer from ${uid}` },
     { q1: Date.now() },
     () => undefined

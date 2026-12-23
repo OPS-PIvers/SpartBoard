@@ -44,7 +44,7 @@ import {
 
 const keepFor = (uid: string) =>
   keepQuizDrafts(
-    quizDraftKey('quiz-1', uid, 1, 0, uid),
+    quizDraftKey('quiz-1', uid, 1, 0, uid, true),
     { q1: 'Unsent' },
     { q1: Date.now() },
     () => undefined
