@@ -108,6 +108,7 @@ describe('useGuidedLearningAssignments — publishAssignmentScores duplicate-ans
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
       commit: batchCommit,
     });
   });
@@ -315,6 +316,7 @@ describe('useGuidedLearningAssignments — publishAssignmentScores duplicate STE
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
       commit: batchCommit,
     });
   });
@@ -388,6 +390,7 @@ describe('useGuidedLearningAssignments — publishAssignmentScores bounded pagin
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
       commit: batchCommit,
     });
   });

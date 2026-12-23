@@ -471,6 +471,28 @@ describe('publishGuidedLearningResultsForStudents', () => {
   });
 });
 
+describe('Guided Learning grade docs from per-student publish', () => {
+  it('writes the same score to the response and its grade doc', async () => {
+    docs.set('guided_learning_sessions/g1/responses/u1', {
+      completedAt: 5,
+      answers: [{ stepId: 's1', answer: 'b', isCorrect: null }],
+    });
+    await publishGuidedLearningResultsForStudents(
+      'g1',
+      [glMc('s1', 'b'), glMc('s2', 'a')],
+      ['u1'],
+      'score-only',
+      null
+    );
+    expect(writes[0].patch.score).toBe(50);
+    expect(grades.get('guided_learning_sessions/g1/grades/u1')).toEqual({
+      score: 50,
+      attempt: 0,
+      updatedAt: expect.any(Number) as number,
+    });
+  });
+});
+
 describe('unlockResultsForStudent', () => {
   it('gives back one warning and clears the lock', async () => {
     docs.set('video_activity_sessions/s1/responses/k', {

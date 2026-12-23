@@ -33,6 +33,11 @@ import {
   formatCanonicalAnswer,
   gradeGuidedLearningResponseForPublish,
 } from '@/utils/studentResultsPublish';
+import {
+  glGradeDoc,
+  glGradeRef,
+  type GlGradeDoc,
+} from '@/utils/guidedLearningGradeDocs';
 
 export { formatCanonicalAnswer };
 import {
@@ -357,12 +362,13 @@ export const useGuidedLearningAssignments = (
           GL_SESSION_RESPONSES_SUBCOLLECTION
         )
       );
-      const BATCH_LIMIT = 500;
+      const BATCH_LIMIT = 250;
       for (let i = 0; i < responseDocs.length; i += BATCH_LIMIT) {
         const batch = writeBatch(db);
-        responseDocs
-          .slice(i, i + BATCH_LIMIT)
-          .forEach((d) => batch.delete(d.ref));
+        responseDocs.slice(i, i + BATCH_LIMIT).forEach((d) => {
+          batch.delete(d.ref);
+          batch.delete(glGradeRef(assignmentId, d.id));
+        });
         await batch.commit();
       }
 
@@ -496,6 +502,8 @@ export const useGuidedLearningAssignments = (
           revealedAnswers:
             Record<string, string> | ReturnType<typeof deleteField>;
         };
+        gradeRef: ReturnType<typeof doc>;
+        grade: GlGradeDoc;
       }
       const updates: ResponseUpdate[] = [];
       const lateRevealIds: string[] = [];
@@ -519,10 +527,13 @@ export const useGuidedLearningAssignments = (
             answers: gradedAnswers,
             revealedAnswers: revealedAnswers ?? deleteField(),
           },
+          gradeRef: glGradeRef(assignmentId, d.id),
+          grade: glGradeDoc(data, score, now),
         });
       }
 
       const MAX_BATCH_WRITES = 400;
+      const RESPONSES_PER_BATCH = MAX_BATCH_WRITES / 2;
       const firstBatch = writeBatch(db);
       firstBatch.update(assignmentRef, {
         scoreVisibility: visibility,
@@ -539,9 +550,10 @@ export const useGuidedLearningAssignments = (
       sessionPatch.revealedAnswers = deleteField();
       firstBatch.update(sessionRef, sessionPatch);
 
-      const firstChunkSize = Math.min(updates.length, MAX_BATCH_WRITES - 2);
+      const firstChunkSize = Math.min(updates.length, RESPONSES_PER_BATCH - 1);
       for (let i = 0; i < firstChunkSize; i++) {
         firstBatch.update(updates[i].ref, updates[i].patch);
+        firstBatch.set(updates[i].gradeRef, updates[i].grade);
       }
       await firstBatch.commit();
       let responsesCommitted = firstChunkSize;
@@ -550,12 +562,13 @@ export const useGuidedLearningAssignments = (
         for (
           let cursor = firstChunkSize;
           cursor < updates.length;
-          cursor += MAX_BATCH_WRITES
+          cursor += RESPONSES_PER_BATCH
         ) {
-          const chunk = updates.slice(cursor, cursor + MAX_BATCH_WRITES);
+          const chunk = updates.slice(cursor, cursor + RESPONSES_PER_BATCH);
           const chunkBatch = writeBatch(db);
           for (const u of chunk) {
             chunkBatch.update(u.ref, u.patch);
+            chunkBatch.set(u.gradeRef, u.grade);
           }
           await chunkBatch.commit();
           responsesCommitted += chunk.length;
