@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
+import { permissionIdentityFields } from '@/utils/featurePermissionRecord';
 import {
   canonicalBuildingId,
   canonicalizeBuildingKeyedRecord,
@@ -132,10 +133,14 @@ export const SpecialistScheduleConfigurationModal: React.FC<
         ...source,
         buildingDefaults: trimBuildingBlocks(source.buildingDefaults ?? {}),
       };
+      const snap = await getDoc(docRef);
+      const existing = snap.exists()
+        ? (snap.data() as Partial<FeaturePermission>)
+        : undefined;
       await setDoc(
         docRef,
         {
-          type: 'specialist-schedule',
+          ...permissionIdentityFields('specialist-schedule', existing),
           config: toSave,
           updatedAt: Date.now(),
         },

@@ -206,6 +206,24 @@ describe('SpecialistScheduleConfigurationModal', () => {
     ).toBeUndefined();
   });
 
+  it('saves a record that can be found and stays on when none existed', async () => {
+    mockIsAuthBypass = false;
+    mockUseAdminBuildings.mockReturnValue(building('schumann'));
+    vi.mocked(getDoc).mockResolvedValue(snapshot({}));
+    vi.mocked(setDoc).mockResolvedValue(undefined);
+
+    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    await screen.findByText('🎵 Music');
+    fireEvent.click(screen.getByText('Save Configuration'));
+    await waitFor(() => expect(setDoc).toHaveBeenCalled());
+
+    expect(vi.mocked(setDoc).mock.calls[0][1]).toMatchObject({
+      widgetType: 'specialist-schedule',
+      accessLevel: 'public',
+      enabled: true,
+    });
+  });
+
   it('lets the cycle length field be cleared without snapping back to 6', () => {
     mockUseAdminBuildings.mockReturnValue(building('schumann'));
     render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);

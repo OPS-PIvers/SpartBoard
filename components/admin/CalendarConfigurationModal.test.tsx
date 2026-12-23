@@ -93,6 +93,48 @@ describe('CalendarConfigurationModal sync frequency', () => {
   });
 });
 
+describe('CalendarConfigurationModal saved record', () => {
+  afterEach(() => {
+    cleanup();
+    vi.mocked(getDoc).mockReset();
+    vi.mocked(setDoc).mockReset();
+  });
+
+  const saveWith = async (existing: Record<string, unknown> | undefined) => {
+    vi.mocked(getDoc).mockResolvedValue({
+      exists: () => existing !== undefined,
+      data: () => existing,
+    } as unknown as DocumentSnapshot);
+    vi.mocked(setDoc).mockResolvedValue(undefined);
+    render(<CalendarConfigurationModal isOpen onClose={vi.fn()} />);
+    await screen.findByDisplayValue('4');
+    fireEvent.click(screen.getByText('Save Configuration'));
+    await waitFor(() => expect(setDoc).toHaveBeenCalled());
+    return vi.mocked(setDoc).mock.calls[0][1] as Record<string, unknown>;
+  };
+
+  it('can be found and stays on when no record existed', async () => {
+    expect(await saveWith(undefined)).toMatchObject({
+      widgetType: 'calendar',
+      accessLevel: 'public',
+      enabled: true,
+      minTier: 'org',
+    });
+  });
+
+  it('does not rewrite the access settings of an existing record', async () => {
+    const payload = await saveWith({
+      widgetType: 'calendar',
+      accessLevel: 'beta',
+      betaUsers: [],
+      enabled: false,
+    });
+    expect(payload).not.toHaveProperty('accessLevel');
+    expect(payload).not.toHaveProperty('enabled');
+    expect(payload).not.toHaveProperty('minTier');
+  });
+});
+
 describe('CalendarConfigurationModal failed load', () => {
   afterEach(() => {
     cleanup();

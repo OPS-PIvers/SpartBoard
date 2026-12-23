@@ -165,10 +165,15 @@ const fetchConfig = useCallback(async () => {
 const { addToast } = useDashboard();
 
 try {
+  const docRef = doc(db, 'feature_permissions', 'your-widget-type');
+  const snap = await getDoc(docRef);
+  const existing = snap.exists()
+    ? (snap.data() as Partial<FeaturePermission>)
+    : undefined;
   await setDoc(
-    doc(db, 'feature_permissions', 'your-widget-type'),
+    docRef,
     {
-      type: 'your-widget-type',
+      ...permissionIdentityFields('your-widget-type', existing),
       config: config as unknown as Record<string, unknown>,
       updatedAt: Date.now(),
     },
@@ -180,6 +185,8 @@ try {
   addToast('Failed to save configuration.', 'error');
 }
 ```
+
+`permissionIdentityFields` (`utils/featurePermissionRecord.ts`) adds `widgetType` and the default access fields when the record doesn't have them yet. Without `widgetType` the app never finds the saved config, and a record without `enabled: true` turns the widget off for everyone.
 
 ### Building selector
 
