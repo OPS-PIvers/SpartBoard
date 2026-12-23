@@ -1,8 +1,17 @@
-import { createElement, useEffect } from 'react';
+import { createElement, useEffect, type ComponentProps } from 'react';
 import { isWhiteboardRecording } from '@/config/quizRecordingDefaults';
 import { studentRecordingFor } from '@/utils/quizWhiteboardSession';
 import { onDemandComponent } from '@/utils/onDemandComponent';
-import { CaptureLoading, LoadFailed } from './studentPartFallbacks';
+import {
+  selectPlaybackTake,
+  selectWhiteboardTake,
+} from '@/utils/responseArtifacts';
+import type { ResponsePlaybackCardProps } from './recording/ResponsePlaybackCard';
+import {
+  CaptureLoading,
+  LoadFailed,
+  PlainResponse,
+} from './studentPartFallbacks';
 
 const whiteboardCapture = onDemandComponent(
   () =>
@@ -10,10 +19,12 @@ const whiteboardCapture = onDemandComponent(
       (m) => m.WhiteboardResponseCapture
     ),
   {
-    loading: createElement(CaptureLoading),
-    failed: createElement(LoadFailed, {
-      messageKey: 'quizStudent.join.loadFailed',
-    }),
+    loading: () => createElement(CaptureLoading),
+    failed: (_props, onRetry) =>
+      createElement(LoadFailed, {
+        messageKey: 'quizMediaResponse.whiteboardPlayback.error',
+        onRetry,
+      }),
   }
 );
 
@@ -25,12 +36,41 @@ const playbackCard = onDemandComponent(
       (m) => m.ResponsePlaybackCard
     ),
   {
-    loading: null,
-    failed: createElement(LoadFailed, {
-      messageKey: 'quizMediaResponse.playback.error',
-    }),
+    loading: () => null,
+    failed: (props, onRetry) =>
+      createElement(LoadFailed, {
+        messageKey: whiteboardTakeOf(props)
+          ? 'quizMediaResponse.whiteboardPlayback.error'
+          : 'quizMediaResponse.playback.error',
+        onRetry,
+      }),
   }
 );
+
+type PlaybackProps = ComponentProps<typeof playbackCard.Component>;
+
+function whiteboardTakeOf(props: ResponsePlaybackCardProps) {
+  return selectWhiteboardTake(
+    props.answers,
+    props.questionId,
+    'primary',
+    props.gradedTakeIndex,
+    props.artifactArchive
+  );
+}
+
+export const ResponsePlaybackCard = (props: PlaybackProps) => {
+  const shown = whiteboardTakeOf(props)
+    ? props.whiteboardEnabled
+    : selectPlaybackTake(
+        props.answers,
+        props.questionId,
+        'primary',
+        props.gradedTakeIndex,
+        props.artifactArchive
+      );
+  return shown ? createElement(playbackCard.Component, props) : null;
+};
 
 const annotatedView = onDemandComponent(
   () =>
@@ -38,14 +78,11 @@ const annotatedView = onDemandComponent(
       (m) => m.AnnotatedResponseView
     ),
   {
-    loading: null,
-    failed: createElement(LoadFailed, {
-      messageKey: 'quizStudent.join.loadFailed',
-    }),
+    loading: (props) => createElement(PlainResponse, props),
+    failed: (props) => createElement(PlainResponse, props),
   }
 );
 
-export const ResponsePlaybackCard = playbackCard.Component;
 export const AnnotatedResponseView = annotatedView.Component;
 
 export const preloadStudentParts = () =>

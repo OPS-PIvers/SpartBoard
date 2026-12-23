@@ -48,6 +48,7 @@ import { STATIC_LUCIDE_ICONS } from '@/utils/lucideStaticIcons';
 import { SNAP_LAYOUTS } from '@/config/snapLayouts';
 import { calculateSnapBounds } from '@/utils/layoutMath';
 import { DraftNumberField } from './DraftNumberField';
+import { ICON_OPTIONS } from './starterPackIcons';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
@@ -64,64 +65,6 @@ const appId =
   String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
   String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
   'spart-board';
-
-const ICON_OPTIONS = [
-  'Wand2',
-  'BookOpen',
-  'Clock',
-  'Star',
-  'Pencil',
-  'Music',
-  'Users',
-  'Calculator',
-  'Globe',
-  'FlaskConical',
-  'Palette',
-  'Trophy',
-  'Heart',
-  'Zap',
-  'BarChart2',
-  'Calendar',
-  'Timer',
-  'CheckSquare',
-  'Layers',
-  'Lightbulb',
-  'Apple',
-  'Backpack',
-  'Bell',
-  'Brain',
-  'Brush',
-  'Bus',
-  'Clipboard',
-  'Coffee',
-  'Compass',
-  'Dna',
-  'Eraser',
-  'GraduationCap',
-  'Languages',
-  'Library',
-  'Magnet',
-  'Map',
-  'Microscope',
-  'Monitor',
-  'Mountain',
-  'Notebook',
-  'Paintbrush',
-  'Paperclip',
-  'Presentation',
-  'Puzzle',
-  'Rocket',
-  'Ruler',
-  'School',
-  'Search',
-  'Settings',
-  'Shapes',
-  'Smile',
-  'Target',
-  'TestTube',
-  'Thermometer',
-  'Trees',
-];
 
 const COLOR_MAP: Record<string, string> = {
   slate: '#64748b',

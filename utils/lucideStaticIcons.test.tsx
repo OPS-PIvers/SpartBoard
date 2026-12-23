@@ -8,6 +8,7 @@ import {
 import { STATIC_LUCIDE_ICONS } from '@/utils/lucideStaticIcons';
 import { COMMON_INSTRUCTIONAL_ICONS } from '@/config/instructionalIcons';
 import { MATERIAL_ICON_OPTIONS } from '@/components/widgets/MaterialsWidget/constants';
+import { ICON_OPTIONS } from '@/components/admin/starterPackIcons';
 import { ROUTINES } from '@/config/instructionalRoutines';
 
 const classOf = (testId: string) =>
@@ -18,6 +19,7 @@ describe('static lucide icons', () => {
     const offered = [
       ...COMMON_INSTRUCTIONAL_ICONS,
       ...MATERIAL_ICON_OPTIONS,
+      ...ICON_OPTIONS,
       ...ROUTINES.flatMap((routine) => [
         routine.icon,
         ...routine.steps.map((step) => step.icon),

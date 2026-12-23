@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type { QuizSession, QuizResponse, QuizPublicQuestion } from '@/types';
@@ -91,6 +91,9 @@ vi.mock('@/hooks/useQuizSession', () => ({
 
 import { QuizStudentApp } from '@/components/quiz/QuizStudentApp';
 import { isRecordingSlotClosed } from '@/utils/answerTakeOrdering';
+import { preloadStudentParts } from '@/components/quiz/onDemandStudentParts';
+
+beforeAll(() => preloadStudentParts());
 
 const WHITEBOARD_QUESTION: QuizPublicQuestion = {
   id: 'q1',
@@ -222,6 +225,11 @@ describe('QuizStudentApp — whiteboard gate', () => {
     const inert = container.querySelector('[inert]');
     expect(inert).not.toBeNull();
     expect(inert?.childElementCount).toBeGreaterThan(0);
+    expect(
+      container.querySelector(
+        '[inert] [data-tour="student.quiz.recording-start"]'
+      )
+    ).not.toBeNull();
   });
 
   it('keeps the slot open after rotating back from a device-gated marker', async () => {
