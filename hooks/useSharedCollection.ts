@@ -8,10 +8,11 @@ import {
   query,
   where,
   writeBatch,
+  type WriteBatch,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
-import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
+import { hydrateBoardMiniApps, jsonByteSize } from '@/utils/hydrateMiniAppHtml';
 import {
   sanitizeBoardForRecipient,
   sanitizeBoardForSubShare,
@@ -61,6 +62,42 @@ import type {
 
 const SHARED_COLLECTIONS_SUBPATH = 'shared_collections';
 const SHARED_COLLECTION_BOARDS_SUBPATH = 'boards';
+const BATCH_WRITE_LIMIT = 400;
+const BATCH_BYTE_LIMIT = 8_000_000;
+const DELETE_WRITE_BYTES = 500;
+
+interface SizedWrite {
+  bytes: number;
+  apply: (batch: WriteBatch) => void;
+}
+
+async function commitSizedBatches(
+  writes: SizedWrite[],
+  onCommitted?: (writeCount: number) => void
+): Promise<void> {
+  let batch = writeBatch(db);
+  let inBatch = 0;
+  let batchBytes = 0;
+  const flush = async () => {
+    await batch.commit();
+    onCommitted?.(inBatch);
+  };
+  for (const write of writes) {
+    const full =
+      inBatch >= BATCH_WRITE_LIMIT ||
+      batchBytes + write.bytes > BATCH_BYTE_LIMIT;
+    if (inBatch > 0 && full) {
+      await flush();
+      batch = writeBatch(db);
+      inBatch = 0;
+      batchBytes = 0;
+    }
+    write.apply(batch);
+    inBatch += 1;
+    batchBytes += write.bytes;
+  }
+  if (inBatch > 0) await flush();
+}
 
 export type LoadSharedCollectionResult =
   | { ok: true; meta: SharedCollection }
@@ -177,15 +214,12 @@ async function commitContentBatches({
   previousKeyIds?: string[];
   failedIds?: string[];
 }): Promise<void> {
-  const BATCH_LIMIT = 400;
   const failed = failedIds ?? [];
   const keep = new Set([...items.map((i) => i.id), ...failed]);
   const keepKeys = new Set([...(keys ?? []).map((i) => i.id), ...failed]);
   const stale = (previousIds ?? []).filter((id) => !keep.has(id));
   const staleKeys = (previousKeyIds ?? []).filter((id) => !keepKeys.has(id));
-  const writes: (() => void)[] = [];
-  let batch = writeBatch(db);
-  let inBatch = 0;
+  const writes: SizedWrite[] = [];
 
   const contentRef = (id: string) =>
     doc(db, SHARED_COLLECTIONS_SUBPATH, shareId, 'content', id);
@@ -193,28 +227,31 @@ async function commitContentBatches({
     doc(db, SHARED_COLLECTIONS_SUBPATH, shareId, 'keys', id);
 
   for (const item of items) {
-    writes.push(() => batch.set(contentRef(item.id), item.doc));
+    writes.push({
+      bytes: jsonByteSize(item.doc),
+      apply: (batch) => batch.set(contentRef(item.id), item.doc),
+    });
   }
   for (const item of keys ?? []) {
-    writes.push(() => batch.set(keyRef(item.id), item.doc));
+    writes.push({
+      bytes: jsonByteSize(item.doc),
+      apply: (batch) => batch.set(keyRef(item.id), item.doc),
+    });
   }
   for (const id of stale) {
-    writes.push(() => batch.delete(contentRef(id)));
+    writes.push({
+      bytes: DELETE_WRITE_BYTES,
+      apply: (batch) => batch.delete(contentRef(id)),
+    });
   }
   for (const id of staleKeys) {
-    writes.push(() => batch.delete(keyRef(id)));
+    writes.push({
+      bytes: DELETE_WRITE_BYTES,
+      apply: (batch) => batch.delete(keyRef(id)),
+    });
   }
 
-  for (const write of writes) {
-    if (inBatch >= BATCH_LIMIT) {
-      await batch.commit();
-      batch = writeBatch(db);
-      inBatch = 0;
-    }
-    write();
-    inBatch += 1;
-  }
-  if (inBatch > 0) await batch.commit();
+  await commitSizedBatches(writes);
 }
 
 async function commitBoardBatches({
@@ -242,19 +279,10 @@ async function commitBoardBatches({
       })
     )
   );
-  const BATCH_LIMIT = 400;
-  let currentBatch = writeBatch(db);
-  let inBatch = 0;
   let boardsCommitted = 0;
 
   try {
-    for (const board of boards) {
-      if (inBatch >= BATCH_LIMIT) {
-        await currentBatch.commit();
-        boardsCommitted += inBatch;
-        currentBatch = writeBatch(db);
-        inBatch = 0;
-      }
+    const writes = boards.map((board): SizedWrite => {
       const boardRef = doc(
         db,
         SHARED_COLLECTIONS_SUBPATH,
@@ -266,13 +294,14 @@ async function commitBoardBatches({
         boardId: board.id,
         dashboard: sanitize(board),
       };
-      currentBatch.set(boardRef, boardPayload);
-      inBatch += 1;
-    }
-    if (inBatch > 0) {
-      await currentBatch.commit();
-      boardsCommitted += inBatch;
-    }
+      return {
+        bytes: jsonByteSize(boardPayload),
+        apply: (batch) => batch.set(boardRef, boardPayload),
+      };
+    });
+    await commitSizedBatches(writes, (count) => {
+      boardsCommitted += count;
+    });
   } catch (err) {
     logError(`useSharedCollection.${scope}.boardBatch`, err, {
       shareId,

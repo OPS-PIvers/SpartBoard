@@ -244,6 +244,69 @@ describe('useSharedCollection', () => {
     expect(parent.buildingId).toBe('middle-school');
   });
 
+  it('splits a folder share so no batch passes the request limit', async () => {
+    const helpers = await getHelpers();
+    helpers.docs.set('users/host-uid/miniapps/large', {
+      html: 'x'.repeat(850_000),
+    });
+    const fsMod = (await vi.importMock('firebase/firestore')) as {
+      writeBatch: ReturnType<typeof vi.fn>;
+    };
+    const real = fsMod.writeBatch.getMockImplementation() as () => {
+      set: (ref: unknown, data: unknown) => void;
+      commit: () => Promise<void>;
+    };
+    const requestBytes: number[] = [];
+    fsMod.writeBatch.mockImplementation(() => {
+      const batch = real();
+      let bytes = 0;
+      return {
+        ...batch,
+        set: (ref: unknown, data: unknown) => {
+          bytes += JSON.stringify(data).length;
+          batch.set(ref, data);
+        },
+        commit: () => {
+          requestBytes.push(bytes);
+          return bytes > 10 * 1024 * 1024
+            ? Promise.reject(new Error('request too large'))
+            : batch.commit();
+        },
+      };
+    });
+    const boards = Array.from({ length: 14 }, (_, index) => ({
+      ...dashboard(`big${index.toString()}`),
+      widgets: [
+        {
+          id: `w${index.toString()}`,
+          type: 'miniApp',
+          config: { activeApp: { id: 'large', title: 'A', html: '' } },
+        },
+      ] as unknown as Dashboard['widgets'],
+    }));
+
+    const onMiniAppsTooLarge = vi.fn();
+    try {
+      const { result } = renderHook(() => useSharedCollection());
+      const shareId = await result.current.shareCollection({
+        collection: sourceCollection(),
+        boards,
+        hostUid: 'host-uid',
+        hostDisplayName: 'Mr. Teacher',
+        onMiniAppsTooLarge,
+      });
+      for (const { id } of boards) {
+        expect(
+          helpers.docs.has(`shared_collections/${shareId}/boards/${id}`)
+        ).toBe(true);
+      }
+    } finally {
+      fsMod.writeBatch.mockImplementation(real);
+    }
+    expect(requestBytes.length).toBeGreaterThan(2);
+    expect(onMiniAppsTooLarge).not.toHaveBeenCalled();
+  });
+
   it('reports Mini Apps too large for a shared folder once', async () => {
     const helpers = await getHelpers();
     helpers.docs.set('users/host-uid/miniapps/huge', {
