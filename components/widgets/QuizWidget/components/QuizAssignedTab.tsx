@@ -218,6 +218,12 @@ interface GradingQuiz {
   hasSections: boolean;
 }
 
+const readsSessionSections = (
+  quiz: GradingQuiz | null | undefined,
+  sectionScoring: boolean
+): boolean =>
+  !!quiz && (quiz.unscored.length > 0 || (sectionScoring && quiz.hasSections));
+
 const questionCache = new Map<string, Promise<GradingQuiz | null>>();
 
 function useQuestionsByQuizId(
@@ -297,7 +303,8 @@ export function useQuizAssignedRows(
   now: number;
   askCounts: (id: string) => void;
 } {
-  const { featurePermissions } = useAuth();
+  const { featurePermissions, canAccessFeature } = useAuth();
+  const sectionScoring = canAccessFeature('quiz-section-scoring');
   const now = useNow();
   const [asked, askCounts] = useAskedCounts();
   const loadedIds = useMemo(
@@ -329,12 +336,12 @@ export function useQuizAssignedRows(
       assignments
         .filter(
           (a) =>
-            questionsByQuizId[a.quizId]?.hasSections === true &&
+            readsSessionSections(questionsByQuizId[a.quizId], sectionScoring) &&
             loadedIds.includes(a.id) &&
             (responsesById[a.id] ?? []).some((r) => r.status === 'completed')
         )
         .map((a) => a.id),
-    [assignments, questionsByQuizId, loadedIds, responsesById]
+    [assignments, questionsByQuizId, loadedIds, responsesById, sectionScoring]
   );
   const sectionsById = useSessionSections(gradedIds);
 

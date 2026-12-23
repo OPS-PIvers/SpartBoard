@@ -215,7 +215,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             !studentPreviewBlocksWrite() && (await isStudentSessionStale(user));
           if (!mountedRef.current || auth.currentUser?.uid !== user.uid) return;
           if (stale) {
-            clearStudentDeviceData();
+            clearStudentFirstName();
             setState(UNAUTH_STATE);
             void firebaseSignOut(auth)
               .catch(() => undefined)

@@ -46,6 +46,7 @@ vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 import { bootstrapStudentAuth } from '@/hooks/useStudentAuthBootstrap';
 import {
+  __forgetTabDraftsForTests,
   __resetQuizDraftStoreForTests,
   dropOtherStudentsQuizDrafts,
   keepQuizDrafts,
@@ -186,6 +187,7 @@ describe('bootstrapStudentAuth and kept quiz answers', () => {
 
   it('keeps saving for a PIN student who re-joins after an idle sign-out', async () => {
     keepFor('pin-uid');
+    __forgetTabDraftsForTests();
     localStorage.setItem(
       'sb_student_last_activity',
       JSON.stringify({
@@ -209,10 +211,9 @@ describe('bootstrapStudentAuth and kept quiz answers', () => {
 
     await bootstrapStudentAuth({ label: 't' });
     expect(signOut).toHaveBeenCalled();
-    expect(keptKeys()).toEqual([]);
-
-    keepFor('pin-uid');
-    expect(keptKeys()).toEqual([]);
+    expect(keptKeys()).toEqual([
+      'spartboard:quiz-draft:quiz-1/pin-uid/1/0/pin-uid',
+    ]);
 
     dropOtherStudentsQuizDrafts({ uid: 'pin-uid-2', isAnonymous: false });
     keepFor('pin-uid-2');
