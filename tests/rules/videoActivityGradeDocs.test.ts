@@ -207,6 +207,21 @@ describe('video activity grade docs: student reads', () => {
     );
   });
 
+  it('a studentRole owner outside the targeted classes is denied', async () => {
+    await seed({ scoreVisibility: 'score-only', classIds: ['c1'] });
+    const asRoster = (classIds: string[]) =>
+      testEnv
+        .authenticatedContext(STUDENT_UID, {
+          email: `${STUDENT_UID}@student.orono.k12.mn.us`,
+          studentRole: true,
+          classIds,
+          firebase: { sign_in_provider: 'custom' },
+        })
+        .firestore();
+    await assertFails(getDoc(doc(asRoster(['c2']), gradePath(STUDENT_UID))));
+    await assertSucceeds(getDoc(doc(asRoster(['c1']), gradePath(STUDENT_UID))));
+  });
+
   it('a student cannot list the collection', async () => {
     await seed({ scoreVisibility: 'score-only' });
     await assertFails(

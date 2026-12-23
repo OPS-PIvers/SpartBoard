@@ -4577,10 +4577,8 @@ service cloud.firestore {
       // Mirrors GL sessions.
       allow delete: if vaOwner(existing(), pinUid());
 
-      // Answer key, kept off the student-readable session doc. getAfter lets the
-      // create batch write it alongside the session.
-      // A sub monitoring the run they launched grades with it; the share
-      // already bundled them the same key, so this grants nothing new.
+      // key: the answer key, kept off the student-readable session doc. The owner writes it; getAfter lets the create batch write it alongside the session.
+      // A sub monitoring the run they launched reads the key (the share already bundled it) but never writes key or grades.
       // grades: teacher-written grades (GRADEBOOK D37), keyed by response key; the owning student reads one only once results are published.
       // One rule for key and grades (compile time).
       match /{coll}/{docId} {
@@ -4590,7 +4588,7 @@ service cloud.firestore {
           (c == 'grades' && signedIn() &&
            gradeMine(dbGet4('video_activity_sessions', sessionId, 'responses', docId).data, u, s));
         }
-        // The teacher or a site admin writes grades, in these keys only.
+        // key: the owner. grades: the teacher or a site admin, in these keys only.
         allow write: if coll in ['key', 'grades'] && vkWriteOk(coll, pinUid());
         function vkWriteOk(c, u) {
           return c == 'key'
