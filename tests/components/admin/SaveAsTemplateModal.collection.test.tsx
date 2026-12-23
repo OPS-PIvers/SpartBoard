@@ -9,6 +9,7 @@ import type {
   DashboardTemplate,
 } from '@/types';
 
+const addToastMock = vi.hoisted(() => vi.fn());
 const addDocMock = vi.fn().mockResolvedValue({ id: 'new-template-id' });
 const setDocMock = vi.fn().mockResolvedValue(undefined);
 
@@ -20,6 +21,11 @@ vi.mock('firebase/firestore', () => ({
   orderBy: vi.fn(),
   addDoc: (...args: unknown[]): unknown => addDocMock(...args),
   setDoc: (...args: unknown[]): unknown => setDocMock(...args),
+  getDoc: () =>
+    Promise.resolve({
+      exists: () => true,
+      data: () => ({ html: 'x'.repeat(1_000_000) }),
+    }),
 }));
 
 vi.mock('@/config/firebase', () => ({
@@ -28,11 +34,11 @@ vi.mock('@/config/firebase', () => ({
 }));
 
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ user: { email: 'admin@example.com' } }),
+  useAuth: () => ({ user: { uid: 'admin-uid', email: 'admin@example.com' } }),
 }));
 
 vi.mock('@/context/useDashboard', () => ({
-  useDashboard: () => ({ addToast: vi.fn() }),
+  useDashboard: () => ({ addToast: addToastMock }),
 }));
 
 vi.mock('@/hooks/useAdminBuildings', () => ({
@@ -211,5 +217,43 @@ describe('SaveAsTemplateModal — Board target', () => {
     expect(collTpl.boardSnapshots[0].connections).toEqual([
       expect.objectContaining({ id: 's1', run: null }),
     ]);
+  });
+
+  it('warns when a Mini App is too large for the template', async () => {
+    const slim: Dashboard = {
+      ...board('big', 'Big'),
+      widgets: [
+        {
+          id: 'w1',
+          type: 'miniApp',
+          x: 0,
+          y: 0,
+          w: 400,
+          h: 300,
+          z: 1,
+          flipped: false,
+          config: { activeApp: { id: 'huge', title: 'Huge', html: '' } },
+        },
+      ],
+    };
+    render(
+      <SaveAsTemplateModal
+        isOpen
+        onClose={() => undefined}
+        target={{ kind: 'board', dashboard: slim }}
+      />
+    );
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. Morning Routine/i), {
+      target: { value: 'Big' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save New Template/i }));
+
+    await waitFor(() => expect(savedTemplates).toHaveLength(1));
+    expect(addToastMock).toHaveBeenCalledWith(
+      'Some Mini Apps are too large to share. They will appear empty for others.',
+      'warning',
+      undefined,
+      expect.objectContaining({ persist: true })
+    );
   });
 });

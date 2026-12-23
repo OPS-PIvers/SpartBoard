@@ -5,6 +5,7 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import type { Collection, Dashboard } from '@/types';
 import { getDoc } from 'firebase/firestore';
+import { clearMiniAppLibraryCache } from '@/utils/hydrateMiniAppHtml';
 
 vi.mock('./useAuth', () => ({
   useAuth: () => ({
@@ -34,6 +35,22 @@ const {
   stopSharingBoardMock: vi.fn(),
   setCollectionLinkMock: vi.fn(),
   createLinkMock: vi.fn(),
+}));
+
+const { driveMock, uploadDriveAssetMock } = vi.hoisted(() => ({
+  driveMock: { service: null as object | null },
+  uploadDriveAssetMock: vi.fn(),
+}));
+
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({
+    driveService: driveMock.service,
+    userDomain: 'example.com',
+  }),
+}));
+
+vi.mock('@/utils/driveAssetUpload', () => ({
+  uploadDriveAsset: uploadDriveAssetMock,
 }));
 
 type SnapshotCb = (dashboards: Dashboard[], hasPendingWrites: boolean) => void;
@@ -202,6 +219,8 @@ async function setup(boards: Dashboard[]) {
 beforeEach(() => {
   vi.clearAllMocks();
   capturedSnapshotCb = null;
+  driveMock.service = null;
+  clearMiniAppLibraryCache();
   let n = 0;
   shareDashboardMock.mockImplementation(() => Promise.resolve(`share-${++n}`));
   stopSharingBoardMock.mockResolvedValue(undefined);
@@ -404,11 +423,20 @@ describe('sharing a board whose Mini Apps do not fit', () => {
     ],
   });
 
-  it('tells the teacher before the link is made', async () => {
+  const TOO_LARGE =
+    'Some Mini Apps are too large to share. They will appear empty for others.';
+
+  const libraryHtml = (html: string) =>
     vi.mocked(getDoc).mockResolvedValue({
       exists: () => true,
-      data: () => ({ html: 'x'.repeat(1_000_000) }),
+      data: () => ({ html }),
     } as never);
+
+  const messages = (ctx: { current: Ctx | null }) =>
+    current(ctx).toasts.map((toast) => toast.message);
+
+  it('tells the teacher once the share is written', async () => {
+    libraryHtml('x'.repeat(1_000_000));
     const ctx = await setup([slimBoard()]);
     let makeLink: (shareId: string) => void = () => undefined;
     shareDashboardMock.mockImplementation(
@@ -420,15 +448,58 @@ describe('sharing a board whose Mini Apps do not fit', () => {
       link = current(ctx).shareDashboard(slimBoard(), 'copy');
       await Promise.resolve();
     });
+    await waitFor(() => expect(shareDashboardMock).toHaveBeenCalled());
+    expect(messages(ctx)).not.toContain(TOO_LARGE);
 
-    await waitFor(() =>
-      expect(current(ctx).toasts.map((toast) => toast.message)).toContain(
-        'Some Mini Apps are too large to share. They will appear empty for others.'
-      )
-    );
     await act(async () => {
       makeLink('share-big');
       await link;
     });
+    expect(messages(ctx)).toContain(TOO_LARGE);
+  });
+
+  it('says nothing when the share fails', async () => {
+    libraryHtml('x'.repeat(1_000_000));
+    const ctx = await setup([slimBoard()]);
+    shareDashboardMock.mockRejectedValue(new Error('offline'));
+
+    await act(async () => {
+      await expect(
+        current(ctx).shareDashboard(slimBoard(), 'copy')
+      ).rejects.toThrow('offline');
+    });
+
+    expect(messages(ctx)).not.toContain(TOO_LARGE);
+  });
+
+  const sharedDriveFile = async () => {
+    const { blob } = uploadDriveAssetMock.mock.calls[0][1] as { blob: Blob };
+    return JSON.parse(await blob.text()) as Dashboard;
+  };
+
+  it.each([
+    [
+      'fills a slim app into the Drive file',
+      '<p>full</p>',
+      '<p>full</p>',
+      false,
+    ],
+    ['warns when the app does not fit', 'x'.repeat(1_000_000), '', true],
+  ])('%s', async (_label, html, written, warns) => {
+    driveMock.service = {};
+    uploadDriveAssetMock.mockResolvedValue({ id: 'file-1' });
+    libraryHtml(html);
+    const ctx = await setup([slimBoard()]);
+
+    let shareId = '';
+    await act(async () => {
+      shareId = await current(ctx).shareDashboard(slimBoard(), 'copy');
+    });
+
+    expect(shareId).toBe('drive-file-1');
+    expect(shareDashboardMock).not.toHaveBeenCalled();
+    const file = await sharedDriveFile();
+    expect(file.widgets[0].config).toHaveProperty('activeApp.html', written);
+    expect(messages(ctx).includes(TOO_LARGE)).toBe(warns);
   });
 });

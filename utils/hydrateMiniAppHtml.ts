@@ -43,6 +43,10 @@ const slimAppId = (widget: WidgetData): string | null => {
 };
 
 const LIBRARY_FIELDS = ['collectsResults', 'manifest', 'submitCheck'] as const;
+const SLIM_ONLY_FIELDS: readonly string[] = [
+  ...LIBRARY_FIELDS,
+  'libraryOwnerUid',
+];
 
 const libraryFields = (lib: LibraryDoc): Record<string, unknown> =>
   Object.fromEntries(
@@ -56,9 +60,7 @@ const withoutLibraryFields = (
   app: Record<string, unknown>
 ): Record<string, unknown> =>
   Object.fromEntries(
-    Object.entries(app).filter(
-      ([key]) => !(LIBRARY_FIELDS as readonly string[]).includes(key)
-    )
+    Object.entries(app).filter(([key]) => !SLIM_ONLY_FIELDS.includes(key))
   );
 
 const fillWidgets = (

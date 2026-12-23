@@ -242,7 +242,6 @@ async function commitBoardBatches({
       })
     )
   );
-  if (miniAppsTooLarge) onMiniAppsTooLarge?.();
   const BATCH_LIMIT = 400;
   let currentBatch = writeBatch(db);
   let inBatch = 0;
@@ -301,6 +300,7 @@ async function commitBoardBatches({
       { cause: err }
     );
   }
+  if (miniAppsTooLarge) onMiniAppsTooLarge?.();
 }
 
 async function collectSubShareNames(

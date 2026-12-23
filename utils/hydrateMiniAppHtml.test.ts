@@ -112,6 +112,15 @@ describe('hydrateMiniAppHtml', () => {
     expect(await hydrateBoardMiniApps(slim, 'o')).toBe(slim);
   });
 
+  it('leaves the library owner off a filled app', async () => {
+    getDocMock.mockResolvedValue(snap({ html: 'ok' }));
+    const [out] = await hydrateMiniAppHtml(
+      [miniApp('a', { libraryOwnerUid: 'owner' })],
+      'owner'
+    );
+    expect(out.config).not.toHaveProperty('activeApp.libraryOwnerUid');
+  });
+
   it('reports a board that is too large, and only that board', async () => {
     getDocMock.mockResolvedValue(snap({ html: 'x'.repeat(950_000) }));
     const slim = {
