@@ -12,7 +12,7 @@ import {
 import {
   skippedRefs,
   skippedRosters,
-} from '@/components/common/library/excludedStudentCountFixture';
+} from '@/components/common/library/__fixtures__/excludedStudentCount';
 
 const classActions = {
   openClass: vi.fn(() => Promise.resolve([])),

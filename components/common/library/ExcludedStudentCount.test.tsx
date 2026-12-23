@@ -6,7 +6,10 @@ import {
   type DashboardContextValue,
 } from '@/context/DashboardContextValue';
 import { AssignmentArchiveCard } from './AssignmentArchiveCard';
-import { skippedRefs, skippedRosters } from './excludedStudentCountFixture';
+import {
+  skippedRefs,
+  skippedRosters,
+} from './__fixtures__/excludedStudentCount';
 
 const renderCard = (
   assignment: Record<string, unknown>,

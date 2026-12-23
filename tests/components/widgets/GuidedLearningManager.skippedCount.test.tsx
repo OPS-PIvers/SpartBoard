@@ -11,7 +11,7 @@ import type { GuidedLearningAssignment } from '@/types';
 import {
   skippedRefs,
   skippedRosters,
-} from '@/components/common/library/excludedStudentCountFixture';
+} from '@/components/common/library/__fixtures__/excludedStudentCount';
 
 vi.mock('@/components/common/library/lastLibraryLocation', () => ({
   readLastLibraryLocation: () => Promise.resolve(null),

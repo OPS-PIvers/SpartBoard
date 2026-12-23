@@ -13,7 +13,10 @@ import {
   DashboardContext,
   type DashboardContextValue,
 } from '@/context/DashboardContextValue';
-import { skippedRefs, skippedRosters } from '../excludedStudentCountFixture';
+import {
+  skippedRefs,
+  skippedRosters,
+} from '../__fixtures__/excludedStudentCount';
 
 const actions = {
   openClass: vi.fn(() => Promise.resolve([] as string[])),
