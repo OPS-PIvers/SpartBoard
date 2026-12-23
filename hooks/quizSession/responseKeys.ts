@@ -75,3 +75,18 @@ export function retakeKeyStrip(
   }
   return patch;
 }
+
+export function overrideStrip(
+  reopen: boolean,
+  ownerUid: string | undefined,
+  writerUid: string | undefined
+): Record<string, ReturnType<typeof deleteField>> {
+  if (reopen && ownerUid === writerUid)
+    return { resultsOverride: deleteField() };
+  return {
+    'resultsOverride.revealedAnswers': deleteField(),
+    'resultsOverride.revealedRubricExamples': deleteField(),
+    'resultsOverride.revealedExplanations': deleteField(),
+    'resultsOverride.revealedRubrics': deleteField(),
+  };
+}

@@ -1022,6 +1022,41 @@ describe('applyPaperNewerScanV1', () => {
     ]);
   });
 
+  it('clears the old mark on a fill-in-the-blank box', async () => {
+    const store = newerSeed();
+    store[PRIV('q1')] = {
+      ...store[PRIV('q1')],
+      newerScan: { scanId: 'scan2', page: 1, state: 'ink', blanks: 2 },
+    };
+    store[RESPONSE] = {
+      ...store[RESPONSE],
+      status: 'completed',
+      completedAttempts: 1,
+      answers: (store[RESPONSE]?.answers as StubData[]).map((a) =>
+        a.questionId === 'q1'
+          ? { ...a, isCorrect: true, earnedPoints: 2, possiblePoints: 2 }
+          : a
+      ),
+      grading: {
+        q1: { pointsAwarded: 2, gradedBy: 't1' },
+        q2: { pointsAwarded: 1, gradedBy: 't1' },
+      },
+    };
+    const { deps, stub } = makeDeps(store, scan2Crop);
+    await handleApplyPaperNewerScan(deps, TEACHER, target);
+    const answer = (stub.get(RESPONSE)?.answers as StubData[])[1];
+    expect(answer).not.toHaveProperty('isCorrect');
+    expect(answer).not.toHaveProperty('earnedPoints');
+    expect(answer).not.toHaveProperty('possiblePoints');
+    expect(stub.get(RESPONSE)?.grading).toEqual({
+      q2: { pointsAwarded: 1, gradedBy: 't1' },
+    });
+    expect(stub.get(GRADE)).toMatchObject({
+      grading: { q2: { pointsAwarded: 1, gradedBy: 't1' } },
+    });
+    expect(stub.get(GRADE)?.grading).not.toHaveProperty('q1');
+  });
+
   it('falls back to the old scan job for the blank count, capped', async () => {
     const old = job('scan1', 1, 0, 'done', ['q1', 'q2']);
     old.boxes = [
