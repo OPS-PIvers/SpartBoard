@@ -2711,6 +2711,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
               aria-expanded={false}
             />
             <p
+              role="img"
               aria-label={gradedCountLabel}
               title={gradedCountLabel}
               className="text-center text-xs font-bold leading-tight text-slate-600 tabular-nums"
@@ -2718,7 +2719,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
               <span className="block text-sm text-slate-900">
                 {gradedCount}
               </span>
-              <span aria-hidden className="block text-slate-400">
+              <span aria-hidden className="block text-slate-600">
                 /{railRows.length}
               </span>
             </p>

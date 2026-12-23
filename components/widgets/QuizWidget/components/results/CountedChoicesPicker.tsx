@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { CellPopover } from '@/components/admin/Organization/components/primitives';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -8,6 +8,7 @@ import { questionRef } from '@/utils/quizPartGroups';
 const SMALL_TEXT = {
   fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
 } as const;
+const MENU_ROW = '[role^="menuitem"]:not(:disabled)';
 const SMALL_ICON = {
   width: 'min(12px, 3.8cqmin)',
   height: 'min(12px, 3.8cqmin)',
@@ -41,6 +42,11 @@ export const CountedChoicesPicker: React.FC<{
   const [draft, setDraft] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const focusOnOpen = useCallback((node: HTMLDivElement | null) => {
+    menuRef.current = node;
+    node?.querySelector<HTMLElement>(MENU_ROW)?.focus();
+  }, []);
   const picked = draft ?? [...counted];
   const label = `${sectionTitle || 'Section'}: answered ${options.length}, ${count} count`;
   const numbers = options
@@ -58,7 +64,35 @@ export const CountedChoicesPicker: React.FC<{
     }
   };
 
+  const close = () => {
+    if (menuRef.current?.contains(document.activeElement)) ref.current?.focus();
+    setOpen(false);
+    setDraft(null);
+  };
+
+  const moveFocus = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      close();
+      return;
+    }
+    const rows = Array.from(
+      e.currentTarget.querySelectorAll<HTMLElement>(MENU_ROW)
+    );
+    const at = rows.indexOf(document.activeElement as HTMLElement);
+    const to = {
+      ArrowDown: (at + 1) % rows.length,
+      ArrowUp: (at - 1 + rows.length) % rows.length,
+      Home: 0,
+      End: rows.length - 1,
+    }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    rows[to]?.focus();
+  };
+
   const toggle = (id: string) => {
+    if (saving) return;
     const on = picked.includes(id);
     if (!on && picked.length >= count) return;
     const next = on ? picked.filter((x) => x !== id) : [...picked, id];
@@ -96,14 +130,17 @@ export const CountedChoicesPicker: React.FC<{
       </button>
       <CellPopover
         open={open}
-        onClose={() => {
-          setOpen(false);
-          setDraft(null);
-        }}
+        onClose={close}
         anchorRef={ref}
         className="max-h-[300px] overflow-y-auto"
       >
-        <div role="menu" aria-label={`Pick ${count} to count`}>
+        <div
+          ref={focusOnOpen}
+          role="menu"
+          tabIndex={-1}
+          onKeyDown={moveFocus}
+          aria-label={`Pick ${count} to count`}
+        >
           <p className="px-2.5 pt-1 pb-1.5 text-xs font-semibold text-slate-500">
             Pick {count} to count
           </p>
@@ -116,9 +153,10 @@ export const CountedChoicesPicker: React.FC<{
                 type="button"
                 role="menuitemcheckbox"
                 aria-checked={on}
-                disabled={saving || full}
+                disabled={full}
+                aria-disabled={saving || undefined}
                 onClick={() => toggle(o.questionId)}
-                className={`flex w-full max-w-[320px] items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-slate-50 focus:bg-slate-50 focus:outline-hidden disabled:opacity-50 ${on ? 'font-semibold text-slate-900' : 'text-slate-700'}`}
+                className={`flex w-full max-w-[320px] items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-slate-50 focus:bg-slate-50 focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-blue-primary disabled:opacity-50 aria-disabled:opacity-50 ${on ? 'font-semibold text-slate-900' : 'text-slate-700'}`}
               >
                 <span className="w-4 shrink-0 text-brand-blue-primary">
                   {on && <Check size={16} aria-hidden />}
@@ -138,7 +176,7 @@ export const CountedChoicesPicker: React.FC<{
               role="menuitem"
               disabled={saving}
               onClick={() => {
-                setOpen(false);
+                close();
                 void save(null);
               }}
               className="mt-1 w-full border-t border-slate-100 px-2.5 pt-2 pb-1 text-left text-sm font-semibold text-brand-blue-primary hover:underline"

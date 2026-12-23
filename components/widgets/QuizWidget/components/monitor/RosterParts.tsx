@@ -50,10 +50,12 @@ export const ToggleChip: React.FC<{
   on: boolean;
   onToggle: () => void;
   anchor?: TourAnchorAttrs;
-}> = ({ label, on, onToggle, anchor }) => (
+  ariaLabel?: string;
+}> = ({ label, on, onToggle, anchor, ariaLabel }) => (
   <button
     {...anchor}
     onClick={onToggle}
+    aria-label={ariaLabel}
     aria-pressed={on}
     className={`rounded-md border font-sans font-medium transition-colors ${
       on
@@ -446,7 +448,9 @@ export const RosterScorePill: React.FC<{
       {score}
       {suffix}
       {awaitingGrade && (
-        <span aria-label="provisional, not fully graded">*</span>
+        <span role="img" aria-label="provisional, not fully graded">
+          *
+        </span>
       )}
     </span>
   ) : (
@@ -464,6 +468,7 @@ export const RosterIdleChip: React.FC<{ minutes: number }> = ({ minutes }) => (
   <span
     className="inline-flex items-center text-amber-700 font-sans tabular-nums"
     title={`No answer for ${minutes} min`}
+    role="img"
     aria-label={`Idle ${minutes} min`}
     style={{
       gap: 'min(2px, 0.5cqmin)',
@@ -500,6 +505,7 @@ export const RosterTimeLeft: React.FC<{ deadline: number }> = ({
           : 'text-brand-gray-primary'
       }`}
       title="Time left"
+      role="img"
       aria-label={`Time left ${text}`}
       style={{
         gap: 'min(2px, 0.5cqmin)',
