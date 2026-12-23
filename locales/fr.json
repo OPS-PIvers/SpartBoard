@@ -4372,7 +4372,6 @@
       "findSetting": "Rechercher un paramètre",
       "clearFilter": "Effacer la recherche",
       "noMatches": "Aucun paramètre ne correspond à « {{query}} ».",
-      "legacyNotIndexed": "Les paramètres de ce widget ne sont pas encore consultables par recherche.",
       "readOnly": "Ce tableau est en lecture seule. Les paramètres ne peuvent pas être modifiés.",
       "empty": "Paramètres standard disponibles.",
       "loading": "Chargement des paramètres…",
@@ -5341,5 +5340,11 @@
       "body": "La personne qui a créé le module peut voir ceci.",
       "strikes": "Tu as quitté la page trop de fois. Ton travail a été envoyé."
     }
+  },
+  "shareWithSub": {
+    "addSubForCalendars": "Ajoutez un remplaçant pour partager ces calendriers."
+  },
+  "quizPaperPublish": {
+    "noPinRecord": "Aucun code PIN enregistré pour {{names}}."
   }
 }

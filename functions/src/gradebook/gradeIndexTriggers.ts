@@ -165,14 +165,14 @@ export const gradeIndexQuizResponse = onDocumentWritten(
   (event) => handleQuizResponseWrite(event)
 );
 async function handleGradeDocWrite(
-  kind: 'quiz' | 'video-activity',
+  kind: 'quiz' | 'video-activity' | 'guided-learning',
   event: WriteEvent
 ): Promise<void> {
   const { sessionId, docId } = event.params;
   const before = dataOf(event.data?.before);
   const after = dataOf(event.data?.after);
   if (stableStringify(before) === stableStringify(after)) return;
-  await guarded(`${kind} grade doc`, { sessionId, docId }, async () => {
+  await guarded('grade doc', { kind, sessionId, docId }, async () => {
     const db = admin.firestore();
     const response = await db
       .collection(SESSION_COLLECTION[kind])
@@ -212,6 +212,13 @@ export const gradeIndexVideoGrade = onDocumentWritten(
     document: `${SESSION_COLLECTION['video-activity']}/{sessionId}/${QUIZ_GRADES_COLLECTION}/{docId}`,
   },
   (event) => handleGradeDocWrite('video-activity', event)
+);
+export const gradeIndexGuidedLearningGrade = onDocumentWritten(
+  {
+    ...TRIGGER_OPTS,
+    document: `${SESSION_COLLECTION['guided-learning']}/{sessionId}/${QUIZ_GRADES_COLLECTION}/{docId}`,
+  },
+  (event) => handleGradeDocWrite('guided-learning', event)
 );
 export const quizAttemptGradeWrite = onDocumentWritten(
   {

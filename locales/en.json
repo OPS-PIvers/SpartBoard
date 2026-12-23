@@ -2143,7 +2143,6 @@
       "findSetting": "Find a setting",
       "clearFilter": "Clear search",
       "noMatches": "No settings match \"{{query}}\".",
-      "legacyNotIndexed": "This widget’s settings are not searchable yet.",
       "readOnly": "This board is read-only. Settings cannot be changed.",
       "empty": "Standard settings available.",
       "loading": "Loading settings…",
@@ -5705,7 +5704,8 @@
       "lastBeforeFirst": "The last day must be on or after the first day.",
       "endBeforeOpen": "Select an end time after the first day starts.",
       "endTooLate": "The share can end up to 48 hours after the last day."
-    }
+    },
+    "addSubForCalendars": "Add a sub to share these calendars."
   },
   "subShare": {
     "menu": {
@@ -6882,5 +6882,8 @@
       "body": "The module's author can see this.",
       "strikes": "You left the page too many times. Your work has been submitted."
     }
+  },
+  "quizPaperPublish": {
+    "noPinRecord": "No PIN record for {{names}}."
   }
 }

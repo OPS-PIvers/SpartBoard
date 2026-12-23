@@ -384,6 +384,11 @@ export const NoteEditorPane: React.FC<NoteEditorPaneProps> = ({
   const renderBlock = (block: PlcNoteBlock): React.ReactNode => {
     if (block.kind === 'data') {
       const model = dataBlockModel(block, aggregates, assessments);
+      const picked = assessmentsWithResults.some(
+        (a) => a.id === block.assessmentId
+      )
+        ? (block.assessmentId ?? '')
+        : '';
       return (
         <DataBlockView
           key={block.id}
@@ -401,9 +406,9 @@ export const NoteEditorPane: React.FC<NoteEditorPaneProps> = ({
                 label={t('teams.notes.data.assessment', {
                   defaultValue: 'Assessment',
                 })}
-                value={block.assessmentId ?? ''}
+                value={picked}
                 noneLabel={
-                  block.assessmentId
+                  picked
                     ? undefined
                     : t('teams.notes.data.assessment', {
                         defaultValue: 'Assessment',

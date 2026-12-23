@@ -3,6 +3,7 @@ import type {
   PlcCommonAssessment,
   PlcMember,
   PlcQuizEntry,
+  PlcVideoActivityEntry,
   QuestionTargetTag,
 } from '@/types';
 import {
@@ -73,6 +74,7 @@ export interface BuildAssessmentRowsInput {
   assessments: PlcCommonAssessment[];
   aggregates: PlcAssessmentAggregate[];
   libraryEntries: PlcQuizEntry[];
+  videoEntries?: PlcVideoActivityEntry[];
   memberUids: readonly string[];
 }
 
@@ -122,6 +124,24 @@ function sortRows(rows: AssessmentListRow[]): AssessmentListRow[] {
   });
 }
 
+export function earliestBySyncGroup<
+  T extends {
+    syncGroupId: string;
+    sharedAt: number;
+    deletedAt?: number | null;
+  },
+>(entries: readonly T[]): Map<string, T> {
+  const bySyncGroup = new Map<string, T>();
+  for (const entry of entries) {
+    if (entry.deletedAt != null) continue;
+    const existing = bySyncGroup.get(entry.syncGroupId);
+    if (!existing || entry.sharedAt < existing.sharedAt) {
+      bySyncGroup.set(entry.syncGroupId, entry);
+    }
+  }
+  return bySyncGroup;
+}
+
 export function buildAssessmentRows(
   input: BuildAssessmentRowsInput
 ): AssessmentListRow[] {
@@ -129,28 +149,30 @@ export function buildAssessmentRows(
   for (const agg of input.aggregates) {
     aggregateById.set(agg.assessmentId, agg);
   }
-  const libraryBySyncGroup = new Map<string, PlcQuizEntry>();
-  for (const entry of input.libraryEntries) {
-    if (entry.deletedAt != null) continue;
-    const existing = libraryBySyncGroup.get(entry.syncGroupId);
-    if (!existing || entry.sharedAt < existing.sharedAt) {
-      libraryBySyncGroup.set(entry.syncGroupId, entry);
-    }
-  }
+  const libraryBySyncGroup = earliestBySyncGroup(input.libraryEntries);
+  const videoBySyncGroup = earliestBySyncGroup(input.videoEntries ?? []);
 
   const rows: AssessmentListRow[] = [];
   const coveredSyncGroups = new Set<string>();
   for (const assessment of input.assessments) {
-    if (assessment.deletedAt != null || assessment.kind === 'video-activity')
-      continue;
+    if (assessment.deletedAt != null) continue;
     const isQuiz = assessment.kind === 'quiz';
     if (isQuiz) coveredSyncGroups.add(assessment.syncGroupId);
     const aggregate = aggregateById.get(assessment.id) ?? null;
     const library = isQuiz
       ? (libraryBySyncGroup.get(assessment.syncGroupId) ?? null)
       : null;
+    const video =
+      assessment.kind === 'video-activity'
+        ? videoBySyncGroup.get(assessment.syncGroupId)
+        : undefined;
     const title =
-      firstNonEmpty([assessment.title, aggregate?.title, library?.title]) ?? '';
+      firstNonEmpty([
+        assessment.title,
+        aggregate?.title,
+        library?.title,
+        video?.title,
+      ]) ?? '';
     rows.push({
       id: assessment.id,
       assessmentId: assessment.id,
@@ -158,7 +180,7 @@ export function buildAssessmentRows(
       kind: assessment.kind,
       status: aggregateStatus(aggregate),
       archived: assessment.status === 'closed' || library?.archived === true,
-      questionCount: library?.questionCount ?? null,
+      questionCount: library?.questionCount ?? video?.questionCount ?? null,
       teacherCount: aggregate?.teacherCount ?? 0,
       memberCount: teacherPoolSize(input.memberUids, aggregate),
       studentCount: aggregate?.studentCount ?? 0,

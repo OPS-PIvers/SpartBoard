@@ -332,6 +332,7 @@ export { guidedLearningLateRevealKey } from './guidedLearningRevealKey';
 export {
   gradeIndexQuizResponse,
   gradeIndexQuizGrade,
+  gradeIndexGuidedLearningGrade,
   gradeIndexVideoResponse,
   gradeIndexVideoGrade,
   gradeIndexGuidedLearningResponse,

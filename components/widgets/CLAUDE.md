@@ -34,9 +34,8 @@ Sound goes through the shared `AudioContext` in `utils/timeToolAudio.ts` (`getAu
 
 All agents must follow the shared widget appearance model when building or updating configurable widgets:
 
-- Use shared settings primitives in widget style tabs:
-  - `components/common/TypographySettings.tsx`
-  - `components/common/TextSizePresetSettings.tsx`
+- Declare `fontFamily`, `fontColor` and `textSizePreset` in the widget's `settings.schema.ts` `styleKeys` (shared definitions in `components/settings/schema/styleKeys.ts`, rendered by the drawer's schema fields in `components/settings/renderer/fields/`).
+- Use the shared surface primitive in widget style tabs:
   - `components/common/SurfaceColorSettings.tsx`
 - Prefer these config fields for visual controls:
   - `fontFamily`

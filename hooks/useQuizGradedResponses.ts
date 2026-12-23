@@ -9,7 +9,10 @@ import {
 } from '@/hooks/quizAssignments/gradeDocs';
 import { applyQuizGrades, type QuizGradesByKey } from '@/utils/applyQuizGrades';
 import { readQuizGrade } from '@/utils/readQuizGrade';
-import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
+import {
+  resultsPublishedToStudent,
+  type resolveResultsVisibility,
+} from '@/utils/quizResultsVisibility';
 import { logError } from '@/utils/logError';
 
 export function subscribeQuizGrades(
@@ -57,19 +60,9 @@ function gradeReadKey(
 ): string | null {
   if (!session || !response?._responseKey) return null;
   if (response.status !== 'completed') return null;
-  return gradePublishedToStudent(session, response)
+  return resultsPublishedToStudent(session, response)
     ? response._responseKey
     : null;
-}
-
-export function gradePublishedToStudent(
-  session: Parameters<typeof resolveResultsVisibility>[0],
-  response: Parameters<typeof resolveResultsVisibility>[1]
-): boolean {
-  const published = resolveResultsVisibility(session, response);
-  return published.source === 'student'
-    ? published.visibility !== 'none'
-    : (session?.scoreVisibility ?? 'none') !== 'none';
 }
 
 export function useMyGradedQuizResponse<T extends QuizResponse>(

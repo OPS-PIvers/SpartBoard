@@ -4372,7 +4372,6 @@
       "findSetting": "Einstellung suchen",
       "clearFilter": "Suche löschen",
       "noMatches": "Keine Einstellung passt zu „{{query}}“.",
-      "legacyNotIndexed": "Die Einstellungen dieses Widgets sind noch nicht durchsuchbar.",
       "readOnly": "Diese Tafel ist schreibgeschützt. Einstellungen können nicht geändert werden.",
       "empty": "Standardeinstellungen verfügbar.",
       "loading": "Einstellungen werden geladen…",
@@ -5341,5 +5340,11 @@
       "body": "Die Person, die das Modul erstellt hat, kann das sehen.",
       "strikes": "Du hast die Seite zu oft verlassen. Deine Arbeit wurde abgegeben."
     }
+  },
+  "shareWithSub": {
+    "addSubForCalendars": "Füge eine Vertretung hinzu, um diese Kalender zu teilen."
+  },
+  "quizPaperPublish": {
+    "noPinRecord": "Kein PIN-Eintrag für {{names}}."
   }
 }

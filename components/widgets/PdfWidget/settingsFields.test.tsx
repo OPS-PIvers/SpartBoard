@@ -26,7 +26,6 @@ const makeCtx = (
         'widgetSettings.pdf.none': 'None',
         'widgetSettings.pdf.switchDocument': 'Switch to another PDF',
       })[key] ?? key,
-    surface: 'drawer',
     updateConfig,
     id: 'pdf-field',
     labelId: 'pdf-field-label',

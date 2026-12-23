@@ -25,7 +25,9 @@ import type {
   GuidedLearningSet,
   GuidedLearningStep,
   GuidedLearningQuestion,
+  TurnInStamp,
 } from '@/types';
+import { glGradeDoc } from '@/utils/guidedLearningGradeDocs';
 
 const DELETE_FIELD_SENTINEL = Symbol('test:deleteField()');
 
@@ -234,6 +236,22 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
       `guided_learning_sessions/${ASSIGNMENT_ID}/grades/u1`,
       { score: 50, attempt: 0, updatedAt: expect.any(Number) as number }
     );
+  });
+
+  it('stamps the grade doc no earlier than the server turn-in time', () => {
+    const at = Date.now() + 3_600_000;
+    expect(
+      glGradeDoc({ completedAt: 1, turnIn: { at } as TurnInStamp }, 50, 10)
+        .updatedAt
+    ).toBe(at);
+  });
+
+  it('stamps a resubmitted response no earlier than its new completedAt', () => {
+    const completedAt = Date.now() + 3_600_000;
+    expect(
+      glGradeDoc({ completedAt, turnIn: { at: 1 } as TurnInStamp }, 50, 10)
+        .updatedAt
+    ).toBe(completedAt);
   });
 
   it('deleteAssignment deletes each response and its grade doc together', async () => {

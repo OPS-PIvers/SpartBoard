@@ -3585,6 +3585,7 @@ describe('index barrel — deployed export set', () => {
     'guidedLearningLateRevealKey',
     'gradeIndexQuizResponse',
     'gradeIndexQuizGrade',
+    'gradeIndexGuidedLearningGrade',
     'gradeIndexVideoResponse',
     'gradeIndexVideoGrade',
     'gradeIndexGuidedLearningResponse',

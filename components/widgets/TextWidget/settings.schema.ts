@@ -5,13 +5,11 @@ import {
   AlignVerticalJustifyStart,
 } from 'lucide-react';
 import type { TextConfig } from '@/types';
-import type { FieldCtx } from '@/components/settings/schema/types';
 import { defineSettings } from '@/components/settings/schema/defineSettings';
 import { STICKY_NOTE_COLORS } from '@/config/colors';
 import { NOTE_COLOR_PRESETS } from '@/config/widgetAppearance';
 import { TemplateGrid } from './TemplateGrid';
 
-const inDrawer = (ctx: FieldCtx) => ctx.surface === 'drawer';
 const iconClass = 'w-3.5 h-3.5';
 
 export default defineSettings<TextConfig>({
@@ -36,7 +34,6 @@ export default defineSettings<TextConfig>({
           type: 'color',
           label: 'noteColor',
           presets: NOTE_COLOR_PRESETS,
-          visibleWhen: inDrawer,
           readValue: (ctx) => ctx.config.bgColor ?? STICKY_NOTE_COLORS.yellow,
         },
         {
@@ -69,7 +66,6 @@ export default defineSettings<TextConfig>({
               }),
             },
           ],
-          visibleWhen: inDrawer,
           readValue: (ctx) => ctx.config.verticalAlign ?? 'center',
         },
       ],

@@ -97,6 +97,7 @@
       "gradeIndexFlashcardProgress",
       "gradeIndexFlashcardSession",
       "gradeIndexGuidedLearningAssignment",
+      "gradeIndexGuidedLearningGrade",
       "gradeIndexGuidedLearningResponse",
       "gradeIndexGuidedLearningSession",
       "gradeIndexMark",

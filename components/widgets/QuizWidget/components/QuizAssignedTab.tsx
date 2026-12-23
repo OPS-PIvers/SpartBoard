@@ -1168,6 +1168,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       <>
         {dialogs}
         <AssignedSplitRows
+          assignment={a}
           title={a.quizTitle}
           status={status}
           now={now}
@@ -1216,6 +1217,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
     <>
       {dialogs}
       <AssignedRow
+        assignment={a}
         title={a.quizTitle}
         status={status}
         nowMs={now}

@@ -760,13 +760,50 @@ describe('handlePublishPaperResults', () => {
       classId: 'other-teachers-class',
     };
     const { result } = await publish(docs);
-    expect(result).toEqual({ pointersWritten: 0, unlinked: 1, unplaced: 3 });
+    expect(result).toEqual({
+      pointersWritten: 0,
+      unlinked: 1,
+      unplaced: 3,
+      noPinRecord: [
+        {
+          studentUid: 'someone-else',
+          classId: 'class-1',
+          pin: '',
+          classPeriod: '',
+        },
+      ],
+    });
     expect(
       docs[`student_assignments/someone-else/items/${ASSIGNMENT}`]
     ).toBeUndefined();
     expect(
       docs[`student_assignments/pseudo-s2/items/${ASSIGNMENT}`]
     ).toBeUndefined();
+  });
+
+  it('names a paper student whose pin_index entry is gone', async () => {
+    const docs = withResponses();
+    docs[`quiz_sessions/${ASSIGNMENT}/responses/gone`] = {
+      studentUid: 'gone',
+      classId: 'class-1',
+      paperBatchId: BATCH,
+      pin: '0042',
+      classPeriod: 'Period 1',
+    };
+    const { result } = await publish(docs);
+    expect(result).toEqual({
+      pointersWritten: 1,
+      unlinked: 1,
+      unplaced: 2,
+      noPinRecord: [
+        {
+          studentUid: 'gone',
+          classId: 'class-1',
+          pin: '0042',
+          classPeriod: 'Period 1',
+        },
+      ],
+    });
   });
 
   it("leaves another teacher's or another kind's pointer at this id untouched", async () => {

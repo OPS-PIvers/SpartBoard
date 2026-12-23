@@ -5797,11 +5797,6 @@ export interface BuildingGraphicOrganizerDefaults {
   fontFamily?: string;
   cardColor?: string;
   cardOpacity?: number;
-  // NOTE: no `fontColor` — GraphicOrganizer's Appearance tab exposes a
-  // fontColor picker via the shared TypographySettings primitive, but
-  // GraphicOrganizer/Widget.tsx renders node text with hardcoded slate colors
-  // and never reads `config.fontColor`. Seeding it here would set a value the
-  // widget never consumes (same dead-control situation handled for ConceptWeb).
 }
 
 export interface GraphicOrganizerGlobalConfig {
@@ -5899,10 +5894,6 @@ export interface BuildingConceptWebDefaults {
   fontFamily?: GlobalFontFamily;
   cardColor?: string;
   cardOpacity?: number;
-  // NOTE: `ConceptWebConfig.fontColor` exists (written by the shared
-  // TypographySettings panel) but ConceptWeb's widget renders node text with
-  // a hardcoded `text-slate-800` and never reads it — so there is no
-  // per-building `fontColor` default here (it would be a dead control).
 }
 
 export interface ConceptWebGlobalConfig {
@@ -8117,7 +8108,8 @@ export type GlobalFeature =
   | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
   | 'widget-links'
-  | 'prompt-live-italic';
+  | 'prompt-live-italic'
+  | 'excluded-student-count';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';

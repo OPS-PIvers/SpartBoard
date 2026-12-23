@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { VideoActivityResponse, VideoActivitySession } from '@/types';
-import { gradePublishedToStudent } from '@/hooks/useQuizGradedResponses';
+import { resultsPublishedToStudent } from '@/utils/quizResultsVisibility';
 import {
   VA_GRADES_COLLECTION,
   vaGradeRef,
@@ -97,7 +97,7 @@ export function useVideoActivityGradedResponses(
   );
 }
 
-type MyResponseSession = Parameters<typeof gradePublishedToStudent>[0] &
+type MyResponseSession = Parameters<typeof resultsPublishedToStudent>[0] &
   Pick<VideoActivitySession, 'id'>;
 
 export function useMyGradedVideoActivityResponse<
@@ -112,7 +112,7 @@ export function useMyGradedVideoActivityResponse<
     session &&
     response &&
     response.completedAt != null &&
-    gradePublishedToStudent(session, response)
+    resultsPublishedToStudent(session, response)
       ? responseDocId
       : null;
   const [loaded, setLoaded] = useState<{
