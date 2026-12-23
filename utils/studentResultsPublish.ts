@@ -471,11 +471,51 @@ export async function hideResultsForStudents(
   });
 }
 
+async function restoreVaResults(
+  sessionId: string,
+  responseKeys: string[],
+  classVisibility: QuizScoreVisibility
+): Promise<void> {
+  const now = Date.now();
+  const snaps = await Promise.all(
+    Array.from(new Set(responseKeys)).map((key) =>
+      getDoc(responseRef(VA_SESSIONS_COLLECTION, sessionId, key))
+    )
+  );
+  await commitPatches(
+    snaps.map((snap) => {
+      const data = snap.data() as VideoActivityResponse;
+      return {
+        ref: snap.ref,
+        patch: { resultsOverride: deleteField() },
+        grade: {
+          ref: vaGradeRef(sessionId, snap.id),
+          data: vaGradeDoc(
+            { ...data, resultsOverride: undefined },
+            { verdictsWithheld: data.verdictsWithheld },
+            classVisibility,
+            now
+          ),
+        },
+      };
+    })
+  );
+}
+
 export async function clearResultsOverride(
   collectionName: string,
   sessionId: string,
   responseKeys: string[]
 ): Promise<void> {
+  if (collectionName === VA_SESSIONS_COLLECTION) {
+    const session = await getDoc(doc(db, VA_SESSIONS_COLLECTION, sessionId));
+    const classVisibility = session.data()?.scoreVisibility as
+      QuizScoreVisibility | undefined;
+    if (visibilityShowsResponses(classVisibility)) {
+      await restoreVaResults(sessionId, responseKeys, classVisibility);
+      return;
+    }
+  }
   await patchResultsOverride(
     collectionName,
     sessionId,

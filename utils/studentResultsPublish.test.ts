@@ -505,6 +505,30 @@ describe('hide and clear', () => {
     expect(grades.size).toBe(0);
   });
 
+  it('rebuilds the VA grade doc on clear when the class shows responses', async () => {
+    const grading = { q1: { pointsAwarded: 1, gradedAt: 1, gradedBy: 't' } };
+    docs.set('video_activity_sessions/s1', {
+      scoreVisibility: 'score-and-responses',
+    });
+    docs.set('video_activity_sessions/s1/responses/u1', {
+      completedAt: 5,
+      completedAttempts: 1,
+      score: 100,
+      grading,
+      answers: [{ questionId: 'q1', answer: 'a', isCorrect: true }],
+      resultsOverride: { mode: 'hidden', publishedAt: 1 },
+    });
+    await clearResultsOverride('video_activity_sessions', 's1', ['u1']);
+    expect(writes[0].patch.resultsOverride).toBe(DELETE);
+    expect(grades.get('video_activity_sessions/s1/grades/u1')).toEqual({
+      score: 100,
+      isCorrect: { q1: true },
+      grading,
+      attempt: 1,
+      updatedAt: expect.any(Number) as number,
+    });
+  });
+
   it.each([
     ['hide', hideResultsForStudents],
     ['clear', clearResultsOverride],
