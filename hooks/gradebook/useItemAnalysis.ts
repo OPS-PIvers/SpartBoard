@@ -20,6 +20,7 @@ import {
 import { notScoredSectionsOf, withNotChosen } from '@/utils/quizSections';
 import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { logError } from '@/utils/logError';
+import { readQuizGrade } from '@/utils/readQuizGrade';
 import type {
   QuestionTargetTag,
   QuizAssignment,
@@ -166,7 +167,7 @@ export function useItemAnalysis(
           googleAccessToken,
           refreshGoogleToken
         );
-        const [quiz, snap, session] = await Promise.all([
+        const [quiz, snap, session, grades] = await Promise.all([
           loadAssignmentAnswerKeyQuiz(
             assignment?.quizDriveFileId ?? fileId,
             frozenId,
@@ -179,12 +180,25 @@ export function useItemAnalysis(
           ),
           getDocs(collection(db, 'quiz_sessions', sessionId, 'responses')),
           getDoc(doc(db, 'quiz_sessions', sessionId)),
+          getDocs(collection(db, 'quiz_sessions', sessionId, 'grades')).catch(
+            (err: unknown) => {
+              logError('useItemAnalysis.grades', err, { sessionId });
+              return null;
+            }
+          ),
         ]);
+        const gradeByKey = new Map(
+          grades?.docs.map((d) => [d.id, d.data()]) ?? []
+        );
         const sections = (session.data() as Partial<QuizSession> | undefined)
           ?.sections;
         const responses = withNotChosen(
           snap.docs
-            .map((d) => wellFormedQuizResponse(d.data() as QuizResponse))
+            .map((d) =>
+              wellFormedQuizResponse(
+                readQuizGrade(d.data() as QuizResponse, gradeByKey.get(d.id))
+              )
+            )
             .filter((r) => inClass.has(r.studentUid)),
           notScoredSectionsOf(sections)
         );

@@ -31,6 +31,7 @@ vi.mock('firebase/firestore', () => {
 });
 
 const RESPONSES = 'quiz_sessions/a1/responses';
+const GRADES = 'quiz_sessions/a1/grades';
 const SESSION = 'quiz_sessions/a1';
 const section = { id: 's', title: 'Survey', questionIds: ['q1'] };
 const assignments = [
@@ -99,5 +100,64 @@ describe('Assigned rows with session sections', () => {
     expect(needs()).toBe(0);
     emitSections([section]);
     expect(needs()).toBe(1);
+  });
+});
+
+describe('Assigned rows with grade docs', () => {
+  const essayGrade = { pointsAwarded: 1, gradedBy: 't', gradedAt: 2 };
+  const submit = (status: string) =>
+    emit(RESPONSES, {
+      docs: [
+        {
+          id: 's1',
+          data: () => ({
+            studentUid: 's1',
+            status,
+            submittedAt: 1,
+            completedAttempts: 1,
+            answers: [{ questionId: 'q1', answer: 'Because', answeredAt: 1 }],
+          }),
+        },
+      ],
+    });
+  const rows = () =>
+    renderHook(() => useQuizAssignedRows(assignments, quizzes, load, []));
+
+  beforeEach(() => {
+    listeners.clear();
+    access.sectionScoring = false;
+  });
+
+  it('listens for grade docs only once a response is completed', async () => {
+    rows();
+    submit('in-progress');
+    expect(listeners.has(GRADES)).toBe(false);
+    submit('completed');
+    await waitFor(() => expect(listeners.has(GRADES)).toBe(true));
+    submit('in-progress');
+    await waitFor(() => expect(listeners.has(GRADES)).toBe(false));
+  });
+
+  it('counts a mark held only on the grade doc, and forgets it once the listener closes', async () => {
+    const { result } = rows();
+    const needs = () => result.current.rows[0].needsGrading;
+    submit('completed');
+    await waitFor(() => expect(needs()).toBe(1));
+    emit(GRADES, {
+      docs: [
+        {
+          id: 's1',
+          data: () => ({
+            grading: { q1: essayGrade },
+            attempt: 1,
+            updatedAt: 2,
+          }),
+        },
+      ],
+    });
+    await waitFor(() => expect(needs()).toBeFalsy());
+    submit('in-progress');
+    submit('completed');
+    await waitFor(() => expect(needs()).toBe(1));
   });
 });

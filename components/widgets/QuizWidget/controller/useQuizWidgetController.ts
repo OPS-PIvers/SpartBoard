@@ -24,6 +24,7 @@ import { useDialog } from '@/context/useDialog';
 import { useQuiz } from '@/hooks/useQuiz';
 import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
 import { useQuizSessionTeacher } from '@/hooks/useQuizSession';
+import { useQuizGradedResponses } from '@/hooks/useQuizGradedResponses';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { useQuizReorder } from '@/hooks/useQuizReorder';
 import { useQuizDelete } from '@/hooks/useQuizDelete';
@@ -229,6 +230,7 @@ export const useQuizWidgetController = ({
     reopenStudentAttempt,
     revealAnswer,
   } = liveSessionApi;
+  const gradedResponses = useQuizGradedResponses(liveSession?.id, responses);
 
   const activeAssignmentLockedCount = useMemo(
     () => responses.filter((r) => r.resultsLockedOut === true).length,
@@ -617,7 +619,7 @@ export const useQuizWidgetController = ({
     assignments,
     liveSession,
     liveSessionLoading,
-    responses,
+    responses: gradedResponses,
     liveQuizData,
     updateWidget,
     addWidget,
@@ -909,6 +911,7 @@ export const useQuizWidgetController = ({
     },
     live: {
       ...liveSessionApi,
+      responses: gradedResponses,
       reopenWithCurrentKey,
       reopenPickFor,
       setReopenPickFor,

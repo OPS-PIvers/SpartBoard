@@ -39,6 +39,7 @@ import {
   QUIZ_SESSIONS_COLLECTION,
   RESPONSES_COLLECTION,
 } from '@/hooks/useQuizSession';
+import { useQuizGradedResponses } from '@/hooks/useQuizGradedResponses';
 import { normalizeQuizCode } from '@/utils/quizCode';
 import { findQuizSessionsByCode } from '@/utils/quizJoinCodes';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
@@ -216,9 +217,10 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
 
   const {
     session,
-    responses,
+    responses: ownResponses,
     loading: sessionLoading,
   } = useQuizSessionTeacher(sessionId);
+  const responses = useQuizGradedResponses(session?.id, ownResponses);
 
   const [loadedQuiz, setLoadedQuiz] = useState<{
     key: string;
