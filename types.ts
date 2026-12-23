@@ -2126,7 +2126,6 @@ export type BloomsContent = Partial<
 >;
 
 export interface BloomsTaxonomyConfig {
-  enabledCategories?: BloomsCategoryKey[];
   cardColor?: string;
   cardOpacity?: number;
   themeColor?: string;

@@ -1737,7 +1737,7 @@ describe('DashboardView Gestures & Navigation', () => {
       setCollectionDefaultBoard: vi.fn(),
     };
 
-    it('sets role="status" + aria-live="polite" on normal toasts and role="alert" on error toasts', () => {
+    it('announces normal toasts through a polite live region and error toasts through role="alert"', () => {
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
         activeDashboard: mockDashboards[1],
         dashboards: mockDashboards,
@@ -1754,9 +1754,12 @@ describe('DashboardView Gestures & Navigation', () => {
 
       renderView();
 
-      const statusToast = screen.getByText('Saved').closest('[role="status"]');
-      expect(statusToast).not.toBeNull();
-      expect(statusToast).toHaveAttribute('aria-live', 'polite');
+      const region = document.querySelector(
+        '[data-toast-stack] [role="status"]'
+      );
+      expect(region).toHaveAttribute('aria-live', 'polite');
+      expect(region).toHaveTextContent('Saved');
+      expect(region).not.toHaveTextContent('Save failed');
 
       const alertToast = screen
         .getByText('Save failed')

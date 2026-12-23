@@ -5,7 +5,6 @@ import {
   BloomsDetailConfig,
   BloomsTaxonomyGlobalConfig,
   BloomsTaxonomyBuildingConfig,
-  BloomsTaxonomyConfig,
   type BloomsCategoryKey,
 } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
@@ -27,11 +26,11 @@ type DetailView =
 export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
-  const { addWidget, removeWidget, addToast, activeDashboard } = useDashboard();
+  const { addWidget, removeWidget, addToast } = useDashboard();
   const { featurePermissions } = useAuth();
 
   const config = widget.config as BloomsDetailConfig;
-  const { parentWidgetId, level } = config;
+  const { level } = config;
   const buildingId = useWidgetBuildingId(widget) ?? '';
 
   const bloomsPerm = featurePermissions.find(
@@ -44,17 +43,11 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
   const { availableCategories, contentOverrides, defaultEnabledCategories } =
     buildingConfig;
 
-  const parentWidget = activeDashboard?.widgets.find(
-    (w) => w.id === parentWidgetId
+  const activeCategories = CONTENT_CATEGORIES.filter(
+    (cat) =>
+      (availableCategories?.includes(cat) ?? true) &&
+      (defaultEnabledCategories?.includes(cat) ?? true)
   );
-  const parentConfig = parentWidget?.config as BloomsTaxonomyConfig | undefined;
-  const enabledCategories = parentConfig?.enabledCategories ??
-    defaultEnabledCategories ?? [...CONTENT_CATEGORIES];
-
-  const activeCategories = CONTENT_CATEGORIES.filter((cat) => {
-    if (availableCategories && !availableCategories.includes(cat)) return false;
-    return enabledCategories.includes(cat);
-  });
 
   const getContent = (category: BloomsCategoryKey): string[] => {
     return (

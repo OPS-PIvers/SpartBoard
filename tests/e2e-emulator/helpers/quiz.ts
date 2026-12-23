@@ -32,7 +32,7 @@ export const openBoard = async (page: Page): Promise<void> => {
 };
 
 const dismissToasts = async (page: Page): Promise<void> => {
-  const toasts = page.locator('[data-toast-stack] > *');
+  const toasts = page.locator('[data-toast]');
   for (let i = await toasts.count(); i > 0; i--) {
     await toasts
       .first()
