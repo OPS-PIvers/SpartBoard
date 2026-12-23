@@ -5,6 +5,7 @@ import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from './libraryMenuProps';
 import type { AssignmentArchiveCardProps, LibraryBadgeTone } from './types';
 import { StatusBadge } from '../StatusBadge';
+import { ExcludedStudentCount } from './ExcludedStudentCount';
 
 interface ToneStyles {
   badgeBg: string;
@@ -47,6 +48,7 @@ const TONE_STYLES: Record<LibraryBadgeTone, ToneStyles> = {
 };
 
 export function AssignmentArchiveCard<TAssignment>({
+  assignment,
   mode,
   status,
   primaryAction,
@@ -132,6 +134,7 @@ export function AssignmentArchiveCard<TAssignment>({
             {meta !== undefined && meta !== null && (
               <span className="contents">{meta}</span>
             )}
+            <ExcludedStudentCount assignment={assignment} />
           </div>
         </div>
 

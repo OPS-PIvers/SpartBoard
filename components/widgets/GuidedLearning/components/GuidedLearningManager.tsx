@@ -91,6 +91,7 @@ import type { FolderDeleteActions } from '@/components/common/library/FolderSide
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
+import { ExcludedStudentCount } from '@/components/common/library/ExcludedStudentCount';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -1136,6 +1137,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
             picked={picked}
           />
         )}
+        <ExcludedStudentCount assignment={a} />
       </span>
     );
 

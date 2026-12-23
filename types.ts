@@ -8117,7 +8117,8 @@ export type GlobalFeature =
   | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
   | 'widget-links'
-  | 'prompt-live-italic';
+  | 'prompt-live-italic'
+  | 'excluded-student-count';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';
