@@ -871,6 +871,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         {reopenDialog}
         {makeUpDialog}
         <AssignedSplitRows
+          assignment={a}
           title={a.activityTitle}
           status={status}
           now={now}
@@ -942,6 +943,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
     <>
       {reopenDialog}
       <AssignedRow
+        assignment={a}
         title={a.activityTitle}
         status={status}
         nowMs={now}

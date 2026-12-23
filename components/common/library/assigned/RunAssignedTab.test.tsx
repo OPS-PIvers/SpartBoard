@@ -8,6 +8,15 @@ import { miniAppRowResponses } from '@/components/widgets/MiniApp/utils/miniAppA
 import type { AssignedResponse } from '@/utils/assignedStatus';
 import { RunAssignedTab } from './RunAssignedTab';
 import { RunAssignedResponsesFixture } from './runAssignedFixture';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
+import {
+  DashboardContext,
+  type DashboardContextValue,
+} from '@/context/DashboardContextValue';
+import {
+  skippedRefs,
+  skippedRosters,
+} from '../__fixtures__/excludedStudentCount';
 
 const actions = {
   openClass: vi.fn(() => Promise.resolve([] as string[])),
@@ -559,5 +568,62 @@ describe('miniAppRowResponses', () => {
 
   it('with no class rows every submission counts for the whole line', () => {
     expect(miniAppRowResponses({}, [{}])[0].classId).toBeUndefined();
+  });
+});
+
+describe('RunAssignedTab skipped students', () => {
+  const skipped = ma({
+    rosterIds: ['p3'],
+    excludedTargets: [skippedRefs.ada, skippedRefs.cy],
+  });
+  const renderSkipped = (split: boolean) =>
+    render(
+      <AuthContext.Provider
+        value={{ canAccessFeature: () => true } as unknown as AuthContextType}
+      >
+        <DashboardContext.Provider
+          value={
+            { rosters: skippedRosters } as unknown as DashboardContextValue
+          }
+        >
+          <RunAssignedResponsesFixture.Provider value={{ a1: [] }}>
+            <RunAssignedTab<MiniAppAssignment>
+              assignments={[skipped]}
+              loading={false}
+              rosters={skippedRosters}
+              collections={{
+                sessionCollection: 'mini_app_sessions',
+                assignmentCollection: 'miniapp_assignments',
+              }}
+              lifecycle={lifecycle}
+              tourWidgetType="miniApp"
+              emptyTitle="Nothing active"
+              emptySub="Assign a mini app from the Library."
+              title={(a) => a.assignmentName}
+              viewOnly={() => false}
+              toInput={miniAppAssignedInput}
+              responsesPath={(a) =>
+                `mini_app_sessions/${a.sessionId}/submissions`
+              }
+              toResponses={miniAppRowResponses}
+              fallbackPrimary={() => ({ label: 'Copy link', onClick: vi.fn() })}
+              menu={() => []}
+              replacedMenuIds={[]}
+              split={
+                split
+                  ? { kindLabel: 'App', searchPlaceholder: 'Search apps' }
+                  : undefined
+              }
+            />
+          </RunAssignedResponsesFixture.Provider>
+        </DashboardContext.Provider>
+      </AuthContext.Provider>
+    );
+
+  it.each([false, true])('shows the count (split view %s)', (split) => {
+    renderSkipped(split);
+    expect(screen.getByTestId('excluded-student-count')).toHaveTextContent(
+      '1 student skipped'
+    );
   });
 });
