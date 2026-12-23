@@ -235,9 +235,7 @@ export const VideoActivityEditorModal: React.FC<
           • {totalPoints} {totalPoints === 1 ? 'point' : 'points'}
         </span>
         {importedFrom && <ImportAttributionLine attribution={importedFrom} />}
-        {importLeftOut && (
-          <span className="text-amber-700">{importLeftOut}</span>
-        )}
+        {importLeftOut && <p className="text-amber-200">{importLeftOut}</p>}
       </>
     ),
     [questions.length, totalPoints, importedFrom, importLeftOut]
