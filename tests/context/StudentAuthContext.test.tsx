@@ -403,7 +403,7 @@ describe('StudentAuthContext — kept quiz answers on a shared device', () => {
     expect(keptKeys()).toHaveLength(1);
   });
 
-  it('clears kept answers when an idle session is signed out', async () => {
+  it('keeps unsent answers when an idle session is signed out', async () => {
     keepFor('pseudo-good');
     vi.mocked(isStudentSessionStale).mockResolvedValueOnce(true);
     renderProvider();
@@ -412,7 +412,7 @@ describe('StudentAuthContext — kept quiz answers on a shared device', () => {
     await waitFor(() => {
       expect(firebaseAuth.signOut).toHaveBeenCalledWith(auth);
     });
-    expect(keptKeys()).toHaveLength(0);
+    expect(keptKeys()).toHaveLength(1);
   });
 
   it('clears kept answers when the account is not a student', async () => {
