@@ -96,7 +96,7 @@ export const createQuiz = async (page: Page, title: string): Promise<void> => {
 
 export const expectToast = async (page: Page, text: string): Promise<void> => {
   await expect(
-    page.getByRole('status').filter({ hasText: text }).first()
+    page.locator('[data-toast]').filter({ hasText: text }).first()
   ).toBeVisible();
 };
 

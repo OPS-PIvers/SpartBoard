@@ -69,7 +69,7 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
     await expect(widget.getByText('Live', { exact: true })).toBeVisible();
     await expect(widget.getByText(QUIZ)).toBeVisible();
     await expect(
-      page.getByRole('status').filter({ hasText: 'Assignment resumed.' })
+      page.locator('[data-toast]').filter({ hasText: 'Assignment resumed.' })
     ).toHaveCount(0);
     const status = widget.getByRole('group', { name: 'Student status' });
     await expect(
