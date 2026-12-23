@@ -7,9 +7,17 @@ import { useDashboard } from '@/context/useDashboard';
 import { claimBoardTrigger } from '@/utils/boardTriggerClaim';
 
 vi.mock('@/context/useDashboard');
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({ user: { uid: 'me' } }),
+}));
 vi.mock('@/utils/boardTriggerClaim', () => ({
   claimBoardTrigger: vi.fn().mockResolvedValue(true),
 }));
+
+const inShare = (shareId: string) => ({
+  wrapper: ({ children }: { children: ReactNode }) =>
+    createElement(BoardLinkedShareContext, { value: shareId }, children),
+});
 
 const showing = (activeDashboard: unknown, dashboards: unknown[] = []) =>
   (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
@@ -79,12 +87,47 @@ describe('useBoardTriggerClaim', () => {
         linkedShareHostUid: 'host-uid',
       },
     ]);
-    const { result } = renderHook(() => useBoardTriggerClaim('r1'), {
-      wrapper: ({ children }: { children: ReactNode }) =>
-        createElement(BoardLinkedShareContext, { value: 's1' }, children),
-    });
+    const { result } = renderHook(
+      () => useBoardTriggerClaim('r1'),
+      inShare('s1')
+    );
     expect(await result.current(1)).toBe(false);
     expect(claimBoardTrigger).not.toHaveBeenCalled();
+  });
+
+  it("claims on the host's board when a synced copy shares its link", async () => {
+    const copy = {
+      id: 'copy',
+      linkedShareId: 's1',
+      linkedShareRole: 'collaborator',
+      linkedShareHostUid: 'host-uid',
+      widgets: [{ id: 'r1' }],
+    };
+    const own = { ...copy, id: 'own', linkedShareRole: 'owner' };
+    for (const active of [own, { id: 'other', widgets: [{ id: 'x' }] }]) {
+      showing(active, [copy, own]);
+      const { result } = renderHook(
+        () => useBoardTriggerClaim('r1'),
+        inShare('s1')
+      );
+      expect(await result.current(1)).toBe(true);
+    }
+    expect(vi.mocked(claimBoardTrigger).mock.calls).toEqual([
+      ['own', 'r1', 1],
+      [undefined, 'r1', 1],
+    ]);
+  });
+
+  it('never treats a copy of your own share as a guest copy', async () => {
+    showing({
+      id: 'copy',
+      linkedShareRole: 'collaborator',
+      linkedShareHostUid: 'me',
+      widgets: [{ id: 'r1' }],
+    });
+    const { result } = renderHook(() => useBoardTriggerClaim('r1'));
+    await result.current(1);
+    expect(claimBoardTrigger).toHaveBeenCalledWith('copy', 'r1', 1);
   });
 
   it('acts without a claim with no board', async () => {
