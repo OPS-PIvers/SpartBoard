@@ -89,7 +89,6 @@ const makeCtx = (
     canAccessWidget: vi.fn(() => true),
     toolLabel: vi.fn((type: string) => type),
     t: translate,
-    surface: 'drawer',
     updateConfig,
     id: 'materials-field',
     labelId: 'materials-field-label',

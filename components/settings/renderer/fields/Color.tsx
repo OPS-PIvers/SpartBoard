@@ -2,11 +2,7 @@ import React from 'react';
 import type { ColorField } from '@/components/settings/schema/types';
 import type { FieldProps } from '../FieldProps';
 import { ColorPresetPicker } from '@/components/common/ColorPresetPicker';
-import {
-  FONT_COLOR_PRESETS,
-  TEXT_COLOR_SWATCHES,
-  ColorPreset,
-} from '@/config/widgetAppearance';
+import { FONT_COLOR_PRESETS, ColorPreset } from '@/config/widgetAppearance';
 import { resolveLabel } from '../resolveLabel';
 
 const TRANSPARENT = 'transparent';
@@ -27,9 +23,7 @@ export const Color: React.FC<FieldProps<ColorField<string>>> = ({
       ? field.presets.map((preset) =>
           typeof preset === 'string' ? { name: preset, hex: preset } : preset
         )
-      : ctx.surface === 'drawer'
-        ? FONT_COLOR_PRESETS
-        : TEXT_COLOR_SWATCHES;
+      : FONT_COLOR_PRESETS;
   const current = typeof value === 'string' ? value : undefined;
   const isTransparent = current === TRANSPARENT;
   const fallback = presets[0]?.hex ?? '#000000';

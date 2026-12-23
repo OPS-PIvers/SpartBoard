@@ -32,7 +32,6 @@ import { normalizeFlipped } from '@/utils/migration';
 import { followLeaderId } from '@/utils/connectionEngine';
 import type { WidgetData, WidgetType } from '@/types';
 import { SettingsDrawer } from './SettingsDrawer';
-import { LegacySettingsSlot } from './legacy/LegacySettingsSlot';
 import type { WidgetSettingsSchema } from './schema/types';
 import { useSettingsDrawerPlacement } from './useSettingsDrawerPlacement';
 import { useSettingsDrawerCamera } from './useSettingsDrawerCamera';
@@ -365,7 +364,8 @@ export const SettingsDrawerHost: React.FC = () => {
   });
   useEffect(() => {
     if (!widgetType) return undefined;
-    const loader = WIDGET_SETTINGS_SCHEMAS[widgetType];
+    const loader: (() => Promise<WidgetSettingsSchema>) | undefined =
+      WIDGET_SETTINGS_SCHEMAS[widgetType];
     if (!loader) {
       dispatchSchema({ type: widgetType, schema: null });
       return undefined;
@@ -395,18 +395,6 @@ export const SettingsDrawerHost: React.FC = () => {
   );
 
   const widgetId = widget?.id;
-  const widgetConfig = widget?.config;
-  const legacySettingsContent = useMemo(
-    () => (widget ? <LegacySettingsSlot widget={widget} /> : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- memoized on id + config only (§4.8)
-    [widgetId, widgetConfig]
-  );
-  const legacyStyleContent = useMemo(
-    () =>
-      widget ? <LegacySettingsSlot widget={widget} slot="appearance" /> : null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- memoized on id + config only (§4.8)
-    [widgetId, widgetConfig]
-  );
 
   const handleClose = useCallback(() => {
     if (!widgetId) return;
@@ -518,8 +506,6 @@ export const SettingsDrawerHost: React.FC = () => {
           updateConfig={updateConfig}
           globalStyle={globalStyle}
           schema={schema}
-          legacySettingsContent={legacySettingsContent}
-          legacyStyleContent={legacyStyleContent}
           readOnly={readOnly}
           isAdmin={isAdmin === true}
           profileLoaded={profileLoaded}

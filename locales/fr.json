@@ -4372,7 +4372,6 @@
       "findSetting": "Rechercher un paramètre",
       "clearFilter": "Effacer la recherche",
       "noMatches": "Aucun paramètre ne correspond à « {{query}} ».",
-      "legacyNotIndexed": "Les paramètres de ce widget ne sont pas encore consultables par recherche.",
       "readOnly": "Ce tableau est en lecture seule. Les paramètres ne peuvent pas être modifiés.",
       "empty": "Paramètres standard disponibles.",
       "loading": "Chargement des paramètres…",
