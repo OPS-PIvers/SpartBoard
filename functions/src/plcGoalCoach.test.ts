@@ -164,6 +164,15 @@ describe('goal coach video assessments', () => {
     expect(prompt.includes('Cell video check')).toBe(sent);
     expect(prompt).toContain('Unit 4 CFA');
   });
+
+  it('leaves video assessments out when the access check fails', async () => {
+    const { deps } = setup({ extra, video: true });
+    vi.mocked(deps.seesVideoResults).mockRejectedValueOnce(new Error('down'));
+    await runGoalCoach({ plcId: PLC, goal: GOAL }, MEMBER, {}, deps);
+    const prompt = vi.mocked(deps.generate).mock.calls[0][0];
+    expect(prompt).not.toContain('Cell video check');
+    expect(prompt).toContain('Unit 4 CFA');
+  });
 });
 
 describe('parseGoalCoachRequest', () => {

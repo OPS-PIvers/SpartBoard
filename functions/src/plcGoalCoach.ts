@@ -162,7 +162,7 @@ export async function runGoalCoach(
     const [rubric, context] = await Promise.all([
       loadRubric(deps.db),
       loadContext(deps.db, req.plcId, plc, () =>
-        deps.seesVideoResults(token, uid)
+        deps.seesVideoResults(token, uid).catch(() => false)
       ),
     ]);
     const text = await deps.generate(

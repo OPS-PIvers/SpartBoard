@@ -62,6 +62,10 @@ vi.mock('@/components/plc/comments/PlcCommentsThread', () => ({
   ),
 }));
 
+vi.mock('@/hooks/usePlcVideoActivities', () => ({
+  usePlcVideoActivities: () => ({ videoActivities: [] }),
+}));
+
 vi.mock('@/hooks/useLearningTargets', () => ({
   usePlcLearningTargets: () => ({
     list: { targets: [], masteryCutoffs: { proficient: 90, approaching: 70 } },

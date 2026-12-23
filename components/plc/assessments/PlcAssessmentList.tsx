@@ -51,6 +51,7 @@ import {
   type PlcQuizActionTarget,
 } from '@/hooks/usePlcQuizActions';
 import { logError } from '@/utils/logError';
+import { PLC_VIDEO_RESULTS_FEATURE } from '@/utils/plcVideoResults';
 import { buildPlcAssessmentPath, spaNavigate } from '@/utils/plcPath';
 import { FolderSidebar } from '@/components/common/library/FolderSidebar';
 import { LibraryDndContext } from '@/components/common/library/LibraryDndContext';
@@ -622,7 +623,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
     setPendingQuizReveal,
   } = useDashboard();
   const { showPrompt } = useDialog();
-  const { user, getAssignmentMode } = useAuth();
+  const { user, getAssignmentMode, canAccessFeature } = useAuth();
   const showInQuiz = useCallback(
     (row: AssessmentListRow, target: 'monitor' | 'library') => {
       const quizWidget = activeDashboard?.widgets.find(
@@ -670,7 +671,9 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
     loading: libraryLoading,
     error: libraryError,
   } = usePlcQuizzes(plc.id);
-  const { videoActivities: videoEntries } = usePlcVideoActivities(plc.id);
+  const { videoActivities: videoEntries } = usePlcVideoActivities(
+    canAccessFeature(PLC_VIDEO_RESULTS_FEATURE) ? plc.id : null
+  );
   const folderState = usePlcFolders(plc.id);
   const quizActions = usePlcQuizActions(plc);
 

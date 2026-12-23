@@ -394,6 +394,25 @@ describe('PlcAssessmentList', () => {
     expect(rowByTitle('Ratios warm-up')).toHaveTextContent('No results yet');
   });
 
+  it('renders a video assessment row with the video icon', () => {
+    mockAssessmentsSlice = {
+      ...mockAssessmentsSlice,
+      data: [
+        makeAssessment({
+          id: 'v1',
+          kind: 'video-activity',
+          syncGroupId: 'g-vid',
+          title: 'Cell video check',
+        }),
+      ],
+    };
+    mockLibrary = [];
+    render(<PlcAssessmentList plc={plc} onCloseDashboard={vi.fn()} />);
+    const row = rowByTitle('Cell video check');
+    expect(row.querySelector('svg.lucide-video')).not.toBeNull();
+    expect(row.querySelector('svg.lucide-book-open')).toBeNull();
+  });
+
   it('shows the "In your library" badge only for imported sync groups', () => {
     mockInLibraryGroups = ['g-lib'];
     render(<PlcAssessmentList plc={plc} onCloseDashboard={vi.fn()} />);

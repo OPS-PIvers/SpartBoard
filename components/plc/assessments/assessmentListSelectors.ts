@@ -124,6 +124,24 @@ function sortRows(rows: AssessmentListRow[]): AssessmentListRow[] {
   });
 }
 
+export function earliestBySyncGroup<
+  T extends {
+    syncGroupId: string;
+    sharedAt: number;
+    deletedAt?: number | null;
+  },
+>(entries: readonly T[]): Map<string, T> {
+  const bySyncGroup = new Map<string, T>();
+  for (const entry of entries) {
+    if (entry.deletedAt != null) continue;
+    const existing = bySyncGroup.get(entry.syncGroupId);
+    if (!existing || entry.sharedAt < existing.sharedAt) {
+      bySyncGroup.set(entry.syncGroupId, entry);
+    }
+  }
+  return bySyncGroup;
+}
+
 export function buildAssessmentRows(
   input: BuildAssessmentRowsInput
 ): AssessmentListRow[] {
@@ -131,20 +149,8 @@ export function buildAssessmentRows(
   for (const agg of input.aggregates) {
     aggregateById.set(agg.assessmentId, agg);
   }
-  const libraryBySyncGroup = new Map<string, PlcQuizEntry>();
-  for (const entry of input.libraryEntries) {
-    if (entry.deletedAt != null) continue;
-    const existing = libraryBySyncGroup.get(entry.syncGroupId);
-    if (!existing || entry.sharedAt < existing.sharedAt) {
-      libraryBySyncGroup.set(entry.syncGroupId, entry);
-    }
-  }
-
-  const videoBySyncGroup = new Map<string, PlcVideoActivityEntry>();
-  for (const entry of input.videoEntries ?? []) {
-    if (entry.deletedAt != null) continue;
-    videoBySyncGroup.set(entry.syncGroupId, entry);
-  }
+  const libraryBySyncGroup = earliestBySyncGroup(input.libraryEntries);
+  const videoBySyncGroup = earliestBySyncGroup(input.videoEntries ?? []);
 
   const rows: AssessmentListRow[] = [];
   const coveredSyncGroups = new Set<string>();
