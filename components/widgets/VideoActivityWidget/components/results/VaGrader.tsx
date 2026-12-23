@@ -20,7 +20,7 @@ import {
 export const VaGrader: React.FC<{
   session: Pick<
     VideoActivitySession,
-    'id' | 'assignmentName' | 'activityTitle'
+    'id' | 'assignmentName' | 'activityTitle' | 'scoreVisibility'
   >;
   questions: readonly VideoActivityQuestion[];
   responses: readonly VideoActivityResponse[];
@@ -86,7 +86,8 @@ export const VaGrader: React.FC<{
           responseKey,
           key,
           vaGradeForAnswer(grade, byKey.get(responseKey), key),
-          byKey.get(responseKey)
+          byKey.get(responseKey),
+          session.scoreVisibility
         )
       }
       onClearGrade={(responseKey, key) =>
@@ -94,7 +95,8 @@ export const VaGrader: React.FC<{
           session.id,
           responseKey,
           key,
-          byKey.get(responseKey)
+          byKey.get(responseKey),
+          session.scoreVisibility
         )
       }
       clearOnBlankPoints

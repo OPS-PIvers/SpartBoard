@@ -502,5 +502,22 @@ describe('hide and clear', () => {
     expect(writes[0].patch.resultsOverride).toMatchObject({ mode: 'hidden' });
     await clearResultsOverride('guided_learning_sessions', 'g1', ['u1']);
     expect(writes[1].patch.resultsOverride).toBe(DELETE);
+    expect(grades.size).toBe(0);
   });
+
+  it.each([
+    ['hide', hideResultsForStudents],
+    ['clear', clearResultsOverride],
+  ])(
+    'strips published verdicts and marks from the VA grade doc on %s',
+    async (_name, action) => {
+      await action('video_activity_sessions', 's1', ['u1', 'u2']);
+      expect([...grades]).toEqual(
+        ['u1', 'u2'].map((key) => [
+          `video_activity_sessions/s1/grades/${key}`,
+          { isCorrect: DELETE, grading: DELETE },
+        ])
+      );
+    }
+  );
 });

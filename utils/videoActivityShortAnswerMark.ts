@@ -20,17 +20,18 @@ import {
   type VaGradeDoc,
 } from '@/utils/videoActivityGradeDocs';
 import { quizGradeApplies } from '@/utils/readQuizGrade';
+import { isVaResponseCompleted } from '@/utils/videoActivityState';
 
 async function writeShortAnswerMark(
   sessionId: string,
   responseKey: string,
   questionId: string,
   grade: WrittenAnswerGrade | null,
-  response: VideoActivityResponse | undefined
+  response: VideoActivityResponse | undefined,
+  scoreVisibility: QuizScoreVisibility | undefined
 ): Promise<void> {
   const now = Date.now();
   const value = grade ?? deleteField();
-  const sessionRef = doc(db, VA_SESSIONS_COLLECTION, sessionId);
   const responseRef = doc(
     db,
     VA_SESSIONS_COLLECTION,
@@ -40,10 +41,7 @@ async function writeShortAnswerMark(
   );
   const gradeRef = vaGradeRef(sessionId, responseKey);
   const gradingPath = new FieldPath('grading', questionId);
-  const session = await getDoc(sessionRef).catch(() => null);
-  const visibility = session?.data()?.scoreVisibility as
-    QuizScoreVisibility | undefined;
-  if (!response || !vaGradeShowsResponses(response, visibility, now)) {
+  if (!response || !vaGradeShowsResponses(response, scoreVisibility, now)) {
     const published = grade ? null : await getDoc(gradeRef).catch(() => null);
     const publishedGrading = published?.data()
       ?.grading as VaGradeDoc['grading'];
@@ -62,7 +60,7 @@ async function writeShortAnswerMark(
     const prior = existing.exists() ? existing.data() : undefined;
     const applies = quizGradeApplies(
       {
-        status: 'completed',
+        status: isVaResponseCompleted(current) ? 'completed' : 'in-progress',
         completedAttempts: current.completedAttempts,
         submittedAt: current.completedAt,
       },
@@ -88,14 +86,30 @@ export const saveShortAnswerMark = (
   responseKey: string,
   questionId: string,
   grade: WrittenAnswerGrade,
-  response: VideoActivityResponse | undefined
+  response: VideoActivityResponse | undefined,
+  scoreVisibility: QuizScoreVisibility | undefined
 ): Promise<void> =>
-  writeShortAnswerMark(sessionId, responseKey, questionId, grade, response);
+  writeShortAnswerMark(
+    sessionId,
+    responseKey,
+    questionId,
+    grade,
+    response,
+    scoreVisibility
+  );
 
 export const clearShortAnswerMark = (
   sessionId: string,
   responseKey: string,
   questionId: string,
-  response: VideoActivityResponse | undefined
+  response: VideoActivityResponse | undefined,
+  scoreVisibility: QuizScoreVisibility | undefined
 ): Promise<void> =>
-  writeShortAnswerMark(sessionId, responseKey, questionId, null, response);
+  writeShortAnswerMark(
+    sessionId,
+    responseKey,
+    questionId,
+    null,
+    response,
+    scoreVisibility
+  );

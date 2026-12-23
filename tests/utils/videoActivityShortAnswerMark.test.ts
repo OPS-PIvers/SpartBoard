@@ -37,9 +37,8 @@ vi.mock('firebase/firestore', () => {
   };
 });
 
-const SESSION = 'video_activity_sessions/s1';
-const RESPONSE = `${SESSION}/responses/r1`;
-const GRADE = `${SESSION}/grades/r1`;
+const RESPONSE = 'video_activity_sessions/s1/responses/r1';
+const GRADE = 'video_activity_sessions/s1/grades/r1';
 const mark: WrittenAnswerGrade = {
   pointsAwarded: 2,
   gradedAt: 1,
@@ -59,12 +58,10 @@ beforeEach(() => {
 });
 
 describe('VA short-answer mark with responses published', () => {
-  beforeEach(() => {
-    docs.set(SESSION, { scoreVisibility: 'score-and-responses' });
-  });
+  const shown = 'score-and-responses';
 
   it('writes the same mark to the response and the grade doc', async () => {
-    await saveShortAnswerMark('s1', 'r1', 'q1', mark, response);
+    await saveShortAnswerMark('s1', 'r1', 'q1', mark, response, shown);
     expect(writes).toEqual([
       ['update', RESPONSE, 'grading.q1', mark],
       [
@@ -77,7 +74,7 @@ describe('VA short-answer mark with responses published', () => {
   });
 
   it('clears the mark from both', async () => {
-    await clearShortAnswerMark('s1', 'r1', 'q1', response);
+    await clearShortAnswerMark('s1', 'r1', 'q1', response, shown);
     expect(writes).toEqual([
       ['update', RESPONSE, 'grading.q1', DELETE],
       [
@@ -91,7 +88,19 @@ describe('VA short-answer mark with responses published', () => {
 
   it('replaces a grade doc left from an earlier attempt', async () => {
     docs.set(GRADE, { score: 10, attempt: 0, updatedAt: 900 });
-    await saveShortAnswerMark('s1', 'r1', 'q1', mark, response);
+    await saveShortAnswerMark('s1', 'r1', 'q1', mark, response, shown);
+    expect(writes[1]).toEqual([
+      'set',
+      GRADE,
+      { grading: { q1: mark }, attempt: 1, updatedAt: 1000 },
+      undefined,
+    ]);
+  });
+
+  it('replaces the grade doc rather than merging during a retake', async () => {
+    docs.set(RESPONSE, { ...response, completedAt: null });
+    docs.set(GRADE, { score: 10, attempt: 1, updatedAt: 900 });
+    await saveShortAnswerMark('s1', 'r1', 'q1', mark, response, shown);
     expect(writes[1]).toEqual([
       'set',
       GRADE,
@@ -103,14 +112,13 @@ describe('VA short-answer mark with responses published', () => {
 
 describe('VA short-answer mark before responses are published', () => {
   it('writes the response only', async () => {
-    docs.set(SESSION, { scoreVisibility: 'score-only' });
-    await saveShortAnswerMark('s1', 'r1', 'q1', mark, response);
+    await saveShortAnswerMark('s1', 'r1', 'q1', mark, response, 'score-only');
     expect(writes).toEqual([['update', RESPONSE, 'grading.q1', mark]]);
   });
 
   it('removes an already published mark when cleared', async () => {
     docs.set(GRADE, { grading: { q1: mark }, attempt: 1, updatedAt: 900 });
-    await clearShortAnswerMark('s1', 'r1', 'q1', response);
+    await clearShortAnswerMark('s1', 'r1', 'q1', response, undefined);
     expect(writes).toEqual([
       ['update', RESPONSE, 'grading.q1', DELETE],
       ['update', GRADE, 'grading.q1', DELETE],
