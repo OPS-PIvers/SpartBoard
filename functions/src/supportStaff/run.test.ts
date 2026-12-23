@@ -19,7 +19,7 @@ vi.mock('firebase-functions/v2/firestore', () => ({
 vi.mock('../functionsInit', () => ({}));
 vi.mock('../firebaseAdmin', () => ({ firestore: () => ({}) }));
 
-import type { Firestore } from 'firebase-admin/firestore';
+import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
 import {
   handlePaperCopy,
@@ -313,6 +313,23 @@ describe('quiz run actions', () => {
     await expect(run(stub, 'end', quiz('s1'))).rejects.toMatchObject({
       details: { reason: 'submitted' },
     });
+  });
+
+  it.each([
+    ['reopen', FieldValue.delete()],
+    ['unlock', { mode: 'hidden', publishedAt: 1 }],
+  ] as const)('keeps the right results setting on %s', async (action, kept) => {
+    const stub = makeStubFirestore(
+      seed([
+        response('s1', {
+          status: 'completed',
+          completedAttempts: 1,
+          resultsOverride: { mode: 'hidden', publishedAt: 1 },
+        }),
+      ])
+    );
+    await run(stub, action, quiz('s1'));
+    expect(stub.get(path)?.resultsOverride).toEqual(kept);
   });
 
   it('reopens a submitted attempt and lets the student in when the Class is closed', async () => {

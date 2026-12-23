@@ -81,7 +81,7 @@ export function overrideStrip(
   ownerUid: string | undefined,
   writerUid: string | undefined
 ): Record<string, ReturnType<typeof deleteField>> {
-  if (reopen && ownerUid === writerUid)
+  if (reopen && ownerUid !== undefined && ownerUid === writerUid)
     return { resultsOverride: deleteField() };
   return {
     'resultsOverride.revealedAnswers': deleteField(),

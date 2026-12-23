@@ -1057,6 +1057,54 @@ describe('applyPaperNewerScanV1', () => {
     expect(stub.get(GRADE)?.grading).not.toHaveProperty('q1');
   });
 
+  it('rewrites the grade doc for a fill-in-the-blank box with only a verdict', async () => {
+    const store = newerSeed();
+    store[PRIV('q1')] = {
+      ...store[PRIV('q1')],
+      newerScan: { scanId: 'scan2', page: 1, state: 'ink', blanks: 2 },
+    };
+    store[RESPONSE] = {
+      ...store[RESPONSE],
+      status: 'completed',
+      completedAttempts: 1,
+      grading: {},
+      answers: (store[RESPONSE]?.answers as StubData[]).map((a) => ({
+        ...a,
+        answer: 'x',
+        isCorrect: true,
+      })),
+    };
+    store[GRADE] = { attempt: 1, isCorrect: { q1: true }, updatedAt: 1 };
+    const { deps, stub } = makeDeps(store, scan2Crop);
+    await handleApplyPaperNewerScan(deps, TEACHER, target);
+    const verdicts = stub.get(GRADE)?.isCorrect as StubData;
+    expect(Object.keys(verdicts).length).toBeGreaterThan(0);
+    expect(verdicts).not.toHaveProperty('q1');
+  });
+
+  it('clears the stale score with a fill-in-the-blank mark', async () => {
+    const store = newerSeed();
+    store[PRIV('q1')] = {
+      ...store[PRIV('q1')],
+      newerScan: { scanId: 'scan2', page: 1, state: 'ink', blanks: 2 },
+    };
+    store[RESPONSE] = {
+      ...store[RESPONSE],
+      status: 'completed',
+      completedAttempts: 1,
+      score: 100,
+      scorePoints: { earned: 4, possible: 4, attempt: 1 },
+    };
+    const { deps, stub } = makeDeps(store, scan2Crop);
+    await handleApplyPaperNewerScan(deps, TEACHER, target);
+    expect(stub.get(RESPONSE)).toMatchObject({
+      score: null,
+      scorePoints: null,
+    });
+    expect(stub.get(GRADE)).not.toHaveProperty('score');
+    expect(stub.get(GRADE)).not.toHaveProperty('scorePoints');
+  });
+
   it('falls back to the old scan job for the blank count, capped', async () => {
     const old = job('scan1', 1, 0, 'done', ['q1', 'q2']);
     old.boxes = [

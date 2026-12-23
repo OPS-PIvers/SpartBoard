@@ -1052,8 +1052,12 @@ export async function handleApplyPaperNewerScan(
     const grade = grading[target.questionId];
     const otherGrades = { ...grading };
     delete otherGrades[target.questionId];
+    const staleScore =
+      clearsMark &&
+      (typeof data?.score === 'number' || isRec(data?.scorePoints));
     const responsePatch = {
       answers: nextAnswers,
+      ...(staleScore ? { score: null, scorePoints: null } : {}),
       ...(isRec(grade)
         ? {
             grading: clearsMark
@@ -1066,7 +1070,11 @@ export async function handleApplyPaperNewerScan(
         : {}),
     };
     tx.update(responseRef, responsePatch);
-    if (isRec(grade) || (clearsMark && typeof old.isCorrect === 'boolean'))
+    if (
+      isRec(grade) ||
+      staleScore ||
+      (clearsMark && typeof old.isCorrect === 'boolean')
+    )
       setGradeDoc(
         tx,
         deps.db,
