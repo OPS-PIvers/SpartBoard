@@ -330,6 +330,9 @@ describe('quiz run actions', () => {
     );
     await run(stub, action, quiz('s1'));
     expect(stub.get(path)?.resultsOverride).toEqual(kept);
+    expect(stub.get(path)?.['resultsOverride.revealedAnswers']).toEqual(
+      action === 'unlock' ? FieldValue.delete() : undefined
+    );
   });
 
   it('reopens a submitted attempt and lets the student in when the Class is closed', async () => {
