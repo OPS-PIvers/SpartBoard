@@ -123,6 +123,7 @@ export interface ChatStoreEvents {
 export const CHAT_RETRY_MS = 3000;
 
 export type ChatStore = SketchStore & {
+  write: (s: Sketch) => Promise<SketchWriteResult>;
   current: () => Sketch;
   stopped: () => ChatStop | null;
 };
