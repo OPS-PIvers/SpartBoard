@@ -5461,3 +5461,12 @@ rather than "no data") is also still open.
 - Reviews posted: 1
   - Ready: #8032. A one-line root-cause fix (`busy && !shareUrl`) with unit tests for both sides and a fail-fast E2E check. CI is green. It is still a draft.
   - Not re-reviewed: #8011, #7987 and #7203. Their heads (ac79fb84, 44d01ef5, ecb75858) are the commits the Dec 21 reviews covered, so those verdicts stand: #8011 and #7987 are Ready with minor notes, #7203 needs release sequencing (PT-388, PT-386).
+
+## 2026-12-23
+
+- PRs reviewed: #8085 Darker labels, a keyboard outline and named student tabs; #7203 Security: keep Lunch Count submit URL and sheet ids off the public permissions mirror (release 2 of 2)
+- Comments processed: 1. 0 fixed, 1 explained. There are no unresolved inline threads. On #8085, claude[bot] noted `MyAssignmentsPage` hardcodes `'Assignments'`; no change, because that page has no translated strings yet. #7203 has nothing new since the Dec 21 review.
+- Fixes pushed: none
+- Reviews posted: 2
+  - Ready with minor notes: #8085. CI is green on ac232462. Merge waits on Paul's screenshot OK; Safari and Firefox are unchecked for the maximized focus outline.
+  - Ready with minor notes, held for release order: #7203. Unchanged since ecb75858, and none of its files changed on `dev-paul`. Still needs Paul to pick the release order for `lunch-count-server-send` (PT-388, PT-386).
