@@ -4372,7 +4372,6 @@
       "findSetting": "Einstellung suchen",
       "clearFilter": "Suche löschen",
       "noMatches": "Keine Einstellung passt zu „{{query}}“.",
-      "legacyNotIndexed": "Die Einstellungen dieses Widgets sind noch nicht durchsuchbar.",
       "readOnly": "Diese Tafel ist schreibgeschützt. Einstellungen können nicht geändert werden.",
       "empty": "Standardeinstellungen verfügbar.",
       "loading": "Einstellungen werden geladen…",

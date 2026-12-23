@@ -4,7 +4,6 @@ import {
   cleanup,
   fireEvent,
   screen,
-  waitFor,
   waitForElementToBeRemoved,
 } from '@testing-library/react';
 import { SettingsDrawerHost } from '@/components/settings/SettingsDrawerHost';
@@ -22,9 +21,6 @@ vi.mock('@/hooks/useHelpResources', () => ({
 }));
 vi.mock('@/components/common/WidgetBuildingToggle', () => ({
   WidgetBuildingToggle: () => null,
-}));
-vi.mock('@/components/settings/legacy/LegacySettingsSlot', () => ({
-  LegacySettingsSlot: () => <div data-testid="legacy-slot" />,
 }));
 
 const updateUserPreference = vi.fn();
@@ -285,7 +281,7 @@ describe('SettingsDrawerHost maximized widgets', () => {
 });
 
 describe('SettingsDrawerHost schema chunk load failure', () => {
-  it('falls back to the legacy content instead of a permanent skeleton', async () => {
+  it('drops the skeleton instead of loading forever', async () => {
     const originalLoader = WIDGET_SETTINGS_SCHEMAS.clock;
     WIDGET_SETTINGS_SCHEMAS.clock = () =>
       Promise.reject(new Error('chunk load failed'));
@@ -300,9 +296,7 @@ describe('SettingsDrawerHost schema chunk load failure', () => {
       await waitForElementToBeRemoved(() =>
         screen.queryByTestId('settings-drawer-skeleton')
       );
-      await waitFor(() =>
-        expect(screen.getByTestId('legacy-slot')).toBeInTheDocument()
-      );
+      expect(drawer()).not.toBeNull();
     } finally {
       WIDGET_SETTINGS_SCHEMAS.clock = originalLoader;
     }

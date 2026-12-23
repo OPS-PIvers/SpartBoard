@@ -4373,7 +4373,6 @@
       "findSetting": "Buscar una opción",
       "clearFilter": "Borrar búsqueda",
       "noMatches": "Ninguna opción coincide con «{{query}}».",
-      "legacyNotIndexed": "La configuración de este widget aún no se puede buscar.",
       "readOnly": "Este tablero es de solo lectura. La configuración no se puede cambiar.",
       "empty": "Configuración estándar disponible.",
       "loading": "Cargando configuración…",
