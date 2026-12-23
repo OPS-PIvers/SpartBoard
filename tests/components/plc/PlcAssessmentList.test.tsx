@@ -118,6 +118,10 @@ vi.mock('@/hooks/usePlcQuizzes', () => ({
 
 const mockMoveEntry = vi.fn().mockResolvedValue(undefined);
 const mockReorderEntries = vi.fn().mockResolvedValue(undefined);
+vi.mock('@/hooks/usePlcVideoActivities', () => ({
+  usePlcVideoActivities: () => ({ videoActivities: [] }),
+}));
+
 vi.mock('@/hooks/usePlcFolders', () => ({
   usePlcFolders: () => ({
     folders: [],

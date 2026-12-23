@@ -77,6 +77,7 @@ import {
   type SharedBoardVideoActivityPayload,
 } from '@/utils/sharedBoardItems';
 import { useAuth } from '@/context/useAuth';
+import { useVideoActivityPlcSync } from '@/hooks/useVideoActivityPlcSync';
 import { useVideoActivity } from '@/hooks/useVideoActivity';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
 import {
@@ -194,6 +195,10 @@ const TeacherVideoActivityWidget: React.FC<{
     isDriveConnected,
     reorderActivities,
   } = useVideoActivity(user?.uid);
+  const plcSync = useVideoActivityPlcSync({
+    attachSyncLinkage,
+    detachSyncLinkage,
+  });
   const boardActivity =
     !local && videoActivityItemView(config)
       ? activities.find((a) => a.id === config.selectedActivityId)
@@ -1089,6 +1094,7 @@ const TeacherVideoActivityWidget: React.FC<{
               vaAssignmentMode,
               defaultSessionSettings,
               addToast,
+              plcSync,
             },
             meta,
             rosterIds,

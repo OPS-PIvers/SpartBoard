@@ -3,6 +3,7 @@ import type {
   PlcCommonAssessment,
   PlcMember,
   PlcQuizEntry,
+  PlcVideoActivityEntry,
   QuestionTargetTag,
 } from '@/types';
 import {
@@ -73,6 +74,7 @@ export interface BuildAssessmentRowsInput {
   assessments: PlcCommonAssessment[];
   aggregates: PlcAssessmentAggregate[];
   libraryEntries: PlcQuizEntry[];
+  videoEntries?: PlcVideoActivityEntry[];
   memberUids: readonly string[];
 }
 
@@ -138,19 +140,33 @@ export function buildAssessmentRows(
     }
   }
 
+  const videoBySyncGroup = new Map<string, PlcVideoActivityEntry>();
+  for (const entry of input.videoEntries ?? []) {
+    if (entry.deletedAt != null) continue;
+    videoBySyncGroup.set(entry.syncGroupId, entry);
+  }
+
   const rows: AssessmentListRow[] = [];
   const coveredSyncGroups = new Set<string>();
   for (const assessment of input.assessments) {
-    if (assessment.deletedAt != null || assessment.kind === 'video-activity')
-      continue;
+    if (assessment.deletedAt != null) continue;
     const isQuiz = assessment.kind === 'quiz';
     if (isQuiz) coveredSyncGroups.add(assessment.syncGroupId);
     const aggregate = aggregateById.get(assessment.id) ?? null;
     const library = isQuiz
       ? (libraryBySyncGroup.get(assessment.syncGroupId) ?? null)
       : null;
+    const video =
+      assessment.kind === 'video-activity'
+        ? videoBySyncGroup.get(assessment.syncGroupId)
+        : undefined;
     const title =
-      firstNonEmpty([assessment.title, aggregate?.title, library?.title]) ?? '';
+      firstNonEmpty([
+        assessment.title,
+        aggregate?.title,
+        library?.title,
+        video?.title,
+      ]) ?? '';
     rows.push({
       id: assessment.id,
       assessmentId: assessment.id,
@@ -158,7 +174,7 @@ export function buildAssessmentRows(
       kind: assessment.kind,
       status: aggregateStatus(aggregate),
       archived: assessment.status === 'closed' || library?.archived === true,
-      questionCount: library?.questionCount ?? null,
+      questionCount: library?.questionCount ?? video?.questionCount ?? null,
       teacherCount: aggregate?.teacherCount ?? 0,
       memberCount: teacherPoolSize(input.memberUids, aggregate),
       studentCount: aggregate?.studentCount ?? 0,

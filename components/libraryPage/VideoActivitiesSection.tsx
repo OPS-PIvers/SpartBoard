@@ -2,6 +2,7 @@ import React from 'react';
 
 import type { VideoActivityData, VideoActivityMetadata } from '@/types';
 import { useAuth } from '@/context/useAuth';
+import { useVideoActivityPlcSync } from '@/hooks/useVideoActivityPlcSync';
 import { useDashboard } from '@/context/useDashboard';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
@@ -59,6 +60,7 @@ export const VideoActivitiesSection: React.FC<{
   const uid = source ? undefined : user?.uid;
   const live = useVideoActivity(uid);
   const library = source ?? live;
+  const plcSync = useVideoActivityPlcSync(live);
   const { activities, loading, error, saveActivity, loadActivityData } =
     library;
   const {
@@ -230,6 +232,7 @@ export const VideoActivitiesSection: React.FC<{
                     vaAssignmentMode: mode,
                     defaultSessionSettings: DEFAULT_VIDEO_PLAYER_SETTINGS,
                     addToast,
+                    plcSync: source ? undefined : plcSync,
                   },
                   meta,
                   rosterIds,

@@ -34,6 +34,7 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isAiTeacherCaller, type AiCallerToken } from './aiCallerGate';
 import { generateAi } from './aiRouter';
+import { isGlobalFeatureGranted } from './featureGrant';
 import { isExcludedFrom } from './permissionExclusion';
 import { safeErr } from './safeLog';
 
@@ -58,6 +59,7 @@ export interface GoalCoachDeps {
   refund: (charge: AiUsageCharge) => Promise<void>;
   record: (token: Token, uid: string) => Promise<AiUsageCharge>;
   generate: (prompt: string, rubric: GoalCoachCriterion[]) => Promise<string>;
+  seesVideoResults: (token: Token, uid: string) => Promise<boolean>;
 }
 
 const bad = (msg: string) => new HttpsError('invalid-argument', msg);
@@ -111,16 +113,24 @@ async function loadRubric(db: Firestore): Promise<GoalCoachCriterion[]> {
   }
 }
 
-async function loadContext(db: Firestore, plcId: string, plc: Data) {
+async function loadContext(
+  db: Firestore,
+  plcId: string,
+  plc: Data,
+  seesVideoResults: () => Promise<boolean>
+) {
   const plcRef = db.collection('plcs').doc(plcId);
   const [assessments, aggregates, targets] = await Promise.all([
     plcRef.collection('assessments').get(),
     plcRef.collection('aggregates').get(),
     plcRef.collection('meta').doc('learningTargets').get(),
   ]);
+  const rows = assessments.docs.map((d) => ({ id: d.id, data: d.data() }));
+  const isVideo = (row: { data: Data }) => row.data.kind === 'video-activity';
+  const hideVideo = rows.some(isVideo) && !(await seesVideoResults());
   return buildTeamContext({
     plc,
-    assessments: assessments.docs.map((d) => ({ id: d.id, data: d.data() })),
+    assessments: hideVideo ? rows.filter((row) => !isVideo(row)) : rows,
     aggregates: new Map(aggregates.docs.map((d) => [d.id, d.data()])),
     learningTargets: targets.data(),
   });
@@ -151,7 +161,9 @@ export async function runGoalCoach(
   try {
     const [rubric, context] = await Promise.all([
       loadRubric(deps.db),
-      loadContext(deps.db, req.plcId, plc),
+      loadContext(deps.db, req.plcId, plc, () =>
+        deps.seesVideoResults(token, uid)
+      ),
     ]);
     const text = await deps.generate(
       buildGoalCoachPrompt(req.goal, rubric, context),
@@ -207,6 +219,8 @@ function defaultDeps(): GoalCoachDeps {
         PLC_GOAL_COACH_FEATURE_ID,
         'plc-goal-coach-checks'
       ),
+    seesVideoResults: (token, uid) =>
+      isGlobalFeatureGranted(db, 'plc-video-results', token.email ?? null, uid),
     generate: async (prompt, rubric) => {
       const result = await generateAi(db, {
         integration: 'plc-goal-coach',
