@@ -253,6 +253,7 @@ export { scoreQuizOnSubmitV1 } from './quizScoreOnSubmit';
 export { getMyQuizAttemptsV1 } from './getMyQuizAttempts';
 export { getMyPreviousAnswersV1 } from './getMyPreviousAnswers';
 export { deleteQuizAttemptV1 } from './deleteQuizAttempt';
+export { rescoreQuizAttemptsV1 } from './rescoreQuizAttempts';
 export { mergeQuizAssignmentsV1 } from './mergeQuizAssignments';
 
 export { checkQuizGameAnswerV1 } from './checkQuizGameAnswer';

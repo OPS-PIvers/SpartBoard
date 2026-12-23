@@ -3521,6 +3521,7 @@ describe('index barrel — deployed export set', () => {
     'getMyQuizAttemptsV1',
     'getMyPreviousAnswersV1',
     'deleteQuizAttemptV1',
+    'rescoreQuizAttemptsV1',
     'mergeQuizAssignmentsV1',
     'checkQuizGameAnswerV1',
     'drawQuizBankQuestionsV1',

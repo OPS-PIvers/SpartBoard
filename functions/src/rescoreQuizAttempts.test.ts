@@ -1,0 +1,188 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('./firebaseAdmin', () => ({
+  apps: [{ name: '[DEFAULT]' }],
+  initializeApp: vi.fn(),
+  firestore: Object.assign(vi.fn(), {
+    FieldValue: { serverTimestamp: vi.fn(), delete: () => '__delete__' },
+  }),
+}));
+vi.mock('firebase-functions/v2', () => ({ setGlobalOptions: vi.fn() }));
+vi.mock('firebase-functions/v2/https', () => ({
+  onCall: (_opts: unknown, handler: unknown) => handler,
+  HttpsError: class extends Error {
+    constructor(
+      public code: string,
+      message: string
+    ) {
+      super(message);
+    }
+  },
+}));
+vi.mock('firebase-functions/logger', () => ({
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+}));
+const markLinkedSessionDirty = vi.hoisted(() => vi.fn());
+vi.mock('./markPlcAssessmentDirty', () => ({ markLinkedSessionDirty }));
+
+import {
+  handleRescoreQuizAttempts,
+  type RescoreAttemptsCaller,
+} from './rescoreQuizAttempts';
+import { __resetGradeIndexEnabledCache } from './gradebook/gradeIndex';
+import { makeStubFirestore, type StubData } from './testing/stubFirestore';
+
+type Db = Parameters<typeof handleRescoreQuizAttempts>[0];
+
+const T = 1_700_000_000_000;
+const SESSION = 'quiz_sessions/qs1';
+const RESPONSE = `${SESSION}/responses/u1`;
+const COPY = (n: number) => `${RESPONSE}/attempts/${n}`;
+const SCORES = `${SESSION}/attemptScores/u1`;
+
+const teacher: RescoreAttemptsCaller = {
+  uid: 't1',
+  anonymous: false,
+  studentRole: false,
+};
+
+const attempt = (n: number, over: StubData = {}): StubData => ({
+  n,
+  studentUid: 'u1',
+  classId: 'c1',
+  submittedAt: T + n,
+  score: 0,
+  answers: [
+    {
+      questionId: 'q1',
+      answer: 'colour',
+      answeredAt: T,
+      isCorrect: false,
+      earnedPoints: 0,
+      possiblePoints: 2,
+    },
+  ],
+  ...over,
+});
+
+function seed(extra: Record<string, StubData> = {}) {
+  return makeStubFirestore({
+    [SESSION]: {
+      teacherUid: 't1',
+      assignmentId: 'qs1',
+      publicQuestions: [{ id: 'q1', type: 'FIB', text: 'a' }],
+    },
+    'users/t1/quiz_assignments/qs1': {
+      localizedFibAnswers: { q1: { '*': ['colour'] } },
+    },
+    'users/t1/quiz_assignments/qs1/key/answers': {
+      questions: [
+        {
+          id: 'q1',
+          type: 'FIB',
+          text: 'a',
+          correctAnswer: 'color',
+          points: 2,
+        },
+      ],
+    },
+    [RESPONSE]: {
+      studentUid: 'u1',
+      status: 'completed',
+      completedAttempts: 2,
+      score: 100,
+    },
+    [COPY(1)]: attempt(1, { closed: true }),
+    [SCORES]: {
+      sessionId: 'qs1',
+      studentUid: 'u1',
+      attempts: [{ n: 1, at: T + 1, points: 0, max: 2, state: 'scored' }],
+    },
+    ...extra,
+  });
+}
+
+const call = (
+  stub: ReturnType<typeof seed>,
+  caller: RescoreAttemptsCaller | null = teacher,
+  data: unknown = { sessionId: 'qs1', questionId: 'q1' }
+) => handleRescoreQuizAttempts(stub.db as unknown as Db, caller, data);
+
+beforeEach(() => {
+  __resetGradeIndexEnabledCache();
+  markLinkedSessionDirty.mockReset();
+});
+
+describe('handleRescoreQuizAttempts', () => {
+  it('rescores an earlier attempt copy and its saved score', async () => {
+    const stub = seed();
+    await expect(call(stub)).resolves.toEqual({ attempts: 1 });
+    expect(stub.get(COPY(1))).toMatchObject({
+      score: 100,
+      closed: true,
+      answers: [{ isCorrect: true, earnedPoints: 2, possiblePoints: 2 }],
+    });
+    expect(stub.get(SCORES)?.attempts).toMatchObject([
+      { n: 1, points: 2, max: 2 },
+    ]);
+  });
+
+  it('marks the PLC aggregate dirty even with no earlier attempts', async () => {
+    const stub = seed();
+    stub.store.delete(COPY(1));
+    await expect(call(stub)).resolves.toEqual({ attempts: 0 });
+    expect(markLinkedSessionDirty).toHaveBeenCalledWith(stub.db, 'qs1', false);
+  });
+
+  it('leaves an unpublished copy without a score or verdicts alone', async () => {
+    const stub = seed({
+      [COPY(1)]: attempt(1, {
+        closed: true,
+        score: null,
+        answers: [{ questionId: 'q1', answer: 'colour', answeredAt: T }],
+      }),
+    });
+    await call(stub);
+    expect(stub.get(COPY(1))?.score).toBeNull();
+    expect(stub.get(COPY(1))?.answers).toEqual([
+      { questionId: 'q1', answer: 'colour', answeredAt: T },
+    ]);
+    expect(stub.get(SCORES)?.attempts).toMatchObject([{ n: 1, points: 2 }]);
+  });
+
+  it('never lowers a saved score', async () => {
+    const stub = seed({ [COPY(1)]: attempt(1, { closed: true, score: 100 }) });
+    stub.store.set('users/t1/quiz_assignments/qs1', {});
+    await call(stub);
+    expect(stub.get(COPY(1))?.score).toBe(100);
+    expect(stub.get(COPY(1))?.answers).toMatchObject([{ isCorrect: false }]);
+  });
+
+  it('skips a copy left by another student at the same key', async () => {
+    const stub = seed({
+      [COPY(1)]: attempt(1, { closed: true, studentUid: 'other' }),
+    });
+    await expect(call(stub)).resolves.toEqual({ attempts: 0 });
+    expect(stub.get(COPY(1))?.score).toBe(0);
+  });
+
+  it('refuses another teacher, a student and a signed-out caller', async () => {
+    const stub = seed();
+    await expect(call(stub, { ...teacher, uid: 't2' })).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    await expect(
+      call(stub, { ...teacher, studentRole: true })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(call(stub, null)).rejects.toMatchObject({
+      code: 'unauthenticated',
+    });
+    await expect(
+      call(stub, teacher, { sessionId: 'qs1' })
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    expect(stub.writes).toEqual([]);
+    expect(markLinkedSessionDirty).not.toHaveBeenCalled();
+  });
+});

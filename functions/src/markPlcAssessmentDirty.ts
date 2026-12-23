@@ -271,7 +271,7 @@ export async function handleQuizGradeDocWrite(
   await markLinkedSessionDirty(db, sessionId, false);
 }
 
-async function markLinkedSessionDirty(
+export async function markLinkedSessionDirty(
   db: Firestore,
   sessionId: string,
   video: boolean

@@ -406,7 +406,7 @@ interface QuizResultsProps {
   paperRosterIds?: readonly string[];
 }
 
-type AcceptFibAnswer = (questionId: string, answer: string) => Promise<void>;
+type AcceptFibAnswer = (questionId: string, answer: string) => Promise<boolean>;
 const NAMES_LOADING_TITLE = 'Loading student names…';
 
 const HIDE_NAMES_KEY = 'spartboard.quizResults.hideNames';
@@ -4341,9 +4341,11 @@ const StudentDrilldownPanel: React.FC<{
     return async () => {
       setAccepting(line.questionId);
       try {
-        await onAcceptFibAnswer(line.questionId, raw);
+        const updated = await onAcceptFibAnswer(line.questionId, raw);
         addToast(
-          'Answer accepted. Earlier attempts keep their scores.',
+          updated
+            ? 'Answer accepted. Every attempt was updated.'
+            : 'Answer accepted. Earlier attempts keep their scores.',
           'success'
         );
       } catch (err) {
