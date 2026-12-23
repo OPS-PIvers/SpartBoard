@@ -21,6 +21,15 @@ import {
 import { safeErr } from './safeLog';
 import { isAllowedLocatorCss } from './webTourLocatorCss';
 import { authorPassesFlag, isListedTourAuthor } from './tourAuthors';
+import {
+  MAX_STEPS,
+  isMessage,
+  isTargeted,
+  listingOfSteps,
+  playableSteps,
+  storedListing,
+  type TourListing,
+} from './webTourListing';
 
 export {
   DISTRICT_DOMAIN,
@@ -38,7 +47,6 @@ type Firestore = admin.firestore.Firestore;
 
 export const MAX_PICTURE_CHARS = Math.ceil((5 * 1024 * 1024) / 3) * 4;
 export const MAX_PICTURE_TOTAL_CHARS = 8 * 1024 * 1024;
-const MAX_STEPS = 200;
 const MAX_RUN_LIST = 50;
 const MAX_RUN_STEP = 500;
 const MAX_RUN_ID = 200;
@@ -108,6 +116,7 @@ const conditionOf = (v: unknown): StepCondition | null => {
 
 interface StoredSnapshot {
   publishedAt?: unknown;
+  listing?: unknown;
   set?: {
     title?: unknown;
     surface?: unknown;
@@ -140,47 +149,18 @@ export const PICK_ANY_PROTOCOL = 16;
 export const NEEDS_UPDATE_MESSAGE =
   'This tour needs a newer version of the SpartBoard extension. It updates on its own within a few hours, or close and reopen Chrome to get it now.';
 
-const isTargeted = (s: StoredStep): boolean =>
-  !!s && typeof s.web === 'object' && !!s.web;
-
-const isMessage = (s: StoredStep): boolean =>
-  !!s && s.message === true && !s.web;
-
-const allWebSteps = (snap: StoredSnapshot): StoredStep[] =>
-  (Array.isArray(snap.set?.steps)
-    ? (snap.set.steps as StoredStep[])
-    : []
-  ).filter((s) => isTargeted(s) || isMessage(s));
-
 const webSteps = (snap: StoredSnapshot): StoredStep[] =>
-  allWebSteps(snap).slice(0, MAX_STEPS);
+  playableSteps<StoredStep>(snap.set?.steps).slice(0, MAX_STEPS);
 
-const hostOfPattern = (pattern: string): string | null =>
-  /^https?:\/\/([^/?#]+)/i.exec(pattern.trim())?.[1]?.toLowerCase() ?? null;
-
-const siteOfPattern = (pattern: string): string | null => {
-  const m = /^(https?):\/\/([^/?#]+)/i.exec(pattern.trim());
-  if (!m) return null;
-  const host = m[2].slice(m[2].lastIndexOf('@') + 1).toLowerCase();
-  const defaultPort = m[1].toLowerCase() === 'https' ? ':443' : ':80';
-  return host.endsWith(defaultPort) ? host.slice(0, -defaultPort.length) : host;
-};
+const listingOf = (snap: StoredSnapshot): TourListing =>
+  storedListing(snap) ?? listingOfSteps(snap.set?.steps);
 
 export function startHostOf(snap: StoredSnapshot): string | null {
-  const pattern = str(webSteps(snap).find(isTargeted)?.web?.urlPattern);
-  const host = pattern.startsWith('https://') ? hostOfPattern(pattern) : null;
-  return host && !host.includes('*') && !host.includes('@') ? host : null;
+  return listingOfSteps(snap.set?.steps).host;
 }
 
 export function needsCrossSite(snap: StoredSnapshot): boolean {
-  const steps = allWebSteps(snap);
-  if (steps.some(isMessage)) return true;
-  const hosts = steps
-    .filter(isTargeted)
-    .map((s) => siteOfPattern(str(s.web?.urlPattern)));
-  return hosts.some(
-    (h, i) => i > 0 && !!h && !!hosts[i - 1] && h !== hosts[i - 1]
-  );
+  return listingOfSteps(snap.set?.steps).crossSite;
 }
 
 export function callerProtocol(body: unknown): number {
@@ -206,17 +186,17 @@ export function listTours(
   protocol = 0
 ): ListedTour[] {
   return docs.flatMap(({ id, data }) => {
-    const host = startHostOf(data);
+    const { host, steps, crossSite } = listingOf(data);
     const version = data.publishedAt;
     if (!isWebTourSnapshot(data) || !host || !Number.isInteger(version))
       return [];
-    if (protocol < CROSS_SITE_PROTOCOL && needsCrossSite(data)) return [];
+    if (protocol < CROSS_SITE_PROTOCOL && crossSite) return [];
     return [
       {
         id,
         title: str(data.set?.title).slice(0, 500),
         host,
-        steps: webSteps(data).length,
+        steps,
         version: version as number,
       },
     ];
@@ -600,18 +580,33 @@ const extensionEndpoint = (handler: Handler, memory: '256MiB' | '512MiB') =>
     }
   );
 
+const HEADER_FIELDS = ['publishedAt', 'set.title', 'set.surface'];
+
+export async function readListedTours(
+  db: Firestore
+): Promise<{ id: string; data: StoredSnapshot }[]> {
+  const snap = await db
+    .collection(GL_TOURS_COLLECTION)
+    .where('set.surface', '==', 'web')
+    .select(...HEADER_FIELDS, 'listing')
+    .get();
+  const unlisted = snap.docs.filter((d) => !storedListing(d.data()));
+  const withSteps = unlisted.length
+    ? await db.getAll(...unlisted.map((d) => d.ref), {
+        fieldMask: [...HEADER_FIELDS, 'set.steps'],
+      })
+    : [];
+  const reread = new Map(withSteps.map((d) => [d.id, d.data()]));
+  return snap.docs.map((d) => ({
+    id: d.id,
+    data: reread.get(d.id) ?? d.data(),
+  }));
+}
+
 export const webToursListV1 = extensionEndpoint(
   async (body, caller, db, deps) => {
-    const snap = await db
-      .collection(GL_TOURS_COLLECTION)
-      .where('set.surface', '==', 'web')
-      .select('publishedAt', 'set.title', 'set.surface', 'set.steps')
-      .get();
     return {
-      tours: listTours(
-        snap.docs.map((d) => ({ id: d.id, data: d.data() })),
-        callerProtocol(body)
-      ),
+      tours: listTours(await readListedTours(db), callerProtocol(body)),
       admin: await deps.isAdmin(caller.email),
     };
   },

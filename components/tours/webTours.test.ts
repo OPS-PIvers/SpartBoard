@@ -161,6 +161,12 @@ describe('publishWebTour', () => {
     expect(write?.data.surface).toBe('web');
     expect(write?.data.publishedBy).toBe('admin-uid');
     expect((write?.data.set as { surface?: string }).surface).toBe('web');
+    expect(write?.data.listing).toEqual({
+      at: write?.data.publishedAt,
+      host: null,
+      steps: 1,
+      crossSite: false,
+    });
   });
 
   it('deletes only pictures the previous snapshot used that the draft dropped', async () => {

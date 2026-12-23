@@ -29,6 +29,7 @@ import {
   needsCrossSite,
   parseRun,
   parseSetId,
+  readListedTours,
   startHostOf,
   verifyCaller,
   type ExtensionDeps,
@@ -233,6 +234,89 @@ describe('listTours', () => {
         version: 1700,
       },
     ]);
+  });
+});
+
+describe('stored listing', () => {
+  const listing = {
+    at: 1700,
+    host: 'app.example.com',
+    steps: 3,
+    crossSite: false,
+  };
+  const header = { publishedAt: 1700, set: { title: 'New', surface: 'web' } };
+
+  it('lists a tour from its stored listing without its steps', () => {
+    expect(listTours([{ id: 'new', data: { ...header, listing } }])).toEqual([
+      {
+        id: 'new',
+        title: 'New',
+        host: 'app.example.com',
+        steps: 3,
+        version: 1700,
+      },
+    ]);
+  });
+
+  it('hides a cross-site or hostless listing as it does from steps', () => {
+    const crossSite = { ...header, listing: { ...listing, crossSite: true } };
+    const hostless = { ...header, listing: { ...listing, host: null } };
+    expect(listTours([{ id: 'x', data: crossSite }])).toEqual([]);
+    expect(
+      listTours([{ id: 'x', data: crossSite }], CROSS_SITE_PROTOCOL)
+    ).toHaveLength(1);
+    expect(listTours([{ id: 'h', data: hostless }])).toEqual([]);
+  });
+
+  it('reads steps only for tours with no current listing', async () => {
+    const old = snapshot([step('a', 'https://old.example.com/')]);
+    const stale = snapshot([step('a', 'https://stale.example.com/')], {
+      listing: { ...listing, at: 1 },
+    });
+    const full: Record<string, unknown> = { old, stale };
+    const doc = (id: string, data: unknown) => ({
+      id,
+      ref: { id },
+      data: () => data,
+    });
+    const select = vi.fn(() => ({
+      get: () =>
+        Promise.resolve({
+          docs: [
+            doc('new', { ...header, listing }),
+            doc('old', header),
+            doc('stale', { ...header, listing: { ...listing, at: 1 } }),
+          ],
+        }),
+    }));
+    const getAll = vi.fn((...args: unknown[]) =>
+      Promise.resolve(
+        (args.slice(0, -1) as { id: string }[]).map((r) =>
+          doc(r.id, full[r.id])
+        )
+      )
+    );
+    const db = {
+      collection: () => ({ where: () => ({ select }) }),
+      getAll,
+    } as unknown as Parameters<typeof readListedTours>[0];
+    const tours = listTours(await readListedTours(db));
+    expect(tours.map((t) => [t.id, t.host])).toEqual([
+      ['new', 'app.example.com'],
+      ['old', 'old.example.com'],
+      ['stale', 'stale.example.com'],
+    ]);
+    expect(select).toHaveBeenCalledWith(
+      'publishedAt',
+      'set.title',
+      'set.surface',
+      'listing'
+    );
+    expect(getAll).toHaveBeenCalledExactlyOnceWith(
+      { id: 'old' },
+      { id: 'stale' },
+      { fieldMask: ['publishedAt', 'set.title', 'set.surface', 'set.steps'] }
+    );
   });
 });
 
