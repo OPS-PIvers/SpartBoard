@@ -82,7 +82,7 @@ export const CountedChoicesPicker: React.FC<{
     const at = rows.indexOf(document.activeElement as HTMLElement);
     const to = {
       ArrowDown: (at + 1) % rows.length,
-      ArrowUp: (at - 1 + rows.length) % rows.length,
+      ArrowUp: at <= 0 ? rows.length - 1 : at - 1,
       Home: 0,
       End: rows.length - 1,
     }[e.key];
@@ -115,10 +115,12 @@ export const CountedChoicesPicker: React.FC<{
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Answers that count in ${sectionTitle || 'this section'}`}
-        disabled={saving}
-        onClick={() => setOpen((o) => !o)}
+        aria-disabled={saving || undefined}
+        onClick={() => {
+          if (!saving) setOpen((o) => !o);
+        }}
         {...tourFieldAttr('quiz-results.counted-answers', 'quiz', sectionId)}
-        className="touch-target-expand relative inline-flex items-center rounded-md border border-brand-gray-lighter bg-white font-semibold text-brand-gray-darkest hover:border-brand-blue-light disabled:opacity-60"
+        className="touch-target-expand relative inline-flex items-center rounded-md border border-brand-gray-lighter bg-white font-semibold text-brand-gray-darkest hover:border-brand-blue-light aria-disabled:opacity-60"
         style={{
           ...SMALL_TEXT,
           gap: 'min(4px, 1cqmin)',

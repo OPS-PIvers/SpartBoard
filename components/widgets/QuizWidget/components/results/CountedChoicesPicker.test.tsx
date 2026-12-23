@@ -36,6 +36,19 @@ describe('CountedChoicesPicker keyboard', () => {
     expect(document.activeElement).toBe(rows[0]);
   });
 
+  it.each([
+    ['ArrowDown', 0],
+    ['ArrowUp', 1],
+  ])('enters the rows with %s from the menu itself', (key, index) => {
+    open();
+    const menu = screen.getByRole('menu');
+    menu.focus();
+    fireEvent.keyDown(menu, { key });
+    expect(document.activeElement).toBe(
+      screen.getAllByRole('menuitemcheckbox')[index]
+    );
+  });
+
   it.each(['Escape', 'Tab'])('returns to the trigger on %s', (key) => {
     const trigger = open();
     fireEvent.keyDown(screen.getAllByRole('menuitemcheckbox')[0], { key });

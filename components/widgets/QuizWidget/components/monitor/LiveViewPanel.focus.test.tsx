@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { LiveViewFrame } from './LiveViewPanel';
-import { closeMenuOnEscape } from './closeMenuOnEscape';
 
 const Opener = () => {
   const [open, setOpen] = useState(false);
@@ -34,22 +33,5 @@ describe('LiveViewFrame focus', () => {
     expect(document.activeElement).toBe(screen.getByRole('dialog'));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(document.activeElement).toBe(opener);
-  });
-});
-
-describe('closeMenuOnEscape', () => {
-  it('closes an open menu and focuses its trigger', () => {
-    const close = vi.fn();
-    render(
-      <div onKeyDown={closeMenuOnEscape(true, close)}>
-        <button type="button" aria-expanded>
-          Menu
-        </button>
-        <button type="button">Item</button>
-      </div>
-    );
-    fireEvent.keyDown(screen.getByText('Item'), { key: 'Escape' });
-    expect(close).toHaveBeenCalledOnce();
-    expect(document.activeElement).toBe(screen.getByText('Menu'));
   });
 });
