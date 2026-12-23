@@ -25,6 +25,10 @@ import { ANY_LOCALE } from '@/utils/quizFibAnswers';
 import { quizGradeDoc, quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
 import { applyGradeWrite } from '@/hooks/quizAssignments/writers';
 
+const takesRescore = (data: QuizResponse): boolean =>
+  typeof data.score === 'number' ||
+  (data.scoreClearedBy === 'newScan' && data.status === 'completed');
+
 export async function acceptFibAnswer(opts: {
   sessionId: string;
   questionId: string;
@@ -56,8 +60,8 @@ export async function acceptFibAnswer(opts: {
     sections: session.sections?.length ? session.sections : undefined,
   };
   const responses = await getDocs(collection(sessionRef, RESPONSES_COLLECTION));
-  const scored = responses.docs.filter(
-    (d) => typeof (d.data() as QuizResponse).score === 'number'
+  const scored = responses.docs.filter((d) =>
+    takesRescore(d.data() as QuizResponse)
   );
   for (let i = 0; i < scored.length; i += 20) {
     await Promise.all(
@@ -65,17 +69,23 @@ export async function acceptFibAnswer(opts: {
         runTransaction(db, async (tx) => {
           const fresh = await tx.get(d.ref);
           const data = fresh.data() as QuizResponse | undefined;
-          if (!data || typeof data.score !== 'number') return;
+          if (!data || !takesRescore(data)) return;
           const graded = gradeResponseForPublish(data, ctx, d.id);
           if (graded.score === null) return;
-          const answers = verdictsPatch(
-            data,
-            graded,
-            rescoreReveals(data, session, Date.now()).verdicts
-          );
+          const cleared = typeof data.score !== 'number';
+          const reveals = rescoreReveals(
+            cleared ? { ...data, score: graded.score } : data,
+            session,
+            Date.now()
+          ).verdicts;
+          const answers =
+            cleared && reveals
+              ? graded.answers
+              : verdictsPatch(data, graded, reveals);
           tx.update(d.ref, {
             ...publishScoreFields(graded),
             ...(answers ? { answers } : {}),
+            ...(data.scoreClearedBy ? { scoreClearedBy: null } : {}),
           });
           applyGradeWrite(tx, {
             ref: quizGradeRef(opts.sessionId, d.id),

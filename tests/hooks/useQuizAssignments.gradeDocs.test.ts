@@ -405,6 +405,41 @@ describe('rescoring writers write the grade doc beside the response', () => {
     });
   });
 
+  it('accepting a fill-in answer scores a response a new scan cleared', async () => {
+    docs[`${RESPONSES}/k1`] = completed({
+      score: null,
+      scoreClearedBy: 'newScan',
+    });
+    await acceptFibAnswer({
+      sessionId: ASSIGNMENT_ID,
+      questionId: 'q1',
+      answer: 'a',
+      quiz: quizData,
+    });
+    const response = last('update', `${RESPONSES}/k1`);
+    expect(response).toMatchObject({
+      score: expect.any(Number),
+      scoreClearedBy: null,
+    });
+    expect(response?.answers).toContainEqual(
+      expect.objectContaining({ questionId: 'q0', isCorrect: true })
+    );
+    expect(last('set', `${GRADES}/k1`)).toMatchObject({
+      score: response?.score,
+    });
+  });
+
+  it('accepting a fill-in answer leaves an unmarked pending score alone', async () => {
+    docs[`${RESPONSES}/k1`] = completed({ score: null });
+    await acceptFibAnswer({
+      sessionId: ASSIGNMENT_ID,
+      questionId: 'q1',
+      answer: 'a',
+      quiz: quizData,
+    });
+    expect(last('update', `${RESPONSES}/k1`)).toBeUndefined();
+  });
+
   it('a section count change rescores both docs', async () => {
     docs[`${RESPONSES}/k1`] = completed({ score: 0 });
     docs[SESSION] = {

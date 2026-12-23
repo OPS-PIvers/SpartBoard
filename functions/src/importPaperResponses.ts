@@ -1619,7 +1619,14 @@ async function importSeat(
           ? { servedQuestionIds: ctx.servedQuestionIds }
           : {}),
       };
-  tx.set(ctx.ref, responsePatch, { merge: true });
+  tx.set(
+    ctx.ref,
+    {
+      ...responsePatch,
+      scoreClearedBy: admin.firestore.FieldValue.delete(),
+    },
+    { merge: true }
+  );
   if (!ctx.hybrid || !existing || Object.keys(gradeFields).length > 0)
     tx.set(
       ctx.gradeRef,

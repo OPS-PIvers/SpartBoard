@@ -4424,6 +4424,7 @@ export interface QuizResponse extends StaffResponseFields {
   game?: QuizGameState;
   score: number | null;
   scorePoints?: QuizScorePoints;
+  scoreClearedBy?: 'newScan' | null;
   submittedAt: number | null;
   turnIn?: TurnInStamp;
   modificationLevel?: 0 | 1 | 2;
