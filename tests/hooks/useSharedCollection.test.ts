@@ -843,6 +843,58 @@ describe('useSharedCollection', () => {
       ]);
     });
 
+    it('splits large content items across more than one batch', async () => {
+      const helpers = await getHelpers();
+      const boards = Array.from({ length: 6 }, (_, index) => {
+        const id = `d${index.toString()}`;
+        helpers.docs.set(
+          `users/host-uid/dashboards/${id}/drawings/${id}-w/pages/p1/objects/o1`,
+          { id: 'o1', z: 1, kind: 'pen', data: 'x'.repeat(900_000) }
+        );
+        const drawing = drawingBoard(id);
+        return {
+          ...drawing,
+          widgets: drawing.widgets.map((w) => ({ ...w, id: `${id}-w` })),
+        };
+      });
+      const fsMod = (await vi.importMock('firebase/firestore')) as {
+        writeBatch: ReturnType<typeof vi.fn>;
+      };
+      const real = fsMod.writeBatch.getMockImplementation() as () => {
+        set: (ref: { path: string }, data: unknown) => void;
+      };
+      const contentBatches: string[][] = [];
+      fsMod.writeBatch.mockImplementation(() => {
+        const batch = real();
+        const paths: string[] = [];
+        return {
+          ...batch,
+          set: (ref: { path: string }, data: unknown) => {
+            if (ref.path.includes('/content/')) {
+              if (paths.length === 0) contentBatches.push(paths);
+              paths.push(ref.path);
+            }
+            batch.set(ref, data);
+          },
+        };
+      });
+
+      try {
+        const { shareId } = await shareWithDrawing(boards);
+        for (const { id } of boards) {
+          expect(
+            helpers.docs.has(
+              `shared_collections/${shareId}/content/drawing_${id}-w`
+            )
+          ).toBe(true);
+        }
+      } finally {
+        fsMod.writeBatch.mockImplementation(real);
+      }
+      expect(contentBatches.length).toBeGreaterThan(1);
+      expect(contentBatches.flat()).toHaveLength(boards.length);
+    });
+
     it('writes a quiz into the share’s keys, not its content', async () => {
       const helpers = await getHelpers();
       helpers.docs.set('users/host-uid/quizzes/q-1', {

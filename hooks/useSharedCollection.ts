@@ -63,7 +63,7 @@ import type {
 const SHARED_COLLECTIONS_SUBPATH = 'shared_collections';
 const SHARED_COLLECTION_BOARDS_SUBPATH = 'boards';
 const BATCH_WRITE_LIMIT = 400;
-const BATCH_BYTE_LIMIT = 8_000_000;
+const BATCH_BYTE_LIMIT = 4_000_000;
 const DELETE_WRITE_BYTES = 500;
 
 interface SizedWrite {

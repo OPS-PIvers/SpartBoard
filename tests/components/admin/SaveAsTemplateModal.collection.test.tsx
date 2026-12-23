@@ -13,20 +13,27 @@ import type {
 const addToastMock = vi.hoisted(() => vi.fn());
 const addDocMock = vi.fn().mockResolvedValue({ id: 'new-template-id' });
 const setDocMock = vi.fn().mockResolvedValue(undefined);
-const libraryHtml = vi.hoisted(() => ({ length: 1_000_000 }));
+const libraryHtml = vi.hoisted(
+  (): { length: number; byId: Record<string, number> } => ({
+    length: 1_000_000,
+    byId: {},
+  })
+);
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(() => 'COLL_REF'),
-  doc: vi.fn(() => 'DOC_REF'),
+  doc: vi.fn((...segments: unknown[]) => segments.at(-1) ?? 'DOC_REF'),
   onSnapshot: vi.fn((_q: unknown, _onNext: unknown) => () => undefined),
   query: vi.fn((c: unknown) => c),
   orderBy: vi.fn(),
   addDoc: (...args: unknown[]): unknown => addDocMock(...args),
   setDoc: (...args: unknown[]): unknown => setDocMock(...args),
-  getDoc: () =>
+  getDoc: (id: string) =>
     Promise.resolve({
       exists: () => true,
-      data: () => ({ html: 'x'.repeat(libraryHtml.length) }),
+      data: () => ({
+        html: 'x'.repeat(libraryHtml.byId[id] ?? libraryHtml.length),
+      }),
     }),
 }));
 
@@ -82,6 +89,7 @@ beforeEach(() => {
   savedTemplates.length = 0;
   addToastMock.mockClear();
   libraryHtml.length = 1_000_000;
+  libraryHtml.byId = {};
   clearMiniAppLibraryCache();
 });
 
@@ -125,6 +133,7 @@ describe('SaveAsTemplateModal — Collection target', () => {
 
   it('keeps a Collection template under the document limit when its filled boards pass it', async () => {
     libraryHtml.length = 400_000;
+    libraryHtml.byId = { 'app-b4': 5_000 };
     const boards = ['b1', 'b2', 'b3', 'b4'].map((id): Dashboard => ({
       ...board(id, id),
       widgets: [
@@ -159,10 +168,9 @@ describe('SaveAsTemplateModal — Collection target', () => {
       boardSnapshots: { widgets: { config: unknown }[] }[];
     };
     const filled = boardSnapshots.map(
-      (snapshot) =>
-        JSON.stringify(snapshot.widgets[0].config).length > libraryHtml.length
+      (snapshot) => JSON.stringify(snapshot.widgets[0].config).length > 5_000
     );
-    expect(filled).toEqual([true, true, false, false]);
+    expect(filled).toEqual([true, true, false, true]);
     expect(addToastMock).toHaveBeenCalledWith(
       'Some Mini Apps are too large to share. They will appear empty for others.',
       'warning',
