@@ -18,6 +18,7 @@ import {
   Plus,
   Printer,
   Users,
+  Video,
 } from 'lucide-react';
 import {
   SortableContext,
@@ -37,6 +38,7 @@ import {
   usePlcMembers,
 } from '@/context/usePlcContext';
 import { usePlcQuizzes } from '@/hooks/usePlcQuizzes';
+import { usePlcVideoActivities } from '@/hooks/usePlcVideoActivities';
 import { useSyncedQuizGroupsByIds } from '@/hooks/useSyncedQuizGroups';
 import { usePaperAnswerSheetsGate } from '@/hooks/usePaperAnswerSheetsGate';
 import {
@@ -49,6 +51,7 @@ import {
   type PlcQuizActionTarget,
 } from '@/hooks/usePlcQuizActions';
 import { logError } from '@/utils/logError';
+import { PLC_VIDEO_RESULTS_FEATURE } from '@/utils/plcVideoResults';
 import { buildPlcAssessmentPath, spaNavigate } from '@/utils/plcPath';
 import { FolderSidebar } from '@/components/common/library/FolderSidebar';
 import { LibraryDndContext } from '@/components/common/library/LibraryDndContext';
@@ -429,7 +432,12 @@ const AssessmentRow: React.FC<RowProps> = ({
   const body = (
     <>
       <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-brand-blue-primary/10 shrink-0">
-        {row.kind === 'flashcard-check' ? (
+        {row.kind === 'video-activity' ? (
+          <Video
+            className="w-4 h-4 text-brand-blue-primary"
+            aria-hidden="true"
+          />
+        ) : row.kind === 'flashcard-check' ? (
           <Layers
             className="w-4 h-4 text-brand-blue-primary"
             aria-hidden="true"
@@ -615,7 +623,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
     setPendingQuizReveal,
   } = useDashboard();
   const { showPrompt } = useDialog();
-  const { user, getAssignmentMode } = useAuth();
+  const { user, getAssignmentMode, canAccessFeature } = useAuth();
   const showInQuiz = useCallback(
     (row: AssessmentListRow, target: 'monitor' | 'library') => {
       const quizWidget = activeDashboard?.widgets.find(
@@ -663,6 +671,9 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
     loading: libraryLoading,
     error: libraryError,
   } = usePlcQuizzes(plc.id);
+  const { videoActivities: videoEntries } = usePlcVideoActivities(
+    canAccessFeature(PLC_VIDEO_RESULTS_FEATURE) ? plc.id : null
+  );
   const folderState = usePlcFolders(plc.id);
   const quizActions = usePlcQuizActions(plc);
 
@@ -699,9 +710,10 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
         assessments,
         aggregates,
         libraryEntries,
+        videoEntries,
         memberUids,
       }),
-    [assessments, aggregates, libraryEntries, memberUids]
+    [assessments, aggregates, libraryEntries, videoEntries, memberUids]
   );
   const statusFilteredRows = useMemo(
     () => filterAssessmentRows(rows, filter, '', targetFilter),

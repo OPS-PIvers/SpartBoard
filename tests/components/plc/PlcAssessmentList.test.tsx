@@ -118,6 +118,10 @@ vi.mock('@/hooks/usePlcQuizzes', () => ({
 
 const mockMoveEntry = vi.fn().mockResolvedValue(undefined);
 const mockReorderEntries = vi.fn().mockResolvedValue(undefined);
+vi.mock('@/hooks/usePlcVideoActivities', () => ({
+  usePlcVideoActivities: () => ({ videoActivities: [] }),
+}));
+
 vi.mock('@/hooks/usePlcFolders', () => ({
   usePlcFolders: () => ({
     folders: [],
@@ -388,6 +392,25 @@ describe('PlcAssessmentList', () => {
     expect(badge('Ratios warm-up')).toBe('notStarted');
     expect(rowByTitle('Fractions CFA')).toHaveTextContent('2 of 3 teachers');
     expect(rowByTitle('Ratios warm-up')).toHaveTextContent('No results yet');
+  });
+
+  it('renders a video assessment row with the video icon', () => {
+    mockAssessmentsSlice = {
+      ...mockAssessmentsSlice,
+      data: [
+        makeAssessment({
+          id: 'v1',
+          kind: 'video-activity',
+          syncGroupId: 'g-vid',
+          title: 'Cell video check',
+        }),
+      ],
+    };
+    mockLibrary = [];
+    render(<PlcAssessmentList plc={plc} onCloseDashboard={vi.fn()} />);
+    const row = rowByTitle('Cell video check');
+    expect(row.querySelector('svg.lucide-video')).not.toBeNull();
+    expect(row.querySelector('svg.lucide-book-open')).toBeNull();
   });
 
   it('shows the "In your library" badge only for imported sync groups', () => {
