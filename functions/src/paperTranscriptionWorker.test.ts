@@ -158,6 +158,8 @@ function setup(
     transcribe,
     archive,
     cropExists: () => Promise.resolve(true),
+    getAccessToken: () => Promise.resolve('tok'),
+    downloadDriveFile: () => Promise.reject(new Error('404')),
     ...deps,
   };
   return { ...stub, deps: full, transcribe, archive };
@@ -813,6 +815,137 @@ describe('runPaperTranscriptionJob', () => {
     expect(await runPaperTranscriptionJob('t1', 'nope_1_1_0', s.deps)).toBe(
       'missing'
     );
+  });
+});
+
+describe('re-scoring a response whose score a new scan cleared', () => {
+  const ASSIGNMENT = 'users/t1/quiz_assignments/s1';
+  const KEY = `${ASSIGNMENT}/key/answers`;
+  const GRADE = `${SESSION}/grades/r1`;
+  const questions = [
+    {
+      id: 'm1',
+      type: 'MC',
+      points: 1,
+      correctAnswer: 'B',
+      incorrectAnswers: ['A'],
+    },
+    { id: 'q1', type: 'FIB', points: 1, correctAnswer: 'words for q1' },
+    { id: 'q2', type: 'FIB', points: 2, correctAnswer: 'cell' },
+  ];
+  const marked = (extra: StubData = {}): Record<string, StubData> => ({
+    [SESSION]: {
+      teacherUid: 't1',
+      scoreVisibility: 'score-and-responses',
+      paperWrittenQuestionIds: ['q1', 'q2'],
+    },
+    [RESPONSE]: {
+      studentUid: 'p1',
+      status: 'completed',
+      completedAttempts: 1,
+      paperWrittenBatchId: 'b1',
+      score: null,
+      scoreClearedBy: 'newScan',
+      answers: [
+        { questionId: 'm1', answer: 'B' },
+        answer('q1', 'pending'),
+        answer('q2', 'blank'),
+      ],
+      ...extra,
+    },
+    [ASSIGNMENT]: { quizId: 'quiz1', quizDriveFileId: 'old-file' },
+    [KEY]: { questions },
+    [JOB]: {
+      sessionId: 's1',
+      responseKey: 'r1',
+      scanId: 'scan1',
+      page: 1,
+      boxes: [{ questionId: 'q1', storagePath: crop('q1'), blanks: 1 }],
+      status: 'queued',
+      attempt: 0,
+      charged: false,
+      createdAt: NOW - 1000,
+      updatedAt: NOW - 1000,
+    },
+  });
+  const run = (s: ReturnType<typeof setup>) =>
+    runPaperTranscriptionJob('t1', 'scan1_3_1_0', s.deps);
+
+  it('scores it once the new transcript lands', async () => {
+    const s = setup(marked());
+    expect(await run(s)).toBe('done');
+    expect(s.get(RESPONSE)).toMatchObject({
+      score: 50,
+      scorePoints: { earned: 2, possible: 4, attempt: 1 },
+      scoreClearedBy: null,
+    });
+    expect(s.get(GRADE)).toMatchObject({
+      score: 50,
+      isCorrect: { m1: true, q1: true },
+      attempt: 1,
+    });
+  });
+
+  it('reads the quiz from Drive when the assignment has no key doc', async () => {
+    const downloadDriveFile = vi.fn(() =>
+      Promise.resolve(Buffer.from(JSON.stringify({ questions })))
+    );
+    const store = marked();
+    delete store[KEY];
+    const s = setup(store, { downloadDriveFile });
+    await run(s);
+    expect(downloadDriveFile).toHaveBeenCalledWith('tok', 'old-file');
+    expect(s.get(RESPONSE)).toMatchObject({ score: 50 });
+  });
+
+  it('counts the grades a teacher already gave', async () => {
+    const store = marked({
+      grading: { e1: { pointsAwarded: 4, gradedBy: 't1' } },
+    });
+    store[KEY] = {
+      questions: [...questions, { id: 'e1', type: 'free-response', points: 4 }],
+    };
+    const s = setup(store);
+    await run(s);
+    expect(s.get(RESPONSE)).toMatchObject({ score: 75 });
+  });
+
+  it('leaves a freshly imported response for publish to score', async () => {
+    const s = setup(marked({ scoreClearedBy: null }));
+    await run(s);
+    expect(s.get(RESPONSE)).toMatchObject({ score: null });
+    expect(s.get(GRADE)).toBeUndefined();
+  });
+
+  it('keeps the mark while another answer is still waiting', async () => {
+    const s = setup(
+      marked({
+        answers: [
+          { questionId: 'm1', answer: 'B' },
+          answer('q1', 'pending'),
+          answer('q2', 'pending'),
+        ],
+      })
+    );
+    await run(s);
+    expect(s.get(RESPONSE)).toMatchObject({
+      score: null,
+      scoreClearedBy: 'newScan',
+    });
+  });
+
+  it('scores a new scan that came back blank', async () => {
+    const store = marked({
+      answers: [
+        { questionId: 'm1', answer: 'B' },
+        answer('q1', 'blank'),
+        answer('q2', 'blank'),
+      ],
+    });
+    store[PRIV('q1')] = { scanId: 'scan1', status: 'blank' };
+    const s = setup(store);
+    expect(await run(s)).toBe('done');
+    expect(s.get(RESPONSE)).toMatchObject({ score: 25 });
   });
 });
 

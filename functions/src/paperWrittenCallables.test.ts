@@ -1057,6 +1057,21 @@ describe('applyPaperNewerScanV1', () => {
     expect(stub.get(GRADE)?.grading).not.toHaveProperty('q1');
   });
 
+  it('marks a score the new scan cleared', async () => {
+    const store = newerSeed();
+    store[PRIV('q1')] = {
+      ...store[PRIV('q1')],
+      newerScan: { scanId: 'scan2', page: 1, state: 'ink', blanks: 1 },
+    };
+    store[RESPONSE] = { ...store[RESPONSE], score: 80 };
+    const { deps, stub } = makeDeps(store, scan2Crop);
+    await handleApplyPaperNewerScan(deps, TEACHER, target);
+    expect(stub.get(RESPONSE)).toMatchObject({
+      score: null,
+      scoreClearedBy: 'newScan',
+    });
+  });
+
   it('rewrites the grade doc for a fill-in-the-blank box with only a verdict', async () => {
     const store = newerSeed();
     store[PRIV('q1')] = {
