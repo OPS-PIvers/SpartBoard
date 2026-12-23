@@ -66,6 +66,8 @@ export function storedListing(data: {
   if (!l || typeof l !== 'object' || l.at !== data.publishedAt) return null;
   const { host, steps, crossSite } = l;
   if (host !== null && typeof host !== 'string') return null;
-  if (!Number.isInteger(steps) || typeof crossSite !== 'boolean') return null;
-  return { host, steps: steps as number, crossSite };
+  if (typeof steps !== 'number' || !Number.isInteger(steps)) return null;
+  if (steps < 0 || steps > MAX_STEPS || typeof crossSite !== 'boolean')
+    return null;
+  return { host, steps, crossSite };
 }

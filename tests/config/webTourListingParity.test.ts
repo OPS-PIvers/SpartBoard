@@ -14,6 +14,9 @@ const cases: [string, unknown[]][] = [
   ['a message first', [message, at('https://me@a.test/')]],
   ['a wildcard host', [at('https://*.a.test/')]],
   ['an http first step', [at('http://a.test/'), at('https://a.test/')]],
+  ['a web value that is not an object', [{ web: 'x' }]],
+  ['a urlPattern that is not a string', [{ web: { urlPattern: 5 } }]],
+  ['an empty step', [null, at('https://a.test/')]],
   [
     'more steps than play',
     [

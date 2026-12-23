@@ -8,9 +8,16 @@ export interface WebTourListing {
   crossSite: boolean;
 }
 
-const isTargeted = (s: GuidedLearningStep) => !!s.web;
+const isTargeted = (s: GuidedLearningStep) =>
+  !!s && typeof s.web === 'object' && s.web !== null;
 
-const isMessage = (s: GuidedLearningStep) => s.message === true && !s.web;
+const isMessage = (s: GuidedLearningStep) =>
+  !!s && s.message === true && !s.web;
+
+const urlPatternOf = (s: GuidedLearningStep | undefined): string => {
+  const pattern: unknown = s?.web?.urlPattern;
+  return typeof pattern === 'string' ? pattern : '';
+};
 
 const hostOfPattern = (pattern: string): string | null =>
   /^https?:\/\/([^/?#]+)/i.exec(pattern.trim())?.[1]?.toLowerCase() ?? null;
@@ -26,11 +33,11 @@ const siteOfPattern = (pattern: string): string | null => {
 export function webTourListing(all: GuidedLearningStep[]): WebTourListing {
   const steps = all.filter((s) => isTargeted(s) || isMessage(s));
   const shown = steps.slice(0, MAX_STEPS);
-  const pattern = shown.find(isTargeted)?.web?.urlPattern ?? '';
+  const pattern = urlPatternOf(shown.find(isTargeted));
   const host = pattern.startsWith('https://') ? hostOfPattern(pattern) : null;
   const sites = steps
     .filter(isTargeted)
-    .map((s) => siteOfPattern(s.web?.urlPattern ?? ''));
+    .map((s) => siteOfPattern(urlPatternOf(s)));
   return {
     host: host && !host.includes('*') && !host.includes('@') ? host : null,
     steps: shown.length,

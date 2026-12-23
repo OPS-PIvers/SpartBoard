@@ -582,6 +582,22 @@ const extensionEndpoint = (handler: Handler, memory: '256MiB' | '512MiB') =>
 
 const HEADER_FIELDS = ['publishedAt', 'set.title', 'set.surface'];
 
+async function writeBackListing(
+  doc: admin.firestore.DocumentSnapshot
+): Promise<void> {
+  const data = doc.data() as StoredSnapshot | undefined;
+  const at = data?.publishedAt;
+  if (!data || !Number.isInteger(at) || !doc.updateTime) return;
+  try {
+    await doc.ref.update(
+      { listing: { at, ...listingOfSteps(data.set?.steps) } },
+      { lastUpdateTime: doc.updateTime }
+    );
+  } catch (error) {
+    console.warn('[webTourExtension] listing not saved:', safeErr(error));
+  }
+}
+
 export async function readListedTours(
   db: Firestore
 ): Promise<{ id: string; data: StoredSnapshot }[]> {
@@ -596,6 +612,7 @@ export async function readListedTours(
         fieldMask: [...HEADER_FIELDS, 'set.steps'],
       })
     : [];
+  await Promise.all(withSteps.map(writeBackListing));
   const reread = new Map(withSteps.map((d) => [d.id, d.data()]));
   return snap.docs.map((d) => ({
     id: d.id,
