@@ -1,4 +1,11 @@
 import type * as admin from '../firebaseAdmin';
+import {
+  MAX_CATEGORIES,
+  MIN_CATEGORIES,
+  categoriesOf,
+  joinCategorizeAnswer,
+  parseCategorizeAnswer,
+} from '../quizCategorize';
 import { hashQuestionForTranslation } from '../quizTranslationHash';
 import { ToolError } from './activity';
 import { standardCodes, type TargetTag } from './standards';
@@ -7,7 +14,13 @@ import { learningTargetLabels } from './targets';
 type Firestore = admin.firestore.Firestore;
 
 export type StoredQuestionType =
-  'MC' | 'FIB' | 'Matching' | 'Ordering' | 'MA' | 'free-response';
+  | 'MC'
+  | 'FIB'
+  | 'Matching'
+  | 'Ordering'
+  | 'MA'
+  | 'Categorize'
+  | 'free-response';
 
 export interface StoredQuestionFields {
   id: string;
@@ -68,6 +81,7 @@ export const MAX_QUESTIONS = 200;
 export const MC_MAX_WRONG = 4;
 export const LIST_MAX = 12;
 export const MA_MAX_OPTIONS = 6;
+export const CATEGORIZE_MAX_CARDS = 24;
 
 export type FriendlyType =
   | 'multiple_choice'
@@ -75,6 +89,7 @@ export type FriendlyType =
   | 'fill_in_blank'
   | 'matching'
   | 'ordering'
+  | 'categorize'
   | 'free_response';
 
 export interface FriendlyQuestion {
@@ -89,6 +104,8 @@ export interface FriendlyQuestion {
   pairs?: { term: string; match: string }[];
   extra_matches?: string[];
   items_in_order?: string[];
+  categories?: { name: string; cards: string[] }[];
+  extra_cards?: string[];
   points?: number;
   time_limit_seconds?: number;
   partial_credit?: boolean;
@@ -115,6 +132,7 @@ const TO_STORED: Record<FriendlyType, StoredQuestionType> = {
   fill_in_blank: 'FIB',
   matching: 'Matching',
   ordering: 'Ordering',
+  categorize: 'Categorize',
   free_response: 'free-response',
 };
 const TO_FRIENDLY: Record<StoredQuestionType, FriendlyType> = {
@@ -123,6 +141,7 @@ const TO_FRIENDLY: Record<StoredQuestionType, FriendlyType> = {
   FIB: 'fill_in_blank',
   Matching: 'matching',
   Ordering: 'ordering',
+  Categorize: 'categorize',
   'free-response': 'free_response',
 };
 
@@ -133,6 +152,7 @@ const KEY_FIELDS = [
   'blankAlternates',
   'optionOrder',
   'matchingDistractors',
+  'categories',
   'orderingImages',
   'allowPartialCredit',
   'placeholder',
@@ -158,9 +178,18 @@ const TYPE_BOUND_EXTRAS = [
   'paperBoxStyle',
   'paperBoxImage',
   'paperOwnTest',
+  'orderingCredit',
+  'selectCount',
+  'teacherScored',
 ] as const;
 
 const FIB_BLANK_SEP = '\u001F';
+
+const wasKeyless = (
+  existing: StoredQuestion | undefined,
+  type: StoredQuestionType
+): boolean =>
+  existing?.type === type && !existing.needsKey && isMissingKey(existing);
 
 const stripSep = (value: string): string => value.split(FIB_BLANK_SEP).join('');
 
@@ -386,11 +415,11 @@ export function toStoredQuestion(
     case 'MC': {
       const correct = input.correct_answer?.trim() ?? '';
       const wrong = clean(input.incorrect_answers);
-      if (!correct)
+      if (!correct && !wasKeyless(existing, type))
         throw new ToolError(
           `Question ${n}: multiple_choice needs correct_answer.`
         );
-      if (wrong.length < 1 || wrong.length > MC_MAX_WRONG) {
+      if (wrong.length < 1 || wrong.length > MC_MAX_WRONG + (correct ? 0 : 1)) {
         throw new ToolError(
           `Question ${n}: multiple_choice needs 1 to ${MC_MAX_WRONG} incorrect_answers.`
         );
@@ -404,7 +433,7 @@ export function toStoredQuestion(
       const right = clean(input.correct_answers);
       const wrong = clean(input.incorrect_answers);
       if (
-        right.length < 1 ||
+        (right.length < 1 && !wasKeyless(existing, type)) ||
         right.length > MA_MAX_OPTIONS ||
         wrong.length > MA_MAX_OPTIONS
       ) {
@@ -437,7 +466,7 @@ export function toStoredQuestion(
         break;
       }
       const correct = stripSep(input.correct_answer ?? '').trim();
-      if (!correct)
+      if (!correct && !wasKeyless(existing, type))
         throw new ToolError(
           `Question ${n}: fill_in_blank needs correct_answer.`
         );
@@ -493,6 +522,52 @@ export function toStoredQuestion(
       }
       if (input.partial_credit !== undefined)
         base.allowPartialCredit = input.partial_credit;
+      break;
+    }
+    case 'Categorize': {
+      const categories = (input.categories ?? []).map((c) => ({
+        name: c.name.trim(),
+        cards: clean(c.cards),
+      }));
+      if (
+        categories.length < MIN_CATEGORIES ||
+        categories.length > MAX_CATEGORIES ||
+        categories.some((c) => !c.name)
+      ) {
+        throw new ToolError(
+          `Question ${n}: categorize needs ${MIN_CATEGORIES} to ${MAX_CATEGORIES} named categories.`
+        );
+      }
+      const names = categories.map((c) => c.name);
+      if (new Set(names.map((v) => v.toLowerCase())).size !== names.length) {
+        throw new ToolError(`Question ${n}: category names must be different.`);
+      }
+      const extras = clean(input.extra_cards);
+      const placed = categories.flatMap((c) =>
+        c.cards.map((card) => ({ card, category: c.name }))
+      );
+      const cards = [...placed.map((p) => p.card), ...extras];
+      if (placed.length === 0 || cards.length > CATEGORIZE_MAX_CARDS) {
+        throw new ToolError(
+          `Question ${n}: categorize needs 1 to ${CATEGORIZE_MAX_CARDS} cards, with at least one in a category.`
+        );
+      }
+      if (new Set(cards.map((v) => v.toLowerCase())).size !== cards.length) {
+        throw new ToolError(`Question ${n}: cards must be different.`);
+      }
+      assertNoPipe(n, [...names, ...cards], 'categories and cards');
+      if (cards.some((card) => card.includes(':'))) {
+        throw new ToolError(`Question ${n}: cards can't contain ":".`);
+      }
+      base.categories = names;
+      base.correctAnswer = joinCategorizeAnswer([
+        ...placed,
+        ...extras.map((card) => ({ card, category: '' })),
+      ]);
+      if (input.partial_credit !== undefined)
+        base.allowPartialCredit = input.partial_credit;
+      else if (existing?.allowPartialCredit !== undefined)
+        base.allowPartialCredit = existing.allowPartialCredit;
       break;
     }
     case 'free-response': {
@@ -641,6 +716,20 @@ export function toFriendlyQuestion(q: StoredQuestion): FriendlyQuestion & {
       if (q.allowPartialCredit !== undefined)
         out.partial_credit = q.allowPartialCredit;
       break;
+    case 'Categorize': {
+      const pairs = parseCategorizeAnswer(q.correctAnswer);
+      out.categories = categoriesOf(q).map((name) => ({
+        name,
+        cards: pairs
+          .filter((p) => p.category === name.trim())
+          .map((p) => p.card),
+      }));
+      const extras = pairs.filter((p) => !p.category).map((p) => p.card);
+      if (extras.length > 0) out.extra_cards = extras;
+      if (q.allowPartialCredit !== undefined)
+        out.partial_credit = q.allowPartialCredit;
+      break;
+    }
     default:
       if (q.placeholder) out.placeholder = q.placeholder;
       if (q.minWords !== undefined) out.min_words = q.minWords;
@@ -665,6 +754,43 @@ export function buildSearchText(questions: StoredQuestion[]): string {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .slice(0, 2000);
+}
+
+const PART_A_GATED_TYPES: ReadonlySet<string> = new Set([
+  'MC',
+  'MA',
+  'Matching',
+  'Ordering',
+  'Categorize',
+  'FIB',
+]);
+
+export function tidyStructuredFields(
+  questions: StoredQuestion[]
+): StoredQuestion[] {
+  const members = new Map<unknown, number>();
+  for (const q of questions)
+    if (q.partGroup)
+      members.set(q.partGroup, (members.get(q.partGroup) ?? 0) + 1);
+  return questions.map((q) => {
+    const out = { ...q };
+    if (q.partGroup && members.get(q.partGroup) === 1) {
+      delete out.partGroup;
+      delete out.needsPartA;
+    } else if (q.needsPartA && !PART_A_GATED_TYPES.has(q.type)) {
+      delete out.needsPartA;
+    }
+    if (typeof q.selectCount === 'number') {
+      const right = (q.correctAnswer ?? '')
+        .split('|')
+        .filter((s) => s.trim()).length;
+      const options =
+        right + (q.incorrectAnswers ?? []).filter((s) => s.trim()).length;
+      if (q.type !== 'MA' || q.selectCount > options || q.selectCount < right)
+        delete out.selectCount;
+    }
+    return out;
+  });
 }
 
 export function reconcileQuestionOrder(
@@ -696,6 +822,8 @@ function isMissingKey(q: StoredQuestion): boolean {
       (q.correctAnswer ?? '').split('|').filter((s) => s.trim()).length === 0
     );
   }
+  if (q.type === 'Categorize')
+    return parseCategorizeAnswer(q.correctAnswer).every((p) => !p.category);
   if (q.type === 'FIB' && (q.correctAnswer ?? '').includes(FIB_BLANK_SEP))
     return q.correctAnswer.split(FIB_BLANK_SEP).some((a) => !a.trim());
   return !q.correctAnswer?.trim();
@@ -703,6 +831,42 @@ function isMissingKey(q: StoredQuestion): boolean {
 
 export const questionNeedsKey = (q: StoredQuestion): boolean =>
   !!q.needsKey && isMissingKey(q);
+
+export function notScoredQuestionIds(
+  content: Pick<QuizContent, 'questions'> & Record<string, unknown>
+): Set<string> {
+  const records = (value: unknown): Record<string, unknown>[] =>
+    Array.isArray(value)
+      ? value.filter(
+          (v): v is Record<string, unknown> =>
+            typeof v === 'object' && v !== null
+        )
+      : [];
+  const notScored = new Set(
+    records(content.sections)
+      .filter((s) => s.notScored === true)
+      .map((s) => s.id)
+  );
+  const out = new Set<string>();
+  let inside = false;
+  for (const entry of records(content.order)) {
+    if (entry.kind === 'section') inside = notScored.has(entry.id);
+    else if (
+      entry.kind === 'question' &&
+      inside &&
+      typeof entry.id === 'string'
+    )
+      out.add(entry.id);
+  }
+  return out;
+}
+
+export function quizNeedsKeyTotal(content: QuizContent): number {
+  const unscored = notScoredQuestionIds(content);
+  return content.questions.filter(
+    (q) => questionNeedsKey(q) && !unscored.has(q.id)
+  ).length;
+}
 
 export function clearSatisfiedNeedsKey(
   questions: StoredQuestion[]
@@ -832,7 +996,7 @@ export function buildMetadata(
     driveFileId,
     questionCount: content.questions.length,
     searchText: buildSearchText(content.questions),
-    needsKeyCount: content.questions.filter(questionNeedsKey).length,
+    needsKeyCount: quizNeedsKeyTotal(content),
     createdAt: content.createdAt,
     updatedAt: content.updatedAt,
     behavior: existing?.behavior,

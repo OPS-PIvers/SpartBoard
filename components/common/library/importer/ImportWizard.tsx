@@ -447,7 +447,8 @@ export function ImportWizard<TData>({
     const session = sessionRef.current;
     setCreatingTemplate(true);
     setParseError(null);
-    const newTab = window.open('about:blank', '_blank', 'noopener,noreferrer');
+    const newTab = window.open('about:blank', '_blank');
+    if (newTab) newTab.opener = null;
     try {
       const { url } = await adapter.templateHelper.createTemplate();
       if (session !== sessionRef.current) {

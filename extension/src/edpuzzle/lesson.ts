@@ -204,9 +204,8 @@ export function lessonFromEdpuzzle(raw: unknown): EdpuzzleRead {
         : withImage({ kind: 'note', time, text }, n.body);
     })
     .filter((s) => s !== null);
-  const stops = [...kept, ...notes]
-    .sort((a, b) => a.time - b.time)
-    .slice(0, IMPORT_MAX_VIDEO_STOPS);
+  const all = [...kept, ...notes].sort((a, b) => a.time - b.time);
+  const stops = all.slice(0, IMPORT_MAX_VIDEO_STOPS);
 
   const sorted = [...sections].sort((a, b) => a.start - b.start);
   const counts: Record<ImportVideoLeftOut, number> = {
@@ -219,6 +218,7 @@ export function lessonFromEdpuzzle(raw: unknown): EdpuzzleRead {
       .filter((c) => isObj(c) && firstImage(c.body) !== undefined).length,
     cut: sorted.filter((s, i) => i > 0 && s.start - sorted[i - 1].end > 0.5)
       .length,
+    overLimit: Math.min(all.length - stops.length, 10_000),
   };
   const leftOut = Object.fromEntries(
     Object.entries(counts).filter(([, n]) => n > 0)

@@ -1035,7 +1035,6 @@ describe('bundleSubShareContent', () => {
         createdAt: 1,
         updatedAt: 2,
         language: 'es-MX',
-        bankSlots: [{ bankId: 'bank-1', count: 3 }],
         syncLinkage: { groupId: 'g-1', lastSyncedVersion: 4 },
       });
 
@@ -1097,6 +1096,128 @@ describe('bundleSubShareContent', () => {
             },
           ],
         },
+      });
+    });
+
+    describe('with a question bank pull', () => {
+      const bankQuiz = {
+        id: 'q-1',
+        title: 'Cells',
+        questions: [{ id: 'q1', text: 'Fixed?' }],
+        bankSlots: [
+          {
+            id: 'slot-1',
+            bankId: 'bank-1',
+            bankTitle: 'Organelles',
+            mode: 'random',
+            count: 1,
+            points: 2,
+          },
+        ],
+        order: [
+          { kind: 'section', id: 's1' },
+          { kind: 'question', id: 'q1' },
+          { kind: 'slot', id: 'slot-1' },
+        ],
+        sections: [{ id: 's1', title: 'Part A' }],
+        createdAt: 1,
+        updatedAt: 2,
+      };
+      const bank = {
+        id: 'bank-1',
+        title: 'Organelles',
+        questions: [
+          { id: 'b1', text: 'Ribosome?', stimulusIds: ['pic'] },
+          { id: 'b2', text: 'Vacuole?' },
+        ],
+        stimuli: [{ id: 'pic', type: 'text', title: 'Cell', text: 'A cell' }],
+      };
+      const bundleWith = (banks: Map<string, unknown>, quiz = bankQuiz) => {
+        mockGetDoc.mockResolvedValue(metaDoc());
+        const saveDriveSnapshot = vi.fn().mockResolvedValue('resolved-file-1');
+        return {
+          saveDriveSnapshot,
+          bundle: bundleSubShareContent({
+            hostUid: 'teacher-1',
+            boards: quizBoards,
+            services: {
+              loadQuiz: vi.fn().mockResolvedValue(quiz),
+              loadBankContentsForQuiz: vi.fn().mockResolvedValue(banks),
+              saveDriveSnapshot,
+            },
+          }),
+        };
+      };
+
+      it('bundles the fixed questions, the bank pool and how many to draw', async () => {
+        const { bundle, saveDriveSnapshot } = bundleWith(
+          new Map([['bank-1', bank]])
+        );
+        const { keys, failures } = await bundle;
+
+        expect(failures).toEqual([]);
+        expect(keys[0].doc.payload).toMatchObject({
+          quiz: {
+            questions: [
+              { id: 'q1' },
+              { id: 'b1', points: 2 },
+              { id: 'b2', points: 2 },
+            ],
+            stimuli: [{ id: 'pic' }],
+            sessionSections: [{ id: 's1', questionIds: ['q1', 'b1', 'b2'] }],
+            sessionBankSlots: [
+              {
+                id: 'slot-1',
+                count: 1,
+                points: 2,
+                poolQuestionIds: ['b1', 'b2'],
+                position: 1,
+              },
+            ],
+            resolvedDriveFileId: 'resolved-file-1',
+          },
+        });
+        expect(saveDriveSnapshot).toHaveBeenCalledTimes(1);
+      });
+
+      it('bundles a quiz made only of bank pulls', async () => {
+        const { bundle } = bundleWith(new Map([['bank-1', bank]]), {
+          ...bankQuiz,
+          questions: [],
+        });
+
+        expect((await bundle).keys[0].doc.payload).toMatchObject({
+          quiz: { questions: [{ id: 'b1' }, { id: 'b2' }] },
+        });
+      });
+
+      it('reports the quiz when a bank cannot be read', async () => {
+        const { bundle, saveDriveSnapshot } = bundleWith(new Map());
+        const { keys, failures } = await bundle;
+
+        expect(keys).toEqual([]);
+        expect(failures).toEqual([
+          { kind: 'quiz', itemId: 'q-1', label: 'Quiz on Period 2' },
+        ]);
+        expect(saveDriveSnapshot).not.toHaveBeenCalled();
+      });
+
+      it('reports a quiz whose bank pool is too large for one document', async () => {
+        const { bundle } = bundleWith(
+          new Map([
+            [
+              'bank-1',
+              {
+                ...bank,
+                questions: [{ id: 'b1', text: 'x'.repeat(1_000_000) }],
+              },
+            ],
+          ])
+        );
+        const { keys, failures } = await bundle;
+
+        expect(keys).toEqual([]);
+        expect(failures).toHaveLength(1);
       });
     });
 

@@ -1258,6 +1258,7 @@ export const pieceHugs = (value: string): boolean => {
 };
 
 export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
+  AlertOverlay: 'Focus wrapper for full-page student alerts.',
   AIGeneratorOverlay: 'Full-screen AI progress overlay, not a layout part.',
   PageLoader: 'Fills the whole window while a page loads.',
   LoaderMark: 'The moving mark inside PageLoader.',

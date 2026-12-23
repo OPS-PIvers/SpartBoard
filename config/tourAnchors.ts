@@ -2248,6 +2248,7 @@ export const TOUR_ANCHORS = {
       'Modify questions button on a student in the Assign dialog modifications view',
     perField: true,
     panel: true,
+    rows: true,
   },
   'student-version.question': {
     label: 'Question menu in the Student versions dialog',
@@ -2631,6 +2632,26 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.passage-quote-add': {
+    label: 'Quote paragraphs in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-from': {
+    label: 'First quoted paragraph box in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-passage': {
+    label: 'Quoted passage switch in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-remove': {
+    label: 'Remove quoted paragraphs in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-to': {
+    label: 'Last quoted paragraph box in the Quiz editor',
+    panel: true,
+  },
   'quiz-editor.prompt': {
     label: 'Question prompt box in the Quiz editor',
     perWidgetType: true,
@@ -2794,6 +2815,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.add-teacher-scored': {
+    label: 'Add-menu item: Teacher scored question in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.add-section': {
     label: 'Add-menu item: Section in the Quiz editor',
     perWidgetType: true,
@@ -2856,7 +2882,28 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-editor.partial-credit': {
-    label: 'Partial credit checkbox (matching, ordering) in the Quiz editor',
+    label:
+      'Partial credit checkbox (matching, ordering, categorize) in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.ordering-credit': {
+    label: 'How partial credit counts (ordering) select in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.part-add': {
+    label: 'Add Part B button in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.part-needs-a': {
+    label: 'Part A must be correct checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.part-unlink': {
+    label: 'Unlink part button in the Quiz editor',
     perWidgetType: true,
     panel: true,
   },
@@ -2964,6 +3011,16 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.select-count': {
+    label: 'Limit number of selections checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.select-count-number': {
+    label: 'Number of selections input in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.choice-shuffle': {
     label: 'Allow shuffled answer options checkbox in the Quiz editor',
     perWidgetType: true,
@@ -3047,6 +3104,49 @@ export const TOUR_ANCHORS = {
   'quiz-editor.multi-answer-add': {
     label: 'Add answer item in the Quiz editor',
     perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-name': {
+    label: 'Category name input in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-remove': {
+    label: 'Remove category in the Quiz editor',
+    perField: true,
+    destructive: true,
+    panel: true,
+  },
+  'quiz-editor.category-add': {
+    label: 'Add category in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.category-card': {
+    label: 'Card input in a Categorize question in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-remove': {
+    label: 'Remove card in a Categorize question in the Quiz editor',
+    perField: true,
+    destructive: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-add': {
+    label: 'Add card in a Categorize question in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-image': {
+    label: 'Add image to a card in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-image-remove': {
+    label: 'Remove card image in the Quiz editor',
+    perField: true,
+    destructive: true,
     panel: true,
   },
   'quiz-editor.match-drag': {
@@ -3513,6 +3613,17 @@ export const TOUR_ANCHORS = {
   },
   'quiz-editor.section-order': {
     label: '"Question order" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.section-scoring': {
+    label: '"Scoring" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.section-award': {
+    label:
+      '"Points for everyone who submits" field, not-scored section in the Quiz editor',
     perWidgetType: true,
     panel: true,
   },
@@ -4634,6 +4745,77 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-stimuli.passage-add-heading': {
+    label: 'Add subheading in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-add-image': {
+    label: 'Add image in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-add-paragraph': {
+    label: 'Add paragraph in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-block': {
+    label: 'Passage paragraph or subheading box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-byline': {
+    label: 'Passage Byline box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-delete-block': {
+    label: 'Delete passage block in the Quiz widget',
+    perField: true,
+    destructive: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-image-alt': {
+    label: 'Passage image description box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-move-down': {
+    label: 'Move passage block down in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-move-up': {
+    label: 'Move passage block up in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-numbered': {
+    label: 'Number paragraphs checkbox in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-plain': {
+    label: 'Switch to plain text in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-read-aloud': {
+    label: 'Include passage in read aloud checkbox in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-structure': {
+    label: 'Make a numbered passage in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-title': {
+    label: 'Passage Title box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
   'quiz-stimuli.picker-add': {
     label: 'Add a stimulus row in the Quiz widget stimulus picker',
     perWidgetType: true,
@@ -5077,6 +5259,25 @@ export const TOUR_ANCHORS = {
       'Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question',
     perField: true,
     persists: true,
+  },
+  'quiz-results.teacher-score': {
+    label:
+      'Score field beside a student on a teacher-scored question in Quiz results, by student',
+    perField: true,
+    rows: true,
+    rowList: 'quiz-results-teacher-score',
+  },
+  'quiz-results.teacher-score-rubric': {
+    label:
+      'Rubric button beside a student on a teacher-scored question in Quiz results, by student',
+    perField: true,
+    rows: true,
+    rowList: 'quiz-results-teacher-score',
+  },
+  'quiz-results.teacher-score-retry': {
+    label:
+      'Try again button for unsaved teacher-scored questions in Quiz results',
+    perWidgetType: true,
   },
   'quiz-results.count-instead': {
     label:
@@ -6869,18 +7070,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
   },
-  'widget-settings.seating-chart.clear-assignments': {
-    label: 'Clear assignments button in Seating Chart settings',
-    perWidget: true,
-    panel: true,
-    destructive: true,
-  },
-  'widget-settings.seating-chart.clear-furniture': {
-    label: 'Clear furniture button in Seating Chart settings',
-    perWidget: true,
-    panel: true,
-    destructive: true,
-  },
   'widget-settings.specialist-schedule.cancel-edit': {
     label: 'Cancel edit button in Specialist Schedule settings',
     perWidget: true,
@@ -7687,6 +7876,20 @@ export const TOUR_ANCHORS = {
     panel: true,
     rowList: 'library-cards',
   },
+  'library-shell.card-side-menu': {
+    label: 'Row in a library item card menu that opens a side menu',
+    perField: true,
+    panel: true,
+    sideMenu: true,
+    rowList: 'library-cards',
+  },
+  'library-shell.card-side-menu-item': {
+    label: 'Item in a side menu of a library item card menu',
+    persists: true,
+    perField: true,
+    panel: true,
+    rowList: 'library-cards',
+  },
   'library-shell.archive-primary-action': {
     label:
       'Primary action button on an assignment row (In Progress or Archive tab)',
@@ -7932,7 +8135,7 @@ export const TOUR_ANCHORS = {
     destructive: true,
     perField: true,
     panel: true,
-    keyPattern: '[a-z-]+#(close|move-to-done|publish|delete)',
+    keyPattern: '[a-z-]+#(close|move-to-done|publish|merge|delete)',
     keyHint: 'quiz#delete is Delete for the picked quizzes',
   },
   'library-shell.assigned-select-cancel': {
@@ -8542,6 +8745,7 @@ export const TOUR_ANCHORS = {
   'admin-plc.recovery-reassign': {
     label: 'Recovery reassign button in the PLC admin tools',
     perField: true,
+    rows: true,
   },
   'admin-plc.recovery-dissolve': {
     label: 'Recovery dissolve button in the PLC admin tools',
@@ -11110,6 +11314,7 @@ export const TOUR_ANCHORS = {
     perField: true,
     destructive: true,
     panel: true,
+    rowList: 'admin-announcements',
   },
   'admin.announcements.remove-cancel': {
     label: 'Cancel delete button on an announcement row',
@@ -11261,6 +11466,7 @@ export const TOUR_ANCHORS = {
     label: 'View poll results button on an announcement row',
     perField: true,
     panel: true,
+    rows: true,
   },
   'admin.announcements.poll-results-close': {
     label: 'Close button on the poll results panel',
@@ -11850,6 +12056,7 @@ export const TOUR_ANCHORS = {
     label: 'Edit button in a short link row',
     perField: true,
     panel: true,
+    rows: true,
   },
   'admin.links.edit-cancel': {
     label: 'Cancel button in the edit short link dialog',
@@ -15955,10 +16162,6 @@ export const TOUR_ANCHORS = {
     label: 'Draft with AI button in the Guided Learning editor',
     panel: true,
   },
-  'gl-editor.open-classic': {
-    label: 'Open classic editor link in the Studio header',
-    panel: true,
-  },
   'gl-ai.image-reorder': {
     label: 'Drag handle on a source image in the AI generator',
     panel: true,
@@ -15985,175 +16188,9 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  'gl-editor.description': {
-    label: 'Description box in the classic editor',
-    panel: true,
-  },
-  'gl-editor.mode': { label: 'Mode pill in the classic editor', panel: true },
-  'gl-editor.slide-tab': {
-    label: 'Slide tab in the classic editor',
-    panel: true,
-  },
-  'gl-editor.canvas': {
-    label: 'Image canvas in the classic editor',
-    panel: true,
-  },
-  'gl-editor.upload': {
-    label: 'Add media button in the classic editor',
-    panel: true,
-  },
-  'gl-editor.paste': {
-    label: 'Paste from clipboard button in the classic editor',
-    panel: true,
-  },
-  'gl-editor.add-step': {
-    label: 'Add hotspot button in the classic editor',
-    panel: true,
-  },
-  'gl-editor.trim-toggle': {
-    label: 'Trim toggle in the classic editor',
-    panel: true,
-  },
-  'gl-editor.slide-earlier': {
-    label: 'Move slide earlier button in the classic editor',
-    panel: true,
-  },
-  'gl-editor.slide-later': {
-    label: 'Move slide later button in the classic editor',
-    panel: true,
-  },
-  'gl-editor.slide-delete': {
-    label: 'Delete slide button in the classic editor',
-    destructive: true,
-    panel: true,
-  },
-  'gl-editor.step-chip': {
-    label: 'Step chip in the classic editor step list',
-    panel: true,
-  },
-  'gl-editor.hotspot-marker': {
-    label: 'Hotspot marker on the classic editor canvas',
-    panel: true,
-  },
-  'gl-editor.welcome': {
-    label: 'Welcome screen chip in the classic editor',
-    panel: true,
-  },
-  'gl-editor.welcome-enabled': {
-    label: 'Show welcome screen checkbox',
-    panel: true,
-  },
-  'gl-editor.welcome-message': { label: 'Welcome message box', panel: true },
   'gl-editor.trim': { label: 'Video trim bar', panel: true },
   'gl-editor.trim-reset': {
     label: 'Reset trim button in the video trim bar',
-    panel: true,
-  },
-  'gl-editor.folder': {
-    label: 'Folder picker button in the editor header',
-    panel: true,
-  },
-  'gl-editor.step-delete': {
-    label: 'Delete step button in the classic step editor',
-    destructive: true,
-    panel: true,
-  },
-  'gl-editor.step-label': {
-    label: 'Step label box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.step-interaction': {
-    label: 'Interaction type select in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.step-slide': {
-    label: 'Slide select in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.step-hide-marker': {
-    label: 'Always hide hotspot marker checkbox',
-    panel: true,
-  },
-  'gl-editor.step-text': {
-    label: 'Text content box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.step-tooltip-position': {
-    label: 'Tooltip position select',
-    panel: true,
-  },
-  'gl-editor.step-tooltip-offset': {
-    label: 'Tooltip distance slider',
-    panel: true,
-  },
-  'gl-editor.step-audio-url': { label: 'Audio URL box', panel: true },
-  'gl-editor.step-video-url': { label: 'Video URL box', panel: true },
-  'gl-editor.step-zoom': { label: 'Pan and zoom scale slider', panel: true },
-  'gl-editor.step-spotlight': { label: 'Spotlight radius slider', panel: true },
-  'gl-editor.step-overlay': { label: 'Overlay style select', panel: true },
-  'gl-editor.step-overlay-text': { label: 'Overlay text box', panel: true },
-  'gl-editor.step-banner-tone': { label: 'Banner tone select', panel: true },
-  'gl-editor.step-auto-advance': {
-    label: 'Auto-advance seconds box',
-    panel: true,
-  },
-  'gl-editor.step-upload': {
-    label: 'Upload media button in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-type': {
-    label: 'Question type select in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-text': {
-    label: 'Question text box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-correct': {
-    label: 'Correct answer radio in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-choice': {
-    label: 'Answer choice box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-choice-remove': {
-    label: 'Remove answer choice button in the classic step editor',
-    destructive: true,
-    panel: true,
-  },
-  'gl-editor.question-choice-add': {
-    label: 'Add answer choice button in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-match-left': {
-    label: 'Matching term box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-match-right': {
-    label: 'Matching definition box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-match-remove': {
-    label: 'Remove matching pair button in the classic step editor',
-    destructive: true,
-    panel: true,
-  },
-  'gl-editor.question-match-add': {
-    label: 'Add matching pair button in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-sort-item': {
-    label: 'Sorting item box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-sort-remove': {
-    label: 'Remove sorting item button in the classic step editor',
-    destructive: true,
-    panel: true,
-  },
-  'gl-editor.question-sort-add': {
-    label: 'Add sorting item button in the classic step editor',
     panel: true,
   },
   'gl-manager.show-older': { label: 'Show older assignments button' },
@@ -16211,6 +16248,7 @@ export const TOUR_ANCHORS = {
   'web-tours.edit': {
     label: 'Edit button for a web tour on the Web tours page',
     perField: true,
+    rows: true,
   },
   'web-tours.check': {
     label: 'Check tour button for a web tour on the Web tours page',
@@ -16229,6 +16267,7 @@ export const TOUR_ANCHORS = {
   'web-tours.copy-link': {
     label: 'Share button for a web tour on the Web tours page',
     perField: true,
+    rows: true,
   },
   'web-tours.share-tour-url': {
     label: 'Tour URL item in a web tour Share menu on the Web tours page',
@@ -17723,8 +17762,12 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'sub-share.calendar': {
-    label: 'Calendar checkbox in the sub share dialog',
+    label: 'A calendar checkbox in the sub share dialog, keyed row-N',
+    perField: true,
     panel: true,
+    keyPattern: 'sub-share-calendar#row-[1-9]\\d*',
+    keyHint: 'sub-share-calendar#row-1 for the first calendar',
+    rows: true,
   },
   'sub-share.class': {
     label: 'Class checkbox in the sub share dialog',
@@ -18999,10 +19042,6 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     destructive: true,
   },
-  'seating.template': {
-    label: 'Layout template button in Seating Chart Setup, by template',
-    perField: true,
-  },
   'seating.template-columns': {
     label: 'Number of columns input in Seating Chart Setup',
     perWidget: true,
@@ -19030,44 +19069,9 @@ export const TOUR_ANCHORS = {
     label: 'Unseated student card in Seating Chart Assign mode',
     perWidget: true,
   },
-  'seating.rotate-item-left': {
-    label: 'Rotate left button on the selected Seating Chart furniture',
-    perWidget: true,
-  },
-  'seating.rotate-item-right': {
-    label: 'Rotate right button on the selected Seating Chart furniture',
-    perWidget: true,
-  },
   'seating.duplicate-item': {
     label: 'Duplicate button on the selected Seating Chart furniture',
     perWidget: true,
-  },
-  'seating.remove-item': {
-    label: 'Remove button on the selected Seating Chart furniture',
-    perWidget: true,
-    destructive: true,
-  },
-  'seating.unseat-student': {
-    label:
-      'Remove-from-seat button on an assigned student in Seating Chart Assign mode',
-    perWidget: true,
-  },
-  'seating.plan-select': {
-    label: 'Seating plan menu in Seating Chart Assign mode',
-    perWidget: true,
-  },
-  'seating.save-plan': {
-    label: 'Save seating plan button in Seating Chart Assign mode',
-    perWidget: true,
-  },
-  'seating.rename-plan': {
-    label: 'Rename plan button in Seating Chart Assign mode',
-    perWidget: true,
-  },
-  'seating.delete-plan': {
-    label: 'Delete plan button in Seating Chart Assign mode',
-    perWidget: true,
-    destructive: true,
   },
   'seating.print': {
     label: 'Print seating chart button in Seating Chart Assign mode',
@@ -19188,6 +19192,10 @@ export const TOUR_ANCHORS = {
   },
   'seating.show-photos': {
     label: 'Photos switch in Seating Chart Seats mode',
+    perWidget: true,
+  },
+  'seating.toolbar-menu': {
+    label: 'More actions menu in a narrow Seating Chart toolbar',
     perWidget: true,
   },
   'seating.print-option': {
@@ -21353,19 +21361,6 @@ export const TOUR_ANCHORS = {
     label: 'Done assignment row on the student home page',
     perField: true,
   },
-  'gl-editor.pulse': {
-    label: 'Pulse setting chip in the classic editor',
-    panel: true,
-  },
-  'gl-editor.transition': {
-    label: 'Transition setting chip in the classic editor',
-    panel: true,
-  },
-  'gl-editor.setting-option': {
-    label: 'Option in a classic editor setting chip menu',
-    perField: true,
-    panel: true,
-  },
   'gl-capture.menu': {
     label: 'Capture screen menu button',
     panel: true,
@@ -22878,6 +22873,15 @@ export const TOUR_ANCHORS = {
   'student.quiz.matching-reset': {
     label: 'Reset or Undo in a matching word bank',
   },
+  'student.quiz.categorize-card': {
+    label: 'A card in a categorize answer',
+  },
+  'student.quiz.categorize-slot': {
+    label: 'A category in a categorize answer',
+  },
+  'student.quiz.categorize-reset': {
+    label: 'Reset or Undo in a categorize card bank',
+  },
   'student.quiz.question-audio': {
     label: 'Play the question audio',
   },
@@ -22935,6 +22939,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.forward': {
     label: 'Next question arrow at the top of a quiz',
+  },
+  'student.quiz.back-to-part-a': {
+    label: 'Back to Part A button above a later part of a question',
   },
   'student.quiz.question-list': {
     label: 'Question list at the top of a quiz, to go to any question',
@@ -23902,7 +23909,7 @@ export const TOUR_ANCHORS = {
     persists: true,
   },
   'student.video-activity.note-continue': {
-    label: 'Continue button on a student Video Activity note stop',
+    label: 'Continue button on a student Video Activity note',
   },
   'student.video-activity.resume': {
     label:
@@ -23966,40 +23973,7 @@ export const WHOLE_BOARD_ANCHOR: TourAnchorId = 'board.whole';
 export const isTourAnchorId = (id: string): id is TourAnchorId =>
   Object.prototype.hasOwnProperty.call(TOUR_ANCHORS, id);
 
-export const tourAttr = (
-  id: TourAnchorId,
-  widgetId?: string,
-  widgetType?: string
-) => ({
-  'data-tour': id,
-  ...(widgetId ? { 'data-tour-widget': widgetId } : {}),
-  ...(widgetType ? { 'data-tour-widget-type': widgetType } : {}),
-});
-
-export type TourAnchorAttrs = Partial<
-  Record<
-    | 'data-tour'
-    | 'data-tour-widget'
-    | 'data-tour-widget-type'
-    | 'data-tour-field',
-    string
-  >
->;
-
-export const tourTypeAttr = (id: TourAnchorId, widgetType: string) => ({
-  'data-tour': id,
-  'data-tour-widget-type': widgetType,
-});
-
-export const tourFieldAttr = (
-  id: TourAnchorId,
-  widgetType: string,
-  fieldKey: string
-) => ({
-  'data-tour': id,
-  'data-tour-widget-type': widgetType,
-  'data-tour-field': fieldKey,
-});
+export * from './tourAttrs.ts';
 
 export const tourAnchorRef = (
   id: TourAnchorId,

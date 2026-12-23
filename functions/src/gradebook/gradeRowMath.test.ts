@@ -240,6 +240,25 @@ describe('scoreQuizResponse', () => {
     ]);
   });
 
+  it('keeps a quiz of only not-scored questions out of points and percents', () => {
+    const session = {
+      sections: [{ id: 's', questionIds: ['q1', 'q2', 'q3'], notScored: true }],
+    };
+    for (const extra of [{}, { score: 0 }, { score: 50 }])
+      expect(
+        scoreQuizResponse(
+          session,
+          { status: 'completed', studentUid: 's1', answers, ...extra },
+          quizCtx()
+        )
+      ).toMatchObject({
+        state: 'scored',
+        rawPct: null,
+        points: null,
+        max: null,
+      });
+  });
+
   it('trusts a stored score from publish or score-on-submit', () => {
     const r = scoreQuizResponse(
       {},
@@ -587,6 +606,52 @@ describe('scoreVideoResponse short answer', () => {
       questions
     );
     expect(r).toMatchObject({ state: 'scored', rawPct: 75, points: 3, max: 4 });
+  });
+});
+
+describe('scoreVideoResponse after publish', () => {
+  const questions = keyQuestions([
+    { id: 'v1', type: 'MC', text: 'x', correctAnswer: 'A', points: 1 },
+    { id: 'sa', type: 'SA', text: 'Why?', correctAnswer: '', points: 3 },
+  ]);
+  const response = {
+    completedAt: 9,
+    answers: [
+      { questionId: 'v1', answer: 'B', answeredAt: 1 },
+      { questionId: 'sa', answer: 'Because light', answeredAt: 2 },
+    ],
+    grading: {
+      sa: { pointsAwarded: 3, gradedBy: 't', gradedAt: 5, answeredAt: 2 },
+    },
+  };
+
+  it('keeps the stored score when the key snapshot disagrees', () => {
+    const r = scoreVideoResponse({}, { ...response, score: 100 }, questions);
+    expect(r).toMatchObject({ rawPct: 100, points: 4, state: 'scored' });
+  });
+
+  it('follows the stored score rewritten after a re-mark', () => {
+    const r = scoreVideoResponse(
+      {},
+      {
+        ...response,
+        score: 25,
+        grading: {
+          sa: { pointsAwarded: 1, gradedBy: 't', gradedAt: 6, answeredAt: 2 },
+        },
+      },
+      questions
+    );
+    expect(r).toMatchObject({ rawPct: 25, points: 1 });
+  });
+
+  it('awaits a grade again once a cleared mark has removed the score', () => {
+    const r = scoreVideoResponse(
+      {},
+      { ...response, score: null, grading: {} },
+      questions
+    );
+    expect(r).toMatchObject({ rawPct: null, state: 'awaiting-grade' });
   });
 });
 

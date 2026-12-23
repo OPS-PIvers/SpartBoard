@@ -5,10 +5,6 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ToolContext } from './activity';
 import { registerSeatingRoomTools } from './seatingRoomTools';
 
-const granted = vi.hoisted(() => ({ on: true }));
-vi.mock('../featureGrant', () => ({
-  isGlobalFeatureGranted: vi.fn(() => Promise.resolve(granted.on)),
-}));
 vi.mock('./activity', async (orig) => ({
   ...(await orig<typeof import('./activity')>()),
   reserveWrite: vi.fn(() => Promise.resolve()),
@@ -127,16 +123,5 @@ describe('saved seating rooms', () => {
       (store.profile?.savedWidgetPresets as Data)['seating-chart'] as Data
     ).savedRooms as Data[];
     expect(rooms.map((r) => r.name)).toEqual(['New', 'Keep']);
-  });
-
-  it('needs the new Seating Chart editor', async () => {
-    granted.on = false;
-    const client = await connect(fakeDb().db);
-    const res = (await client.callTool({
-      name: 'save_seating_room',
-      arguments: { name: 'Room', room_plan: plan },
-    })) as { isError?: boolean };
-    expect(res.isError).toBe(true);
-    granted.on = true;
   });
 });

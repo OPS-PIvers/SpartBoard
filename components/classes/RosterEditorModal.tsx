@@ -45,6 +45,7 @@ import {
   rebaseOverrides,
 } from '@/utils/rosterDefaultOverrides';
 import { mergeGroupEdits } from '@/utils/rosterGroups';
+import { stableStringify } from '@/utils/stableStringify';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { Popover } from '@/components/common/Popover';
@@ -126,6 +127,66 @@ const rosterFingerprint = (students: Student[]): string =>
 
 const bellKey = (b: RosterBellPeriod | null | undefined): string =>
   b ? `${b.buildingId}|${b.periodId}` : '';
+
+const draftKey = (
+  name: string,
+  students: Student[],
+  bellPeriod: RosterBellPeriod | null
+): string => stableStringify([name, students, bellKey(bellPeriod)]);
+
+const groupsOfStudents = (
+  groups: RosterGroup[],
+  ids: Set<string>
+): RosterGroup[] =>
+  groups.map((g) =>
+    g.studentIds.every((id) => ids.has(id))
+      ? g
+      : { ...g, studentIds: g.studentIds.filter((id) => ids.has(id)) }
+  );
+
+const overridesOfStudents = (
+  overrides: Record<string, StudentOverride>,
+  ids: Set<string>
+): Record<string, StudentOverride> =>
+  Object.fromEntries(Object.entries(overrides).filter(([id]) => ids.has(id)));
+
+interface UnsharedEdit {
+  before?: StudentOverride;
+  sent?: StudentOverride;
+}
+
+const withUnsharedEdits = (
+  incoming: Record<string, StudentOverride>,
+  unshared: Record<string, UnsharedEdit>
+): Record<string, StudentOverride> =>
+  Object.entries(unshared).reduce(
+    (result, [id, { before, sent }]) =>
+      rebaseOverrides(
+        sent ? { [id]: sent } : {},
+        before ? { [id]: before } : {},
+        result
+      ),
+    incoming
+  );
+
+const serverOverrides = (
+  known: Record<string, StudentOverride>,
+  incoming: Record<string, StudentOverride>,
+  unshared: Record<string, UnsharedEdit>
+): Record<string, StudentOverride> => {
+  const current = withUnsharedEdits(incoming, unshared);
+  const result = { ...known };
+  for (const [id, { before, sent }] of Object.entries(unshared)) {
+    const server = rebaseOverrides(
+      before ? { [id]: before } : {},
+      sent ? { [id]: sent } : {},
+      current[id] ? { [id]: current[id] } : {}
+    )[id];
+    if (server) result[id] = server;
+    else delete result[id];
+  }
+  return result;
+};
 
 export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   isOpen,
@@ -213,37 +274,66 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     'students' | 'groups' | 'accommodations'
   >('students');
   const initialGroups = useMemo(() => roster?.groups ?? [], [roster]);
-  const [groups, setGroups] = useState<RosterGroup[]>(initialGroups);
-  const savedGroupsRef = useRef(initialGroups);
-  const latestGroupsRef = useRef(initialGroups);
-  const initialOverrides = useMemo(
+  const rosterOverrides = useMemo(
     () => roster?.defaultOverridesByStudentId ?? {},
     [roster]
   );
+  const [unshared, setUnshared] = useState<Record<string, UnsharedEdit>>({});
+  const initialOverrides = useMemo(
+    () => withUnsharedEdits(rosterOverrides, unshared),
+    [rosterOverrides, unshared]
+  );
+  const [groups, setGroups] = useState<RosterGroup[]>(initialGroups);
   const [defaultOverrides, setDefaultOverrides] =
     useState<Record<string, StudentOverride>>(initialOverrides);
-  const [seenOverrides, setSeenOverrides] = useState(initialOverrides);
-  if (seenOverrides !== initialOverrides) {
-    setSeenOverrides(initialOverrides);
+  const [writesInFlight, setWritesInFlight] = useState(0);
+  const takesOutsideChanges = writesInFlight === 0 && !roster?.loadError;
+  const [groupsSync, setGroupsSync] = useState({
+    seen: initialGroups,
+    base: initialGroups,
+  });
+  if (takesOutsideChanges && groupsSync.seen !== initialGroups) {
+    setGroupsSync({ seen: initialGroups, base: initialGroups });
+    setGroups((cur) => mergeGroupEdits(initialGroups, groupsSync.base, cur));
+  }
+  const [overridesSync, setOverridesSync] = useState({
+    seen: initialOverrides,
+    base: initialOverrides,
+  });
+  if (takesOutsideChanges && overridesSync.seen !== initialOverrides) {
+    setOverridesSync({ seen: initialOverrides, base: initialOverrides });
     setDefaultOverrides((cur) =>
-      rebaseOverrides(initialOverrides, seenOverrides, cur)
+      rebaseOverrides(initialOverrides, overridesSync.base, cur)
     );
   }
+  const savedGroupsRef = useRef(initialGroups);
+  const latestGroupsRef = useRef(initialGroups);
+  const prevSeenGroupsRef = useRef(initialGroups);
   const savedOverridesRef = useRef(initialOverrides);
   const latestOverridesRef = useRef(initialOverrides);
-  const prevInitialOverridesRef = useRef(initialOverrides);
-  useLayoutEffect(() => {
-    latestOverridesRef.current = initialOverrides;
-    savedOverridesRef.current = rebaseOverrides(
-      initialOverrides,
-      prevInitialOverridesRef.current,
-      savedOverridesRef.current
-    );
-    prevInitialOverridesRef.current = initialOverrides;
-  }, [initialOverrides]);
+  const rosterOverridesRef = useRef(rosterOverrides);
+  const prevSeenOverridesRef = useRef(initialOverrides);
   useLayoutEffect(() => {
     latestGroupsRef.current = initialGroups;
-  }, [initialGroups]);
+    latestOverridesRef.current = initialOverrides;
+    rosterOverridesRef.current = rosterOverrides;
+  }, [initialGroups, initialOverrides, rosterOverrides]);
+  useLayoutEffect(() => {
+    savedGroupsRef.current = mergeGroupEdits(
+      groupsSync.seen,
+      prevSeenGroupsRef.current,
+      savedGroupsRef.current
+    );
+    prevSeenGroupsRef.current = groupsSync.seen;
+  }, [groupsSync.seen]);
+  useLayoutEffect(() => {
+    savedOverridesRef.current = rebaseOverrides(
+      overridesSync.seen,
+      prevSeenOverridesRef.current,
+      savedOverridesRef.current
+    );
+    prevSeenOverridesRef.current = overridesSync.seen;
+  }, [overridesSync.seen]);
 
   const initialBell = roster?.bellPeriod ?? null;
   const [bellPeriod, setBellPeriod] = useState<RosterBellPeriod | null>(
@@ -259,6 +349,24 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     return options;
   }, [bellPeriodOptions, initialBell]);
 
+  const [openedDraftKey] = useState(() =>
+    draftKey(name.trim(), validStudents, initialBell)
+  );
+  const savedDraftKeyRef = useRef(openedDraftKey);
+  const unsharedRef = useRef(unshared);
+  const hasUnsharedEdits = () => Object.keys(unsharedRef.current).length > 0;
+  const hasDraftChanges = () => {
+    const ids = new Set(validStudents.map((st) => st.id));
+    return (
+      draftKey(name.trim(), validStudents, bellPeriod) !==
+        savedDraftKeyRef.current ||
+      stableStringify(groupsOfStudents(groups, ids)) !==
+        stableStringify(groupsOfStudents(savedGroupsRef.current, ids)) ||
+      stableStringify(overridesOfStudents(defaultOverrides, ids)) !==
+        stableStringify(overridesOfStudents(savedOverridesRef.current, ids))
+    );
+  };
+
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const pinEditingRef = useRef<string | null>(null);
@@ -271,7 +379,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   const dialog = useContext(DialogContext);
   const auth = useContext(AuthContext);
   const authUid = auth?.user?.uid ?? null;
-  const showPhotos = !!auth?.canAccessFeature?.('seating-chart-v2');
   const sharedSets = useTeacherSharedAccommodations(authUid, { fresh: true });
   const sharedChangesByStudent = useMemo(() => {
     const classId = roster ? rosterSupportClassId(roster) : null;
@@ -295,39 +402,67 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
             'Could not save this class. Your changes are still here — check your Google Drive connection and try again.',
         });
 
-  const writeRoster = async (rosterName: string, students: Student[]) => {
+  const shareEdits = async (
+    students: Student[],
+    savedBefore: Record<string, StudentOverride>,
+    after: Record<string, StudentOverride>
+  ) => {
+    if (!roster || !authUid || !sharedSets) return;
+    const before = overridesOfStudents(
+      serverOverrides(
+        savedBefore,
+        rosterOverridesRef.current,
+        unsharedRef.current
+      ),
+      new Set(students.map((st) => st.id))
+    );
+    const { failedStudentIds } = await pushTeacherEdits(
+      { ...roster, students },
+      sharedSets,
+      before,
+      after
+    );
+    unsharedRef.current = Object.fromEntries(
+      failedStudentIds.map((id) => [
+        id,
+        { before: before[id], sent: after[id] },
+      ])
+    );
+    setUnshared(unsharedRef.current);
+    if (failedStudentIds.length > 0)
+      setSaveError(
+        t('supportStaff.accommodations.shareFailed', {
+          defaultValue:
+            'Class saved. Accommodations for students with support staff did not save. Try again.',
+        })
+      );
+  };
+
+  const writeDraft = async (rosterName: string, students: Student[]) => {
     const savedBefore = savedOverridesRef.current;
     const ids = new Set(students.map((st) => st.id));
-    const keptGroups = groups.map((g) =>
-      g.studentIds.every((id) => ids.has(id))
-        ? g
-        : { ...g, studentIds: g.studentIds.filter((id) => ids.has(id)) }
-    );
-    const keptOverrides = Object.fromEntries(
-      Object.entries(defaultOverrides).filter(([id]) => ids.has(id))
-    );
+    const keptGroups = groupsOfStudents(groups, ids);
+    const keptOverrides = overridesOfStudents(defaultOverrides, ids);
     const groupsChanged =
       JSON.stringify(keptGroups) !== JSON.stringify(savedGroupsRef.current);
-    const mergedGroups = mergeGroupEdits(
-      latestGroupsRef.current,
-      savedGroupsRef.current,
-      keptGroups
-    ).map((g) =>
-      g.studentIds.every((id) => ids.has(id))
-        ? g
-        : { ...g, studentIds: g.studentIds.filter((id) => ids.has(id)) }
+    const mergedGroups = groupsOfStudents(
+      mergeGroupEdits(
+        latestGroupsRef.current,
+        savedGroupsRef.current,
+        keptGroups
+      ),
+      ids
     );
     const overridesChanged =
       JSON.stringify(keptOverrides) !==
       JSON.stringify(savedOverridesRef.current);
-    const mergedOverrides = Object.fromEntries(
-      Object.entries(
-        mergeOverrideEdits(
-          latestOverridesRef.current,
-          savedOverridesRef.current,
-          keptOverrides
-        )
-      ).filter(([id]) => ids.has(id))
+    const mergedOverrides = overridesOfStudents(
+      mergeOverrideEdits(
+        latestOverridesRef.current,
+        savedOverridesRef.current,
+        keptOverrides
+      ),
+      ids
     );
     const bellChanged = bellKey(bellPeriod) !== bellKey(initialBell);
     if (bellChanged) {
@@ -350,38 +485,33 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     } else {
       await onSave(rosterName, students);
     }
-    if (overridesChanged && roster && authUid && sharedSets) {
-      const { failed } = await pushTeacherEdits(
-        roster,
-        sharedSets,
-        savedOverridesRef.current,
-        keptOverrides
-      );
-      if (failed > 0)
-        setSaveError(
-          t('supportStaff.accommodations.shareFailed', {
-            defaultValue:
-              'Class saved. Accommodations for students with support staff did not save. Try again.',
-          })
-        );
-    }
+    savedDraftKeyRef.current = draftKey(rosterName, students, bellPeriod);
+    if (overridesChanged || hasUnsharedEdits())
+      await shareEdits(students, savedBefore, keptOverrides);
     if (groupsChanged) {
       savedGroupsRef.current = mergedGroups;
+      setGroupsSync((sync) => ({ ...sync, base: mergedGroups }));
       setGroups((cur) => {
         const next = mergeGroupEdits(mergedGroups, keptGroups, cur);
         return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
       });
     }
     if (overridesChanged) {
-      savedOverridesRef.current = rebaseOverrides(
-        mergedOverrides,
-        savedBefore,
-        savedOverridesRef.current
-      );
+      savedOverridesRef.current = mergedOverrides;
+      setOverridesSync((sync) => ({ ...sync, base: mergedOverrides }));
       setDefaultOverrides((cur) => {
         const next = mergeOverrideEdits(mergedOverrides, keptOverrides, cur);
         return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
       });
+    }
+  };
+
+  const writeRoster = async (rosterName: string, students: Student[]) => {
+    setWritesInFlight((n) => n + 1);
+    try {
+      await writeDraft(rosterName, students);
+    } finally {
+      setWritesInFlight((n) => n - 1);
     }
   };
 
@@ -402,6 +532,10 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   };
 
   const persist = async () => {
+    if (!hasDraftChanges()) {
+      setSaveError((shown) => (shown === saveFailedMessage() ? null : shown));
+      return;
+    }
     const editing = pinEditingRef.current;
     const sent = editing
       ? validStudents.map((st) =>
@@ -415,9 +549,9 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       : validStudents;
     const withPins = assignPins(sent);
     setKnownRosters((k) => new Set(k).add(rosterFingerprint(withPins)));
+    setSaveError(null);
     try {
       await writeRoster(name.trim() || (roster?.name ?? ''), withPins);
-      setSaveError(null);
     } catch (err) {
       console.error('Failed to save roster:', err);
       setSaveError(saveFailedMessage());
@@ -425,10 +559,24 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     }
     applyAssignedPins(sent, withPins);
   };
+  const resendShares = async () => {
+    const students = validStudents.filter((st) => st.id in unsharedRef.current);
+    setSaveError(null);
+    await shareEdits(
+      students,
+      {},
+      overridesOfStudents(
+        defaultOverrides,
+        new Set(students.map((st) => st.id))
+      )
+    );
+  };
   const persistRef = useRef(persist);
+  const resendSharesRef = useRef(resendShares);
   const sharesRef = useRef(sharesInFlight);
   useLayoutEffect(() => {
     persistRef.current = persist;
+    resendSharesRef.current = resendShares;
     sharesRef.current = sharesInFlight;
   });
 
@@ -484,13 +632,18 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       typedPin !==
         (roster?.students.find((st) => st.id === editing)?.pin ?? '');
     let saved = sharesRef.current === 0 && (await autosave.flush());
+    if (changedElsewhere && (hasDraftChanges() || hasUnsharedEdits()))
+      saved = false;
     if (saved && pinUnsaved) {
       try {
         await persistRef.current();
       } catch {
         saved = false;
       }
+    } else if (saved && hasUnsharedEdits()) {
+      await resendSharesRef.current();
     }
+    if (hasUnsharedEdits()) saved = false;
     if (!saved && dialog) {
       const ok = await dialog.showConfirm(
         t('sidebar.classes.closeUnsaved', {
@@ -541,13 +694,15 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   ) : roster ? (
     <div
       className="min-h-[38px] flex items-center px-2"
-      {...tourAttr('roster-editor.save')}
+      {...(changedElsewhere ? {} : tourAttr('roster-editor.save'))}
     >
-      <AutosaveIndicator
-        status={autosave.status === 'idle' ? 'saved' : autosave.status}
-        onRetry={() => void autosave.flush({ force: true })}
-        onAccent
-      />
+      {!changedElsewhere && (
+        <AutosaveIndicator
+          status={autosave.status === 'idle' ? 'saved' : autosave.status}
+          onRetry={() => void autosave.flush({ force: true })}
+          onAccent
+        />
+      )}
     </div>
   ) : (
     <button
@@ -614,6 +769,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       {changedElsewhere && !loadFailed && (
         <div
           role="alert"
+          {...tourAttr('roster-editor.save')}
           className="flex items-center gap-1.5 px-3 py-2 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-xs font-semibold shrink-0"
         >
           <AlertTriangle size={14} className="text-amber-600 shrink-0" />
@@ -781,13 +937,11 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
               />
             ) : (
               <RosterPhotos
-                enabled={showPhotos}
                 notify={(message, kind) => {
                   if (kind === 'error') void dialog?.showAlert(message);
                 }}
               >
                 <RosterHeader
-                  showPhotos={showPhotos}
                   photoLabel={t('sidebar.classes.photo', {
                     defaultValue: 'Photo',
                   })}
@@ -871,7 +1025,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
                         bulkPasteInto(row.id, text, showLastNames)
                       }
                       supportContacts={supportContacts.get(row.id)}
-                      showPhotos={showPhotos}
                       onToggleRestriction={(otherId) =>
                         toggleRestriction(row.id, otherId)
                       }
@@ -993,22 +1146,18 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
 };
 
 const RosterPhotos: React.FC<{
-  enabled: boolean;
   notify: StudentPhotoNotify;
   children: React.ReactNode;
-}> = ({ enabled, notify, children }) =>
-  enabled ? (
-    <StudentPhotosProvider enabled>
-      <StudentPhotoPickerProvider
-        tourScope={{ type: 'roster-editor', field: 'student-photo' }}
-        notify={notify}
-      >
-        {children}
-      </StudentPhotoPickerProvider>
-    </StudentPhotosProvider>
-  ) : (
-    <>{children}</>
-  );
+}> = ({ notify, children }) => (
+  <StudentPhotosProvider enabled>
+    <StudentPhotoPickerProvider
+      tourScope={{ type: 'roster-editor', field: 'student-photo' }}
+      notify={notify}
+    >
+      {children}
+    </StudentPhotoPickerProvider>
+  </StudentPhotosProvider>
+);
 
 interface RosterHeaderProps {
   showLastNames: boolean;
@@ -1020,7 +1169,6 @@ interface RosterHeaderProps {
   pinLabel: string;
   emailLabel: string;
   restrictionsLabel: string;
-  showPhotos?: boolean;
   photoLabel?: string;
 }
 
@@ -1034,7 +1182,6 @@ const RosterHeader: React.FC<RosterHeaderProps> = ({
   pinLabel,
   emailLabel,
   restrictionsLabel,
-  showPhotos = false,
   photoLabel,
 }) => {
   return (
@@ -1045,13 +1192,12 @@ const RosterHeader: React.FC<RosterHeaderProps> = ({
           showLastNames,
           showPins,
           showEmails,
-          showRestrictions,
-          showPhotos
+          showRestrictions
         ),
       }}
     >
       <span className="text-right pr-1">#</span>
-      {showPhotos && <span>{photoLabel}</span>}
+      <span>{photoLabel}</span>
       {showPins && <span>{pinLabel}</span>}
       <span>{firstLabel}</span>
       {showLastNames && <span>{lastLabel}</span>}
@@ -1083,7 +1229,6 @@ interface RosterRowProps {
   onBulkPaste: (text: string) => void;
   onToggleRestriction: (otherId: string) => void;
   supportContacts?: SupportContact[];
-  showPhotos?: boolean;
 }
 
 const RosterRow: React.FC<RosterRowProps> = ({
@@ -1107,7 +1252,6 @@ const RosterRow: React.FC<RosterRowProps> = ({
   onBulkPaste,
   onToggleRestriction,
   supportContacts,
-  showPhotos = false,
 }) => {
   const handleFirstNamePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData('text');
@@ -1143,28 +1287,25 @@ const RosterRow: React.FC<RosterRowProps> = ({
           showLastNames,
           showPins,
           showEmails,
-          showRestrictions,
-          showPhotos
+          showRestrictions
         ),
       }}
     >
       <span className="text-xs text-slate-400 font-mono text-right pr-1">
         {index + 1}
       </span>
-      {showPhotos && (
-        <StudentPhotoButton
-          target={{
-            key: row.classLinkSourcedId ?? row.id,
-            name: `${row.firstName} ${row.lastName}`.trim() || `#${index + 1}`,
-            first: row.firstName.trim() || `#${index + 1}`,
-          }}
-          anchor={tourFieldAttr(
-            'roster-editor.photo',
-            'roster-editor',
-            `row-${index + 1}`
-          )}
-        />
-      )}
+      <StudentPhotoButton
+        target={{
+          key: row.classLinkSourcedId ?? row.id,
+          name: `${row.firstName} ${row.lastName}`.trim() || `#${index + 1}`,
+          first: row.firstName.trim() || `#${index + 1}`,
+        }}
+        anchor={tourFieldAttr(
+          'roster-editor.photo',
+          'roster-editor',
+          `row-${index + 1}`
+        )}
+      />
       {showPins && (
         <input
           className={`px-2 py-1.5 text-sm font-mono text-center rounded-md border outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20 transition-colors ${
@@ -1301,11 +1442,9 @@ function buildGridTemplate(
   showLastNames: boolean,
   showPins: boolean,
   showEmails: boolean,
-  showRestrictions: boolean,
-  showPhotos = false
+  showRestrictions: boolean
 ): string {
-  const parts = ['2rem'];
-  if (showPhotos) parts.push('3rem');
+  const parts = ['2rem', '3rem'];
   if (showPins) parts.push('5rem');
   parts.push('minmax(5rem, 1fr)');
   if (showLastNames) parts.push('minmax(5rem, 1fr)');

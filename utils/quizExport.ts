@@ -1,3 +1,9 @@
+import { questionPartLabels } from '@/utils/quizPartGroups';
+import { printedSelectCount } from '@/utils/quizSelectCount';
+import { notScoredQuestionIds } from './quizSectionScoring';
+import { isTeacherScored } from './quizTeacherScored';
+import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
+import { flattenPassage } from './quizPassage';
 import type { QuizData, QuizQuestion, QuizStimulus } from '@/types';
 import { CHOICE_LETTERS } from './paperSheetLayout';
 import {
@@ -47,6 +53,7 @@ export interface QuizExportOptions {
 export interface QuizExportQuestion {
   id: string;
   number: number;
+  partLabel?: string;
   type: QuizQuestion['type'];
   typeLabel: string;
   text: string;
@@ -54,10 +61,12 @@ export interface QuizExportQuestion {
   choices: string[];
   choicePictures?: (ChoicePicture | null)[];
   terms?: string[];
+  categories?: string[];
   lines?: string[];
   answer: string;
   explanation?: string;
   points: number;
+  keyNote?: string;
   section?: string;
 }
 
@@ -77,6 +86,7 @@ const TYPE_LABELS: Record<QuizQuestion['type'], string> = {
   FIB: 'Fill in the blank',
   Matching: 'Matching',
   Ordering: 'Ordering',
+  Categorize: 'Categorize',
   'free-response': 'Free response',
 };
 
@@ -130,7 +140,8 @@ function fibLines(q: QuizQuestion): string[] | undefined {
 export function quizExportQuestion(
   q: QuizQuestion,
   number: number,
-  section?: string
+  section?: string,
+  partLabel?: string
 ): QuizExportQuestion {
   const base = {
     id: q.id,
@@ -141,6 +152,7 @@ export function quizExportQuestion(
     points: q.points ?? 1,
     ...(q.explanation?.trim() ? { explanation: q.explanation.trim() } : {}),
     ...(section ? { section } : {}),
+    ...(partLabel ? { partLabel } : {}),
   };
   switch (q.type) {
     case 'MC': {
@@ -154,6 +166,7 @@ export function quizExportQuestion(
       };
     }
     case 'MA': {
+      const { selectCount } = printedSelectCount(q);
       const rows = rowsFromQuestion(q);
       const texts = rows.map((r) => r.text);
       const choices =
@@ -163,7 +176,9 @@ export function quizExportQuestion(
       const pictures = choicePicturesFor(q, choices);
       return {
         ...base,
-        instruction: 'Select all that apply.',
+        instruction: selectCount
+          ? `Select ${selectCount}.`
+          : 'Select all that apply.',
         choices,
         ...(pictures ? { choicePictures: pictures } : {}),
         answer: lettered(
@@ -201,6 +216,28 @@ export function quizExportQuestion(
         answer: plainMathText(formatAnswerForDisplay(q.correctAnswer, q.type)),
       };
     }
+    case 'Categorize': {
+      const pairs = parseCategorizeAnswer(q.correctAnswer);
+      const categories = categoriesOf(q);
+      const choices = seededShuffle(pairs.map((p) => p.card));
+      const pictures = choicePicturesFor(q, choices);
+      return {
+        ...base,
+        instruction: 'Sort these into the categories.',
+        categories,
+        choices,
+        ...(pictures ? { choicePictures: pictures } : {}),
+        answer: categories
+          .map(
+            (category) =>
+              `${plainMathText(category)}: ${pairs
+                .filter((p) => p.category === category.trim())
+                .map((p) => plainMathText(p.card))
+                .join(', ')}`
+          )
+          .join('; '),
+      };
+    }
     case 'FIB': {
       const lines = fibLines(q);
       return {
@@ -233,6 +270,10 @@ export function quizExportItems(quiz: QuizData): QuizExportItem[] {
   for (const q of quiz.questions)
     if (!listed.has(q.id)) order.push({ kind: 'question', id: q.id });
 
+  const partLabels = questionPartLabels(
+    order.flatMap((e) => (e.kind === 'question' ? (byId.get(e.id) ?? []) : []))
+  );
+  const unscored = notScoredQuestionIds({ order, sections: quiz.sections });
   const out: QuizExportItem[] = [];
   let number = 0;
   let section: string | undefined;
@@ -257,7 +298,14 @@ export function quizExportItems(quiz: QuizData): QuizExportItem[] {
       number += 1;
       out.push({
         kind: 'question',
-        question: quizExportQuestion(q, number, section),
+        question: {
+          ...quizExportQuestion(q, number, section, partLabels.get(q.id)),
+          ...(unscored.has(q.id)
+            ? { keyNote: 'Not scored', points: 0 }
+            : isTeacherScored(q)
+              ? { keyNote: 'Teacher scored' }
+              : {}),
+        },
       });
     } else {
       const slot = slots.get(entry.id);
@@ -305,6 +353,9 @@ const lettersHtml = (
     )
     .join('')}</ol>`;
 
+const partHtml = (q: QuizExportQuestion): string =>
+  q.partLabel ? `<p class="part">${escapeHtml(q.partLabel)}</p>` : '';
+
 function questionHtml(
   q: QuizExportQuestion,
   placed: PrintedQuestionStimuli | undefined
@@ -322,6 +373,13 @@ function questionHtml(
   const lines = (q.lines ?? [])
     .map((l) => `<p class="group-line">${escapeHtml(plainMathText(l))}</p>`)
     .join('');
+  const table = q.categories
+    ? `<table class="cats"><tr>${q.categories
+        .map((c) => `<th>${choiceHtml(c, null)}</th>`)
+        .join(
+          ''
+        )}</tr><tr>${q.categories.map(() => '<td></td>').join('')}</tr></table>`
+    : '';
   const body = q.terms
     ? `<div class="match"><ol class="c terms">${q.terms
         .map(
@@ -330,14 +388,14 @@ function questionHtml(
         )
         .join('')}</ol>${lettersHtml(q.choices)}</div>`
     : q.choices.length
-      ? lettersHtml(q.choices, q.choicePictures)
+      ? `${lettersHtml(q.choices, q.choicePictures)}${table}`
       : '';
   const tall = placed?.stimuli?.some(
     (s) => s.kind === 'pages' || s.kind === 'image'
   )
     ? ' class="tall"'
     : '';
-  return `<li${tall}><span class="num">${q.number}.</span><div><div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${instruction}${lines}${body}</div></li>`;
+  return `<li${tall}><span class="num">${q.number}.</span><div>${partHtml(q)}${placed?.excerpt ?? ''}<div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${instruction}${lines}${body}</div></li>`;
 }
 
 function answerKeyHtml(questions: readonly QuizExportQuestion[]): string {
@@ -346,9 +404,9 @@ function answerKeyHtml(questions: readonly QuizExportQuestion[]): string {
       const why = q.explanation ? escapeHtml(plainMathText(q.explanation)) : '';
       const main = q.answer
         ? escapeHtml(q.answer)
-        : why || '<span class="muted">No answer key</span>';
+        : why || `<span class="muted">${q.keyNote ?? 'No answer key'}</span>`;
       const extra = q.answer && why ? `<p class="why">${why}</p>` : '';
-      return `<li><span class="num">${q.number}.</span><div><div class="text">${main}</div>${extra}</div></li>`;
+      return `<li><span class="num">${q.number}.</span><div>${partHtml(q)}<div class="text">${main}</div>${extra}</div></li>`;
     })
     .join('')}</ol></div>`;
 }
@@ -360,6 +418,9 @@ const EXPORT_STYLES = `
   .key .why { margin: 1mm 0 0; font-size: 10pt; white-space: pre-wrap; }
   .key .muted { color: #555; font-style: italic; }
   .bank { margin: 0 0 4mm; font-style: italic; }
+  table.cats { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 2mm 0 0; break-inside: avoid; }
+  table.cats th, table.cats td { border: 0.3mm solid #000; padding: 1.5mm 2mm; overflow-wrap: anywhere; }
+  table.cats td { height: 35mm; }
 `;
 
 export function buildQuizExportHtml(
@@ -415,6 +476,8 @@ const stimulusText = (item: PaperTestStimulus): string => {
   switch (item.kind) {
     case 'text':
       return `${title}${item.text}`;
+    case 'passage':
+      return `${title}${flattenPassage(item.passage)}`;
     case 'word-bank':
       return `${title}${item.groups.map((g) => g.join(', ')).join('; ')}`;
     case 'link':
@@ -435,6 +498,9 @@ const choicesText = (q: QuizExportQuestion): string => {
   return [
     ...(q.instruction ? [q.instruction] : []),
     ...terms,
+    ...(q.categories
+      ? [`Categories: ${q.categories.map(plainMathText).join(', ')}`]
+      : []),
     ...letteredLines,
     ...(q.lines ?? []).map(plainMathText),
   ].join('\n');
@@ -467,7 +533,7 @@ export function buildQuizExportCsv(
       .filter(Boolean)
       .join('\n\n');
     return [
-      String(q.number),
+      q.partLabel ? `${q.number} ${q.partLabel}` : String(q.number),
       q.section ?? '',
       q.typeLabel,
       plainPromptText(q.text),

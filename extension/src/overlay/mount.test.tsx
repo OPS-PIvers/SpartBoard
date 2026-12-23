@@ -362,6 +362,18 @@ describe('web tour states', () => {
     ).toBeNull();
   });
 
+  it('tells the author to type or choose on a step the check could not do', () => {
+    captureShadow();
+    handle = mountOverlay(STYLED, () => undefined);
+    for (const checkWait of ['value', 'stuck'] as const) {
+      act(() => handle?.render({ ...state, check: 'found', checkWait }));
+      expect(
+        shadow?.querySelector('[data-testid="web-tour-check-wait"]')
+          ?.textContent
+      ).toContain('Type or choose it yourself');
+    }
+  });
+
   it('says the step is on another page', () => {
     captureShadow();
     handle = mountOverlay(STYLED, vi.fn());

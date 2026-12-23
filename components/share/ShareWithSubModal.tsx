@@ -2,7 +2,7 @@ import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { type FC, useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Check, Mail, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { useDashboard } from '@/context/useDashboard';
@@ -718,13 +718,17 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                     'Tick only calendars you chose. Event titles and times for 14 days go to the listed subs.',
                 })}
               </p>
-              {calendarIds.map((id) => (
+              {calendarIds.map((id, i) => (
                 <label
                   key={id}
                   className="flex items-center gap-2 text-xs text-slate-700"
                 >
                   <Checkbox
-                    anchor={tourAttr('sub-share.calendar')}
+                    anchor={tourFieldAttr(
+                      'sub-share.calendar',
+                      'sub-share-calendar',
+                      `row-${i + 1}`
+                    )}
                     checked={calendarTicked.includes(id)}
                     onChange={(checked) =>
                       setCalendarTicked((prev) =>

@@ -1,4 +1,5 @@
-import type { QuizQuestionType } from '@/types';
+import type { QuizPassage, QuizQuestionType } from '@/types';
+import type { PromptFormatTag } from '@/utils/promptFormat';
 import { splitBlanks } from '@/utils/quizFibBlanks';
 import type { AiExtractedQuiz } from './aiReader';
 
@@ -10,8 +11,23 @@ export interface DocSegment {
   emphasized?: boolean;
 }
 
+export interface TextMark {
+  text: string;
+  before: string;
+  tags: PromptFormatTag[];
+}
+
+export interface SectionBreak {
+  name: string;
+  printed?: number;
+  ungraded: boolean;
+}
+
 export interface DocLine {
   text: string;
+  anchor?: number;
+  sectionBreak?: SectionBreak;
+  marks?: TextMark[];
   segments?: DocSegment[];
   emphasized?: boolean;
   page?: number;
@@ -55,6 +71,9 @@ export interface QuestionRef {
   sectionName?: string;
   sectionNumber?: number;
   sectionDirections?: string;
+  sectionStop?: boolean;
+  sectionNotScored?: boolean;
+  sectionAward?: number;
   item: number;
   part?: string;
 }
@@ -89,10 +108,25 @@ export interface ExtractedText {
   id: string;
   text: string;
   label: string;
+  passage?: QuizPassage;
+}
+
+export interface ExtractedPassageRef {
+  textId: string;
+  from: number;
+  to: number;
 }
 
 export interface ExtractedQuestion {
   number: number;
+  anchor?: number;
+  partGroup?: string;
+  needsPartA?: boolean;
+  orderingCredit?: 'position';
+  selectCount?: number;
+  passageRef?: ExtractedPassageRef;
+  teacherScored?: boolean;
+  categories?: string[];
   ref?: QuestionRef;
   sourceLabel?: string;
   points?: number;
@@ -147,6 +181,7 @@ export interface ExtractedQuiz {
   warnings: string[];
   keySummary?: KeySummary;
   readBy?: 'ai' | 'plain';
+  structured?: boolean;
   testSet?: ImportedTestSet;
 }
 
@@ -198,6 +233,7 @@ export interface ReaderOptions {
   multiAnswer?: boolean;
   answerPictures?: boolean;
   passages?: boolean;
+  structure?: boolean;
   fetchRemoteImage?: RemoteImageFetcher;
 }
 

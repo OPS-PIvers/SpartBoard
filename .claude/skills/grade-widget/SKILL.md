@@ -22,8 +22,8 @@ GRADER_BUILD=1 pnpm run grader:measure --type clock,poll --run-id <runId>
 pnpm run grader:static
 ```
 
-- Cloud sessions: add `GRADER_CHROMIUM=/opt/pw-browsers/chromium-1194/chrome-linux/chrome` when the pinned Playwright browser isn't installed.
-- E2 needs a Help index. On a machine with prod credentials (Paul's computer) run `node scripts/widget-grader/helpIndex.ts --project prod`, which reads `help_resources` and `building_guided_learning` read-only and writes `scripts/widget-grader/out/help-index.json`; then `pnpm run grader:static --help-index scripts/widget-grader/out/help-index.json`. Cloud sessions have no prod credentials, so there E2 shows "unknown" and the judge and Paul decide.
+- Cloud sessions: add `GRADER_CHROMIUM=/opt/pw-browsers/chromium` when the pinned Playwright browser isn't installed.
+- E2 needs a Help index. On a machine with prod credentials (Paul's computer) run `node scripts/widget-grader/helpIndex.ts --project prod`, which reads `help_resources` and `building_guided_learning` read-only and writes `scripts/widget-grader/out/help-index.json`; then `pnpm run grader:static --help-index scripts/widget-grader/out/help-index.json`. Cloud sessions don't read prod for this, so there E2 shows "unknown" and the judge and Paul decide.
 - Disagreements mode with no types uses every widget in the run.
 
 ## 2. Judge (blind, separate from the maker)

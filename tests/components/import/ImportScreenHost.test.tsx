@@ -14,13 +14,14 @@ import {
 const auth = vi.hoisted(() => ({
   ensureGoogleScope: vi.fn(() => Promise.resolve<string | null>('tok')),
   formsOn: true,
+  off: new Set<string>(),
 }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: { uid: 'u1' },
     canAccessWidget: () => true,
     canAccessFeature: (f: string) =>
-      f === 'import-google-forms' ? auth.formsOn : true,
+      f === 'import-google-forms' ? auth.formsOn : !auth.off.has(f),
     ensureGoogleScope: auth.ensureGoogleScope,
   }),
 }));
@@ -71,6 +72,8 @@ vi.mock('@/hooks/useViewAsOutward', () => ({
 describe('ImportScreenHost', () => {
   afterEach(() => {
     inboxItems.length = 0;
+    auth.off.clear();
+    auth.formsOn = true;
     dashboard.widgets.length = 0;
     dashboard.addWidget.mockClear();
     act(() => resetImportHandoffsForTest());
@@ -251,8 +254,21 @@ describe('ImportScreenHost', () => {
     renderHost();
     act(() => openImportScreen());
     expect(screen.queryByRole('button', { name: 'Poll' })).toBeNull();
-    auth.formsOn = true;
   });
+
+  it.each(['import-notebook', 'import-guided-learning'])(
+    'leaves that choice out of a deck with %s off',
+    (flag) => {
+      const name = flag === 'import-notebook' ? 'Notebook' : 'Guided Learning';
+      const deck = { file: new File(['x'], 'deck.pptx') };
+      auth.off.add(flag).add('import-straight-to-board');
+      renderHost();
+      act(() => openImportScreen({ source: deck }));
+      expect(screen.queryByRole('button', { name })).toBeNull();
+      const other = name === 'Notebook' ? 'Guided Learning' : 'Notebook';
+      expect(screen.getByRole('button', { name: other })).toBeTruthy();
+    }
+  );
 
   it('sends slides to a new Notebook when the one on the board has a notebook open', () => {
     dashboard.widgets.push({

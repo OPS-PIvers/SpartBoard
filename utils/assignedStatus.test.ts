@@ -581,6 +581,16 @@ describe('class left open (D11)', () => {
     expect(earlier[0].leftOpenSince).toBe(YESTERDAY);
   });
 
+  it('never reads a paused run stamped on an earlier day as left open', () => {
+    const [c] = leftOpen({
+      status: 'paused',
+      createdAt: YESTERDAY,
+      openedAt: YESTERDAY,
+    });
+    expect(c.status).toBe('paused');
+    expect(c.leftOpenSince).toBeNull();
+  });
+
   it('reads an unstamped class as left open only once its bell has rung today', () => {
     const quiet = leftOpen({
       createdAt: YESTERDAY,

@@ -1,3 +1,9 @@
+import {
+  passageHeaderHtml,
+  passageHtml,
+  passageRowsHtml,
+} from './quizPassagePrint';
+import { passageRows } from './quizPassage';
 import { escapeHtml } from './printHtmlDocument';
 import type { QuizQuestion, QuizStimulus } from '@/types';
 import {
@@ -98,6 +104,8 @@ export function sheetStimulusItemHtml(
       ? `<p class="sb-title">${escapeHtml(item.title)}</p>`
       : '';
   switch (item.kind) {
+    case 'passage':
+      return `<div class="sb-item">${title}<div class="sb-text${continued ? ' cont' : ''}" style="white-space:normal">${passageHtml(item.passage)}</div></div>`;
     case 'text':
       return `<div class="sb-item">${title}<div class="sb-text${continued ? ' cont' : ''}">${escapeHtml(item.text)}</div></div>`;
     case 'word-bank':
@@ -179,9 +187,11 @@ export function sheetStimulusBlock(
   items: readonly PaperTestStimulus[],
   resources: readonly string[],
   measure: BlockMeasure,
-  words: PaperPrintWords = ENGLISH_PRINT_WORDS
+  words: PaperPrintWords = ENGLISH_PRINT_WORDS,
+  excerpt = ''
 ): SheetStimulusBlock {
   const html =
+    excerpt +
     items.map((item) => sheetStimulusItemHtml(item, BLOCK_WIDTH_MM)).join('') +
     (resources.length
       ? `<p class="sb-use">${escapeHtml(words.useResources(resources))}</p>`
@@ -215,7 +225,10 @@ export interface SheetStimuliPlan {
 
 export function planSheetStimuli(
   printed: readonly PrintedQuestionRef[],
-  questionsById: ReadonlyMap<string, Pick<QuizQuestion, 'id' | 'stimulusIds'>>,
+  questionsById: ReadonlyMap<
+    string,
+    Pick<QuizQuestion, 'id' | 'stimulusIds' | 'passageRef'>
+  >,
   stimuli: readonly QuizStimulus[],
   files: PaperTestStimulusFiles,
   measure: BlockMeasure,
@@ -272,10 +285,16 @@ export function planSheetStimuli(
   }
   const blocks = new Map<string, SheetStimulusBlock>();
   for (const [qid, q] of placed.questions) {
-    if (!q.stimuli?.length && !q.resources?.length) continue;
+    if (!q.stimuli?.length && !q.resources?.length && !q.excerpt) continue;
     blocks.set(
       qid,
-      sheetStimulusBlock(q.stimuli ?? [], q.resources ?? [], measure, words)
+      sheetStimulusBlock(
+        q.stimuli ?? [],
+        q.resources ?? [],
+        measure,
+        words,
+        q.excerpt
+      )
     );
   }
   return {
@@ -287,6 +306,75 @@ export function planSheetStimuli(
 
 const paragraphsOf = (text: string): string[] =>
   text.split(/(?<=\n\s*\n)/).filter((p) => p.length > 0);
+
+function paginatePassage(
+  title: string,
+  item: Extract<PaperTestStimulus, { kind: 'passage' }>,
+  fits: (html: string) => boolean,
+  words: PaperPrintWords
+): SheetResourcePage[] {
+  const { passage } = item;
+  const pages: SheetResourcePage[] = [];
+  let first = true;
+  let body = passageHeaderHtml(passage);
+  let filled = false;
+  const wrap = (inner: string) => {
+    const heading =
+      first && item.title
+        ? `<p class="sb-title">${escapeHtml(item.title)}</p>`
+        : '';
+    return `<div class="sb-item">${heading}<div class="sb-text${first ? '' : ' cont'}" style="white-space:normal">${inner}</div></div>`;
+  };
+  const flush = () => {
+    pages.push({
+      title: first ? title : words.continued(title),
+      html: wrap(body),
+    });
+    first = false;
+    body = '';
+    filled = false;
+  };
+  const queue = [...passageRows(passage)];
+  while (queue.length > 0) {
+    const row = queue.shift();
+    if (!row) break;
+    const next = body + passageRowsHtml(passage, [row]);
+    if (fits(wrap(next))) {
+      body = next;
+      filled = true;
+      continue;
+    }
+    if (filled) {
+      flush();
+      queue.unshift(row);
+      continue;
+    }
+    const { block } = row;
+    const parts = block.kind === 'image' ? [] : block.text.split(/(?<=\s)/);
+    if (block.kind === 'image' || parts.length < 2) {
+      body = next;
+      filled = true;
+      continue;
+    }
+    const slice = (from: number, to?: number) => ({
+      ...block,
+      text: parts.slice(from, to).join(''),
+    });
+    let lo = 1;
+    let hi = parts.length - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      const html = passageRowsHtml(passage, [{ ...row, block: slice(0, mid) }]);
+      if (fits(wrap(body + html))) lo = mid;
+      else hi = mid - 1;
+    }
+    body += passageRowsHtml(passage, [{ ...row, block: slice(0, lo) }]);
+    flush();
+    queue.unshift({ number: null, block: slice(lo) });
+  }
+  if (body) flush();
+  return pages;
+}
 
 export function paginateResources(
   resources: readonly PaperTestResource[],
@@ -323,6 +411,10 @@ export function paginateStimuli(
           html: sheetStimulusItemHtml(one, w, h - 8),
         });
       });
+      continue;
+    }
+    if (item.kind === 'passage') {
+      pages.push(...paginatePassage(title, item, fits, words));
       continue;
     }
     if (item.kind !== 'text') {

@@ -1604,13 +1604,6 @@
     "dashboard": {
       "emptyBoardHint": "Arrastra herramientas desde el Dock para empezar"
     },
-    "seatingChart": {
-      "emptyStateAssignTitle": "Aula vacía",
-      "emptyStateAssignSubtitle": "Cambia a «Configurar» para organizar el mobiliario.",
-      "emptyStateSetupTitle": "Sin mobiliario",
-      "emptyStateFreeform": "Añade mobiliario desde la barra lateral.",
-      "emptyStateTemplate": "Elige una plantilla y haz clic en Aplicar diseño."
-    },
     "schedule": {
       "startTimer": "Iniciar Temporizador",
       "startTimerUntil": "Iniciar cuenta regresiva hasta {{time}}"
@@ -1713,6 +1706,10 @@
       "saveAsTemplate": "Guardar como Plantilla",
       "delete": "Eliminar"
     }
+  },
+  "miniAppNotices": {
+    "tooLargeToShare": "Algunas mini apps son demasiado grandes para compartirlas. Aparecerán vacías para los demás.",
+    "deletedFromLibrary": "Esta app se eliminó de tu biblioteca."
   },
   "shareCollection": {
     "title": "Compartir carpeta",
@@ -2261,6 +2258,15 @@
     "noteOwnWork": "Mira solo tu propio trabajo",
     "noteKeepGoing": "Sigue adelante"
   },
+  "quizItemParts": {
+    "label": "Parte {{letter}}",
+    "backToA": "Volver a la Parte A",
+    "yourAnswer": "Tu respuesta:",
+    "selectN": "Selecciona {{n}}",
+    "selectFull": "Ya seleccionaste {{n}}. Quita una para cambiar tu respuesta.",
+    "gateNote": "La Parte A debe ser correcta para obtener puntos en la Parte {{letter}}.",
+    "questionN": "Pregunta {{n}}, Parte {{letter}}"
+  },
   "quizReview": {
     "reviewButton": "REVISAR",
     "reviewLink": "Revisar",
@@ -2270,6 +2276,7 @@
     "title": "Revisa antes de entregar",
     "answered": "Respondida",
     "unanswered": "Sin responder",
+    "teacherScored": "Tu maestro califica esta pregunta.",
     "locked": "Bloqueada",
     "countAnswered_one": "{{count}} respondida",
     "countAnswered_other": "{{count}} respondidas",
@@ -2280,6 +2287,10 @@
     "questionN": "Pregunta {{n}}",
     "backToLast": "Volver a la última pregunta",
     "submit": "ENTREGAR QUIZ"
+  },
+  "quizPassage": {
+    "paragraph": "Párrafo {{n}}",
+    "paragraphs": "Párrafos {{from}} a {{to}}"
   },
   "quizStimulusTabs": {
     "calculatorGraphing": "Gráfica",
@@ -2407,7 +2418,8 @@
       "matching": "Relacionar",
       "ordering": "Ordenar",
       "chooseAll": "Elige todas las correctas",
-      "freeResponse": "Respuesta libre"
+      "freeResponse": "Respuesta libre",
+      "categorize": "Clasificar"
     },
     "answer": {
       "label": "Tu respuesta",
@@ -2433,6 +2445,7 @@
       "greatJob": "¡Buen trabajo!",
       "answeredOf": "de {{total}} preguntas respondidas",
       "submitted": "Tus respuestas se entregaron. Pide a tu maestro que te muestre los resultados.",
+      "notScored": "Sin calificar",
       "noResponse": "Sin respuesta",
       "lockedTitle": "Resultados bloqueados",
       "lockedBody": "Saliste de la página de resultados demasiadas veces, así que se bloqueó. Pide a tu maestro que desbloquee tus resultados.",
@@ -2486,6 +2499,21 @@
     "dropZoneFor": "Zona para soltar de {{term}}",
     "thisTerm": "este término",
     "allOptionsPlaced": "Todas las opciones colocadas.",
+    "cardBank": "Tarjetas",
+    "inCardBank": "{{name}}, en las tarjetas",
+    "inCategory": "{{name}}, en {{category}}",
+    "putInCategory": "Poner la tarjeta en {{category}}",
+    "returnToCards": "Devolver la tarjeta",
+    "cardDrag": {
+      "pickedUp": "Tomaste {{name}}",
+      "over": "{{name}} está sobre {{category}}",
+      "overBank": "{{name}} está sobre las tarjetas.",
+      "dropped": "{{name}} ahora está en {{category}}",
+      "droppedBank": "{{name}} ahora está en las tarjetas.",
+      "cancelled": "{{name}} no se movió.",
+      "instructions": "Presiona Espacio para tomar una tarjeta. Usa las flechas para moverla. Presiona Espacio para soltarla. Presiona Escape para cancelar."
+    },
+    "allCardsPlaced": "Todas las tarjetas están colocadas.",
     "ordering": {
       "position": "posición {{n}}",
       "emptySlot": "Zona vacía para soltar, {{position}}",
@@ -2952,6 +2980,7 @@
       "copied": "Copiado",
       "responseLabel": "Respuesta del estudiante",
       "timedOutUnderMinimum": "Tiempo agotado por debajo del mínimo",
+      "teacherScored": "Tú calificas esta pregunta.",
       "noTextAnswer": "El estudiante no respondió esta pregunta.",
       "highlights": "Resaltados y comentarios ({{count}})",
       "highlightsEmpty": "Selecciona texto para resaltarlo.",
@@ -3166,7 +3195,6 @@
     "newerVersion": "Este conjunto se guardó con una versión más reciente de SpartBoard. Actualiza la página para editarlo.",
     "needSlide": "Aún no está lista: añade al menos una diapositiva.",
     "needTitle": "Aún no está lista: ponle un título a esta actividad.",
-    "classicEditorNotice": "Esta actividad usa funciones de Studio. Edita las regiones y las llamadas en Studio.",
     "close": "Cerrar editor",
     "closeAnyway": "Cerrar de todos modos",
     "keepEditing": "Seguir editando",
@@ -3177,7 +3205,6 @@
     "width": "Ancho de la vista previa en píxeles",
     "inFolder": "En la carpeta {{name}}",
     "noFolder": "Sin carpeta",
-    "openClassicEditor": "Abrir editor clásico",
     "previewSize": "Tamaño de vista previa",
     "selectFolder": "Mover a carpeta",
     "slideN": "Diapositiva {{n}}",
@@ -4721,8 +4748,6 @@
       "matchPrompt": "Relaciona cada elemento de la izquierda con su pareja:",
       "sortPrompt": "Arrastra o usa las flechas para poner los elementos en el orden correcto:",
       "selectPlaceholder": "-- seleccionar --",
-      "moveUp": "Subir",
-      "moveDown": "Bajar",
       "submit": "Enviar respuesta",
       "correct": "¡Correcto!",
       "notQuite": "No del todo",

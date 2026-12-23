@@ -159,16 +159,6 @@ export default defineConfig({
               test: /[\\/]node_modules[\\/]@dnd-kit[\\/]/,
               priority: 20,
             },
-            {
-              name: 'imgly-bg-removal',
-              test: /[\\/]node_modules[\\/]@imgly[\\/]background-removal[\\/]/,
-              priority: 20,
-            },
-            {
-              name: 'utils',
-              test: /[\\/]node_modules[\\/](html-to-image|jszip)[\\/]/,
-              priority: 20,
-            },
             { name: 'startup', tags: ['$initial'], priority: 10 },
           ],
         },

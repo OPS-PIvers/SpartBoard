@@ -78,6 +78,31 @@ vi.mock('./useSubShares', () => ({
 
 import { BoardsModal } from './BoardsModal';
 import { Modal } from '@/components/common/Modal';
+import { tabbables } from '@/components/common/useDialogFocus';
+
+describe('BoardsModal focus', () => {
+  it('takes focus when it opens, keeps Tab inside and gives focus back', () => {
+    const page = (open: boolean) => (
+      <>
+        <button type="button">Opener</button>
+        {open && <BoardsModal onClose={vi.fn()} />}
+        <button type="button">Dock</button>
+      </>
+    );
+    const { rerender } = render(page(false));
+    const opener = screen.getByRole('button', { name: 'Opener' });
+    opener.focus();
+    rerender(page(true));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveFocus();
+    const stops = tabbables(dialog);
+    stops[stops.length - 1].focus();
+    fireEvent.keyDown(stops[stops.length - 1], { key: 'Tab' });
+    expect(stops[0]).toHaveFocus();
+    rerender(page(false));
+    expect(opener).toHaveFocus();
+  });
+});
 
 describe('BoardsModal Escape with a stacked Modal', () => {
   it('leaves the Boards modal open when Escape closes a Modal stacked on top', () => {

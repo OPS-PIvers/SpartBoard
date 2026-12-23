@@ -1568,13 +1568,6 @@
       "dateColor": "Couleur de la date",
       "matchTime": "Comme l'heure"
     },
-    "seatingChart": {
-      "emptyStateAssignTitle": "Salle de classe vide",
-      "emptyStateAssignSubtitle": "Passez à « Configuration » pour disposer le mobilier.",
-      "emptyStateSetupTitle": "Aucun mobilier",
-      "emptyStateFreeform": "Ajoutez du mobilier depuis la barre latérale.",
-      "emptyStateTemplate": "Choisissez un modèle et cliquez sur Appliquer la mise en page."
-    },
     "schedule": {
       "startTimer": "Démarrer le minuteur",
       "startTimerUntil": "Démarrer le compte à rebours jusqu'à {{time}}"
@@ -1712,6 +1705,10 @@
       "saveAsTemplate": "Enregistrer comme Modèle",
       "delete": "Supprimer"
     }
+  },
+  "miniAppNotices": {
+    "tooLargeToShare": "Certaines mini-applications sont trop volumineuses pour être partagées. Elles apparaîtront vides pour les autres.",
+    "deletedFromLibrary": "Cette application a été supprimée de votre bibliothèque."
   },
   "shareCollection": {
     "title": "Partager le dossier",
@@ -2260,6 +2257,15 @@
     "noteOwnWork": "Regarde seulement ton propre travail",
     "noteKeepGoing": "Continue"
   },
+  "quizItemParts": {
+    "label": "Partie {{letter}}",
+    "backToA": "Retour à la partie A",
+    "yourAnswer": "Ta réponse :",
+    "selectN": "Sélectionne {{n}}",
+    "selectFull": "Tu as déjà sélectionné {{n}}. Désélectionnes-en une pour changer ta réponse.",
+    "gateNote": "La partie A doit être correcte pour obtenir des points à la partie {{letter}}.",
+    "questionN": "Question {{n}}, partie {{letter}}"
+  },
   "quizReview": {
     "reviewButton": "VÉRIFIER",
     "reviewLink": "Vérifier",
@@ -2269,6 +2275,7 @@
     "title": "Vérifie avant de rendre",
     "answered": "Répondue",
     "unanswered": "Sans réponse",
+    "teacherScored": "Ton enseignant note cette question.",
     "locked": "Verrouillée",
     "countAnswered_one": "{{count}} répondue",
     "countAnswered_other": "{{count}} répondues",
@@ -2279,6 +2286,10 @@
     "questionN": "Question {{n}}",
     "backToLast": "Revenir à la dernière question",
     "submit": "RENDRE LE QUIZ"
+  },
+  "quizPassage": {
+    "paragraph": "Paragraphe {{n}}",
+    "paragraphs": "Paragraphes {{from}} à {{to}}"
   },
   "quizStimulusTabs": {
     "calculatorGraphing": "Graphique",
@@ -2406,7 +2417,8 @@
       "matching": "Association",
       "ordering": "Classement",
       "chooseAll": "Choisis toutes les bonnes réponses",
-      "freeResponse": "Réponse libre"
+      "freeResponse": "Réponse libre",
+      "categorize": "Classer"
     },
     "answer": {
       "label": "Ta réponse",
@@ -2432,6 +2444,7 @@
       "greatJob": "Bravo !",
       "answeredOf": "sur {{total}} questions répondues",
       "submitted": "Tes réponses ont été envoyées. Demande à ton enseignant de te montrer tes résultats.",
+      "notScored": "Non noté",
       "noResponse": "Pas de réponse",
       "lockedTitle": "Résultats verrouillés",
       "lockedBody": "Tu as quitté la page des résultats trop de fois, elle est donc verrouillée. Demande à ton enseignant de déverrouiller tes résultats.",
@@ -2485,6 +2498,21 @@
     "dropZoneFor": "Zone de dépôt pour {{term}}",
     "thisTerm": "ce terme",
     "allOptionsPlaced": "Toutes les options sont placées.",
+    "cardBank": "Cartes",
+    "inCardBank": "{{name}}, dans les cartes",
+    "inCategory": "{{name}}, dans {{category}}",
+    "putInCategory": "Placer la carte dans {{category}}",
+    "returnToCards": "Remettre la carte",
+    "cardDrag": {
+      "pickedUp": "{{name}} sélectionnée",
+      "over": "{{name}} est au-dessus de {{category}}",
+      "overBank": "{{name}} est au-dessus des cartes.",
+      "dropped": "{{name}} est maintenant dans {{category}}",
+      "droppedBank": "{{name}} est maintenant dans les cartes.",
+      "cancelled": "{{name}} n’a pas été déplacée.",
+      "instructions": "Appuyez sur Espace pour prendre une carte. Déplacez-la avec les flèches. Appuyez sur Espace pour la déposer. Appuyez sur Échap pour annuler."
+    },
+    "allCardsPlaced": "Toutes les cartes sont placées.",
     "ordering": {
       "position": "position {{n}}",
       "emptySlot": "Zone de dépôt vide, {{position}}",
@@ -2951,6 +2979,7 @@
       "copied": "Copié",
       "responseLabel": "Réponse de l'élève",
       "timedOutUnderMinimum": "Temps écoulé sous le minimum",
+      "teacherScored": "Vous notez cette question.",
       "noTextAnswer": "L'élève n'a pas répondu à cette question.",
       "highlights": "Surlignages et commentaires ({{count}})",
       "highlightsEmpty": "Sélectionnez du texte pour le surligner.",
@@ -3165,7 +3194,6 @@
     "newerVersion": "Cet ensemble a été enregistré avec une version plus récente de SpartBoard. Actualisez la page pour le modifier.",
     "needSlide": "Pas encore prête : ajoutez au moins une diapositive.",
     "needTitle": "Pas encore prête : donnez un titre à cette activité.",
-    "classicEditorNotice": "Cette activité utilise des fonctions du Studio. Modifiez les zones et les bulles dans le Studio.",
     "close": "Fermer l’éditeur",
     "closeAnyway": "Fermer quand même",
     "keepEditing": "Continuer la modification",
@@ -3176,7 +3204,6 @@
     "width": "Largeur de l’aperçu en pixels",
     "inFolder": "Dans le dossier {{name}}",
     "noFolder": "Dans aucun dossier",
-    "openClassicEditor": "Ouvrir l’éditeur classique",
     "previewSize": "Taille de l’aperçu",
     "selectFolder": "Déplacer vers un dossier",
     "slideN": "Diapositive {{n}}",
@@ -4720,8 +4747,6 @@
       "matchPrompt": "Associe chaque élément de gauche à sa paire :",
       "sortPrompt": "Fais glisser ou utilise les flèches pour mettre les éléments dans le bon ordre :",
       "selectPlaceholder": "-- choisir --",
-      "moveUp": "Monter",
-      "moveDown": "Descendre",
       "submit": "Envoyer la réponse",
       "correct": "Correct !",
       "notQuite": "Pas tout à fait",

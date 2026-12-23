@@ -28,6 +28,7 @@ import { logError } from '@/utils/logError';
 
 import { WidgetLayout } from '../WidgetLayout';
 import { useAuth } from '@/context/useAuth';
+import { useTranslation } from 'react-i18next';
 import { useMiniAppSlimCopies } from '@/hooks/useMiniAppSlimCopies';
 import { appToRun } from '@/utils/miniAppSlimCopy';
 import { followConnection, followerIds } from '@/utils/connectionEngine';
@@ -100,6 +101,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     updateDashboard,
   } = useDashboard();
   const { user, getAssignmentMode, canAccessFeature, orgId } = useAuth();
+  const { t } = useTranslation();
   const connectionsOn = useConnectionsEnabled();
   const assignmentMode: AssignmentMode = getAssignmentMode('miniApp');
   const resultsOn = miniAppResultsOn(assignmentMode);
@@ -111,10 +113,12 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     app: activeApp,
     loading: activeAppLoading,
     error: activeAppError,
+    deleted: activeAppDeleted,
     retry: retryActiveApp,
   } = useActiveAppHtml(config.activeApp ?? null, user?.uid);
   const driveHtml = useMiniAppHtml(activeApp);
-  const activeAppPending = activeAppLoading || activeAppError;
+  const activeAppPending =
+    activeAppLoading || activeAppError || activeAppDeleted;
   const activeHtml: MiniAppHtmlState = activeAppLoading
     ? { status: 'loading' }
     : activeAppError
@@ -364,6 +368,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
           inShare,
           linkedShareId: activeDashboard?.linkedShareId,
           ownLibrary: realLibrary,
+          ownerUid: user?.uid,
         }),
       },
     });
@@ -628,18 +633,28 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
           <div className="w-full h-full flex flex-col relative overflow-hidden">
             {runningBar}
             <div className="flex-1 min-h-0 w-full flex flex-col bg-white">
-              <MiniAppHtmlGate state={activeHtml}>
-                {() => (
-                  <iframe
-                    ref={iframeRef}
-                    srcDoc={activeDoc}
-                    className="flex-1 min-h-0 w-full border-none bg-white"
-                    // No allow-same-origin: untrusted app html + srcDoc would inherit the parent's origin (DOM/localStorage access); the init/result protocol is postMessage-only.
-                    sandbox="allow-scripts allow-forms allow-popups allow-modals"
-                    title={activeApp.title}
-                  />
-                )}
-              </MiniAppHtmlGate>
+              {activeAppDeleted ? (
+                <ScaledEmptyState
+                  icon={LayoutGrid}
+                  titleClassName="text-slate-500"
+                  title={t('miniAppNotices.deletedFromLibrary', {
+                    defaultValue: 'This app was deleted from your library.',
+                  })}
+                />
+              ) : (
+                <MiniAppHtmlGate state={activeHtml}>
+                  {() => (
+                    <iframe
+                      ref={iframeRef}
+                      srcDoc={activeDoc}
+                      className="flex-1 min-h-0 w-full border-none bg-white"
+                      // No allow-same-origin: untrusted app html + srcDoc would inherit the parent's origin (DOM/localStorage access); the init/result protocol is postMessage-only.
+                      sandbox="allow-scripts allow-forms allow-popups allow-modals"
+                      title={activeApp.title}
+                    />
+                  )}
+                </MiniAppHtmlGate>
+              )}
             </div>
             {/* Save-to-library overlay (shown when user pastes HTML and hasn't saved yet) */}
             {showSaveForm && (

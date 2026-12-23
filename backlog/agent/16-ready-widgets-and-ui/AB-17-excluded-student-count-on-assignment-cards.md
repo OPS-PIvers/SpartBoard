@@ -1,0 +1,1 @@
+- **AB-17 Excluded-student count on assignment cards** (S). Paul picked (2026-12-22): show how many students were excluded at assign, as a small count next to the class names on each assignment card. It is teacher-visible, so it goes behind a new preview flag (`excluded-student-count`), with screenshots to Paul before merge.

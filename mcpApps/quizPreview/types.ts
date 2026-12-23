@@ -29,6 +29,7 @@ export interface QuestionView {
     | 'fill_in_blank'
     | 'matching'
     | 'ordering'
+    | 'categorize'
     | 'free_response';
   text: string;
   points: number;
@@ -41,6 +42,8 @@ export interface QuestionView {
   pairs?: { term: string; match: string }[];
   extra_matches?: string[];
   items_in_order?: string[];
+  categories?: { name: string; cards: string[] }[];
+  extra_cards?: string[];
   placeholder?: string;
   min_words?: number;
   max_words?: number;

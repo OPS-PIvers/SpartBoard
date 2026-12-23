@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useId } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { useDroppable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
@@ -194,6 +194,9 @@ interface CardBodyProps<TMeta> extends LibraryItemCardProps<TMeta> {
   dropTarget?: boolean;
 }
 
+const cardTitle = (title: unknown): string =>
+  (typeof title === 'string' ? title.trim() : '') || 'Untitled';
+
 function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
   const {
     title,
@@ -216,8 +219,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
     tourIndex,
     tourWidgetType,
   } = props;
-  const displayTitle =
-    (typeof title === 'string' ? title.trim() : '') || 'Untitled';
+  const displayTitle = cardTitle(title);
 
   const folderPathLabel = useLibraryFolderView()?.pathByItemId.get(props.id);
   const PrimaryIcon = primaryAction?.icon;
@@ -536,6 +538,7 @@ function SortableCard<TMeta>(props: SortableCardProps<TMeta>) {
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
@@ -554,8 +557,10 @@ function SortableCard<TMeta>(props: SortableCardProps<TMeta>) {
   });
   const setRefs = (node: HTMLElement | null) => {
     setNodeRef(node);
+    setActivatorNodeRef(node);
     setMergeRef(node);
   };
+  const dragHintId = useId();
   const armed = drag.armedItemId === id;
   const travelling = drag.draggingIds.size > 1 && drag.draggingIds.has(id);
   const dragBlocked = Boolean(lockedReason) && !drag.enabled;
@@ -579,14 +584,17 @@ function SortableCard<TMeta>(props: SortableCardProps<TMeta>) {
     </div>
   );
 
-  const accessibleName = lockedReason ?? 'Drag to reorder';
+  const dragHint = lockedReason ?? 'Drag to reorder';
   return (
     <div
       ref={setRefs}
       style={style}
       {...attributes}
       {...listeners}
-      aria-label={accessibleName}
+      aria-label={cardTitle(props.title)}
+      aria-describedby={[attributes['aria-describedby'], dragHintId]
+        .filter(Boolean)
+        .join(' ')}
       aria-disabled={dragBlocked || undefined}
       className={[
         'relative',
@@ -594,6 +602,9 @@ function SortableCard<TMeta>(props: SortableCardProps<TMeta>) {
         travelling && !isDragging ? 'opacity-40' : '',
       ].join(' ')}
     >
+      <span id={dragHintId} hidden>
+        {dragHint}
+      </span>
       <CardBody
         {...props}
         dragHandle={dragHandle}

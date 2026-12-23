@@ -1,3 +1,4 @@
+import { notScoredSectionsOf } from '@/utils/quizSections';
 import { csvDataRows, withoutHeaderRow } from '@/utils/csv';
 import { questionForResponse } from '@/utils/quizCalcResponse';
 import { plainMathText, plainPromptText } from '@/utils/promptMath';
@@ -5,6 +6,7 @@ import {
   QuizData,
   VideoActivityData,
   QuizQuestion,
+  QuizSessionSection,
   QuizQuestionType,
   QuizResponse,
   QuizTranslation,
@@ -611,6 +613,7 @@ export class QuizDriveService {
       ) => import('@/types').GradeResult;
       fibGrading?: FibGradingContext | null;
       timeAway?: boolean;
+      sections?: readonly QuizSessionSection[];
       notAskedQuestionIds?: string[];
       paperWrittenQuestionIds?: readonly string[];
       formatAnswer?: BuildResultsSheetDataOptions<
@@ -635,7 +638,7 @@ export class QuizDriveService {
     const includeAnswerText = !options?.gradeFn;
     const attempts = options?.plcMode ? undefined : options?.attempts;
     const rowOptions = options?.plcMode
-      ? { ...options, timeAway: false }
+      ? { ...options, timeAway: false, sections: undefined }
       : {
           ...options,
           attemptColumn: attempts
@@ -690,8 +693,27 @@ export class QuizDriveService {
       (q, answer, r) => gradeFn(q, answer, r)
     );
 
+    const notScored = new Set(
+      notScoredSectionsOf(options?.sections).flatMap((s) => s.questionIds)
+    );
     for (const q of dedupedQuestions) {
       const stats = statsMap.get(q.id);
+      if (notScored.has(q.id)) {
+        const answered = responses.filter((r) =>
+          r.answers.some((a) => a.questionId === q.id && !a.unresponded)
+        ).length;
+        statsRows.push([
+          plainPromptText(q.text).substring(0, 60),
+          q.type,
+          'Not scored',
+          '',
+          '',
+          String(answered),
+          '',
+          '',
+        ]);
+        continue;
+      }
       const isAuto = !stats || stats.manualTotal === 0;
       const correctPct =
         stats && stats.answered > 0

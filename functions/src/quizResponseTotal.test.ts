@@ -72,6 +72,34 @@ describe('scoreResponseTotal whole-response cases', () => {
   });
 });
 
+describe('a response that is not submitted', () => {
+  it('gets no award and no teacher-scored wait', () => {
+    const total = scoreResponseTotal({
+      questions: [
+        {
+          id: 'f',
+          type: 'free-response',
+          correctAnswer: '',
+          incorrectAnswers: [],
+          points: 6,
+          teacherScored: true,
+        },
+      ]
+        .map(parseSyncedQuestion)
+        .filter((q): q is GroupQuestion => q !== null),
+      answers: [],
+      sections: [{ questionIds: ['r'], notScored: true, awardPoints: 2 }],
+      submitted: false,
+    });
+    expect({
+      earned: total.earned,
+      max: total.max,
+      award: total.award,
+      awaiting: total.awaiting,
+    }).toEqual({ earned: 0, max: 6, award: 0, awaiting: false });
+  });
+});
+
 describe('gradebook scoreQuestions matches the cases', () => {
   it.each(cases)('$name', (c) => {
     const score = scoreQuestions({
@@ -130,6 +158,7 @@ describe('PLC aggregate matches the cases', () => {
       type: q.type,
       text: q.text,
       points: q.points,
+      ...(q.teacherScored ? { teacherScored: true } : {}),
     }));
     const agg = computeAssessmentAggregate({
       assessmentId: 'a1',

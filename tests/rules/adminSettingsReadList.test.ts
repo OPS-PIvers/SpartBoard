@@ -27,6 +27,8 @@ const SIGNED_IN_DOCS = [
   'roster_groups_integration',
   'quiz_document_import',
   'group_reminder_emails',
+  'mini_app_slim_copies',
+  'previous_quiz_library',
   'claude_review_reminders',
   'quiz_recording_notice',
   'getting_started',

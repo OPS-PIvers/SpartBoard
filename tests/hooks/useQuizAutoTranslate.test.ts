@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { useQuizAutoTranslate } from '@/hooks/useQuizAutoTranslate';
+import { autoTranslateForAssign } from '@/utils/quizAutoTranslate';
+import type { QuizData, QuizMetadata, StudentOverride } from '@/types';
+
+vi.mock('@/config/firebase', () => ({
+  db: {},
+  functions: {},
+  isAuthBypass: false,
+}));
+vi.mock('firebase/functions', () => ({ httpsCallable: () => vi.fn() }));
+vi.mock('@/utils/quizDriveService', () => ({ QuizDriveService: class {} }));
+vi.mock('@/utils/mockQuizDriveService', () => ({
+  MockQuizDriveService: class {},
+}));
+vi.mock('@/utils/quizAutoTranslate', () => ({
+  autoTranslateForAssign: vi.fn(),
+}));
+
+type Args = Parameters<typeof useQuizAutoTranslate>[0];
+
+const data = { id: 'q1', title: 'Cells', questions: [] } as unknown as QuizData;
+const meta = { id: 'q1', driveFileId: 'd1' } as QuizMetadata;
+const spanish: Record<string, StudentOverride> = {
+  s1: { language: 'es' },
+};
+
+describe('useQuizAutoTranslate (translations a class needs at assign)', () => {
+  const addToast = vi.fn();
+  const render = (over: Partial<Args> = {}) =>
+    renderHook(() =>
+      useQuizAutoTranslate({
+        user: { uid: 't1' } as Args['user'],
+        googleAccessToken: 'token',
+        refreshGoogleToken: vi.fn(),
+        canAccessFeature: () => true,
+        isDistrictCopy: () => false,
+        addToast,
+        ...over,
+      })
+    ).result.current;
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it('has no translation file access without a Google token', () => {
+    expect(render({ googleAccessToken: null }).translationLoader()).toBeNull();
+    expect(render().translationLoader()).not.toBeNull();
+  });
+
+  it('skips the work when no student needs a language or it is off', async () => {
+    await render().autoTranslateTargetedLocales(meta, data, {});
+    await render({
+      canAccessFeature: () => false,
+    }).autoTranslateTargetedLocales(meta, data, spanish);
+    expect(autoTranslateForAssign).not.toHaveBeenCalled();
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
+  it('returns the fresh index and warns only for a language still missing', async () => {
+    const ready = {
+      es: { driveFileId: 'es-1' },
+    } as unknown as QuizMetadata['translations'];
+    vi.mocked(autoTranslateForAssign).mockResolvedValue(ready);
+    expect(
+      await render().autoTranslateTargetedLocales(meta, data, spanish)
+    ).toBe(ready);
+    vi.mocked(autoTranslateForAssign).mockResolvedValue({});
+    await render().autoTranslateTargetedLocales(meta, data, spanish);
+    expect(addToast).toHaveBeenLastCalledWith(
+      "Spanish wasn't ready in time. Those students will see English.",
+      'warning'
+    );
+  });
+
+  it('never translates a district copy, and says who sees English', async () => {
+    await render({ isDistrictCopy: () => true }).autoTranslateTargetedLocales(
+      meta,
+      data,
+      spanish
+    );
+    expect(autoTranslateForAssign).not.toHaveBeenCalled();
+    expect(addToast).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops waiting after 45 seconds and keeps the old index', async () => {
+    vi.useFakeTimers();
+    vi.mocked(autoTranslateForAssign).mockReturnValue(
+      new Promise(() => undefined)
+    );
+    const run = render().autoTranslateTargetedLocales(meta, data, spanish);
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(await run).toBeUndefined();
+    vi.useRealTimers();
+    expect(addToast).toHaveBeenCalledTimes(1);
+  });
+});

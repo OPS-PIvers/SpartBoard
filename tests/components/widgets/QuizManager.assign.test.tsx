@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   render,
@@ -18,6 +17,8 @@ import type {
 } from '@/types';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+import type { QuizManagerFlatProps } from '@/components/widgets/QuizWidget/components/quizManagerProps';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 pinAssignClock();
 
@@ -128,25 +129,27 @@ describe('QuizManager assign stepper', () => {
 
   const openStepper = async (
     onAssign = vi.fn(),
-    extra: Partial<React.ComponentProps<typeof QuizManager>> = {}
+    extra: Partial<QuizManagerFlatProps> = {}
   ) => {
     render(
       <QuizManager
-        quizzes={[makeQuizMeta()]}
-        loading={false}
-        error={null}
-        onNew={vi.fn()}
-        onImport={vi.fn()}
-        onEdit={vi.fn()}
-        onPreview={vi.fn()}
-        onAssign={onAssign}
-        onResults={vi.fn()}
-        onDelete={vi.fn()}
-        onShare={vi.fn()}
-        rosters={ROSTERS}
-        config={BASE_CONFIG}
-        managerTab="library"
-        {...extra}
+        {...groupQuizManagerProps({
+          quizzes: [makeQuizMeta()],
+          loading: false,
+          error: null,
+          onNew: vi.fn(),
+          onImport: vi.fn(),
+          onEdit: vi.fn(),
+          onPreview: vi.fn(),
+          onAssign,
+          onResults: vi.fn(),
+          onDelete: vi.fn(),
+          onShare: vi.fn(),
+          rosters: ROSTERS,
+          config: BASE_CONFIG,
+          managerTab: 'library',
+          ...extra,
+        })}
       />
     );
     fireEvent.click(await screen.findByRole('button', { name: /^assign$/i }));
@@ -206,7 +209,7 @@ describe('QuizManager assign stepper', () => {
         bellOptions: [],
         bellWindow: () => null,
         onTagRoster: vi.fn(),
-      } as unknown as React.ComponentProps<typeof QuizManager>['periodAccess'],
+      } as unknown as QuizManagerFlatProps['periodAccess'],
     });
     expect(
       within(dialog).getByText('Manual, due when ended')
@@ -219,6 +222,21 @@ describe('QuizManager assign stepper', () => {
     expect(targeting.periodPlan).toEqual({ mode: 'assessment' });
     expect(targeting.dueAt).toBeUndefined();
     expect(call[8]).toMatchObject({ manualStart: true });
+  });
+
+  it('hands the picked classes to Assign on paper', async () => {
+    const onAssignOnPaper = vi.fn();
+    const dialog = await openStepper(vi.fn(), { onAssignOnPaper });
+    fireEvent.click(
+      within(dialog).getByLabelText(/Period 1/, { selector: 'input' })
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Assign on paper' })
+    );
+    expect(onAssignOnPaper).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'quiz-1' }),
+      { classIds: ['r1'], studentsByClass: {} }
+    );
   });
 
   it('passes the picked classes through to onAssign', async () => {

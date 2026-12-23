@@ -48,6 +48,9 @@ export function parseRepeat(raw: unknown): AssignmentRepeat | undefined {
 
 const DAY_START_UTC_HOUR = 6;
 
+const roundFrom = (progress: LearningProgress | undefined) =>
+  progress?.state === 'completed' ? progress.completedAt : progress?.cycleFrom;
+
 export function renewsAt(
   repeat: AssignmentRepeat,
   completedAt: number
@@ -80,20 +83,32 @@ export function learnerCycle(
   const dates: number[] = [];
   const owedDates: number[] = [];
   let owed = false;
-  const finishedRound = !!(progress?.state === 'completed'
-    ? progress.completedAt
-    : progress?.cycleFrom);
-  for (const a of mine) {
-    if (a.moduleId !== moduleId) continue;
+  const from = roundFrom(progress);
+  const rows = mine.filter((a) => a.moduleId === moduleId);
+  const lapsedAt = (a: LearningAssignment): number | null => {
+    if (!a.repeat || !from) return null;
+    const at = renewsAt(a.repeat, from);
+    return at <= now ? at : null;
+  };
+  const reopened = rows.flatMap((a) => lapsedAt(a) ?? []);
+  const started =
+    from && progress?.state === 'in-progress'
+      ? [Math.max(from, progress.startedAt)]
+      : [];
+  const opened = [...reopened, ...started];
+  const openedSince = (createdAt: number) =>
+    opened.length > 0 && createdAt > Math.min(...opened);
+  for (const a of rows) {
     const cycle = assignmentCycle(a, progress, now);
     if (!cycle.progress) current = undefined;
-    const rowOwed = !!a.repeat || !finishedRound;
+    const rowOwed = !from || lapsedAt(a) !== null || openedSince(a.createdAt);
     owed ||= rowOwed;
     if (cycle.dueAt === null) continue;
     dates.push(cycle.dueAt);
     if (rowOwed) owedDates.push(cycle.dueAt);
   }
-  const shown = owed ? owedDates : dates;
+  const finished = progress?.state === 'completed' ? dates : [];
+  const shown = owed ? owedDates : finished;
   return {
     progress: current,
     dueAt: shown.length > 0 ? Math.min(...shown) : null,
@@ -120,10 +135,7 @@ export function assignmentCycle(
   progress: LearningProgress | undefined,
   now: number
 ): { progress: LearningProgress | undefined; dueAt: number | null } {
-  const from =
-    progress?.state === 'completed'
-      ? progress.completedAt
-      : progress?.cycleFrom;
+  const from = roundFrom(progress);
   if (!a.repeat || !progress || !from) {
     return { progress, dueAt: a.dueAt };
   }
@@ -485,6 +497,18 @@ export function partSessionUrl(
       return null;
   }
 }
+
+export const FRESH_PART_KINDS: readonly string[] = [
+  'guided-learning',
+  'mini-app',
+  'flashcards',
+];
+
+export const repeatCycleOpen = (
+  stored: LearningProgress | undefined,
+  current: LearningProgress | undefined
+): boolean =>
+  !!stored && (stored.cycleFrom !== undefined || current === undefined);
 
 export const partNeedsWork = (part: ModulePart): boolean =>
   part.requirement.kind === 'submit' || part.requirement.kind === 'score';

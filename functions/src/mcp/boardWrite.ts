@@ -195,26 +195,6 @@ function expanded(type: string, settings: Doc | undefined): Doc | undefined {
   }
 }
 
-async function assertRoomLayoutAllowed(
-  ctx: ToolContext,
-  settings: Doc | undefined
-): Promise<void> {
-  if (!settings || !(ROOM_LAYOUT_KEY in settings || ROOM_PLAN_KEY in settings))
-    return;
-  const { isGlobalFeatureGranted } = await import('../featureGrant');
-  if (
-    !(await isGlobalFeatureGranted(
-      ctx.db,
-      'seating-chart-v2',
-      ctx.email,
-      ctx.uid
-    ))
-  )
-    throw new OpProblem(
-      'room_layout and room_plan need the new Seating Chart editor, which this teacher does not have yet; send furniture instead'
-    );
-}
-
 interface WriteSession {
   ctx: ToolContext;
   access: WidgetAccessContext;
@@ -555,6 +535,7 @@ async function libraryPatch(
         return {
           activeApp: {
             id,
+            libraryOwnerUid: session.ctx.uid,
             title,
             createdAt: num(item.createdAt) || Date.now(),
             ...(item.collectsResults === true ? { collectsResults: true } : {}),
@@ -603,7 +584,6 @@ async function buildNewWidget(
 ): Promise<Doc> {
   const access = await canUseWidget(session.access, spec.type);
   if (!access.ok) throw new OpProblem(access.message);
-  await assertRoomLayoutAllowed(session.ctx, spec.settings);
   const settings = expanded(spec.type, spec.settings);
   guardSettings(spec.type, settings);
   const built = buildWidgetConfig(
@@ -732,7 +712,6 @@ async function applyOps(
           const type = str(widget.type);
           const current = isObject(widget.config) ? widget.config : {};
           let config: Doc = current;
-          await assertRoomLayoutAllowed(session.ctx, op.settings);
           const settings = expanded(type, op.settings);
           if (settings) {
             guardSettings(type, settings);

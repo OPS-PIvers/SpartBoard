@@ -947,6 +947,7 @@ describe('edit_board', () => {
     const [app] = widgetsOf(docs, `users/u1/dashboards/${id}`);
     expect((app.config as Data).activeApp).toEqual({
       id: 'm1',
+      libraryOwnerUid: 'u1',
       title: 'Sorter',
       createdAt: 5,
     });
@@ -1010,6 +1011,7 @@ describe('edit_board', () => {
     const [app] = widgetsOf(docs, `users/u1/dashboards/${id}`);
     expect((app.config as Data).activeApp).toEqual({
       id: 'm1',
+      libraryOwnerUid: 'u1',
       title: 'Sorter',
       createdAt: 5,
       collectsResults: true,

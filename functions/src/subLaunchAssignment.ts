@@ -1,4 +1,6 @@
+import { sectionAward } from './quizSectionsChosen';
 import { parseCalcSpec } from './quizCalculated';
+import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
 import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
@@ -27,6 +29,7 @@ import {
 } from './guidedLearningPublicStep';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { refusedClassTargets } from './verifiedClassList';
+import { parseBankSlots, type BankSlot } from './quizBankDraw';
 import { quizJoinCodeOwner } from './quizJoinCodeOwner';
 
 const LAUNCHABLE_KINDS = [
@@ -278,6 +281,7 @@ interface KeyQuestion {
   optionOrder?: unknown;
   keepOptionOrder?: unknown;
   matchingDistractors?: string[];
+  categories?: string[];
   orderingImages?: string[];
   answerImages?: { text?: unknown; url?: unknown }[];
   matchingTermImages?: { text?: unknown; url?: unknown }[];
@@ -288,14 +292,19 @@ interface KeyQuestion {
   maxWords?: number;
   enforceWordLimit?: boolean;
   noSpellCheck?: boolean;
+  teacherScored?: boolean;
   answerKeyboard?: unknown;
   calc?: unknown;
   stimulusIds?: string[];
+  passageRef?: unknown;
   blankType?: unknown;
   blankChoices?: unknown;
   wordBank?: unknown;
   wordBankReuse?: unknown;
   promptAudio?: unknown;
+  partGroup?: unknown;
+  needsPartA?: unknown;
+  selectCount?: unknown;
 }
 
 function publicPromptAudio(raw: unknown): Record<string, unknown> | null {
@@ -444,6 +453,7 @@ function publicImageOnlyAnswers(
     [base.matchingLeft, base.matchingLeftImages],
     [base.matchingRight, base.matchingRightImages],
     [base.orderingItems, base.orderingImages],
+    [base.categoryCards, base.categoryCardImages],
   ];
   const shown = (text: string) =>
     pairs.some(
@@ -481,6 +491,10 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
   const promptAudio = publicPromptAudio(q.promptAudio);
   if (promptAudio) base.promptAudio = promptAudio;
   if (keepsOptionOrder(q)) base.keepOptionOrder = true;
+  if (typeof q.partGroup === 'string' && q.partGroup) {
+    base.partGroup = q.partGroup;
+    if (q.needsPartA === true) base.needsPartA = true;
+  }
   if (q.type === 'MC') {
     const english = [q.correctAnswer ?? '', ...(q.incorrectAnswers ?? [])];
     const options = english.filter(Boolean);
@@ -502,6 +516,13 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     base.choices = choices;
     const images = imagesForLabels(choices, q.answerImages);
     if (images) base.choiceImages = images;
+    if (
+      typeof q.selectCount === 'number' &&
+      Number.isInteger(q.selectCount) &&
+      q.selectCount >= 1 &&
+      q.selectCount <= choices.length
+    )
+      base.selectCount = q.selectCount;
   } else if (q.type === 'Matching') {
     const pairs = (q.correctAnswer ?? '').split('|').map((p) => {
       const sep = p.indexOf(':');
@@ -520,6 +541,14 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     if (leftImages) base.matchingLeftImages = leftImages;
     const rightImages = imagesForLabels(right, q.answerImages);
     if (rightImages) base.matchingRightImages = rightImages;
+  } else if (q.type === 'Categorize') {
+    const cards = shuffled(
+      parseCategorizeAnswer(q.correctAnswer ?? '').map((p) => p.card)
+    );
+    base.categories = categoriesOf(q).map((c) => c.trim());
+    base.categoryCards = cards;
+    const images = imagesForLabels(cards, q.answerImages);
+    if (images) base.categoryCardImages = images;
   } else if (q.type === 'Ordering') {
     const items = (q.correctAnswer ?? '').split('|');
     const order = shuffled(items.map((_, i) => i));
@@ -530,6 +559,9 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
       return typeof url === 'string' && url.startsWith('https://') ? url : '';
     });
     if (images.some(Boolean)) base.orderingImages = images;
+  } else if (q.type === 'free-response' && q.teacherScored === true) {
+    base.teacherScored = true;
+    if (q.points && q.points > 0) base.points = q.points;
   } else if (q.type === 'free-response') {
     if (q.placeholder) base.placeholder = q.placeholder;
     if (q.minWords && q.minWords > 0) base.minWords = q.minWords;
@@ -541,7 +573,8 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     if (q.points && q.points > 0) base.points = q.points;
   }
   if (
-    (q.type === 'FIB' || q.type === 'free-response') &&
+    (q.type === 'FIB' ||
+      (q.type === 'free-response' && q.teacherScored !== true)) &&
     typeof q.answerKeyboard === 'string' &&
     ANSWER_KEYBOARDS.has(q.answerKeyboard)
   )
@@ -559,6 +592,7 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
   const imageOnly = publicImageOnlyAnswers(q, base);
   if (imageOnly) base.imageOnlyAnswers = imageOnly;
   if (q.stimulusIds?.length) base.stimulusIds = [...q.stimulusIds];
+  if (q.passageRef) base.passageRef = q.passageRef;
   return base;
 }
 
@@ -584,6 +618,22 @@ export function publicQuestionsFromKey(
   return out;
 }
 
+export function sessionBankSlotsFromKey(
+  raw: unknown,
+  publicQuestions: readonly Record<string, unknown>[]
+): BankSlot[] {
+  const known = new Set(publicQuestions.map((q) => q.id));
+  const claimed = new Set<string>();
+  return parseBankSlots(raw).flatMap((slot) => {
+    const poolQuestionIds = [...new Set(slot.poolQuestionIds)].filter(
+      (id) => known.has(id) && !claimed.has(id)
+    );
+    for (const id of poolQuestionIds) claimed.add(id);
+    const count = Math.min(slot.count, poolQuestionIds.length);
+    return count > 0 ? [{ ...slot, count, poolQuestionIds }] : [];
+  });
+}
+
 export function sessionSectionsFromKey(
   raw: unknown,
   publicQuestions: readonly Record<string, unknown>[]
@@ -607,6 +657,11 @@ export function sessionSectionsFromKey(
     if (unique.length === 0) continue;
     for (const id of unique) claimed.add(id);
     const count = s.chooseCount;
+    const award = sectionAward({
+      notScored: s.notScored === true,
+      awardPoints:
+        typeof s.awardPoints === 'number' ? s.awardPoints : undefined,
+    });
     out.push({
       id: s.id,
       title: s.title,
@@ -617,6 +672,8 @@ export function sessionSectionsFromKey(
         ? { chooseCount: count }
         : {}),
       ...(s.keepOrder === true ? { keepOrder: true } : {}),
+      ...(s.notScored === true ? { notScored: true } : {}),
+      ...(award > 0 ? { awardPoints: award } : {}),
       questionIds: unique,
     });
   }
@@ -1434,6 +1491,8 @@ export async function handleLaunchSubAssignment(
           stimuli?: unknown;
           language?: string;
           sessionSections?: unknown;
+          sessionBankSlots?: unknown;
+          resolvedDriveFileId?: unknown;
         };
       }
     | undefined;
@@ -1481,12 +1540,26 @@ export async function handleLaunchSubAssignment(
     keyQuiz.sessionSections,
     publicQuestions
   );
+  const bankSlots = sessionBankSlotsFromKey(
+    keyQuiz.sessionBankSlots,
+    publicQuestions
+  );
+  const pooledCount = bankSlots.reduce(
+    (sum, slot) => sum + slot.poolQuestionIds.length,
+    0
+  );
+  const drawnCount = bankSlots.reduce((sum, slot) => sum + slot.count, 0);
+  const resolvedDriveFileId =
+    bankSlots.length > 0 && isDriveFileId(keyQuiz.resolvedDriveFileId)
+      ? keyQuiz.resolvedDriveFileId
+      : null;
   const content = {
     code,
     quizId: itemId,
     quizTitle,
     publicQuestions,
-    totalQuestions: publicQuestions.length,
+    totalQuestions: publicQuestions.length - pooledCount + drawnCount,
+    ...(bankSlots.length > 0 ? { bankSlots } : {}),
     mediaResponseEnabled: false,
     showLearningTargets: false,
     ...(stimulusQuotesOn ? { allowStimulusQuotes: true } : {}),
@@ -1526,7 +1599,8 @@ export async function handleLaunchSubAssignment(
     id: sessionId,
     quizId: itemId,
     quizTitle,
-    quizDriveFileId,
+    quizDriveFileId: resolvedDriveFileId ?? quizDriveFileId,
+    ...(resolvedDriveFileId ? { resolvedDriveFileId } : {}),
     code,
     targetMode: 'class',
     mediaResponseEnabled: false,

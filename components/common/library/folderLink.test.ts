@@ -137,6 +137,31 @@ describe('publishFolderLink', () => {
   });
 });
 
+describe('publishFolderLink unlinked items', () => {
+  it('names the banks no shared item carries', async () => {
+    addDoc.mockResolvedValue({ id: 'link1' });
+    const result = await publishFolderLink(
+      'me',
+      {
+        library: 'quiz',
+        items: [{ id: 'q1', title: 'One', folderId: 'a' }],
+        unlinked: [
+          { id: 'drawn', title: 'Drawn bank', folderId: 'a' },
+          { id: 'loose', title: 'Loose bank', folderId: 'a1' },
+          { id: 'other', title: 'Other bank', folderId: 'b' },
+        ],
+        shareOne: (_id, carried) => {
+          carried.add('drawn');
+          return Promise.resolve('s');
+        },
+      },
+      folders[0],
+      folders
+    );
+    expect(result.skipped).toEqual(['Loose bank']);
+  });
+});
+
 describe('readFolderLink', () => {
   it('refuses a missing or malformed link', async () => {
     getDoc.mockResolvedValueOnce({ exists: () => false });
@@ -183,5 +208,23 @@ describe('importFolderLink', () => {
       folderId: 'new2',
     });
     expect(result).toEqual({ added: 1, failed: ['Two'] });
+  });
+
+  it('counts an imported item as added when filing it fails', async () => {
+    addDoc.mockResolvedValue({ id: 'new' });
+    updateDoc.mockRejectedValue(new Error('offline'));
+    const result = await importFolderLink(
+      'me',
+      {
+        library: 'quiz',
+        title: 'Unit',
+        folders: [{ id: 'a', name: 'Unit', parentId: null }],
+        items: [{ shareId: 's1', folderId: 'a', title: 'One' }],
+        originalAuthor: 'them',
+        sharedAt: 1,
+      },
+      () => Promise.resolve('quiz1')
+    );
+    expect(result).toEqual({ added: 1, failed: [] });
   });
 });

@@ -1,8 +1,17 @@
 import React from 'react';
-import { ArrowLeft, Bookmark, CheckCircle2, Circle, Lock } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bookmark,
+  CheckCircle2,
+  Circle,
+  Lock,
+  UserRound,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MathText } from '@/components/common/MathText';
 import { reviewCounts, type ReviewRow } from '@/utils/quizReviewStep';
+import { PartLabel } from './QuizItemParts';
+import { questionName } from './questionName';
 import { clearAllReviewStates } from '@/utils/quizReviewMarksStore';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -62,6 +71,8 @@ const StatusIcon: React.FC<{ status: ReviewRow['status'] }> = ({ status }) =>
     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" aria-hidden />
   ) : status === 'locked' ? (
     <Lock className="w-5 h-5 text-slate-400 shrink-0" aria-hidden />
+  ) : status === 'teacher' ? (
+    <UserRound className="w-5 h-5 text-slate-500 shrink-0" aria-hidden />
   ) : (
     <Circle className="w-5 h-5 text-amber-500 shrink-0" aria-hidden />
   );
@@ -98,7 +109,9 @@ export const QuizReviewScreen: React.FC<{
       ? t('quizReview.answered', 'Answered')
       : status === 'locked'
         ? t('quizReview.locked', 'Locked')
-        : t('quizReview.unanswered', 'Not answered');
+        : status === 'teacher'
+          ? t('quizReview.teacherScored', 'Your teacher scores this one.')
+          : t('quizReview.unanswered', 'Not answered');
   const summary = [
     t('quizReview.countAnswered', '{{count}} answered', {
       count: counts.answered,
@@ -154,7 +167,7 @@ export const QuizReviewScreen: React.FC<{
           {rows.map((row) => {
             const locked = row.status === 'locked';
             const label = [
-              t('quizReview.questionN', 'Question {{n}}', { n: row.index + 1 }),
+              questionName(t, row),
               statusText(row.status),
               row.marked && t('quizReview.markedShort', 'marked for review'),
             ]
@@ -183,6 +196,7 @@ export const QuizReviewScreen: React.FC<{
                   <span className="w-8 shrink-0 text-sm font-black text-slate-500 tabular-nums">
                     {row.index + 1}
                   </span>
+                  <PartLabel letter={row.part} className="shrink-0 text-sm" />
                   <span className="flex-1 min-w-0 text-sm text-slate-800 line-clamp-2">
                     <MathText
                       text={

@@ -908,6 +908,10 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                   height: 'min(5px, 1.1cqmin)',
                   marginTop: 'min(4px, .8cqmin)',
                 }}
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={progressCards.length}
+                aria-valuenow={mastered}
                 aria-label={t(
                   speaking
                     ? 'flashcards.speak.player.masteryLabel'

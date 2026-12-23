@@ -3,7 +3,10 @@ import {
   withModificationLevel,
   type ServedModificationLevel,
 } from '@/utils/quizModificationLevels';
-import type { QuizResponse } from '@/types';
+import { NOT_CHOSEN, type QuizQuestion, type QuizResponse } from '@/types';
+import { gradeAnswer } from '@/hooks/quizSession/grading';
+import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
+import { gatePartFor } from '@/utils/quizPartGroups';
 import { getResponseDocKey } from '@/hooks/quizSession/responseKeys';
 import {
   calcAttemptKey,
@@ -20,10 +23,15 @@ import {
 export interface ModifiedSource {
   overridesByStudentUid?: Record<
     string,
-    { modifiedQuestions?: boolean; modificationLevel?: 1 | 2 }
+    {
+      modifiedQuestions?: boolean;
+      modificationLevel?: 1 | 2;
+      questionIds?: string[];
+    }
   > | null;
   sessionMode?: string;
   extraPickScoring?: boolean;
+  questions?: readonly QuizQuestion[];
 }
 
 export function modificationLevelForResponse(
@@ -37,6 +45,35 @@ export function modificationLevelForResponse(
   );
 }
 
+export function isPartGateClosed(
+  question: {
+    id: string;
+    type: string;
+    partGroup?: string;
+    needsPartA?: boolean;
+  },
+  response: QuizResponse,
+  questions: readonly QuizQuestion[] | undefined,
+  overrideQuestionIds?: readonly string[]
+): boolean {
+  const first = gatePartFor(question, questions);
+  if (!first?.correctAnswer?.trim()) return false;
+  const served = response.servedQuestionIds?.length
+    ? response.servedQuestionIds
+    : overrideQuestionIds;
+  if (served?.length && !served.includes(first.id)) return false;
+  if (response[NOT_CHOSEN]?.includes(first.id)) return false;
+  const given = selectRepresentativeAnswers(
+    Array.isArray(response.answers) ? response.answers : []
+  ).get(first.id);
+  const manual = response.grading?.[first.id];
+  return !gradeAnswer(
+    first,
+    given && !given.unresponded ? (given.answer ?? '') : '',
+    manual?.override === true ? manual : undefined
+  ).isCorrect;
+}
+
 export function questionForResponse<
   Q extends {
     id: string;
@@ -45,17 +82,27 @@ export function questionForResponse<
     modifiedText?: string;
     text?: string;
     modifiedLevel2?: { text?: string; answer?: string; promptAudio?: unknown };
+    partGroup?: string;
+    needsPartA?: boolean;
   },
 >(
   base: Q,
   response: QuizResponse | undefined,
   modified?: ModifiedSource | null
-): Q & { calcValues?: Record<string, number> } {
-  const q =
+): Q & { calcValues?: Record<string, number>; partGateClosed?: boolean } {
+  const picked =
     modified?.extraPickScoring === true && base.type === 'MA'
       ? { ...base, extraPickScoring: true }
       : base;
-  if (!response) return q;
+  if (!response) return picked;
+  const q = isPartGateClosed(
+    picked,
+    response,
+    modified?.questions,
+    modified?.overridesByStudentUid?.[response.studentUid]?.questionIds
+  )
+    ? { ...picked, partGateClosed: true }
+    : picked;
   const level = modificationLevelForResponse(response, modified);
   const levelled = level === 2 && q.calc ? withModificationLevel(q, 2) : q;
   const fixed =

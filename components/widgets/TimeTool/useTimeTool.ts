@@ -11,6 +11,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { playTimerAlert, resumeAudio } from '@/utils/timeToolAudio';
 import {
   clockStateOf,
+  rendersSameTimerDigits,
   secondsAt,
   timeToolClockPatch,
   type TimeToolClockEvent,
@@ -37,9 +38,10 @@ export const useTimeTool = (
   const runningDisplayTimeRef = useRef(runningDisplayTime);
   const rafRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    runningDisplayTimeRef.current = runningDisplayTime;
-  }, [runningDisplayTime]);
+  const showRunningTime = useCallback((seconds: number) => {
+    runningDisplayTimeRef.current = seconds;
+    setRunningDisplayTime(seconds);
+  }, []);
 
   const displayTime = config.isRunning
     ? runningDisplayTime
@@ -85,9 +87,9 @@ export const useTimeTool = (
     });
     if (!patch) return;
     updateWidget(widget.id, { config: patch });
-    setRunningDisplayTime(latest.elapsedTime);
+    showRunningTime(latest.elapsedTime);
     reportHandAction(widget.id, 'start');
-  }, [updateWidget, widget.id]);
+  }, [updateWidget, widget.id, showRunningTime]);
 
   const applySpread = useCallback(
     (event: TimeToolClockEvent) => {
@@ -101,16 +103,16 @@ export const useTimeTool = (
 
   const handleReset = useCallback(() => {
     const patch = applySpread({ type: 'reset' });
-    if (patch?.elapsedTime != null) setRunningDisplayTime(patch.elapsedTime);
+    if (patch?.elapsedTime != null) showRunningTime(patch.elapsedTime);
     cancelRaf();
-  }, [applySpread, cancelRaf]);
+  }, [applySpread, cancelRaf, showRunningTime]);
 
   const setTime = useCallback(
     (s: number) => {
       applySpread({ type: 'setTime', seconds: s });
-      setRunningDisplayTime(s);
+      showRunningTime(s);
     },
-    [applySpread]
+    [applySpread, showRunningTime]
   );
 
   const adjustTime = useCallback(
@@ -125,11 +127,9 @@ export const useTimeTool = (
         now: Date.now(),
       });
       if (patch?.elapsedTime == null) return;
-      const next = patch.elapsedTime;
-      runningDisplayTimeRef.current = next;
-      setRunningDisplayTime(next);
+      showRunningTime(patch.elapsedTime);
     },
-    [config.isRunning, config.elapsedTime, applySpread]
+    [config.isRunning, config.elapsedTime, applySpread, showRunningTime]
   );
 
   const [expirySignal, setExpirySignal] = useState<{
@@ -197,7 +197,14 @@ export const useTimeTool = (
 
     const tick = () => {
       const nextTime = secondsAt(clock, Date.now());
-      setRunningDisplayTime(nextTime);
+      const { visualType, duration } = configRef.current;
+      const digitsOnly = state.mode === 'timer' && visualType !== 'visual';
+      runningDisplayTimeRef.current = nextTime;
+      setRunningDisplayTime((shown) =>
+        digitsOnly && rendersSameTimerDigits(shown, nextTime, duration)
+          ? shown
+          : nextTime
+      );
 
       if (state.mode === 'timer' && nextTime === 0) {
         const patch = timeToolClockPatch(clock, { type: 'expire' });

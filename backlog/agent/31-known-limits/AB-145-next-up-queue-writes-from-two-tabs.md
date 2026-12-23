@@ -1,0 +1,1 @@
+- **AB-145 Next Up queue writes from two tabs** Next Up open in two tabs can overwrite its own queue, because Drive can't refuse an out-of-date write. Wait for a teacher report. (Paul, 2026-12-22.)

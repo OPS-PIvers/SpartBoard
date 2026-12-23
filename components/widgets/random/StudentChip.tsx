@@ -44,11 +44,21 @@ export const StudentChip: React.FC<StudentChipProps> = ({
   alignStart = false,
 }) => {
   const shown = label ?? name;
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: dragId,
-      data: { name, sourceZoneId },
-    });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    isDragging,
+  } = useDraggable({
+    id: dragId,
+    data: { name, sourceZoneId },
+  });
+  const setRefs = (node: HTMLDivElement | null) => {
+    setNodeRef(node);
+    setActivatorNodeRef(node);
+  };
 
   const isRow = variant === 'row';
 
@@ -94,7 +104,7 @@ export const StudentChip: React.FC<StudentChipProps> = ({
 
   return (
     <div
-      ref={setNodeRef}
+      ref={setRefs}
       style={style}
       className={`group/chip ${layoutClasses} rounded-lg ${flat ? '' : 'shadow-xs'} font-semibold leading-snug overflow-hidden min-w-0 transition-colors ${baseClasses} ${
         isDragOverlay ? 'shadow-lg ring-2 ring-brand-blue-primary/40' : ''

@@ -1,6 +1,6 @@
 import React from 'react';
 import { SquareArrowDownLeft, SquareArrowOutUpRight } from 'lucide-react';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAttr } from '@/config/tourAttrs';
 
 export const PopOutToggleButton: React.FC<{
   poppedOut: boolean;

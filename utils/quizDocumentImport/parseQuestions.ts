@@ -523,6 +523,9 @@ export function splitAtColumnMarkers(lines: readonly DocLine[]): DocLine[] {
         ...(line.y !== undefined ? { y: line.y } : {}),
         ...(i === 0 && line.imageIds ? { imageIds: line.imageIds } : {}),
         ...(i === 0 && line.mathPicture ? { mathPicture: true } : {}),
+        ...(i === 0 && line.anchor !== undefined
+          ? { anchor: line.anchor }
+          : {}),
         ...(line.top !== undefined ? { top: line.top } : {}),
         ...(line.inlineImage ? { inlineImage: line.inlineImage } : {}),
         ...(line.inlineBoxes ? { inlineBoxes: line.inlineBoxes } : {}),
@@ -1108,6 +1111,9 @@ function finish(
     : undefined;
   const question: ExtractedQuestion = {
     number: position,
+    ...(draft.openLine?.anchor !== undefined
+      ? { anchor: draft.openLine.anchor }
+      : {}),
     ref,
     ...(label !== String(position) ? { sourceLabel: label } : {}),
     text,
@@ -1790,6 +1796,10 @@ export function parseDocument(
 
   lines.forEach((line, index) => {
     if (keyLineIndexes.has(index)) return;
+    if (line.sectionBreak) {
+      startSection(line.sectionBreak);
+      return;
+    }
     const text = line.text.trim();
     if (!text) {
       const open = current;

@@ -84,21 +84,6 @@ const withPicture = (
         ],
       };
 
-async function assertAccess(ctx: ToolContext): Promise<void> {
-  const { isGlobalFeatureGranted } = await import('../featureGrant');
-  if (
-    !(await isGlobalFeatureGranted(
-      ctx.db,
-      'seating-chart-v2',
-      ctx.email,
-      ctx.uid
-    ))
-  )
-    throw new ToolError(
-      "Saved rooms need the new Seating Chart editor, which this teacher doesn't have yet."
-    );
-}
-
 export function registerSeatingRoomTools(
   server: McpServer,
   ctx: ToolContext
@@ -114,7 +99,6 @@ export function registerSeatingRoomTools(
     },
     () =>
       run('list_seating_rooms', ctx, async () => {
-        await assertAccess(ctx);
         const snap = await ctx.db.doc(profilePath(ctx.uid)).get();
         const rooms = roomsOf(snap.data());
         return {
@@ -144,7 +128,6 @@ export function registerSeatingRoomTools(
     async ({ room_id }) => {
       let png: Buffer | null = null;
       const result = await run('get_seating_room', ctx, async () => {
-        await assertAccess(ctx);
         const snap = await ctx.db.doc(profilePath(ctx.uid)).get();
         const room = roomsOf(snap.data()).find((r) => r.id === room_id);
         if (!room)
@@ -206,7 +189,6 @@ export function registerSeatingRoomTools(
       const result = await run('save_seating_room', ctx, async () => {
         if ((room_plan === undefined) === (room_layout === undefined))
           throw new ToolError('Send room_plan or room_layout, one of them.');
-        await assertAccess(ctx);
         let built: Doc | undefined;
         try {
           built = expandRoomLayout(

@@ -135,7 +135,7 @@ Use the shared `Modal` from `@/components/common/Modal`. It owns the overlay, Es
 
 `header` holds the title and close button; `footer` holds the Save button.
 
-### Firestore read pattern (non-admin code reads the `_public` mirror)
+### Firestore read pattern (the admin modal reads the original; non-admin code reads the `_public` mirror)
 
 ```tsx
 const fetchConfig = useCallback(async () => {
@@ -144,7 +144,7 @@ const fetchConfig = useCallback(async () => {
     return;
   }
   try {
-    const docRef = doc(db, 'feature_permissions_public', 'your-widget-type');
+    const docRef = doc(db, 'feature_permissions', 'your-widget-type');
     const snap = await getDoc(docRef);
     if (snap.exists()) {
       const data = snap.data() as FeaturePermission;
@@ -165,10 +165,15 @@ const fetchConfig = useCallback(async () => {
 const { addToast } = useDashboard();
 
 try {
+  const docRef = doc(db, 'feature_permissions', 'your-widget-type');
+  const snap = await getDoc(docRef);
+  const existing = snap.exists()
+    ? (snap.data() as Partial<FeaturePermission>)
+    : undefined;
   await setDoc(
-    doc(db, 'feature_permissions', 'your-widget-type'),
+    docRef,
     {
-      type: 'your-widget-type',
+      ...permissionIdentityFields('your-widget-type', existing),
       config: config as unknown as Record<string, unknown>,
       updatedAt: Date.now(),
     },
@@ -180,6 +185,8 @@ try {
   addToast('Failed to save configuration.', 'error');
 }
 ```
+
+`permissionIdentityFields` (`utils/featurePermissionRecord.ts`) adds `widgetType` and the default access fields when the record doesn't have them yet. Without `widgetType` the app never finds the saved config, and a record without `enabled: true` turns the widget off for everyone.
 
 ### Building selector
 
@@ -238,7 +245,7 @@ Any setting that exists in the widget's user-level settings (`components/widgets
 
 Settings that should **not** be exposed to users at all:
 
-- API keys / endpoint URLs (e.g., Google Sheet IDs, Apps Script URLs)
+- Non-secret endpoints and IDs (e.g., Google Sheet IDs, Apps Script URLs). Never API keys: `config` is mirrored to a collection non-admins can read
 - Feature flags (e.g., OCR mode: Standard vs Gemini AI)
 - DPI calibration values
 - Grade-level targeting
@@ -376,7 +383,7 @@ Match the specialist-schedule modal's visual quality:
 
 1. **Wrong location** — Do NOT put this in the widget's `settings.schema.ts`. That is the user-level settings drawer. Admin config goes in `components/admin/`.
 
-2. **Not wiring in FeaturePermissionsManager** — Creating the modal file is not enough. You MUST add the conditional render block in `FeaturePermissionsManager.tsx`. Without this, the gear button does nothing.
+2. **Not wiring in FeaturePermissionsManager** — Creating the modal file is not enough. Add the conditional render block in `FeaturePermissionsManager.tsx`. Without this, the gear button does nothing.
 
 3. **Not adding to `CUSTOM_MODAL_TYPES`** — If you create a dedicated modal but leave the widget type out of that list, `GenericConfigurationModal` renders too.
 

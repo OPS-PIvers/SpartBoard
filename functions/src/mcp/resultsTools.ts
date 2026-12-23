@@ -74,6 +74,7 @@ const TYPE_NAMES: Record<string, string> = {
   FIB: 'fill_in_blank',
   Matching: 'matching',
   Ordering: 'ordering',
+  Categorize: 'categorize',
   'free-response': 'free_response',
 };
 

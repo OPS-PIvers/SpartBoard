@@ -118,7 +118,13 @@ export async function fillSlimMiniApps(
     if (!lib) return w;
     const withoutFields = Object.fromEntries(
       Object.entries(w.config.activeApp).filter(
-        ([key]) => !['collectsResults', 'manifest', 'submitCheck'].includes(key)
+        ([key]) =>
+          ![
+            'collectsResults',
+            'manifest',
+            'submitCheck',
+            'libraryOwnerUid',
+          ].includes(key)
       )
     );
     const slimRest = gone.has(id) ? w.config.activeApp : withoutFields;

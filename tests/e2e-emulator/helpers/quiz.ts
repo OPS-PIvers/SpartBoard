@@ -3,6 +3,8 @@ import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 
 const OVERRIDES_KEY = 'authBypassFeatureOverrides';
 
+export const QUESTION_PROMPT = 'What is 2 + 2?';
+
 export const setFeatureOverrides = async (
   page: Page,
   overrides: Record<string, boolean>
@@ -30,7 +32,7 @@ export const openBoard = async (page: Page): Promise<void> => {
 };
 
 const dismissToasts = async (page: Page): Promise<void> => {
-  const toasts = page.locator('[data-toast-stack] > *');
+  const toasts = page.locator('[data-toast]');
   for (let i = await toasts.count(); i > 0; i--) {
     await toasts
       .first()
@@ -78,7 +80,7 @@ export const createQuiz = async (page: Page, title: string): Promise<void> => {
   await editor.getByRole('button', { name: 'Add', exact: true }).click();
   await editor
     .getByRole('textbox', { name: 'Question prompt' })
-    .fill('What is 2 + 2?');
+    .fill(QUESTION_PROMPT);
   const options = { A: '3', B: '4', C: '5', D: '22' };
   for (const [letter, text] of Object.entries(options)) {
     await editor
@@ -94,7 +96,7 @@ export const createQuiz = async (page: Page, title: string): Promise<void> => {
 
 export const expectToast = async (page: Page, text: string): Promise<void> => {
   await expect(
-    page.getByRole('status').filter({ hasText: text }).first()
+    page.locator('[data-toast]').filter({ hasText: text }).first()
   ).toBeVisible();
 };
 
@@ -117,4 +119,13 @@ export const rowChipItems = async (
     .click();
   await expect(page.getByRole('menuitemradio').first()).toBeVisible();
   return page.getByRole('menuitemradio').allInnerTexts();
+};
+
+export const readJoinCode = async (widget: Locator): Promise<string> => {
+  await widget.getByRole('button', { name: 'Join code' }).click();
+  const code = widget.getByText(/^[A-Z0-9]{6}$/);
+  await expect(code).toBeVisible();
+  const text = (await code.innerText()).trim();
+  await widget.getByRole('button', { name: 'Back' }).click();
+  return text;
 };

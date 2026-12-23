@@ -1,3 +1,7 @@
+import {
+  joinCategorizeAnswer,
+  parseCategorizeAnswer,
+} from '@/utils/quizCategorize';
 import type { LocalizedQuestionStrings, QuizPublicQuestion } from '@/types';
 
 type Direction = 'toDisplay' | 'toCanonical';
@@ -61,6 +65,16 @@ function convert(
       .split('|')
       .map((item) => mapValue(item, from, to))
       .join('|');
+  }
+  if (q.type === 'Categorize') {
+    const [cardFrom, cardTo] = pick(q.categoryCards, loc.categoryCards);
+    const [catFrom, catTo] = pick(q.categories, loc.categories);
+    return joinCategorizeAnswer(
+      parseCategorizeAnswer(value).map(({ card, category }) => ({
+        card: mapValue(card, cardFrom, cardTo),
+        category: category ? mapValue(category, catFrom, catTo) : '',
+      }))
+    );
   }
   if (q.type === 'Matching') {
     const [leftFrom, leftTo] = pick(q.matchingLeft, loc.matchingLeft);

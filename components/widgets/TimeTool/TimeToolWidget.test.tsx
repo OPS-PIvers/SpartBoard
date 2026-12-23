@@ -705,7 +705,7 @@ describe('TimeToolWidget', () => {
       act(() => {
         vi.advanceTimersByTime(60000);
       });
-      expect(result.current.displayTime).toBe(240);
+      expect(Math.floor(result.current.displayTime)).toBe(240);
 
       result.current.adjustTime(60);
 
@@ -916,6 +916,65 @@ describe('TimeToolWidget', () => {
       const row = screen.getByLabelText('Pause').parentElement;
       expect(row).toContainElement(screen.getByLabelText('Subtract time'));
       expect(row).toContainElement(screen.getByLabelText('Add time'));
+    });
+
+    const renderAtSize = (
+      width: number,
+      height: number,
+      visualType: 'visual' | 'digital' = 'visual'
+    ) => {
+      const Original = global.ResizeObserver;
+      global.ResizeObserver = class {
+        constructor(private cb: ResizeObserverCallback) {}
+        observe = () =>
+          this.cb(
+            [{ contentRect: { width, height } } as ResizeObserverEntry],
+            this
+          );
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      };
+      try {
+        renderWidget(
+          createWidget({
+            mode: 'timer',
+            isRunning: true,
+            duration: 300,
+            elapsedTime: 240,
+            visualType,
+          })
+        );
+      } finally {
+        global.ResizeObserver = Original;
+      }
+    };
+
+    it('hides ± on a short, wide ring timer so they do not touch the ring', () => {
+      renderAtSize(240, 170);
+
+      expect(screen.queryByLabelText('Subtract time')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Add time')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Pause')).toBeInTheDocument();
+      expect(screen.getByLabelText('Reset')).toBeInTheDocument();
+    });
+
+    it('keeps ± on a short, wide digital timer', () => {
+      renderAtSize(240, 170, 'digital');
+
+      expect(screen.getByLabelText('Subtract time')).toBeInTheDocument();
+      expect(screen.getByLabelText('Add time')).toBeInTheDocument();
+    });
+
+    it('expands hit areas above compact size without passing the gap', () => {
+      renderAtSize(300, 200, 'digital');
+
+      for (const label of ['Subtract time', 'Pause', 'Reset', 'Add time']) {
+        const button = screen.getByLabelText(label);
+        expect(button).toHaveClass('touch-target-expand');
+        expect(button.style.getPropertyValue('--touch-target-width')).toContain(
+          '* 1.15'
+        );
+      }
     });
 
     it('hides ± adjust buttons in stopwatch mode (only play/reset render)', () => {

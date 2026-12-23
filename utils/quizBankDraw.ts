@@ -1,7 +1,8 @@
-import type { QuizSessionBankSlot } from '@/types';
+import type { QuizQuestion, QuizSessionBankSlot } from '@/types';
 import {
   drawServedQuestionIds,
   isValidDraw,
+  orderServedQuestions,
   type RandomIndex,
 } from '@/utils/questionBanks';
 
@@ -36,4 +37,19 @@ export function chooseServedDraw(
     ids: drawServedQuestionIds(publicQuestionIds, slots, randomIndex),
     persisted: false,
   };
+}
+
+export function exampleServedQuestions(
+  questions: QuizQuestion[],
+  slots: readonly QuizSessionBankSlot[]
+): QuizQuestion[] {
+  if (slots.length === 0) return questions;
+  return orderServedQuestions(
+    questions,
+    drawServedQuestionIds(
+      questions.map((q) => q.id),
+      slots,
+      () => 0
+    )
+  );
 }

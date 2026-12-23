@@ -2,7 +2,7 @@
 
 These are the non-obvious decisions, invariants and platform quirks that used to sit as code comments in this area. They moved here so the code carries no comments. Each entry names the file it applies to; the topic tag is a search handle.
 
-Status: accepted. 333 entries.
+Status: accepted. 327 entries.
 
 ## `components/widgets/ActivityWall/ShareModal.tsx`
 
@@ -292,12 +292,6 @@ Status: accepted. 333 entries.
 
 - **guided-learning-ai-image-order**: Snapshot the image order at kickoff so a late reorder or remove can't desync the `imageIndex` values Gemini sees from the final `imageUrls`.
 
-## `components/widgets/GuidedLearning/components/GuidedLearningEditor.tsx`
-
-- **gl-spotlight-radius-preview**: Live-renders the selected step's player visuals on the editor canvas: the spotlight overlay (image-relative radius once the load-time v2 conversion has run, legacy container-relative until/unless it does — so the preview always matches what save will persist) and a dashed outline approximating what a pan-zoom step will frame — exact only when the player container matches this canvas's aspect ratio.
-- **gl-paste-order**: preventDefault + capture phase: Dock's global smart-paste handler respects `e.defaultPrevented`, and capture guarantees this listener runs first — otherwise a single paste would both add a slide here and open Dock's image-paste modal.
-- **guided-learning-context-pane-memo**: Slice comparator for the context pane. The controller object from `useGuidedLearningEditorState` is rebuilt on every render (and the modal hosts the hook, so it re-renders on every editor state change), so the pane memoizes on the slices it actually consumes. The setters / step callbacks it uses are referentially stable. The upload callbacks are intentionally NOT compared: `useStorage` returns fresh function identities on every render, so they never compare equal, but they are functionally equivalent for the lifetime of the signed-in session — comparing them would defeat the memo entirely. If the pane starts consuming a new controller field, add it here or the pane will render stale data.
-
 ## `components/widgets/GuidedLearning/components/GuidedLearningManager.tsx`
 
 - **gl-building-set-filing**: Building sets are filed privately (D22); own sets never go into a source folder.
@@ -311,19 +305,7 @@ Status: accepted. 333 entries.
 
 - **gl-results-class-scope**: A class removed from the assignment drops out of Results; its docs stay.
 
-## `components/widgets/GuidedLearning/components/GuidedLearningStepEditor.tsx`
-
-- **gl-av-upload-storage**: Inline file-upload row for a step's audio/video media. Uploads to the user's media path in Firebase Storage (Drive image links can't stream AV files) and hands back the download URL + storage path.
-
 ## `components/widgets/GuidedLearning/components/editorShared/CaptureMenuButton.tsx`
-
-- **gl-popover-keydown-propagation**: Also stop React's synthetic bubble: this popover renders in the widget settings panel wrapped by DraggableWindow's onKeyDown, whose flipped-close branch would otherwise fire and close the whole settings panel along with this popover.
-
-## `components/widgets/GuidedLearning/components/editorShared/SettingChip.tsx`
-
-- **gl-popover-keydown-propagation**: Also stop React's synthetic bubble: this popover renders in the widget settings panel wrapped by DraggableWindow's onKeyDown, whose flipped-close branch would otherwise fire and close the whole settings panel along with this popover.
-
-## `components/widgets/GuidedLearning/components/editorShared/WelcomeChip.tsx`
 
 - **gl-popover-keydown-propagation**: Also stop React's synthetic bubble: this popover renders in the widget settings panel wrapped by DraggableWindow's onKeyDown, whose flipped-close branch would otherwise fire and close the whole settings panel along with this popover.
 

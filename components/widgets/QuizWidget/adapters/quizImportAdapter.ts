@@ -28,6 +28,7 @@ import {
 import { QuizDocumentReview } from '../components/QuizDocumentReview';
 import { QuizVersionReview } from '../components/QuizVersionReview';
 import { QuizDriveService } from '@/utils/quizDriveService';
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import { flagMissingKeys, missingKeyNumbers } from '@/utils/quizNeedsKey';
 
 const AI_READABLE_KINDS = new Set<string | null>(['pdf', 'docx']);
@@ -55,6 +56,7 @@ export interface QuizImportAdapterDeps {
   documentImages?: () => readonly ExtractedImage[];
   aiExtract?: AiExtractFn;
   plainVersions?: boolean;
+  importStructure?: boolean;
   aiExtractVersions?: AiExtractVersionsFn;
   saveVersionImport?: (build: VersionImportBuild) => Promise<void>;
 }
@@ -257,7 +259,7 @@ function withKeysFlagged(data: QuizData): {
   data: QuizData;
   warnings: string[];
 } {
-  const missing = missingKeyNumbers(data.questions);
+  const missing = missingKeyNumbers(data.questions, notScoredQuestionIds(data));
   if (missing.length === 0) return { data, warnings: [] };
   return {
     data: flagMissingKeys(data),
@@ -362,6 +364,7 @@ export function createQuizImportAdapter(
             ...(source.useAi === false ? { useAi: false } : {}),
             multiAnswer: true,
             passages: true,
+            ...(deps.importStructure ? { structure: true } : {}),
             pdfMarks: true,
             answerPictures: true,
             ...(deps.fetchRemoteImage

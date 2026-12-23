@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import {
   useGlobalStyle,
   useDashboardActions,
@@ -35,6 +35,24 @@ const GAP = 'min(16px, 4cqmin)';
 
 const CARD_STYLE: React.CSSProperties = { containerType: 'size' };
 
+const CardKeyTarget: React.FC<{
+  label: string;
+  revealed: boolean;
+  describedBy?: string;
+}> = ({ label, revealed, describedBy }) => (
+  // no-tour-anchor: button for a generated card
+  <button
+    type="button"
+    aria-label={label}
+    aria-pressed={revealed}
+    aria-describedby={describedBy}
+    onKeyDown={(e) => {
+      if (e.repeat) e.preventDefault();
+    }}
+    className="absolute inset-0 z-20 cursor-pointer rounded-xl focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-brand-blue-primary"
+  />
+);
+
 export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
@@ -43,6 +61,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   const globalStyle = useGlobalStyle();
   const isActiveBoardReadOnly = useIsActiveBoardReadOnly();
   const [isShowAnswersMode, setIsShowAnswersMode] = useState(false);
+  const answerIdPrefix = useId();
 
   const configCards = config.cards;
   const cards = React.useMemo(() => configCards ?? [], [configCards]);
@@ -223,6 +242,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                   checked={isShowAnswersMode}
                   onChange={() => setIsShowAnswersMode(!isShowAnswersMode)}
                   size="sm"
+                  label="Show Answers"
                 />
               </>
             )}
@@ -291,6 +311,12 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                       style={CARD_STYLE}
                       onClick={() => handleMemoryCardClick(card.id)}
                     >
+                      <CardKeyTarget
+                        label={
+                          (card.isRevealed && card.content) || String(index + 1)
+                        }
+                        revealed={card.isRevealed}
+                      />
                       <div
                         className={`w-full h-full transition-transform duration-500 motion-reduce:transition-none ${
                           revealMode === 'flip'
@@ -362,13 +388,26 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                       </div>
                     </div>
                   ))
-                : cards.map((card) => (
+                : cards.map((card, index) => (
                     <div
                       key={card.id}
                       className="relative perspective-1000 cursor-pointer group"
                       style={CARD_STYLE}
                       onClick={() => handleCardClick(card.id)}
                     >
+                      <CardKeyTarget
+                        label={
+                          (card.isRevealed
+                            ? card.backContent
+                            : card.frontContent) || String(index + 1)
+                        }
+                        revealed={Boolean(card.isRevealed)}
+                        describedBy={
+                          isShowAnswersMode && !card.isRevealed
+                            ? `${answerIdPrefix}-${card.id}`
+                            : undefined
+                        }
+                      />
                       <div
                         className={`w-full h-full transition-transform duration-500 motion-reduce:transition-none ${
                           revealMode === 'flip'
@@ -410,6 +449,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                           {/* THE MAGIC: X-Ray Answer Overlay */}
                           {isShowAnswersMode && !card.isRevealed && (
                             <div
+                              id={`${answerIdPrefix}-${card.id}`}
                               className="absolute bg-yellow-100/90 rounded-sm border border-yellow-300 text-yellow-800 text-center shadow-xs z-10"
                               style={{
                                 insetInline: 'min(8px, 4cqmin)',

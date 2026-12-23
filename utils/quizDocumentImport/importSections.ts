@@ -55,6 +55,9 @@ export interface ImportSection {
   title: string;
   directions?: string;
   chooseCount?: number;
+  stopAfter?: boolean;
+  notScored?: boolean;
+  awardPoints?: number;
   questionIndexes: number[];
 }
 
@@ -84,6 +87,9 @@ export function importSections(
     out.push({
       title: parts.title,
       ...(directions ? { directions } : {}),
+      ...(ref.sectionStop ? { stopAfter: true } : {}),
+      ...(ref.sectionNotScored ? { notScored: true } : {}),
+      ...(ref.sectionAward ? { awardPoints: ref.sectionAward } : {}),
       questionIndexes: [index],
     });
   });

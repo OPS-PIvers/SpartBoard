@@ -8,7 +8,7 @@ Web tours now, focus sessions later. The contract is [docs/plans/CHROME_EXTENSIO
 
 ## Layout
 
-- `manifest.json`: the base manifest. Bump `version` here to publish (D7). `src/listings.ts` holds each listing's name and exact page origins (D5).
+- `manifest.json`: the base manifest. Bump `version` here to publish (D7); PRs that change what ships must ([Publishing](#publishing)). `src/listings.ts` holds each listing's name and exact page origins (D5).
 - `src/serviceWorker.ts`: refuses senders that aren't a top frame on a listed origin (`src/sender.ts`), checks every message against `components/tours/web/extensionProtocol.ts` and answers it in `src/handler.ts`. Page ports are refused until a protocol version defines one.
 - `src/overlay/`: the tour overlay (`TourSpotlight`, `TourBar` without Autopilot, `TourTip`) in a closed Shadow DOM with its own i18n instance. Its CSS is compiled with the app's Tailwind theme and every `rem` rewritten to `px`, so the host page's font size can't rescale it.
 - `src/studentMode.ts`: student devices. Staff and students share a domain, so the extension can't tell them apart. The admin force-installs it for the student OU with the policy `{"audience": {"Value": "students"}}` (Admin console > Chrome browser > Apps & extensions > Users & browsers > student OU > SpartBoard > Policy for extensions; schema in `managed_schema.json`). With that policy only the `ping` answers, so the quiz's managed-profile check still works. The side panel, tours, badge, Record, Send and Schoology stay off. Focus follows sessions only while Admin Settings > Previews "Focus sessions on student devices" (`admin_settings/focus_sessions.studentDevices`) is on. Until then the server refuses and the device asks again only at browser start, sign-in or after 6 hours. Clicking the icon shows `src/student/index.html`.
@@ -20,6 +20,7 @@ Web tours now, focus sessions later. The contract is [docs/plans/CHROME_EXTENSIO
 
 `.github/workflows/extension-publish.yml` runs on every `main` push and publishes the prod listing whenever `version` in `manifest.json` is higher than the newest version the Web Store has published or in review (D7):
 
+- **Version check:** the Chrome Extension job fails a PR into a `dev-*` branch that changes the built prod listing without raising `version`. When the version has not risen, `scripts/checkVersionBump.ts` builds the PR's base (`HEAD^1`) in a temporary worktree and compares its `dist/prod` with the PR's byte for byte, ignoring `manifest.json` `version`. It reuses `node_modules` unless the lockfiles, `pnpm-workspace.yaml` or `patches/` changed. To run it locally, commit, run `pnpm -C extension run build`, then `node extension/scripts/checkVersionBump.ts`.
 - **Dev build:** never published. Paul loads `dist/dev` unpacked, so a `dev-paul` version bump publishes nothing.
 - **Prod listing:** a `main` push whose version is newer than the store's builds `dist/prod`, uploads it to the item in the `SPART_EXTENSION_ID` repository variable and submits it through the `chrome-web-store-dev` environment (the name is historical; it holds the prod secrets and only `main` may use it). There is no separate GitHub approval: Paul's OK on the release that carries the bump is the approval. The workflow refuses any ref but `main`, and the environment's deployment branch rule keeps its secrets on `main` too.
 - A failed upload is tried once more after two minutes, and every later `main` push tries again, because the comparison is with the store, not the previous commit. It can also be run by hand (Actions > Publish Chrome Extension > Run workflow, from `main`).
@@ -43,11 +44,13 @@ Add it to the `ExtensionMessage` union and `MESSAGE_SPECS` in `extensionProtocol
 
 `scripts/bench/resumeCheck.ts` fixes step 2 after playing up to it, then asks for step 3 and shows the run carrying on in the same page without a reload.
 
+`scripts/bench/playOnCheck.ts` plays a tour up to its third step with a broken second one, picks the right control there, and shows the run carrying on to the third step's Page bar.
+
 `scripts/bench/playToCheck.ts` plays a tour up to its second step for a fix that is waiting, then picks the control with the first step's menu still open.
 
 `scripts/bench/pickInCheck.ts` runs a check whose second step can't be found, presses Pick the right control and clicks the real control, and prints the fix and the ask to check again.
 
-`scripts/bench/autoCheckCheck.ts` runs an author's check that presses for itself, then the same tour as a learner's, and prints which presses the page heard.
+`scripts/bench/autoCheckCheck.ts` runs an author's check that presses for itself, then the same tour as a learner's, and prints which presses the page heard. It then checks a React form (`framework.tsx`, bundled when the script starts) with a controlled text field and a custom dropdown, and prints what the form holds afterwards.
 
 `scripts/bench/fixBarCheck.ts` runs one Fix on site through the built bench extension with no side panel (`node scripts/build.ts --bench && node scripts/bench/fixBarCheck.ts`) and prints the step the editor would get.
 

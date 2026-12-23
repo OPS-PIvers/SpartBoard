@@ -65,6 +65,17 @@ const rubricActive = (ctx: GradeDraftContext) =>
   ctx.rubricCriteriaCount > 0 &&
   !(ctx.kind === 'media' && ctx.captureUnavailable);
 
+export const isClearedMark = (
+  draft: GradeDraft,
+  ctx: GradeDraftContext
+): boolean =>
+  ctx.kind === 'text' &&
+  !ctx.scoreless &&
+  draft.pointsInput.trim() === '' &&
+  draft.comment.trim() === '' &&
+  draft.annotations.length === 0 &&
+  draft.rubricScores.length === 0;
+
 export function isGradeComplete(
   draft: GradeDraft,
   ctx: GradeDraftContext

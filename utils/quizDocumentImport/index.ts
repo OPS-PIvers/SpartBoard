@@ -1,4 +1,5 @@
 import { parseDocument } from './parseQuestions';
+import { parseStructuredDocument } from './structure';
 import { readDocx } from './docxReader';
 import { readOdt } from './odtReader';
 import { readRtf } from './rtfReader';
@@ -134,6 +135,7 @@ export interface ReadDocumentOptions {
   pdfCropper?: (file: Blob) => Promise<PdfCropperDeps>;
   multiAnswer?: boolean;
   passages?: boolean;
+  structure?: boolean;
   pages?: readonly Blob[];
   bmpToPng?: BmpToPng;
   fetchRemoteImage?: RemoteImageFetcher;
@@ -164,6 +166,14 @@ export async function readQuizDocument(
   file: Blob,
   options: ReadDocumentOptions = {}
 ): Promise<ExtractedQuiz> {
+  const quiz = await readDocumentAs(file, options);
+  return options.structure ? { ...quiz, structured: true } : quiz;
+}
+
+async function readDocumentAs(
+  file: Blob,
+  options: ReadDocumentOptions
+): Promise<ExtractedQuiz> {
   const fileName = options.fileName ?? (file as File).name ?? '';
   const kind = documentKind(file, fileName);
   if (!kind) {
@@ -172,11 +182,13 @@ export async function readQuizDocument(
   const reader = {
     multiAnswer: options.multiAnswer === true,
     ...(options.passages ? { passages: true } : {}),
+    ...(options.structure ? { structure: true } : {}),
     ...(options.answerPictures ? { answerPictures: true } : {}),
     ...(options.fetchRemoteImage
       ? { fetchRemoteImage: options.fetchRemoteImage }
       : {}),
   };
+  const parse = options.structure ? parseStructuredDocument : parseDocument;
   const pages =
     kind === 'image' && options.pages?.length ? options.pages : [file];
   assertWithinByteLimitOf(byteLimitFor(kind), pages);
@@ -217,7 +229,7 @@ export async function readQuizDocument(
 
   if (kind === 'rtf') {
     const { lines, pictures } = await readRtf(file);
-    return withPictures(parseDocument(lines, reader), pictures);
+    return withPictures(parse(lines, reader), pictures);
   }
 
   if (kind === 'examview') {
@@ -255,13 +267,15 @@ export async function readQuizDocument(
 
   if (kind === 'docx' || kind === 'odt') {
     const { lines, images } =
-      kind === 'docx' ? await readDocx(file) : await readOdt(file);
+      kind === 'docx'
+        ? await readDocx(file, { marks: options.structure === true })
+        : await readOdt(file);
     const {
       questions,
       texts,
       warnings: keyWarnings,
       keySummary,
-    } = parseDocument(lines, reader);
+    } = parse(lines, reader);
     warnings.push(...keyWarnings);
     const used = new Set(questions.flatMap((q) => q.imageIds));
     return {
@@ -286,7 +300,7 @@ export async function readQuizDocument(
     warnings.push(
       'The photos were read by eye, so check the questions and answers below.'
     );
-    const { questions, texts } = parseDocument(lines, reader);
+    const { questions, texts } = parse(lines, reader);
     return {
       title: titleFromFileName(fileName),
       questions,
@@ -360,7 +374,7 @@ export async function readQuizDocument(
     texts,
     warnings: keyWarnings,
     keySummary,
-  } = parseDocument(lines, reader);
+  } = parse(lines, reader);
   warnings.push(...keyWarnings);
   const withTexts = {
     ...(texts.length > 0 ? { texts } : {}),

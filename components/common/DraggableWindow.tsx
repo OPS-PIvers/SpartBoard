@@ -5,6 +5,7 @@ import React, {
   useRef,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useSyncExternalStore,
@@ -124,6 +125,9 @@ const SCROLLABLE_ELEMENTS_SELECTOR =
 const DRAG_BLOCKING_SELECTOR = `${INTERACTIVE_ELEMENTS_SELECTOR}, .resize-handle, [draggable="true"], [data-no-drag="true"]`;
 
 const TOUCH_GESTURE_BLOCKING_SELECTOR = `${DRAG_BLOCKING_SELECTOR}, ${SCROLLABLE_ELEMENTS_SELECTOR}`;
+
+const focusOnMount = (el: HTMLElement | null) =>
+  el?.focus({ preventScroll: true });
 
 const GROUP_BRAND_RGB = '67, 86, 160';
 
@@ -502,6 +506,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   );
 
   const menuRef = useRef<HTMLDivElement>(null);
+  const toolbarFocusPendingRef = useRef(false);
   const snapMenuRef = useRef<HTMLDivElement>(null);
   const snapButtonRef = useRef<HTMLButtonElement>(null);
   const dragDistanceRef = useRef(0);
@@ -744,6 +749,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
+    toolbarFocusPendingRef.current = false;
     if (isFromPortaledOverlay(e)) return;
     if (groupBuildMode) {
       e.stopPropagation();
@@ -850,6 +856,17 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     );
   };
 
+  const focusToolbar = () => {
+    toolbarFocusPendingRef.current = false;
+    menuRef.current
+      ?.querySelector<HTMLElement>('button')
+      ?.focus({ preventScroll: true });
+  };
+  const cancelClose = () => {
+    setShowConfirm(false);
+    windowRef.current?.focus({ preventScroll: true });
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     stampUse();
     const target = e.target as HTMLElement;
@@ -873,7 +890,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         if (showConfirm) {
           e.preventDefault();
           e.stopPropagation();
-          setShowConfirm(false);
+          cancelClose();
         } else if (widget.flipped && !isActiveBoardReadOnly) {
           e.preventDefault();
           e.stopPropagation();
@@ -888,13 +905,36 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       e.preventDefault();
       e.stopPropagation();
       if (showConfirm) {
-        setShowConfirm(false);
+        cancelClose();
       } else if (widget.flipped) {
         updateWidget(widget.id, { flipped: false });
       } else if (isAnnotating) {
         setIsAnnotating(false);
       } else {
         updateWidget(widget.id, { minimized: true, flipped: false });
+      }
+      return;
+    }
+
+    if (
+      e.key === 'Enter' &&
+      target === e.currentTarget &&
+      target.matches(':focus-visible') &&
+      !e.shiftKey &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !isActiveBoardReadOnly &&
+      !groupBuildMode &&
+      !hasOpenModal &&
+      !isMaximized
+    ) {
+      e.preventDefault();
+      if (showTools) {
+        focusToolbar();
+      } else {
+        toolbarFocusPendingRef.current = true;
+        setSelectedWidgetId(widget.id);
       }
       return;
     }
@@ -1658,6 +1698,14 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     visibility: 'hidden',
   });
 
+  const onToolbarShown = useEffectEvent(() => {
+    if (toolbarFocusPendingRef.current) focusToolbar();
+  });
+  const toolbarShown = showTools && menuStyle.visibility === 'visible';
+  useEffect(() => {
+    if (toolbarShown) onToolbarShown();
+  }, [toolbarShown]);
+
   const updatePositionRef = useRef<(() => void) | null>(null);
 
   const toolbarReservationRef = useRef<{
@@ -2045,6 +2093,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       globalStyle={globalStyle}
       ref={windowRef}
       tabIndex={0}
+      role="group"
+      aria-label={widget.customTitle ?? title}
       data-widget-id={widget.id}
       data-draggable-window=""
       {...tourAttr('widget.window', widget.id, widget.type)}
@@ -2220,8 +2270,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                 )}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setShowConfirm(false);
+                  cancelClose();
                 }}
+                ref={focusOnMount}
                 className="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-bold hover:bg-slate-600 transition-colors"
               >
                 {t('common.cancel')}

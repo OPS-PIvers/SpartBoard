@@ -1083,6 +1083,95 @@ describe('the content the session carries', () => {
     expect(written[0].data).not.toHaveProperty('sections');
   });
 
+  describe('with a question bank pull', () => {
+    const poolQuestion = (id: string) => ({
+      id,
+      type: 'MC',
+      text: id,
+      correctAnswer: 'a',
+      incorrectAnswers: ['b'],
+    });
+    const bankSlot = {
+      id: 'slot-1',
+      count: 2,
+      points: 1,
+      poolQuestionIds: ['b1', 'b2', 'b3'],
+      position: 2,
+    };
+    const launchBankQuiz = (over: Record<string, unknown> = {}) =>
+      launch({
+        key: {
+          payload: {
+            quiz: {
+              id: QUIZ,
+              title: 'Cells',
+              questions: [
+                ...KEY_QUESTIONS,
+                ...['b1', 'b2', 'b3'].map(poolQuestion),
+              ],
+              sessionBankSlots: [bankSlot],
+              resolvedDriveFileId: 'resolved-file-1',
+              ...over,
+            },
+          },
+        },
+      });
+
+    it('launches the fixed questions and the pool, counting only the draw', async () => {
+      const { run, written } = launchBankQuiz();
+
+      await run();
+
+      const session = written[0].data as {
+        publicQuestions: { id: string }[];
+        totalQuestions: number;
+        bankSlots: unknown;
+      };
+      expect(session.publicQuestions.map((q) => q.id)).toEqual([
+        'q1',
+        'q2',
+        'b1',
+        'b2',
+        'b3',
+      ]);
+      expect(session.bankSlots).toEqual([bankSlot]);
+      expect(session.totalQuestions).toBe(4);
+      expect(findAnswerField(session)).toBeNull();
+    });
+
+    it('points the teacher’s assignment at the copy with the bank questions', async () => {
+      const { run, written } = launchBankQuiz();
+
+      await run();
+
+      expect(written[1].data.quizDriveFileId).toBe('resolved-file-1');
+      expect(written[1].data.resolvedDriveFileId).toBe('resolved-file-1');
+    });
+
+    it('never draws more than the questions that reached the session', async () => {
+      const { run, written } = launchBankQuiz({
+        sessionBankSlots: [
+          { ...bankSlot, count: 3, poolQuestionIds: ['b1', 'gone', 'b2'] },
+        ],
+      });
+
+      await run();
+
+      expect(written[0].data.bankSlots).toEqual([
+        { ...bankSlot, count: 2, poolQuestionIds: ['b1', 'b2'] },
+      ]);
+    });
+  });
+
+  it('leaves bank pulls off a key that has none', async () => {
+    const { run, written } = launch();
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('bankSlots');
+    expect(written[1].data).not.toHaveProperty('resolvedDriveFileId');
+  });
+
   it('refuses a key whose quiz has no questions', async () => {
     await expect(
       launch({
@@ -1108,6 +1197,28 @@ describe('findAnswerField', () => {
 });
 
 describe('publicQuestionFromKey', () => {
+  it('serves linked parts and the selection limit without the key', () => {
+    const q = {
+      id: 'b',
+      type: 'MA',
+      text: 'Which details?',
+      correctAnswer: 'x|y',
+      incorrectAnswers: ['z'],
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    };
+    expect(publicQuestionFromKey(q)).toMatchObject({
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    });
+    expect(publicQuestionFromKey(q)).not.toHaveProperty('correctAnswer');
+    expect(publicQuestionFromKey({ ...q, selectCount: 9 })).not.toHaveProperty(
+      'selectCount'
+    );
+  });
+
   it('carries a recorded prompt and drops a malformed one', () => {
     const audio = {
       driveFileId: 'f1',
@@ -1375,6 +1486,24 @@ describe('sessionSectionsFromKey', () => {
         questionIds: ['q1'],
       },
     ]);
+  });
+
+  it('carries not-scored and a valid award, and drops a bad one', () => {
+    const run = (extra: Record<string, unknown>) =>
+      sessionSectionsFromKey(
+        [{ id: 's1', title: 'A', questionIds: ['q1'], ...extra }],
+        questions
+      )[0];
+    expect(run({ notScored: true, awardPoints: 2 })).toMatchObject({
+      notScored: true,
+      awardPoints: 2,
+    });
+    for (const bad of [
+      { notScored: true, awardPoints: '2' },
+      { notScored: true, awardPoints: 2.5 },
+      { awardPoints: 2 },
+    ])
+      expect(run(bad)).not.toHaveProperty('awardPoints');
   });
 
   it('drops stopAfter because a sub cannot open the next part', () => {

@@ -27,6 +27,7 @@ import { StudentPickMenu } from '@/components/common/library/assignStepper/Stude
 import {
   EMPTY_ASSIGN_CLASSES_VALUE,
   formatClassesValue,
+  withClassIds,
   type AssignClassesValue,
 } from '@/components/common/library/assignStepper/assignClassesValue';
 import { SharingStep } from '@/components/common/library/assignStepper/SharingStep';
@@ -40,6 +41,7 @@ import {
 import {
   paperSelectedStudentIds,
   paperStudentRef,
+  pickedPaperRosters,
 } from '@/utils/paperAssignClasses';
 import { useAuth } from '@/context/useAuth';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -171,6 +173,8 @@ import {
   sessionSectionsFor,
 } from '@/utils/quizSections';
 import { compareLastFirst, lastFirst } from '@/utils/studentName';
+import { printedSelectCount } from '@/utils/quizSelectCount';
+import { partLetters } from '@/utils/quizPartGroups';
 import { buildPrintStudentTree } from '@/utils/quizResultsPrintTree';
 import { PrintStudentTree, type PrintTreeStudent } from './PrintStudentTree';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -222,6 +226,7 @@ const EXCLUSION_FIX =
   'Return to the question editor or print without this question.';
 const EXCLUSION_REASONS: Record<PaperExclusionReason, string> = {
   recording: `Cannot print recordings. ${EXCLUSION_FIX}`,
+  'teacher-scored': 'You score these questions in Results.',
   'too-many-choices': `Cannot print questions with more than 20 answers. ${EXCLUSION_FIX}`,
   'too-few-choices': `Cannot print questions with fewer than 2 answers. ${EXCLUSION_FIX}`,
   'question-type': `Cannot print written questions. ${EXCLUSION_FIX}`,
@@ -247,6 +252,7 @@ export interface PaperAssignPicks {
 export interface PaperAssignOptions {
   plcs: readonly Plc[];
   initialSharing: SharingStepValue;
+  initialClasses?: AssignClassesValue;
   onCreateAssignment: (picks: PaperAssignPicks) => Promise<void>;
 }
 
@@ -387,9 +393,13 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         (out[s.rosterId] ??= new Set()).add(s.studentId);
     return out;
   }, [pickable, copyPicks, groupStudentIds]);
-  const [classes, setClasses] = useState<AssignClassesValue>(
-    EMPTY_ASSIGN_CLASSES_VALUE
-  );
+  const [classes, setClasses] = useState<AssignClassesValue>(() => {
+    const initial = assign?.initialClasses ?? EMPTY_ASSIGN_CLASSES_VALUE;
+    return withClassIds(
+      initial,
+      pickedPaperRosters(initial, rosters).map((r) => r.id)
+    );
+  });
   const [sharingPick, setSharingValue] = useState<SharingStepValue | null>(
     null
   );
@@ -1081,6 +1091,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
             group: undefined,
           }));
       const printedIds = printed.map((r) => r.questionId);
+      const parts = partLetters(
+        printedIds.flatMap((id) => questionsById.get(id) ?? [])
+      );
       const headed = new Set<string>();
       const placed = attachPaperTestStimuli(
         printed,
@@ -1146,6 +1159,8 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                 }
               : choicePictureFields(q, choices)),
             ...(r.written ? { written: true } : {}),
+            ...(parts.has(q.id) ? { part: parts.get(q.id) } : {}),
+            ...printedSelectCount(q),
             ...(heading ? { section: heading } : {}),
             ...placed.questions.get(q.id),
           },

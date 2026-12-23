@@ -25,6 +25,8 @@ import {
   stimulusPickerTitle,
 } from '@/utils/quizStimuli';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { PassageEditor } from './PassageEditor';
+import { PassageStructureButton } from './PassageStructureButton';
 
 const ADD = PICKER_ADD;
 
@@ -452,6 +454,16 @@ const TextStimulusEditor: React.FC<{
 }> = ({ stimulus, onChange }) => {
   const isWordBank = stimulus.type === 'word-bank';
   const fieldId = `picker-text-${stimulus.id}`;
+  if (stimulus.passage)
+    return (
+      <div className="h-full min-h-[12rem] overflow-y-auto pr-1">
+        <PassageEditor
+          passage={stimulus.passage}
+          onChange={onChange}
+          onRemoveStructure={() => onChange({ passage: undefined })}
+        />
+      </div>
+    );
   return (
     <div className="flex h-full min-h-[12rem] flex-col gap-3">
       <label htmlFor={fieldId} className="sr-only">
@@ -469,6 +481,9 @@ const TextStimulusEditor: React.FC<{
         {...tourTypeAttr('quiz-stimuli.picker-text', 'quiz')}
         className="min-h-0 w-full flex-1 resize-none rounded-lg border-2 border-slate-200 px-3 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-brand-blue-primary/50 focus:outline-hidden"
       />
+      {!isWordBank && (
+        <PassageStructureButton stimulus={stimulus} onChange={onChange} />
+      )}
       {isWordBank && (
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-slate-600">Columns</span>

@@ -3,19 +3,22 @@ import type {
   QuizSessionBankSlot,
   QuizSessionSection,
 } from '@/types';
-import { sectionAwareMaxPoints } from '@/utils/quizSections';
+import {
+  notScoredSectionsOf,
+  sectionAwareMaxPoints,
+} from '@/utils/quizSections';
 
 export function quizMaxPoints(
   questions: QuizQuestion[],
   sections?: readonly QuizSessionSection[],
   bankSlots?: QuizMaxPointsSlots
 ): number {
-  return (
-    sectionAwareMaxPoints(
-      countedQuestions(dedupeQuestionsById(questions), bankSlots),
-      sections
-    ) || 100
+  const total = sectionAwareMaxPoints(
+    countedQuestions(dedupeQuestionsById(questions), bankSlots),
+    sections
   );
+  if (total > 0) return total;
+  return notScoredSectionsOf(sections).length > 0 ? 0 : 100;
 }
 
 function countedQuestions(

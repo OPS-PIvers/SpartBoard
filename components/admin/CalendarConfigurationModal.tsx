@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
+import { permissionIdentityFields } from '@/utils/featurePermissionRecord';
 import {
   canonicalBuildingId,
   canonicalizeBuildingKeyedRecord,
@@ -138,10 +139,14 @@ export const CalendarConfigurationModal: React.FC<
     setSaving(true);
     try {
       const docRef = doc(db, 'feature_permissions', 'calendar');
+      const snap = await getDoc(docRef);
+      const existing = snap.exists()
+        ? (snap.data() as Partial<FeaturePermission>)
+        : undefined;
       await setDoc(
         docRef,
         {
-          type: 'calendar',
+          ...permissionIdentityFields('calendar', existing),
           config: updatedConfig ?? config,
           updatedAt: Date.now(),
         },

@@ -262,21 +262,6 @@ const useKnownBuildings = (): KnownBuildingLookup => {
     };
   }, [buildings]);
 };
-const _CHART_COLORS = [
-  '#2d3f89',
-  '#3b82f6',
-  '#10b981',
-  '#f59e0b',
-  '#6366f1',
-  '#8b5cf6',
-  '#ec4899',
-  '#ef4444',
-  '#06b6d4',
-  '#84cc16',
-  '#f97316',
-  '#64748b',
-];
-
 const NUMBER_FORMATTER = new Intl.NumberFormat();
 const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
 const formatRate = (value: number) =>

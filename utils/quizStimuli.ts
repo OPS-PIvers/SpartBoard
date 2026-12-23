@@ -105,12 +105,18 @@ export function sanitizeStimulusPointers<
     stimulusIds?: string[];
     modifiedStimulusIds?: string[];
     modifiedLevel2?: { stimulusIds?: string[] };
+    passageRef?: { stimulusId: string };
   },
 >(questions: T[], stimuli: QuizStimulus[] | undefined): T[] {
   const valid = new Set((stimuli ?? []).map((s) => s.id));
   let changed = false;
   const next = questions.map((q) => {
     let out = q;
+    const ref = q.passageRef;
+    if (ref && !valid.has(ref.stimulusId)) {
+      changed = true;
+      out = { ...out, passageRef: undefined };
+    }
     for (const key of ['stimulusIds', 'modifiedStimulusIds'] as const) {
       const ids = q[key];
       if (!ids || ids.length === 0) continue;
@@ -184,6 +190,7 @@ export function readAloudTextByStimulusId(
   for (const s of quiz.stimuli ?? []) {
     if (!referenced.has(s.id) || out[s.id] !== undefined) continue;
     if (s.type === 'text') {
+      if (s.passage && !s.passage.readAloud) continue;
       const passage = s.text?.trim();
       if (passage) out[s.id] = passage;
       continue;
@@ -342,7 +349,9 @@ export function stimulusPickerTitle(
 }
 
 export const isEmptyTextStimulus = (s: QuizStimulus): boolean =>
-  (s.type === 'text' || s.type === 'word-bank') && !s.text?.trim();
+  (s.type === 'text' || s.type === 'word-bank') &&
+  !s.text?.trim() &&
+  !s.passage?.blocks.some((b) => b.kind === 'image');
 
 const clip = (text: string) => {
   if (text.length <= 60) return text;

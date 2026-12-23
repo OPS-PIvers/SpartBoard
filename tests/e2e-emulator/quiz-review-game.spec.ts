@@ -55,7 +55,7 @@ const createReviewQuiz = async (
 };
 
 const toastTexts = async (page: Page): Promise<string[]> =>
-  (await page.getByRole('status').allInnerTexts())
+  (await page.locator('[data-toast]').allInnerTexts())
     .map((text) => text.trim())
     .filter(Boolean);
 

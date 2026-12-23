@@ -105,6 +105,7 @@ import type {
   VideoActivitySessionSettings,
   WidgetData,
 } from '@/types';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 const COUNT = 24;
 const NOW = Date.UTC(2026, 8, 29);
@@ -539,123 +540,127 @@ export const QuizView: React.FC<{
   return (
     <>
       <QuizManager
-        variant={variant}
-        userId="mock-user-id"
-        quizzes={quizzes}
-        onReorderQuizzes={reorderQuizzes}
-        loading={false}
-        error={null}
-        onNew={noop}
-        onImport={noop}
-        onEdit={page?.onEdit ?? noop}
-        onPreview={noop}
-        onStudentView={noop}
-        onDuplicate={noop}
-        onAssignOnPaper={noop}
-        onReadPaperQuestions={noop}
-        onExport={() => setExporting(true)}
-        onShareWithPlc={noop}
-        onBulkShareWithPlc={noop}
-        onShareBankWithPlc={noop}
-        onAssign={noop}
-        onResults={noop}
-        onDelete={noop}
-        onShare={noop}
-        rosters={PICKED_ON ? [...ROSTERS, ...ASSIGNED_ROSTERS] : ROSTERS}
-        periodAccess={PERIOD_ACCESS}
-        config={QUIZ_CONFIG}
-        managerTab={tab}
-        pageTitle={
-          page ? (tab === 'banks' ? 'Question banks' : 'Quizzes') : undefined
-        }
-        onTabChange={setTab}
-        banks={banks}
-        onMoveBankToLibraryFolder={moveBank}
-        banksLoading={false}
-        sharedBankSources={[]}
-        {...(WITH_DISTRICT
-          ? {
-              districtBankSources: DISTRICT_SOURCES,
-              districtFolders: DISTRICT_FOLDERS,
-              districtItemFolderIds: DISTRICT_FOLDER_IDS,
-              onPreviewBank: (source: BankSource) =>
-                setPreviewing(districtPreview(source)),
-            }
-          : {})}
-        onNewBank={noop}
-        onImportBank={noop}
-        onEditBank={page?.onEditBank ?? noop}
-        onDuplicateBank={noop}
-        onDeleteBank={noop}
-        assignments={[
-          ...(PICKED_ON
-            ? ASSIGNED_FIXTURES.filter((a) => a.targetMode === 'students').map(
-                (a) => ({
+        {...groupQuizManagerProps({
+          variant,
+          userId: 'mock-user-id',
+          quizzes,
+          onReorderQuizzes: reorderQuizzes,
+          loading: false,
+          error: null,
+          onNew: noop,
+          onImport: noop,
+          onEdit: page?.onEdit ?? noop,
+          onPreview: noop,
+          onStudentView: noop,
+          onDuplicate: noop,
+          onAssignOnPaper: noop,
+          onReadPaperQuestions: noop,
+          onExport: () => setExporting(true),
+          onShareWithPlc: noop,
+          onBulkShareWithPlc: noop,
+          onShareBankWithPlc: noop,
+          onAssign: noop,
+          onResults: noop,
+          onDelete: noop,
+          onShare: noop,
+          rosters: PICKED_ON ? [...ROSTERS, ...ASSIGNED_ROSTERS] : ROSTERS,
+          periodAccess: PERIOD_ACCESS,
+          config: QUIZ_CONFIG,
+          managerTab: tab,
+          pageTitle: page
+            ? tab === 'banks'
+              ? 'Question banks'
+              : 'Quizzes'
+            : undefined,
+          onTabChange: setTab,
+          banks,
+          onMoveBankToLibraryFolder: moveBank,
+          banksLoading: false,
+          sharedBankSources: [],
+          ...(WITH_DISTRICT
+            ? {
+                districtBankSources: DISTRICT_SOURCES,
+                districtFolders: DISTRICT_FOLDERS,
+                districtItemFolderIds: DISTRICT_FOLDER_IDS,
+                onPreviewBank: (source: BankSource) =>
+                  setPreviewing(districtPreview(source)),
+              }
+            : {}),
+          onNewBank: noop,
+          onImportBank: noop,
+          onEditBank: page?.onEditBank ?? noop,
+          onDuplicateBank: noop,
+          onDeleteBank: noop,
+          assignments: [
+            ...(PICKED_ON
+              ? ASSIGNED_FIXTURES.filter(
+                  (a) => a.targetMode === 'students'
+                ).map((a) => ({
                   ...a,
                   periodNames: (a.rosterIds ?? []).map(
                     (id) =>
                       ASSIGNED_ROSTERS.find((r) => r.id === id)?.name ?? id
                   ),
-                })
-              )
-            : []),
-          ...(LIVE_ON ? liveCopies(QUIZ_ASSIGNMENTS[0], {}) : []),
-          ...QUIZ_ASSIGNMENTS.map((a, i): QuizAssignment =>
-            i === 1
-              ? {
-                  ...a,
-                  paper: true,
-                  paperBatchId: 'batch-1',
-                  hasPaperResponses: true,
-                  scoreVisibility: 'score-only' as const,
-                }
-              : i === 2
-                ? { ...a, sync: { groupId: 'g1', syncedVersion: 1 } }
-                : i === 4
-                  ? { ...a, createdAt: a.createdAt - 7200_000 }
-                  : a
-          ),
-        ]}
-        syncedGroups={
-          new Map([['g1', { id: 'g1', version: 2, title: 'Synced' } as never]])
-        }
-        onSyncAssignment={asyncNoop}
-        assignmentsLoading={false}
-        onArchiveResults={asyncNoop}
-        onArchiveMonitor={asyncNoop}
-        onArchiveStudentView={asyncNoop}
-        onArchiveEditSettings={noop}
-        onArchiveShare={asyncNoop}
-        onArchiveSharePlcResults={noop}
-        onArchiveStopSharingPlc={asyncNoop}
-        onArchivePublishScores={asyncNoop}
-        onArchiveUnpublishScores={asyncNoop}
-        onArchivePauseResume={asyncNoop}
-        onArchiveDeactivate={asyncNoop}
-        onArchiveReopen={asyncNoop}
-        onArchiveReopenStudents={() => setReopening(true)}
-        onArchiveDelete={asyncNoop}
-        onImportPaperResponses={noop}
-        onReprintPaperSheets={noop}
-        {...(LIVE_ON ? { onAddClassesToAssignment: asyncTrue } : {})}
-        {...(assigned
-          ? {
-              quizzes: [...quizzes, ...ASSIGNED_QUIZZES],
-              rosters: ASSIGNED_ROSTERS,
-              assignments: ASSIGNED_FIXTURES,
-              onLoadQuizData: loadAssignedQuiz,
-              onArchiveDeleteMany: bulkNoop,
-              onArchivePublishMany: (list: unknown[]) =>
-                setBulkPub(list.length),
-              config: { ...QUIZ_CONFIG, activeAssignmentId: 'eco' },
-              classLifecycle: {
-                pauseAssignment: asyncNoop,
-                resumeAssignment: asyncNoop,
-                deactivateAssignment: asyncNoop,
-                reopenAssignment: asyncNoop,
-              },
-            }
-          : {})}
+                }))
+              : []),
+            ...(LIVE_ON ? liveCopies(QUIZ_ASSIGNMENTS[0], {}) : []),
+            ...QUIZ_ASSIGNMENTS.map((a, i): QuizAssignment =>
+              i === 1
+                ? {
+                    ...a,
+                    paper: true,
+                    paperBatchId: 'batch-1',
+                    hasPaperResponses: true,
+                    scoreVisibility: 'score-only' as const,
+                  }
+                : i === 2
+                  ? { ...a, sync: { groupId: 'g1', syncedVersion: 1 } }
+                  : i === 4
+                    ? { ...a, createdAt: a.createdAt - 7200_000 }
+                    : a
+            ),
+          ],
+          syncedGroups: new Map([
+            ['g1', { id: 'g1', version: 2, title: 'Synced' } as never],
+          ]),
+          onSyncAssignment: asyncNoop,
+          assignmentsLoading: false,
+          onArchiveResults: asyncNoop,
+          onArchiveMonitor: asyncNoop,
+          onArchiveStudentView: asyncNoop,
+          onArchiveEditSettings: noop,
+          onArchiveShare: asyncNoop,
+          onArchiveSharePlcResults: noop,
+          onArchiveStopSharingPlc: asyncNoop,
+          onArchivePublishScores: asyncNoop,
+          onArchiveUnpublishScores: asyncNoop,
+          onArchivePauseResume: asyncNoop,
+          onArchiveDeactivate: asyncNoop,
+          onArchiveReopen: asyncNoop,
+          onArchiveReopenStudents: () => setReopening(true),
+          onArchiveDelete: asyncNoop,
+          onImportPaperResponses: noop,
+          onReprintPaperSheets: noop,
+          ...(LIVE_ON ? { onAddClassesToAssignment: asyncTrue } : {}),
+          ...(assigned
+            ? {
+                quizzes: [...quizzes, ...ASSIGNED_QUIZZES],
+                rosters: ASSIGNED_ROSTERS,
+                assignments: ASSIGNED_FIXTURES,
+                onLoadQuizData: loadAssignedQuiz,
+                onArchiveDeleteMany: bulkNoop,
+                onArchivePublishMany: (list: unknown[]) =>
+                  setBulkPub(list.length),
+                config: { ...QUIZ_CONFIG, activeAssignmentId: 'eco' },
+                classLifecycle: {
+                  pauseAssignment: asyncNoop,
+                  resumeAssignment: asyncNoop,
+                  deactivateAssignment: asyncNoop,
+                  reopenAssignment: asyncNoop,
+                },
+              }
+            : {}),
+        })}
       />
       {bulkPub > 0 && (
         <PublishScoresModal

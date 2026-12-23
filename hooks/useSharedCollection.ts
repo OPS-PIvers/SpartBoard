@@ -36,6 +36,8 @@ import { QuizDriveService } from '@/utils/quizDriveService';
 import { MockQuizDriveService } from '@/utils/mockQuizDriveService';
 import { GuidedLearningDriveService } from '@/utils/guidedLearningDriveService';
 import { MockGuidedLearningDriveService } from '@/utils/mockGuidedLearningDriveService';
+import { BankDriveService } from '@/utils/bankDriveService';
+import { assignSnapshotOf } from '@/utils/quizAssignBankDraw';
 import { normalizeQuizQuestions } from '@/utils/quizQuestionNormalize';
 import { normalizeVideoActivityQuestions } from '@/utils/videoActivityNormalize';
 import { useAuth } from '@/context/useAuth';
@@ -135,6 +137,7 @@ interface ShareCollectionInput {
   hostUid: string;
   hostDisplayName: string | null;
   tree?: CopyShareTree;
+  onMiniAppsTooLarge?: () => void;
 }
 
 export interface CopyShareTree {
@@ -219,18 +222,25 @@ async function commitBoardBatches({
   hostUid,
   boards: rawBoards,
   scope,
+  onMiniAppsTooLarge,
 }: {
   shareId: string;
   hostUid: string | undefined;
   boards: Dashboard[];
   scope: 'shareCollection' | 'shareSubstituteCollection' | 'updateSubShare';
+  onMiniAppsTooLarge?: () => void;
 }): Promise<void> {
   const sanitize =
     scope === 'shareCollection'
       ? sanitizeBoardForRecipient
       : sanitizeBoardForSubShare;
+  let miniAppsTooLarge = false;
   const boards = await Promise.all(
-    rawBoards.map((board) => hydrateBoardMiniApps(board, hostUid))
+    rawBoards.map((board) =>
+      hydrateBoardMiniApps(board, hostUid, undefined, () => {
+        miniAppsTooLarge = true;
+      })
+    )
   );
   const BATCH_LIMIT = 400;
   let currentBatch = writeBatch(db);
@@ -290,6 +300,7 @@ async function commitBoardBatches({
       { cause: err }
     );
   }
+  if (miniAppsTooLarge) onMiniAppsTooLarge?.();
 }
 
 async function collectSubShareNames(
@@ -379,6 +390,8 @@ export const useSharedCollection = () => {
                   questions: normalizeQuizQuestions(raw.questions),
                 };
               },
+              saveDriveSnapshot: (quiz: QuizData): Promise<string> =>
+                quizDrive.saveQuiz(assignSnapshotOf(quiz, Date.now())),
               loadVideoActivity: async (
                 fileId: string
               ): Promise<VideoActivityData> => {
@@ -389,6 +402,20 @@ export const useSharedCollection = () => {
                   ...raw,
                   questions: normalizeVideoActivityQuestions(raw.questions),
                 };
+              },
+            }
+          : {}),
+        ...(quizDrive && hostUid
+          ? {
+              loadBankContentsForQuiz: async (
+                quiz: Pick<QuizData, 'bankSlots'>
+              ) => {
+                const { loadBankContentsOnce } =
+                  await import('@/hooks/useBankSources');
+                const bankDrive = new BankDriveService(quizDrive);
+                return loadBankContentsOnce(quiz, hostUid, (fileId) =>
+                  bankDrive.loadBank(fileId)
+                );
               },
             }
           : {}),
@@ -446,6 +473,7 @@ export const useSharedCollection = () => {
         hostUid: input.hostUid,
         boards: input.boards,
         scope: 'shareCollection',
+        onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 
       return shareId;
@@ -524,6 +552,7 @@ export const useSharedCollection = () => {
         hostUid: input.hostUid,
         boards: input.boards,
         scope: 'shareSubstituteCollection',
+        onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 
       const bundle = await bundleSubShareContent({
@@ -558,6 +587,7 @@ export const useSharedCollection = () => {
         sharedRosters?: SubstituteShareRoster[];
         onBundle?: (bundle: SubShareBundle) => void;
         names?: SubShareNamesServices;
+        onMiniAppsTooLarge?: () => void;
       }
     ): Promise<void> => {
       const { shareId } = input;
@@ -642,6 +672,7 @@ export const useSharedCollection = () => {
         hostUid: current.hostUid,
         boards: input.boards,
         scope: 'updateSubShare',
+        onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 
       const bundle = await bundleSubShareContent({

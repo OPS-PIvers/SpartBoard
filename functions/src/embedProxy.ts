@@ -1,9 +1,11 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import * as admin from './firebaseAdmin';
 import axios from 'axios';
 import net from 'net';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { assertAiTeacherCaller } from './aiCallerGate';
 import {
   createPinnedAgent,
   isBlockedIp,
@@ -30,6 +32,7 @@ export const fetchExternalProxy = onCall(
         'The function must be called while authenticated.'
       );
     }
+    await assertAiTeacherCaller(admin.firestore(), request.auth.token);
 
     try {
       const parsedUrl = new URL(data.url);
@@ -94,6 +97,7 @@ export const checkUrlCompatibility = onCall(
         'The function must be called while authenticated.'
       );
     }
+    await assertAiTeacherCaller(admin.firestore(), request.auth.token);
 
     let parsedUrl: URL;
     try {

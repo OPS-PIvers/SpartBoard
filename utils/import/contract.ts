@@ -107,6 +107,7 @@ export const IMPORT_VIDEO_LEFT_OUT = [
   'feedback',
   'choicePicture',
   'cut',
+  'overLimit',
 ] as const;
 export type ImportVideoLeftOut = (typeof IMPORT_VIDEO_LEFT_OUT)[number];
 

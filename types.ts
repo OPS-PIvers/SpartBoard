@@ -10,6 +10,7 @@ import type {
   SupportRunState,
 } from '@/utils/supportStaff/contract';
 import type { ImportAttribution } from '@/utils/import/contract';
+import type { TourAnchorId } from '@/config/tourAnchors';
 import type { TourConditionRef, TourDoneFact } from '@/config/tourConditions';
 
 export type WidgetType =
@@ -2125,7 +2126,6 @@ export type BloomsContent = Partial<
 >;
 
 export interface BloomsTaxonomyConfig {
-  enabledCategories?: BloomsCategoryKey[];
   cardColor?: string;
   cardOpacity?: number;
   themeColor?: string;
@@ -2746,6 +2746,7 @@ export interface MiniAppItem {
   title: string;
   claudeReviewPendingAt?: number | null;
   html: string;
+  libraryOwnerUid?: string;
   htmlFile?: MiniAppHtmlFile;
   createdAt: number;
   order?: number;
@@ -3243,7 +3244,13 @@ export interface QuizImageOnlyAnswer {
 }
 
 export type QuizQuestionType =
-  'MC' | 'FIB' | 'Matching' | 'Ordering' | 'MA' | 'free-response';
+  | 'MC'
+  | 'FIB'
+  | 'Matching'
+  | 'Ordering'
+  | 'MA'
+  | 'Categorize'
+  | 'free-response';
 
 export function isFreeResponseType(type: QuizQuestionType): boolean {
   return type === 'free-response';
@@ -3278,6 +3285,32 @@ export interface QuizStimulus {
   wordBankColumns?: 1 | 2 | 3;
   placement?: QuizStimulusPlacement;
   paperPlacement?: QuizStimulusPaperPlacement;
+  passage?: QuizPassage;
+}
+
+export type QuizPassageBlock =
+  | { id: string; kind: 'heading'; text: string }
+  | { id: string; kind: 'paragraph'; text: string }
+  | {
+      id: string;
+      kind: 'image';
+      url: string;
+      driveFileId?: string;
+      alt?: string;
+    };
+
+export interface QuizPassage {
+  title?: string;
+  byline?: string;
+  numbered?: boolean;
+  readAloud?: boolean;
+  blocks: QuizPassageBlock[];
+}
+
+export interface QuizPassageRef {
+  stimulusId: string;
+  from: number;
+  to: number;
 }
 
 export type QuizStimulusPaperPlacement = 'question' | 'resource';
@@ -3351,12 +3384,19 @@ export interface QuizQuestion {
   points?: number;
   sourceLabel?: string;
   matchingDistractors?: string[];
+  categories?: string[];
   orderingImages?: string[];
   answerImages?: QuizAnswerImage[];
   matchingTermImages?: QuizAnswerImage[];
   imageOnlyAnswers?: QuizImageOnlyAnswer[];
   allowPartialCredit?: boolean;
   extraPickScoring?: boolean;
+  partGroup?: string;
+  needsPartA?: boolean;
+  orderingCredit?: 'position';
+  selectCount?: number;
+  passageRef?: QuizPassageRef;
+  teacherScored?: boolean;
   placeholder?: string;
   minWords?: number;
   maxWords?: number;
@@ -3365,6 +3405,7 @@ export interface QuizQuestion {
   answerKeyboard?: AnswerKeyboard;
   calc?: CalcSpec;
   calcValues?: Record<string, number>;
+  partGateClosed?: boolean;
   paperBoxSize?: PaperBoxSize;
   paperBoxStyle?: PaperBoxStyle;
   paperBoxImage?: PaperSheetStimulus;
@@ -3543,6 +3584,8 @@ export interface QuizSection {
   chooseCount?: number;
   stopAfter?: boolean;
   keepOrder?: boolean;
+  notScored?: boolean;
+  awardPoints?: number;
 }
 
 export interface QuizPartsOpen {
@@ -3824,7 +3867,15 @@ export interface QuizPublicQuestion {
   matchingLeft?: string[];
   matchingRight?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
+  categoryCardImages?: string[];
   orderingImages?: string[];
+  partGroup?: string;
+  needsPartA?: boolean;
+  selectCount?: number;
+  passageRef?: QuizPassageRef;
+  teacherScored?: boolean;
   choiceImages?: string[];
   matchingLeftImages?: string[];
   matchingRightImages?: string[];
@@ -3856,6 +3907,8 @@ export interface QuestionTranslation {
   matchingRight?: string[];
   matchingDistractors?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
   placeholder?: string;
   rubricSnapshot?: Rubric;
 }
@@ -3877,6 +3930,8 @@ export interface LocalizedQuestionStrings {
   matchingLeft?: string[];
   matchingRight?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
   placeholder?: string;
   rubricSnapshot?: Rubric;
 }
@@ -3979,6 +4034,7 @@ export interface QuizSession
   passwordAll?: boolean;
   passwordStudents?: Record<string, true>;
   passwordPassed?: Record<string, true>;
+  manualDue?: boolean;
   assignmentId: string;
   quizId: string;
   hasStudentVersions?: boolean;
@@ -4341,9 +4397,17 @@ export interface QuizScorePoints {
 
 export const NOT_CHOSEN: unique symbol = Symbol('notChosen');
 
+export const SECTION_SCORING: unique symbol = Symbol('sectionScoring');
+
+export interface SectionScoring {
+  notScored: string[];
+  award: number;
+}
+
 export interface QuizResponse extends StaffResponseFields {
   _responseKey?: string;
   [NOT_CHOSEN]?: string[];
+  [SECTION_SCORING]?: SectionScoring;
   studentUid: string;
   pin?: string;
   joinedAt: number;
@@ -5332,6 +5396,9 @@ export interface VideoActivitySession
   activityTitle: string;
   assignmentName: string;
   teacherUid: string;
+  plcId?: string;
+  syncGroupId?: string;
+  plcLinkedAt?: number;
   youtubeUrl: string;
   clip?: VideoActivityClip;
   notes?: VideoActivityNote[];
@@ -7771,7 +7838,7 @@ export interface Toast {
     label: string;
     onClick: () => void;
     secondary?: { label: string; onClick: () => void };
-    tourId?: string;
+    tourId?: TourAnchorId;
     persist?: boolean;
   };
   leaving?: boolean;
@@ -7945,6 +8012,7 @@ export type GlobalFeature =
   | 'google-tasks-sync'
   /** AI coach that checks a draft team goal against the district rubric (docs/plans/shipped/TEAMS_REDESIGN.md T22). */
   | 'plc-goal-coach'
+  | 'plc-video-results'
   /** Generate with AI on a Help Center tour: fills its title, description, category, audience and widgets. */
   | 'help-center-ai'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
@@ -7957,10 +8025,6 @@ export type GlobalFeature =
   | 'need-do-put-then-redesign'
   /** Weather: a details panel (dew point, humidity, wind and more) in buildings the admin allows. */
   | 'weather-details'
-  /** Seating Chart saved seating plans, shuffle rules and print (poll-pro/SEATING_CHART_PLAN.md). */
-  | 'seating-chart-plans'
-  /** Seating Chart rebuild: room editor, student photos, seats per class, one-page print. */
-  | 'seating-chart-v2'
   /** Sound widget target level, Too loud alert, calibration, quiet time goal and summary (pro-grade-2/NOISE_METER_PLAN.md). */
   | 'noise-meter-pro'
   /** Camera as a document camera: zoom, pan, rotate, freeze, draw, compare, resolution. */
@@ -8021,6 +8085,12 @@ export type GlobalFeature =
   | 'quiz-question-audio'
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
+  | 'quiz-multi-part-items'
+  | 'quiz-categorize'
+  | 'quiz-structured-passages'
+  | 'quiz-section-scoring'
+  | 'quiz-teacher-scored-items'
+  | 'quiz-import-structure'
   | 'student-live-tours'
   /** Student Overview shows published results, and Up next rows say View results. */
   | 'student-results-overview'
@@ -8045,7 +8115,8 @@ export type GlobalFeature =
   /** Quiz monitor: one Let in now that also reopens or unlocks, past any close. */
   | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
-  | 'widget-links';
+  | 'widget-links'
+  | 'prompt-live-italic';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';
@@ -8069,7 +8140,15 @@ export interface QuizTranslationSettings {
 export type QuizReadAloudPart =
   | { kind: 'question' }
   | { kind: 'choice'; index: number }
-  | { kind: 'matchingLeft' | 'matchingRight' | 'orderingItem'; index: number }
+  | {
+      kind:
+        | 'matchingLeft'
+        | 'matchingRight'
+        | 'orderingItem'
+        | 'categoryName'
+        | 'categoryCard';
+      index: number;
+    }
   | { kind: 'stimulus'; stimulusId: string }
   | { kind: 'whole' };
 
@@ -8936,7 +9015,11 @@ export type SubShareQuizView = Pick<
   | 'language'
   | 'createdAt'
   | 'updatedAt'
-> & { sessionSections?: QuizSessionSection[] };
+> & {
+  sessionSections?: QuizSessionSection[];
+  sessionBankSlots?: QuizSessionBankSlot[];
+  resolvedDriveFileId?: string;
+};
 
 export interface SubShareQuizPayload {
   quiz: SubShareQuizView;

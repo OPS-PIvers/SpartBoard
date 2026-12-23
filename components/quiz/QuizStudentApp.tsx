@@ -35,6 +35,7 @@ import {
   isSectionAnswered,
   notChosenQuestionIds,
   sectionOfQuestion,
+  sectionScoringFor,
   sectionProgress,
   shuffleWithinSections,
 } from '@/utils/quizSections';
@@ -44,7 +45,26 @@ import {
   SectionCapNotice,
   SectionIntroDialog,
 } from './QuizSectionParts';
+import { TeacherScoredCard } from './TeacherScoredCard';
+import {
+  answeredElsewhereIds,
+  hasTeacherScoredEntry,
+  isTeacherScored,
+} from '@/utils/quizTeacherScored';
+import {
+  sectionAward,
+  withoutNotScoredReveals,
+} from '@/utils/quizSectionScoring';
 import { QuizQuestionNav } from './QuizQuestionNav';
+import {
+  PartAReference,
+  PartGateLine,
+  PartLabel,
+  SelectHint,
+} from './QuizItemParts';
+import { isSelectFull, selectLimit } from '@/utils/quizSelectCount';
+import { answerForReference, partAOf } from '@/utils/quizPartReference';
+import { partGateShown, partLetters } from '@/utils/quizPartGroups';
 import {
   SupportsButton,
   SupportsDivider,
@@ -177,6 +197,7 @@ import {
   StimulusRenderer,
   type StimulusReadAloud,
 } from './QuizStimulusView';
+import { PassageExcerpt } from './passage/PassageExcerpt';
 import {
   QuizSession,
   QuizPublicQuestion,
@@ -207,7 +228,12 @@ import {
   isRecordingSlotClosed,
 } from '@/utils/answerTakeOrdering';
 import { AudioResponseCapture } from './recording/AudioResponseCapture';
-import { WhiteboardResponseCapture } from './recording/WhiteboardResponseCapture';
+import {
+  AnnotatedResponseView,
+  ResponsePlaybackCard,
+  WhiteboardResponseCapture,
+  usePreloadWhiteboardCapture,
+} from './onDemandStudentParts';
 import { RecordingNoticeDrawingContext } from './recording/recordingNoticeDrawing';
 import { LiveViewNotice } from './LiveViewNotice';
 import { MicrophoneGate } from './recording/MicrophoneGate';
@@ -231,7 +257,6 @@ import {
   takeRecoveryKey,
 } from '@/utils/takeRecoveryStore';
 import { commitActiveTake } from './recording/activeTake';
-import { ResponsePlaybackCard } from './recording/ResponsePlaybackCard';
 import {
   selectPlaybackTake,
   selectWhiteboardTake,
@@ -247,7 +272,10 @@ import {
 } from '@/utils/quizMediaUpload';
 import { defaultRecordingOutbox } from '@/utils/recordingOutbox';
 import { sanitizeQuizResponse } from '@/utils/security';
-import { formatAnswerForDisplay } from '@/utils/quizAnswerDisplay';
+import {
+  formatAnswerForDisplay,
+  samePlacedCards,
+} from '@/utils/quizAnswerDisplay';
 import { RubricGuideExamples } from './RubricGuideExamples';
 import { StudentRubricButton } from './StudentRubricButton';
 import { RubricScaleTable } from './RubricScaleTable';
@@ -265,7 +293,6 @@ import {
 } from './useQuizPassageTools';
 import { countWords } from '@/utils/wordCount';
 import { wordLimitStatus } from '@/utils/wordLimit';
-import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/components/AnnotatedResponseView';
 import { useDialog } from '@/context/useDialog';
 import { StudentLeaderboard } from './StudentLeaderboard';
 import { QuizPausedPlaceholder } from './QuizPausedPlaceholder';
@@ -280,6 +307,7 @@ import {
   useResendKeptDrafts,
 } from './useKeptQuizDrafts';
 import { MatchingResponseInput } from './MatchingResponseInput';
+import { CategorizeResponseInput } from './CategorizeResponseInput';
 import { OrderingResponseInput } from './OrderingResponseInput';
 import {
   useQuizReadAloud,
@@ -330,6 +358,8 @@ import { useTabSubmitNotice } from '@/hooks/useTabSubmitNotice';
 import { useInputSignals } from '@/hooks/useInputSignals';
 import { useLiveViewReport } from '@/hooks/useLiveViewReport';
 import { isHandedOff } from '@/utils/attemptHandOff';
+import { AlertOverlay } from '@/components/common/AlertOverlay';
+import { hasOpenDialog } from '@/components/common/useDialogFocus';
 import {
   TabStrikeWarning,
   TabWarningModal,
@@ -593,7 +623,7 @@ const QuizJoinFlow: React.FC<{
   const autoJoin = isStudentRole || staffGate.status === 'ok';
 
   const {
-    session,
+    session: loadedSession,
     myResponse,
     loading,
     error,
@@ -626,6 +656,11 @@ const QuizJoinFlow: React.FC<{
     waitingForStart,
     markedAbsent,
   } = useQuizSessionStudent();
+  const session = useMemo(
+    () => loadedSession && withoutNotScoredReveals(loadedSession),
+    [loadedSession]
+  );
+  usePreloadWhiteboardCapture(session);
   useQuizScoreOnSubmit(session, myResponse);
   const [responseSeenFor, setResponseSeenFor] = useState<string | null>(null);
   if (myResponse && session && responseSeenFor !== session.id) {
@@ -938,7 +973,7 @@ const QuizJoinFlow: React.FC<{
   const myAnsweredCount = countAnsweredQuestions(
     myResponse?.answers ?? [],
     servedQuestionIdList,
-    session?.paperWrittenQuestionIds
+    answeredElsewhereIds(session)
   );
 
   const [authedUid, setAuthedUid] = useState<string | null>(
@@ -2299,7 +2334,8 @@ export const ActiveQuiz: React.FC<{
     const at = resumeQuestionIndex(
       orderedPublicQuestions.map((q) => q.id),
       loadResumeQuestion(reviewStoreKey),
-      myResponse?.answers ?? []
+      myResponse?.answers ?? [],
+      orderedPublicQuestions.filter(isTeacherScored).map((q) => q.id)
     );
     if (at !== localIndex) setLocalIndex(at);
   }
@@ -2561,6 +2597,7 @@ export const ActiveQuiz: React.FC<{
     attemptIndex
   );
   const [answerCache, setAnswerCache] = useState(kept.initialAnswers);
+  const [selectFullFor, setSelectFullFor] = useState<string | null>(null);
   const currentAnswerRef = useRef<{
     qid: string | undefined;
     value: string | undefined;
@@ -2705,6 +2742,7 @@ export const ActiveQuiz: React.FC<{
       promptFocusSkippedRef.current = true;
       return;
     }
+    if (hasOpenDialog()) return;
     promptWrapRef.current?.focus({ preventScroll: true });
   }, [currentQuestionId]);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -2935,9 +2973,11 @@ export const ActiveQuiz: React.FC<{
     value: cachedDraft ?? undefined,
   };
   const submittableAnswer = cachedDraft;
+  const teacherScored = !!currentQuestion && isTeacherScored(currentQuestion);
   const answerOnPaper =
-    !!currentQuestion &&
-    session.paperWrittenQuestionIds?.includes(currentQuestion.id) === true;
+    teacherScored ||
+    (!!currentQuestion &&
+      session.paperWrittenQuestionIds?.includes(currentQuestion.id) === true);
   const writtenLimit =
     currentQuestion &&
     isFreeResponseType(currentQuestion.type) &&
@@ -3647,7 +3687,11 @@ export const ActiveQuiz: React.FC<{
     if (!multiPicked) return;
     const next = new Set(multiPicked);
     if (next.has(opt)) next.delete(opt);
-    else next.add(opt);
+    else if (isSelectFull(currentQuestion, next.size)) {
+      setSelectFullFor(currentQuestion.id);
+      return;
+    } else next.add(opt);
+    setSelectFullFor(null);
     setCacheForCurrent(
       toCanonicalAnswer(
         currentQuestion,
@@ -3808,9 +3852,11 @@ export const ActiveQuiz: React.FC<{
           ? 'bg-orange-100 text-orange-700'
           : currentQuestion.type === 'Ordering'
             ? 'bg-teal-100 text-teal-700'
-            : currentQuestion.type === 'MA'
-              ? 'bg-emerald-100 text-emerald-700'
-              : 'bg-rose-100 text-rose-700';
+            : currentQuestion.type === 'Categorize'
+              ? 'bg-indigo-100 text-indigo-700'
+              : currentQuestion.type === 'MA'
+                ? 'bg-emerald-100 text-emerald-700'
+                : 'bg-rose-100 text-rose-700';
 
   const isReviewLocked = (id: string): boolean =>
     partOf(orderedPublicQuestions.find((q) => q.id === id)) <= partsDone ||
@@ -3820,16 +3866,18 @@ export const ActiveQuiz: React.FC<{
       id,
       sectionServedIds
     );
+  const servedVersion = (base: QuizPublicQuestion) =>
+    applyModifiedRubric(
+      applyStudentVersion(
+        applyModifiedWording(base, isStudentPaced ? modificationLevel : 0),
+        isStudentPaced ? override?.studentVersions : undefined
+      ),
+      modificationLevel
+    );
   const currentReviewRows = () =>
     reviewRows(
       orderedPublicQuestions.map((base) => {
-        const q = applyModifiedRubric(
-          applyStudentVersion(
-            applyModifiedWording(base, isStudentPaced ? modificationLevel : 0),
-            isStudentPaced ? override?.studentVersions : undefined
-          ),
-          modificationLevel
-        );
+        const q = servedVersion(base);
         return applyLocalizedStrings(
           q,
           serveLocalizedQuestion(q, assignedLocale)
@@ -3840,6 +3888,17 @@ export const ActiveQuiz: React.FC<{
       markedIds,
       isReviewLocked
     );
+  const partLetter = partLetters(orderedPublicQuestions).get(
+    currentQuestion.id
+  );
+  const partA = partAOf(currentQuestion, orderedPublicQuestions);
+  const partAIndex = partA ? orderedPublicQuestions.indexOf(partA) : -1;
+  const canReturnToPartA =
+    isStudentPaced &&
+    !quizDone &&
+    !watching &&
+    !submitting &&
+    partOf(partA) === partOf(currentQuestion);
 
   const reviewScreen =
     reviewOn && reviewOpen && !quizDone ? (
@@ -3883,27 +3942,32 @@ export const ActiveQuiz: React.FC<{
           UI on first render after a teacher unlock so the student knows
           what happened before they touch anything. */}
         {showResumeModal && (
-          <div className="fixed inset-0 z-quiz-lock bg-emerald-900/95 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
-            <UnlockIcon className="w-20 h-20 text-emerald-300 mb-6" />
-            <h2 className="text-4xl font-black text-white mb-4">
-              {reopened
+          <AlertOverlay
+            className="fixed z-quiz-lock bg-emerald-900/95"
+            takesFocus={!watching}
+            icon={<UnlockIcon className="w-20 h-20 text-emerald-300 mb-6" />}
+            title={
+              reopened
                 ? t('quizStudent.unlock.reopenedTitle')
-                : t('quizStudent.unlock.title')}
-            </h2>
-            {reopened ? (
-              <p className="text-emerald-100 text-lg max-w-md mb-8">
-                {t('quizStudent.unlock.reopenedBody')}
-              </p>
-            ) : (
-              <>
-                <p className="text-emerald-100 text-lg max-w-md mb-2">
-                  {t('quizStudent.unlock.stillHere')}
+                : t('quizStudent.unlock.title')
+            }
+            body={
+              reopened ? (
+                <p className="text-emerald-100 text-lg max-w-md mb-8">
+                  {t('quizStudent.unlock.reopenedBody')}
                 </p>
-                <p className="text-amber-200 text-sm max-w-md mb-8">
-                  {t('quizStudent.unlock.warning')}
-                </p>
-              </>
-            )}
+              ) : (
+                <>
+                  <p className="text-emerald-100 text-lg max-w-md mb-2">
+                    {t('quizStudent.unlock.stillHere')}
+                  </p>
+                  <p className="text-amber-200 text-sm max-w-md mb-8">
+                    {t('quizStudent.unlock.warning')}
+                  </p>
+                </>
+              )
+            }
+          >
             <button
               {...tourAttr('student.quiz.resume')}
               onClick={() => setShowResumeModal(false)}
@@ -3913,7 +3977,7 @@ export const ActiveQuiz: React.FC<{
                 ? t('quizStudent.unlock.keepWorking')
                 : t('quizStudent.unlock.resume')}
             </button>
-          </div>
+          </AlertOverlay>
         )}
 
         {/* Mid-attempt window close (M17 C2 §3a-D) — non-blocking notice, not
@@ -3997,6 +4061,7 @@ export const ActiveQuiz: React.FC<{
               rule={null}
               away={null}
               onDismiss={() => undefined}
+              takesFocus={false}
             />
           )
         ) : (
@@ -4167,7 +4232,7 @@ export const ActiveQuiz: React.FC<{
             } ${splitPanel ? 'lg:flex-1 lg:mx-auto' : sideStimuli.length > 0 || supportsPanelOpen ? 'lg:flex-1' : 'mx-auto'} ${
               whiteboardConfig
                 ? 'max-w-[1700px]'
-                : currentQuestion.type === 'free-response'
+                : currentQuestion.type === 'free-response' && !teacherScored
                   ? 'max-w-7xl'
                   : hasSideBank(currentQuestion) &&
                       !(
@@ -4183,13 +4248,16 @@ export const ActiveQuiz: React.FC<{
             <StudentOfflineBanner hidden={isAttemptSubmitted(myResponse)} />
             {/* Header */}
             <div
-              className={`flex min-h-11 items-center justify-between ${whiteboardConfig ? 'mb-3' : 'mb-6'}`}
+              className={`flex min-h-11 items-center flex-wrap justify-between gap-y-1 ${partLetter ? '' : 'sm:flex-nowrap'} ${whiteboardConfig ? 'mb-3' : 'mb-6'}`}
             >
-              <div className="flex items-center gap-2">
+              <div
+                className={`flex items-center gap-2 ${partLetter ? 'flex-wrap' : ''}`}
+              >
                 {isStudentPaced && !quizDone && !watching ? (
                   <QuizQuestionNav
                     index={localIndex}
                     total={effectiveTotalQuestions}
+                    part={partLetter}
                     getRows={currentReviewRows}
                     canReach={(i) =>
                       partOf(orderedPublicQuestions[i]) ===
@@ -4200,7 +4268,8 @@ export const ActiveQuiz: React.FC<{
                   />
                 ) : (
                   <span className="text-sm font-semibold text-slate-600">
-                    {currentIndex + 1} / {effectiveTotalQuestions}
+                    {currentIndex + 1} / {effectiveTotalQuestions}{' '}
+                    <PartLabel letter={partLetter} />
                   </span>
                 )}
                 {attemptDeadline != null && !isAttemptSubmitted(myResponse) && (
@@ -4248,27 +4317,30 @@ export const ActiveQuiz: React.FC<{
                 </div>
               )}
               {/* Choose all shows its type beside the choices instead. */}
-              {!(
-                isMultiAnswer &&
-                !recordingConfig &&
-                !(sectionLocked && sectionState)
-              ) && (
-                <span
-                  className={`text-xs px-2 py-0.5 rounded-sm font-medium ${typeBadgeCls}`}
-                >
-                  {currentQuestion.type === 'MC'
-                    ? t('quizStudent.type.multipleChoice')
-                    : currentQuestion.type === 'FIB'
-                      ? t('quizStudent.type.fillBlank')
-                      : currentQuestion.type === 'Matching'
-                        ? t('quizStudent.type.matching')
-                        : currentQuestion.type === 'Ordering'
-                          ? t('quizStudent.type.ordering')
-                          : currentQuestion.type === 'MA'
-                            ? t('quizStudent.type.chooseAll')
-                            : t('quizStudent.type.freeResponse')}
-                </span>
-              )}
+              {!teacherScored &&
+                !(
+                  isMultiAnswer &&
+                  !recordingConfig &&
+                  !(sectionLocked && sectionState)
+                ) && (
+                  <span
+                    className={`text-xs px-2 py-0.5 rounded-sm font-medium ${typeBadgeCls}`}
+                  >
+                    {currentQuestion.type === 'MC'
+                      ? t('quizStudent.type.multipleChoice')
+                      : currentQuestion.type === 'FIB'
+                        ? t('quizStudent.type.fillBlank')
+                        : currentQuestion.type === 'Matching'
+                          ? t('quizStudent.type.matching')
+                          : currentQuestion.type === 'Ordering'
+                            ? t('quizStudent.type.ordering')
+                            : currentQuestion.type === 'Categorize'
+                              ? t('quizStudent.type.categorize')
+                              : currentQuestion.type === 'MA'
+                                ? t('quizStudent.type.chooseAll')
+                                : t('quizStudent.type.freeResponse')}
+                  </span>
+                )}
             </div>
 
             {reviewOn && !quizDone && (
@@ -4320,6 +4392,32 @@ export const ActiveQuiz: React.FC<{
               </div>
             )}
 
+            <PassageExcerpt
+              passageRef={currentQuestion.passageRef}
+              stimuli={currentStimuli}
+              className="mb-4"
+            />
+            <PartAReference
+              question={partA && servedVersion(partA)}
+              answer={
+                partA
+                  ? answerForReference(
+                      partA,
+                      answerCache,
+                      myResponse?.answers ?? []
+                    )
+                  : ''
+              }
+              recorded={myResponse?.answers.some(
+                (a) =>
+                  a.questionId === partA?.id && (a.artifacts?.length ?? 0) > 0
+              )}
+              locale={localeAvailable ? activeLocale : assignedLocale}
+              onBack={
+                canReturnToPartA ? () => setLocalIndex(partAIndex) : undefined
+              }
+              className="mb-5"
+            />
             {/* Question; a modified prompt plays only its own recording. */}
             {readAloudOn &&
             !modifiedServed &&
@@ -4537,12 +4635,11 @@ export const ActiveQuiz: React.FC<{
                     <AnswerImageReloadArea resetKey={currentQuestion.id} light>
                       <div className="space-y-3 flex-1">
                         {isMultiAnswer && (
-                          <p
+                          <SelectHint
                             id={`ma-hint-${currentQuestion.id}`}
-                            className="text-sm font-semibold text-slate-500"
-                          >
-                            {t('quizStudent.answer.chooseAll')}
-                          </p>
+                            limit={selectLimit(currentQuestion, options.length)}
+                            full={selectFullFor === currentQuestion.id}
+                          />
                         )}
                         {options.map((opt) => {
                           const isLocked = choiceLocked;
@@ -4601,13 +4698,13 @@ export const ActiveQuiz: React.FC<{
                                 )
                               );
                           };
-                          const multiProps = multiPicked
+                          const choiceStateProps = multiPicked
                             ? {
                                 role: 'checkbox' as const,
                                 'aria-checked': isSelected,
                                 'aria-describedby': `ma-hint-${currentQuestion.id}`,
                               }
-                            : {};
+                            : { 'aria-pressed': isSelected };
                           const choiceImage =
                             currentQuestion.choiceImages?.length ===
                             options.length
@@ -4705,7 +4802,7 @@ export const ActiveQuiz: React.FC<{
                               <button
                                 key={opt}
                                 type="button"
-                                {...multiProps}
+                                {...choiceStateProps}
                                 {...tourFieldAttr(
                                   'student.quiz.choice',
                                   'quiz-student',
@@ -4729,7 +4826,7 @@ export const ActiveQuiz: React.FC<{
                             >
                               <button
                                 type="button"
-                                {...multiProps}
+                                {...choiceStateProps}
                                 {...tourFieldAttr(
                                   'student.quiz.choice',
                                   'quiz-student',
@@ -5105,6 +5202,7 @@ export const ActiveQuiz: React.FC<{
 
                 {!recordingConfig &&
                   (currentQuestion.type === 'Matching' ||
+                    currentQuestion.type === 'Categorize' ||
                     currentQuestion.type === 'Ordering') && (
                     <StructuredQuestionInput
                       key={`${currentQuestion.id}:${activeLocale ?? 'en'}${watchRev}`}
@@ -5177,7 +5275,9 @@ export const ActiveQuiz: React.FC<{
                             rubric={displayQuestion.rubricSnapshot}
                           />
                         )}
-                      {answerOnPaper ? (
+                      {teacherScored ? (
+                        <TeacherScoredCard />
+                      ) : answerOnPaper ? (
                         <div
                           className={`border rounded-2xl flex items-center gap-3 px-5 py-6 ${editorFallbackCls}`}
                         >
@@ -5319,7 +5419,7 @@ export const ActiveQuiz: React.FC<{
                                 )}
                             </>
                           )
-                        ) : !submitted ? (
+                        ) : teacherScored ? null : !submitted ? (
                           <>
                             <Button
                               {...tourAttr('student.quiz.submit-answer')}
@@ -5440,7 +5540,8 @@ const StructuredQuestionInput: React.FC<{
   const { t } = useTranslation();
   const finishText = finishLabel ?? t('quizStudent.nav.submit');
   const isMatching = question.type === 'Matching';
-  const isList = !isMatching && orderingList === true;
+  const isCategorize = question.type === 'Categorize';
+  const isList = question.type === 'Ordering' && orderingList === true;
 
   const leftItems: string[] = isMatching
     ? (question.matchingLeft ?? [])
@@ -5472,6 +5573,7 @@ const StructuredQuestionInput: React.FC<{
 
   const canSubmit = useMemo(() => {
     if (!answerToSubmit) return false;
+    if (isCategorize) return true;
     const segments = answerToSubmit.split('|');
     if (isMatching) {
       if (segments.length !== leftItems.length) return false;
@@ -5484,7 +5586,7 @@ const StructuredQuestionInput: React.FC<{
       segments.length === leftItems.length &&
       segments.every((s) => s.length > 0)
     );
-  }, [answerToSubmit, isMatching, leftItems.length]);
+  }, [answerToSubmit, isCategorize, isMatching, leftItems.length]);
 
   const handleSubmitStructured = () => {
     if (isStudentPaced) {
@@ -5506,6 +5608,16 @@ const StructuredQuestionInput: React.FC<{
         <>
           {isMatching ? (
             <MatchingResponseInput
+              question={question}
+              shuffleSeed={shuffleSeed}
+              savedAnswer={savedAnswer}
+              onChange={handleAnswerChange}
+              disabled={submitting}
+              light
+              readAloud={readAloud}
+            />
+          ) : isCategorize ? (
+            <CategorizeResponseInput
               question={question}
               shuffleSeed={shuffleSeed}
               savedAnswer={savedAnswer}
@@ -5775,6 +5887,11 @@ const ReviewPhase: React.FC<{
             total: totalQuestions ?? session.totalQuestions,
           })}
         </SectionLabel>
+        <PassageExcerpt
+          passageRef={currentQuestion.passageRef}
+          stimuli={resolveStimuli(currentQuestion.stimulusIds, session.stimuli)}
+          className="mb-4 max-w-md"
+        />
         <h2 className="text-lg font-bold text-slate-900 mb-6 leading-snug max-w-md whitespace-pre-line">
           <PromptText
             text={
@@ -6070,8 +6187,6 @@ export const PublishedScoreReview: React.FC<{
   const showChoiceList = session.recapAllOptions === true;
   const answerPoints = session.answerPoints === true;
 
-  const scorePercent =
-    typeof myResponse.score === 'number' ? myResponse.score : null;
   const scorePoints = picked
     ? picked.points &&
       typeof picked.score === 'number' &&
@@ -6129,8 +6244,21 @@ export const PublishedScoreReview: React.FC<{
   const hasTargetGroups = reviewGroups.some(
     (group) => group.targets.length > 0
   );
+  const unscored = new Set(
+    sectionScoringFor(myResponse, session.sections)?.notScored
+  );
+  const nothingScored =
+    unscored.size > 0 &&
+    !session.sections?.some((s) => sectionAward(s) > 0) &&
+    publicQuestions.every((q) => unscored.has(q.id));
+  const scorePercent =
+    typeof myResponse.score === 'number' && !nothingScored
+      ? myResponse.score
+      : null;
   const autoGradedQuestionIds = new Set(
-    publicQuestions.filter((q) => !isFreeResponseType(q.type)).map((q) => q.id)
+    publicQuestions
+      .filter((q) => !isFreeResponseType(q.type) && !unscored.has(q.id))
+      .map((q) => q.id)
   );
   const autoGradedCount = autoGradedQuestionIds.size;
   const correctCount = myResponse.answers.filter(
@@ -6145,7 +6273,26 @@ export const PublishedScoreReview: React.FC<{
       .map((q) => [q.id, q] as const)
   );
   const notChosen = new Set(notChosenQuestionIds(myResponse, session.sections));
-  const awaitingGrade = myResponse.answers.some((a) => {
+  const resultPartLetters = partLetters(publicQuestions);
+  const showsPartGate = (q: QuizPublicQuestion): boolean => {
+    const own = answerById.get(q.id);
+    if (!own || (own.earnedPoints ?? 0) > 0) return false;
+    if (myResponse.grading?.[q.id]?.override === true) return false;
+    return partGateShown(q, publicQuestions, (id) =>
+      answerById.has(id)
+        ? answerById.get(id)?.isCorrect
+        : notChosen.has(id)
+          ? undefined
+          : false
+    );
+  };
+  const teacherScoreOwed = publicQuestions.some(
+    (q) =>
+      !notChosen.has(q.id) &&
+      !myResponse.grading?.[q.id] &&
+      hasTeacherScoredEntry(q, myResponse)
+  );
+  const writtenOwed = myResponse.answers.some((a) => {
     const q = writtenQuestionsById.get(a.questionId);
     return (
       q !== undefined &&
@@ -6158,6 +6305,7 @@ export const PublishedScoreReview: React.FC<{
       )
     );
   });
+  const awaitingGrade = writtenOwed || teacherScoreOwed;
 
   const mediaEnabled = session.mediaResponseEnabled === true;
   const recordingAwaitingGrade =
@@ -6429,11 +6577,13 @@ export const PublishedScoreReview: React.FC<{
             </>
           ) : (
             <p className={`text-sm ${prepText}`}>
-              {awaitingGrade
-                ? t('quizStudent.results.writtenPending')
-                : recordingAwaitingGrade
-                  ? t('quizMediaResponse.playback.provisionalScore')
-                  : t('quizMediaResponse.playback.scorePending')}
+              {nothingScored
+                ? t('quizStudent.results.notScored', 'Not scored')
+                : awaitingGrade
+                  ? t('quizStudent.results.writtenPending')
+                  : recordingAwaitingGrade
+                    ? t('quizMediaResponse.playback.provisionalScore')
+                    : t('quizMediaResponse.playback.scorePending')}
             </p>
           )}
         </section>
@@ -6478,7 +6628,12 @@ export const PublishedScoreReview: React.FC<{
                   )}
                   {group.questions.map((q) => {
                     const idx = publicQuestionIndex.get(q.id) ?? 0;
-                    const ans = answerById.get(q.id);
+                    const notScored = unscored.has(q.id);
+                    const saved = answerById.get(q.id);
+                    const ans =
+                      notScored && saved
+                        ? { ...saved, isCorrect: undefined }
+                        : saved;
                     const studentAnswer = ans?.answer ?? '';
                     const recapStrings = serveLocalizedQuestion(
                       q,
@@ -6510,6 +6665,7 @@ export const PublishedScoreReview: React.FC<{
                       answerPoints &&
                       showResponses &&
                       !isWritten &&
+                      !notScored &&
                       typeof earned === 'number' &&
                       typeof possible === 'number' &&
                       possible > 0
@@ -6522,8 +6678,9 @@ export const PublishedScoreReview: React.FC<{
                     const isIncorrect = isWritten
                       ? false
                       : ans?.isCorrect === false && !isPartial;
-                    const correctAnswer = (revealedAnswers ??
-                      session.revealedAnswers)?.[q.id];
+                    const correctAnswer = notScored
+                      ? undefined
+                      : (revealedAnswers ?? session.revealedAnswers)?.[q.id];
                     const hasRecordedTake =
                       mediaEnabled &&
                       !!responseKey &&
@@ -6558,6 +6715,10 @@ export const PublishedScoreReview: React.FC<{
                           >
                             {idx + 1}
                           </span>
+                          <PartLabel
+                            letter={resultPartLetters.get(q.id)}
+                            className="shrink-0 text-sm"
+                          />
                           <p
                             className={`flex-1 min-w-0 wrap-break-word whitespace-pre-line text-sm font-semibold ${qTextCls}`}
                           >
@@ -6575,6 +6736,13 @@ export const PublishedScoreReview: React.FC<{
                             >
                               {formatScorePoints(questionPoints.earned)} /{' '}
                               {formatScorePoints(questionPoints.possible)}
+                            </span>
+                          )}
+                          {notScored && (
+                            <span
+                              className={`shrink-0 text-xs font-semibold ${subtleText}`}
+                            >
+                              {t('quizStudent.results.notScored', 'Not scored')}
                             </span>
                           )}
                           {isCorrect && (
@@ -6601,6 +6769,13 @@ export const PublishedScoreReview: React.FC<{
                           </div>
                         )}
                         <div className="ml-7 space-y-1.5">
+                          <PassageExcerpt
+                            passageRef={q.passageRef}
+                            stimuli={resolveStimuli(
+                              q.stimulusIds,
+                              session.stimuli
+                            )}
+                          />
                           {isWritten ? (
                             <WrittenAnswerReview
                               studentAnswer={studentAnswer}
@@ -6609,7 +6784,10 @@ export const PublishedScoreReview: React.FC<{
                               maxPoints={q.points ?? 1}
                               rubricSnapshot={q.rubricSnapshot}
                               rubricExamples={revealedRubricExamples?.[q.id]}
-                              hideEmptyResponse={hasRecordedTake}
+                              hideEmptyResponse={
+                                hasRecordedTake || isTeacherScored(q)
+                              }
+                              awaitsGrade={!notScored}
                               paper={paperReviewFor(ans, idx + 1)}
                             />
                           ) : showChoiceList &&
@@ -6688,6 +6866,10 @@ export const PublishedScoreReview: React.FC<{
                               )}
                             </>
                           )}
+                          <PartGateLine
+                            show={showsPartGate(q)}
+                            letter={resultPartLetters.get(q.id)}
+                          />
                           {session.showExplanations === true && (
                             <StudentExplanation
                               entry={revealedExplanations?.[q.id]}
@@ -6999,6 +7181,7 @@ export const WrittenAnswerReview: React.FC<{
   rubricSnapshot?: Rubric;
   rubricExamples?: Record<string, string[]>;
   hideEmptyResponse?: boolean;
+  awaitsGrade?: boolean;
   paper?: WrittenAnswerPaperProps;
 }> = ({
   studentAnswer,
@@ -7008,6 +7191,7 @@ export const WrittenAnswerReview: React.FC<{
   rubricSnapshot,
   rubricExamples,
   hideEmptyResponse = false,
+  awaitsGrade = true,
   paper,
 }) => {
   const { t } = useTranslation();
@@ -7111,6 +7295,7 @@ export const WrittenAnswerReview: React.FC<{
         </>
       )}
       {!hasGrade &&
+        awaitsGrade &&
         (showingLiveAnswer ? (
           <p className="text-[11px] italic text-slate-500">
             {t('quizStudent.written.notGraded')}
@@ -7128,7 +7313,7 @@ function revealedForDisplay(
   type: QuizPublicQuestion['type'] | undefined,
   revealed: string
 ): string {
-  return type === 'MA' || type === 'FIB'
+  return type === 'MA' || type === 'FIB' || type === 'Categorize'
     ? formatAnswerForDisplay(revealed, type)
     : revealed;
 }
@@ -7138,6 +7323,8 @@ function revealMatches(
   given: string,
   revealed: string
 ): boolean {
+  if (type === 'Categorize')
+    return samePlacedCards(given, revealed, normalizeAnswer);
   if (type === 'Matching' || type === 'MA') {
     const parts = (v: string) =>
       (type === 'MA' ? parseMultiAnswer(v) : v.split('|')).map(normalizeAnswer);

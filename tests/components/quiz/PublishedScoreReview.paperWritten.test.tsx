@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type {
@@ -25,6 +25,9 @@ vi.mock('@/config/firebase', () => ({
 }));
 
 import { PublishedScoreReview } from '@/components/quiz/QuizStudentApp';
+import { preloadStudentParts } from '@/components/quiz/onDemandStudentParts';
+
+beforeAll(() => preloadStudentParts());
 
 const QUESTIONS: QuizPublicQuestion[] = [
   {

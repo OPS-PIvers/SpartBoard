@@ -12,7 +12,7 @@ export interface ReadKeyFileOptions {
   multiAnswer?: boolean;
 }
 
-import type { KeyItem } from './types';
+import type { DocLine, KeyItem } from './types';
 
 export { keyFromLines } from './answerKey';
 export { applyAnswerKey, mergeAnswerKey } from './mergeKey';
@@ -21,9 +21,17 @@ export async function readAnswerKeyFile(
   file: Blob,
   options: ReadKeyFileOptions = {}
 ): Promise<KeyItem[]> {
+  return readKeyItems(await readAnswerKeyLines(file, options), {
+    multiAnswer: options.multiAnswer === true,
+  });
+}
+
+export async function readAnswerKeyLines(
+  file: Blob,
+  options: Omit<ReadKeyFileOptions, 'multiAnswer'> = {}
+): Promise<DocLine[]> {
   const fileName = options.fileName ?? (file as File).name ?? '';
   const kind = documentKind(file, fileName);
-  const reader = { multiAnswer: options.multiAnswer === true };
   if (!kind) {
     throw new Error(
       'That answer key can’t be read. Upload a PDF, a Word or OpenDocument file, a rich text file (.rtf) or a Google Doc.'
@@ -41,11 +49,11 @@ export async function readAnswerKeyFile(
   if (kind === 'docx' || kind === 'odt') {
     const { lines } =
       kind === 'docx' ? await readDocx(file) : await readOdt(file);
-    return readKeyItems(lines, reader);
+    return lines;
   }
   if (kind === 'rtf') {
     const { lines } = await readRtf(file);
-    return readKeyItems(lines, reader);
+    return lines;
   }
   if (!options.pdf) {
     throw new Error('Reading a PDF answer key needs the PDF reader.');
@@ -53,5 +61,5 @@ export async function readAnswerKeyFile(
   const { lines } = await readPdf(file, options.pdf, {
     maxPages: MAX_DOCUMENT_PAGES,
   });
-  return readKeyItems(lines, reader);
+  return lines;
 }

@@ -1,3 +1,4 @@
+import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import type {
   QuizAssignment,
   QuizAssignmentSettings,
@@ -19,6 +20,16 @@ import {
 import { fibBlankCount } from '@/utils/quizFibBlanks';
 import { logError } from '@/utils/logError';
 import { multiAnswerCorrectOptions } from '@/utils/quizMultiAnswer';
+
+export function assignSnapshotOf(quiz: QuizData, now: number): QuizData {
+  return {
+    ...quiz,
+    id: crypto.randomUUID(),
+    title: `${quiz.title} (assigned ${new Date(now).toLocaleDateString()})`,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
 
 export interface QuizAssignContent {
   questions: QuizQuestion[];
@@ -82,6 +93,10 @@ const ANSWER_KEY_FIELDS = [
   'alternateAnswers',
   'blankAlternates',
   'allowPartialCredit',
+  'partGroup',
+  'needsPartA',
+  'orderingCredit',
+  'teacherScored',
   'orderingImages',
   'answerImages',
   'matchingTermImages',
@@ -119,6 +134,13 @@ function presentedChoices(q: QuizQuestion): string | null {
         ]),
       ]);
     }
+    case 'Categorize':
+      return JSON.stringify([
+        categoriesOf(q).map(norm),
+        sortedNorm(
+          parseCategorizeAnswer(q.correctAnswer ?? '').map((p) => p.card)
+        ),
+      ]);
     case 'FIB':
       return String(fibBlankCount(q));
     default:

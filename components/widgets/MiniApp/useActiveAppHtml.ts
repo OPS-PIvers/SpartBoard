@@ -20,6 +20,7 @@ export interface ActiveAppHtml {
   app: MiniAppItem | null;
   loading: boolean;
   error: boolean;
+  deleted: boolean;
   retry: () => void;
 }
 
@@ -72,7 +73,7 @@ export function useActiveAppHtml(
     setAttempt((n) => n + 1);
   }, []);
 
-  const base = { retry };
+  const base = { retry, deleted: false };
   if (!key || !activeApp)
     return { ...base, app: activeApp, loading: false, error: false };
   if (fetched?.key !== key)
@@ -89,6 +90,7 @@ export function useActiveAppHtml(
   const kept = fields ? rest : activeApp;
   return {
     ...base,
+    deleted: !fields && activeApp.libraryOwnerUid === uid,
     app: {
       ...kept,
       html,

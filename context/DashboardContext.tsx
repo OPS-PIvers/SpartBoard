@@ -93,6 +93,14 @@ import {
   recordBoardItemPicks,
 } from '@/utils/boardItemPicks';
 import i18n from '@/i18n';
+import {
+  hydrateBoardMiniApps,
+  MAX_HYDRATED_BOARD_BYTES,
+} from '@/utils/hydrateMiniAppHtml';
+import {
+  MINI_APPS_TOO_LARGE_TOAST_KEY,
+  miniAppsTooLargeMessage,
+} from '@/utils/miniAppShareNotice';
 import { useFirestore, type SharedBoardSnapshot } from '@/hooks/useFirestore';
 import { BoardSaveError } from '@/utils/boardSaveError';
 import { TOOLS } from '@/config/tools';
@@ -194,6 +202,7 @@ import { useRosters } from '@/hooks/useRosters';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useDriveReconnected } from '@/hooks/useDriveReconnected';
 import { useCollections } from '@/hooks/useCollections';
+import { endLiveSessionForDeletedBoard } from '@/hooks/useLiveSession';
 import type { DeleteCollectionMode } from '@/hooks/useCollections';
 import {
   useSharedCollection,
@@ -856,7 +865,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     saveDashboards: saveDashboardsFirestore,
     hasDeferredSave,
     deferredSaveBaseline,
-    deleteDashboard: deleteDashboardFirestore,
+    deleteDashboard: deleteDashboardDoc,
     subscribeToDashboards,
     shareDashboard: shareDashboardFirestore,
     shareSubstituteDashboard: shareSubstituteDashboardFirestore,
@@ -1735,6 +1744,32 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   dashboardsRef.current = dashboards;
 
+  const deletedBoardIdsRef = useRef(new Set<string>());
+  const deleteDashboardFirestore = useCallback(
+    async (id: string) => {
+      const board = dashboardsRef.current.find((d) => d.id === id);
+      deletedBoardIdsRef.current.add(id);
+      try {
+        await deleteDashboardDoc(id);
+      } catch (err) {
+        deletedBoardIdsRef.current.delete(id);
+        throw err;
+      }
+      if (!board || !user || isAuthBypass || isViewAsTab) {
+        deletedBoardIdsRef.current.delete(id);
+        return;
+      }
+      void endLiveSessionForDeletedBoard(
+        user.uid,
+        board,
+        dashboardsRef.current.filter(
+          (d) => !deletedBoardIdsRef.current.has(d.id)
+        )
+      ).finally(() => deletedBoardIdsRef.current.delete(id));
+    },
+    [deleteDashboardDoc, user]
+  );
+
   const backupDashboardPIIToDrive = useCallback(
     async (board: Dashboard): Promise<void> => {
       let dashboard = board;
@@ -2096,6 +2131,34 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [isAdmin, driveService, dashboards, deleteDashboardFirestore]
   );
 
+  const warnMiniAppsTooLarge = useCallback(() => {
+    addToast(miniAppsTooLargeMessage(), 'warning', undefined, {
+      replaceKey: MINI_APPS_TOO_LARGE_TOAST_KEY,
+      persist: true,
+    });
+  }, [addToast]);
+
+  const fillMiniAppsForShare = useCallback(
+    async (board: Dashboard, budgetBytes?: number) => {
+      let tooLarge = false;
+      const filled = await hydrateBoardMiniApps(
+        board,
+        user?.uid,
+        budgetBytes,
+        () => {
+          tooLarge = true;
+        }
+      );
+      return {
+        filled,
+        warnIfTooLarge: () => {
+          if (tooLarge) warnMiniAppsTooLarge();
+        },
+      };
+    },
+    [user?.uid, warnMiniAppsTooLarge]
+  );
+
   const handleShareDashboard = useCallback(
     async (
       withTourWidgets: Dashboard,
@@ -2107,8 +2170,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         try {
           const { driveFileId: _backupId, ...shareCopy } =
             scrubDashboardPII(dashboard);
+          const { filled, warnIfTooLarge } =
+            await fillMiniAppsForShare(shareCopy);
           const file = await uploadDriveAsset(driveService, {
-            blob: new Blob([JSON.stringify(shareCopy, null, 2)], {
+            blob: new Blob([JSON.stringify(filled, null, 2)], {
               type: 'application/json',
             }),
             name: `${dashboard.name}.spart`,
@@ -2116,6 +2181,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             audience: 'domain',
             domain: userDomain,
           });
+          warnIfTooLarge();
           return `drive-${file.id}`;
         } catch (e) {
           console.error('Drive sharing failed, falling back to Firestore:', e);
@@ -2123,13 +2189,15 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       }
 
       const hostName = user?.displayName ?? user?.email ?? undefined;
-      const scrubbedSeed = scrubDashboardPII(dashboard);
+      const { filled: scrubbedSeed, warnIfTooLarge } =
+        await fillMiniAppsForShare(scrubDashboardPII(dashboard));
       const shareId = await shareDashboardFirestore(
         scrubbedSeed,
         intendedMode,
         hostName,
         plcId
       );
+      warnIfTooLarge();
       if (intendedMode === 'copy') {
         return shareId;
       }
@@ -2164,6 +2232,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       updateDashboardFields,
       userDomain,
       user,
+      fillMiniAppsForShare,
       // NOTE: substitute-share handler below has its own dep list; this block
       // intentionally tracks `handleShareDashboard` deps only.
     ]
@@ -2172,7 +2241,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const handleShareSubstituteDashboard = useCallback(
     async (input: SubstituteShareInput): Promise<SubstituteShareResult> => {
       const hostName = user?.displayName ?? user?.email ?? undefined;
-      const scrubbedSeed = scrubDashboardPII(input.dashboard);
+      const { filled: scrubbedSeed, warnIfTooLarge } =
+        await fillMiniAppsForShare(
+          scrubDashboardPII(input.dashboard),
+          MAX_HYDRATED_BOARD_BYTES / 2
+        );
 
       const subEmails = input.subEmails ?? [];
       const fileIds = (input.sharedRosters ?? []).map((r) => r.driveFileId);
@@ -2192,6 +2265,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         sharedRosters: grantedRosters(input.sharedRosters, driveGrants),
         hostDisplayName: hostName,
       });
+      warnIfTooLarge();
 
       const attempted = subEmails.length * fileIds.length;
       return {
@@ -2206,7 +2280,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             : null,
       };
     },
-    [shareSubstituteDashboardFirestore, driveService, user]
+    [
+      shareSubstituteDashboardFirestore,
+      driveService,
+      user,
+      fillMiniAppsForShare,
+    ]
   );
 
   const handleLoadSharedDashboard = useCallback(
@@ -4911,9 +4990,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         ...input,
         hostUid: user.uid,
         hostDisplayName: user.displayName,
+        onMiniAppsTooLarge: warnMiniAppsTooLarge,
       });
     },
-    [user, sharedCollectionApi]
+    [user, sharedCollectionApi, warnMiniAppsTooLarge]
   );
 
   const shareLinkedCollection = useCallback(
@@ -4936,10 +5016,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       const linkId = crypto.randomUUID();
       const hostName = user.displayName ?? user.email ?? undefined;
       const shareIdByBoard = new Map<string, string>();
+      const miniAppWarnings: (() => void)[] = [];
       const results = await Promise.allSettled(
         input.boards.map(async (board) => {
+          const { filled, warnIfTooLarge } = await fillMiniAppsForShare(
+            scrubDashboardPII(withoutTransient(board))
+          );
           const shareId = await shareDashboardFirestore(
-            scrubDashboardPII(withoutTransient(board)),
+            filled,
             input.mode,
             hostName,
             undefined,
@@ -4947,6 +5031,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             linkedBoardShareId(linkId, board.id)
           );
           shareIdByBoard.set(board.id, shareId);
+          miniAppWarnings.push(warnIfTooLarge);
         })
       );
       const failed = results.find(
@@ -4988,6 +5073,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           icon: input.collection.icon,
           ...layout,
         });
+        miniAppWarnings.forEach((warn) => warn());
       } catch (err) {
         const before = new Map(input.boards.map((b) => [b.id, b]));
         const priorLink = (b: Dashboard) => ({
@@ -5040,6 +5126,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       linkedCollectionApi,
       updateDashboardFields,
       collectionsApi,
+      fillMiniAppsForShare,
     ]
   );
 
@@ -5077,6 +5164,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         hostDisplayName: user.displayName,
         driveGrants: driveGrants.length > 0 ? driveGrants : undefined,
         sharedRosters: subEmails.length > 0 ? input.sharedRosters : [],
+        onMiniAppsTooLarge: warnMiniAppsTooLarge,
         names: {
           write: async (id, names) => {
             namesOutcome.attempted = true;
@@ -5131,7 +5219,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       warn.flush();
       return shareId;
     },
-    [user, sharedCollectionApi, driveService, addToast]
+    [user, sharedCollectionApi, driveService, addToast, warnMiniAppsTooLarge]
   );
 
   const updateSubstituteCollectionShare = useCallback(
@@ -5177,6 +5265,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           : input.sharedRosters
             ? { sharedRosters: input.sharedRosters }
             : {}),
+        onMiniAppsTooLarge: warnMiniAppsTooLarge,
         names: {
           write: async (id, names, existingFileId) => {
             namesOutcome.attempted = true;
@@ -5225,7 +5314,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       warn.flush();
     },
-    [user, sharedCollectionApi, driveService, addToast]
+    [user, sharedCollectionApi, driveService, addToast, warnMiniAppsTooLarge]
   );
 
   const extendSubstituteCollectionShare = useCallback(
@@ -5820,16 +5909,22 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const linkedSyncDisplayName = user?.displayName ?? user?.email ?? undefined;
   const linkedSyncShareBoard = useCallback(
-    (board: Dashboard, mode: LinkedCollectionMode, linkId: string) =>
-      shareDashboardFirestore(
-        scrubDashboardPII(withoutTransient(board)),
+    async (board: Dashboard, mode: LinkedCollectionMode, linkId: string) => {
+      const { filled, warnIfTooLarge } = await fillMiniAppsForShare(
+        scrubDashboardPII(withoutTransient(board))
+      );
+      const shareId = await shareDashboardFirestore(
+        filled,
         mode,
         linkedSyncDisplayName,
         undefined,
         linkId,
         linkedBoardShareId(linkId, board.id)
-      ),
-    [shareDashboardFirestore, linkedSyncDisplayName]
+      );
+      warnIfTooLarge();
+      return shareId;
+    },
+    [shareDashboardFirestore, linkedSyncDisplayName, fillMiniAppsForShare]
   );
   const linkedSyncCreateBoard = useCallback(
     (data: Dashboard, collectionId: string) =>
@@ -6406,9 +6501,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         : undefined;
       const room =
-        withMyDefault &&
-        type === 'seating-chart' &&
-        !!canAccessFeature?.('seating-chart-v2')
+        withMyDefault && type === 'seating-chart'
           ? readNewestSavedRoom(savedWidgetPresets)
           : undefined;
       const layer =

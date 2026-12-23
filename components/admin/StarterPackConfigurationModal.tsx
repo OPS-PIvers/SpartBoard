@@ -43,14 +43,12 @@ import { Modal } from '@/components/common/Modal';
 import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 
-import {
-  getNamedLucideIcon,
-  NamedLucideIcon,
-  useLucideIconMap,
-} from '@/utils/lucideIconMap';
+import { getNamedLucideIcon, NamedLucideIcon } from '@/utils/lucideIconMap';
+import { STATIC_LUCIDE_ICONS } from '@/utils/lucideStaticIcons';
 import { SNAP_LAYOUTS } from '@/config/snapLayouts';
 import { calculateSnapBounds } from '@/utils/layoutMath';
 import { DraftNumberField } from './DraftNumberField';
+import { ICON_OPTIONS } from './starterPackIcons';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
@@ -67,64 +65,6 @@ const appId =
   String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
   String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
   'spart-board';
-
-const ICON_OPTIONS = [
-  'Wand2',
-  'BookOpen',
-  'Clock',
-  'Star',
-  'Pencil',
-  'Music',
-  'Users',
-  'Calculator',
-  'Globe',
-  'FlaskConical',
-  'Palette',
-  'Trophy',
-  'Heart',
-  'Zap',
-  'BarChart2',
-  'Calendar',
-  'Timer',
-  'CheckSquare',
-  'Layers',
-  'Lightbulb',
-  'Apple',
-  'Backpack',
-  'Bell',
-  'Brain',
-  'Brush',
-  'Bus',
-  'Clipboard',
-  'Coffee',
-  'Compass',
-  'Dna',
-  'Eraser',
-  'GraduationCap',
-  'Languages',
-  'Library',
-  'Magnet',
-  'Map',
-  'Microscope',
-  'Monitor',
-  'Mountain',
-  'Notebook',
-  'Paintbrush',
-  'Paperclip',
-  'Presentation',
-  'Puzzle',
-  'Rocket',
-  'Ruler',
-  'School',
-  'Search',
-  'Settings',
-  'Shapes',
-  'Smile',
-  'Target',
-  'TestTube',
-  'Thermometer',
-  'Trees',
-];
 
 const COLOR_MAP: Record<string, string> = {
   slate: '#64748b',
@@ -546,8 +486,6 @@ export const StarterPackConfigurationModal: React.FC<
     }
   };
 
-  const iconMap = useLucideIconMap();
-
   if (!isOpen) return null;
 
   const header = (
@@ -894,7 +832,7 @@ export const StarterPackConfigurationModal: React.FC<
                     <div className="absolute top-full left-0 mt-2 p-3 bg-white rounded-2xl shadow-xl border border-slate-200 z-popover w-full sm:w-[320px]">
                       <div className="grid grid-cols-6 gap-2 max-h-[240px] overflow-y-auto p-1 custom-scrollbar">
                         {ICON_OPTIONS.map((name) => {
-                          const IconComp = iconMap[name];
+                          const IconComp = STATIC_LUCIDE_ICONS[name];
                           if (!IconComp) return null;
                           return (
                             <button

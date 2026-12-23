@@ -50,6 +50,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'plc-meeting-ai-notes',
   'google-tasks-sync',
   'plc-goal-coach',
+  'plc-video-results',
   'embed-reload',
   'scoreboard-face-edit',
   'mini-app-ai-graded',
@@ -61,8 +62,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'lunch-count-server-send',
   'need-do-put-then-redesign',
   'weather-details',
-  'seating-chart-plans',
-  'seating-chart-v2',
   'noise-meter-pro',
   'document-camera-pro',
   'whiteboard-pro',
@@ -100,6 +99,12 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-question-audio',
   'quiz-random-numbers',
   'quiz-keep-option-order',
+  'quiz-multi-part-items',
+  'quiz-categorize',
+  'quiz-structured-passages',
+  'quiz-section-scoring',
+  'quiz-teacher-scored-items',
+  'quiz-import-structure',
   'student-live-tours',
   'student-results-overview',
   'support-staff',
@@ -114,6 +119,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'assignment-passwords',
   'student-let-in',
   'widget-links',
+  'prompt-live-italic',
 ];
 
 export const PUBLIC_MISSING_DOC_FEATURES: Readonly<

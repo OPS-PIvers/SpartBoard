@@ -1,3 +1,4 @@
+import { answeredElsewhereIds } from '@/utils/quizTeacherScored';
 import type {
   InputSignalCounts,
   QuizLiveState,
@@ -200,7 +201,7 @@ export function liveViewStats(
     answeredCount: countAnsweredQuestions(
       response.answers,
       order.map((q) => q.id),
-      session.paperWrittenQuestionIds
+      answeredElsewhereIds(session)
     ),
     lastActivityAt: lastActivity(
       reported?.activeAt,

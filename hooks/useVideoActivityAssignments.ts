@@ -33,6 +33,12 @@ import {
 import { logError } from '@/utils/logError';
 import { resolveAllowAnonymousJoin } from '@/utils/anonymousJoinStamp';
 import { importedPlcLinkage } from '@/utils/plc';
+import {
+  PLC_VIDEO_RESULTS_FEATURE,
+  videoActivityPlcLink,
+  videoActivityPlcSessionFields,
+  type VideoActivityPlcLink,
+} from '@/utils/plcVideoResults';
 import { vaClassPublishPatcher } from '@/utils/studentResultsPublish';
 import {
   isLiveVideoActivitySession,
@@ -96,6 +102,37 @@ import {
 } from '@/utils/videoActivityClip';
 import { librarySharePath } from '@/utils/shareRoutes';
 
+async function videoActivityPlcLinkFor(
+  userId: string,
+  assignmentId: string,
+  plcId: string,
+  now: number
+): Promise<VideoActivityPlcLink | undefined> {
+  const assignmentSnap = await getDoc(
+    doc(
+      db,
+      'users',
+      userId,
+      VIDEO_ACTIVITY_ASSIGNMENTS_COLLECTION,
+      assignmentId
+    )
+  );
+  const activityId = (
+    assignmentSnap.data() as Partial<VideoActivityAssignment> | undefined
+  )?.activityId;
+  if (!activityId) return undefined;
+  const metaSnap = await getDoc(
+    doc(db, 'users', userId, VIDEO_ACTIVITY_METADATA_COLLECTION, activityId)
+  );
+  const meta = metaSnap.data() as Partial<VideoActivityMetadata> | undefined;
+  return videoActivityPlcLink({
+    plcId,
+    syncGroupId: meta?.sync?.groupId,
+    activityId,
+    now,
+  });
+}
+
 function vaStatusToIndexStatus(
   s: VideoActivityAssignmentStatus
 ): PlcAssignmentIndexEntry['status'] {
@@ -129,6 +166,7 @@ export interface AssignmentActivityRef {
   clip?: VideoActivityData['clip'];
   notes?: VideoActivityData['notes'];
   questions: VideoActivityData['questions'];
+  syncGroupId?: string;
 }
 
 export interface UseVideoActivityAssignmentsResult {
@@ -216,6 +254,8 @@ export const useVideoActivityAssignments = (
   const pageProtectionsOn =
     canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
   const schoolProfileOn = canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
+  const plcVideoResultsOn =
+    canAccessFeature?.(PLC_VIDEO_RESULTS_FEATURE) === true;
   const { setAssignmentTargets } = useSetAssignmentTargets();
 
   const assignmentsRef = useRef<VideoActivityAssignment[]>(assignments);
@@ -339,6 +379,14 @@ export const useVideoActivityAssignments = (
         periodNames: targetPeriodNames,
         rosterIds: targetRosterIds,
         window,
+        plcLink: plcVideoResultsOn
+          ? videoActivityPlcLink({
+              plcId: settings.plc?.id,
+              syncGroupId: activity.syncGroupId,
+              activityId: activity.id,
+              now,
+            })
+          : undefined,
       });
 
       const district = await sessionDistrictStamp();
@@ -377,7 +425,13 @@ export const useVideoActivityAssignments = (
 
       return { id: assignmentId };
     },
-    [userId, tabAwayTimerOn, pageProtectionsOn, schoolProfileOn]
+    [
+      userId,
+      tabAwayTimerOn,
+      pageProtectionsOn,
+      schoolProfileOn,
+      plcVideoResultsOn,
+    ]
   );
 
   const setStatus = useCallback(
@@ -566,8 +620,27 @@ export const useVideoActivityAssignments = (
       if ('dueAtByRosterId' in patch)
         assignmentPatch.dueAtByRosterId =
           patch.dueAtByRosterId ?? deleteField();
+      const clearingPlc = 'plc' in patch && patch.plc === undefined;
+      if (clearingPlc) assignmentPatch.plc = deleteField();
       batchUpdateWithPaths(batch, assignmentRef, assignmentPatch, rowWrites);
       const sessionPatch: Record<string, unknown> = { ...optionPaths };
+      if (clearingPlc) {
+        sessionPatch.plcId = deleteField();
+        sessionPatch.syncGroupId = deleteField();
+        sessionPatch.plcLinkedAt = deleteField();
+      } else if (patch.plc && plcVideoResultsOn) {
+        Object.assign(
+          sessionPatch,
+          videoActivityPlcSessionFields(
+            await videoActivityPlcLinkFor(
+              userId,
+              assignmentId,
+              patch.plc.id,
+              now
+            )
+          )
+        );
+      }
       if (patch.sessionSettings) sessionPatch.settings = patch.sessionSettings;
       if (patch.sessionOptions)
         sessionPatch.sessionOptions = patch.sessionOptions;
@@ -629,7 +702,7 @@ export const useVideoActivityAssignments = (
         }
       }
     },
-    [userId, setAssignmentTargets]
+    [userId, setAssignmentTargets, plcVideoResultsOn]
   );
 
   const setAssignmentClasses = useCallback<
@@ -929,6 +1002,9 @@ export const useVideoActivityAssignments = (
             youtubeUrl: savedMeta.youtubeUrl,
             ...videoActivityPlayback(importedActivity),
             questions: importedActivity.questions,
+            ...(syncedFromLinkage
+              ? { syncGroupId: syncedFromLinkage.groupId }
+              : {}),
           },
           importedSettings,
           'paused'

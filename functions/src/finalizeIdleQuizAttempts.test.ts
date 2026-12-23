@@ -915,6 +915,134 @@ describe('runFinalizeIdleQuizAttempts - Manual due date', () => {
   });
 });
 
+describe('runFinalizeIdleQuizAttempts - Manual due without class periods', () => {
+  const T = CLOSE_SWEEP_SINCE_MS + 30 * 24 * 60 * MIN;
+  const DUE = T - 10 * MIN;
+  const LAST = T - IDLE_MS - MIN;
+  const stale = (extra: Record<string, unknown> = {}) => ({
+    status: 'in-progress',
+    studentUid: 'u1',
+    lastWriteAt: tsVal(LAST),
+    answers: [{ questionId: 'q1', status: 'draft' }],
+    ...extra,
+  });
+  const seed = (
+    session: Record<string, unknown>,
+    data: Record<string, unknown> = stale()
+  ) =>
+    makeStubDb({
+      responses: [{ id: 'r1', sid: 'sess1', data }],
+      sessions: {
+        sess1: {
+          status: 'paused',
+          createdAt: T - 2 * IDLE_MS,
+          dueAt: DUE,
+          closeAt: DUE,
+          manualDue: true,
+          ...session,
+        },
+      },
+    });
+  const sweep = async (
+    session: Record<string, unknown>,
+    data?: Record<string, unknown>
+  ) => {
+    const stub = seed(session, data);
+    const result = await runFinalizeIdleQuizAttempts(stub.db, T);
+    return { result, response: stub.responses[0].data };
+  };
+
+  it('submits paused work at the due, stamped at the last write', async () => {
+    const { result, response } = await sweep({});
+    expect(result.finalized).toBe(1);
+    expect(response.status).toBe('completed');
+    expect(response.autoSubmitted).toBe(true);
+    expect(response.submittedAt).toBe(LAST);
+  });
+
+  it('submits held work on an active session at the due', async () => {
+    const { result } = await sweep(
+      { status: 'active' },
+      stale({ partHeld: true })
+    );
+    expect(result.finalized).toBe(1);
+  });
+
+  it('leaves paused work alone before the due and inside the grace', async () => {
+    for (const at of [T + 60 * MIN, T - 60_000]) {
+      const { result, response } = await sweep({ dueAt: at, closeAt: at });
+      expect(result.skippedPaused).toBe(1);
+      expect(response.status).toBe('in-progress');
+    }
+  });
+
+  it('leaves paused work alone without a Manual due', async () => {
+    const sessions = [
+      { dueAt: null, closeAt: null },
+      { dueAt: null },
+      { closeAt: null },
+      { closeAt: DUE + 5 * MIN },
+    ];
+    for (const session of sessions) {
+      const { result, response } = await sweep(session);
+      expect(result.finalized).toBe(0);
+      expect(response.status).toBe('in-progress');
+    }
+  });
+
+  it('leaves an unmarked session waiting, however old its due', async () => {
+    const old = CLOSE_SWEEP_SINCE_MS + 24 * 60 * MIN;
+    for (const session of [
+      { manualDue: undefined },
+      { manualDue: undefined, dueAt: old, closeAt: old },
+    ]) {
+      const { result, response } = await sweep(session);
+      expect(result.skippedPaused).toBe(1);
+      expect(response.status).toBe('in-progress');
+    }
+  });
+
+  it('leaves a Scheduled session that was opened early waiting', async () => {
+    const { result, response } = await sweep({
+      manualDue: undefined,
+      openAt: null,
+    });
+    expect(result.finalized).toBe(0);
+    expect(response.status).toBe('in-progress');
+  });
+
+  it('leaves a session with class periods to its period rows', async () => {
+    const { result, response } = await sweep(
+      {
+        status: 'active',
+        periodAccess: { A: { state: 'open', openAt: null, closeAt: null } },
+      },
+      stale({ classId: 'A' })
+    );
+    expect(result.finalized).toBe(1);
+    expect(response.submittedAt).toBe(T);
+    const paused = await sweep(
+      {
+        periodAccess: { A: { state: 'open', openAt: null, closeAt: null } },
+      },
+      stale({ classId: 'A' })
+    );
+    expect(paused.result.finalized).toBe(0);
+  });
+
+  it('waits for a reopened student and a running let-in pass', async () => {
+    const reopened = await sweep(
+      {},
+      stale({ unlocked: true, unlockKind: 'reopen' })
+    );
+    expect(reopened.result.finalized).toBe(0);
+    const letIn = await sweep({ studentAccess: { u1: T + IDLE_MS } });
+    expect(letIn.result.finalized).toBe(0);
+    const expired = await sweep({ studentAccess: { u1: T - 1 } });
+    expect(expired.result.finalized).toBe(1);
+  });
+});
+
 describe('runFinalizeIdleQuizAttempts — unresponded markers', () => {
   it('appends an abandoned marker for every publicQuestion with no answer', async () => {
     const { db, responses } = makeStubDb({

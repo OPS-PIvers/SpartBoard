@@ -86,6 +86,11 @@ import { DockLabel } from './dock/DockLabel';
 import { createDockCollisionDetection } from './dock/dockCollision';
 import { ToolDockItem } from './dock/ToolDockItem';
 import { FolderItem } from './dock/FolderItem';
+import {
+  useDockItemHandlers,
+  NO_MINIMIZED_WIDGETS,
+} from './dock/useDockItemHandlers';
+import { sameMinimizedWidgets } from './dock/sameMinimizedWidgets';
 import { QuickAccessButton } from './dock/QuickAccessButton';
 import { SavedWidgetDockItem } from './dock/SavedWidgetDockItem';
 import { useScreenRecord } from '@/hooks/useScreenRecord';
@@ -118,6 +123,11 @@ const SPECIAL_DOCK_TOOLS = new Set<string>([
   'remote',
   'catalyst',
 ]);
+
+const MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: 15 } };
+const TOUCH_SENSOR_OPTIONS = {
+  activationConstraint: { delay: 250, tolerance: 8 },
+};
 
 export const Dock: React.FC = () => {
   const { t } = useTranslation();
@@ -743,12 +753,13 @@ export const Dock: React.FC = () => {
     : [];
 
   const sensors = useSensors(
-    useSensor(MouseSensor, {
-      activationConstraint: { distance: 15 },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 8 },
-    })
+    useSensor(MouseSensor, MOUSE_SENSOR_OPTIONS),
+    useSensor(TouchSensor, TOUCH_SENSOR_OPTIONS)
+  );
+
+  const sortableIds = useMemo(
+    () => dockItems.filter(isDockItemVisible).map(dockItemId),
+    [dockItems, isDockItemVisible]
   );
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -812,7 +823,7 @@ export const Dock: React.FC = () => {
     [dockItems, addItemToFolder, reorderDockItems, isDockItemVisible]
   );
 
-  const minimizedWidgetsByType = useMemo(() => {
+  const latestMinimizedByType = useMemo(() => {
     const acc = {} as Record<WidgetType, WidgetData[]>;
     if (!activeDashboard) return acc;
 
@@ -824,6 +835,13 @@ export const Dock: React.FC = () => {
     }
     return acc;
   }, [activeDashboard, tourHidden]);
+
+  const [minimizedWidgetsByType, setMinimizedWidgetsByType] = useState(
+    latestMinimizedByType
+  );
+  if (!sameMinimizedWidgets(minimizedWidgetsByType, latestMinimizedByType)) {
+    setMinimizedWidgetsByType(latestMinimizedByType);
+  }
 
   const strandedTypes = strandedMinimizedTypes(
     minimizedWidgetsByType,
@@ -840,6 +858,36 @@ export const Dock: React.FC = () => {
     () => new Map(customWidgets.map((w) => [w.id, w.title])),
     [customWidgets]
   );
+
+  const toggleRecording = () => {
+    if (isRecording) void stopRecording();
+    else void startRecording();
+  };
+
+  const itemHandlers = useDockItemHandlers({
+    activate: (type) => {
+      if (type === 'record') toggleRecording();
+      else if (type === 'magic') setShowMagicLayout(true);
+      else if (type === 'remote') handleToggleRemoteMenu();
+      else if (type === 'catalyst') handleToggleCatalystPicker();
+      else addWidget(type, getBuildingAwareOverrides(type));
+    },
+    addFromFolder: (type) => {
+      if (type === 'record') toggleRecording();
+      else if (type === 'magic') setShowMagicLayout(true);
+      else if (type === 'remote') handleToggleRemoteMenu();
+      else addWidget(type, getBuildingAwareOverrides(type));
+    },
+    restore: (id) => updateWidget(id, { minimized: false }),
+    remove: (id) => removeWidget(id),
+    removeAllMinimized: (type) =>
+      removeWidgets(
+        (minimizedWidgetsByType[type as WidgetType] ?? []).map((w) => w.id)
+      ),
+    removeFromDock: (type) => toggleToolVisibility(type),
+    removeFromFolder: (folderId, type) =>
+      moveItemOutOfFolder(folderId, type, dockItems.length),
+  });
 
   const containerPositionClasses =
     dockPosition === 'left'
@@ -1190,7 +1238,7 @@ export const Dock: React.FC = () => {
                   onDragCancel={handleDragCancel}
                 >
                   <SortableContext
-                    items={dockItems.filter(isDockItemVisible).map(dockItemId)}
+                    items={sortableIds}
                     strategy={
                       isVerticalDock
                         ? verticalListSortingStrategy
@@ -1203,6 +1251,8 @@ export const Dock: React.FC = () => {
                           (t) => t.type === item.toolType
                         );
                         if (!tool || !isDockItemVisible(item)) return null;
+                        const handlers = itemHandlers.byType.get(tool.type);
+                        if (!handlers) return null;
 
                         if (
                           item.toolType === 'record' ||
@@ -1214,21 +1264,12 @@ export const Dock: React.FC = () => {
                             <ToolDockItem
                               key={item.toolType}
                               tool={tool}
-                              minimizedWidgets={[]}
-                              onAdd={() => {
-                                if (item.toolType === 'record') {
-                                  if (isRecording) void stopRecording();
-                                  else void startRecording();
-                                } else {
-                                  setShowMagicLayout(true);
-                                }
-                              }}
-                              onRestore={() => undefined}
-                              onDelete={() => undefined}
-                              onDeleteAll={() => undefined}
-                              onRemoveFromDock={() => {
-                                toggleToolVisibility(item.toolType);
-                              }}
+                              minimizedWidgets={NO_MINIMIZED_WIDGETS}
+                              onAdd={handlers.onAdd}
+                              onRestore={itemHandlers.ignore}
+                              onDelete={itemHandlers.ignore}
+                              onDeleteAll={itemHandlers.ignore}
+                              onRemoveFromDock={handlers.onRemoveFromDock}
                               isEditMode={isEditMode}
                               onLongPress={handleLongPress}
                               globalStyle={globalStyle}
@@ -1256,34 +1297,28 @@ export const Dock: React.FC = () => {
                           );
                         }
 
+                        const minimizedWidgets =
+                          minimizedWidgetsByType[tool.type as WidgetType] ??
+                          NO_MINIMIZED_WIDGETS;
+
                         if (item.toolType === 'catalyst') {
-                          const minimizedCatalyst =
-                            minimizedWidgetsByType['catalyst'] ?? [];
                           return (
                             <ToolDockItem
                               key={tool.type}
                               tool={tool}
-                              minimizedWidgets={minimizedCatalyst}
-                              onAdd={handleToggleCatalystPicker}
-                              onRestore={(id) =>
-                                updateWidget(id, { minimized: false })
-                              }
-                              onDelete={(id) => removeWidget(id)}
-                              onDeleteAll={() =>
-                                removeWidgets(
-                                  minimizedCatalyst.map((w) => w.id)
-                                )
-                              }
-                              onRemoveFromDock={() =>
-                                toggleToolVisibility(tool.type)
-                              }
+                              minimizedWidgets={minimizedWidgets}
+                              onAdd={handlers.onAdd}
+                              onRestore={itemHandlers.restore}
+                              onDelete={itemHandlers.remove}
+                              onDeleteAll={handlers.onDeleteAll}
+                              onRemoveFromDock={handlers.onRemoveFromDock}
                               isEditMode={isEditMode}
                               onLongPress={handleLongPress}
                               globalStyle={globalStyle}
                               customLabel={getToolLabel(tool.type)}
                               onClickOverride={
-                                minimizedCatalyst.length === 0
-                                  ? handleToggleCatalystPicker
+                                minimizedWidgets.length === 0
+                                  ? handlers.onAdd
                                   : undefined
                               }
                               buttonRef={catalystButtonRef}
@@ -1298,50 +1333,33 @@ export const Dock: React.FC = () => {
                             <ToolDockItem
                               key={tool.type}
                               tool={tool}
-                              minimizedWidgets={[]}
-                              onAdd={handleToggleRemoteMenu}
-                              onRestore={() => undefined}
-                              onDelete={() => undefined}
-                              onDeleteAll={() => undefined}
-                              onRemoveFromDock={() =>
-                                toggleToolVisibility(tool.type)
-                              }
+                              minimizedWidgets={NO_MINIMIZED_WIDGETS}
+                              onAdd={handlers.onAdd}
+                              onRestore={itemHandlers.ignore}
+                              onDelete={itemHandlers.ignore}
+                              onDeleteAll={itemHandlers.ignore}
+                              onRemoveFromDock={handlers.onRemoveFromDock}
                               isEditMode={isEditMode}
                               onLongPress={handleLongPress}
                               globalStyle={globalStyle}
                               customLabel={getToolLabel(tool.type)}
-                              onClickOverride={handleToggleRemoteMenu}
+                              onClickOverride={handlers.onAdd}
                               buttonRef={remoteButtonRef}
                               dockPosition={dockPosition}
                             />
                           );
                         }
 
-                        const minimizedWidgets =
-                          minimizedWidgetsByType[tool.type as WidgetType] ?? [];
                         return (
                           <ToolDockItem
                             key={tool.type}
                             tool={tool}
                             minimizedWidgets={minimizedWidgets}
-                            onAdd={() =>
-                              addWidget(
-                                tool.type as WidgetType,
-                                getBuildingAwareOverrides(
-                                  tool.type as WidgetType
-                                )
-                              )
-                            }
-                            onRestore={(id) =>
-                              updateWidget(id, { minimized: false })
-                            }
-                            onDelete={(id) => removeWidget(id)}
-                            onDeleteAll={() => {
-                              removeWidgets(minimizedWidgets.map((w) => w.id));
-                            }}
-                            onRemoveFromDock={() => {
-                              toggleToolVisibility(tool.type);
-                            }}
+                            onAdd={handlers.onAdd}
+                            onRestore={itemHandlers.restore}
+                            onDelete={itemHandlers.remove}
+                            onDeleteAll={handlers.onDeleteAll}
+                            onRemoveFromDock={handlers.onRemoveFromDock}
                             isEditMode={isEditMode}
                             onLongPress={handleLongPress}
                             globalStyle={globalStyle}
@@ -1355,33 +1373,13 @@ export const Dock: React.FC = () => {
                           <FolderItem
                             key={item.folder.id}
                             folder={item.folder}
-                            onAdd={(type) => {
-                              if (type === 'record') {
-                                if (isRecording) void stopRecording();
-                                else void startRecording();
-                              } else if (type === 'magic') {
-                                setShowMagicLayout(true);
-                              } else if (type === 'remote') {
-                                handleToggleRemoteMenu();
-                              } else {
-                                addWidget(
-                                  type,
-                                  getBuildingAwareOverrides(type)
-                                );
-                              }
-                            }}
+                            onAdd={itemHandlers.addFromFolder}
                             onRename={setRenamingFolderId}
                             onDelete={deleteFolder}
                             isEditMode={isEditMode}
                             onLongPress={handleLongPress}
                             minimizedWidgetsByType={minimizedWidgetsByType}
-                            onRemoveItem={(folderId, type) =>
-                              moveItemOutOfFolder(
-                                folderId,
-                                type,
-                                dockItems.length
-                              )
-                            }
+                            onRemoveItem={itemHandlers.removeFromFolder}
                             onReorder={reorderFolderItems}
                             globalStyle={globalStyle}
                             dockPosition={dockPosition}

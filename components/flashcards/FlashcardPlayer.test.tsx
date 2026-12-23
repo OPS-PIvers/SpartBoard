@@ -732,3 +732,21 @@ describe('WriteMode wrong answer', () => {
     expect(screen.getByRole('status')).toBeTruthy();
   });
 });
+
+describe('FlashcardPlayer mastery bar', () => {
+  it('is a named progress bar', () => {
+    render(
+      <FlashcardPlayer
+        cards={cards}
+        termLanguage="es-US"
+        definitionLanguage="en-US"
+        adapter={new LocalFlashcardAdapter('player-bar')}
+      />
+    );
+    const bar = screen.getByRole('progressbar', {
+      name: '0 of 4 cards mastered',
+    });
+    expect(bar.getAttribute('aria-valuenow')).toBe('0');
+    expect(bar.getAttribute('aria-valuemax')).toBe('4');
+  });
+});

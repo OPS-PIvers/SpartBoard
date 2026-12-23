@@ -56,6 +56,8 @@ import { PromptFooterContext } from './questionFieldContexts';
 import { StimulusTabFields } from './StimulusTabFields';
 import { CalculatorKindControl } from './CalculatorKindControl';
 import { StimulusPickerModal } from './StimulusPickerModal';
+import { PassageEditor } from './PassageEditor';
+import { PassageStructureButton } from './PassageStructureButton';
 import {
   copyDriveAsset,
   driveViewUrl,
@@ -765,7 +767,16 @@ const StimulusCard: React.FC<{
       </div>
       {open && (
         <div className="px-3 pb-3 pt-1 border-t border-slate-100 space-y-3">
-          {s.type === 'text' ? (
+          {s.type === 'text' && s.passage ? (
+            <PassageEditor
+              passage={s.passage}
+              tourType={tourType}
+              onChange={(updates) => updateStimulus(s.id, updates)}
+              onRemoveStructure={() =>
+                updateStimulus(s.id, { passage: undefined })
+              }
+            />
+          ) : s.type === 'text' ? (
             <div>
               <SectionLabel
                 size="xs"
@@ -788,6 +799,11 @@ const StimulusCard: React.FC<{
                 rows={6}
                 placeholder="Paste or type the text students will read."
                 className="w-full px-2.5 py-2 border-2 border-slate-200 rounded-lg text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary/50"
+              />
+              <PassageStructureButton
+                stimulus={s}
+                tourType={tourType}
+                onChange={(updates) => updateStimulus(s.id, updates)}
               />
             </div>
           ) : s.type === 'word-bank' ? (

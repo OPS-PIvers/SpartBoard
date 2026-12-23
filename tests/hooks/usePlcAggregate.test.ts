@@ -1,7 +1,9 @@
+import React from 'react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { usePlcAggregate, parsePlcAggregate } from '@/hooks/usePlcAggregate';
+import { AuthContext } from '@/context/AuthContextValue';
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
@@ -36,7 +38,9 @@ function fakeSnap(docs: Array<{ id: string; data: Record<string, unknown> }>) {
   };
 }
 
-function renderWithCapturedSnapshot() {
+function renderWithCapturedSnapshot(
+  wrapper?: (props: { children: React.ReactNode }) => React.ReactElement
+) {
   let onNext: (snap: unknown) => void = () => undefined;
   let onError: (err: Error) => void = () => undefined;
   mockOnSnapshot.mockImplementation((_ref, next, err) => {
@@ -44,7 +48,7 @@ function renderWithCapturedSnapshot() {
     onError = err as (e: Error) => void;
     return () => undefined;
   });
-  const rendered = renderHook(() => usePlcAggregate(PLC_ID));
+  const rendered = renderHook(() => usePlcAggregate(PLC_ID), { wrapper });
   return {
     ...rendered,
     emit: (docs: Array<{ id: string; data: Record<string, unknown> }>) =>
@@ -321,6 +325,36 @@ describe('usePlcAggregate — listener wiring + selectors', () => {
       'quiz',
     ]);
     expect(result.current.aggregatesById.cards).toBeUndefined();
+  });
+
+  it('hides video aggregates until the preview is on', () => {
+    const { result, emit } = renderWithCapturedSnapshot();
+    emit([
+      { id: 'quiz', data: validAggregateData() },
+      { id: 'video', data: validAggregateData({ kind: 'video-activity' }) },
+    ]);
+    expect(result.current.aggregates.map((a) => a.assessmentId)).toEqual([
+      'quiz',
+    ]);
+    expect(result.current.aggregatesById.video).toBeUndefined();
+  });
+
+  it('shows video aggregates with the preview on', () => {
+    const value = {
+      canAccessFeature: (id: string) => id === 'plc-video-results',
+    } as unknown as React.ContextType<typeof AuthContext>;
+    const { result, emit } = renderWithCapturedSnapshot(({ children }) =>
+      React.createElement(AuthContext.Provider, { value }, children)
+    );
+    emit([
+      { id: 'quiz', data: validAggregateData() },
+      { id: 'video', data: validAggregateData({ kind: 'video-activity' }) },
+    ]);
+    expect(result.current.aggregates.map((a) => a.assessmentId)).toEqual([
+      'quiz',
+      'video',
+    ]);
+    expect(result.current.aggregatesById.video?.kind).toBe('video-activity');
   });
 
   it('drops malformed docs but keeps valid siblings', () => {

@@ -124,7 +124,8 @@ export async function restoreSharedQuizContent(
   shared: SharedQuizContent,
   saveBank?: (bank: QuestionBankData) => Promise<unknown>,
   newId: () => string = () => crypto.randomUUID(),
-  now: number = Date.now()
+  now: number = Date.now(),
+  savedBanks?: Map<string, BankContent>
 ): Promise<RestoredSharedQuiz> {
   const { banks: rawBanks, ...rest } = shared;
   const questions = withParsedRubrics(rest.questions ?? []);
@@ -140,6 +141,12 @@ export async function restoreSharedQuizContent(
     for (const bank of sharedBanks ?? []) {
       if (!saveBank || newIdByKey.has(bank.key)) continue;
       if (!slots.some((s) => bankSlotKey(s) === bank.key)) continue;
+      const saved = savedBanks?.get(bank.id);
+      if (saved) {
+        newIdByKey.set(bank.key, saved.id);
+        banks.set(saved.id, saved);
+        continue;
+      }
       const id = newId();
       const data: QuestionBankData = {
         id,
@@ -152,13 +159,15 @@ export async function restoreSharedQuizContent(
       };
       await saveBank(data);
       newIdByKey.set(bank.key, id);
-      banks.set(id, {
+      const content: BankContent = {
         id,
         title: data.title,
         questions: data.questions,
         ...(data.stimuli ? { stimuli: data.stimuli } : {}),
         ...(data.targets ? { targets: data.targets } : {}),
-      });
+      };
+      banks.set(id, content);
+      savedBanks?.set(bank.id, content);
     }
     bankSlots = slots.map((slot) => {
       const id = newIdByKey.get(bankSlotKey(slot));

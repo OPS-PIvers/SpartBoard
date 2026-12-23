@@ -1,3 +1,4 @@
+import type { BankContent } from '@/utils/questionBanks';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -25,6 +26,7 @@ import {
   type QuizTranslationIndexEntry,
 } from '@/types';
 import { QuizDriveService } from '@/utils/quizDriveService';
+import { assignSnapshotOf } from '@/utils/quizAssignBankDraw';
 import {
   MockQuizDriveService,
   QuizDriveLike,
@@ -45,7 +47,7 @@ import { buildQuizSearchText } from '@/utils/quizSearchText';
 import { quizServedQuestionCount } from '@/utils/questionBanks';
 import {
   clearSatisfiedNeedsKey,
-  countQuestionsNeedingKey,
+  quizNeedsKeyTotal,
 } from '@/utils/quizNeedsKey';
 import {
   normalizeQuizQuestions,
@@ -110,7 +112,8 @@ export interface UseQuizResult {
   ) => Promise<string>;
   importSharedQuiz: (
     shareId: string,
-    saveBank?: (bank: QuestionBankData) => Promise<unknown>
+    saveBank?: (bank: QuestionBankData) => Promise<unknown>,
+    savedBanks?: Map<string, BankContent>
   ) => Promise<string>;
   pullSyncedQuiz: (quizMeta: QuizMetadata) => Promise<QuizMetadata>;
   detachSyncedQuiz: (quizMeta: QuizMetadata) => Promise<QuizMetadata>;
@@ -269,7 +272,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         driveFileId,
         questionCount: quizServedQuestionCount(quiz),
         searchText: buildQuizSearchText(quiz.questions),
-        needsKeyCount: countQuestionsNeedingKey(updatedQuiz.questions),
+        needsKeyCount: quizNeedsKeyTotal(updatedQuiz),
         createdAt: quiz.createdAt,
         updatedAt: updatedQuiz.updatedAt,
         ...(existingMeta?.folderId !== undefined
@@ -366,7 +369,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         driveFileId,
         questionCount: quizServedQuestionCount(refreshed),
         searchText: buildQuizSearchText(canonical.questions),
-        needsKeyCount: countQuestionsNeedingKey(canonical.questions),
+        needsKeyCount: quizNeedsKeyTotal(canonical),
         createdAt: quizMeta.createdAt,
         updatedAt: now,
         ...(quizMeta.folderId !== undefined
@@ -504,14 +507,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         await drive.patchQuiz({ ...quiz, updatedAt: now }, existingDriveFileId);
         return existingDriveFileId;
       }
-      const snapshot: QuizData = {
-        ...quiz,
-        id: crypto.randomUUID(),
-        title: `${quiz.title} (assigned ${new Date(now).toLocaleDateString()})`,
-        createdAt: now,
-        updatedAt: now,
-      };
-      return drive.saveQuiz(snapshot);
+      return drive.saveQuiz(assignSnapshotOf(quiz, now));
     },
     [userId, getDriveService]
   );
@@ -668,7 +664,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
           driveFileId: createdDriveFileId,
           questionCount: quizServedQuestionCount(fresh),
           searchText: buildQuizSearchText(fresh.questions),
-          needsKeyCount: countQuestionsNeedingKey(fresh.questions),
+          needsKeyCount: quizNeedsKeyTotal(fresh),
           createdAt: fresh.createdAt,
           updatedAt: fresh.updatedAt,
           ...(sourceMeta.folderId !== undefined
@@ -744,7 +740,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         driveFileId,
         questionCount: quizServedQuestionCount(data),
         searchText: buildQuizSearchText(data.questions),
-        needsKeyCount: countQuestionsNeedingKey(data.questions),
+        needsKeyCount: quizNeedsKeyTotal(data),
         createdAt: now,
         updatedAt: now,
         sync: {
@@ -808,7 +804,8 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
   const importSharedQuiz = useCallback(
     async (
       shareId: string,
-      saveBank?: (bank: QuestionBankData) => Promise<unknown>
+      saveBank?: (bank: QuestionBankData) => Promise<unknown>,
+      savedBanks?: Map<string, BankContent>
     ): Promise<string> => {
       if (!userId) throw new Error('Not authenticated');
       const snap = await getDoc(doc(db, 'shared_quizzes', shareId));
@@ -817,7 +814,13 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         originalAuthor: string;
         sharedAt: number;
       };
-      const { content } = await restoreSharedQuizContent(shared, saveBank);
+      const { content } = await restoreSharedQuizContent(
+        shared,
+        saveBank,
+        undefined,
+        undefined,
+        savedBanks
+      );
       const newQuiz: QuizData = {
         ...content,
         id: crypto.randomUUID(),

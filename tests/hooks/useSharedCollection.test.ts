@@ -116,9 +116,11 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 const loadQuizMock = vi.fn();
+const saveQuizMock = vi.fn();
 vi.mock('@/utils/quizDriveService', () => ({
   QuizDriveService: class {
     loadQuiz = loadQuizMock;
+    saveQuiz = saveQuizMock;
   },
 }));
 const loadSetMock = vi.fn();
@@ -240,6 +242,33 @@ describe('useSharedCollection', () => {
     expect(parent.intendedMode).toBe('substitute');
     expect(parent.expiresAt).toBe(9999999999999);
     expect(parent.buildingId).toBe('middle-school');
+  });
+
+  it('reports Mini Apps too large for a shared folder once', async () => {
+    const helpers = await getHelpers();
+    helpers.docs.set('users/host-uid/miniapps/huge', {
+      html: 'x'.repeat(1_000_000),
+    });
+    const big = (id: string) => ({
+      ...dashboard(id),
+      widgets: [
+        {
+          id: `${id}-w`,
+          type: 'miniApp',
+          config: { activeApp: { id: 'huge', title: 'A', html: '' } },
+        },
+      ] as unknown as Dashboard['widgets'],
+    });
+    const onMiniAppsTooLarge = vi.fn();
+    const { result } = renderHook(() => useSharedCollection());
+    await result.current.shareCollection({
+      collection: sourceCollection(),
+      boards: [big('b1'), big('b2')],
+      hostUid: 'host-uid',
+      hostDisplayName: 'Mr. Teacher',
+      onMiniAppsTooLarge,
+    });
+    expect(onMiniAppsTooLarge).toHaveBeenCalledTimes(1);
   });
 
   it('writes the full Mini App html into shared boards', async () => {
@@ -792,6 +821,87 @@ describe('useSharedCollection', () => {
       expect(
         helpers.docs.has(`shared_collections/${shareId}/content/quiz_q-1`)
       ).toBe(false);
+    });
+
+    it('writes a quiz’s question bank pulls into the share’s keys', async () => {
+      const helpers = await getHelpers();
+      helpers.docs.set('users/host-uid/quizzes/q-1', {
+        id: 'q-1',
+        title: 'Cells',
+        driveFileId: 'quiz-file-1',
+      });
+      helpers.docs.set('users/host-uid/question_banks/bank-1', {
+        id: 'bank-1',
+        title: 'Organelles',
+        driveFileId: 'bank-file-1',
+      });
+      const mc = (id: string) => ({
+        id,
+        type: 'MC',
+        text: id,
+        correctAnswer: 'yes',
+        incorrectAnswers: ['no'],
+      });
+      loadQuizMock.mockImplementation((fileId: string) =>
+        Promise.resolve(
+          fileId === 'bank-file-1'
+            ? {
+                id: 'bank-1',
+                title: 'Organelles',
+                questions: [mc('b1'), mc('b2')],
+              }
+            : {
+                id: 'q-1',
+                title: 'Cells',
+                questions: [mc('q1')],
+                bankSlots: [
+                  {
+                    id: 'slot-1',
+                    bankId: 'bank-1',
+                    bankTitle: 'Organelles',
+                    mode: 'random',
+                    count: 1,
+                  },
+                ],
+              }
+        )
+      );
+      saveQuizMock.mockResolvedValueOnce('resolved-file-1');
+      const quizBoard = {
+        ...dashboard('b1'),
+        widgets: [
+          {
+            id: 'w1',
+            type: 'quiz',
+            position: { x: 0, y: 0 },
+            config: { selectedQuizId: 'q-1' },
+          },
+        ] as unknown as Dashboard['widgets'],
+      };
+
+      const { shareId } = await shareWithDrawing([quizBoard]);
+      loadQuizMock.mockReset();
+
+      const key = helpers.docs.get(
+        `shared_collections/${shareId}/keys/quiz_q-1`
+      ) as {
+        payload: {
+          quiz: {
+            questions: { id: string }[];
+            sessionBankSlots: { count: number; poolQuestionIds: string[] }[];
+            resolvedDriveFileId: string;
+          };
+        };
+      };
+      expect(key.payload.quiz.questions.map((q) => q.id)).toEqual([
+        'q1',
+        'b1',
+        'b2',
+      ]);
+      expect(key.payload.quiz.sessionBankSlots).toMatchObject([
+        { count: 1, poolQuestionIds: ['b1', 'b2'] },
+      ]);
+      expect(key.payload.quiz.resolvedDriveFileId).toBe('resolved-file-1');
     });
 
     it('writes a video activity into the share’s keys, not its content', async () => {
