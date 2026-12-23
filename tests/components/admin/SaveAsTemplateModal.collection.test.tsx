@@ -31,6 +31,10 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ user: { email: 'admin@example.com' } }),
 }));
 
+vi.mock('@/context/useDashboard', () => ({
+  useDashboard: () => ({ addToast: vi.fn() }),
+}));
+
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => [],
 }));

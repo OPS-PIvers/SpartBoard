@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import type { Collection, Dashboard } from '@/types';
+import { getDoc } from 'firebase/firestore';
 
 vi.mock('./useAuth', () => ({
   useAuth: () => ({
@@ -382,5 +383,52 @@ describe('shareLinkedCollection', () => {
       })
     ).rejects.toThrow();
     expect(shareDashboardMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('sharing a board whose Mini Apps do not fit', () => {
+  const slimBoard = (): Dashboard => ({
+    ...board('big', 'week'),
+    widgets: [
+      {
+        id: 'w1',
+        type: 'miniApp',
+        x: 0,
+        y: 0,
+        w: 400,
+        h: 300,
+        z: 1,
+        flipped: false,
+        config: { activeApp: { id: 'app-big', title: 'Big', html: '' } },
+      },
+    ],
+  });
+
+  it('tells the teacher before the link is made', async () => {
+    vi.mocked(getDoc).mockResolvedValue({
+      exists: () => true,
+      data: () => ({ html: 'x'.repeat(1_000_000) }),
+    } as never);
+    const ctx = await setup([slimBoard()]);
+    let makeLink: (shareId: string) => void = () => undefined;
+    shareDashboardMock.mockImplementation(
+      () => new Promise<string>((resolve) => (makeLink = resolve))
+    );
+
+    let link: Promise<string> | undefined;
+    await act(async () => {
+      link = current(ctx).shareDashboard(slimBoard(), 'copy');
+      await Promise.resolve();
+    });
+
+    await waitFor(() =>
+      expect(current(ctx).toasts.map((toast) => toast.message)).toContain(
+        'Some Mini Apps are too large to share. They will appear empty for others.'
+      )
+    );
+    await act(async () => {
+      makeLink('share-big');
+      await link;
+    });
   });
 });

@@ -244,6 +244,33 @@ describe('useSharedCollection', () => {
     expect(parent.buildingId).toBe('middle-school');
   });
 
+  it('reports Mini Apps too large for a shared folder once', async () => {
+    const helpers = await getHelpers();
+    helpers.docs.set('users/host-uid/miniapps/huge', {
+      html: 'x'.repeat(1_000_000),
+    });
+    const big = (id: string) => ({
+      ...dashboard(id),
+      widgets: [
+        {
+          id: `${id}-w`,
+          type: 'miniApp',
+          config: { activeApp: { id: 'huge', title: 'A', html: '' } },
+        },
+      ] as unknown as Dashboard['widgets'],
+    });
+    const onMiniAppsTooLarge = vi.fn();
+    const { result } = renderHook(() => useSharedCollection());
+    await result.current.shareCollection({
+      collection: sourceCollection(),
+      boards: [big('b1'), big('b2')],
+      hostUid: 'host-uid',
+      hostDisplayName: 'Mr. Teacher',
+      onMiniAppsTooLarge,
+    });
+    expect(onMiniAppsTooLarge).toHaveBeenCalledTimes(1);
+  });
+
   it('writes the full Mini App html into shared boards', async () => {
     const helpers = await getHelpers();
     helpers.docs.set('users/host-uid/miniapps/app1', { html: '<p>full</p>' });

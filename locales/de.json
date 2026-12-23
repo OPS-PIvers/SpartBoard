@@ -1706,6 +1706,10 @@
       "delete": "Löschen"
     }
   },
+  "miniAppNotices": {
+    "tooLargeToShare": "Einige Mini-Apps sind zu groß zum Teilen. Sie erscheinen für andere leer.",
+    "deletedFromLibrary": "Diese App wurde aus deiner Bibliothek gelöscht."
+  },
   "shareCollection": {
     "title": "Ordner teilen",
     "subtitle": "{{count}} Tafel(n) aus diesem Ordner werden geteilt.",

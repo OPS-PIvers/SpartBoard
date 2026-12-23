@@ -112,6 +112,26 @@ describe('hydrateMiniAppHtml', () => {
     expect(await hydrateBoardMiniApps(slim, 'o')).toBe(slim);
   });
 
+  it('reports a board that is too large, and only that board', async () => {
+    getDocMock.mockResolvedValue(snap({ html: 'x'.repeat(950_000) }));
+    const slim = {
+      id: 'b',
+      widgets: [miniApp('a', {})],
+    } as unknown as Dashboard;
+    const onTooLarge = vi.fn();
+    await hydrateBoardMiniApps(slim, 'o', undefined, onTooLarge);
+    expect(onTooLarge).toHaveBeenCalledTimes(1);
+
+    getDocMock.mockResolvedValue(snap({ html: 'ok' }));
+    clearMiniAppLibraryCache();
+    onTooLarge.mockClear();
+    await hydrateBoardMiniApps(slim, 'o', undefined, onTooLarge);
+    getDocMock.mockResolvedValue(snap(null));
+    clearMiniAppLibraryCache();
+    await hydrateBoardMiniApps(slim, 'o', undefined, onTooLarge);
+    expect(onTooLarge).not.toHaveBeenCalled();
+  });
+
   it('skips an app id that contains a slash', async () => {
     getDocMock.mockResolvedValue(snap({ html: 'ok' }));
     const widgets = [miniApp('a/b', {}), miniApp('c', {})];

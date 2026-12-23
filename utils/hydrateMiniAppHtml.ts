@@ -133,21 +133,26 @@ export async function hydrateMiniAppConfig<T>(
 const withinBudget = <T extends Dashboard>(
   board: T,
   next: T,
-  budgetBytes: number
-): T =>
-  new TextEncoder().encode(JSON.stringify(next)).length > budgetBytes
-    ? board
-    : next;
+  budgetBytes: number,
+  onTooLarge?: () => void
+): T => {
+  if (new TextEncoder().encode(JSON.stringify(next)).length <= budgetBytes) {
+    return next;
+  }
+  onTooLarge?.();
+  return board;
+};
 
 export async function hydrateBoardMiniApps<T extends Dashboard>(
   board: T,
   ownerUid: string | undefined,
-  budgetBytes = MAX_HYDRATED_BOARD_BYTES
+  budgetBytes = MAX_HYDRATED_BOARD_BYTES,
+  onTooLarge?: () => void
 ): Promise<T> {
   if (!Array.isArray(board.widgets)) return board;
   const widgets = await hydrateMiniAppHtml(board.widgets, ownerUid);
   if (widgets === board.widgets) return board;
-  return withinBudget(board, { ...board, widgets }, budgetBytes);
+  return withinBudget(board, { ...board, widgets }, budgetBytes, onTooLarge);
 }
 
 export function fillBoardMiniAppsFromCache<T extends Dashboard>(

@@ -68,15 +68,18 @@ describe('useMiniAppSlimCopies', () => {
 describe('slimMiniAppCopy', () => {
   it('keeps only id, title and date', () => {
     expect(
-      slimMiniAppCopy({
-        id: 'a',
-        title: 'T',
-        html: '<p>x</p>',
-        htmlFile: { driveFileId: 'd', bytes: 3 },
-        createdAt: 7,
-        order: 2,
-        collectsResults: true,
-      })
+      slimMiniAppCopy(
+        {
+          id: 'a',
+          title: 'T',
+          html: '<p>x</p>',
+          htmlFile: { driveFileId: 'd', bytes: 3 },
+          createdAt: 7,
+          order: 2,
+          collectsResults: true,
+        },
+        undefined
+      )
     ).toEqual({
       id: 'a',
       title: 'T',
@@ -90,15 +93,18 @@ describe('slimMiniAppCopy', () => {
     const submitCheck = { len: 9, submits: true };
     const manifest = { questions: [] } as unknown as MiniAppItem['manifest'];
     expect(
-      slimMiniAppCopy({
-        id: 'a',
-        title: 'T',
-        html: '<p>x</p>',
-        createdAt: 7,
-        collectsResults: true,
-        manifest,
-        submitCheck,
-      })
+      slimMiniAppCopy(
+        {
+          id: 'a',
+          title: 'T',
+          html: '<p>x</p>',
+          createdAt: 7,
+          collectsResults: true,
+          manifest,
+          submitCheck,
+        },
+        undefined
+      )
     ).toEqual({
       id: 'a',
       title: 'T',
@@ -125,10 +131,12 @@ describe('appToRun', () => {
     inShare: false,
     linkedShareId: undefined,
     ownLibrary: [app],
+    ownerUid: 'u1',
   };
 
   it('writes a slim copy for an app in the teacher library', () => {
-    expect(appToRun(base)).toEqual(slimMiniAppCopy(app));
+    expect(appToRun(base)).toEqual(slimMiniAppCopy(app, 'u1'));
+    expect(appToRun(base).libraryOwnerUid).toBe('u1');
     expect(appToRun(base).html).toBe('');
   });
 

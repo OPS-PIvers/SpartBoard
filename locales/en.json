@@ -3058,6 +3058,10 @@
       "delete": "Delete"
     }
   },
+  "miniAppNotices": {
+    "tooLargeToShare": "Some Mini Apps are too large to share. They will appear empty for others.",
+    "deletedFromLibrary": "This app was deleted from your library."
+  },
   "shareCollection": {
     "title": "Share Folder",
     "subtitle": "Sharing {{count}} board(s) from this folder.",
