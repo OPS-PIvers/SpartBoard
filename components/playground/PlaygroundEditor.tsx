@@ -3349,8 +3349,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           };
         }}
       />
-      {editor.save === 'conflict' && <SketchConflictBar editor={editor} />}
       <div className="relative flex min-h-0 flex-1">
+        {editor.save === 'conflict' && <SketchConflictBar editor={editor} />}
         {narrow ? (
           <PlaygroundPhoneBar
             sketch={sketch}

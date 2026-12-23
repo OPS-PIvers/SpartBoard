@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   deleteField,
   doc,
@@ -27,7 +33,6 @@ const REFUSED_CODES = new Set([
   'permission-denied',
   'unauthenticated',
   'invalid-argument',
-  'failed-precondition',
 ]);
 
 const EDITOR_FIELDS = [
@@ -80,6 +85,21 @@ export type SaveState =
   'saved' | 'saving' | 'error' | 'too-big' | 'refused' | 'newer' | 'conflict';
 export type LoadState =
   'loading' | 'ready' | 'missing' | 'deleted' | 'stale' | 'error';
+
+const sortKeys = (_key: string, value: unknown): unknown =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(
+        Object.entries(value).sort(([a], [b]) => a.localeCompare(b))
+      )
+    : value;
+
+const contentKey = (s: Sketch): string => {
+  const c = readSketch(s.id, toStored(s));
+  return JSON.stringify(
+    [c.title, c.frames, c.pieces, c.instructions, c.chosenFrameId ?? null],
+    sortKeys
+  );
+};
 
 export interface SketchSnapshot {
   sketch: Sketch | null;
@@ -189,8 +209,11 @@ export function useSketchEditor(
   const gone = useRef(false);
   const known = useRef(new Set<string>());
   const theirs = useRef<Sketch | null>(null);
+  const baseContent = useRef('');
+  const reloads = useRef(0);
   const adopt = useCallback((next: Sketch) => {
     known.current.add(sketchStamp(next));
+    baseContent.current = contentKey(next);
     theirs.current = null;
     past.current = [];
     future.current = [];
@@ -215,6 +238,7 @@ export function useSketchEditor(
     personRef.current = person;
   }, [person]);
 
+  const flushRef = useRef<() => Promise<void>>(() => Promise.resolve());
   const flush = useCallback(async () => {
     if (timer.current) {
       clearTimeout(timer.current);
@@ -241,8 +265,14 @@ export function useSketchEditor(
     present.current = stamped;
     known.current.add(sketchStamp(stamped));
     let write: Promise<SketchWriteResult> | null = null;
+    const reloadsAtStart = reloads.current;
+    const writeAgain = () => {
+      dirty.current = true;
+      setSave('saving');
+      void flushRef.current();
+    };
     try {
-      write = store.write(stamped, known.current);
+      write = store.write(stamped, new Set(known.current));
       inFlight.current = write;
       const result = await write;
       if (result === 'gone') {
@@ -254,17 +284,30 @@ export function useSketchEditor(
         return;
       }
       if (typeof result === 'object') {
+        if (reloads.current !== reloadsAtStart) return;
+        const other = sketchStamp(result.theirs);
+        if (
+          known.current.has(other) ||
+          contentKey(result.theirs) === baseContent.current
+        ) {
+          known.current.add(other);
+          writeAgain();
+          return;
+        }
         theirs.current ??= result.theirs;
         dirty.current = true;
         setSave('conflict');
         return;
       }
+      if (reloads.current === reloadsAtStart)
+        baseContent.current = contentKey(stamped);
       if (theirs.current) {
         if (dirty.current || gestureBase.current) return;
         adopt(theirs.current);
       }
       if (!dirty.current) setSave('saved');
     } catch (err) {
+      if (reloads.current !== reloadsAtStart) return;
       dirty.current = true;
       const code = errorCode(err);
       const tooBig =
@@ -287,6 +330,10 @@ export function useSketchEditor(
       if (inFlight.current === write) inFlight.current = null;
     }
   }, [adopt, markGone, markStale, store]);
+
+  useLayoutEffect(() => {
+    flushRef.current = flush;
+  }, [flush]);
 
   useEffect(() => {
     if (save !== 'error') return;
@@ -328,13 +375,17 @@ export function useSketchEditor(
           return;
         }
         const editing = dirty.current || !!gestureBase.current;
-        const foreign = !known.current.has(sketchStamp(remote));
+        const unseen = !known.current.has(sketchStamp(remote));
+        const serverFieldsOnly =
+          unseen && contentKey(remote) === baseContent.current;
+        if (serverFieldsOnly) known.current.add(sketchStamp(remote));
+        const foreign = unseen && !serverFieldsOnly;
         const ownEcho =
           remote.updatedAt === mine.updatedAt &&
           remote.updatedBy.uid === mine.updatedBy.uid;
         const keepShowingMine = foreign
           ? editing || !!inFlight.current
-          : editing || snap.hasPendingWrites || ownEcho;
+          : serverFieldsOnly || editing || snap.hasPendingWrites || ownEcho;
         if (keepShowingMine) {
           if (foreign) {
             theirs.current = remote;
@@ -363,7 +414,7 @@ export function useSketchEditor(
 
   useEffect(() => {
     const onLeave = (e: BeforeUnloadEvent) => {
-      if (!dirty.current) return;
+      if (!dirty.current && !inFlight.current) return;
       void flush();
       e.preventDefault();
     };
@@ -418,6 +469,7 @@ export function useSketchEditor(
     if (timer.current) clearTimeout(timer.current);
     dirty.current = false;
     gestureBase.current = null;
+    reloads.current += 1;
     adopt(next);
     setSave('saved');
   }, [adopt]);
@@ -427,6 +479,7 @@ export function useSketchEditor(
     const mine = present.current;
     if (!other || !mine) return;
     known.current.add(sketchStamp(other));
+    baseContent.current = contentKey(other);
     theirs.current = null;
     set(withServerFields(mine, other));
     schedule();

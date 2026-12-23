@@ -26,15 +26,15 @@ vi.mock('firebase/firestore', () => ({
       update: (...args: unknown[]) => void;
     }) => Promise<unknown>
   ) => {
-    let args: unknown[] | null = null;
+    const updates: unknown[][] = [];
     const result = await run({
       get: () =>
         Promise.resolve({ exists: () => true, data: () => h.server ?? stored }),
-      update: (...a) => {
-        args = a;
+      update: (...args) => {
+        updates.push(args);
       },
     });
-    if (args) await h.updateDoc(...args);
+    for (const args of updates) await h.updateDoc(...args);
     return result;
   },
   onSnapshot: (_ref: unknown, next: (snap: Snap) => void) => {
@@ -345,4 +345,132 @@ describe('useSketchEditor when the sketch changed elsewhere', () => {
     expect(result.current.save).toBe('saved');
     expect(h.updateDoc).toHaveBeenCalledTimes(2);
   });
+
+  const slowWrite = () => {
+    let finish: () => void = () => undefined;
+    h.updateDoc.mockImplementationOnce(
+      () =>
+        new Promise<undefined>((resolve) => (finish = () => resolve(undefined)))
+    );
+    return () => finish();
+  };
+
+  it('warns when the same person changed it in another tab', () => {
+    const { result } = renderHook(() => useSketchEditor('s1', person));
+    emit(snap(true));
+    act(() => result.current.commit((s) => ({ ...s, title: 'Mine' })));
+    emit({
+      ...snap(true),
+      data: () => ({ ...stored, title: 'Other tab', updatedAt: 70 }),
+    });
+    expect(result.current.save).toBe('conflict');
+  });
+
+  it('keeps the bar down after reload while a save is in flight', async () => {
+    const { result } = renderHook(() => useSketchEditor('s1', person));
+    emit(snap(true));
+    act(() => result.current.commit((s) => ({ ...s, title: 'Mine' })));
+    const finish = slowWrite();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    act(() => result.current.commit((s) => ({ ...s, title: 'Mine again' })));
+    h.server = theirs;
+    emit(theirSnap);
+    act(() => result.current.reloadTheirs());
+    await act(async () => {
+      finish();
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(result.current.save).toBe('saved');
+    expect(result.current.sketch?.title).toBe('Theirs');
+    expect(h.updateDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the bar up when a save fails under it', async () => {
+    let fail: () => void = () => undefined;
+    h.updateDoc.mockImplementationOnce(
+      () =>
+        new Promise<undefined>(
+          (_resolve, reject) =>
+            (fail = () =>
+              reject(Object.assign(new Error('x'), { code: 'unavailable' })))
+        )
+    );
+    const { result } = renderHook(() => useSketchEditor('s1', person));
+    emit(snap(true));
+    act(() => result.current.commit((s) => ({ ...s, title: 'Mine' })));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    act(() => result.current.commit((s) => ({ ...s, title: 'Mine again' })));
+    emit(theirSnap);
+    await act(async () => {
+      fail();
+      await vi.advanceTimersByTimeAsync(10000);
+    });
+    expect(result.current.save).toBe('conflict');
+    expect(h.updateDoc).toHaveBeenCalledTimes(1);
+  });
+
+  const builtOnly = {
+    ...stored,
+    status: 'built',
+    updatedAt: 60,
+    updatedBy: other,
+  };
+
+  it('merges a server-field update without a warning', async () => {
+    const { result } = renderHook(() => useSketchEditor('s1', person));
+    emit(snap(true));
+    act(() => result.current.commit((s) => ({ ...s, title: 'Mine' })));
+    h.server = builtOnly;
+    emit({ ...snap(true), data: () => builtOnly });
+    expect(result.current.save).toBe('saving');
+    expect(result.current.sketch?.status).toBe('built');
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(result.current.save).toBe('saved');
+    expect(writtenTitle()).toBe('Mine');
+  });
+
+  it('saves over a server-field update the listener has not sent', async () => {
+    const { result } = renderHook(() => useSketchEditor('s1', person));
+    emit(snap(true));
+    act(() => result.current.commit((s) => ({ ...s, title: 'Mine' })));
+    h.server = builtOnly;
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(result.current.save).toBe('saved');
+    expect(writtenTitle()).toBe('Mine');
+  });
+
+  it('holds the page open while a save is in flight', async () => {
+    const { result } = renderHook(() => useSketchEditor('s1', person));
+    emit(snap(true));
+    const leave = () => {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(leave()).toBe(false);
+    act(() => result.current.commit((s) => ({ ...s, title: 'Mine' })));
+    const finish = slowWrite();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(leave()).toBe(true);
+    await act(async () => {
+      finish();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(leave()).toBe(false);
+  });
+
+  it.each(['aborted', 'failed-precondition'])(
+    'retries a save that ends %s',
+    async (code) => {
+      h.updateDoc.mockRejectedValueOnce({ code });
+      const { result } = renderHook(() => useSketchEditor('s1', person));
+      emit(snap(true));
+      act(() => result.current.commit((s) => ({ ...s, title: 'Mine' })));
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(result.current.save).toBe('error');
+      await act(() => vi.advanceTimersByTimeAsync(3500));
+      expect(result.current.save).toBe('saved');
+      expect(h.updateDoc).toHaveBeenCalledTimes(2);
+    }
+  );
 });
