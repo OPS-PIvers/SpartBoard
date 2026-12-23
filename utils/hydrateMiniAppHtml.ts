@@ -132,13 +132,16 @@ export async function hydrateMiniAppConfig<T>(
   }
 }
 
+export const jsonByteSize = (value: unknown): number =>
+  new TextEncoder().encode(JSON.stringify(value)).length;
+
 const withinBudget = <T extends Dashboard>(
   board: T,
   next: T,
   budgetBytes: number,
   onTooLarge?: () => void
 ): T => {
-  if (new TextEncoder().encode(JSON.stringify(next)).length <= budgetBytes) {
+  if (jsonByteSize(next) <= budgetBytes) {
     return next;
   }
   onTooLarge?.();
@@ -155,6 +158,31 @@ export async function hydrateBoardMiniApps<T extends Dashboard>(
   const widgets = await hydrateMiniAppHtml(board.widgets, ownerUid);
   if (widgets === board.widgets) return board;
   return withinBudget(board, { ...board, widgets }, budgetBytes, onTooLarge);
+}
+
+export async function hydrateBoardListMiniApps<T extends Dashboard>(
+  boards: T[],
+  ownerUid: string | undefined,
+  totalBudgetBytes = MAX_HYDRATED_BOARD_BYTES,
+  onTooLarge?: () => void
+): Promise<T[]> {
+  const filled = await Promise.all(
+    boards.map((board) =>
+      hydrateBoardMiniApps(board, ownerUid, totalBudgetBytes, onTooLarge)
+    )
+  );
+  let spareBytes = totalBudgetBytes - jsonByteSize(boards);
+  return boards.map((board, index) => {
+    const next = filled[index];
+    if (next === board) return board;
+    const addedBytes = jsonByteSize(next) - jsonByteSize(board);
+    if (addedBytes > spareBytes) {
+      onTooLarge?.();
+      return board;
+    }
+    spareBytes -= addedBytes;
+    return next;
+  });
 }
 
 export function fillBoardMiniAppsFromCache<T extends Dashboard>(

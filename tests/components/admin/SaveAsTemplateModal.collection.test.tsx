@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SaveAsTemplateModal } from '@/components/admin/SaveAsTemplateModal';
+import { clearMiniAppLibraryCache } from '@/utils/hydrateMiniAppHtml';
 import type {
   Collection,
   Dashboard,
@@ -12,19 +13,27 @@ import type {
 const addToastMock = vi.hoisted(() => vi.fn());
 const addDocMock = vi.fn().mockResolvedValue({ id: 'new-template-id' });
 const setDocMock = vi.fn().mockResolvedValue(undefined);
+const libraryHtml = vi.hoisted(
+  (): { length: number; byId: Record<string, number> } => ({
+    length: 1_000_000,
+    byId: {},
+  })
+);
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(() => 'COLL_REF'),
-  doc: vi.fn(() => 'DOC_REF'),
+  doc: vi.fn((...segments: unknown[]) => segments.at(-1) ?? 'DOC_REF'),
   onSnapshot: vi.fn((_q: unknown, _onNext: unknown) => () => undefined),
   query: vi.fn((c: unknown) => c),
   orderBy: vi.fn(),
   addDoc: (...args: unknown[]): unknown => addDocMock(...args),
   setDoc: (...args: unknown[]): unknown => setDocMock(...args),
-  getDoc: () =>
+  getDoc: (id: string) =>
     Promise.resolve({
       exists: () => true,
-      data: () => ({ html: 'x'.repeat(1_000_000) }),
+      data: () => ({
+        html: 'x'.repeat(libraryHtml.byId[id] ?? libraryHtml.length),
+      }),
     }),
 }));
 
@@ -78,6 +87,10 @@ beforeEach(() => {
   addDocMock.mockClear();
   setDocMock.mockClear();
   savedTemplates.length = 0;
+  addToastMock.mockClear();
+  libraryHtml.length = 1_000_000;
+  libraryHtml.byId = {};
+  clearMiniAppLibraryCache();
 });
 
 describe('SaveAsTemplateModal — Collection target', () => {
@@ -116,6 +129,54 @@ describe('SaveAsTemplateModal — Collection target', () => {
     expect(snapshots[1]).not.toHaveProperty('collectionId');
     expect(written.name).toBe('My Template');
     expect(written.createdBy).toBe('admin@example.com');
+  });
+
+  it('keeps a Collection template under the document limit when its filled boards pass it', async () => {
+    libraryHtml.length = 400_000;
+    libraryHtml.byId = { 'app-b4': 5_000 };
+    const boards = ['b1', 'b2', 'b3', 'b4'].map((id): Dashboard => ({
+      ...board(id, id),
+      widgets: [
+        {
+          id: `${id}-w`,
+          type: 'miniApp',
+          x: 0,
+          y: 0,
+          w: 400,
+          h: 300,
+          z: 1,
+          flipped: false,
+          config: { activeApp: { id: `app-${id}`, title: id, html: '' } },
+        },
+      ],
+    }));
+    render(
+      <SaveAsTemplateModal
+        isOpen
+        onClose={() => undefined}
+        target={{ kind: 'collection', collection, boards }}
+      />
+    );
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. Morning Routine/i), {
+      target: { value: 'Big folder' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save New Template/i }));
+
+    await waitFor(() => expect(savedTemplates).toHaveLength(1));
+    expect(JSON.stringify(savedTemplates[0]).length).toBeLessThan(1_048_576);
+    const { boardSnapshots } = savedTemplates[0] as unknown as {
+      boardSnapshots: { widgets: { config: unknown }[] }[];
+    };
+    const filled = boardSnapshots.map(
+      (snapshot) => JSON.stringify(snapshot.widgets[0].config).length > 5_000
+    );
+    expect(filled).toEqual([true, true, false, true]);
+    expect(addToastMock).toHaveBeenCalledWith(
+      'Some Mini Apps are too large to share. They will appear empty for others.',
+      'warning',
+      undefined,
+      expect.objectContaining({ persist: true })
+    );
   });
 
   it('renders the Collection title in the modal heading', () => {
