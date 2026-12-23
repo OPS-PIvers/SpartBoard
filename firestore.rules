@@ -401,11 +401,11 @@ service cloud.firestore {
              (request.auth.token.classIds is list &&
               sessionClassIds.hasAny(request.auth.token.classIds));
     }
-    // A grade doc's owning student reads it once results are published to them (GRADEBOOK D37); r is the response, s the session.
+    // A grade doc's owning student reads it once results are published to them (GRADEBOOK D37); r is the response, k its field holding the student's uid, s the session.
     // An unexpired per-student override wins over the class's published level.
-    function gradeMine(r, u, s) {
+    function gradeMine(r, k, u, s) {
       let o = r.get('resultsOverride', null);
-      return r.studentUid == u && passesStudentClassGateIds(s.get('classIds', [])) &&
+      return r[k] == u && passesStudentClassGateIds(s.get('classIds', [])) &&
       ((o == null || (o.get('expiresAt', null) is number && nowMs() >= o.expiresAt))
         ? s.get('scoreVisibility', 'none') != 'none'
         : o.get('mode', '') == 'shown');
@@ -4049,7 +4049,7 @@ service cloud.firestore {
           return liveU(s.teacherUid, u) || docSiteAdmin(s) || isSubMonitor(s, u) ||
           (c == 'live' &&
            dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data.studentUid == u) ||
-          (c == 'grades' && gradeMine(dbGet4('quiz_sessions', sessionId, 'responses', docId).data, u, s));
+          (c == 'grades' && gradeMine(dbGet4('quiz_sessions', sessionId, 'responses', docId).data, 'studentUid', u, s));
         }
         // Only the session teacher writes live; the teacher or a site admin writes grades, in these keys only.
         allow write: if coll in ['live', 'grades'] && signedIn() && qkWriteOk(coll, pinUid(), sessionData());
@@ -4586,7 +4586,7 @@ service cloud.firestore {
         function vkReadOk(c, u, s) {
           return vaOwner(s, u) || isSubMonitor(s, u) ||
           (c == 'grades' && signedIn() &&
-           gradeMine(dbGet4('video_activity_sessions', sessionId, 'responses', docId).data, u, s));
+           gradeMine(dbGet4('video_activity_sessions', sessionId, 'responses', docId).data, 'studentUid', u, s));
         }
         // key: the owner. grades: the teacher or a site admin, in these keys only.
         allow write: if coll in ['key', 'grades'] && vkWriteOk(coll, pinUid());
@@ -5157,14 +5157,24 @@ service cloud.firestore {
         allow create, update: if seatPeriodOk(glSession(), uid);
       }
 
-      // View tracking for view-only Share links (see quiz_sessions/views). GL
+      // views: view tracking for view-only Share links (see quiz_sessions/views). GL
       // stores assignment mode under `assignmentMode` (its `mode` is play-mode).
-      match /views/{viewId} {
-        allow read: if signedIn() && glIsTeacher(authUid());
-        allow create: if signedIn() && viewAsOk() &&
+      // grades: teacher-written grades (GRADEBOOK D37), keyed by the response's doc id (the student's uid);
+      // a sub monitoring the run reads them, and the owning student reads one only once results are published.
+      // One rule for views and grades (compile time).
+      match /{coll}/{docId} {
+        allow read: if coll in ['views', 'grades'] && signedIn() && glSubReadOk(coll, authUid(), glSession());
+        function glSubReadOk(c, u, s) {
+          return glIsTeacher(u) || (c == 'grades' && (isSubMonitor(s, u) ||
+            gradeMine(dbGet4('guided_learning_sessions', sessionId, 'responses', docId).data, 'studentAnonymousId', u, s)));
+        }
+        allow create: if coll == 'views' && signedIn() && viewAsOk() &&
           newKeys().hasOnly(['viewedAt']) &&
           isTimestamp('viewedAt') &&
           glSessionMode() == 'view-only';
+        // grades: the teacher or a site admin, in these keys only.
+        allow write: if coll == 'grades' && signedIn() && glIsTeacher(authUid()) &&
+          (request.resource == null || incoming().keys().hasOnly(['score', 'attempt', 'updatedAt']));
       }
     }
 
