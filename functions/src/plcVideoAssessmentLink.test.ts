@@ -173,3 +173,43 @@ describe('a PLC-linked video session reaches the team aggregate', () => {
     });
   });
 });
+
+describe('video activity grade docs in the team aggregate', () => {
+  const RESPONSE = 'video_activity_sessions/va-a/responses/r1';
+  const open = {
+    studentUid: 'stu-1',
+    completedAt: 100,
+    completedAttempts: 1,
+    score: null,
+    answers: [{ questionId: 'v1', answer: 'St. Paul', answeredAt: 1 }],
+  };
+
+  async function aggregateOf(docs: Record<string, StubData>) {
+    const stub = seed(linkedSession);
+    for (const [path, data] of Object.entries(docs)) stub.store.set(path, data);
+    await handleSessionWrite(
+      stub.db as unknown as Db,
+      'va-a',
+      change(null, linkedSession),
+      parseLinkedVideoSession
+    );
+    const { ranAt: _ranAt, ...aggregate } = stub.get(
+      'plcs/plc-1/aggregates/grp-v'
+    ) as StubData;
+    void _ranAt;
+    return aggregate;
+  }
+
+  it('reads an old-shape and a new-shape response alike', async () => {
+    const oldShape = await aggregateOf({ [RESPONSE]: { ...open, score: 100 } });
+    const newShape = await aggregateOf({
+      [RESPONSE]: open,
+      'video_activity_sessions/va-a/grades/r1': {
+        score: 100,
+        attempt: 1,
+        updatedAt: 200,
+      },
+    });
+    expect(newShape).toEqual(oldShape);
+  });
+});

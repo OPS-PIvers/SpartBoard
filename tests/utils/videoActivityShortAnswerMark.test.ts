@@ -23,7 +23,10 @@ vi.mock('firebase/firestore', () => {
   });
   return {
     doc: (_db: unknown, ...path: string[]) => path.join('/'),
-    getDoc: (path: string) => Promise.resolve(snap(path)),
+    getDoc: (path: string) =>
+      docs.get(path) === 'unreadable'
+        ? Promise.reject(new Error('unavailable'))
+        : Promise.resolve(snap(path)),
     deleteField: () => DELETE,
     FieldPath: class {
       joined: string;
@@ -114,6 +117,14 @@ describe('VA short-answer mark before responses are published', () => {
   it('writes the response only', async () => {
     await saveShortAnswerMark('s1', 'r1', 'q1', mark, response, 'score-only');
     expect(writes).toEqual([['update', RESPONSE, 'grading.q1', mark]]);
+  });
+
+  it('fails the clear when the grade doc cannot be read', async () => {
+    docs.set(GRADE, 'unreadable' as never);
+    await expect(
+      clearShortAnswerMark('s1', 'r1', 'q1', response, undefined)
+    ).rejects.toThrow('unavailable');
+    expect(writes).toEqual([]);
   });
 
   it('removes an already published mark when cleared', async () => {

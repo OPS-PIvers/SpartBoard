@@ -164,34 +164,40 @@ export const gradeIndexQuizResponse = onDocumentWritten(
   },
   (event) => handleQuizResponseWrite(event)
 );
-export async function handleQuizGradeWrite(event: WriteEvent): Promise<void> {
+async function handleGradeDocWrite(
+  kind: 'quiz' | 'video-activity',
+  event: WriteEvent
+): Promise<void> {
   const { sessionId, docId } = event.params;
   const before = dataOf(event.data?.before);
   const after = dataOf(event.data?.after);
   if (stableStringify(before) === stableStringify(after)) return;
-  await guarded('quiz grade doc', { sessionId, docId }, async () => {
+  await guarded(`${kind} grade doc`, { sessionId, docId }, async () => {
     const db = admin.firestore();
     const response = await db
-      .collection(SESSION_COLLECTION.quiz)
+      .collection(SESSION_COLLECTION[kind])
       .doc(sessionId)
-      .collection(STUDENT_SUBCOLLECTION.quiz)
+      .collection(STUDENT_SUBCOLLECTION[kind])
       .doc(docId)
       .get();
     if (!response.exists) return;
     try {
       await applyDocWrite(db, {
-        kind: 'quiz',
+        kind,
         sessionId,
         docId,
         before: undefined,
         after: response.data(),
       });
     } catch (err) {
-      await markSessionDirty(db, 'quiz', sessionId);
+      await markSessionDirty(db, kind, sessionId);
       throw err;
     }
   });
 }
+
+export const handleQuizGradeWrite = (event: WriteEvent): Promise<void> =>
+  handleGradeDocWrite('quiz', event);
 
 export const gradeIndexQuizGrade = onDocumentWritten(
   {
@@ -199,6 +205,13 @@ export const gradeIndexQuizGrade = onDocumentWritten(
     document: `${SESSION_COLLECTION.quiz}/{sessionId}/${QUIZ_GRADES_COLLECTION}/{docId}`,
   },
   (event) => handleQuizGradeWrite(event)
+);
+export const gradeIndexVideoGrade = onDocumentWritten(
+  {
+    ...TRIGGER_OPTS,
+    document: `${SESSION_COLLECTION['video-activity']}/{sessionId}/${QUIZ_GRADES_COLLECTION}/{docId}`,
+  },
+  (event) => handleGradeDocWrite('video-activity', event)
 );
 export const quizAttemptGradeWrite = onDocumentWritten(
   {

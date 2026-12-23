@@ -42,7 +42,7 @@ async function writeShortAnswerMark(
   const gradeRef = vaGradeRef(sessionId, responseKey);
   const gradingPath = new FieldPath('grading', questionId);
   if (!response || !vaGradeShowsResponses(response, scoreVisibility, now)) {
-    const published = grade ? null : await getDoc(gradeRef).catch(() => null);
+    const published = grade ? null : await getDoc(gradeRef);
     const publishedGrading = published?.data()
       ?.grading as VaGradeDoc['grading'];
     const batch = writeBatch(db);

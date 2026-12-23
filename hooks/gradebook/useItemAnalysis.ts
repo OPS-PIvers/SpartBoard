@@ -21,6 +21,7 @@ import { notScoredSectionsOf, withNotChosen } from '@/utils/quizSections';
 import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { logError } from '@/utils/logError';
 import { readQuizGrade } from '@/utils/readQuizGrade';
+import { readVideoActivityGrade } from '@/utils/readVideoActivityGrade';
 import type {
   QuestionTargetTag,
   QuizAssignment,
@@ -212,12 +213,21 @@ export function useItemAnalysis(
       })().catch(fail);
     } else if (kind === 'video-activity') {
       void (async () => {
-        const [s, snap] = await Promise.all([
+        const [s, snap, grades] = await Promise.all([
           getDoc(doc(db, 'video_activity_sessions', sessionId)),
           getDocs(
             collection(db, 'video_activity_sessions', sessionId, 'responses')
           ),
+          getDocs(
+            collection(db, 'video_activity_sessions', sessionId, 'grades')
+          ).catch((err: unknown) => {
+            logError('useItemAnalysis.grades', err, { sessionId });
+            return null;
+          }),
         ]);
+        const gradeByKey = new Map(
+          grades?.docs.map((d) => [d.id, d.data()]) ?? []
+        );
         if (cancelled) return;
         if (!s.exists()) return done('none');
         setVa({
@@ -225,7 +235,10 @@ export function useItemAnalysis(
           session: { ...(s.data() as VideoActivitySession), id: s.id },
           responses: snap.docs
             .map((d) => {
-              const r = d.data() as VideoActivityResponse;
+              const r = readVideoActivityGrade(
+                d.data() as VideoActivityResponse,
+                gradeByKey.get(d.id)
+              );
               return { ...r, grading: currentShortAnswerGrading(r) };
             })
             .filter((r) => inClass.has(r.studentUid)),

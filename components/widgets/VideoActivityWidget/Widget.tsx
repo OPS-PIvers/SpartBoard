@@ -79,6 +79,7 @@ import {
 import { useAuth } from '@/context/useAuth';
 import { useVideoActivity } from '@/hooks/useVideoActivity';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
+import { useVideoActivityGradedResponses } from '@/hooks/useVideoActivityGradedResponses';
 import {
   PartialSettingsSaveError,
   useVideoActivityAssignments,
@@ -218,12 +219,16 @@ const TeacherVideoActivityWidget: React.FC<{
 
   const {
     createSession,
-    responses,
+    responses: rawResponses,
     liveSession,
     subscribeToSession,
     unsubscribeFromSession,
     unlockStudentAttempt,
   } = useVideoActivitySessionTeacher();
+  const responses = useVideoActivityGradedResponses(
+    liveSession?.id,
+    rawResponses
+  );
 
   const {
     assignments,
@@ -341,7 +346,7 @@ const TeacherVideoActivityWidget: React.FC<{
       uid && !editingActivity && syncedVisibility && syncedVisibility !== 'none'
         ? syncedAssignment?.id
         : undefined,
-    responses,
+    responses: rawResponses,
     loadSource: async () => {
       if (!uid || !syncedAssignment) return null;
       const data = await loadActivityData(syncedAssignment.activityDriveFileId);

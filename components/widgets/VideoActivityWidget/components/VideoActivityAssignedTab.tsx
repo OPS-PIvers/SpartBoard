@@ -86,6 +86,8 @@ import {
   type VideoActivityLifecycle,
 } from '../videoActivityLifecycle';
 import { VaAssignedFixture } from './vaAssignedFixture';
+import { useVideoActivityGradesById } from '@/hooks/useVideoActivityGradedResponses';
+import { applyVideoActivityGrades } from '@/utils/readVideoActivityGrade';
 import { finalizeRunVideoResponses } from '../videoClassTurnIn';
 import { END_TURN_IN_DELAY_MS } from '@/utils/quizFinalizeOpenResponses';
 import {
@@ -188,7 +190,10 @@ function useResponsesById(ids: readonly string[]) {
           (snap) =>
             setById((prev) => ({
               ...prev,
-              [id]: snap.docs.map((d) => d.data() as VideoActivityResponse),
+              [id]: snap.docs.map((d) => ({
+                ...(d.data() as VideoActivityResponse),
+                _responseKey: d.id,
+              })),
             })),
           (err) => {
             logError('VideoActivityAssignedTab.responses', err, {
@@ -207,7 +212,22 @@ function useResponsesById(ids: readonly string[]) {
     },
     [subs]
   );
-  return fixture?.responses ?? byId;
+  const gradesById = useVideoActivityGradesById(
+    Object.keys(byId).filter((id) =>
+      byId[id].some((r) => r.completedAt != null)
+    )
+  );
+  const graded = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(byId).map(([id, list]) => [
+          id,
+          applyVideoActivityGrades(list, gradesById[id]),
+        ])
+      ),
+    [byId, gradesById]
+  );
+  return fixture?.responses ?? graded;
 }
 
 const questionCache = new Map<

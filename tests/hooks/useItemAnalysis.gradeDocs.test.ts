@@ -16,12 +16,15 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 vi.mock('@/utils/quizDriveService', () => ({ QuizDriveService: class {} }));
-vi.mock('@/hooks/useVideoActivityKeyQuestions', () => ({
-  useVideoActivityKeyQuestions: () => ({
+const vaKeyState = vi.hoisted(() => ({
+  value: {
     loading: false,
     failed: false,
-    questions: [],
-  }),
+    questions: [{ id: 'v1', type: 'SA', text: 'Why?', points: 4 }],
+  },
+}));
+vi.mock('@/hooks/useVideoActivityKeyQuestions', () => ({
+  useVideoActivityKeyQuestions: () => vaKeyState.value,
 }));
 
 const essay: QuizQuestion = {
@@ -94,5 +97,54 @@ describe('useItemAnalysis with grade docs', () => {
   it('keeps the response rows when the grades read fails', async () => {
     serve(() => Promise.reject(new Error('permission-denied')));
     expect(await rows()).toEqual([expect.objectContaining({ pct: null })]);
+  });
+});
+
+describe('useItemAnalysis with video grade docs', () => {
+  const answered = {
+    studentUid: 'u1',
+    completedAt: 1,
+    completedAttempts: 1,
+    answers: [{ questionId: 'v1', answer: 'because', answeredAt: 1 }],
+  };
+  const mark = { pointsAwarded: 3, gradedBy: 't', gradedAt: 2 };
+
+  const videoRows = async (own: object, grades: () => Promise<unknown>) => {
+    vi.mocked(getDoc).mockResolvedValue({
+      id: 's1',
+      exists: () => true,
+      data: () => ({ questions: [] }),
+    } as unknown as Awaited<ReturnType<typeof getDoc>>);
+    vi.mocked(getDocs).mockImplementation(((path: string) =>
+      path.endsWith('/grades')
+        ? grades()
+        : Promise.resolve(docsOf(own))) as unknown as typeof getDocs);
+    const { result } = renderHook(
+      () => useItemAnalysis('video-activity', 's1', 'teacher', ['u1']),
+      { wrapper }
+    );
+    await waitFor(() => expect(result.current).not.toBeNull());
+    return result.current;
+  };
+
+  it('reads old-shape and new-shape responses alike', async () => {
+    const oldShape = await videoRows(
+      { ...answered, grading: { v1: mark } },
+      () => Promise.resolve({ docs: [] })
+    );
+    const newShape = await videoRows(answered, () =>
+      Promise.resolve(
+        docsOf({ grading: { v1: mark }, attempt: 1, updatedAt: 2 })
+      )
+    );
+    expect(oldShape).toEqual([expect.objectContaining({ pct: 75 })]);
+    expect(newShape).toEqual(oldShape);
+  });
+
+  it('keeps the response rows when the grades read fails', async () => {
+    const failed = await videoRows(answered, () =>
+      Promise.reject(new Error('permission-denied'))
+    );
+    expect(failed).toEqual([expect.objectContaining({ pct: null })]);
   });
 });

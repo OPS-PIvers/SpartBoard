@@ -259,16 +259,17 @@ export async function handleResponseWrite(
   await markLinkedSessionDirty(db, sessionId, video);
 }
 
-export async function handleQuizGradeDocWrite(
+export async function handleGradeDocWrite(
   db: Firestore,
   sessionId: string,
-  change: Change | undefined
+  change: Change | undefined,
+  video = false
 ): Promise<void> {
   if (!change) return;
   const b = change.before.exists ? change.before.data() : undefined;
   const a = change.after.exists ? change.after.data() : undefined;
   if (JSON.stringify(b) === JSON.stringify(a)) return;
-  await markLinkedSessionDirty(db, sessionId, false);
+  await markLinkedSessionDirty(db, sessionId, video);
 }
 
 async function markLinkedSessionDirty(
@@ -481,10 +482,26 @@ export const markPlcAssessmentDirtyOnQuizGrade = onDocumentWritten(
     maxInstances: 10,
   },
   async (event) => {
-    await handleQuizGradeDocWrite(
+    await handleGradeDocWrite(
       admin.firestore(),
       event.params.sessionId,
       event.data
+    );
+  }
+);
+
+export const markPlcAssessmentDirtyOnVideoGrade = onDocumentWritten(
+  {
+    document: 'video_activity_sessions/{sessionId}/grades/{responseKey}',
+    memory: '256MiB',
+    maxInstances: 10,
+  },
+  async (event) => {
+    await handleGradeDocWrite(
+      admin.firestore(),
+      event.params.sessionId,
+      event.data,
+      true
     );
   }
 );

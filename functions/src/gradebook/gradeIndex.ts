@@ -49,6 +49,7 @@ import {
   quizGradesOf,
   readQuizGradeSnaps,
 } from '../quizGradeDocs';
+import { readVideoGradeSnaps } from '../readVideoActivityGrade';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -425,7 +426,7 @@ async function freshStudentDoc(
 ): Promise<Doc | undefined> {
   const sessionRef = db.collection(SESSION_COLLECTION[w.kind]).doc(w.sessionId);
   const ref = sessionRef.collection(STUDENT_SUBCOLLECTION[w.kind]).doc(w.docId);
-  if (w.kind !== 'quiz') {
+  if (w.kind !== 'quiz' && w.kind !== 'video-activity') {
     const snap = await ref.get();
     return snap.exists ? (snap.data() ?? undefined) : undefined;
   }
@@ -434,7 +435,9 @@ async function freshStudentDoc(
     quizGradeRef(sessionRef, w.docId).get(),
   ]);
   if (!snap.exists) return undefined;
-  return readQuizGradeSnaps(snap, gradeSnap.exists ? gradeSnap : undefined);
+  const readGrade =
+    w.kind === 'quiz' ? readQuizGradeSnaps : readVideoGradeSnaps;
+  return readGrade(snap, gradeSnap.exists ? gradeSnap : undefined);
 }
 
 async function deleteRow(
@@ -751,10 +754,14 @@ export async function recomputeSession(
 
   if (ctx) {
     const sessionRef = db.collection(SESSION_COLLECTION[kind]).doc(sessionId);
-    const [docs, quizGrades] = await Promise.all([
+    const [docs, grades] = await Promise.all([
       sessionRef.collection(STUDENT_SUBCOLLECTION[kind]).get(),
-      kind === 'quiz' ? quizGradesOf(sessionRef) : null,
+      kind === 'quiz' || kind === 'video-activity'
+        ? quizGradesOf(sessionRef)
+        : null,
     ]);
+    const readGrade =
+      kind === 'quiz' ? readQuizGradeSnaps : readVideoGradeSnaps;
     const rows: IndexRow[] = [];
     if (kind === 'projects') {
       const memberAuthority = authority ?? defaultProjectMemberAuthority(db);
@@ -780,9 +787,7 @@ export async function recomputeSession(
     } else {
       const wallFirst = new Map<string, number>();
       for (const d of docs.docs) {
-        const data = quizGrades
-          ? readQuizGradeSnaps(d, quizGrades.get(d.id))
-          : d.data();
+        const data = grades ? readGrade(d, grades.get(d.id)) : d.data();
         const uid = studentUidFor(kind, d.id, data);
         if (!uid) continue;
         if (kind === 'activity-wall') {
