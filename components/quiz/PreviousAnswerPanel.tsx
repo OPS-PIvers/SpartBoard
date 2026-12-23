@@ -9,7 +9,7 @@ import { formatScorePoints } from '@/utils/quizResultsVisibility';
 import { publicImageOnlyPictures } from '@/utils/quizAnswerImages';
 import { sanitizeQuizResponse } from '@/utils/security';
 import { tourAttr } from '@/config/tourAnchors';
-import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/components/AnnotatedResponseView';
+import { AnnotatedResponseView } from './onDemandStudentParts';
 import { RecapChoiceList } from './RecapChoiceList';
 import { AnswerPictureText } from './AnswerPictureText';
 

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { HelpCircle, X } from 'lucide-react';
-import { useLucideIconMap } from '@/utils/lucideIconMap';
+import { NamedLucideIcon } from '@/utils/lucideIconMap';
+import { STATIC_LUCIDE_ICONS } from '@/utils/lucideStaticIcons';
 import { COMMON_INSTRUCTIONAL_ICONS } from '@/config/instructionalIcons';
 import { getRoutineColorClasses } from './colorHelpers';
 import { FloatingPanel } from '@/components/common/FloatingPanel';
@@ -13,7 +14,6 @@ export const IconPicker: React.FC<{
   anchor?: TourAnchorAttrs;
 }> = ({ currentIcon, onSelect, color = 'blue', anchor }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const iconMap = useLucideIconMap();
   const colorClasses = getRoutineColorClasses(color);
 
   return (
@@ -24,11 +24,7 @@ export const IconPicker: React.FC<{
         title="Select Icon"
         {...anchor}
       >
-        {iconMap[currentIcon] ? (
-          React.createElement(iconMap[currentIcon], { size: 16 })
-        ) : (
-          <HelpCircle size={16} />
-        )}
+        <NamedLucideIcon name={currentIcon} fallback={HelpCircle} size={16} />
       </button>
 
       {isOpen && (
@@ -46,7 +42,7 @@ export const IconPicker: React.FC<{
           </div>
           <div className="grid grid-cols-6 gap-2 max-h-48 overflow-y-auto custom-scrollbar p-1">
             {COMMON_INSTRUCTIONAL_ICONS.map((icon) => {
-              const IconComp = iconMap[icon];
+              const IconComp = STATIC_LUCIDE_ICONS[icon];
               if (!IconComp) return null;
               return (
                 <button

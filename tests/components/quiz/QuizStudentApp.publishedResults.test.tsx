@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type { QuizSession, QuizResponse, QuizPublicQuestion } from '@/types';
@@ -111,6 +111,9 @@ import {
   MyQuizAttemptsLoaderContext,
   type MyQuizAttemptsLoader,
 } from '@/hooks/useQuizResponseAttempts';
+import { preloadStudentParts } from '@/components/quiz/onDemandStudentParts';
+
+beforeAll(() => preloadStudentParts());
 
 const QUESTIONS: QuizPublicQuestion[] = [
   { id: 'q1', type: 'MC', text: '2 + 2?', timeLimit: 0, choices: ['3', '4'] },

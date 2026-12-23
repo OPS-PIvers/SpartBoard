@@ -228,7 +228,12 @@ import {
   isRecordingSlotClosed,
 } from '@/utils/answerTakeOrdering';
 import { AudioResponseCapture } from './recording/AudioResponseCapture';
-import { WhiteboardResponseCapture } from './recording/WhiteboardResponseCapture';
+import {
+  AnnotatedResponseView,
+  ResponsePlaybackCard,
+  WhiteboardResponseCapture,
+  usePreloadWhiteboardCapture,
+} from './onDemandStudentParts';
 import { RecordingNoticeDrawingContext } from './recording/recordingNoticeDrawing';
 import { LiveViewNotice } from './LiveViewNotice';
 import { MicrophoneGate } from './recording/MicrophoneGate';
@@ -252,7 +257,6 @@ import {
   takeRecoveryKey,
 } from '@/utils/takeRecoveryStore';
 import { commitActiveTake } from './recording/activeTake';
-import { ResponsePlaybackCard } from './recording/ResponsePlaybackCard';
 import {
   selectPlaybackTake,
   selectWhiteboardTake,
@@ -289,7 +293,6 @@ import {
 } from './useQuizPassageTools';
 import { countWords } from '@/utils/wordCount';
 import { wordLimitStatus } from '@/utils/wordLimit';
-import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/components/AnnotatedResponseView';
 import { useDialog } from '@/context/useDialog';
 import { StudentLeaderboard } from './StudentLeaderboard';
 import { QuizPausedPlaceholder } from './QuizPausedPlaceholder';
@@ -657,6 +660,7 @@ const QuizJoinFlow: React.FC<{
     () => loadedSession && withoutNotScoredReveals(loadedSession),
     [loadedSession]
   );
+  usePreloadWhiteboardCapture(session);
   useQuizScoreOnSubmit(session, myResponse);
   const [responseSeenFor, setResponseSeenFor] = useState<string | null>(null);
   if (myResponse && session && responseSeenFor !== session.id) {

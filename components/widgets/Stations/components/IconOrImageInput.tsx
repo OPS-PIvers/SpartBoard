@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { TextField } from '@/components/common/TextField';
 import { Image as ImageIcon, X, Smile } from 'lucide-react';
-import { useLucideIconMap } from '@/utils/lucideIconMap';
+import { STATIC_LUCIDE_ICONS } from '@/utils/lucideStaticIcons';
 import { COMMON_INSTRUCTIONAL_ICONS } from '@/config/instructionalIcons';
 import { useStorage } from '@/hooks/useStorage';
 import { useAuth } from '@/context/useAuth';
@@ -35,7 +35,6 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
   const { user } = useAuth();
   const { uploadSticker, deleteFile } = useStorage();
 
-  const iconMap = useLucideIconMap();
   const filteredIcons = iconSearch
     ? ICON_LIST.filter((name) =>
         name.toLowerCase().includes(iconSearch.toLowerCase())
@@ -146,7 +145,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
           />
           <div className="grid grid-cols-8 gap-1.5 max-h-48 overflow-y-auto custom-scrollbar p-1 border border-slate-200 rounded-lg bg-white">
             {filteredIcons.map((name) => {
-              const IconComp = iconMap[name];
+              const IconComp = STATIC_LUCIDE_ICONS[name];
               if (!IconComp) return null;
               const isActive = iconName === name && !imageUrl;
               return (
