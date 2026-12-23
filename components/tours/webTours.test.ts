@@ -153,7 +153,8 @@ describe('web tour picture paths', () => {
 
 describe('publishWebTour', () => {
   it('writes the snapshot with a top-level web surface', async () => {
-    h.docs.set('building_web_tours/w1', draft([pic('a.png')]));
+    const hosted = { web: { urlPattern: 'https://App.example.com/home' } };
+    h.docs.set('building_web_tours/w1', draft([hosted, pic('a.png')]));
     await publishWebTour('w1', 'admin-uid');
     const write = h.writes.find(
       (w) => w.path === 'building_guided_learning_tours/w1'
@@ -161,6 +162,12 @@ describe('publishWebTour', () => {
     expect(write?.data.surface).toBe('web');
     expect(write?.data.publishedBy).toBe('admin-uid');
     expect((write?.data.set as { surface?: string }).surface).toBe('web');
+    expect(write?.data.listing).toEqual({
+      at: write?.data.publishedAt,
+      host: 'app.example.com',
+      steps: 2,
+      crossSite: false,
+    });
   });
 
   it('deletes only pictures the previous snapshot used that the draft dropped', async () => {
