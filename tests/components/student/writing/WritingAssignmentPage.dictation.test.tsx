@@ -95,7 +95,7 @@ describe('WritingAssignmentPage: paid Speech to text', () => {
     expect(dictation?.languages).toEqual(['en', 'es']);
     expect(dictation?.onInsert).toBe(state.onDictationInsert);
     expect(dictation?.paid).toEqual({ assignmentId: 'ws-1' });
-    expect(document.title).toBe('My story · SpartBoard');
+    await waitFor(() => expect(document.title).toBe('My story · SpartBoard'));
   });
 
   it('keeps a PIN joiner on the free engine', async () => {
