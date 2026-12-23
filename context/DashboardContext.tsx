@@ -194,6 +194,7 @@ import { useRosters } from '@/hooks/useRosters';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useDriveReconnected } from '@/hooks/useDriveReconnected';
 import { useCollections } from '@/hooks/useCollections';
+import { endLiveSessionForDeletedBoard } from '@/hooks/useLiveSession';
 import type { DeleteCollectionMode } from '@/hooks/useCollections';
 import {
   useSharedCollection,
@@ -856,7 +857,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     saveDashboards: saveDashboardsFirestore,
     hasDeferredSave,
     deferredSaveBaseline,
-    deleteDashboard: deleteDashboardFirestore,
+    deleteDashboard: deleteDashboardDoc,
     subscribeToDashboards,
     shareDashboard: shareDashboardFirestore,
     shareSubstituteDashboard: shareSubstituteDashboardFirestore,
@@ -1734,6 +1735,29 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   activeIdRef.current = activeId;
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   dashboardsRef.current = dashboards;
+
+  const deletedBoardIdsRef = useRef(new Set<string>());
+  const deleteDashboardFirestore = useCallback(
+    async (id: string) => {
+      const board = dashboardsRef.current.find((d) => d.id === id);
+      deletedBoardIdsRef.current.add(id);
+      try {
+        await deleteDashboardDoc(id);
+      } catch (err) {
+        deletedBoardIdsRef.current.delete(id);
+        throw err;
+      }
+      if (!board || !user || isAuthBypass || isViewAsTab) return;
+      void endLiveSessionForDeletedBoard(
+        user.uid,
+        board,
+        dashboardsRef.current.filter(
+          (d) => !deletedBoardIdsRef.current.has(d.id)
+        )
+      );
+    },
+    [deleteDashboardDoc, user]
+  );
 
   const backupDashboardPIIToDrive = useCallback(
     async (board: Dashboard): Promise<void> => {
@@ -5832,12 +5856,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [shareDashboardFirestore, linkedSyncDisplayName]
   );
   const linkedSyncCreateBoard = useCallback(
-    (data: Dashboard, collectionId: string) =>
-      createNewDashboard(data.name, data, {
+    (data: Dashboard, collectionId: string) => {
+      deletedBoardIdsRef.current.delete(data.id);
+      return createNewDashboard(data.name, data, {
         collectionId,
         silent: true,
         keepId: true,
-      }),
+      });
+    },
     [createNewDashboard]
   );
   const linkedSyncDeleteBoard = useCallback(
