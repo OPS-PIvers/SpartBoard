@@ -13,7 +13,7 @@ import {
   InstructionalRoutine,
 } from '@/config/instructionalRoutines';
 import { Star, ArrowLeft, Rocket, HelpCircle } from 'lucide-react';
-import { getNamedLucideIcon, useLucideIconMap } from '@/utils/lucideIconMap';
+import { getNamedLucideIcon, useLucideIcon } from '@/utils/lucideIconMap';
 import { BLOOMS_DATA } from '@/config/bloomsData';
 import { prepareLaunchConfig } from './constants';
 import { tourAttr } from '@/config/tourAnchors';
@@ -173,11 +173,10 @@ const RoutineStepItem: React.FC<RoutineStepItemProps> = ({
   onStepClick,
   onAddWidget,
 }) => {
-  const iconMap = useLucideIconMap();
-  const StepIcon = step.icon ? iconMap[step.icon] : null;
+  const stepIcon = useLucideIcon(step.icon);
 
   const isVisualCue = structure === 'visual-cue';
-  const hasSticker = (step.stickerUrl ?? '') !== '' || !!StepIcon;
+  const hasSticker = (step.stickerUrl ?? '') !== '' || !!stepIcon;
   const hasWidget = !!step.attachedWidget;
   const isGrid = layout === 'grid';
   const isHero = layout === 'hero';
@@ -252,12 +251,14 @@ const RoutineStepItem: React.FC<RoutineStepItemProps> = ({
           </div>
         )}
 
-        {!step.imageUrl && isGrid && StepIcon && (
+        {!step.imageUrl && isGrid && stepIcon && (
           <div
             className="shrink-0 rounded-full bg-slate-50 flex items-center justify-center text-brand-blue-primary"
             style={{ width: '3em', height: '3em' }}
           >
-            <StepIcon style={{ width: '1.5em', height: '1.5em' }} />
+            {React.createElement(stepIcon, {
+              style: { width: '1.5em', height: '1.5em' },
+            })}
           </div>
         )}
       </div>
@@ -331,9 +332,10 @@ const RoutineStepItem: React.FC<RoutineStepItemProps> = ({
                 style={{ width: '1.2em', height: '1.2em' }}
               />
             ) : (
-              StepIcon && (
-                <StepIcon style={{ width: '1.2em', height: '1.2em' }} />
-              )
+              stepIcon &&
+              React.createElement(stepIcon, {
+                style: { width: '1.2em', height: '1.2em' },
+              })
             )}
             {isGrid ? 'Sticker' : `Launch ${step.label ?? 'Sticker'}`}
           </button>

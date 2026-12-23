@@ -43,11 +43,8 @@ import { Modal } from '@/components/common/Modal';
 import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 
-import {
-  getNamedLucideIcon,
-  NamedLucideIcon,
-  useLucideIconMap,
-} from '@/utils/lucideIconMap';
+import { getNamedLucideIcon, NamedLucideIcon } from '@/utils/lucideIconMap';
+import { STATIC_LUCIDE_ICONS } from '@/utils/lucideStaticIcons';
 import { SNAP_LAYOUTS } from '@/config/snapLayouts';
 import { calculateSnapBounds } from '@/utils/layoutMath';
 import { DraftNumberField } from './DraftNumberField';
@@ -546,8 +543,6 @@ export const StarterPackConfigurationModal: React.FC<
     }
   };
 
-  const iconMap = useLucideIconMap();
-
   if (!isOpen) return null;
 
   const header = (
@@ -894,7 +889,7 @@ export const StarterPackConfigurationModal: React.FC<
                     <div className="absolute top-full left-0 mt-2 p-3 bg-white rounded-2xl shadow-xl border border-slate-200 z-popover w-full sm:w-[320px]">
                       <div className="grid grid-cols-6 gap-2 max-h-[240px] overflow-y-auto p-1 custom-scrollbar">
                         {ICON_OPTIONS.map((name) => {
-                          const IconComp = iconMap[name];
+                          const IconComp = STATIC_LUCIDE_ICONS[name];
                           if (!IconComp) return null;
                           return (
                             <button

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useLucideIconMap } from '@/utils/lucideIconMap';
+import { STATIC_LUCIDE_ICONS } from '@/utils/lucideStaticIcons';
 import { COMMON_INSTRUCTIONAL_ICONS } from '@/config/instructionalIcons';
 import { Z_INDEX } from '@/config/zIndex';
 import { TILE_COLORS } from './columnHelpers';
@@ -24,7 +24,6 @@ export const InlineIconMenu: React.FC<InlineIconMenuProps> = ({
   onColor,
   onClose,
 }) => {
-  const iconMap = useLucideIconMap();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -90,7 +89,7 @@ export const InlineIconMenu: React.FC<InlineIconMenuProps> = ({
       )}
       <div className="grid max-h-52 grid-cols-6 gap-1 overflow-y-auto pb-1">
         {COMMON_INSTRUCTIONAL_ICONS.map((name) => {
-          const Icon = iconMap[name];
+          const Icon = STATIC_LUCIDE_ICONS[name];
           if (!Icon) return null;
           const selected = name === current;
           return (
