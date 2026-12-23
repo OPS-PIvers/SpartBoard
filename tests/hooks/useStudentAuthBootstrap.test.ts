@@ -6,29 +6,38 @@ interface MockUser {
   getIdTokenResult: () => Promise<{ claims: Record<string, unknown> }>;
 }
 
-const { mockAuth, signInAnonymously, dropPinLogin, pinLoginProvenInThisTab } =
-  vi.hoisted(() => {
-    const mockAuth = {
-      authStateReady: vi.fn<() => Promise<void>>(),
-      currentUser: null as MockUser | null,
-    };
-    return {
-      mockAuth,
-      signInAnonymously: vi.fn(() => {
-        mockAuth.currentUser = {
-          uid: 'anon-1',
-          isAnonymous: true,
-          getIdTokenResult: () => Promise.resolve({ claims: {} }),
-        };
-        return Promise.resolve({ user: mockAuth.currentUser });
-      }),
-      dropPinLogin: vi.fn(() => Promise.resolve(null)),
-      pinLoginProvenInThisTab: vi.fn(() => true),
-    };
-  });
+const {
+  mockAuth,
+  signInAnonymously,
+  signOut,
+  dropPinLogin,
+  pinLoginProvenInThisTab,
+} = vi.hoisted(() => {
+  const mockAuth = {
+    authStateReady: vi.fn<() => Promise<void>>(),
+    currentUser: null as MockUser | null,
+  };
+  return {
+    mockAuth,
+    signInAnonymously: vi.fn(() => {
+      mockAuth.currentUser = {
+        uid: 'anon-1',
+        isAnonymous: true,
+        getIdTokenResult: () => Promise.resolve({ claims: {} }),
+      };
+      return Promise.resolve({ user: mockAuth.currentUser });
+    }),
+    signOut: vi.fn(() => {
+      mockAuth.currentUser = null;
+      return Promise.resolve();
+    }),
+    dropPinLogin: vi.fn(() => Promise.resolve(null)),
+    pinLoginProvenInThisTab: vi.fn(() => true),
+  };
+});
 
 vi.mock('@/config/firebase', () => ({ auth: mockAuth }));
-vi.mock('firebase/auth', () => ({ signInAnonymously }));
+vi.mock('firebase/auth', () => ({ signInAnonymously, signOut }));
 vi.mock('@/utils/pinLoginScope', () => ({
   dropPinLogin,
   pinLoginProvenInThisTab,
@@ -38,6 +47,7 @@ vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 import { bootstrapStudentAuth } from '@/hooks/useStudentAuthBootstrap';
 import {
   __resetQuizDraftStoreForTests,
+  dropOtherStudentsQuizDrafts,
   keepQuizDrafts,
   quizDraftKey,
 } from '@/components/quiz/quizDraftStore';
@@ -172,6 +182,45 @@ describe('bootstrapStudentAuth and kept quiz answers', () => {
     expect(keptKeys()).toEqual([
       'spartboard:quiz-draft:quiz-1/sso-1/1/0/sso-1',
     ]);
+  });
+
+  it('keeps saving for a PIN student who re-joins after an idle sign-out', async () => {
+    keepFor('pin-uid');
+    localStorage.setItem(
+      'sb_student_last_activity',
+      JSON.stringify({
+        uid: 'pin-uid',
+        session: '1764514800',
+        at: Date.now() - 2 * 60 * 60 * 1000,
+      })
+    );
+    mockAuth.currentUser = {
+      uid: 'pin-uid',
+      isAnonymous: false,
+      getIdTokenResult: () =>
+        Promise.resolve({
+          claims: {
+            auth_time: '1764514800',
+            studentRole: true,
+            pinLogin: true,
+          },
+        }),
+    };
+
+    await bootstrapStudentAuth({ label: 't' });
+    expect(signOut).toHaveBeenCalled();
+    expect(keptKeys()).toEqual([]);
+
+    keepFor('pin-uid');
+    expect(keptKeys()).toEqual([]);
+
+    dropOtherStudentsQuizDrafts({ uid: 'pin-uid-2', isAnonymous: false });
+    keepFor('pin-uid-2');
+    keepFor('pin-uid');
+    expect(keptKeys()).toEqual([
+      'spartboard:quiz-draft:quiz-1/pin-uid-2/1/0/pin-uid-2',
+    ]);
+    localStorage.removeItem('sb_student_last_activity');
   });
 
   it('drops nothing on an anonymous sign-in', async () => {

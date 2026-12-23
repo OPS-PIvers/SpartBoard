@@ -281,7 +281,8 @@ function removeWhere(match: (key: string) => boolean): boolean {
 }
 
 export function clearAllQuizDrafts(): void {
-  cleared = true;
+  tabDrafts.clear();
+  confirmedOwner = '';
   removeWhere(() => true);
   writeClearMark();
 }
