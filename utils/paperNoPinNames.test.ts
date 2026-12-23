@@ -1,19 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ClassRoster } from '@/types';
 import { paperNoPinRecordNames } from '@/utils/paperNoPinNames';
 
 const fetchNames = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
   fetchAssignmentStudentNames: fetchNames,
 }));
-
-const rosters = [
-  {
-    id: 'r1',
-    name: 'Period 1',
-    students: [{ id: 's2', firstName: 'Sam', lastName: 'Roe', pin: '02' }],
-  },
-] as unknown as ClassRoster[];
 
 const record = (studentUid: string, pin: string) => ({
   studentUid,
@@ -27,7 +18,6 @@ const names = (records: ReturnType<typeof record>[]) =>
     assignmentId: 'a1',
     orgId: 'org',
     teacherUid: 't1',
-    rosters,
   });
 
 describe('paperNoPinRecordNames', () => {
@@ -38,15 +28,16 @@ describe('paperNoPinRecordNames', () => {
     );
   });
 
-  it('lists students Last, First from the class list or the roster PIN', async () => {
-    await expect(
-      names([record('uid-2', '02'), record('uid-1', '01')])
-    ).resolves.toBe('Doe, Jane; Roe, Sam');
+  it('lists students Last, First from the class list', async () => {
+    await expect(names([record('uid-1', '01')])).resolves.toBe('Doe, Jane');
     expect(fetchNames).toHaveBeenCalledWith('a1', ['class-1'], 'org', 't1');
   });
 
-  it('keeps a student it cannot name in the list', async () => {
-    await expect(names([record('uid-3', '99')])).resolves.toBe(
+  it('never names the student who now holds the PIN', async () => {
+    fetchNames.mockResolvedValue(
+      new Map([['uid-2', { givenName: 'Sam', familyName: 'Roe' }]])
+    );
+    await expect(names([record('uid-1', '02')])).resolves.toBe(
       'Unnamed student'
     );
   });

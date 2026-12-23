@@ -641,7 +641,6 @@ export const useQuizWidgetController = ({
     user,
     quizzes,
     addToast,
-    rosters,
     orgId,
     canAssignToClassroom,
     paperSheets,

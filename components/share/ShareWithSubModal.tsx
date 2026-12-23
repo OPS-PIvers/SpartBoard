@@ -893,7 +893,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
             )}
             {calendarSafeguards &&
               (approvedCalendarIds?.length ?? 0) > 0 &&
-              emails?.length === 0 && (
+              selectedEmails.length === 0 && (
                 <p className="text-[10px] font-medium text-amber-700">
                   {t('shareWithSub.addSubForCalendars', {
                     defaultValue: 'Add a sub to share these calendars.',

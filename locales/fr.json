@@ -5343,7 +5343,7 @@
     }
   },
   "shareWithSub": {
-    "addSubForCalendars": "Ajoutez un remplaçant pour partager ces agendas."
+    "addSubForCalendars": "Ajoutez un remplaçant pour partager ces calendriers."
   },
   "quizPaperPublish": {
     "noPinRecord": "Aucun code PIN enregistré pour {{names}}."

@@ -106,7 +106,6 @@ describe('useQuizPublish', () => {
     user: { uid: 'teacher-1', email: 't@school.org' } as Args['user'],
     quizzes: [quizMeta],
     addToast,
-    rosters: [],
     orgId: 'org-1',
     canAssignToClassroom: false,
     paperSheets: { enabled: false },
@@ -495,7 +494,6 @@ describe('useQuizPublish', () => {
           assignmentId: 'asg-1',
           orgId: 'org-1',
           teacherUid: 'teacher-1',
-          rosters: [],
         });
         expect(addToast.mock.calls).toEqual([
           ['No PIN record for Doe, Jane.', 'info'],

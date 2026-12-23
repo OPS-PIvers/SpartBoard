@@ -1,5 +1,4 @@
 import type {
-  ClassRoster,
   QuizAssignment,
   QuizData,
   QuizMetadata,
@@ -29,7 +28,6 @@ interface UseQuizPublishArgs {
   user: AuthContextType['user'];
   quizzes: QuizMetadata[];
   addToast: DashboardContextValue['addToast'];
-  rosters: ClassRoster[];
   orgId: string | null | undefined;
   canAssignToClassroom: boolean;
   paperSheets: { enabled: boolean };
@@ -55,7 +53,6 @@ export const useQuizPublish = ({
   user,
   quizzes,
   addToast,
-  rosters,
   orgId,
   canAssignToClassroom,
   paperSheets,
@@ -166,7 +163,6 @@ export const useQuizPublish = ({
             assignmentId: target.id,
             orgId,
             teacherUid: user?.uid ?? '',
-            rosters,
           });
           toast(
             i18n.t('quizPaperPublish.noPinRecord', {

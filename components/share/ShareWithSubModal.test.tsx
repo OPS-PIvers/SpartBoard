@@ -67,7 +67,9 @@ const grant = vi.hoisted(() => ({
   missing: false,
   capture: vi.fn(() => Promise.resolve(true)),
 }));
-const calendarScope = vi.hoisted(() => () => Promise.resolve(null));
+const calendarScope = vi.hoisted(() =>
+  vi.fn((): Promise<string | null> => Promise.resolve(null))
+);
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     offlineGrantMissing: grant.missing,
@@ -359,6 +361,37 @@ describe('ShareWithSubModal — an existing share', () => {
 
     expect(screen.getByLabelText('Homeroom')).toBeTruthy();
     expect(screen.getByLabelText('cal-b')).toBeTruthy();
+  });
+
+  it('reads missing calendar names without a sign-in prompt', async () => {
+    flags.add('share-content-safeguards');
+    calendarScope.mockClear();
+    calendarScope.mockResolvedValueOnce('token');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ summary: 'Field trips', items: [] }),
+        })
+      )
+    );
+    const unfetched = calendarBoard();
+    unfetched.widgets[0].config = {
+      personalCalendarIds: ['cal-unfetched'],
+    };
+    render(
+      <ShareWithSubModal
+        isOpen
+        target={{ kind: 'board', dashboard: unfetched }}
+        existingShares={[]}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByLabelText('Field trips')).toBeTruthy();
+    expect(calendarScope.mock.calls).toEqual([['calendar.readonly']]);
+    vi.unstubAllGlobals();
   });
 
   it('asks for a sub only while calendars are ticked and nobody is named', () => {
