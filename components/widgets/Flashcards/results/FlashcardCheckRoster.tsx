@@ -156,7 +156,7 @@ export const FlashcardCheckRoster: React.FC<{
                   <button
                     type="button"
                     onClick={() => onClearHand(s.studentUid)}
-                    aria-label={`Clear raised hand for ${s.name}`}
+                    aria-label={`Clear raised hand for ${name}`}
                     {...tourFieldAttr(
                       'flashcards.clear-hand',
                       'flashcards',
