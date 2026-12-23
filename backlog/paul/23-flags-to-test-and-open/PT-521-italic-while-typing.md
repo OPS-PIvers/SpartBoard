@@ -1,0 +1,1 @@
+| PT-521 | Italic while typing (`prompt-live-italic`, #8074, release #8102) | On prod, edit a quiz question and type a word between asterisks, such as `*word*`. It turns italic right away. Undo it, then try it in a video activity question and a Writing prompt. | "Italic while typing is Public: retire `prompt-live-italic` and write the release note." |
