@@ -3,7 +3,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { DashboardProvider } from '@/context/DashboardContext';
 import { useDashboard } from '@/context/useDashboard';
-import { getDoc, updateDoc } from 'firebase/firestore';
+import { getDoc, getDocs, updateDoc } from 'firebase/firestore';
 import type { Dashboard } from '@/types';
 
 const mockUser = {
@@ -114,6 +114,11 @@ vi.mock('firebase/firestore', async (importOriginal) => {
       set: vi.fn(),
       commit: vi.fn().mockResolvedValue(undefined),
     })),
+    collection: vi.fn((_db: unknown, ...segments: string[]) => ({
+      __path: segments.join('/'),
+    })),
+    getDocs: vi.fn(),
+    deleteDoc: vi.fn().mockResolvedValue(undefined),
     onSnapshot: vi.fn(() => () => undefined),
     serverTimestamp: vi.fn(() => ({ __serverTimestamp: true })),
   };
@@ -156,14 +161,46 @@ const sessionEnds = () =>
         (data as unknown as { isActive?: boolean }).isActive === false
     );
 
+const rosterOf = (studentIds: string[]) => {
+  vi.mocked(getDocs).mockImplementation(((ref: { __path?: string }) => {
+    const docs =
+      ref.__path === 'sessions/owner-uid/students'
+        ? studentIds.map((id) => ({
+            id,
+            ref: { __path: `sessions/owner-uid/students/${id}` },
+            data: () => ({}),
+          }))
+        : [];
+    return Promise.resolve({
+      docs,
+      empty: docs.length === 0,
+      forEach: vi.fn(),
+    });
+  }) as unknown as typeof getDocs);
+};
+
+const disconnected = () =>
+  vi
+    .mocked(updateDoc)
+    .mock.calls.filter(
+      ([, data]) =>
+        (data as unknown as { status?: string }).status === 'disconnected'
+    )
+    .map(([ref]) => (ref as unknown as { __path: string }).__path);
+
 async function renderBoards(boards: Dashboard[]) {
   initialDashboardsSeed = boards;
-  const api: { remove?: (id: string) => Promise<void> } = {};
+  const api: {
+    remove?: (id: string) => Promise<void>;
+    leave?: (id: string) => Promise<void>;
+  } = {};
   const Probe: React.FC = () => {
-    const { deleteDashboard, dashboards } = useDashboard();
+    const { deleteDashboard, stopSharingDashboard, dashboards } =
+      useDashboard();
     useEffect(() => {
       api.remove = deleteDashboard;
-    }, [deleteDashboard]);
+      api.leave = stopSharingDashboard;
+    }, [deleteDashboard, stopSharingDashboard]);
     return <div>{dashboards.length} boards</div>;
   };
   const view = render(
@@ -172,12 +209,20 @@ async function renderBoards(boards: Dashboard[]) {
     </DashboardProvider>
   );
   await view.findByText(`${boards.length} boards`);
-  return async (...ids: string[]) => {
+  const run = async (
+    action: 'remove' | 'leave',
+    ids: string[]
+  ): Promise<void> => {
     await act(async () => {
-      await Promise.all(ids.map((id) => api.remove?.(id) ?? Promise.resolve()));
+      await Promise.all(
+        ids.map((id) => api[action]?.(id) ?? Promise.resolve())
+      );
     });
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
   };
+  return Object.assign((...ids: string[]) => run('remove', ids), {
+    leave: (id: string) => run('leave', [id]),
+  });
 }
 
 describe('DashboardContext.deleteDashboard live session', () => {
@@ -186,6 +231,7 @@ describe('DashboardContext.deleteDashboard live session', () => {
     mockDeleteDashboard.mockResolvedValue(undefined);
     vi.mocked(getDoc).mockReset();
     vi.mocked(updateDoc).mockClear();
+    rosterOf(['s1', 's2']);
     window.history.pushState({}, '', '/');
   });
 
@@ -203,6 +249,28 @@ describe('DashboardContext.deleteDashboard live session', () => {
     await remove('a');
 
     expect(sessionEnds()).toHaveLength(1);
+    expect(disconnected()).toEqual([
+      'sessions/owner-uid/students/s1',
+      'sessions/owner-uid/students/s2',
+    ]);
+  });
+
+  it('ends the session when a view-only board holding the live widget is left', async () => {
+    liveOn('w1');
+    const remove = await renderBoards([
+      {
+        ...board('viewed', ['w1'], 0),
+        linkedShareId: 'share-1',
+        linkedShareRole: 'viewer',
+      },
+      board('b', ['w2'], 1),
+    ]);
+
+    await remove.leave('viewed');
+
+    expect(mockDeleteDashboard).toHaveBeenCalledWith('viewed');
+    expect(sessionEnds()).toHaveLength(1);
+    expect(disconnected()).toHaveLength(2);
   });
 
   it('keeps the session when another board is deleted', async () => {
@@ -239,7 +307,8 @@ describe('DashboardContext.deleteDashboard live session', () => {
 
     await remove('a', 'copy');
 
-    expect(sessionEnds().length).toBeGreaterThan(0);
+    expect(sessionEnds()).toHaveLength(1);
+    expect(disconnected()).toHaveLength(2);
   });
 
   it('keeps the session when the delete fails', async () => {

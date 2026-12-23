@@ -1747,14 +1747,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         deletedBoardIdsRef.current.delete(id);
         throw err;
       }
-      if (!board || !user || isAuthBypass || isViewAsTab) return;
+      if (!board || !user || isAuthBypass || isViewAsTab) {
+        deletedBoardIdsRef.current.delete(id);
+        return;
+      }
       void endLiveSessionForDeletedBoard(
         user.uid,
         board,
         dashboardsRef.current.filter(
           (d) => !deletedBoardIdsRef.current.has(d.id)
         )
-      );
+      ).finally(() => deletedBoardIdsRef.current.delete(id));
     },
     [deleteDashboardDoc, user]
   );
@@ -5856,14 +5859,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [shareDashboardFirestore, linkedSyncDisplayName]
   );
   const linkedSyncCreateBoard = useCallback(
-    (data: Dashboard, collectionId: string) => {
-      deletedBoardIdsRef.current.delete(data.id);
-      return createNewDashboard(data.name, data, {
+    (data: Dashboard, collectionId: string) =>
+      createNewDashboard(data.name, data, {
         collectionId,
         silent: true,
         keepId: true,
-      });
-    },
+      }),
     [createNewDashboard]
   );
   const linkedSyncDeleteBoard = useCallback(

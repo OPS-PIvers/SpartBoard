@@ -110,6 +110,8 @@ export async function endLiveSession(userId: string): Promise<void> {
   }
 }
 
+const endingForDeletedBoard = new Set<string>();
+
 export async function endLiveSessionForDeletedBoard(
   userId: string,
   deleted: Dashboard,
@@ -125,7 +127,11 @@ export async function endLiveSessionForDeletedBoard(
     const holdsLiveWidget = (board: Dashboard) =>
       board.widgets.some((w) => w.id === liveState.widgetId);
     if (!holdsLiveWidget(deleted) || remaining.some(holdsLiveWidget)) return;
-    await endLiveSession(userId);
+    if (endingForDeletedBoard.has(userId)) return;
+    endingForDeletedBoard.add(userId);
+    await endLiveSession(userId).finally(() =>
+      endingForDeletedBoard.delete(userId)
+    );
   } catch (err) {
     console.error('Failed to end the live session of a deleted board:', err);
   }
