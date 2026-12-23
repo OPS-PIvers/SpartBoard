@@ -7,6 +7,7 @@ import type {
 
 const docs = new Map<string, Record<string, unknown>>();
 const writes: { path: string; patch: Record<string, unknown> }[] = [];
+const grades = new Map<string, Record<string, unknown>>();
 const DELETE = { __delete: true };
 
 vi.mock('@/config/firebase', () => ({ db: {} }));
@@ -15,6 +16,7 @@ vi.mock('firebase/firestore', () => ({
   getDoc: (path: string) =>
     Promise.resolve({
       ref: path,
+      id: path.split('/').pop(),
       exists: () => docs.has(path),
       data: () => docs.get(path),
     }),
@@ -23,6 +25,9 @@ vi.mock('firebase/firestore', () => ({
     return {
       update: (path: string, patch: Record<string, unknown>) => {
         pending.push({ path, patch });
+      },
+      set: (path: string, data: Record<string, unknown>) => {
+        grades.set(path, data);
       },
       commit: () => {
         writes.push(...pending);
@@ -72,6 +77,7 @@ const glMc = (id: string, correctAnswer: string): GuidedLearningStep => ({
 beforeEach(() => {
   docs.clear();
   writes.length = 0;
+  grades.clear();
 });
 
 describe('gradeVideoActivityResponseForPublish', () => {
@@ -152,6 +158,63 @@ describe('publishVideoActivityResultsForStudents', () => {
     expect(writes[0].patch.resultsOverride).not.toHaveProperty(
       'revealedAnswers'
     );
+    expect([...grades.keys()]).toEqual([
+      'video_activity_sessions/s1/grades/done',
+    ]);
+    expect(grades.get('video_activity_sessions/s1/grades/done')).toEqual({
+      score: writes[0].patch.score,
+      attempt: 0,
+      updatedAt: expect.any(Number) as number,
+    });
+  });
+
+  it('flags the grade doc when the publish withholds verdicts', async () => {
+    docs.set('video_activity_sessions/s1', {
+      sessionOptions: { answerRulesSet: true, showResultToStudent: false },
+    });
+    docs.set('video_activity_sessions/s1/responses/done', {
+      completedAt: 5,
+      answers: [{ questionId: 'q1', answer: 'a' }],
+    });
+    await publishVideoActivityResultsForStudents(
+      's1',
+      [vaQ('q1', 'a')],
+      ['done'],
+      'score-only',
+      null
+    );
+    expect(writes[0].patch.verdictsWithheld).toBe(true);
+    expect(grades.get('video_activity_sessions/s1/grades/done')).toEqual({
+      score: 100,
+      verdictsWithheld: true,
+      attempt: 0,
+      updatedAt: expect.any(Number) as number,
+    });
+  });
+
+  it('copies verdicts and short-answer marks to the grade doc when responses show', async () => {
+    const grading = { q1: { pointsAwarded: 1, gradedAt: 1, gradedBy: 't' } };
+    docs.set('video_activity_sessions/s1', {});
+    docs.set('video_activity_sessions/s1/responses/done', {
+      completedAt: 5,
+      completedAttempts: 1,
+      grading,
+      answers: [{ questionId: 'q1', answer: 'a' }],
+    });
+    await publishVideoActivityResultsForStudents(
+      's1',
+      [vaQ('q1', 'a')],
+      ['done'],
+      'score-and-responses',
+      null
+    );
+    expect(grades.get('video_activity_sessions/s1/grades/done')).toEqual({
+      score: writes[0].patch.score,
+      isCorrect: { q1: true },
+      grading,
+      attempt: 1,
+      updatedAt: expect.any(Number) as number,
+    });
   });
 });
 

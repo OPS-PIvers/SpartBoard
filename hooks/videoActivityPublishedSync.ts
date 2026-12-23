@@ -9,6 +9,7 @@ import {
   VA_SESSIONS_COLLECTION,
   vaClassPublishPatcher,
 } from '@/utils/studentResultsPublish';
+import { vaGradeDoc, vaGradeRef } from '@/utils/videoActivityGradeDocs';
 import type { PublishedScoreSource } from '@/hooks/quizAssignments/publishedScoreSync';
 
 export const videoActivityPublishedSource = (
@@ -28,14 +29,19 @@ export const videoActivityPublishedSource = (
     const visibility = assignment.data()?.scoreVisibility as
       QuizScoreVisibility | undefined;
     if (!visibility || visibility === 'none') return null;
+    const patch = vaClassPublishPatcher(
+      session.data(),
+      questions,
+      visibility,
+      Date.now
+    );
     return {
       visibility,
-      patch: vaClassPublishPatcher(
-        session.data(),
-        questions,
-        visibility,
-        Date.now
-      ),
+      patch,
+      grade: (data, key) => ({
+        ref: vaGradeRef(assignmentId, key),
+        data: vaGradeDoc(data, patch(data, key), visibility, Date.now()),
+      }),
     };
   },
 });

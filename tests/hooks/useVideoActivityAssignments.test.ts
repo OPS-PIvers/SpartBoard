@@ -1063,6 +1063,7 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
 
 describe('useVideoActivityAssignments — publishAssignmentScores', () => {
   const batchUpdate = vi.fn();
+  const batchSet = vi.fn();
   const batchCommit = vi.fn();
 
   const activityData = {
@@ -1107,12 +1108,55 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
     );
     mockOnSnapshot.mockReturnValue(() => undefined);
     batchUpdate.mockReset();
+    batchSet.mockReset();
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: batchSet,
       commit: batchCommit,
     });
     mockGetDoc.mockResolvedValue({ data: () => undefined });
+  });
+
+  it('writes each response score and verdicts to its grade doc too', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(5000);
+    const refStudent = { id: 's1' };
+    mockGetDocs.mockResolvedValueOnce({
+      docs: [
+        {
+          id: 's1',
+          ref: refStudent,
+          data: () => ({
+            studentUid: 's1',
+            completedAt: 9000,
+            completedAttempts: 2,
+            answers: [{ questionId: 'q0', answer: 'a', answeredAt: 1 }],
+          }),
+        },
+      ],
+    });
+    const { result } = renderHook(() =>
+      useVideoActivityAssignments(TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.publishAssignmentScores(
+        ASSIGNMENT_ID,
+        activityData,
+        'score-and-responses'
+      );
+    });
+    const patch = batchUpdate.mock.calls.find(
+      ([ref]) => ref === refStudent
+    )?.[1] as { score: number; answers: { isCorrect?: boolean }[] };
+    expect(batchSet).toHaveBeenCalledWith(
+      `video_activity_sessions/${ASSIGNMENT_ID}/grades/s1`,
+      {
+        score: patch.score,
+        isCorrect: { q0: patch.answers[0].isCorrect },
+        attempt: 2,
+        updatedAt: 9000,
+      }
+    );
   });
 
   it('scores a live session over the asked questions only', async () => {
@@ -1359,5 +1403,34 @@ describe('useVideoActivityAssignments — publishAssignmentScores', () => {
     );
     expect((firstPageCall?.[1] as { score: number }).score).toBe(50);
     expect((secondPageCall?.[1] as { score: number }).score).toBe(50);
+  });
+});
+
+describe('useVideoActivityAssignments — deleteAssignment', () => {
+  it('deletes each response grade doc with its response', async () => {
+    vi.clearAllMocks();
+    mockDoc.mockImplementation((_db: unknown, ...segs: string[]) =>
+      segs.join('/')
+    );
+    mockCollection.mockImplementation((_db: unknown, ...segs: string[]) =>
+      segs.join('/')
+    );
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    const batchDelete = vi.fn();
+    mockWriteBatch.mockReturnValue({
+      delete: batchDelete,
+      commit: vi.fn().mockResolvedValue(undefined),
+    });
+    mockGetDocs.mockResolvedValueOnce({ docs: [{ id: 'r1', ref: 'resp-r1' }] });
+    const { result } = renderHook(() =>
+      useVideoActivityAssignments(TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.deleteAssignment('a1');
+    });
+    expect(batchDelete).toHaveBeenCalledWith('resp-r1');
+    expect(batchDelete).toHaveBeenCalledWith(
+      'video_activity_sessions/a1/grades/r1'
+    );
   });
 });
