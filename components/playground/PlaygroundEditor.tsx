@@ -120,6 +120,7 @@ import {
   type View,
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
+import { SketchConflictBar } from './SketchConflictBar';
 import { PlaygroundLeftPanel, type ReplaceMode } from './PlaygroundLeftPanel';
 import { findWidgetPart, widgetPartsKey, type WidgetPart } from './widgetParts';
 import {
@@ -3348,6 +3349,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           };
         }}
       />
+      {editor.save === 'conflict' && <SketchConflictBar editor={editor} />}
       <div className="relative flex min-h-0 flex-1">
         {narrow ? (
           <PlaygroundPhoneBar

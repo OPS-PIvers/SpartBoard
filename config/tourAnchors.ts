@@ -13587,6 +13587,12 @@ export const TOUR_ANCHORS = {
   'playground.redo': {
     label: 'Redo button on the Playground page',
   },
+  'playground.conflict-reload': {
+    label: 'Reload button on the changed sketch warning',
+  },
+  'playground.conflict-keep': {
+    label: 'Keep mine button on the changed sketch warning',
+  },
   'playground.add-frame': {
     label: 'Add frame menu on the Playground page',
   },
