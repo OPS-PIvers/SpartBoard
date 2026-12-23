@@ -6,7 +6,7 @@ import type { GuidedLearningResponse, GuidedLearningSession } from '@/types';
 const listen = vi.fn<(path: string) => void>();
 const logError = vi.fn<(...args: unknown[]) => void>();
 let grade: Record<string, unknown> | undefined;
-let denied = false;
+let failure: string | null = null;
 
 vi.mock('@/config/firebase', () => ({ db: {} }));
 vi.mock('@/utils/logError', () => ({
@@ -20,7 +20,7 @@ vi.mock('firebase/firestore', () => ({
     error: (err: Error) => void
   ) => {
     listen(path);
-    if (denied) error(new Error('permission-denied'));
+    if (failure) error(Object.assign(new Error(failure), { code: failure }));
     else next({ data: () => grade });
     return () => undefined;
   },
@@ -71,7 +71,7 @@ const Review: React.FC<{
 beforeEach(() => {
   listen.mockClear();
   logError.mockClear();
-  denied = false;
+  failure = null;
   grade = { score: 80, attempt: 0, updatedAt: 200 };
 });
 
@@ -96,10 +96,16 @@ describe('useMyGradedGuidedLearningResponse', () => {
     expect(screen.getByText('0%')).toBeInTheDocument();
   });
 
-  it('falls back to the response when the read is refused', () => {
-    denied = true;
+  it('falls back to the response without logging a refused read', () => {
+    failure = 'permission-denied';
     render(<Review own={response()} />);
     expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('logs any other read failure', () => {
+    failure = 'unavailable';
+    render(<Review own={response()} />);
     expect(logError).toHaveBeenCalled();
   });
 

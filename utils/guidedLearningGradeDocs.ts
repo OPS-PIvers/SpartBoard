@@ -2,6 +2,7 @@ import { doc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { GuidedLearningResponse, TurnInStamp } from '@/types';
 import { quizGradeStamp } from '@/utils/readQuizGrade';
+import { glSubmittedAt } from '@/utils/readGuidedLearningGrade';
 
 export const GL_GRADES_COLLECTION = 'grades';
 
@@ -29,8 +30,5 @@ export const glGradeDoc = (
 ): GlGradeDoc => ({
   score,
   attempt: 0,
-  updatedAt: quizGradeStamp(
-    { submittedAt: response.completedAt, turnIn: response.turnIn },
-    now
-  ),
+  updatedAt: quizGradeStamp({ submittedAt: glSubmittedAt(response) }, now),
 });

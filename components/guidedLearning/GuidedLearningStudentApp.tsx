@@ -456,7 +456,7 @@ const StudentExperience: React.FC<{
     case 'awaitingResponse':
       return <FullPageLoader />;
     case 'returningSubmitted': {
-      const submitted = screen.response;
+      const submitted = myResponse ?? screen.response;
       const { visibility, revealedAnswers, protection, publishedAt } =
         resolveResultsVisibility(session, submitted);
       if (visibility !== 'none') {

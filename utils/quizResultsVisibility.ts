@@ -210,5 +210,5 @@ export function resultsPublishedToStudent(
   const published = resolveResultsVisibility(session, response);
   return published.source === 'student'
     ? published.visibility !== 'none'
-    : (session.scoreVisibility ?? 'none') !== 'none';
+    : (session?.scoreVisibility ?? 'none') !== 'none';
 }

@@ -9,6 +9,8 @@ const responses: Record<string, unknown>[] = [
   { completedAt: 100, score: 80, answers },
   { completedAt: null, score: null, answers },
   { completedAt: 100, turnIn: { at: 60_000 }, score: null, answers },
+  { completedAt: 90_000, turnIn: { at: 100 }, score: null, answers },
+  { completedAt: { toMillis: () => 100 }, score: null, answers },
 ];
 const grades = [
   null,
@@ -24,6 +26,21 @@ describe('readGuidedLearningGrade parity', () => {
   it('client and server read the same grade', () => {
     for (const r of responses)
       for (const g of grades) expect(server(r, g)).toEqual(client(r, g));
+  });
+
+  it('drops the grade after a reopen and resubmit keeps the old turn-in', () => {
+    const resubmitted = responses[5];
+    const before = { attempt: 0, score: 80, updatedAt: 200 };
+    const after = { attempt: 0, score: 90, updatedAt: 90_000 };
+    for (const read of [client, server]) {
+      expect(read(resubmitted, before)).toBe(resubmitted);
+      expect(read(resubmitted, after)).toEqual({ ...resubmitted, score: 90 });
+    }
+  });
+
+  it('accepts a Timestamp completedAt', () => {
+    const stamped = responses[6];
+    expect(client(stamped, grades[3])).toEqual({ ...stamped, score: 80 });
   });
 
   it('fills a missing score from a current grade doc only', () => {

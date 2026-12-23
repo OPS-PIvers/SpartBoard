@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
 import type { GuidedLearningResponse, GuidedLearningSession } from '@/types';
 import { glGradeRef } from '@/utils/guidedLearningGradeDocs';
-import { readGuidedLearningGrade } from '@/utils/readGuidedLearningGrade';
+import {
+  glSubmittedAt,
+  readGuidedLearningGrade,
+} from '@/utils/readGuidedLearningGrade';
 import { resultsPublishedToStudent } from '@/utils/quizResultsVisibility';
 import { logError } from '@/utils/logError';
 
@@ -14,7 +17,7 @@ export function useMyGradedGuidedLearningResponse(
   const responseKey =
     session &&
     response &&
-    typeof response.completedAt === 'number' &&
+    glSubmittedAt(response) !== null &&
     !Number.isFinite(response.score) &&
     resultsPublishedToStudent(session, response)
       ? response.studentAnonymousId
@@ -30,7 +33,10 @@ export function useMyGradedGuidedLearningResponse(
     return onSnapshot(
       glGradeRef(sessionId, responseKey),
       (snap) => setLoaded({ path, grade: snap.data() }),
-      (err) => logError('useMyGradedGuidedLearningResponse', err, { sessionId })
+      (err) => {
+        if (err.code === 'permission-denied') return;
+        logError('useMyGradedGuidedLearningResponse', err, { sessionId });
+      }
     );
   }, [sessionId, responseKey]);
 
