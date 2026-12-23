@@ -1,0 +1,2 @@
+- [ ] **PT-523 🤖 Check prod live tours for buttons this release removed** (#8011, #8068, release #8102). The old Seating Chart editor and the classic Guided Learning editor took their tour anchors with them. The last prod snapshot is from 2026-11-18, so a tour saved later could point at one. In a cloud SpartBoard thread:
+  > Read `scripts/snapshot-tour-anchors.mjs`, then ask me to approve its exact prod command (read-only). Run it, list any published tour that uses an anchor the app no longer has, and open a PR with the refreshed snapshot.
