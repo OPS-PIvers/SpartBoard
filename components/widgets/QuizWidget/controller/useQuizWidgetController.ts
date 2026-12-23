@@ -643,6 +643,7 @@ export const useQuizWidgetController = ({
     user,
     quizzes,
     addToast,
+    orgId,
     canAssignToClassroom,
     paperSheets,
     updateAppSettings,

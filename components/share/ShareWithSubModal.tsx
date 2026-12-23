@@ -1,6 +1,14 @@
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
-import { type FC, useCallback, useId, useMemo, useState } from 'react';
+import {
+  type FC,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Check, Mail, Plus, Trash2 } from 'lucide-react';
@@ -24,6 +32,11 @@ import {
 } from '@/utils/bundleSubShareContent';
 import type { Collection, Dashboard, SharedCollection } from '@/types';
 import { copyText } from '@/utils/copyText';
+import {
+  getCalendarNames,
+  subscribeCalendarNames,
+} from '@/utils/calendarNames';
+import { GoogleCalendarService } from '@/utils/googleCalendarService';
 import {
   latestEnd,
   lastPickableDay,
@@ -95,6 +108,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     canAccessFeature,
     offlineGrantMissing,
     captureOfflineGrant,
+    ensureGoogleScope,
   } = useAuth();
   const adminBuildings = useAdminBuildings();
   const headingId = useId();
@@ -171,6 +185,33 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
         : existing?.calendarIds,
     [calendarSafeguards, calendarTicked, calendarIds, existing?.calendarIds]
   );
+
+  const calendarNames = useSyncExternalStore(
+    subscribeCalendarNames,
+    getCalendarNames
+  );
+  const unnamedCalendarIds = isOpen
+    ? calendarIds.filter((id) => !calendarNames[id]).join('\n')
+    : '';
+  useEffect(() => {
+    if (!unnamedCalendarIds) return;
+    let cancelled = false;
+    void (async () => {
+      const token = await ensureGoogleScope('calendar.readonly');
+      if (cancelled || !token) return;
+      const service = new GoogleCalendarService(token);
+      const now = new Date().toISOString();
+      const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+      await Promise.allSettled(
+        unnamedCalendarIds
+          .split('\n')
+          .map((id) => service.getEvents(id, now, tomorrow))
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [unnamedCalendarIds, ensureGoogleScope]);
 
   const [buildingIdPick, setBuildingIdPick] = useState<string | null>(null);
   const buildingId =
@@ -736,7 +777,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                       )
                     }
                   />
-                  {id}
+                  {calendarNames[id] ?? id}
                 </label>
               ))}
             </fieldset>
@@ -850,6 +891,15 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
             {emailError && (
               <p className="text-[10px] text-red-600">{emailError}</p>
             )}
+            {calendarSafeguards &&
+              (approvedCalendarIds?.length ?? 0) > 0 &&
+              selectedEmails.length === 0 && (
+                <p className="text-[10px] font-medium text-amber-700">
+                  {t('shareWithSub.addSubForCalendars', {
+                    defaultValue: 'Add a sub to share these calendars.',
+                  })}
+                </p>
+              )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
