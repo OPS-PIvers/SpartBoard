@@ -1,6 +1,6 @@
 import { doc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import type { GuidedLearningResponse } from '@/types';
+import type { GuidedLearningResponse, TurnInStamp } from '@/types';
 import { quizGradeStamp } from '@/utils/readQuizGrade';
 
 export const GL_GRADES_COLLECTION = 'grades';
@@ -21,11 +21,16 @@ export const glGradeRef = (sessionId: string, responseKey: string) =>
   );
 
 export const glGradeDoc = (
-  response: Pick<GuidedLearningResponse, 'completedAt'>,
+  response: Pick<GuidedLearningResponse, 'completedAt'> & {
+    turnIn?: TurnInStamp;
+  },
   score: number,
   now: number
 ): GlGradeDoc => ({
   score,
   attempt: 0,
-  updatedAt: quizGradeStamp({ submittedAt: response.completedAt }, now),
+  updatedAt: quizGradeStamp(
+    { submittedAt: response.completedAt, turnIn: response.turnIn },
+    now
+  ),
 });

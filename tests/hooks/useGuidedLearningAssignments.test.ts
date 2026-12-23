@@ -29,6 +29,8 @@ import type {
 
 const DELETE_FIELD_SENTINEL = Symbol('test:deleteField()');
 
+import { glGradeDoc } from '@/utils/guidedLearningGradeDocs';
+import type { TurnInStamp } from '@/types';
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   deleteField: vi.fn(() => DELETE_FIELD_SENTINEL),
@@ -234,6 +236,14 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
       `guided_learning_sessions/${ASSIGNMENT_ID}/grades/u1`,
       { score: 50, attempt: 0, updatedAt: expect.any(Number) as number }
     );
+  });
+
+  it('stamps the grade doc no earlier than the server turn-in time', () => {
+    const at = Date.now() + 3_600_000;
+    expect(
+      glGradeDoc({ completedAt: 1, turnIn: { at } as TurnInStamp }, 50, 10)
+        .updatedAt
+    ).toBe(at);
   });
 
   it('deleteAssignment deletes each response and its grade doc together', async () => {

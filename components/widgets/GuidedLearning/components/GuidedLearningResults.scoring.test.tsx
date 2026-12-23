@@ -126,6 +126,19 @@ describe('GuidedLearningResults scoring', () => {
     expect(screen.getByText('2/3 correct')).toBeInTheDocument();
   });
 
+  it('shows the same count whether or not the response stores its score', async () => {
+    responses = responses.map((r) => ({ ...r, score: 67 }));
+    render(
+      <GuidedLearningResults
+        set={makeSet(ASSIGNED)}
+        sessionId="s1"
+        onClose={() => undefined}
+      />
+    );
+    await openBucket('Done');
+    expect(screen.getByText('2/3 correct')).toBeInTheDocument();
+  });
+
   it('keeps scores unchanged after the set is edited post-assign', async () => {
     const edited = [mc('q4', 'a'), mc('q3', 'a'), mc('q1', 'a'), mc('q2', 'b')];
     render(

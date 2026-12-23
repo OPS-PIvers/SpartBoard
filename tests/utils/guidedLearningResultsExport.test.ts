@@ -99,6 +99,22 @@ describe('Guided Learning results on the shared sheet builder', () => {
     expect(dataRows[0][col('Q2 Answer')]).toBe('nope');
   });
 
+  it('builds the same rows whether or not the response stores its score', () => {
+    const steps = [mc('s1', 'One?', 'a'), mc('s2', 'Two?', 'b')];
+    const answers = [
+      { stepId: 's1', answer: 'a', isCorrect: null },
+      { stepId: 's2', answer: 'nope', isCorrect: null },
+    ];
+    const names = new Map([
+      ['uid-1', { givenName: 'Ada', familyName: 'Lovelace' }],
+    ]);
+    const rows = (score: number | null) =>
+      sheet([response(answers, { score })], steps, names).dataRows.map((row) =>
+        row.slice(1)
+      );
+    expect(rows(null)).toEqual(rows(50));
+  });
+
   it('keeps the first answer per step and the first copy of a step', () => {
     const steps = [mc('s1', 'Original', 'right'), mc('s1', 'Copy', 'right')];
     const { headers, dataRows } = sheet(

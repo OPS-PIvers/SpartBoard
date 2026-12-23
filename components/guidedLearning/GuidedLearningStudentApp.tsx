@@ -30,6 +30,7 @@ import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import { useDialog } from '@/context/useDialog';
 import { useGuidedLearningSessionStudent } from '@/hooks/useGuidedLearningSession';
 import { useGuidedLearningProgress } from '@/hooks/useGuidedLearningProgress';
+import { useMyGradedGuidedLearningResponse } from '@/hooks/useMyGradedGuidedLearningResponse';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import { useStaffAudienceGate } from '@/components/student/useStaffAudienceGate';
@@ -174,7 +175,10 @@ const StudentExperience: React.FC<{
   if ((responseLoad.kind !== 'off') !== shouldSubscribeResponse) {
     dispatchResponse({ type: 'subscribed', on: shouldSubscribeResponse });
   }
-  const myResponse = loadedResponse(responseLoad);
+  const myResponse = useMyGradedGuidedLearningResponse(
+    session,
+    loadedResponse(responseLoad)
+  );
   useEffect(() => {
     if (!shouldSubscribeResponse) return;
     const unsub = onSnapshot(
