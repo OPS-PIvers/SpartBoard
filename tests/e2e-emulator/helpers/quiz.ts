@@ -32,7 +32,7 @@ export const openBoard = async (page: Page): Promise<void> => {
 };
 
 const dismissToasts = async (page: Page): Promise<void> => {
-  const toasts = page.locator('[data-toast-stack] > *');
+  const toasts = page.locator('[data-toast]');
   for (let i = await toasts.count(); i > 0; i--) {
     await toasts
       .first()
@@ -96,7 +96,7 @@ export const createQuiz = async (page: Page, title: string): Promise<void> => {
 
 export const expectToast = async (page: Page, text: string): Promise<void> => {
   await expect(
-    page.getByRole('status').filter({ hasText: text }).first()
+    page.locator('[data-toast]').filter({ hasText: text }).first()
   ).toBeVisible();
 };
 
