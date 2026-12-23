@@ -4,8 +4,12 @@ import type { QuizAssignment, QuizData, QuizMetadata } from '@/types';
 import { useQuizAssignedRows } from '@/components/widgets/QuizWidget/components/QuizAssignedTab';
 
 const listeners = vi.hoisted(() => new Map<string, (snap: unknown) => void>());
+const access = vi.hoisted(() => ({ sectionScoring: true }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ featurePermissions: [] }),
+  useAuth: () => ({
+    featurePermissions: [],
+    canAccessFeature: () => access.sectionScoring,
+  }),
 }));
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: vi.fn() }),
@@ -55,13 +59,12 @@ const emitSections = (sections: object[]) =>
   emit(SESSION, { exists: () => true, data: () => ({ sections }) });
 
 describe('Assigned rows with session sections', () => {
-  beforeEach(() => listeners.clear());
+  beforeEach(() => {
+    listeners.clear();
+    access.sectionScoring = true;
+  });
 
-  it('counts grading by the sections the assignment was given', async () => {
-    const { result } = renderHook(() =>
-      useQuizAssignedRows(assignments, quizzes, load, [])
-    );
-    expect(listeners.has(SESSION)).toBe(false);
+  const submitOne = () =>
     emit(RESPONSES, {
       docs: [
         {
@@ -73,6 +76,23 @@ describe('Assigned rows with session sections', () => {
         },
       ],
     });
+
+  it('opens no session listener without section scoring', async () => {
+    access.sectionScoring = false;
+    const { result } = renderHook(() =>
+      useQuizAssignedRows(assignments, quizzes, load, [])
+    );
+    submitOne();
+    await waitFor(() => expect(result.current.rows[0].needsGrading).toBe(1));
+    expect(listeners.has(SESSION)).toBe(false);
+  });
+
+  it('counts grading by the sections the assignment was given', async () => {
+    const { result } = renderHook(() =>
+      useQuizAssignedRows(assignments, quizzes, load, [])
+    );
+    expect(listeners.has(SESSION)).toBe(false);
+    submitOne();
     const needs = () => result.current.rows[0].needsGrading;
     await waitFor(() => expect(needs()).toBe(1));
     emitSections([{ ...section, notScored: true }]);

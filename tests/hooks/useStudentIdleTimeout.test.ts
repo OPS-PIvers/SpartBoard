@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
 const signOutMock = vi.fn().mockResolvedValue(undefined);
-const clearStudentDeviceDataMock = vi.fn();
+const clearStudentFirstNameMock = vi.fn();
 
 vi.mock('firebase/auth', () => ({
   signOut: (...args: unknown[]): Promise<void> =>
@@ -23,8 +23,8 @@ vi.mock('@/utils/viewAsTab', () => ({
   studentPreviewBlocksWrite: () => false,
 }));
 vi.mock('@/context/StudentAuthContextValue', () => ({
-  clearStudentDeviceData: (): void => {
-    clearStudentDeviceDataMock();
+  clearStudentFirstName: (): void => {
+    clearStudentFirstNameMock();
   },
 }));
 
@@ -90,7 +90,7 @@ describe('useStudentIdleTimeout', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     signOutMock.mockClear();
-    clearStudentDeviceDataMock.mockClear();
+    clearStudentFirstNameMock.mockClear();
     localStorage.clear();
     installLocation();
     resetStudentSessionForTest();
@@ -113,7 +113,7 @@ describe('useStudentIdleTimeout', () => {
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(clearStudentDeviceDataMock).toHaveBeenCalledTimes(1);
+    expect(clearStudentFirstNameMock).toHaveBeenCalledTimes(1);
     expect(signOutMock).toHaveBeenCalledTimes(1);
     await flushSignOut();
     expect(assignMock).toHaveBeenCalledWith(
@@ -153,13 +153,13 @@ describe('useStudentIdleTimeout', () => {
     expect(assignMock).toHaveBeenCalledTimes(1);
   });
 
-  it('clears the first name and kept answers BEFORE redirecting (session hygiene)', async () => {
+  it('clears the first name BEFORE redirecting (session hygiene)', async () => {
     await mount(() => useStudentIdleTimeout(true));
     act(() => {
       vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS);
     });
     await flushSignOut();
-    const clearOrder = clearStudentDeviceDataMock.mock.invocationCallOrder[0];
+    const clearOrder = clearStudentFirstNameMock.mock.invocationCallOrder[0];
     const assignOrder = assignMock.mock.invocationCallOrder[0];
     expect(clearOrder).toBeLessThan(assignOrder);
   });
@@ -425,12 +425,12 @@ describe('useStudentIdleTimeout', () => {
     mockAuth.currentUser = student({});
     expect(await signOutStaleStudentSession()).toBe(false);
     expect(signOutMock).not.toHaveBeenCalled();
-    expect(clearStudentDeviceDataMock).not.toHaveBeenCalled();
+    expect(clearStudentFirstNameMock).not.toHaveBeenCalled();
     mockAuth.currentUser = student();
     window.location.search = '?code=ABC';
     expect(await signOutStaleStudentSession()).toBe(true);
     expect(signOutMock).toHaveBeenCalledTimes(1);
-    expect(clearStudentDeviceDataMock).toHaveBeenCalledTimes(1);
+    expect(clearStudentFirstNameMock).toHaveBeenCalledTimes(1);
     expect(assignMock).toHaveBeenCalledWith(
       `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/quiz?code=ABC')}`
     );
@@ -441,7 +441,7 @@ describe('useStudentIdleTimeout', () => {
     mockAuth.currentUser = student({ studentRole: true, pinLogin: true });
     expect(await signOutStaleStudentSession()).toBe(false);
     expect(signOutMock).toHaveBeenCalledTimes(1);
-    expect(clearStudentDeviceDataMock).toHaveBeenCalledTimes(1);
+    expect(clearStudentFirstNameMock).toHaveBeenCalledTimes(1);
     expect(assignMock).not.toHaveBeenCalled();
   });
 });
