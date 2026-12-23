@@ -44,6 +44,7 @@ import {
   type PlRepeat,
 } from './plProgressLogic';
 import { loadSessionContext } from './gradebook/gradeIndex';
+import { withGradeDocs } from './gradebook/gradeReaders';
 import { readSessionEntries } from './plSessions';
 import { isPathData, readPath } from './plPathLogic';
 import {
@@ -62,6 +63,7 @@ async function responseRef(
   uid: string
 ): Promise<{
   sessionId: string;
+  session: admin.firestore.DocumentReference;
   ref: admin.firestore.DocumentReference;
 } | null> {
   const entry = readSessionEntries(
@@ -79,6 +81,7 @@ async function responseRef(
   }
   return {
     sessionId: entry.sessionId,
+    session: db.doc(`${path[0]}/${entry.sessionId}`),
     ref: db.doc(`${path[0]}/${entry.sessionId}/${path[1]}/${uid}`),
   };
 }
@@ -112,7 +115,10 @@ async function activityResult(
     found.sessionId
   );
   if (!ctx) return null;
-  const row = ctx.score(uid, response, uid);
+  const [graded] = await withGradeDocs(db, ctx.kind, found.session, [
+    { id: uid, data: response },
+  ]);
+  const row = ctx.score(uid, graded?.data ?? response, uid);
   if (!row) return { submitted: false, pct: null };
   return {
     submitted: row.state === 'scored' || row.state === 'awaiting-grade',

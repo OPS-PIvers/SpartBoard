@@ -45,9 +45,7 @@ import type {
 } from './types';
 import { isForeignPointer } from '../pointerOwnership';
 import { quizGradeRef, quizGradesOf } from '../quizGradeDocs';
-import { readQuizGrade } from '../readQuizGrade';
-import { readGuidedLearningGrade } from '../readGuidedLearningGrade';
-import { readVideoActivityGrade } from '../readVideoActivityGrade';
+import { GRADE_READERS } from './gradeReaders';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -417,14 +415,6 @@ async function writeRowIfNotNewer(
     return true;
   });
 }
-
-const GRADE_READERS: Partial<
-  Record<GradeKind, (response: Doc, grade: Doc | undefined) => Doc>
-> = {
-  quiz: readQuizGrade,
-  'video-activity': readVideoActivityGrade,
-  'guided-learning': readGuidedLearningGrade,
-};
 
 async function freshStudentDoc(
   db: Firestore,

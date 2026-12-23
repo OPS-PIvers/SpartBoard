@@ -74,6 +74,7 @@ function fakeDb(docs: Docs) {
   const db = {
     doc: ref,
     collection,
+    getAll: (...refs: FakeRef[]) => Promise.all(refs.map((r) => r.get())),
     runTransaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> =>
       fn({
         get: (r: { path: string; doc?: unknown }) =>
