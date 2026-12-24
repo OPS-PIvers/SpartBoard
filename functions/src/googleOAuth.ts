@@ -1,7 +1,14 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
-import { decryptWithPassphrase, encryptWithPassphrase } from './cryptoHelpers';
+import {
+  needsKeyUpgrade,
+  openRefreshToken,
+  RefreshTokenKeyUnavailableError,
+  refreshTokenKeyring,
+  sealRefreshToken,
+  storedKeyVersion,
+} from './refreshTokenKeys';
 import axios from 'axios';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
@@ -33,6 +40,11 @@ export const GOOGLE_OAUTH_REFRESH_TOKEN_KEY = defineSecret(
   'GOOGLE_OAUTH_REFRESH_TOKEN_KEY'
 );
 
+const GOOGLE_REFRESH_TOKEN_KEYRING = refreshTokenKeyring(
+  { 1: GOOGLE_OAUTH_REFRESH_TOKEN_KEY },
+  1
+);
+
 type Ciphertext = string & { readonly __ciphertext: unique symbol };
 
 interface GoogleTokenResponse {
@@ -43,23 +55,51 @@ interface GoogleTokenResponse {
   token_type: string;
 }
 
-interface StoredGoogleAuth {
+interface SealedGoogleToken {
   encryptedRefreshToken: Ciphertext;
+  keyVersion: number;
+}
+
+interface StoredGoogleAuth extends SealedGoogleToken {
   updatedAt: number;
   scope: string;
   googleSub?: string;
   googleEmail?: string;
 }
 
-function encryptRefreshToken(plaintext: string, key: string): Ciphertext {
-  return encryptWithPassphrase(plaintext, key) as Ciphertext;
+function encryptRefreshToken(plaintext: string): SealedGoogleToken {
+  const sealed = sealRefreshToken(GOOGLE_REFRESH_TOKEN_KEYRING, plaintext);
+  return {
+    encryptedRefreshToken: sealed.ciphertext as Ciphertext,
+    keyVersion: sealed.keyVersion,
+  };
 }
 
-function decryptRefreshToken(ciphertext: Ciphertext, key: string): string {
+function keyUpgradeFields(
+  stored: SealedGoogleToken,
+  plaintext: string,
+  uid: string
+): SealedGoogleToken | null {
+  if (!needsKeyUpgrade(GOOGLE_REFRESH_TOKEN_KEYRING, stored.keyVersion))
+    return null;
+  try {
+    return encryptRefreshToken(plaintext);
+  } catch (err) {
+    logWarn('refreshGoogleAccessToken.upgradeKey', err, { uid });
+    return null;
+  }
+}
+
+function decryptRefreshToken(stored: SealedGoogleToken): string {
   let decrypted: string;
   try {
-    decrypted = decryptWithPassphrase(ciphertext, key);
+    decrypted = openRefreshToken(
+      GOOGLE_REFRESH_TOKEN_KEYRING,
+      stored.encryptedRefreshToken,
+      stored.keyVersion
+    );
   } catch (err) {
+    if (err instanceof RefreshTokenKeyUnavailableError) throw err;
     console.error('[decryptRefreshToken] decrypt threw', safeErr(err));
     throw new HttpsError(
       'internal',
@@ -98,8 +138,11 @@ function parseStoredGoogleAuth(data: unknown): StoredGoogleAuth | null {
   if (typeof d.encryptedRefreshToken !== 'string') return null;
   if (typeof d.updatedAt !== 'number') return null;
   if (typeof d.scope !== 'string') return null;
+  const keyVersion = storedKeyVersion(d.keyVersion);
+  if (keyVersion === null) return null;
   return {
     encryptedRefreshToken: d.encryptedRefreshToken as Ciphertext,
+    keyVersion,
     updatedAt: d.updatedAt,
     scope: d.scope,
     ...(typeof d.googleSub === 'string' && d.googleSub
@@ -348,12 +391,8 @@ export const exchangeGoogleAuthCode = onCall(
     }
 
     if (tokens.refresh_token) {
-      const encrypted = encryptRefreshToken(
-        tokens.refresh_token,
-        GOOGLE_OAUTH_REFRESH_TOKEN_KEY.value()
-      );
       const stored: StoredGoogleAuth = {
-        encryptedRefreshToken: encrypted,
+        ...encryptRefreshToken(tokens.refresh_token),
         updatedAt: Date.now(),
         scope: tokens.scope ?? '',
         ...identityFields(issuer),
@@ -446,11 +485,17 @@ export async function refreshGoogleAccessTokenForUid(
 
   let refreshToken: string;
   try {
-    refreshToken = decryptRefreshToken(
-      stored.encryptedRefreshToken,
-      GOOGLE_OAUTH_REFRESH_TOKEN_KEY.value()
-    );
+    refreshToken = decryptRefreshToken(stored);
   } catch (err) {
+    if (err instanceof RefreshTokenKeyUnavailableError) {
+      logWarn('refreshGoogleAccessToken.keyUnavailable', err, {
+        uid,
+        keyVersion: stored.keyVersion,
+      });
+      throw transientError(
+        'The key for the stored Google grant is not available. Retry later.'
+      );
+    }
     logWarn('refreshGoogleAccessToken.decrypt', err, { uid });
     await dropStored().catch((delErr) => {
       logWarn('refreshGoogleAccessToken.deletePoisonDoc', delErr, { uid });
@@ -533,7 +578,26 @@ export async function refreshGoogleAccessTokenForUid(
       `Google refresh failed: ${err instanceof Error ? err.message : String(err)}`
     );
   }
-  if (boundMatch === 'same') return minted;
+  const keyUpgrade = keyUpgradeFields(stored, refreshToken, uid);
+  const updateStoredIfUnchanged = (
+    fields: Partial<StoredGoogleAuth>,
+    scope: string
+  ): Promise<void> =>
+    db
+      .runTransaction(async (tx) => {
+        const fresh = parseStoredGoogleAuth((await tx.get(ref)).data());
+        if (fresh?.encryptedRefreshToken === stored.encryptedRefreshToken)
+          tx.update(ref, fields);
+      })
+      .catch((err: unknown) => logWarn(scope, err, { uid }));
+  if (boundMatch === 'same') {
+    if (keyUpgrade)
+      await updateStoredIfUnchanged(
+        keyUpgrade,
+        'refreshGoogleAccessToken.upgradeKey'
+      );
+    return minted;
+  }
   let issuer: IssuerIdentity;
   try {
     issuer = await issuerIdentity(minted.accessToken);
@@ -543,15 +607,10 @@ export async function refreshGoogleAccessTokenForUid(
   }
   const issuerMatch = matchGoogleAccount(issuer, account);
   if (issuerMatch !== 'same') return refuseMismatch(issuerMatch);
-  await db
-    .runTransaction(async (tx) => {
-      const fresh = parseStoredGoogleAuth((await tx.get(ref)).data());
-      if (fresh?.encryptedRefreshToken === stored.encryptedRefreshToken)
-        tx.update(ref, identityFields(issuer));
-    })
-    .catch((err: unknown) =>
-      logWarn('refreshGoogleAccessToken.bindLegacy', err, { uid })
-    );
+  await updateStoredIfUnchanged(
+    { ...identityFields(issuer), ...keyUpgrade },
+    'refreshGoogleAccessToken.bindLegacy'
+  );
   return minted;
 }
 
@@ -595,10 +654,7 @@ export const revokeGoogleRefreshToken = onCall(
     let plaintext: string | null = null;
     if (stored) {
       try {
-        plaintext = decryptRefreshToken(
-          stored.encryptedRefreshToken,
-          GOOGLE_OAUTH_REFRESH_TOKEN_KEY.value()
-        );
+        plaintext = decryptRefreshToken(stored);
       } catch (err) {
         logWarn('revokeGoogleRefreshToken.decrypt', err, { uid });
         plaintext = null;
