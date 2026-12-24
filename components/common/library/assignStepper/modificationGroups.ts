@@ -41,8 +41,6 @@ const CARRIED_FIELDS = [
   'blockCopyPaste',
   'tabWarningThreshold',
   'tabAwayLimit',
-  'openAt',
-  'closeAt',
   'rubricOverrideByQuestion',
   'spellingHelp',
   'skipSchoolProfile',

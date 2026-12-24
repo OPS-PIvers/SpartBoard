@@ -100,6 +100,41 @@ describe('autoTranslateForAssign', () => {
     expect(d.translate).toHaveBeenCalledTimes(2);
   });
 
+  it('starts its own run when the quiz was edited during a run', async () => {
+    const d = deps();
+    const edited = {
+      ...QUIZ,
+      questions: [q('q1', 'One, edited'), q('q2', 'Two')],
+    };
+    await Promise.all([
+      autoTranslateForAssign(QUIZ, undefined, ['es'], d),
+      autoTranslateForAssign(edited, undefined, ['es'], d),
+      autoTranslateForAssign(
+        { ...QUIZ, title: 'Plants' },
+        undefined,
+        ['es'],
+        d
+      ),
+    ]);
+    expect(d.translate).toHaveBeenCalledTimes(3);
+  });
+
+  it('falls back to English for both callers when a shared run fails', async () => {
+    const d = deps();
+    d.translate.mockRejectedValueOnce(new Error('cap'));
+    const onError = vi.fn();
+    const results = await Promise.all([
+      autoTranslateForAssign(QUIZ, undefined, ['es'], d, onError),
+      autoTranslateForAssign(QUIZ, undefined, ['es'], d, onError),
+    ]);
+    expect(results).toEqual([undefined, undefined]);
+    expect(d.translate).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(2);
+    const retry = await autoTranslateForAssign(QUIZ, undefined, ['es'], d);
+    expect(d.translate).toHaveBeenCalledTimes(2);
+    expect(retry?.es?.driveFileId).toBe('file-1');
+  });
+
   it('keeps English when translation fails', async () => {
     const d = deps();
     d.translate.mockRejectedValueOnce(new Error('cap'));

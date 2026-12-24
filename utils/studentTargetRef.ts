@@ -7,7 +7,10 @@ import type {
   StudentOverride,
   StudentTargetRef,
 } from '@/types';
-import { isEmptyStudentOverride } from '@/utils/rosterDefaultOverrides';
+import {
+  isEmptyStudentOverride,
+  withoutWindowShift,
+} from '@/utils/rosterDefaultOverrides';
 import { stableStringify } from '@/utils/stableStringify';
 import { lastFirst } from '@/utils/studentName';
 
@@ -88,7 +91,8 @@ export function classStudentRows(
       const ref = resolveStudentTargetRef(student, roster);
       if (!ref) continue;
       const key = studentTargetRefKey(ref);
-      const raw = roster.defaultOverridesByStudentId?.[student.id];
+      const stored = roster.defaultOverridesByStudentId?.[student.id];
+      const raw = stored && withoutWindowShift(stored);
       const defaultOverride =
         raw && !isEmptyStudentOverride(raw) ? raw : undefined;
       const existing = seen.get(key);

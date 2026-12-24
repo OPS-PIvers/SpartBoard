@@ -259,8 +259,6 @@ describe('class presets as groups', () => {
     const standing = [
       row('w', 'c1', {
         defaultOverride: {
-          openAt: 100,
-          closeAt: 200,
           rubricOverrideByQuestion: rubric,
           spellingHelp: true,
           skipSchoolProfile: true,
@@ -270,8 +268,6 @@ describe('class presets as groups', () => {
     ];
     const groups = standingGroupsFor(standing, new Set());
     expect(overridesFromGroups(groups, standing, ALL).w).toEqual({
-      openAt: 100,
-      closeAt: 200,
       rubricOverrideByQuestion: rubric,
       spellingHelp: true,
       skipSchoolProfile: true,
