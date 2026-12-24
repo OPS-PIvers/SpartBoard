@@ -1275,7 +1275,14 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       ? gradeQuestionForResponse(
           question,
           textEntry.answer,
-          { ...response, grading: undefined },
+          {
+            ...response,
+            grading: Object.fromEntries(
+              Object.entries(response.grading ?? {}).filter(
+                ([key]) => key !== question.id
+              )
+            ),
+          },
           fibGrading
         ).pointsEarned
       : null;
