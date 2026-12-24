@@ -120,6 +120,7 @@ import {
 import {
   migrateLocalStorageToFirestore,
   migrateBoardWidgets,
+  migrateWidget,
 } from '@/utils/migration';
 import {
   migrateDrawingToSubcollection,
@@ -539,6 +540,11 @@ const mirroredAnnotationBaseline = (
     return [];
   }
 };
+
+const widgetHistorySignature = (widgets: WidgetData[]): string =>
+  stableStringify(
+    widgets.map(({ configVersion: _configVersion, ...rest }) => rest)
+  );
 
 const widgetMirrorSignature = (widgets: WidgetData[]): string =>
   stableStringify(
@@ -2796,8 +2802,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           nextActive &&
           currentActive &&
           nextActive !== currentActive &&
-          stableStringify(migrateBoardWidgets(nextActive.widgets)) !==
-            stableStringify(migrateBoardWidgets(currentActive.widgets))
+          widgetHistorySignature(nextActive.widgets) !==
+            widgetHistorySignature(currentActive.widgets)
         ) {
           widgetHistoryRef.current.delete(nextActive.id);
         }
@@ -6778,7 +6784,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             vpH,
             stretch
           );
-          const baseWidget: WidgetData = {
+          const baseWidget: WidgetData = migrateWidget({
             id: newWidgetId,
             type,
             x: initialPixels.x,
@@ -6806,7 +6812,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                   }
                 : overrides?.config
             ),
-          };
+          });
           const overrodePixels =
             !!overrides &&
             ('x' in overrides ||
@@ -7056,7 +7062,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                 curH,
                 stretch
               );
-              return {
+              return migrateWidget({
                 id: newWidgetId,
                 type: item.type,
                 flipped: false,
@@ -7073,7 +7079,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                 hProp: prop.hProp,
                 aspectRatio,
                 config: baseConfig,
-              };
+              });
             };
 
             const buildWidget = (pixels: {
