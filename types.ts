@@ -6617,6 +6617,7 @@ export interface FlashcardSet {
   importedFrom?: ImportAttribution;
   plcOrigin?: { plcId: string; setId: string };
   targets?: QuestionTargetTag[];
+  sourceKey?: string;
   createdAt: number;
   updatedAt: number;
 }

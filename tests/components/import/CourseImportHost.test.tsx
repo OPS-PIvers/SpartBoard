@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   api: { current: null as CourseImportApi | null },
   saveActivity: vi.fn(),
   uploadAndRegisterPdf: vi.fn(),
+  saveSet: vi.fn(),
+  sets: [] as { id: string; sourceKey?: string }[],
   walls: [] as { id: string; sourceKey?: string }[],
   pdfDocs: [] as Record<string, unknown>[],
   pdfFile: new File(['%PDF'], 'lab.pdf'),
@@ -60,7 +62,7 @@ vi.mock('@/hooks/useQuestionBanks', () => ({
   useQuestionBanks: () => ({ banks: [], saveBank: vi.fn() }),
 }));
 vi.mock('@/hooks/useFlashcardSets', () => ({
-  useFlashcardSets: () => ({ saveSet: vi.fn() }),
+  useFlashcardSets: () => ({ sets: mocks.sets, saveSet: mocks.saveSet }),
 }));
 vi.mock('@/hooks/useActivityWallLibrary', () => ({
   useActivityWallLibrary: () => ({
@@ -112,6 +114,16 @@ const wallRow: CourseRow = {
   sourceKey: 'schoology-course:Biology:discussion:d1',
 };
 
+const flashcardRow: CourseRow = {
+  id: 'page:v1',
+  kind: 'page',
+  title: 'Vocab',
+  path: ['Biology'],
+  options: ['flashcards', 'skip'],
+  guess: 'flashcards',
+  sourceKey: 'schoology-course:Biology:page:v1',
+};
+
 const pdfRow: CourseRow = {
   id: 'file:f1',
   kind: 'file',
@@ -144,6 +156,8 @@ describe('CourseImportHost', () => {
     mocks.api.current = null;
     mocks.walls = [];
     mocks.pdfDocs = [];
+    mocks.sets = [];
+    mocks.saveSet.mockResolvedValue(0);
     mocks.saveActivity.mockResolvedValue(undefined);
     mocks.uploadAndRegisterPdf.mockResolvedValue({ id: 'p1' });
   });
@@ -181,6 +195,48 @@ describe('CourseImportHost', () => {
         sourceKey: 'schoology-course:Biology:page:p1',
       })
     );
+  });
+
+  it('saves a new flashcard set with the source key from the AI review', async () => {
+    mocks.sets = [{ id: 'old', sourceKey: flashcardRow.sourceKey }];
+    const api = mountApi();
+    const adapter = api.reviewAdapter(flashcardRow, 'flashcards', 'Biology');
+    await adapter.save(
+      { cards: [{ id: 'c1', term: 'Cell', definition: 'Unit of life' }] },
+      'Vocab'
+    );
+    expect(mocks.saveSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Vocab',
+        sourceKey: flashcardRow.sourceKey,
+      })
+    );
+    expect(mocks.saveSet).not.toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'old' })
+    );
+  });
+
+  it('matches a flashcard set already saved from the same course page', () => {
+    mocks.sets = [
+      { id: 's1', sourceKey: flashcardRow.sourceKey },
+      { id: 's2' },
+    ];
+    const api = mountApi();
+    expect(api.isDuplicate(flashcardRow, 'flashcards', 'Biology')).toBe(true);
+    expect(
+      api.isDuplicate(
+        { ...flashcardRow, sourceKey: 'schoology-course:Chem:page:v1' },
+        'flashcards',
+        'Biology'
+      )
+    ).toBe(false);
+    expect(
+      api.isDuplicate(
+        { ...flashcardRow, sourceKey: undefined },
+        'flashcards',
+        'Biology'
+      )
+    ).toBe(false);
   });
 
   it('passes the source key to the PDF upload', async () => {
