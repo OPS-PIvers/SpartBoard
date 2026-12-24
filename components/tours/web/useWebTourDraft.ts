@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { GuidedLearningSet } from '@/types';
+import type { GuidedLearningSet, WebTourPicture } from '@/types';
 import { logError } from '@/utils/logError';
 import {
   loadWebTourDraft,
@@ -47,12 +47,13 @@ const keepOnUndo = (
   return out;
 };
 
-const picturePaths = (set: GuidedLearningSet): string[] =>
-  set.steps.flatMap((s) => {
-    const p = s.web?.picture;
-    if (!p) return [];
-    return p.original ? [p.path, p.original.path] : [p.path];
-  });
+const pathsOf = (p: WebTourPicture | undefined): string[] =>
+  !p ? [] : p.original ? [p.path, p.original.path] : [p.path];
+
+const picturePaths = (set: GuidedLearningSet): string[] => [
+  ...set.steps.flatMap((s) => pathsOf(s.web?.picture)),
+  ...Object.values(set.webSuggestions ?? {}).flatMap((f) => pathsOf(f.picture)),
+];
 
 const sweep = (
   setId: string,

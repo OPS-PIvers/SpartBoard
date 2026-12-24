@@ -14,14 +14,20 @@ import {
 } from './recorderProtocol';
 import { scrubCapturedText } from './studentData';
 
-export async function uploadRecordedPicture(
+export const uploadRecordedPicture = (
   recorded: RecordedWebStep,
   setId: string
+): Promise<WebTourPicture | undefined> =>
+  uploadCapturedPicture(recorded.picture, setId);
+
+export async function uploadCapturedPicture(
+  captured: RecordedWebStep['picture'],
+  setId: string
 ): Promise<WebTourPicture | undefined> {
-  const blob = recorded.picture ? pictureBlob(recorded.picture.dataUrl) : null;
-  if (!blob || !recorded.picture) return undefined;
+  const blob = captured ? pictureBlob(captured.dataUrl) : null;
+  if (!blob || !captured) return undefined;
   const path = await uploadWebTourPicture(setId, blob, 'image/jpeg');
-  const { w, h, target, cssW, original } = recorded.picture;
+  const { w, h, target, cssW, original } = captured;
   const full = original ? pictureBlob(original.dataUrl) : null;
   const originalPath = full
     ? await uploadWebTourPicture(setId, full, 'image/jpeg').catch(() => null)

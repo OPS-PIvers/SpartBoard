@@ -14,7 +14,6 @@ import {
   PANEL_PORT,
   type FixBarConfig,
   type FrameRectReply,
-  type FrameRef,
   type RawCapture,
   type RecorderPick,
   type RecorderStatus,
@@ -23,6 +22,7 @@ import {
 import { createIntake, type Intake } from './intake';
 import { MAX_PICKS_PER_PAGE, readBlurSettings } from './blurSettings';
 import { fixStepOf } from './fixStep';
+import { framesToCover } from './frameCover';
 
 const RECORDING_KEY = 'recorder.tabId';
 const OUTBOX_KEY = 'recorder.outbox';
@@ -695,28 +695,6 @@ async function onBlurPick(
 let shooting: Promise<unknown> = Promise.resolve();
 
 type Frame = chrome.webNavigation.GetAllFrameResultDetails;
-
-export function framesToCover(
-  frames: readonly Frame[],
-  unconfirmed: readonly number[]
-): FrameRef[] | null {
-  const byId = new Map(frames.map((f) => [f.frameId, f]));
-  const children = frames
-    .filter((f) => f.parentFrameId === 0)
-    .sort((a, b) => a.frameId - b.frameId);
-  const out = new Map<number, FrameRef>();
-  for (const id of unconfirmed) {
-    let f = byId.get(id);
-    while (f && f.parentFrameId !== 0) f = byId.get(f.parentFrameId);
-    if (!f) return null;
-    const child = f;
-    out.set(child.frameId, {
-      url: child.url,
-      index: children.findIndex((c) => c.frameId === child.frameId),
-    });
-  }
-  return [...out.values()];
-}
 
 const stillShowing = async (tab: chrome.tabs.Tab, clickedUrl: string) => {
   const now = await chrome.tabs.get(tab.id ?? -1).catch(() => null);

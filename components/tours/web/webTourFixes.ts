@@ -2,6 +2,7 @@ import type {
   GuidedLearningSet,
   GuidedLearningStep,
   WebTourLocator,
+  WebTourPicture,
   WebTourSuggestion,
 } from '@/types';
 import type { TourRun } from '@/components/tours/tourRuns';
@@ -105,6 +106,9 @@ const withoutStep = <T>(map: Record<string, T> | undefined, stepId: string) => {
   return rest;
 };
 
+const keepsOwnPicture = (picture: WebTourPicture | undefined) =>
+  !!picture && (picture.handBlurred === true || !!picture.markup?.length);
+
 export function applyFix(
   set: GuidedLearningSet,
   stepId: string,
@@ -125,6 +129,9 @@ export function applyFix(
         ...s,
         web: {
           ...s.web,
+          ...(fix.picture && !keepsOwnPicture(s.web.picture)
+            ? { picture: fix.picture }
+            : {}),
           locator: {
             ...clues,
             ...(kept ? { box: kept } : {}),
@@ -186,6 +193,16 @@ export const localCheckSuggestion = (
 ): WebTourSuggestion | null =>
   checkSuggestionFrom(set, sig, stepId, locator, at, checkFixClues, matcher);
 
+export const sharedCheckSuggestion = (
+  set: GuidedLearningSet,
+  sig: string,
+  stepId: string,
+  locator: WebTourLocator,
+  at: number,
+  matcher: NameMatcher | null = null
+): WebTourSuggestion | null =>
+  checkSuggestionFrom(set, sig, stepId, locator, at, runFixClues, matcher);
+
 export function recordCheckSuggestion(
   set: GuidedLearningSet,
   sig: string,
@@ -194,20 +211,26 @@ export function recordCheckSuggestion(
   at: number,
   matcher: NameMatcher | null = null
 ): GuidedLearningSet {
-  const shared = checkSuggestionFrom(
-    set,
-    sig,
-    stepId,
-    locator,
-    at,
-    runFixClues,
-    matcher
-  );
+  const shared = sharedCheckSuggestion(set, sig, stepId, locator, at, matcher);
   if (!shared) return set;
   const old = set.webSuggestions?.[stepId];
   if (old && fixKey(old.locator) === fixKey(shared.locator)) return set;
   return {
     ...set,
     webSuggestions: { ...set.webSuggestions, [stepId]: shared },
+  };
+}
+
+export function withCheckPicture(
+  set: GuidedLearningSet,
+  stepId: string,
+  key: string,
+  picture: WebTourPicture
+): GuidedLearningSet {
+  const fix = set.webSuggestions?.[stepId];
+  if (fix?.source !== 'check' || fixKey(fix.locator) !== key) return set;
+  return {
+    ...set,
+    webSuggestions: { ...set.webSuggestions, [stepId]: { ...fix, picture } },
   };
 }

@@ -128,6 +128,19 @@ describe('web tour picture paths', () => {
     ]);
   });
 
+  it("keeps a suggested fix's fresh picture so the sweep leaves it", () => {
+    const paths = webTourPicturePaths('w1', {
+      steps: [],
+      webSuggestions: {
+        a: { picture: { path: 'web_tour_pictures/w1/fix.jpg' } },
+        b: { picture: { path: 'web_tour_pictures/w2/other.jpg' } },
+        c: null,
+        d: {},
+      },
+    });
+    expect([...paths]).toEqual(['web_tour_pictures/w1/fix.jpg']);
+  });
+
   it('collects step pictures and ignores other sets and odd shapes', () => {
     const paths = webTourPicturePaths('w1', {
       steps: [pic('a.png'), pic('b.png', 'w2'), { web: {} }, null, {}],

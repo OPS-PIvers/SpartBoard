@@ -6121,6 +6121,7 @@ export interface WebTourPicture {
   cssW?: number;
   original?: WebTourOriginalPicture;
   markup?: TourMarkupShape[];
+  handBlurred?: true;
 }
 
 export interface WebTourOriginalPicture {
@@ -6183,6 +6184,7 @@ export interface WebTourSuggestion {
   count: number;
   at: number;
   base: string;
+  picture?: WebTourPicture;
 }
 
 export interface GuidedLearningTourBinding {

@@ -66,23 +66,27 @@ export function isWebTourPicturePath(setId: string, path: string): boolean {
   );
 }
 
+type PictureShape =
+  { path?: unknown; original?: { path?: unknown } | null } | null | undefined;
+
 export function webTourPicturePaths(
   setId: string,
-  set: { steps?: unknown } | null | undefined
+  set: { steps?: unknown; webSuggestions?: unknown } | null | undefined
 ): Set<string> {
   const out = new Set<string>();
-  if (!set || !Array.isArray(set.steps)) return out;
-  for (const step of set.steps as unknown[]) {
-    const picture = (
-      step as {
-        web?: { picture?: { path?: unknown; original?: { path?: unknown } } };
-      } | null
-    )?.web?.picture;
+  if (!set) return out;
+  const add = (picture: PictureShape) => {
     for (const path of [picture?.path, picture?.original?.path]) {
       if (typeof path === 'string' && isWebTourPicturePath(setId, path))
         out.add(path);
     }
-  }
+  };
+  for (const step of Array.isArray(set.steps) ? (set.steps as unknown[]) : [])
+    add((step as { web?: { picture?: PictureShape } } | null)?.web?.picture);
+  const suggestions = set.webSuggestions;
+  if (suggestions && typeof suggestions === 'object')
+    for (const fix of Object.values(suggestions as Record<string, unknown>))
+      add((fix as { picture?: PictureShape } | null)?.picture);
   return out;
 }
 

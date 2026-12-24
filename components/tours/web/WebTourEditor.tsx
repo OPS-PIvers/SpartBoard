@@ -70,7 +70,7 @@ import type {
 } from '@/components/tours/editor/shell/types';
 import { isHardHit, toUrlPattern } from './studentData';
 import { scrubLocator, toWebStep } from './recordedSteps';
-import { uploadRecordedPicture } from './intakeSave';
+import { uploadCapturedPicture, uploadRecordedPicture } from './intakeSave';
 import type { RecordedWebStep } from './recorderProtocol';
 import { useWebTourRecorder, type RecorderLink } from './useWebTourRecorder';
 import { buildTourUrl } from './tourLinks';
@@ -82,6 +82,7 @@ import {
   PLAY_TO_PROTOCOL,
   RECORD_BAR_PROTOCOL,
   RESUME_PROTOCOL,
+  type SuggestPicture,
 } from './extensionProtocol';
 import { PageField } from './WebConditionFields';
 import {
@@ -94,10 +95,13 @@ import {
   applyFix,
   clearFoundSuggestion,
   dismissFix,
+  fixKey,
   localCheckSuggestion,
   recordCheckSuggestion,
   runSuggestions,
+  sharedCheckSuggestion,
   suggestionFor,
+  withCheckPicture,
 } from './webTourFixes';
 import {
   acceptWeakMatch,
@@ -318,6 +322,33 @@ const WebTourEditorBody: React.FC<{
     };
   }, [initial.id]);
 
+  const attachFixPicture = async (
+    stepId: string,
+    captured: SuggestPicture,
+    own: WebTourSuggestion | null,
+    shared: WebTourSuggestion | null
+  ) => {
+    const picture = await uploadCapturedPicture(
+      captured,
+      latest.current.id
+    ).catch((err: unknown) => {
+      logError('web tour fix picture', err, { setId: latest.current.id });
+      return undefined;
+    });
+    if (!picture || draft.deleted.current) return;
+    if (shared) {
+      const key = fixKey(shared.locator);
+      saveFixes((s) => withCheckPicture(s, stepId, key, picture));
+    }
+    if (!own) return;
+    const ownKey = fixKey(own.locator);
+    setOwnFixes((cur) => {
+      const fix = cur[stepId];
+      if (!fix || fixKey(fix.locator) !== ownKey) return cur;
+      return { ...cur, [stepId]: { ...fix, picture } };
+    });
+  };
+
   const checker = useWebTourCheck({
     onStart: (sig) => saveCheck((s) => startCheckRun(s, uid, sig)),
     onResult: (sig, stepId, result) => {
@@ -327,7 +358,7 @@ const WebTourEditorBody: React.FC<{
         saveFixes((s) => clearFoundSuggestion(s, stepId));
       }
     },
-    onSuggest: (sig, stepId, locator) => {
+    onSuggest: (sig, stepId, locator, captured) => {
       const at = Date.now();
       const own = localCheckSuggestion(
         latest.current,
@@ -338,9 +369,19 @@ const WebTourEditorBody: React.FC<{
         matcher
       );
       if (own) setOwnFixes((cur) => ({ ...cur, [stepId]: own }));
+      const shared = sharedCheckSuggestion(
+        latest.current,
+        sig,
+        stepId,
+        locator,
+        at,
+        matcher
+      );
       saveFixes((s) =>
         recordCheckSuggestion(s, sig, stepId, locator, at, matcher)
       );
+      if (captured && (own || shared))
+        void attachFixPicture(stepId, captured, own, shared);
     },
     onStatus: setStatus,
     summary: () => {

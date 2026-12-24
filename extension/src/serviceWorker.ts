@@ -2,6 +2,7 @@ import {
   EXTENSION_PROTOCOL_VERSION,
   type ExtensionUpdateStatus,
   parseWebTourPortMessage,
+  FIX_PICTURE_PROTOCOL,
   progressForPage,
   WEB_TOUR_PORT,
   type WebTourPortPost,
@@ -132,7 +133,11 @@ const post = (setId: string, msg: WebTourPortPost) => {
 };
 
 const playback = createPlaybackController({
-  ...chromeHost(post),
+  ...chromeHost(post, (setId) =>
+    [...(watchers.get(setId) ?? [])].some(
+      (port) => (watcherProtocols.get(port) ?? 0) >= FIX_PICTURE_PROTOCOL
+    )
+  ),
   pickHere: fixHere,
   arrived: arrive,
 });

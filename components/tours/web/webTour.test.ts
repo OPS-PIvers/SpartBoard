@@ -538,6 +538,39 @@ describe('hub', () => {
       expect(parsePortEvent(bad, 's')).toBeNull();
   });
 
+  it("carries a check run's fresh picture, never a teacher run's, and only to a page that reads it (C15)", () => {
+    const picture = {
+      dataUrl: 'data:image/jpeg;base64,AAAA',
+      w: 400,
+      h: 200,
+      target: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 },
+      cssW: 400,
+    };
+    const checked = {
+      type: 'web-tour/suggest' as const,
+      setId: 's',
+      stepIndex: 1,
+      stepId: 'b',
+      locator: { role: 'button', name: 'Save' },
+      runId: 'r1',
+      picture,
+    };
+    expect(parseWebTourCheckEvent(checked, 's')).toEqual(checked);
+    const { runId: _runId, ...teacher } = checked;
+    expect(parsePortEvent(teacher, 's')).not.toHaveProperty('picture');
+    for (const bad of [
+      { ...picture, dataUrl: 'data:image/png;base64,AAAA' },
+      { ...picture, target: { x: 0.9, y: 0, w: 0.5, h: 1 } },
+      'picture',
+    ])
+      expect(
+        parseWebTourCheckEvent({ ...checked, picture: bad }, 's')
+      ).not.toHaveProperty('picture');
+    expect(progressForPage(checked, 23)).toEqual(checked);
+    expect(progressForPage(checked, 22)).not.toHaveProperty('picture');
+    expect(progressForPage(checked, 22)).toMatchObject({ stepId: 'b' });
+  });
+
   it('offers Check tour only on a protocol 6 extension in a staff profile', () => {
     const ready = (protocol: number, profile: 'staff' | 'other') =>
       ({ kind: 'ready', protocol, version: '1', profile }) as const;

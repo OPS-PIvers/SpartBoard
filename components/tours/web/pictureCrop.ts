@@ -96,5 +96,6 @@ export function recropPicture(
   if (picture.cssW) out.cssW = (picture.cssW * next.w) / from.w;
   if (picture.original) out.original = { ...picture.original, crop: next };
   if (markup.length > 0) out.markup = markup;
+  if (picture.handBlurred) out.handBlurred = true;
   return out;
 }

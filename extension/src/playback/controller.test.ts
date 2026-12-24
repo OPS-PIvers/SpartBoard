@@ -1493,6 +1493,141 @@ describe('playback controller, suggested fixes (C14)', () => {
       },
     ]);
   });
+
+  const shotPicture = {
+    dataUrl: 'data:image/jpeg;base64,AAAA',
+    w: 400,
+    h: 200,
+    target: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 },
+  };
+
+  it("posts a check run's fix with a fresh picture of the page, before the check ends (C15)", async () => {
+    const h = fakeHost();
+    const shots: unknown[] = [];
+    let release: (() => void) | null = null;
+    h.host.shootFix = (tabId, box) => {
+      shots.push({ tabId, box });
+      return new Promise((resolve) => {
+        release = () => resolve(shotPicture);
+      });
+    };
+    const c = createPlaybackController(h.host);
+    await c.start({ ...parsed(), check: true, runId: 'r1' });
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token: h.lastSeek().msg.token as string,
+      weak: true,
+      url: '',
+      fix,
+    });
+    expect(shots).toEqual([{ tabId: 7, box: fix.box }]);
+    await c.overlayAction(7, 0, 'exit');
+    await flush();
+    expect(h.posts.map((p) => p.type)).not.toContain('web-tour/check-end');
+    release!();
+    await flush();
+    const types = h.posts.map((p) => p.type);
+    expect(types.indexOf('web-tour/suggest')).toBeLessThan(
+      types.indexOf('web-tour/check-end')
+    );
+    expect(h.posts.find((p) => p.type === 'web-tour/suggest')).toMatchObject({
+      runId: 'r1',
+      picture: shotPicture,
+    });
+  });
+
+  it("never takes a picture on a teacher's run (C15)", async () => {
+    const h = fakeHost();
+    let shot = false;
+    h.host.shootFix = () => {
+      shot = true;
+      return Promise.resolve(shotPicture);
+    };
+    const c = createPlaybackController(h.host);
+    await c.start(parsed());
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token: h.lastSeek().msg.token as string,
+      weak: true,
+      url: '',
+      fix,
+    });
+    await flush();
+    expect(shot).toBe(false);
+    expect(
+      h.posts.find((p) => p.type === 'web-tour/suggest')
+    ).not.toHaveProperty('picture');
+  });
+
+  it('posts the clues alone when the picture runs past its deadline, so the check still ends', async () => {
+    const h = fakeHost();
+    h.host.shootFix = () => new Promise(() => undefined);
+    const c = createPlaybackController(h.host);
+    await c.start({ ...parsed(), check: true, runId: 'r1' });
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token: h.lastSeek().msg.token as string,
+      weak: true,
+      url: '',
+      fix,
+    });
+    await flush();
+    await c.overlayAction(7, 0, 'exit');
+    await flush();
+    expect(h.posts.map((p) => p.type)).not.toContain('web-tour/check-end');
+    h.timers.forEach((fire) => fire());
+    await flush();
+    const posted = h.posts.find((p) => p.type === 'web-tour/suggest');
+    expect(posted).toMatchObject({ runId: 'r1', locator: fix });
+    expect(posted).not.toHaveProperty('picture');
+    expect(h.posts.map((p) => p.type)).toContain('web-tour/check-end');
+  });
+
+  it('takes no picture when the open editor is too old to read one', async () => {
+    const h = fakeHost();
+    let shot = false;
+    h.host.shootFix = () => {
+      shot = true;
+      return Promise.resolve(shotPicture);
+    };
+    h.host.readsFixPictures = () => false;
+    const c = createPlaybackController(h.host);
+    await c.start({ ...parsed(), check: true, runId: 'r1' });
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token: h.lastSeek().msg.token as string,
+      weak: true,
+      url: '',
+      fix,
+    });
+    expect(shot).toBe(false);
+    expect(h.posts.find((p) => p.type === 'web-tour/suggest')).toMatchObject({
+      runId: 'r1',
+    });
+  });
+
+  it('still posts the fix when the picture fails', async () => {
+    const h = fakeHost();
+    h.host.shootFix = () => Promise.reject(new Error('tab hidden'));
+    const c = createPlaybackController(h.host);
+    await c.start({ ...parsed(), check: true, runId: 'r1' });
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token: h.lastSeek().msg.token as string,
+      weak: true,
+      url: '',
+      fix,
+    });
+    await flush();
+    const posted = h.posts.find((p) => p.type === 'web-tour/suggest');
+    expect(posted).toMatchObject({ runId: 'r1', locator: fix });
+    expect(posted).not.toHaveProperty('picture');
+  });
 });
 
 describe('playback controller, waiting through sign-in (H1-H3)', () => {
