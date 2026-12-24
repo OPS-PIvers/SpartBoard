@@ -72,6 +72,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'group-symbols',
   'guided-learning-ai',
   'help-center-ai',
+  'image-upload-compression',
   'import-activity-wall',
   'import-board-drop',
   'import-embed',

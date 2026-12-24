@@ -103,6 +103,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'personal-spotify': 'basic',
   'music-my-songs': 'basic',
   'clock-analog-face': 'basic',
+  'image-upload-compression': 'basic',
   'student-discourse': 'basic',
   'dice-modes': 'basic',
   'scoreboard-face-edit': 'basic',
