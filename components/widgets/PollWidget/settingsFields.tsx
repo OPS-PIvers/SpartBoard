@@ -744,10 +744,15 @@ export const PollSettings: React.FC<{
                       : 'widgetSettings.poll.editQuestion',
                     { count: idx + 1 }
                   )}
-                  title={
+                  title={[
                     q.question ||
-                    t('widgetSettings.poll.questionNumber', { count: idx + 1 })
-                  }
+                      t('widgetSettings.poll.questionNumber', {
+                        count: idx + 1,
+                      }),
+                    ...(idx === projectedIndex
+                      ? [t('widgetSettings.poll.showingOnBoard')]
+                      : []),
+                  ].join(', ')}
                   className={`relative w-8 h-8 rounded-lg text-xs font-bold transition-colors ${
                     idx === editIndex
                       ? 'bg-indigo-600 text-white'

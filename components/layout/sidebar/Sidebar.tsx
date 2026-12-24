@@ -216,6 +216,9 @@ export const Sidebar: React.FC = () => {
   const plcInvitationsHook = usePlcInvitations({ enabled: plcsEnabled });
 
   const { isConnected: isDriveConnected } = useGoogleDrive();
+  const driveStatusLabel = isDriveConnected
+    ? t('sidebar.settings.connectedSynced', { defaultValue: 'Connected' })
+    : t('sidebar.settings.disconnected', { defaultValue: 'Disconnected' });
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -841,13 +844,18 @@ export const Sidebar: React.FC = () => {
                       {...tourAttr('sidebar.google-drive')}
                       onClick={() => setActiveSection('google-drive')}
                       logo={<GoogleDriveIcon className="w-4 h-4" />}
+                      title={driveStatusLabel}
                       label={t('sidebar.nav.googleDrive', {
                         defaultValue: 'Google Drive',
                       })}
                       trailing={
-                        <div
-                          className={`w-2 h-2 rounded-full shrink-0 ${isDriveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
-                        />
+                        <>
+                          <span className="sr-only">{driveStatusLabel}</span>
+                          <span
+                            aria-hidden="true"
+                            className={`w-2 h-2 rounded-full shrink-0 ${isDriveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                          />
+                        </>
                       }
                     />
                   )}

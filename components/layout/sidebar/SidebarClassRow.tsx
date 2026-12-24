@@ -51,6 +51,15 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
     inCourse,
   });
 
+  const backfillStatus =
+    classLinkEnabled && needsBackfill
+      ? [
+          t('sidebar.classes.linkClassLink', {
+            defaultValue: 'Link to ClassLink class',
+          }),
+        ]
+      : [];
+
   return (
     <li className="flex items-center gap-1 py-2 px-2 transition-colors hover:bg-slate-50">
       <div className="flex-1 min-w-0 py-1">
@@ -131,17 +140,19 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
       <div className="shrink-0">
         <OverflowMenu
           items={items}
-          ariaLabel={`${t('sidebar.classes.actionsMenuFor', {
-            defaultValue: 'Class actions for {{name}}',
-            name: r.name,
-          })}${
-            classLinkEnabled && needsBackfill
-              ? `, ${t('sidebar.classes.linkClassLink', { defaultValue: 'Link to ClassLink class' })}`
-              : ''
-          }`}
-          triggerTitle={t('sidebar.classes.actionsMenu', {
-            defaultValue: 'Class actions',
-          })}
+          ariaLabel={[
+            t('sidebar.classes.actionsMenuFor', {
+              defaultValue: 'Class actions for {{name}}',
+              name: r.name,
+            }),
+            ...backfillStatus,
+          ].join(', ')}
+          triggerTitle={[
+            t('sidebar.classes.actionsMenu', {
+              defaultValue: 'Class actions',
+            }),
+            ...backfillStatus,
+          ].join(', ')}
           triggerAnchor={tourFieldAttr(
             'classes.row-actions',
             'classes',
@@ -151,7 +162,7 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
           triggerContent={
             <span className="relative flex">
               <MoreVertical className="w-4 h-4" />
-              {classLinkEnabled && needsBackfill && (
+              {backfillStatus.length > 0 && (
                 <span
                   aria-hidden="true"
                   className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-amber-500"
