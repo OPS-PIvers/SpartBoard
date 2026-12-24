@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { migrateWidget, migrateLocalStorageToFirestore } from './migration';
-import { WidgetData, Dashboard, TextConfig } from '@/types';
+import {
+  WidgetData,
+  Dashboard,
+  TextConfig,
+  DrawingConfig,
+  PollConfig,
+} from '@/types';
 
 describe('migration', () => {
   describe('migrateWidget', () => {
@@ -150,6 +156,112 @@ describe('migration', () => {
 
       const newWidget = migrateWidget(widget);
       expect(newWidget).toEqual({ ...widget, configVersion: 0 });
+    });
+
+    it('gives a pageless drawing the same page id on every call', () => {
+      const widget = {
+        id: 'sketch',
+        type: 'drawing',
+        config: {
+          paths: [{ points: [{ x: 1, y: 2 }], color: '#000', width: 2 }],
+        },
+        x: 0,
+        y: 0,
+        w: 100,
+        h: 100,
+        z: 1,
+      } as WidgetData;
+
+      const first = migrateWidget(widget);
+      expect(migrateWidget(widget)).toEqual(first);
+      const pages = (first.config as DrawingConfig).pages ?? [];
+      expect(pages[0].id).toBe('sketch-page-0');
+      expect(pages[0].objects[0].id).toBe('sketch-path-0');
+    });
+
+    it('keeps existing drawing page ids', () => {
+      const widget = {
+        id: 'sketch',
+        type: 'drawing',
+        config: {
+          mode: 'pen',
+          pages: [
+            { id: 'kept', objects: [], background: 'blank' },
+            { objects: [], background: 'grid' },
+          ],
+        },
+        x: 0,
+        y: 0,
+        w: 100,
+        h: 100,
+        z: 1,
+      } as unknown as WidgetData;
+
+      const pages = (migrateWidget(widget).config as DrawingConfig).pages ?? [];
+      expect(pages.map((p) => p.id)).toEqual(['kept', 'sketch-page-1']);
+    });
+
+    it('fills missing poll ids the same way on every call and keeps existing ones', () => {
+      const widget = {
+        id: 'poll-1',
+        type: 'poll',
+        config: {
+          questions: [
+            {
+              question: 'Q1',
+              options: [
+                { label: 'A', votes: 0 },
+                { id: 'kept', label: 'B', votes: 0 },
+              ],
+            },
+            {
+              id: 'q2',
+              question: 'Q2',
+              options: [{ label: 'C', votes: 0 }],
+            },
+          ],
+        },
+        x: 0,
+        y: 0,
+        w: 100,
+        h: 100,
+        z: 1,
+      } as unknown as WidgetData;
+
+      const first = migrateWidget(widget);
+      expect(migrateWidget(widget)).toEqual(first);
+      const questions = (first.config as PollConfig).questions ?? [];
+      expect(questions.map((q) => q.id)).toEqual(['poll-1-q-0', 'q2']);
+      expect(questions[0].options.map((o) => o.id)).toEqual([
+        'poll-1-q-0-opt-0',
+        'kept',
+      ]);
+      expect(questions[1].options.map((o) => o.id)).toEqual(['q2-opt-0']);
+    });
+
+    it('fills missing legacy poll option ids the same way on every call', () => {
+      const widget = {
+        id: 'poll-2',
+        type: 'poll',
+        config: {
+          question: 'Q',
+          options: [
+            { label: 'A', votes: 0 },
+            { id: 'kept', label: 'B', votes: 0 },
+          ],
+        },
+        x: 0,
+        y: 0,
+        w: 100,
+        h: 100,
+        z: 1,
+      } as unknown as WidgetData;
+
+      const first = migrateWidget(widget);
+      expect(migrateWidget(widget)).toEqual(first);
+      expect(
+        ((first.config as PollConfig).options ?? []).map((o) => o.id)
+      ).toEqual(['poll-2-opt-0', 'kept']);
     });
   });
 

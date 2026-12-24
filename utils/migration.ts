@@ -93,7 +93,7 @@ const applyLegacyRewrites = (widget: WidgetData): WidgetData => {
 
   if (type === 'drawing') {
     const raw = w.config as DrawingConfig;
-    const migrated = migrateDrawingConfig(raw);
+    const migrated = migrateDrawingConfig(raw, w.id);
     const hadLegacyPaths = Array.isArray(raw?.paths);
     const hadLegacyMode = typeof raw?.mode === 'string';
     const hadLegacyObjects =
@@ -116,14 +116,17 @@ const applyLegacyRewrites = (widget: WidgetData): WidgetData => {
           ...w,
           config: {
             ...pollConfig,
-            questions: questions.map((q) => ({
-              ...q,
-              id: q.id || crypto.randomUUID(),
-              options: q.options.map((opt: PollOption) => ({
-                ...opt,
-                id: opt.id || crypto.randomUUID(),
-              })),
-            })),
+            questions: questions.map((q, questionIndex) => {
+              const questionId = q.id || `${w.id}-q-${questionIndex}`;
+              return {
+                ...q,
+                id: questionId,
+                options: q.options.map((opt: PollOption, optionIndex) => ({
+                  ...opt,
+                  id: opt.id || `${questionId}-opt-${optionIndex}`,
+                })),
+              };
+            }),
           },
         };
       }
@@ -136,9 +139,9 @@ const applyLegacyRewrites = (widget: WidgetData): WidgetData => {
         ...w,
         config: {
           ...pollConfig,
-          options: options.map((opt: PollOption) => ({
+          options: options.map((opt: PollOption, optionIndex) => ({
             ...opt,
-            id: opt.id || crypto.randomUUID(),
+            id: opt.id || `${w.id}-opt-${optionIndex}`,
           })),
         },
       };
