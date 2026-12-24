@@ -1119,4 +1119,49 @@ describe('GoogleDriveService', () => {
       );
     });
   });
+
+  describe('sub share revoke reads', () => {
+    it('reads a permission and a file name across shared drives', async () => {
+      const fetchSpy = mockFetch({
+        json: () => Promise.resolve({ id: 'p1', name: 'roster.json' }),
+      });
+
+      await service.getPermission('f1', 'p1');
+      await service.getFileNameIfExists('f1');
+
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining(
+          '/files/f1/permissions/p1?fields=id,type,role,emailAddress&supportsAllDrives=true'
+        ),
+        expect.anything()
+      );
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining('/files/f1?fields=name&supportsAllDrives=true'),
+        expect.anything()
+      );
+    });
+
+    it('reads the signed-in Drive account email', async () => {
+      const fetchSpy = mockFetch({
+        json: () =>
+          Promise.resolve({ user: { emailAddress: 'teacher@school.org' } }),
+      });
+
+      await expect(service.getSignedInEmail()).resolves.toBe(
+        'teacher@school.org'
+      );
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',
+        expect.anything()
+      );
+    });
+
+    it('throws when the Drive account read fails', async () => {
+      mockFetch({ ok: false, status: 500 });
+
+      await expect(service.getSignedInEmail()).rejects.toThrow('500');
+    });
+  });
 });

@@ -122,6 +122,7 @@ const AppContent: React.FC = () => {
 
   useReconcileExpiredSubShares({
     uid: user?.uid ?? null,
+    email: user?.email ?? null,
     driveService,
     onPartialFailure: () => {
       addToast(

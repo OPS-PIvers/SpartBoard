@@ -5333,7 +5333,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       await sharedCollectionApi.expireSubstituteShare(shareId);
       if (!driveService) return;
       try {
-        await reconcileExpiredSubShares(user.uid, driveService);
+        await reconcileExpiredSubShares(user.uid, driveService, user.email);
       } catch (err) {
         logError('DashboardContext.endSubstituteCollectionShare', err, {
           shareId,

@@ -100,6 +100,8 @@ export interface GrantRevoker {
     fileId: string,
     permissionId: string
   ) => Promise<void>;
+  fileIsReadable: (token: string, fileId: string) => Promise<boolean>;
+  tokenBelongsToHost: (token: string, hostUid: string) => Promise<boolean>;
   getFileName: (token: string, fileId: string) => Promise<string | null>;
   trashFile: (token: string, fileId: string) => Promise<void>;
   notifyHost: (
@@ -113,6 +115,8 @@ const NO_REVOKER: GrantRevoker = {
   getAccessToken: () => Promise.resolve(null),
   getPermission: () => Promise.resolve(null),
   deletePermission: () => Promise.resolve(),
+  fileIsReadable: () => Promise.resolve(false),
+  tokenBelongsToHost: () => Promise.resolve(false),
   getFileName: () => Promise.resolve(null),
   trashFile: () => Promise.resolve(),
   notifyHost: () => Promise.resolve(false),
@@ -130,6 +134,7 @@ interface RevokeContext {
   deadline: number;
   tokens: Map<string, Promise<string | null | typeof TOKEN_ERROR>>;
   live: Map<string, Promise<Set<string>>>;
+  hostAccount: Map<string, Promise<boolean>>;
   movedThisRun: Set<string>;
 }
 
@@ -164,6 +169,19 @@ function livePermissionIds(
       return ids;
     });
     ctx.live.set(hostUid, hit);
+  }
+  return hit;
+}
+
+function tokenIsHostAccount(
+  ctx: RevokeContext,
+  token: string,
+  hostUid: string
+): Promise<boolean> {
+  let hit = ctx.hostAccount.get(hostUid);
+  if (!hit) {
+    hit = ctx.revoker.tokenBelongsToHost(token, hostUid);
+    ctx.hostAccount.set(hostUid, hit);
   }
   return hit;
 }
@@ -203,7 +221,18 @@ async function revokeShareGrants(
         g.fileId,
         g.permissionId
       );
-      if (!perm || perm.type !== 'user' || perm.role !== 'reader') continue;
+      if (!perm) {
+        if (
+          !(await ctx.revoker.fileIsReadable(token, g.fileId)) &&
+          !(await tokenIsHostAccount(ctx, token, hostUid))
+        ) {
+          throw new Error(
+            `permission ${g.permissionId} not found and file ${g.fileId} is not readable with a token of another Google account`
+          );
+        }
+        continue;
+      }
+      if (perm.type !== 'user' || perm.role !== 'reader') continue;
       await ctx.revoker.deletePermission(token, g.fileId, g.permissionId);
     }
     if (namesFileId) {
@@ -387,6 +416,7 @@ async function retryCleanupRecords(
   ctx: RevokeContext,
   now: number
 ): Promise<{ cleared: number; kept: number }> {
+  ctx.live.clear();
   const records = await db
     .collection(SUB_SHARE_CLEANUPS)
     .orderBy('triedAt', 'asc')
@@ -648,6 +678,7 @@ export async function runExpireSubShares(
     deadline: Date.now() + DRIVE_BUDGET_MS,
     tokens: new Map(),
     live: new Map(),
+    hostAccount: new Map(),
     movedThisRun: new Set(),
   };
   const [boardsResult, collectionsResult] = await Promise.allSettled([
@@ -771,13 +802,14 @@ export const logStuckSubShareCleanups = onSchedule(
 );
 
 const DRIVE_FILES = 'https://www.googleapis.com/drive/v3/files';
+const DRIVE_ABOUT = 'https://www.googleapis.com/drive/v3/about';
 const DRIVE_TIMEOUT_MS = 10_000;
 
 function is404(err: unknown): boolean {
   return axios.isAxiosError(err) && err.response?.status === 404;
 }
 
-function driveGrantRevoker(): GrantRevoker {
+export function driveGrantRevoker(): GrantRevoker {
   const auth = (token: string) => ({
     headers: { Authorization: `Bearer ${token}` },
     timeout: DRIVE_TIMEOUT_MS,
@@ -827,6 +859,29 @@ function driveGrantRevoker(): GrantRevoker {
       } catch (err) {
         if (!is404(err)) throw err;
       }
+    },
+    fileIsReadable: async (token, fileId) => {
+      try {
+        await axios.get(`${DRIVE_FILES}/${encodeURIComponent(fileId)}`, {
+          ...auth(token),
+          params: { fields: 'id', supportsAllDrives: true },
+        });
+        return true;
+      } catch (err) {
+        if (is404(err)) return false;
+        throw err;
+      }
+    },
+    tokenBelongsToHost: async (token, hostUid) => {
+      const [about, host] = await Promise.all([
+        axios.get<{ user?: { emailAddress?: string } }>(DRIVE_ABOUT, {
+          ...auth(token),
+          params: { fields: 'user(emailAddress)' },
+        }),
+        admin.auth().getUser(hostUid),
+      ]);
+      const driveEmail = about.data.user?.emailAddress?.toLowerCase();
+      return !!driveEmail && driveEmail === host.email?.toLowerCase();
     },
     getFileName: async (token, fileId) => {
       try {

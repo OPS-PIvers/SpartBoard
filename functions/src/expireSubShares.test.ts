@@ -1,9 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import axios from 'axios';
 import type { GrantRevoker } from './expireSubShares';
 
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
+  auth: vi.fn(),
   firestore: Object.assign(vi.fn(), {
     FieldPath: { documentId: vi.fn(() => '__name__') },
     FieldValue: { delete: vi.fn(() => '__delete__') },
@@ -16,6 +18,7 @@ vi.mock('firebase-functions/v2/scheduler', () => ({
 
 import * as adminMock from './firebaseAdmin';
 import {
+  driveGrantRevoker,
   logStuckSubShareCleanups,
   runExpireSubShares,
   runLogStuckSubShareCleanups,
@@ -597,6 +600,8 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
         deleted.push(`${f}:${p}`);
         return Promise.resolve();
       }),
+      fileIsReadable: vi.fn(() => Promise.resolve(true)),
+      tokenBelongsToHost: vi.fn(() => Promise.resolve(false)),
       getFileName: vi.fn(() => Promise.resolve('col-1-names.json')),
       trashFile: vi.fn((_t: string, f: string) => {
         trashed.push(f);
@@ -1301,6 +1306,232 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
       expect(cleanups.get('shared_boards-old')?.triedAt).toBe(NOW);
     });
 
+    it('counts a missing permission as revoked when the host token can read the file', async () => {
+      const { db, stores } = makeStubDb({
+        shared_boards: [{ id: 'recent', data: stuck(1) }],
+      });
+      const { revoker, deleted } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+      });
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+
+      expect(revoker.fileIsReadable).toHaveBeenCalledWith('tok-host-1', 'f1');
+      expect(deleted).toEqual([]);
+      expect(result.boards.deleted).toBe(1);
+      expect(stores.shared_boards.has('recent')).toBe(false);
+    });
+
+    it('keeps a share whose permission is missing when the host token cannot read the file', async () => {
+      const { db, stores, cleanups } = makeStubDb({
+        shared_boards: [{ id: 'recent', data: stuck(1) }],
+      });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+        fileIsReadable: vi.fn(() => Promise.resolve(false)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(result.boards).toEqual({
+        deleted: 0,
+        inGrace: 1,
+        orphanedGrants: 0,
+      });
+      expect(stores.shared_boards.has('recent')).toBe(true);
+      expect(cleanups.size).toBe(0);
+    });
+
+    it('moves a past-grace share to a cleanup record when its permission is missing and the file is not readable', async () => {
+      const { db, stores, cleanups } = makeStubDb({
+        shared_boards: [{ id: 'old', data: stuck(30) }],
+      });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+        fileIsReadable: vi.fn(() => Promise.resolve(false)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(stores.shared_boards.has('old')).toBe(false);
+      expect(cleanups.get('shared_boards-old')?.driveGrants).toEqual([
+        { fileId: 'f1', permissionId: 'p1' },
+      ]);
+    });
+
+    it('keeps a cleanup record whose permission is missing when the host token cannot read the file', async () => {
+      const { db, cleanups } = makeStubDb({
+        cleanups: [
+          {
+            id: 'shared_boards-old',
+            data: {
+              collection: 'shared_boards',
+              shareId: 'old',
+              hostUid: 'host-1',
+              expiresAt: NOW - 30 * DAY,
+              movedAt: NOW - 20 * DAY,
+              triedAt: NOW - 20 * DAY,
+              driveGrants: [{ fileId: 'f1', permissionId: 'p1' }],
+            },
+          },
+        ],
+      });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+        fileIsReadable: vi.fn(() => Promise.resolve(false)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(result.cleanups).toEqual({ cleared: 0, kept: 1 });
+      expect(cleanups.get('shared_boards-old')?.triedAt).toBe(NOW);
+    });
+
+    const missingRecord = () => ({
+      id: 'shared_boards-old',
+      data: {
+        collection: 'shared_boards',
+        shareId: 'old',
+        hostUid: 'host-1',
+        expiresAt: NOW - 30 * DAY,
+        movedAt: NOW - 20 * DAY,
+        triedAt: NOW - 20 * DAY,
+        driveGrants: [{ fileId: 'f1', permissionId: 'p1' }],
+      },
+    });
+
+    it('clears a cleanup record whose file is gone when the token is the host account', async () => {
+      const { db, cleanups } = makeStubDb({ cleanups: [missingRecord()] });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+        fileIsReadable: vi.fn(() => Promise.resolve(false)),
+        tokenBelongsToHost: vi.fn(() => Promise.resolve(true)),
+      });
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+
+      expect(revoker.tokenBelongsToHost).toHaveBeenCalledWith(
+        'tok-host-1',
+        'host-1'
+      );
+      expect(result.cleanups).toEqual({ cleared: 1, kept: 0 });
+      expect(cleanups.size).toBe(0);
+    });
+
+    it('keeps a cleanup record whose file is gone when the token is another account', async () => {
+      const { db, cleanups } = makeStubDb({ cleanups: [missingRecord()] });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+        fileIsReadable: vi.fn(() => Promise.resolve(false)),
+        tokenBelongsToHost: vi.fn(() => Promise.resolve(false)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(revoker.tokenBelongsToHost).toHaveBeenCalled();
+      expect(result.cleanups).toEqual({ cleared: 0, kept: 1 });
+      expect(cleanups.has('shared_boards-old')).toBe(true);
+    });
+
+    it('keeps a cleanup record whose file is gone when the account lookup fails', async () => {
+      const { db, cleanups } = makeStubDb({ cleanups: [missingRecord()] });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+        fileIsReadable: vi.fn(() => Promise.resolve(false)),
+        tokenBelongsToHost: vi.fn(() => Promise.reject(new Error('503'))),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(result.cleanups).toEqual({ cleared: 0, kept: 1 });
+      expect(cleanups.get('shared_boards-old')?.triedAt).toBe(NOW);
+    });
+
+    it('keeps a cleanup record when Drive refuses the file read with a 403', async () => {
+      const { db, cleanups } = makeStubDb({ cleanups: [missingRecord()] });
+      const get = vi.spyOn(axios, 'get').mockRejectedValue(driveError(403));
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+        fileIsReadable: driveGrantRevoker().fileIsReadable,
+        tokenBelongsToHost: vi.fn(() => Promise.resolve(true)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+      get.mockRestore();
+
+      expect(revoker.tokenBelongsToHost).not.toHaveBeenCalled();
+      expect(result.cleanups).toEqual({ cleared: 0, kept: 1 });
+      expect(cleanups.get('shared_boards-old')?.triedAt).toBe(NOW);
+    });
+
+    it('keeps a cleanup record grant that a share made during the run uses again', async () => {
+      const { db, stores, cleanups } = makeStubDb({
+        shared_boards: [
+          {
+            id: 'expired',
+            data: { ...stuck(1), driveGrants: [grant('f9', 'p9')] },
+          },
+        ],
+        cleanups: [
+          {
+            id: 'shared_boards-old',
+            data: {
+              collection: 'shared_boards',
+              shareId: 'old',
+              hostUid: 'host-1',
+              expiresAt: NOW - 30 * DAY,
+              movedAt: NOW - 20 * DAY,
+              triedAt: NOW - 20 * DAY,
+              driveGrants: [{ fileId: 'f1', permissionId: 'p1' }],
+            },
+          },
+        ],
+      });
+      const { revoker, deleted } = fakeRevoker({
+        deletePermission: vi.fn((_t: string, f: string, p: string) => {
+          deleted.push(`${f}:${p}`);
+          stores.shared_boards.set('again', {
+            intendedMode: 'substitute',
+            originalAuthor: 'host-1',
+            expiresAt: NOW + DAY,
+            driveGrants: [grant('f1', 'p1')],
+          });
+          return Promise.resolve();
+        }),
+      });
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+
+      expect(deleted).toEqual(['f9:p9']);
+      expect(result.cleanups).toEqual({ cleared: 1, kept: 0 });
+      expect(cleanups.size).toBe(0);
+      expect(stores.shared_boards.has('again')).toBe(true);
+    });
+
     it('retries the least recently tried cleanup records first', async () => {
       const record = (id: string, triedAt: number) => ({
         id: `shared_boards-${id}`,
@@ -1497,6 +1728,93 @@ function makeCleanupLogDb(docs: StubDoc[]) {
     }),
   } as unknown as FirebaseFirestore.Firestore;
 }
+
+function driveError(status: number) {
+  return { isAxiosError: true, response: { status } };
+}
+
+describe('driveGrantRevoker', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('reads a file as readable on a 200', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: { id: 'f1' } });
+
+    await expect(driveGrantRevoker().fileIsReadable('tok', 'f1')).resolves.toBe(
+      true
+    );
+  });
+
+  it('reads a file as not readable on a 404', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(driveError(404));
+
+    await expect(driveGrantRevoker().fileIsReadable('tok', 'f1')).resolves.toBe(
+      false
+    );
+  });
+
+  it.each([403, 500, 503])(
+    'throws on a %i from the file read',
+    async (status) => {
+      vi.spyOn(axios, 'get').mockRejectedValue(driveError(status));
+
+      await expect(
+        driveGrantRevoker().fileIsReadable('tok', 'f1')
+      ).rejects.toEqual(driveError(status));
+    }
+  );
+
+  function hostEmail(email: string | undefined) {
+    vi.mocked(adminMock.auth).mockReturnValue({
+      getUser: vi.fn(() => Promise.resolve({ email })),
+    } as unknown as ReturnType<typeof adminMock.auth>);
+  }
+
+  it('matches the token account to the host email, ignoring case', async () => {
+    hostEmail('Teacher@School.org');
+    const get = vi.spyOn(axios, 'get').mockResolvedValue({
+      data: { user: { emailAddress: 'teacher@school.ORG' } },
+    });
+
+    await expect(
+      driveGrantRevoker().tokenBelongsToHost('tok', 'host-1')
+    ).resolves.toBe(true);
+    expect(get).toHaveBeenCalledWith(
+      'https://www.googleapis.com/drive/v3/about',
+      expect.objectContaining({ params: { fields: 'user(emailAddress)' } })
+    );
+  });
+
+  it('does not match a token of another account', async () => {
+    hostEmail('teacher@school.org');
+    vi.spyOn(axios, 'get').mockResolvedValue({
+      data: { user: { emailAddress: 'other@gmail.com' } },
+    });
+
+    await expect(
+      driveGrantRevoker().tokenBelongsToHost('tok', 'host-1')
+    ).resolves.toBe(false);
+  });
+
+  it('does not match when neither side has an email', async () => {
+    hostEmail(undefined);
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: {} });
+
+    await expect(
+      driveGrantRevoker().tokenBelongsToHost('tok', 'host-1')
+    ).resolves.toBe(false);
+  });
+
+  it('throws when the account lookup fails', async () => {
+    hostEmail('teacher@school.org');
+    vi.spyOn(axios, 'get').mockRejectedValue(driveError(500));
+
+    await expect(
+      driveGrantRevoker().tokenBelongsToHost('tok', 'host-1')
+    ).rejects.toEqual(driveError(500));
+  });
+});
 
 describe('runLogStuckSubShareCleanups', () => {
   const record = (id: string, movedAt: number): StubDoc => ({

@@ -25,12 +25,14 @@ interface PersistedGrant {
 
 interface ReconcileArgs {
   uid: string | null | undefined;
+  email: string | null | undefined;
   driveService: GoogleDriveService | null | undefined;
   onPartialFailure?: () => void;
 }
 
 export function useReconcileExpiredSubShares({
   uid,
+  email,
   driveService,
   onPartialFailure,
 }: ReconcileArgs): void {
@@ -58,7 +60,7 @@ export function useReconcileExpiredSubShares({
       // still guards against re-entry within the same component lifecycle.
     }
 
-    void reconcileExpiredSubShares(uid, driveService)
+    void reconcileExpiredSubShares(uid, driveService, email)
       .then(() => {
         try {
           if (typeof window !== 'undefined') {
@@ -72,7 +74,7 @@ export function useReconcileExpiredSubShares({
         console.error('[useReconcileExpiredSubShares] sweep failed:', err);
         onPartialFailureRef.current?.();
       });
-  }, [uid, driveService]);
+  }, [uid, driveService, email]);
 }
 
 interface HostCleanupRecord {
@@ -129,20 +131,47 @@ interface RevokeTally {
   failed: number;
 }
 
+interface DriveAccountCheck {
+  driveService: GoogleDriveService;
+  signedInEmail: string | null | undefined;
+  matches?: Promise<boolean>;
+}
+
+function driveAccountIsSignedInUser(
+  check: DriveAccountCheck
+): Promise<boolean> {
+  check.matches ??= check.driveService.getSignedInEmail().then((driveEmail) => {
+    const expected = check.signedInEmail?.toLowerCase();
+    return !!expected && driveEmail?.toLowerCase() === expected;
+  });
+  return check.matches;
+}
+
 async function revokeGrantsAndNamesFile(
-  driveService: GoogleDriveService,
+  account: DriveAccountCheck,
   grants: PersistedGrant[],
   stillReferenced: Set<string>,
   namesFile: { fileId: string; shareId: string } | undefined,
   tally: RevokeTally
 ): Promise<boolean> {
+  const { driveService } = account;
   let allRevokesOk = true;
   for (const g of grants) {
     if (!g.fileId || !g.permissionId) continue;
     if (stillReferenced.has(`${g.fileId}:${g.permissionId}`)) continue;
     try {
       const perm = await driveService.getPermission(g.fileId, g.permissionId);
-      if (!perm) continue;
+      if (!perm) {
+        if (
+          (await driveService.getFileNameIfExists(g.fileId)) === null &&
+          !(await driveAccountIsSignedInUser(account))
+        ) {
+          throw new Error(
+            `permission ${g.permissionId} not found and file ${g.fileId} is not readable with a token of another Google account`
+          );
+        }
+        continue;
+      }
       if (perm.type !== 'user' || perm.role !== 'reader') {
         console.warn(
           `[reconcileExpiredSubShares] skipping permission ${g.permissionId} on ${g.fileId}: not a user reader grant`
@@ -185,7 +214,8 @@ async function revokeGrantsAndNamesFile(
 
 export async function reconcileExpiredSubShares(
   uid: string,
-  driveService: GoogleDriveService
+  driveService: GoogleDriveService,
+  signedInEmail: string | null | undefined
 ): Promise<void> {
   const boardsQuery = query(
     collection(db, 'shared_boards'),
@@ -243,11 +273,12 @@ export async function reconcileExpiredSubShares(
   if (expiredDocs.length === 0 && cleanupRecords.length === 0) return;
 
   const tally: RevokeTally = { revoked: 0, failed: 0 };
+  const account: DriveAccountCheck = { driveService, signedInEmail };
   let deleteFailed = 0;
 
   for (const { ref, grants, namesFileId } of expiredDocs) {
     const allRevokesOk = await revokeGrantsAndNamesFile(
-      driveService,
+      account,
       grants,
       stillReferenced,
       namesFileId ? { fileId: namesFileId, shareId: ref.id } : undefined,
@@ -287,7 +318,7 @@ export async function reconcileExpiredSubShares(
 
   for (const record of cleanupRecords) {
     const allRevokesOk = await revokeGrantsAndNamesFile(
-      driveService,
+      account,
       record.driveGrants,
       stillReferenced,
       record.namesFileId
