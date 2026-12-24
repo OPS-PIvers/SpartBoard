@@ -2535,13 +2535,29 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     } = keptListsOf(done);
     const skippedByAnswer = new Map<
       string,
-      { seat: number; questionId: string; names: string[] }
+      {
+        seat: number;
+        questionId: string;
+        names: string[];
+        criterionIds: Set<string>;
+        removed: number;
+      }
     >();
     for (const { seat, questionId, criterionId } of skipped) {
       const key = `${seat}:${questionId}`;
-      const row = skippedByAnswer.get(key) ?? { seat, questionId, names: [] };
-      row.names.push(criterionOf(questionId, criterionId)?.name ?? 'Category');
+      const row = skippedByAnswer.get(key) ?? {
+        seat,
+        questionId,
+        names: [],
+        criterionIds: new Set<string>(),
+        removed: 0,
+      };
       skippedByAnswer.set(key, row);
+      if (row.criterionIds.has(criterionId)) continue;
+      row.criterionIds.add(criterionId);
+      const name = criterionOf(questionId, criterionId)?.name;
+      if (name) row.names.push(name);
+      else row.removed += 1;
     }
     return (
       <>
@@ -2552,23 +2568,31 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         )}
         {renderKeptList(
           keptScores.length === 1
-            ? 'Kept the grader’s score'
-            : 'Kept the grader’s scores',
+            ? "Kept the grader's score"
+            : "Kept the grader's scores",
           keptScores.map((k) => ({ ...k, detail: `paper score ${k.score}` }))
         )}
         {renderKeptList(
           keptRubrics.length === 1
-            ? 'Kept the grader’s rubric'
-            : 'Kept the grader’s rubrics',
+            ? "Kept the grader's rubric"
+            : "Kept the grader's rubrics",
           keptRubrics
         )}
         {renderKeptList(
           'Skipped rubric categories',
-          [...skippedByAnswer.values()].map((row) => ({
-            ...row,
-            detail: row.names.join(', '),
-          })),
-          'Not in the student’s rubric.'
+          [...skippedByAnswer.values()].map(
+            ({ seat, questionId, names, removed }) => ({
+              seat,
+              questionId,
+              detail: [
+                ...names,
+                ...(removed > 0
+                  ? [plural(removed, 'removed category', 'removed categories')]
+                  : []),
+              ].join(', '),
+            })
+          ),
+          'No longer in the rubric.'
         )}
       </>
     );
