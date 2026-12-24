@@ -44,7 +44,7 @@ import {
   markupCommentListHtml,
   renderPaperMarkup,
 } from './paperMarkupRender';
-import { stimulusMediaUrl } from './quizStimuli';
+import { stimulusAltText, stimulusMediaUrl } from './quizStimuli';
 import { passageExcerptHtml, passageHtml } from './quizPassagePrint';
 import { annotatedSnapshotToHtml } from './writtenAnnotations';
 import {
@@ -701,7 +701,7 @@ function stimulusRow(stimulus: QuizStimulus): string {
   if (stimulus.type === 'image') {
     const src = stimulusMediaUrl(stimulus);
     return src
-      ? `<li class="q-stim" data-unit><img src="${escapeHtml(src)}" alt="${escapeHtml([stimulus.alt?.trim(), stimulus.label].find(Boolean) ?? 'Question picture')}"></li>`
+      ? `<li class="q-stim" data-unit><img src="${escapeHtml(src)}" alt="${escapeHtml(stimulusAltText(stimulus))}"></li>`
       : '';
   }
   if (stimulus.type === 'text' && stimulus.passage) {
