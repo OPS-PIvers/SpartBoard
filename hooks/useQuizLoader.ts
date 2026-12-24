@@ -128,6 +128,37 @@ export const useQuizLoader = ({
     [saveDriveSnapshot]
   );
 
+  const rereadKeptCopy = useCallback(
+    async (
+      kept: { stamp: string; data: QuizData },
+      frozenId: string,
+      libraryDriveFileId: string,
+      assignment: Parameters<typeof keyFixOptionsFor>[0]
+    ): Promise<void> => {
+      const revision = driveSnapshotRevision(frozenId);
+      try {
+        const fresh = await loadAssignmentAnswerKeyQuiz(
+          libraryDriveFileId,
+          frozenId,
+          { loadQuizData, loadBankContentsForQuiz },
+          keyFixOptionsFor(assignment)
+        );
+        if (
+          keptFrozenCopy.current !== kept ||
+          driveSnapshotRevision(frozenId) !== revision ||
+          !hasEveryCurrentAnswerKey(fresh) ||
+          JSON.stringify(fresh) === JSON.stringify(kept.data)
+        )
+          return;
+        keptFrozenCopy.current = { stamp: kept.stamp, data: fresh };
+        setLoadedQuizData((shown) => (shown === kept.data ? fresh : shown));
+      } catch (err) {
+        logError('QuizWidget.frozenCopy.reread', err, { frozenId });
+      }
+    },
+    [loadQuizData, loadBankContentsForQuiz]
+  );
+
   const loadAnswerKeyQuiz = useCallback(
     (
       meta: QuizMetadata,
@@ -153,6 +184,7 @@ export const useQuizLoader = ({
         if (!quiet) setDataError(null);
         setLoadedQuizData(kept.data);
         setLoadedQuizFileId(frozenId);
+        void rereadKeptCopy(kept, frozenId, meta.driveFileId, assignment);
         return Promise.resolve(kept.data);
       }
       return loadQuiz(
@@ -171,7 +203,7 @@ export const useQuizLoader = ({
         return data;
       });
     },
-    [loadQuiz, loadQuizData, loadBankContentsForQuiz]
+    [loadQuiz, rereadKeptCopy, loadQuizData, loadBankContentsForQuiz]
   );
 
   const loadAnswerKeyQuizQuietly = useCallback(

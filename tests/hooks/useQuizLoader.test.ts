@@ -140,15 +140,48 @@ describe('useQuizLoader (the quiz shared by preview, results and monitor)', () =
       loadBankContentsForQuiz.mockResolvedValue(new Map());
     });
 
-    it('restores it after a preview without reading again', async () => {
+    const holdReads = () => {
+      const releases: (() => void)[] = [];
+      loadQuizData.mockImplementation(
+        (id: string) =>
+          new Promise<QuizData>((resolve) =>
+            releases.push(() =>
+              resolve({ ...file(id), title: `${id} elsewhere` })
+            )
+          )
+      );
+      return () =>
+        act(async () => {
+          while (releases.length) {
+            releases.shift()?.();
+            await new Promise((done) => setTimeout(done, 0));
+          }
+        });
+    };
+
+    it('restores it after a preview at once, then takes a change made elsewhere', async () => {
       const hook = renderWithMeta();
       await open(hook);
       await act(async () => void (await hook.result.current.loadQuiz(meta)));
-      loadQuizData.mockClear();
+      const release = holdReads();
       await open(hook);
-      expect(loadQuizData).not.toHaveBeenCalled();
+      expect(hook.result.current.loadingQuizData).toBe(false);
       expect(hook.result.current.loadedQuizFileId).toBe('frozen-kept');
       expect(hook.result.current.loadedQuizData?.title).toBe('frozen-kept');
+      await release();
+      expect(hook.result.current.loadedQuizData?.title).toBe(
+        'frozen-kept elsewhere'
+      );
+    });
+
+    it('does not put a late reread over a quiz opened since', async () => {
+      const hook = renderWithMeta();
+      await open(hook);
+      const release = holdReads();
+      await open(hook);
+      act(() => hook.result.current.setLoadedQuizData(file('other')));
+      await release();
+      expect(hook.result.current.loadedQuizData?.title).toBe('other');
     });
 
     it('reads again once the library quiz is edited', async () => {

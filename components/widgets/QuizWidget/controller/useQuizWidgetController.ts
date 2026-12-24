@@ -810,8 +810,10 @@ export const useQuizWidgetController = ({
     );
     const sameAsLive =
       !!liveMeta &&
-      loadedQuizData?.id === liveMeta.id &&
-      (!frozenId || frozenId === liveMeta.driveFileId);
+      !!loadedQuizData &&
+      (frozenId && frozenId !== liveMeta.driveFileId
+        ? loadedQuizFileId === frozenId
+        : loadedQuizData.id === liveMeta.id);
     if (!sameAsLive) {
       setLoadedQuizData(null);
       setLoadedQuizFileId(null);
