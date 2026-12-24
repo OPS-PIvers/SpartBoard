@@ -6,7 +6,7 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import type { AssignmentKind, ClassRoster, StudentTargetRef } from '@/types';
 import {
-  pickedClassSizes,
+  assignedClassSizes,
   pickedStudents,
   type PickedStudents,
 } from '@/utils/assignedStudents';
@@ -232,31 +232,17 @@ export function RunAssignedTab<A extends RunAssignment>(
     const responses = wants(a) ? loaded : (loaded ?? []);
     const bellFor = (access: { rosterId?: string }) =>
       todaysBell(access, rosters, featurePermissions, now);
-    const sizeOf = (rosterId: string | undefined) => {
-      const r = rosters.find((x) => x.id === rosterId);
-      return r && r.students.length > 0 ? r.students.length : undefined;
-    };
     const bells: Record<string, EpochWindow | null> = {};
-    const classSizes: Record<string, number> = {};
     for (const [k, row] of Object.entries(a.periodAccess ?? {})) {
       bells[k] = bellFor({ rosterId: row.rosterId ?? k });
-      const n = sizeOf(row.rosterId ?? k);
-      if (n != null) classSizes[k] = n;
-    }
-    if (a.rosterIds?.length === 1) {
-      const n = sizeOf(a.rosterIds[0]);
-      if (n != null) classSizes[''] = n;
     }
     const picked = pickedStudents(a, rosters);
-    const sizes = picked
-      ? pickedClassSizes(picked, a.periodAccess, classSizes)
-      : classSizes;
     const status = deriveAssignedStatus(
       toInput(a, {
         responses,
         needsGrading: 0,
         countsKnown: loaded != null || viewOnly(a),
-        classSizes: sizes,
+        classSizes: assignedClassSizes(a, rosters),
         bellFor,
       }),
       now
