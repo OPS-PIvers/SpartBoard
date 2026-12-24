@@ -48,6 +48,7 @@ export const StudentNamesList: React.FC<{
     <div
       className="flex flex-col"
       style={{ gap: 'min(8px, 2cqmin)' }}
+      role="group"
       aria-label="Students"
     >
       {[...rows].sort(bySortName).map((r) => (

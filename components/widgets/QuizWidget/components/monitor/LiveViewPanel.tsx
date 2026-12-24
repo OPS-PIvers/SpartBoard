@@ -76,6 +76,7 @@ import { LiveLogList } from './LiveLogList';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { useDialogFocus } from '@/components/common/useDialogFocus';
 
 interface LiveViewPanelProps {
   session: QuizSession;
@@ -119,10 +120,13 @@ export const LiveViewFrame: React.FC<{
   gone: { title: string; line: string } | null;
   body: React.ReactNode;
   aside: React.ReactNode;
-}> = ({ name, onPrevious, onNext, onClose, anchors, gone, body, aside }) =>
-  createPortal(
+}> = ({ name, onPrevious, onNext, onClose, anchors, gone, body, aside }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus({ open: true, rootRef: dialogRef });
+  return createPortal(
     <WidgetAccentScope>
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Live view"
@@ -189,6 +193,7 @@ export const LiveViewFrame: React.FC<{
     </WidgetAccentScope>,
     document.body
   );
+};
 
 export const LiveViewControls: React.FC<{
   showTell: boolean;

@@ -3244,6 +3244,7 @@ const DistributionRow: React.FC<{
           )}
           {correct && (
             <CheckCircle2
+              role="img"
               aria-label="Correct answer"
               className="shrink-0"
               style={SMALL_ICON}
@@ -3932,6 +3933,7 @@ const QuestionsScreen: React.FC<{
                 </SectionLabel>
                 {(q.stimulusIds?.length ?? 0) > 0 && (
                   <Paperclip
+                    role="img"
                     className="text-brand-gray-primary shrink-0"
                     aria-label="Question has attached stimuli"
                     style={{
@@ -4813,25 +4815,24 @@ const StudentsScreen: React.FC<{
         </div>
       )}
       {responses
-        .slice()
+        .map((response) => ({
+          response,
+          sortName: sortNameFor(response),
+          sortScore:
+            (response.status === 'completed' ||
+              response.status === 'in-progress') &&
+            canShowResultsScore(response, questions, session)
+              ? ((gamified ? null : finalPctFor?.(response)) ??
+                resultsDisplayScore(response, questions, session, fibGrading))
+              : -1,
+        }))
         .sort((a, b) => {
-          const scoreA =
-            (a.status === 'completed' || a.status === 'in-progress') &&
-            canShowResultsScore(a, questions, session)
-              ? ((gamified ? null : finalPctFor?.(a)) ??
-                resultsDisplayScore(a, questions, session, fibGrading))
-              : -1;
-          const scoreB =
-            (b.status === 'completed' || b.status === 'in-progress') &&
-            canShowResultsScore(b, questions, session)
-              ? ((gamified ? null : finalPctFor?.(b)) ??
-                resultsDisplayScore(b, questions, session, fibGrading))
-              : -1;
-          const byName = collator.compare(sortNameFor(a), sortNameFor(b));
-          if (view.sort === 'lastName') return byName || scoreB - scoreA;
-          return scoreB - scoreA || byName;
+          const byName = collator.compare(a.sortName, b.sortName);
+          const byScore = b.sortScore - a.sortScore;
+          if (view.sort === 'lastName') return byName || byScore;
+          return byScore || byName;
         })
-        .map((r, studentIndex) => {
+        .map(({ response: r }, studentIndex) => {
           const score = resultsDisplayScore(r, questions, session, fibGrading);
           const earned = isGame
             ? score
@@ -5441,7 +5442,7 @@ const StudentsScreen: React.FC<{
                         disabled={isDeleting}
                         title="Delete this submission"
                         aria-label={`Delete ${displayName}'s submission`}
-                        className="shrink-0 p-1.5 rounded-md text-brand-red-primary/50 hover:text-brand-red-primary hover:bg-brand-red-primary/10 disabled:opacity-30 transition-colors"
+                        className="shrink-0 p-1.5 rounded-md text-brand-red-primary/80 hover:text-brand-red-primary hover:bg-brand-red-primary/10 disabled:opacity-30 transition-colors"
                         style={{ padding: 'min(6px, 1.5cqmin)' }}
                       >
                         {isDeleting ? (

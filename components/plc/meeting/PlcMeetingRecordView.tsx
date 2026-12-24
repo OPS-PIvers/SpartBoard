@@ -24,14 +24,9 @@ import {
 import { usePlcMeetings } from '@/hooks/usePlcMeetings';
 import { weakestQuestions } from '@/components/plc/sharedData/sharedDataSelectors';
 import { MeetingExportButtons } from './MeetingExportButtons';
+import { scoreColorClasses } from '@/utils/scoreColor';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
-
-function scoreToneClass(percent: number): string {
-  if (percent >= 80) return 'text-emerald-600';
-  if (percent >= 60) return 'text-amber-600';
-  return 'text-brand-red-primary';
-}
 
 interface PlcMeetingRecordViewProps {
   plc: Plc;
@@ -232,9 +227,9 @@ export const PlcMeetingRecordView: React.FC<PlcMeetingRecordViewProps> = ({
                       </span>
                       {aggregate ? (
                         <span
-                          className={`text-xl font-extrabold tabular-nums shrink-0 ${scoreToneClass(
-                            aggregate.teamAveragePercent
-                          )}`}
+                          className={`text-xl font-extrabold tabular-nums shrink-0 ${
+                            scoreColorClasses(aggregate.teamAveragePercent).text
+                          }`}
                         >
                           {aggregate.teamAveragePercent}%
                         </span>
@@ -260,9 +255,9 @@ export const PlcMeetingRecordView: React.FC<PlcMeetingRecordViewProps> = ({
                                 })}
                             </span>
                             <span
-                              className={`font-bold tabular-nums shrink-0 ${scoreToneClass(
-                                q.correctPercent
-                              )}`}
+                              className={`font-bold tabular-nums shrink-0 ${
+                                scoreColorClasses(q.correctPercent).text
+                              }`}
                             >
                               {q.correctPercent}%
                             </span>
