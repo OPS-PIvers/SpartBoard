@@ -20,8 +20,17 @@ describe('pickCaptionTrack', () => {
     expect(pickCaptionTrack([], ['en'])).toBeNull();
   });
 
-  it('follows the spoken language when automatic captions reveal it', () => {
+  it('uses written captions in the viewer language before automatic ones', () => {
     expect(pickCaptionTrack([written('en'), automatic('es')], ['en'])).toEqual(
+      written('en')
+    );
+    expect(
+      pickCaptionTrack([automatic('en'), written('es')], ['es-MX'])
+    ).toEqual(written('es'));
+  });
+
+  it('follows the spoken language when nothing is written for the viewer', () => {
+    expect(pickCaptionTrack([written('ar'), automatic('es')], ['so'])).toEqual(
       automatic('es')
     );
   });
@@ -53,5 +62,11 @@ describe('captionTrackOf', () => {
     expect(captionTrackOf(playerWith(written('en'), []))).toEqual(
       written('en')
     );
+  });
+
+  it('keeps the track it already picked when the list goes missing', () => {
+    const known = written('en');
+    expect(captionTrackOf(playerWith(written('ar'), []), known)).toBe(known);
+    expect(captionTrackOf(playerWith({}, [written('en')]), known)).toBe(known);
   });
 });

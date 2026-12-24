@@ -520,6 +520,39 @@ describe('VideoPlayer', () => {
       );
     });
 
+    it('tells YouTube once when it repeats the same captions', () => {
+      withCaptions({}, [{ languageCode: 'ar' }, track]);
+      render(<VideoPlayer {...defaultProps} />);
+      apiChange();
+      fireEvent.click(screen.getByRole('button', { name: 'Captions' }));
+      expect(player.setOption).toHaveBeenCalledTimes(1);
+      expect(player.setOption).toHaveBeenLastCalledWith(
+        'captions',
+        'track',
+        track
+      );
+      apiChange();
+      expect(player.setOption).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps captions off for the next video once turned off', () => {
+      withCaptions(track);
+      const { unmount } = render(<VideoPlayer {...defaultProps} />);
+      apiChange();
+      const button = screen.getByRole('button', { name: 'Captions' });
+      fireEvent.click(button);
+      fireEvent.click(button);
+      unmount();
+      withCaptions(track);
+      render(<VideoPlayer {...defaultProps} />);
+      apiChange();
+      expect(player.setOption).toHaveBeenCalledExactlyOnceWith(
+        'captions',
+        'track',
+        {}
+      );
+    });
+
     it('keeps captions on for the next video', () => {
       withCaptions(track);
       const first = render(<VideoPlayer {...defaultProps} />);

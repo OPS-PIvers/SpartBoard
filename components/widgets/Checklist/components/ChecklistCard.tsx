@@ -257,9 +257,10 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
       ? hexToRgba('#cbd5e1', cardOpacity)
       : hexToRgba(cardColor, cardOpacity);
 
-    const doneColor = lines
-      ? `color-mix(in srgb, ${fontColor} 70%, transparent)`
-      : '#475569';
+    const doneColor =
+      lines || cardOpacity < 0.5
+        ? `color-mix(in srgb, ${fontColor} 75%, transparent)`
+        : '#475569';
     const borderColor = hexToRgba('#e2e8f0', cardOpacity);
     const fontSize = `calc(${textSize} * var(--widget-text-scale, 1))`;
     const actionSize = `calc(${iconSize} * 0.6)`;

@@ -32,24 +32,38 @@ export function pickCaptionTrack(
   viewerLanguages: readonly string[]
 ): CaptionTrack | null {
   const usable = tracks.filter((track) => track.languageCode);
+  const written = usable.filter((track) => !isAutomatic(track));
+  for (const language of viewerLanguages) {
+    const match = inLanguage(written, language);
+    if (match) return match;
+  }
   const spoken = usable.find(isAutomatic)?.languageCode;
-  const wanted = [...(spoken ? [spoken] : []), ...viewerLanguages, 'en'];
-  for (const language of wanted) {
+  for (const language of [...(spoken ? [spoken] : []), 'en']) {
     const match = inLanguage(usable, language);
     if (match) return match;
   }
   return usable[0] ?? null;
 }
 
-export function captionTrackOf(player: YTPlayer): CaptionTrack | null {
+export function captionTrackOf(
+  player: YTPlayer,
+  known: CaptionTrack | null = null
+): CaptionTrack | null {
   try {
     const list = player.getOption?.('captions', 'tracklist') as
       CaptionTrack[] | undefined;
-    if (list?.length) return pickCaptionTrack(list, navigator.languages ?? []);
+    if (list?.length) {
+      const picked = pickCaptionTrack(list, navigator.languages ?? []);
+      return known?.languageCode === picked?.languageCode &&
+        known?.kind === picked?.kind
+        ? known
+        : picked;
+    }
+    if (known) return known;
     const track = player.getOption?.('captions', 'track') as
       CaptionTrack | undefined;
     return track?.languageCode && !track.translationLanguage ? track : null;
   } catch {
-    return null;
+    return known;
   }
 }

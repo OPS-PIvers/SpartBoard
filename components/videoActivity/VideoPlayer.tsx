@@ -349,14 +349,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           onApiChange: () => {
             const player = playerRef.current ?? pendingPlayer;
             if (destroyed || !player) return;
-            const track = captionTrackOf(player);
-            if (track)
-              setCaptionTrack((known) =>
-                known?.languageCode === track.languageCode &&
-                known?.kind === track.kind
-                  ? known
-                  : track
-              );
+            setCaptionTrack((known) => captionTrackOf(player, known));
           },
           onError: () => {
             window.clearTimeout(readyTimer);
