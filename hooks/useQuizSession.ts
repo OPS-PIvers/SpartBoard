@@ -4,6 +4,10 @@ import {
 } from '@/utils/quizPasswords';
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
 import {
+  resolveResultsVisibility,
+  visibilityShowsResponses,
+} from '@/utils/quizResultsVisibility';
+import {
   warningTakeBack,
   type UnlockOpts,
   type UnlockStudentAttempt,
@@ -1148,6 +1152,11 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         auth.currentUser
           ? (session?.studentAccessFrom?.[auth.currentUser.uid] ?? null)
           : null,
+        session?.status === 'ended',
+        myResponse?.status === 'completed' &&
+          visibilityShowsResponses(
+            resolveResultsVisibility(session, myResponse).visibility
+          ),
       ])
     : '';
   useEffect(() => {

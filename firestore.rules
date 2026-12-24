@@ -4064,14 +4064,27 @@ service cloud.firestore {
       }
 
       // Question content for per-period sessions, readable by a student only
-      // once their period is open, or by anyone once the quiz has ended. `seats/{uid}` maps the caller to their
+      // once their period is open or their own results show their responses, or by anyone once the quiz has ended. `seats/{uid}` maps the caller to their
       // response, whose classId is the period (anonymous keys aren't the uid).
       match /content/{docId} {
         allow read: if signedIn() && qcReadOk(pinUid());
         function qcReadOk(u) {
           return liveU(sessionTeacherUid(), u) || isAdmin() ||
           isSubMonitor(sessionData(), u) || sessionData().status == 'ended' ||
-          (pwOk(sessionData(), u) && mayWork(sessionData(), u, seatedClassId('quiz_sessions', sessionId, u)));
+          (pwOk(sessionData(), u) && mayWork(sessionData(), u, seatedClassId('quiz_sessions', sessionId, u))) ||
+          qcReviewOk(dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data, sessionData());
+        }
+        // A student who submitted keeps the questions once their own results show their responses (utils/quizResultsVisibility.ts);
+        // an unexpired per-student override wins over the class's published level.
+        function qcReviewOk(r, s) {
+          let o = r.get('resultsOverride', null);
+          let v = o == null || (o.get('expiresAt', null) is number && nowMs() >= o.expiresAt)
+            ? s.get('scoreVisibility', 'none')
+            : (o.get('mode', '') == 'shown' ? o.get('visibility', '') : '');
+          return r.get('status', '') == 'completed' &&
+                 (v in ['score-and-responses', 'score-responses-and-answers'] ||
+                  (v == 'none' && s.get('showScoreOnSubmit', false) == true &&
+                   s.get('showRightWrongOnSubmit', false) == true && r.get('score', null) is number));
         }
         // getAfter so the session and its content can land in one batch.
         allow write: if contentWriteOkPin('quiz_sessions', sessionId);
