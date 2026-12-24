@@ -8,7 +8,10 @@ import * as admin from './firebaseAdmin';
 import { GoogleAuth } from 'google-auth-library';
 import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
-import type { VerifiedClassesDoc } from './verifiedClassList';
+import {
+  VERIFIED_CLASSES_COLLECTION,
+  type VerifiedClassesDoc,
+} from './verifiedClassList';
 
 export const DEV_PROJECT_ID = 'spartboard-dev';
 export const PROD_PROJECT_ID = 'spartboard';
@@ -82,8 +85,6 @@ export function stripProdOnlyFields(
     Object.entries(fields).filter(([key]) => !dropped.includes(key))
   );
 }
-
-export const VERIFIED_CLASSES_COLLECTION = 'verified_classes';
 
 export const VERIFIED_CLASS_FIELDS = [
   'ids',
@@ -242,7 +243,7 @@ async function callProdExport<T>(body: ExportRequest): Promise<T> {
     if (status === 403 && body.op !== 'list') {
       throw new HttpsError(
         'permission-denied',
-        `Prod does not allow a materials sync for ${body.email}.`
+        `Prod does not allow a sync for ${body.email}.`
       );
     }
     throw new HttpsError(

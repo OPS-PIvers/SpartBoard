@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   classTargets,
@@ -9,17 +12,31 @@ import {
   verifiedIdSet,
 } from './list-sessions-off-verified-classes.mjs';
 
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const CALLABLE_CHECKED = ['writing_assignment_sessions'];
+
+function rulesGatedCollections(): string[] {
+  const rules = readFileSync(join(ROOT, 'firestore.rules'), 'utf8');
+  const gated = new Set<string>();
+  let current: string | null = null;
+  for (const line of rules.split('\n')) {
+    const top = /^ {4}match \/([A-Za-z_]+)\/\{/.exec(line);
+    if (top) current = top[1];
+    if (current && /\b(classTargetsWriteOk|newTeacherTargetsOk)\(/.test(line)) {
+      gated.add(current);
+    }
+  }
+  return [...gated];
+}
+
 describe('SESSION_COLLECTIONS', () => {
-  it('covers every session kind whose class targets are checked', () => {
-    expect(SESSION_COLLECTIONS).toEqual([
-      'quiz_sessions',
-      'video_activity_sessions',
-      'mini_app_sessions',
-      'guided_learning_sessions',
-      'activity_wall_sessions',
-      'flashcard_sessions',
-      'writing_assignment_sessions',
-    ]);
+  it('covers every collection the rules gate on class targets, plus the callable-checked ones', () => {
+    const gated = rulesGatedCollections();
+    expect(gated).toContain('quiz_sessions');
+    expect(gated).toContain('project_runs');
+    expect([...SESSION_COLLECTIONS].sort()).toEqual(
+      [...new Set([...gated, ...CALLABLE_CHECKED])].sort()
+    );
   });
 });
 
@@ -52,18 +69,36 @@ describe('offListIds', () => {
   const list = new Set(['c1', 'raw9']);
 
   it('returns targets the list lacks', () => {
-    expect(offListIds(['c1', 'c2'], list, undefined)).toEqual(['c2']);
-    expect(offListIds(['c1'], list, 'orono')).toEqual([]);
+    expect(offListIds(['c1', 'c2'], list, undefined)).toEqual({
+      off: ['c2'],
+      prefixOnly: [],
+    });
+    expect(offListIds(['c1'], list, 'orono')).toEqual({
+      off: [],
+      prefixOnly: [],
+    });
   });
 
   it('treats every target as off when the owner has no list', () => {
-    expect(offListIds(['c1', 'c2'], null, undefined)).toEqual(['c1', 'c2']);
+    expect(offListIds(['c1', 'c2'], null, undefined)).toEqual({
+      off: ['c1', 'c2'],
+      prefixOnly: [],
+    });
   });
 
-  it("matches a district-qualified id to its raw id for that session's district only", () => {
-    expect(offListIds(['d2:raw9'], list, 'd2')).toEqual([]);
-    expect(offListIds(['d2:raw9'], list, 'd3')).toEqual(['d2:raw9']);
-    expect(offListIds(['orono:raw9'], list, 'orono')).toEqual(['orono:raw9']);
+  it("reports a district-qualified id whose raw id alone is listed as prefix only, for that session's district", () => {
+    expect(offListIds(['d2:raw9'], list, 'd2')).toEqual({
+      off: [],
+      prefixOnly: ['d2:raw9'],
+    });
+    expect(offListIds(['d2:raw9'], list, 'd3')).toEqual({
+      off: ['d2:raw9'],
+      prefixOnly: [],
+    });
+    expect(offListIds(['orono:raw9'], list, 'orono')).toEqual({
+      off: ['orono:raw9'],
+      prefixOnly: [],
+    });
   });
 });
 
@@ -116,6 +151,12 @@ describe('findOffList', () => {
           owner: null,
           data: { classIds: ['c1'] },
         },
+        {
+          collection: 'project_runs',
+          id: 't1_prefixed',
+          owner: 't1',
+          data: { classIds: ['d2:c1'], orgId: 'd2' },
+        },
       ],
       lists
     );
@@ -127,6 +168,7 @@ describe('findOffList', () => {
         status: 'active',
         noList: false,
         missing: ['c9'],
+        prefixOnly: [],
       },
       {
         collection: 'flashcard_sessions',
@@ -135,6 +177,7 @@ describe('findOffList', () => {
         status: null,
         noList: true,
         missing: ['c5'],
+        prefixOnly: [],
       },
       {
         collection: 'mini_app_sessions',
@@ -143,6 +186,16 @@ describe('findOffList', () => {
         status: null,
         noList: true,
         missing: ['c1'],
+        prefixOnly: [],
+      },
+      {
+        collection: 'project_runs',
+        id: 't1_prefixed',
+        owner: 't1',
+        status: null,
+        noList: false,
+        missing: [],
+        prefixOnly: ['d2:c1'],
       },
     ]);
   });

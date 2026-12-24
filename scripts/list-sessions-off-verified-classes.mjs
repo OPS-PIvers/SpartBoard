@@ -4,7 +4,7 @@ import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join, resolve } from 'path';
 
-/** Session collections whose class targets are checked against the owner's verified_classes list on write. */
+/** Session collections whose class targets are checked against the owner's verified_classes list on write (rules, or the writing callables). */
 export const SESSION_COLLECTIONS = [
   'quiz_sessions',
   'video_activity_sessions',
@@ -12,6 +12,7 @@ export const SESSION_COLLECTIONS = [
   'guided_learning_sessions',
   'activity_wall_sessions',
   'flashcard_sessions',
+  'project_runs',
   'writing_assignment_sessions',
 ];
 
@@ -20,7 +21,7 @@ const PAGE = 1000;
 const GET_ALL_CHUNK = 100;
 const PROJECTS = { dev: 'spartboard-dev', prod: 'spartboard' };
 
-/** The class ids a session targets: `classIds` plus a non-empty legacy `classId`, as the rules count them. */
+/** The string class ids a session targets: non-empty `classIds` entries plus a non-empty legacy `classId`. */
 export function classTargets(data) {
   const ids = Array.isArray(data?.classIds)
     ? data.classIds.filter((id) => typeof id === 'string' && id !== '')
@@ -42,21 +43,28 @@ export function sessionOwner(collection, id, data) {
   return null;
 }
 
-/** Targets not on the owner's list; a district-qualified id (`{orgId}:{raw}`) also matches its raw id. A missing list leaves every target off. */
+/** Splits targets the rules' exact check would refuse: `off` (not on the list at all) and `prefixOnly` (a `{orgId}:{raw}` id whose raw id alone is on the list). A missing list leaves every target off. */
 export function offListIds(targets, verifiedIds, orgId) {
-  if (!verifiedIds) return [...targets];
+  if (!verifiedIds) return { off: [...targets], prefixOnly: [] };
   const prefix =
     typeof orgId === 'string' && orgId !== '' && orgId !== OPERATOR_ORG_ID
       ? `${orgId}:`
       : null;
-  return targets.filter((id) => {
-    if (verifiedIds.has(id)) return false;
-    return !(
+  const off = [];
+  const prefixOnly = [];
+  for (const id of targets) {
+    if (verifiedIds.has(id)) continue;
+    if (
       prefix &&
       id.startsWith(prefix) &&
       verifiedIds.has(id.slice(prefix.length))
-    );
-  });
+    ) {
+      prefixOnly.push(id);
+    } else {
+      off.push(id);
+    }
+  }
+  return { off, prefixOnly };
 }
 
 /** The verified id set from a `verified_classes/{uid}` doc's data, or null when the doc is missing. */
@@ -76,15 +84,16 @@ export function findOffList(sessions, listsByUid) {
     const targets = classTargets(s.data);
     if (targets.length === 0) continue;
     const list = s.owner ? (listsByUid.get(s.owner) ?? null) : null;
-    const missing = offListIds(targets, list, s.data?.orgId);
-    if (missing.length === 0) continue;
+    const { off, prefixOnly } = offListIds(targets, list, s.data?.orgId);
+    if (off.length === 0 && prefixOnly.length === 0) continue;
     found.push({
       collection: s.collection,
       id: s.id,
       owner: s.owner,
       status: typeof s.data?.status === 'string' ? s.data.status : null,
       noList: list === null,
-      missing,
+      missing: off,
+      prefixOnly,
     });
   }
   return found;
@@ -186,19 +195,30 @@ async function main() {
 
   for (const name of SESSION_COLLECTIONS) {
     const scanned = sessions.filter((s) => s.collection === name).length;
-    const off = found.filter((f) => f.collection === name);
+    const here = found.filter((f) => f.collection === name);
+    const off = here.filter((f) => f.missing.length > 0);
+    const prefixed = here.filter((f) => f.prefixOnly.length > 0);
     console.log(
-      `${name}: ${scanned} scanned, ${off.length} target a class off the owner's list (${off.filter((f) => f.noList).length} with no list)`
+      `${name}: ${scanned} scanned, ${off.length} target a class off the owner's list (${off.filter((f) => f.noList).length} with no list), ${prefixed.length} match only through a district prefix`
     );
-    for (const f of off) {
+    for (const f of here) {
+      const parts = [
+        f.noList ? 'no list' : null,
+        !f.noList && f.missing.length
+          ? `off list: ${f.missing.join(', ')}`
+          : null,
+        f.prefixOnly.length ? `prefix only: ${f.prefixOnly.join(', ')}` : null,
+      ].filter(Boolean);
       console.log(
-        `  ${f.collection}/${f.id}  owner ${f.owner ? `${f.owner.slice(0, 8)}…` : 'unknown'}  status ${f.status ?? '-'}  ${f.noList ? 'no list' : `off list: ${f.missing.join(', ')}`}`
+        `  ${f.collection}/${f.id}  owner ${f.owner ? `${f.owner.slice(0, 8)}…` : 'unknown'}  status ${f.status ?? '-'}  ${parts.join('; ')}`
       );
     }
   }
-  const ownersOff = new Set(found.map((f) => f.owner ?? '?'));
+  const offOwners = new Set(
+    found.filter((f) => f.missing.length > 0).map((f) => f.owner ?? '?')
+  );
   console.log(
-    `${args.project}: ${found.length} sessions from ${ownersOff.size} owners target a class off the owner's list. Read-only: nothing changed.`
+    `${args.project}: ${found.filter((f) => f.missing.length > 0).length} sessions from ${offOwners.size} owners target a class off the owner's list; ${found.filter((f) => f.prefixOnly.length > 0).length} match only through a district prefix, which the rules' exact check refuses. Read-only: nothing changed.`
   );
 }
 

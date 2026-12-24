@@ -3,6 +3,7 @@ import { GoogleAuth, OAuth2Client } from 'google-auth-library';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { safeErr } from './safeLog';
+import { VERIFIED_CLASSES_COLLECTION } from './verifiedClassList';
 import {
   CONFIG_COLLECTIONS,
   currentProjectId,
@@ -18,7 +19,6 @@ import {
   SKETCHES_COLLECTION,
   stripProdOnlyFields,
   SYNCED_USER_COLLECTIONS,
-  VERIFIED_CLASSES_COLLECTION,
   verifiedClassFields,
   withoutFields,
   type ExportRequest,
