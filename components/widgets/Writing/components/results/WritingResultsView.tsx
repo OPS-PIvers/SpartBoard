@@ -39,12 +39,14 @@ import {
 } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import { Checkbox } from '@/components/common/Checkbox';
 import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
-import type { QuizResponse, Toast } from '@/types';
+import type { QuizResponse, Toast, WritingGrade } from '@/types';
+import { useServerNow } from '@/hooks/useServerNow';
 import { logError } from '@/utils/logError';
 import { writingEventAllowed } from '@/utils/writingResponseState';
 import {
   isGradable,
   WRITING_ROW_LABELS,
+  writingReleasedGrade,
   type WritingResultRow,
 } from '@/utils/writingGrading';
 
@@ -124,8 +126,7 @@ const collator = new Intl.Collator(undefined, {
 });
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-const percentOf = (row: WritingResultRow): number | null => {
-  const g = row.response?.grade;
+const gradePercent = (g: WritingGrade | undefined): number | null => {
   if (!g || g.excused || typeof g.pointsAwarded !== 'number') return null;
   const max = g.maxPoints;
   return typeof max === 'number' && max > 0
@@ -154,6 +155,17 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   const [sort, setSort] = useState<StudentSort>('lastName');
   const [hideNames, setHideNames] = useState(false);
 
+  const now = useServerNow(30_000);
+  const grades = useMemo(
+    () =>
+      new Map(
+        rows.map((r) => [r.studentUid, writingReleasedGrade(r.response, now)])
+      ),
+    [rows, now]
+  );
+  const percentOf = (r: WritingResultRow): number | null =>
+    gradePercent(grades.get(r.studentUid));
+
   const graded = maxPoints !== null;
   const gradable = rows.filter(isGradable);
   const turnedIn = rows.filter(
@@ -169,7 +181,9 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
       ? Math.round(scores.reduce((sum, s) => sum + s, 0) / scores.length)
       : null;
   const firstToGrade =
-    gradable.find((r) => r.state === 'turned-in' && !r.response?.grade) ??
+    gradable.find(
+      (r) => r.state === 'turned-in' && !grades.get(r.studentUid)
+    ) ??
     gradable.find((r) => r.state === 'turned-in') ??
     gradable[0];
 
@@ -184,10 +198,12 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
       hideNames ? (masked.get(r.studentUid) ?? '') : r.sortKey;
     return rows.slice().sort((a, b) => {
       const byName = collator.compare(key(a), key(b));
-      const diff = (percentOf(b) ?? -1) - (percentOf(a) ?? -1);
+      const scoreOf = (r: WritingResultRow): number =>
+        gradePercent(grades.get(r.studentUid)) ?? -1;
+      const diff = scoreOf(b) - scoreOf(a);
       return sort === 'score' ? diff || byName : byName;
     });
-  }, [hideNames, masked, rows, sort]);
+  }, [grades, hideNames, masked, rows, sort]);
 
   const goBack = (): void => (screen === 'home' ? onBack() : setScreen('home'));
 
@@ -435,7 +451,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
               )}
               {studentRows.map((r, i) => {
                 const can = isGradable(r);
-                const grade = r.response?.grade;
+                const grade = grades.get(r.studentUid);
                 const pct = percentOf(r);
                 const draftCount = r.response?.draftCount ?? 0;
                 const row = `row-${i + 1}`;
