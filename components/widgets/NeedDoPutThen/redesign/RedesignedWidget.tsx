@@ -40,7 +40,7 @@ import {
 } from './layout';
 import { ColumnShell, StepList, TileList } from './SectionColumn';
 import { TileGrid } from './TileGrid';
-import { FloatingControls } from './FloatingControls';
+import { FloatingControls } from '@/components/widgets/faceEdit/FloatingControls';
 import { MaterialsTray } from './MaterialsTray';
 import {
   useMaterialCatalogTiles,

@@ -38,14 +38,12 @@ const chunkRows = (urls: UrlLink[], rows: number[]): UrlLink[][] => {
 export interface LinksFaceProps {
   widget: WidgetData;
   renderPencil?: (link: UrlLink) => React.ReactNode;
-  footer?: React.ReactNode;
   emptyAction?: React.ReactNode;
 }
 
 export const LinksFace: React.FC<LinksFaceProps> = ({
   widget,
   renderPencil,
-  footer,
   emptyAction,
 }) => {
   const config = widget.config as UrlWidgetConfig;
@@ -119,7 +117,6 @@ export const LinksFace: React.FC<LinksFaceProps> = ({
               </div>
             )}
           </div>
-          {footer}
         </div>
       }
     />
