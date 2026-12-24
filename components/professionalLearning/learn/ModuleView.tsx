@@ -75,6 +75,15 @@ const failText = (err: unknown): string => {
     : "That part couldn't be saved. Try again.";
 };
 
+const canTakeAgain = (err: unknown): boolean =>
+  !!err &&
+  typeof err === 'object' &&
+  'details' in err &&
+  !!err.details &&
+  typeof err.details === 'object' &&
+  'takeAgain' in err.details &&
+  err.details.takeAgain === true;
+
 const returnedPartFromUrl = (): string =>
   new URLSearchParams(window.location.search).get(RETURN_PART_PARAM) ?? '';
 
@@ -176,20 +185,20 @@ const PartPanel: React.FC<PartProps> = ({
   const finish = async (reply?: {
     text?: string;
     code?: string;
-  }): Promise<boolean> => {
+  }): Promise<{ takeAgain: boolean }> => {
     setBusy(true);
     setError(null);
     try {
       await completePart(moduleId, part.id, reply);
       if (reply?.code) setCode('');
-      return true;
+      return { takeAgain: false };
     } catch (err) {
       logError('ProfessionalLearning complete part', err, {
         moduleId,
         partId: part.id,
       });
       setError(failText(err));
-      return false;
+      return { takeAgain: canTakeAgain(err) };
     } finally {
       setBusy(false);
     }
@@ -230,8 +239,8 @@ const PartPanel: React.FC<PartProps> = ({
     if (data.type !== PL_CONTINUE_MESSAGE) return;
     setReadyFrame(frameKey);
     if (state === 'open' && partNeedsWork(part) && !attempts?.stuck) {
-      void finish().then((passed) => {
-        if (!passed) setReplays((n) => n + 1);
+      void finish().then(({ takeAgain }) => {
+        if (takeAgain) setReplays((n) => n + 1);
       });
     } else if (state === 'done') {
       onNext?.();
