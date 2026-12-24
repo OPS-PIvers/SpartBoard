@@ -2,7 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ImportScreenHost } from '@/components/import/ImportScreenHost';
 import {
+  cancelImportHandoff,
   closeImportScreen,
+  completeImportHandoff,
   openImportScreen,
   resetImportHandoffsForTest,
 } from '@/components/import/importHandoff';
@@ -33,11 +35,13 @@ vi.mock('@/utils/import/googleForms', async (original) => ({
 const dashboard = vi.hoisted(() => ({
   widgets: [] as { id: string; type: string; config: object }[],
   addWidget: vi.fn(),
+  removeWidget: vi.fn(),
 }));
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
     activeDashboard: { widgets: dashboard.widgets },
     addWidget: dashboard.addWidget,
+    removeWidget: dashboard.removeWidget,
     updateWidget: vi.fn(),
     addToast: vi.fn(),
     isActiveBoardReadOnly: false,
@@ -76,6 +80,7 @@ describe('ImportScreenHost', () => {
     auth.formsOn = true;
     dashboard.widgets.length = 0;
     dashboard.addWidget.mockClear();
+    dashboard.removeWidget.mockClear();
     act(() => resetImportHandoffsForTest());
   });
 
@@ -287,6 +292,36 @@ describe('ImportScreenHost', () => {
       'smartNotebook',
       expect.objectContaining({ id: expect.any(String) as unknown })
     );
+  });
+
+  const reviewCards = () => {
+    auth.off.add('import-straight-to-board');
+    renderHost();
+    act(() => openImportScreen({ source: { text: 'cell\tunit of life' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Flashcards' }));
+  };
+  const addedId = () =>
+    (dashboard.addWidget.mock.calls[0]?.[1] as { id: string }).id;
+
+  it('takes back the widget it added when the import is cancelled', () => {
+    reviewCards();
+    act(() => cancelImportHandoff(addedId()));
+    expect(dashboard.removeWidget).toHaveBeenCalledExactlyOnceWith(addedId());
+  });
+
+  it('keeps the widget it added once the import is saved', () => {
+    reviewCards();
+    act(() => completeImportHandoff(addedId()));
+    act(() => cancelImportHandoff(addedId()));
+    expect(dashboard.removeWidget).not.toHaveBeenCalled();
+  });
+
+  it('keeps a widget that was already on the board when the import is cancelled', () => {
+    dashboard.widgets.push({ id: 'fc1', type: 'flashcards', config: {} });
+    reviewCards();
+    expect(dashboard.addWidget).not.toHaveBeenCalled();
+    act(() => cancelImportHandoff('fc1'));
+    expect(dashboard.removeWidget).not.toHaveBeenCalled();
   });
 
   it('reads a dropped link on the server and never removes a Send for it', async () => {

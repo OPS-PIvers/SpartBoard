@@ -299,8 +299,17 @@ export const SmartNotebookWidget: React.FC<{
   };
 
   const importHandoff = useImportHandoff(widget.id);
+  const handedSlidesCancelRef = useRef<(() => void) | undefined>(undefined);
+  const cancelHandedSlides = () => {
+    const cancel = handedSlidesCancelRef.current;
+    handedSlidesCancelRef.current = undefined;
+    cancel?.();
+  };
   const readHandedSlides = useEffectEvent(async (file: File) => {
-    if (refuseOversize(file)) return;
+    if (refuseOversize(file)) {
+      cancelHandedSlides();
+      return;
+    }
     setIsImporting(true);
     try {
       setSlidesReview(
@@ -316,13 +325,16 @@ export const SmartNotebookWidget: React.FC<{
         err instanceof Error ? err.message : 'Failed to import these slides',
         'error'
       );
+      cancelHandedSlides();
     } finally {
       setIsImporting(false);
     }
   });
   useEffect(() => {
     if (importHandoff?.target !== 'notebook') return;
-    const file = takeImportHandoff(widget.id)?.source.file;
+    const handoff = takeImportHandoff(widget.id);
+    const file = handoff?.source.file;
+    handedSlidesCancelRef.current = handoff?.onCancelled;
     if (file && pageSourceKind(file))
       void Promise.resolve(file).then(readHandedSlides);
   }, [importHandoff, widget.id]);
@@ -1087,6 +1099,7 @@ export const SmartNotebookWidget: React.FC<{
   const closeSlidesReview = () => {
     revokeSlidesPreviews();
     setSlidesReview(null);
+    cancelHandedSlides();
   };
 
   // eslint-disable-next-line react-hooks/refs -- adapter reads refs only when the wizard calls it
@@ -1099,6 +1112,7 @@ export const SmartNotebookWidget: React.FC<{
         uploadFile,
         deleteFile,
       });
+      handedSlidesCancelRef.current = undefined;
       addToast(`Imported ${parsed.pages.length} pages`, 'success');
       updateWidget(
         widget.id,

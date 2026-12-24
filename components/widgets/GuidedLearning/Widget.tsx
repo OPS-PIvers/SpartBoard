@@ -86,8 +86,8 @@ import { glSetToLiveTour } from './utils/glToLiveTour';
 import { useStorage, type GuidedLearningMediaHome } from '@/hooks/useStorage';
 import { ImportWizard } from '@/components/common/library/importer/ImportWizard';
 import {
+  cancelImportHandoff,
   completeImportHandoff,
-  takeImportHandoff,
   useImportHandoff,
 } from '@/components/import/importHandoff';
 import { createGuidedLearningImportAdapter } from './adapters/guidedLearningImportAdapter';
@@ -1316,7 +1316,7 @@ const TeacherGuidedLearningWidget: React.FC<{
         isOpen={showImportWizard}
         initialSource={glHandoff?.source}
         onClose={() => {
-          if (glHandoff) takeImportHandoff(widget.id);
+          if (glHandoff) cancelImportHandoff(widget.id);
           setShowImportWizard(false);
           importWizardClosedRef.current = true;
           if (!importSaveInFlightRef.current) cleanupImportRehostCache();

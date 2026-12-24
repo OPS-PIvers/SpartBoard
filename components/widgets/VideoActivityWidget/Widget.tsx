@@ -121,8 +121,8 @@ import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { isSandboxed } from '@/utils/tourSandbox';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import {
+  cancelImportHandoff,
   completeImportHandoff,
-  takeImportHandoff,
   useImportHandoff,
   type ImportHandoff,
 } from '@/components/import/importHandoff';
@@ -1479,7 +1479,7 @@ const TeacherVideoActivityWidget: React.FC<{
               if (saved?.id === importedActivityId)
                 deletePictures(removedPictureIds(importedPictureIds, saved));
             } else {
-              takeImportHandoff(widget.id);
+              cancelImportHandoff(widget.id);
               deletePictures(importedPictureIds);
             }
             setImportedActivityId(null);

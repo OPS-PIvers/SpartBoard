@@ -22,6 +22,7 @@ export interface ImportHandoff {
   target: ImportTarget;
   source: PendingSource;
   onSaved?: () => void;
+  onCancelled?: () => void;
 }
 
 export interface ImportDropPoint {
@@ -86,6 +87,10 @@ export function takeImportHandoff(widgetId: string): ImportHandoff | null {
 
 export function completeImportHandoff(widgetId: string): void {
   takeImportHandoff(widgetId)?.onSaved?.();
+}
+
+export function cancelImportHandoff(widgetId: string): void {
+  takeImportHandoff(widgetId)?.onCancelled?.();
 }
 
 export function useImportHandoff(widgetId: string): ImportHandoff | null {

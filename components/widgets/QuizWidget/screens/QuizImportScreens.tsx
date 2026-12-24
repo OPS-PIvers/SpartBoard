@@ -5,8 +5,8 @@ import { fetchImageThroughServer } from '@/utils/quizDocumentImport/remoteImageF
 import { CartridgeBankImportModal } from '../components/CartridgeBankImportModal';
 import { SchoologyInboxModal } from '../components/SchoologyInboxModal';
 import {
+  cancelImportHandoff,
   completeImportHandoff,
-  takeImportHandoff,
 } from '@/components/import/importHandoff';
 import { ImportWizard } from '@/components/common/library/importer';
 import { SchoologyExportGuide } from '@/components/common/library/importer/SchoologyExportGuide';
@@ -101,7 +101,7 @@ const BankCartridgeScreen: React.FC<{
   controller: QuizWidgetController;
   file: File;
 }> = ({ controller, file }) => {
-  const { addToast } = controller;
+  const { widget, addToast } = controller;
 
   const { driveService, stimulusUploader } = controller.pickers;
   const { setBankCartridge } = controller.imports;
@@ -114,10 +114,13 @@ const BankCartridgeScreen: React.FC<{
       onClose={(summary) => {
         setBankCartridge(null);
         if (summary && summary.saved > 0) {
+          completeImportHandoff(widget.id);
           addToast(
             `${summary.saved} question ${summary.saved === 1 ? 'bank' : 'banks'} imported.`,
             'success'
           );
+        } else {
+          cancelImportHandoff(widget.id);
         }
       }}
       existing={banks}
@@ -150,7 +153,7 @@ const QuizCartridgeScreen: React.FC<{
   controller: QuizWidgetController;
   file: File;
 }> = ({ controller, file }) => {
-  const { addToast, setView } = controller;
+  const { widget, addToast, setView } = controller;
 
   const { quizzes, saveQuiz } = controller.quizLibrary;
   const { quizFolders, moveQuizItem, createQuizFolder } =
@@ -166,11 +169,14 @@ const QuizCartridgeScreen: React.FC<{
       onClose={(summary) => {
         setQuizCartridge(null);
         if (summary && summary.saved > 0) {
+          completeImportHandoff(widget.id);
           addToast(
             `${summary.saved} ${summary.saved === 1 ? 'quiz' : 'quizzes'} imported.`,
             'success'
           );
           setView('manager');
+        } else {
+          cancelImportHandoff(widget.id);
         }
       }}
       existing={quizzes}
@@ -205,7 +211,7 @@ const BankImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
   const importHandoff = importHandoffFor(controller);
   const sharedImportDeps = sharedImportDepsOf(controller);
   const closeBankImport = () => {
-    if (importHandoff) takeImportHandoff(widget.id);
+    if (importHandoff) cancelImportHandoff(widget.id);
     setBankImportOpen(false);
   };
   const baseAdapter = createQuizImportAdapter({
@@ -234,7 +240,7 @@ const BankImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
         <SchoologyExportGuide kind="banks" canSend={canImportFromSchoology} />
       ),
       onFile: (file: File) => {
-        closeBankImport();
+        setBankImportOpen(false);
         setBankCartridge(file);
       },
     },
@@ -275,7 +281,7 @@ const QuizImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
   const importHandoff = importHandoffFor(controller);
   const sharedImportDeps = sharedImportDepsOf(controller);
   const closeQuizImport = () => {
-    if (importHandoff) takeImportHandoff(widget.id);
+    if (importHandoff) cancelImportHandoff(widget.id);
     else setView('manager');
   };
   const adapter = createQuizImportAdapter({
@@ -313,7 +319,6 @@ const QuizImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
         <SchoologyExportGuide kind="quizzes" canSend={canImportFromSchoology} />
       ),
       onFile: (file: File) => {
-        if (importHandoff) takeImportHandoff(widget.id);
         setQuizCartridge(file);
       },
     },
