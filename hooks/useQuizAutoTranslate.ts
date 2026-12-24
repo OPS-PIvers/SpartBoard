@@ -67,7 +67,7 @@ export const useQuizAutoTranslate = ({
     for (const locale of translatableTargetedLocales(data, overridesByKey))
       if (!isLocaleCovered(locale, { index }))
         addToast(
-          `Your group's ${languageDisplayLabel(locale)} translation isn't ready. Those students will see English.`,
+          `Your PLC's ${languageDisplayLabel(locale)} translation isn't ready. Those students will see English.`,
           'warning'
         );
   };

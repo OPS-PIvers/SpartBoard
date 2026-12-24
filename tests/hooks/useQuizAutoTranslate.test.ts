@@ -151,7 +151,7 @@ describe('useQuizAutoTranslate (translations a class needs at assign)', () => {
     render().warnLocalesMissingFromGroup(data, classLanguages, covered);
     expect(addToast).toHaveBeenCalledTimes(1);
     expect(addToast).toHaveBeenCalledWith(
-      "Your group's French translation isn't ready. Those students will see English.",
+      "Your PLC's French translation isn't ready. Those students will see English.",
       'warning'
     );
   });
