@@ -148,6 +148,23 @@ describe('district library folder tree', () => {
     expect(hidden({ g8: audience(['b@x.org']) }, 'math')).toEqual([]);
   });
 
+  it('counts items in a subfolder of the moved folder', () => {
+    const all = [
+      item({
+        id: 'a',
+        folderId: 'g8',
+        status: 'published',
+        everyone: true,
+      }),
+    ];
+    const hidden = (audiences: Record<string, FolderAudience>) =>
+      itemsHiddenByFolderMove(all, folders, audiences, 'sci', 'math').map(
+        (i) => i.id
+      );
+    expect(hidden({})).toEqual(['a']);
+    expect(hidden({ g8: audience(['b@x.org']) })).toEqual([]);
+  });
+
   it('treats a saved folder access that reaches nobody as no access', () => {
     const all = [item({ id: 'a', status: 'published', everyone: true })];
     expect(
