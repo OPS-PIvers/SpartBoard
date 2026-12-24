@@ -1002,6 +1002,40 @@ describe('QuizStudentApp — current-answer ref + submit gating', () => {
     }
   });
 
+  it('never saves a choice the student changed back before leaving with the back arrow', async () => {
+    const user = userEvent.setup();
+    hookState.session = buildSession({
+      publicQuestions: [
+        QUESTIONS[0],
+        { ...QUESTIONS[0], id: 'q1b', text: 'Now what is 1 + 3?' },
+      ],
+      totalQuestions: 2,
+    });
+    hookState.myResponse = buildResponse({
+      answers: ['q1', 'q1b'].map((questionId) => ({
+        questionId,
+        answer: '4',
+        answeredAt: Date.now(),
+        status: 'draft' as const,
+      })),
+    });
+    render(<QuizStudentApp />);
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^NEXT/i }));
+    expect(await screen.findByText(/Now what is 1 \+ 3/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '5' }));
+    await user.click(screen.getByRole('button', { name: '4' }));
+    await user.click(
+      screen.getByRole('button', { name: /Previous question/i })
+    );
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+
+    expect(
+      mockSubmitAnswer.mock.calls.filter(([, answer]) => answer === '5')
+    ).toEqual([]);
+  });
+
   it('skips an unanswered question on NEXT without saving anything', async () => {
     const user = userEvent.setup();
     render(<QuizStudentApp />);

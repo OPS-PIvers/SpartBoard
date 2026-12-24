@@ -3017,6 +3017,7 @@ export const ActiveQuiz: React.FC<{
     if (submitted && !revisitAlwaysSaves && liveViewUntil <= getServerNow())
       return;
     if (submitted && wordLimitBlocked) return;
+    if (pendingDraftRef.current?.qid === qid) pendingDraftRef.current = null;
     if (cachedDraft === null) return;
     if (cachedDraft === (savedAnswerForCurrent ?? '')) return;
     if (cachedDraft === '' && (savedAnswerForCurrent ?? '') !== '') {
