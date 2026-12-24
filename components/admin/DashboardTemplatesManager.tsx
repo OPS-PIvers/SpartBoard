@@ -373,6 +373,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                 key={k}
                 type="button"
                 onClick={() => setTypeFilter(k)}
+                aria-pressed={typeFilter === k}
                 className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
                   typeFilter === k
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
@@ -531,6 +532,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                                     toggleBuilding(template.id, b.id)
                                   }
                                   title={b.name}
+                                  aria-pressed={selected}
                                   className={`px-2 py-1 rounded-md text-xxs font-bold border transition-all ${
                                     selected
                                       ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
@@ -552,6 +554,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                                   targetBuildings: [],
                                 })
                               }
+                              aria-pressed={local.targetBuildings.length === 0}
                               className={`px-2 py-1 rounded-md text-xxs font-bold border transition-all ${
                                 local.targetBuildings.length === 0
                                   ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'

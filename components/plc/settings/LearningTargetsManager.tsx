@@ -849,6 +849,9 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                 defaultValue: 'Proficient',
               })}
               <input
+                aria-label={t('learningTargets.masteryCutoffs.proficient', {
+                  defaultValue: 'Proficient',
+                })}
                 {...tourFieldAttr(
                   'plc-settings.cutoff-input',
                   'plc',
@@ -874,6 +877,9 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                 defaultValue: 'Approaching',
               })}
               <input
+                aria-label={t('learningTargets.masteryCutoffs.approaching', {
+                  defaultValue: 'Approaching',
+                })}
                 {...tourFieldAttr(
                   'plc-settings.cutoff-input',
                   'plc',

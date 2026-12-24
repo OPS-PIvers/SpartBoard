@@ -391,6 +391,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                   'assign',
                   `row-${rowIndex + 1}`
                 )}
+                aria-pressed={roster.id === activeRosterId}
                 className={`w-full text-left px-4 py-2 text-sm font-bold transition-colors ${
                   roster.id === activeRosterId
                     ? 'bg-brand-blue-lighter/30 text-brand-blue-dark'

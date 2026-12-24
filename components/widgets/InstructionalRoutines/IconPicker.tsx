@@ -34,6 +34,7 @@ export const IconPicker: React.FC<{
               Select Icon
             </span>
             <button
+              aria-label="Close"
               onClick={() => setIsOpen(false)}
               className="text-slate-400 hover:text-slate-600"
             >
@@ -46,11 +47,13 @@ export const IconPicker: React.FC<{
               if (!IconComp) return null;
               return (
                 <button
+                  aria-label={icon}
                   key={icon}
                   onClick={() => {
                     onSelect(icon);
                     setIsOpen(false);
                   }}
+                  aria-pressed={currentIcon === icon}
                   className={`p-2 rounded-lg transition-all hover:bg-blue-50 hover:text-blue-600 flex items-center justify-center ${
                     currentIcon === icon
                       ? 'bg-blue-600 text-white shadow-lg scale-110'

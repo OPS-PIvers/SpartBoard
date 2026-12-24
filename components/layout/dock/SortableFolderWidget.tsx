@@ -63,6 +63,7 @@ export const SortableFolderWidget = React.memo(
             type="button"
             {...(isEditMode ? attributes : { tabIndex: attributes.tabIndex })}
             {...listeners}
+            aria-label={tool.label}
             {...tourTypeAttr('dock.folder-item', type)}
             onClick={() => {
               if (isEditMode) return;
@@ -91,8 +92,9 @@ export const SortableFolderWidget = React.memo(
           </button>
 
           {isEditMode && (
-            <div
-              role="button"
+            <button
+              type="button"
+              aria-label={`Remove ${tool.label}`}
               {...tourTypeAttr('dock.folder-widget-remove', type)}
               onClick={(e) => {
                 e.preventDefault();
@@ -106,7 +108,7 @@ export const SortableFolderWidget = React.memo(
               className="absolute -top-2 -right-2 z-widget-drag bg-red-500 text-white rounded-full p-1 shadow-md hover:scale-110 transition-all cursor-pointer"
             >
               <X className="w-2.5 h-2.5" />
-            </div>
+            </button>
           )}
         </div>
         <span className="text-xxxs font-bold uppercase text-slate-600 truncate w-full text-center">

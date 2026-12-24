@@ -3,7 +3,7 @@ import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SoundboardConfigurationPanel } from './SoundboardConfigurationPanel';
 import { WeatherDetailsBuildings } from './WeatherDetailsBuildings';
-import React from 'react';
+import React, { useId } from 'react';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import {
   FeaturePermission,
@@ -161,6 +161,7 @@ export const FeatureConfigurationPanel: React.FC<
   showMessage,
   uploadWeatherImage,
 }) => {
+  const fieldId = useId();
   const addWeatherRange = (widgetType: WidgetType | InternalToolType) => {
     const config = (permission.config ?? {
       fetchingStrategy: 'client',
@@ -242,10 +243,17 @@ export const FeatureConfigurationPanel: React.FC<
             return (
               <>
                 <div>
-                  <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+                  <span
+                    id={`${fieldId}-fetching-strategy`}
+                    className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+                  >
                     Fetching Strategy
-                  </label>
-                  <div className="flex bg-white rounded-lg border border-slate-200 p-1">
+                  </span>
+                  <div
+                    role="group"
+                    aria-labelledby={`${fieldId}-fetching-strategy`}
+                    className="flex bg-white rounded-lg border border-slate-200 p-1"
+                  >
                     <button
                       onClick={() =>
                         updatePermission(tool.type, {
@@ -261,6 +269,10 @@ export const FeatureConfigurationPanel: React.FC<
                         'weather',
                         'fetchingStrategy-client'
                       )}
+                      aria-pressed={
+                        config.fetchingStrategy === 'client' ||
+                        !config.fetchingStrategy
+                      }
                       className={`flex-1 py-1.5 text-xxs font-bold rounded transition-colors ${
                         config.fetchingStrategy === 'client' ||
                         !config.fetchingStrategy
@@ -285,6 +297,7 @@ export const FeatureConfigurationPanel: React.FC<
                         'weather',
                         'fetchingStrategy-admin_proxy'
                       )}
+                      aria-pressed={config.fetchingStrategy === 'admin_proxy'}
                       className={`flex-1 py-1.5 text-xxs font-bold rounded transition-colors ${
                         config.fetchingStrategy === 'admin_proxy'
                           ? 'bg-brand-blue-primary text-white shadow-xs'
@@ -299,10 +312,17 @@ export const FeatureConfigurationPanel: React.FC<
                 {config.fetchingStrategy === 'admin_proxy' && (
                   <div className="space-y-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
                     <div>
-                      <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+                      <span
+                        id={`${fieldId}-data-source`}
+                        className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+                      >
                         Data Source
-                      </label>
-                      <div className="flex bg-white rounded-lg border border-slate-200 p-1">
+                      </span>
+                      <div
+                        role="group"
+                        aria-labelledby={`${fieldId}-data-source`}
+                        className="flex bg-white rounded-lg border border-slate-200 p-1"
+                      >
                         <button
                           onClick={() =>
                             updatePermission(tool.type, {
@@ -317,6 +337,9 @@ export const FeatureConfigurationPanel: React.FC<
                             'weather',
                             'source-openweather'
                           )}
+                          aria-pressed={
+                            config.source === 'openweather' || !config.source
+                          }
                           className={`flex-1 py-1.5 text-xxs font-bold rounded transition-colors ${
                             config.source === 'openweather' || !config.source
                               ? 'bg-brand-blue-primary text-white shadow-xs'
@@ -339,6 +362,7 @@ export const FeatureConfigurationPanel: React.FC<
                             'weather',
                             'source-earth_networks'
                           )}
+                          aria-pressed={config.source === 'earth_networks'}
                           className={`flex-1 py-1.5 text-xxs font-bold rounded transition-colors ${
                             config.source === 'earth_networks'
                               ? 'bg-brand-blue-primary text-white shadow-xs'
@@ -352,10 +376,14 @@ export const FeatureConfigurationPanel: React.FC<
 
                     {(config.source === 'openweather' || !config.source) && (
                       <div>
-                        <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+                        <label
+                          htmlFor={`${fieldId}-city-optional`}
+                          className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+                        >
                           City (Optional)
                         </label>
                         <TextField
+                          id={`${fieldId}-city-optional`}
                           placeholder="Default: Local Station"
                           anchor={tourFieldAttr(
                             'admin.widget-config.field',
@@ -379,10 +407,14 @@ export const FeatureConfigurationPanel: React.FC<
                 )}
 
                 <div>
-                  <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+                  <label
+                    htmlFor={`${fieldId}-update-frequency-minutes`}
+                    className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+                  >
                     Update Frequency (Minutes)
                   </label>
                   <DraftNumberField
+                    id={`${fieldId}-update-frequency-minutes`}
                     min="5"
                     max="1440"
                     {...tourFieldAttr(
@@ -565,6 +597,7 @@ export const FeatureConfigurationPanel: React.FC<
 
                           <div className="flex-1" />
                           <button
+                            aria-label="Remove range"
                             onClick={() =>
                               removeWeatherRange(tool.type, range.id)
                             }

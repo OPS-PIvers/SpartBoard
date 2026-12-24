@@ -1,5 +1,5 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
-import React from 'react';
+import React, { useId } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -32,6 +32,7 @@ const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
 export const NeedDoPutThenConfigurationPanel: React.FC<
   NeedDoPutThenConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -79,10 +80,14 @@ export const NeedDoPutThenConfigurationPanel: React.FC<
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
         {/* Default Font Family */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <label
+            htmlFor={`${fieldId}-default-font-family`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Default Font Family
           </label>
           <Select
+            id={`${fieldId}-default-font-family`}
             value={currentBuildingConfig.fontFamily ?? 'global'}
             anchor={tourFieldAttr(
               'admin.widget-config.field',
@@ -109,10 +114,14 @@ export const NeedDoPutThenConfigurationPanel: React.FC<
 
         {/* Default Text Size */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <label
+            htmlFor={`${fieldId}-default-text-size`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Default Text Size
           </label>
           <Select
+            id={`${fieldId}-default-text-size`}
             value={currentBuildingConfig.textSizePreset ?? 'medium'}
             anchor={tourFieldAttr(
               'admin.widget-config.field',

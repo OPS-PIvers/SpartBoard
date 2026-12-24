@@ -377,6 +377,7 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
         {enableExpiration && (
           <div className="mt-3 pl-12">
             <input
+              aria-label="Expiration date and time"
               type="datetime-local"
               value={expiresAtInput}
               min={minExpirationInput}

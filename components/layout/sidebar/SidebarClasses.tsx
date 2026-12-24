@@ -897,6 +897,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                         'classes',
                         `row-${courseIndex + 1}`
                       )}
+                      aria-pressed={isSelected}
                       className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
                         isSelected
                           ? 'border-brand-blue-primary bg-brand-blue-lighter ring-1 ring-brand-blue-primary/20'

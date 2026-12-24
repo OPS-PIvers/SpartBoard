@@ -89,6 +89,7 @@ export const BreathingWidget: React.FC<{ widget: WidgetData }> = ({
             <button
               {...tourAttr('breathing.start-pause', widget.id, widget.type)}
               onClick={toggleActive}
+              aria-pressed={isActive}
               className={`flex items-center justify-center rounded-2xl transition-all shadow-md active:scale-95 ${
                 isActive
                   ? 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'

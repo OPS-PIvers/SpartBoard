@@ -39,6 +39,7 @@ export const BackgroundsLeftRail: React.FC<BackgroundsLeftRailProps> = ({
         s.kind === 'category' ? `row-${categories.indexOf(s.name) + 1}` : s.kind
       )}
       onClick={() => onSelect(s)}
+      aria-pressed={isActive(s)}
       className={`w-full text-left px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
         indent ? 'pl-6' : ''
       } ${

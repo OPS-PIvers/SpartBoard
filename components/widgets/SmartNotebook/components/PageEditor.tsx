@@ -1931,6 +1931,7 @@ export const PageEditor: React.FC<PageEditorProps> = ({
 
       {editing && (
         <textarea
+          aria-label="Text"
           ref={textareaRef}
           value={editing.value}
           onChange={(e) =>

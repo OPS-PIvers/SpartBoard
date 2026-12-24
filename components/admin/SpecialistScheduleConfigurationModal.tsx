@@ -570,6 +570,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                           Start Date
                         </span>
                         <input
+                          aria-label="Start Date"
                           type="date"
                           {...tourFieldAttr(
                             'admin.widget-config.field',
@@ -692,6 +693,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                         className="flex-1 font-bold"
                       />
                       <button
+                        aria-label="Add option"
                         onClick={addOption}
                         {...tourTypeAttr(
                           'admin.widget-config.add',
@@ -714,6 +716,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                               {option}
                             </span>
                             <button
+                              aria-label={`Remove ${option}`}
                               onClick={() => removeOption(option)}
                               {...tourFieldAttr(
                                 'admin.widget-config.field',
@@ -865,6 +868,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                     >
                       <div className="bg-slate-50 p-3 flex items-center justify-between border-b border-slate-200">
                         <button
+                          aria-label="Previous month"
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'specialist-schedule',
@@ -890,6 +894,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                           })}
                         </h4>
                         <button
+                          aria-label="Next month"
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'specialist-schedule',

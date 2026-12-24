@@ -31,7 +31,8 @@ const HexColorTextInput: React.FC<{
   placeholder: string;
   className: string;
   fieldKey: string;
-}> = ({ value, onCommit, placeholder, className, fieldKey }) => {
+  id: string;
+}> = ({ value, onCommit, placeholder, className, fieldKey, id }) => {
   const [draft, setDraft] = useState(value ?? '');
   const [prevValue, setPrevValue] = useState(value);
   if (prevValue !== value) {
@@ -41,6 +42,7 @@ const HexColorTextInput: React.FC<{
   return (
     <input
       {...tourFieldAttr('admin.widget-config.field', 'numberLine', fieldKey)}
+      id={id}
       type="text"
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
@@ -105,6 +107,7 @@ interface NumberLineConfigurationPanelProps {
 export const NumberLineConfigurationPanel: React.FC<
   NumberLineConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -211,10 +214,14 @@ export const NumberLineConfigurationPanel: React.FC<
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-default-minimum-value`}
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Default Minimum Value
             </label>
             <DraftNumberField
+              id={`${fieldId}-default-minimum-value`}
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'numberLine',
@@ -226,10 +233,14 @@ export const NumberLineConfigurationPanel: React.FC<
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-default-maximum-value`}
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Default Maximum Value
             </label>
             <DraftNumberField
+              id={`${fieldId}-default-maximum-value`}
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'numberLine',
@@ -243,10 +254,14 @@ export const NumberLineConfigurationPanel: React.FC<
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+          <label
+            htmlFor={`${fieldId}-default-step-interval`}
+            className="block text-sm font-medium text-slate-700 mb-1"
+          >
             Default Step Interval
           </label>
           <DraftNumberField
+            id={`${fieldId}-default-step-interval`}
             {...tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
@@ -263,10 +278,14 @@ export const NumberLineConfigurationPanel: React.FC<
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+          <label
+            htmlFor={`${fieldId}-default-display-mode`}
+            className="block text-sm font-medium text-slate-700 mb-1"
+          >
             Default Display Mode
           </label>
           <Select
+            id={`${fieldId}-default-display-mode`}
             anchor={tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
@@ -561,10 +580,14 @@ export const NumberLineConfigurationPanel: React.FC<
           </h4>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-default-font-family`}
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Default Font Family
             </label>
             <Select
+              id={`${fieldId}-default-font-family`}
               anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'numberLine',
@@ -587,7 +610,10 @@ export const NumberLineConfigurationPanel: React.FC<
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-text-color`}
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Default Text Color
             </label>
             <div className="flex items-center gap-3">
@@ -610,6 +636,7 @@ export const NumberLineConfigurationPanel: React.FC<
                 aria-label="Pick default text color"
               />
               <HexColorTextInput
+                id={`${fieldId}-text-color`}
                 value={currentBuildingConfig.fontColor}
                 onCommit={(next) => handleUpdateBuilding({ fontColor: next })}
                 fieldKey="fontColorText"
@@ -633,7 +660,10 @@ export const NumberLineConfigurationPanel: React.FC<
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-surface-color`}
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Default Surface Color
             </label>
             <div className="flex items-center gap-3">
@@ -656,6 +686,7 @@ export const NumberLineConfigurationPanel: React.FC<
                 aria-label="Pick default surface color"
               />
               <HexColorTextInput
+                id={`${fieldId}-surface-color`}
                 value={currentBuildingConfig.cardColor}
                 onCommit={(next) => handleUpdateBuilding({ cardColor: next })}
                 fieldKey="cardColorText"

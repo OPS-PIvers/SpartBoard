@@ -413,6 +413,7 @@ const readRailCollapsed = (): boolean => {
 
 const PANE_WIDTHS_KEY = 'spart:freeResponseGrader:paneWidths';
 const MIN_PANE_PX = 180;
+const NOMINAL_PANE_PX = { list: 260, score: 310 } as const;
 const PANE_KEY_STEP_PX = 16;
 const paneMaxFraction = (pane: keyof PaneWidths) =>
   pane === 'score' ? 0.6 : 0.45;
@@ -2886,6 +2887,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
               role="separator"
               aria-orientation="vertical"
               aria-label={tg('resizeList')}
+              aria-valuemin={MIN_PANE_PX}
+              aria-valuenow={paneWidths.list ?? NOMINAL_PANE_PX.list}
               tabIndex={0}
               onPointerDown={(e) => startPaneDrag(e, 'list')}
               onPointerMove={movePaneDrag}
@@ -3436,6 +3439,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             role="separator"
             aria-orientation="vertical"
             aria-label={tg('resizeScore')}
+            aria-valuemin={MIN_PANE_PX}
+            aria-valuenow={paneWidths.score ?? NOMINAL_PANE_PX.score}
             tabIndex={0}
             onPointerDown={(e) => startPaneDrag(e, 'score')}
             onPointerMove={movePaneDrag}
@@ -3825,6 +3830,7 @@ const AnnotationsList: React.FC<{
               'quiz',
               String(index)
             )}
+            aria-pressed={isActive}
             className={`rounded-lg border p-2 text-left text-xs leading-relaxed transition-colors ${
               isActive
                 ? 'border-brand-blue-primary bg-brand-blue-lighter'

@@ -310,6 +310,7 @@ export const MaterialsConfigurationPanel: React.FC<
                       onClick={() =>
                         setDraft((current) => ({ ...current, icon: iconName }))
                       }
+                      aria-pressed={isActive}
                       className={`rounded-xl border p-2 transition-colors ${
                         isActive
                           ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-dark'
@@ -355,6 +356,7 @@ export const MaterialsConfigurationPanel: React.FC<
                             icon: iconName,
                           }))
                         }
+                        aria-pressed={draft.icon === iconName}
                         className={`rounded-xl border p-2 transition-colors ${
                           draft.icon === iconName
                             ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-dark'
@@ -556,6 +558,7 @@ export const MaterialsConfigurationPanel: React.FC<
                   'materials',
                   `item-${item.id}`
                 )}
+                aria-pressed={isSelected}
                 className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-colors ${
                   isSelected
                     ? 'border-brand-blue-primary shadow-xs ring-1 ring-brand-blue-primary/20'

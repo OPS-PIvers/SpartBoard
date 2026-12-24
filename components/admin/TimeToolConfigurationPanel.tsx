@@ -439,6 +439,7 @@ export const TimeToolConfigurationPanel: React.FC<
             onClick={() =>
               handleUpdateBuilding({ glow: !currentBuildingConfig.glow })
             }
+            aria-pressed={currentBuildingConfig.glow}
             className={`px-3 py-1.5 text-xxs font-bold rounded-lg border transition-colors ${
               currentBuildingConfig.glow
                 ? 'bg-amber-100 border-amber-300 text-amber-700'

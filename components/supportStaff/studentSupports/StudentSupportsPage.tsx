@@ -68,6 +68,7 @@ import {
 import { AccommodationsDialog } from './AccommodationsDialog';
 import { Spinner } from '@/components/common/Spinner';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const ALL = 'all';
 
@@ -966,10 +967,8 @@ export const StudentSupportsPage: React.FC<{
 
   return (
     <>
-      <div
+      <FullPageDialog
         className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
-        role="dialog"
-        aria-modal="true"
         aria-labelledby="support-page-title"
       >
         <SupportPageHeader
@@ -979,7 +978,7 @@ export const StudentSupportsPage: React.FC<{
           anchor={tourAttr('student-supports.close')}
         />
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">{body}</div>
-      </div>
+      </FullPageDialog>
       {dialog?.kind === 'notes' &&
         studentDialog(
           dialog.student,

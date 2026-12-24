@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Save,
@@ -63,6 +63,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   onSave,
   onCancel,
 }) => {
+  const fieldId = useId();
   const [isGenerating, setIsGenerating] = useState(false);
   const { user } = useAuth();
   const { uploadSticker, uploadDisplayImage } = useStorage();
@@ -310,6 +311,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
     <div className="flex flex-col h-full bg-slate-50 p-4 overflow-y-auto custom-scrollbar">
       <div className="flex items-center gap-2 mb-4">
         <button
+          aria-label="Back"
           onClick={onCancel}
           {...tourAttr('admin.routines.editor-back')}
           className="p-1 hover:bg-slate-200 rounded-full"
@@ -347,10 +349,14 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
       <Card padding="md" className="space-y-4 mb-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-xxxs font-black uppercase text-slate-400 ml-1">
+            <label
+              htmlFor={`${fieldId}-routine-name`}
+              className="text-xxxs font-black uppercase text-slate-400 ml-1"
+            >
               Routine Name
             </label>
             <input
+              id={`${fieldId}-routine-name`}
               type="text"
               value={routine.name}
               onChange={(e) =>
@@ -380,6 +386,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 }
               />
               <select
+                aria-label="Color"
                 value={routine.color ?? 'blue'}
                 {...tourAttr('admin.routines.editor-color')}
                 onChange={(e) =>
@@ -407,6 +414,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
             </label>
             <div className="flex gap-2">
               <select
+                aria-label="Structure"
                 value={routine.structure ?? 'linear'}
                 {...tourAttr('admin.routines.editor-structure')}
                 onChange={(e) =>
@@ -423,6 +431,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 <option value="components">Components</option>
               </select>
               <select
+                aria-label="Audience"
                 value={routine.audience ?? 'student'}
                 {...tourAttr('admin.routines.editor-audience')}
                 onChange={(e) =>
@@ -437,6 +446,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 <option value="teacher">For Teachers</option>
               </select>
               <select
+                aria-label="Layout"
                 value={routine.layout ?? 'list'}
                 {...tourAttr('admin.routines.editor-layout')}
                 onChange={(e) =>
@@ -454,10 +464,17 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-xxxs font-black uppercase text-slate-400 ml-1">
+            <span
+              id={`${fieldId}-grade-levels`}
+              className="text-xxxs font-black uppercase text-slate-400 ml-1"
+            >
               Grade Levels
-            </label>
-            <div className="flex flex-wrap gap-1">
+            </span>
+            <div
+              role="group"
+              aria-labelledby={`${fieldId}-grade-levels`}
+              className="flex flex-wrap gap-1"
+            >
               {ALL_GRADE_LEVELS.map((level) => {
                 const isSelected = routine.gradeLevels?.includes(level);
                 return (
@@ -482,6 +499,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                         grades: gradesStr,
                       });
                     }}
+                    aria-pressed={isSelected}
                     className={`px-2 py-1 rounded-lg text-xxs font-black uppercase transition-all ${
                       isSelected
                         ? 'bg-blue-600 text-white shadow-xs'
@@ -554,6 +572,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                     className="w-16 bg-white border-none rounded-sm px-2 py-0.5 text-xxs font-bold text-emerald-600"
                   />
                   <select
+                    aria-label={`Step ${i + 1} color`}
                     value={step.color ?? 'blue'}
                     {...tourFieldAttr(
                       'admin.routines.editor-step-color',
@@ -597,10 +616,14 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                   className="w-full text-xxs font-bold bg-white border-none rounded-lg px-2 py-1 leading-tight resize-none text-slate-800"
                 />
                 <div className="flex items-center gap-2 mt-1 bg-white/50 p-1.5 rounded-lg border border-slate-100">
-                  <label className="text-xxxs font-black text-slate-400 uppercase tracking-widest">
+                  <label
+                    htmlFor={`${fieldId}-widget-${i}`}
+                    className="text-xxxs font-black text-slate-400 uppercase tracking-widest"
+                  >
                     Connect Widget:
                   </label>
                   <select
+                    id={`${fieldId}-widget-${i}`}
                     value={step.attachedWidget?.type ?? ''}
                     {...tourFieldAttr(
                       'admin.routines.editor-step-widget',
@@ -636,6 +659,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 </div>
               </div>
               <button
+                aria-label={`Remove step ${i + 1}`}
                 onClick={() => {
                   const nextSteps = routine.steps.filter((_, idx) => idx !== i);
                   onChange({

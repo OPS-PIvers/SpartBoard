@@ -415,6 +415,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
                       key={building.id}
                       type="button"
                       onClick={() => toggleBuilding(building.id)}
+                      aria-pressed={isSelected}
                       className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-bold transition-colors ${
                         isSelected
                           ? 'bg-violet-600 text-white border-violet-600 shadow-xs'

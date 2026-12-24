@@ -57,6 +57,7 @@ const SortableSticker: React.FC<{
   sticker: { id: string; url: string; type: 'default' | 'global' | 'custom' };
   isFavorite: boolean;
   toggleFavorite: (e: React.MouseEvent, url: string) => void;
+  position: number;
   onStickerClick: (url: string) => void;
   onDragStart: (e: React.DragEvent, url: string) => void;
   onDeleteCustom?: () => void;
@@ -64,6 +65,7 @@ const SortableSticker: React.FC<{
   sticker,
   isFavorite,
   toggleFavorite,
+  position,
   onStickerClick,
   onDragStart,
   onDeleteCustom,
@@ -98,6 +100,18 @@ const SortableSticker: React.FC<{
       className={`group relative aspect-square flex items-center justify-center bg-white rounded-2xl shadow-xs hover:shadow-md transition-all border border-slate-100 hover:border-blue-200 cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-blue-500' : ''}`}
       title={t('widgets.stickers.dragOrClick')}
     >
+      {/* no-tour-anchor: keyboard path for the sticker card, which carries the anchor */}
+      <span
+        role="button"
+        tabIndex={0}
+        aria-label={`Sticker ${position}`}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) onStickerClick(sticker.url);
+        }}
+        className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+      />
       {/* Drag handle for reorganizing */}
       <div
         {...attributes}
@@ -108,7 +122,7 @@ const SortableSticker: React.FC<{
         onClick={(e) => {
           e.stopPropagation();
         }}
-        className="absolute top-1 left-1 opacity-0 group-hover:opacity-100 cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 transition-all p-1 z-20 bg-white/80 rounded-sm"
+        className="absolute top-1 left-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 transition-all p-1 z-20 bg-white/80 rounded-sm"
         title={t('widgets.stickers.reorganizeSticker', 'Reorder')}
       >
         <GripHorizontal
@@ -137,7 +151,7 @@ const SortableSticker: React.FC<{
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => toggleFavorite(e, sticker.url)}
         {...tourTypeAttr('stickers.favorite', 'stickers')}
-        className="absolute -bottom-1.5 -right-1.5 bg-white text-slate-400 rounded-full opacity-0 group-hover:opacity-100 transition-all shadow-md hover:text-red-500 z-10 p-1 scale-75 group-hover:scale-100"
+        className="absolute -bottom-1.5 -right-1.5 bg-white text-slate-400 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all shadow-md hover:text-red-500 z-10 p-1 scale-75 group-hover:scale-100"
         title={t('widgets.stickers.favoriteSticker', 'Favorite')}
         aria-label={t('widgets.stickers.favoriteSticker', 'Favorite')}
       >
@@ -156,7 +170,7 @@ const SortableSticker: React.FC<{
             onDeleteCustom();
           }}
           {...tourTypeAttr('stickers.remove-custom', 'stickers')}
-          className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all shadow-lg hover:bg-red-600 scale-75 group-hover:scale-100 z-10"
+          className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all shadow-lg hover:bg-red-600 scale-75 group-hover:scale-100 z-10"
           style={{ padding: 'min(6px, 1.5cqmin)' }}
           title={t('widgets.stickers.deleteSticker')}
           aria-label={t('widgets.stickers.deleteSticker')}
@@ -606,6 +620,7 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               type="button"
               onClick={() => setFilter('all')}
               {...tourFieldAttr('stickers.filter', 'stickers', 'all')}
+              aria-pressed={filter === 'all'}
               className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'all' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
               style={{
                 fontSize:
@@ -619,6 +634,7 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               type="button"
               onClick={() => setFilter('favorites')}
               {...tourFieldAttr('stickers.filter', 'stickers', 'favorites')}
+              aria-pressed={filter === 'favorites'}
               className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'favorites' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
               style={{
                 fontSize:
@@ -632,6 +648,7 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               type="button"
               onClick={() => setFilter('mine')}
               {...tourFieldAttr('stickers.filter', 'stickers', 'mine')}
+              aria-pressed={filter === 'mine'}
               className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'mine' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
               style={{
                 fontSize:
@@ -676,9 +693,10 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
                   className="grid grid-cols-4"
                   style={{ gap: 'min(16px, 3.5cqmin)' }}
                 >
-                  {unifiedStickers.map((sticker) => (
+                  {unifiedStickers.map((sticker, i) => (
                     <SortableSticker
                       key={sticker.id}
+                      position={i + 1}
                       sticker={sticker}
                       isFavorite={favorites.includes(sticker.url)}
                       toggleFavorite={toggleFavorite}

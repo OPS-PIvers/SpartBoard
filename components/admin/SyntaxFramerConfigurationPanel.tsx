@@ -85,6 +85,9 @@ export const SyntaxFramerConfigurationPanel: React.FC<
           <div className="flex gap-2">
             <button
               type="button"
+              aria-pressed={
+                (currentBuildingConfig.mode ?? defaultMode) === 'text'
+              }
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-sm font-bold transition-colors ${
                 (currentBuildingConfig.mode ?? defaultMode) === 'text'
                   ? 'bg-blue-50 border-blue-200 text-blue-700'
@@ -102,6 +105,9 @@ export const SyntaxFramerConfigurationPanel: React.FC<
             </button>
             <button
               type="button"
+              aria-pressed={
+                (currentBuildingConfig.mode ?? defaultMode) === 'math'
+              }
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-sm font-bold transition-colors ${
                 (currentBuildingConfig.mode ?? defaultMode) === 'math'
                   ? 'bg-blue-50 border-blue-200 text-blue-700'

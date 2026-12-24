@@ -16,6 +16,7 @@ import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcIndexHubProps {
@@ -36,7 +37,10 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="fixed inset-0 z-modal bg-slate-50 overflow-y-auto overscroll-none">
+    <FullPageDialog
+      className="fixed inset-0 z-modal bg-slate-50 overflow-y-auto overscroll-none"
+      aria-labelledby="plc-index-title"
+    >
       <div className="max-w-2xl mx-auto px-4 py-8 md:py-12">
         <button
           {...tourAttr('plc-index.close')}
@@ -52,7 +56,7 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
           <div className="w-10 h-10 rounded-xl bg-brand-blue-lighter flex items-center justify-center">
             <Users2 className="w-5 h-5 text-brand-blue-primary" />
           </div>
-          <h1 className="text-xl font-bold text-slate-800">
+          <h1 id="plc-index-title" className="text-xl font-bold text-slate-800">
             {t('plcRoute.groupsHubTitle', { defaultValue: 'My Teams' })}
           </h1>
         </div>
@@ -132,7 +136,7 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
         {/* --- Section 2: PLCs in my building --- */}
         <PlcBuildingDirectorySection userEmail={userEmail} />
       </div>
-    </div>
+    </FullPageDialog>
   );
 };
 

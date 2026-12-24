@@ -22,6 +22,7 @@ export function useChartTip() {
   const [tip, setTip] = useState<TipState | null>(null);
   const bind = (content: TipContent) => ({
     tabIndex: 0,
+    role: 'img',
     onPointerMove: (e: React.PointerEvent<Element>) => {
       const host = e.currentTarget.closest('[data-chart]');
       const box = host?.getBoundingClientRect();

@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useId, useState, useEffect, useCallback } from 'react';
 import {
   X,
   Save,
@@ -212,6 +212,7 @@ const SnapZonePicker: React.FC<SnapZonePickerProps> = ({
 export const StarterPackConfigurationModal: React.FC<
   StarterPackConfigurationModalProps
 > = ({ isOpen, onClose, permission, onSave }) => {
+  const fieldId = useId();
   const { activeDashboard, addToast } = useDashboard();
   const { showConfirm } = useDialog();
 
@@ -749,10 +750,14 @@ export const StarterPackConfigurationModal: React.FC<
 
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 sm:col-span-1">
-                <label className="text-sm font-semibold text-slate-600 block mb-1.5">
+                <label
+                  htmlFor={`${fieldId}-name`}
+                  className="text-sm font-semibold text-slate-600 block mb-1.5"
+                >
                   Name <span className="text-red-500">*</span>
                 </label>
                 <TextField
+                  id={`${fieldId}-name`}
                   anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'starter-pack',
@@ -765,10 +770,14 @@ export const StarterPackConfigurationModal: React.FC<
               </div>
 
               <div className="col-span-2 sm:col-span-1">
-                <label className="text-sm font-semibold text-slate-600 block mb-1.5">
+                <label
+                  htmlFor={`${fieldId}-description`}
+                  className="text-sm font-semibold text-slate-600 block mb-1.5"
+                >
                   Description
                 </label>
                 <TextField
+                  id={`${fieldId}-description`}
                   anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'starter-pack',
@@ -790,10 +799,17 @@ export const StarterPackConfigurationModal: React.FC<
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {/* Icon Selection */}
               <div>
-                <label className="text-sm font-semibold text-slate-600 block mb-2">
+                <span
+                  id={`${fieldId}-icon`}
+                  className="text-sm font-semibold text-slate-600 block mb-2"
+                >
                   Icon
-                </label>
-                <div className="relative">
+                </span>
+                <div
+                  role="group"
+                  aria-labelledby={`${fieldId}-icon`}
+                  className="relative"
+                >
                   <Button
                     type="button"
                     onClick={() => setShowIconPicker(!showIconPicker)}
@@ -847,6 +863,7 @@ export const StarterPackConfigurationModal: React.FC<
                                 setFormData((p) => ({ ...p, icon: name }));
                                 setShowIconPicker(false);
                               }}
+                              aria-pressed={formData.icon === name}
                               className={`p-2 rounded-lg flex items-center justify-center transition-colors ${
                                 formData.icon === name
                                   ? 'bg-indigo-100 text-indigo-600'
@@ -866,10 +883,17 @@ export const StarterPackConfigurationModal: React.FC<
 
               {/* Color Selection */}
               <div>
-                <label className="text-sm font-semibold text-slate-600 block mb-2">
+                <span
+                  id={`${fieldId}-brand-color`}
+                  className="text-sm font-semibold text-slate-600 block mb-2"
+                >
                   Brand Color
-                </label>
-                <div className="grid grid-cols-11 gap-1.5 p-1 bg-slate-50 rounded-xl border border-slate-200">
+                </span>
+                <div
+                  role="group"
+                  aria-labelledby={`${fieldId}-brand-color`}
+                  className="grid grid-cols-11 gap-1.5 p-1 bg-slate-50 rounded-xl border border-slate-200"
+                >
                   {COLOR_OPTIONS.map(({ value, label }) => (
                     <button
                       key={value}
@@ -903,10 +927,17 @@ export const StarterPackConfigurationModal: React.FC<
 
             {/* Grade Levels */}
             <div>
-              <label className="text-sm font-semibold text-slate-600 block mb-2">
+              <span
+                id={`${fieldId}-grade-levels`}
+                className="text-sm font-semibold text-slate-600 block mb-2"
+              >
                 Grade Levels
-              </label>
-              <div className="flex gap-2 flex-wrap">
+              </span>
+              <div
+                role="group"
+                aria-labelledby={`${fieldId}-grade-levels`}
+                className="flex gap-2 flex-wrap"
+              >
                 {ALL_GRADE_LEVELS.map((level) => {
                   const selected = formData.gradeLevels.includes(level);
                   return (
@@ -926,6 +957,7 @@ export const StarterPackConfigurationModal: React.FC<
                             : [...current, level],
                         }));
                       }}
+                      aria-pressed={selected}
                       className={`px-3 py-1 text-xs font-bold rounded-full border-2 transition-all ${
                         selected
                           ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
@@ -958,6 +990,8 @@ export const StarterPackConfigurationModal: React.FC<
                 onClick={() =>
                   setFormData((p) => ({ ...p, isLocked: !p.isLocked }))
                 }
+                aria-label="Lock Pack"
+                aria-pressed={formData.isLocked}
                 className={`relative w-11 h-6 rounded-full transition-colors ${
                   formData.isLocked ? 'bg-brand-blue-primary' : 'bg-slate-200'
                 }`}
@@ -1195,10 +1229,14 @@ export const StarterPackConfigurationModal: React.FC<
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                   <div>
-                    <label className="text-xs font-semibold text-slate-600 block mb-1">
+                    <label
+                      htmlFor={`${fieldId}-widget-type`}
+                      className="text-xs font-semibold text-slate-600 block mb-1"
+                    >
                       Widget Type
                     </label>
                     <Select
+                      id={`${fieldId}-widget-type`}
                       anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'starter-pack',

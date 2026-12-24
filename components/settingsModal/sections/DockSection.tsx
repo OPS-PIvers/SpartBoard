@@ -99,6 +99,7 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
           </div>
         </div>
         <input
+          aria-label={t('style.transparency', { defaultValue: 'Transparency' })}
           type="range"
           min="0"
           max="1"
@@ -147,6 +148,7 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
                   r.id as GlobalStyle['dockBorderRadius']
                 )
               }
+              aria-pressed={currentStyle.dockBorderRadius === r.id}
               className={`flex-1 py-1.5 rounded-md text-xxs font-bold uppercase transition-all ${
                 currentStyle.dockBorderRadius === r.id
                   ? 'bg-white shadow-xs text-brand-blue-primary'
@@ -167,6 +169,7 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3 bg-white p-2 rounded-lg border border-slate-100">
             <input
+              aria-label={t('style.textColor', { defaultValue: 'Text Color' })}
               type="color"
               value={currentStyle.dockTextColor}
               {...tourAttr('dock.text-color')}
@@ -183,6 +186,7 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
             onClick={() =>
               setField('dockTextShadow', !currentStyle.dockTextShadow)
             }
+            aria-pressed={currentStyle.dockTextShadow}
             className={`flex items-center justify-between p-3 rounded-lg border transition-all ${
               currentStyle.dockTextShadow
                 ? 'bg-white border-brand-blue-primary text-brand-blue-dark shadow-xs'

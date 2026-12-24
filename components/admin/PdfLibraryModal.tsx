@@ -384,6 +384,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
               <button
                 {...tourAttr('admin.pdf-library.tab-library')}
                 onClick={() => setView('list')}
+                aria-pressed={view === 'list'}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-black uppercase tracking-widest transition-all ${
                   view === 'list'
                     ? 'bg-white text-red-600 shadow-xs'
@@ -396,6 +397,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
               <button
                 {...tourAttr('admin.pdf-library.tab-settings')}
                 onClick={() => setView('settings')}
+                aria-pressed={view === 'settings'}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-black uppercase tracking-widest transition-all ${
                   view === 'settings'
                     ? 'bg-white text-red-600 shadow-xs'

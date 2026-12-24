@@ -181,6 +181,7 @@ export const RequestRolloutPage: React.FC = () => {
                       key={value}
                       type="button"
                       onClick={() => setKind(value)}
+                      aria-pressed={kind === value}
                       className={`flex-1 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                         kind === value
                           ? 'border-brand-blue-primary bg-brand-blue-primary/10 text-brand-blue-primary'

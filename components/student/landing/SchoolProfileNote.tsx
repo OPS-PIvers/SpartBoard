@@ -4,6 +4,7 @@ import { Globe, X } from 'lucide-react';
 import { SchoolProfileCard } from '@/components/common/SchoolProfileCard';
 import { StudentBrandBackdrop } from '@/components/student/StudentBrandBackdrop';
 import { browserName, type SchoolProfileState } from '@/utils/schoolProfile';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 interface SchoolProfileNoteProps {
   state: Exclude<SchoolProfileState, 'ok'>;
@@ -64,9 +65,7 @@ export const SchoolProfileNote: React.FC<SchoolProfileNoteProps> = ({
         </Button>
       </div>
       {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <FullPageDialog
           aria-labelledby="school-profile-note-title"
           className="fixed inset-0 z-modal overflow-y-auto bg-slate-50 font-sans"
         >
@@ -89,7 +88,7 @@ export const SchoolProfileNote: React.FC<SchoolProfileNoteProps> = ({
               </button>
             </SchoolProfileCard>
           </div>
-        </div>
+        </FullPageDialog>
       )}
     </>
   );

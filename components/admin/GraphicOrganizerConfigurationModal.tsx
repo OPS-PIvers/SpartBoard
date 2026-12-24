@@ -1,6 +1,6 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { TextField } from '@/components/common/TextField';
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useId, useState, useCallback, useMemo } from 'react';
 import { X, FileText, Save, ChevronLeft, Plus, Trash2 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -90,6 +90,7 @@ const normalizeConfig = (raw: unknown): GraphicOrganizerGlobalConfig => {
 export const GraphicOrganizerConfigurationModal: React.FC<
   GraphicOrganizerConfigurationModalProps
 > = ({ isOpen, onClose, permission, onSave }) => {
+  const fieldId = useId();
   const { addToast } = useDashboard();
   const { showConfirm } = useDialog();
   const BUILDINGS = useAdminBuildings();
@@ -374,10 +375,14 @@ export const GraphicOrganizerConfigurationModal: React.FC<
               <div className="space-y-4 max-w-2xl">
                 {/* Default Template */}
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1">
+                  <label
+                    htmlFor={`${fieldId}-default-template`}
+                    className="block text-sm font-bold text-slate-700 mb-1"
+                  >
                     Default Template
                   </label>
                   <Select
+                    id={`${fieldId}-default-template`}
                     value={currentAppearanceDefaults.templateType ?? ''}
                     anchor={tourFieldAttr(
                       'admin.widget-config.field',
@@ -404,10 +409,14 @@ export const GraphicOrganizerConfigurationModal: React.FC<
 
                 {/* Default Font Family */}
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1">
+                  <label
+                    htmlFor={`${fieldId}-default-font-family`}
+                    className="block text-sm font-bold text-slate-700 mb-1"
+                  >
                     Default Font Family
                   </label>
                   <Select
+                    id={`${fieldId}-default-font-family`}
                     value={currentAppearanceDefaults.fontFamily ?? 'global'}
                     anchor={tourFieldAttr(
                       'admin.widget-config.field',
@@ -602,10 +611,14 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                   <div className="space-y-6 max-w-2xl">
                     {/* Template Name */}
                     <div>
-                      <label className="block text-sm font-bold text-slate-700 mb-1">
+                      <label
+                        htmlFor={`${fieldId}-template-name`}
+                        className="block text-sm font-bold text-slate-700 mb-1"
+                      >
                         Template Name
                       </label>
                       <TextField
+                        id={`${fieldId}-template-name`}
                         value={currentTemplateDraft.name}
                         anchor={tourFieldAttr(
                           'admin.widget-config.field',
@@ -624,10 +637,14 @@ export const GraphicOrganizerConfigurationModal: React.FC<
 
                     {/* Base Layout */}
                     <div>
-                      <label className="block text-sm font-bold text-slate-700 mb-1">
+                      <label
+                        htmlFor={`${fieldId}-base-layout`}
+                        className="block text-sm font-bold text-slate-700 mb-1"
+                      >
                         Base Layout
                       </label>
                       <Select
+                        id={`${fieldId}-base-layout`}
                         value={currentTemplateDraft.layout}
                         anchor={tourFieldAttr(
                           'admin.widget-config.field',
@@ -646,10 +663,14 @@ export const GraphicOrganizerConfigurationModal: React.FC<
 
                     {/* Font Family */}
                     <div>
-                      <label className="block text-sm font-bold text-slate-700 mb-1">
+                      <label
+                        htmlFor={`${fieldId}-font-family`}
+                        className="block text-sm font-bold text-slate-700 mb-1"
+                      >
                         Font Family
                       </label>
                       <Select
+                        id={`${fieldId}-font-family`}
                         value={currentTemplateDraft.fontFamily ?? 'sans'}
                         anchor={tourFieldAttr(
                           'admin.widget-config.field',
@@ -673,7 +694,10 @@ export const GraphicOrganizerConfigurationModal: React.FC<
 
                     {/* Node Default Labels */}
                     <div>
-                      <label className="block text-sm font-bold text-slate-700 mb-2">
+                      <label
+                        htmlFor={`${fieldId}-default-node-labels`}
+                        className="block text-sm font-bold text-slate-700 mb-2"
+                      >
                         Default Node Labels
                       </label>
                       <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 grid grid-cols-2 gap-4">
@@ -689,6 +713,7 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                                 {nodeKey}
                               </SectionLabel>
                               <TextField
+                                id={`${fieldId}-default-node-labels`}
                                 anchor={tourFieldAttr(
                                   'admin.widget-config.field',
                                   'graphic-organizer',

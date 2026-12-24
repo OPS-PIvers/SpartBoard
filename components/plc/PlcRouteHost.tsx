@@ -11,6 +11,7 @@ import { PlcIndexHub } from './PlcIndexHub';
 import { spaNavigate, type ParsedPlcPath } from '@/utils/plcPath';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 interface PlcRouteHostProps {
   parsed: ParsedPlcPath;
@@ -18,11 +19,17 @@ interface PlcRouteHostProps {
 
 const FullScreenSurface: React.FC<{ children: React.ReactNode }> = ({
   children,
-}) => (
-  <div className="fixed inset-0 z-modal bg-slate-50 flex flex-col items-center justify-center overscroll-none">
-    {children}
-  </div>
-);
+}) => {
+  const { t } = useTranslation();
+  return (
+    <FullPageDialog
+      className="fixed inset-0 z-modal bg-slate-50 flex flex-col items-center justify-center overscroll-none"
+      aria-label={t('plcRoute.groupsHubTitle', { defaultValue: 'My Teams' })}
+    >
+      {children}
+    </FullPageDialog>
+  );
+};
 
 export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
   const { t } = useTranslation();

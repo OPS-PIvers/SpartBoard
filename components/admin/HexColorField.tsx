@@ -64,6 +64,7 @@ export const HexColorField: React.FC<HexColorFieldProps> = ({
       <input
         id={id}
         type="text"
+        aria-label={id ? undefined : ariaLabel}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => {

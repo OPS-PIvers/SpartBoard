@@ -28,6 +28,7 @@ import {
   subscribeHandOff,
 } from '@/utils/attemptHandOff';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const COVER_CLASS =
   'fixed inset-0 flex flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center';
@@ -40,9 +41,7 @@ export const HandedOffCover: React.FC = () => {
   );
   if (state !== 'handed-off') return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-labelledby="handed-off-cover-title"
       className={`${COVER_CLASS} z-quiz-lock-top`}
     >
@@ -56,7 +55,7 @@ export const HandedOffCover: React.FC = () => {
       <p className="max-w-sm text-sm text-slate-600">
         Finish your work in that tab.
       </p>
-    </div>
+    </FullPageDialog>
   );
 };
 
@@ -66,9 +65,7 @@ const PopOutCover: React.FC = () => {
     return clearPopOutPending;
   }, []);
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-labelledby="pop-out-cover-title"
       className={`${COVER_CLASS} z-quiz-lock`}
     >
@@ -86,7 +83,7 @@ const PopOutCover: React.FC = () => {
       <p className="max-w-sm text-sm font-semibold text-slate-700">
         Use the pop out button on your class page.
       </p>
-    </div>
+    </FullPageDialog>
   );
 };
 
@@ -130,9 +127,7 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-labelledby="fullscreen-cover-title"
       className="fixed inset-0 z-quiz-lock flex flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center"
     >
@@ -163,7 +158,7 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
       >
         {started ? 'Return to fullscreen' : 'Open'}
       </Button>
-    </div>
+    </FullPageDialog>
   );
 };
 
@@ -181,9 +176,7 @@ export const SchoolProfileCover: React.FC<{
   }, [gate]);
   if (gate === 'off' || gate === 'ok') return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-labelledby={
         gate === 'checking' ? undefined : 'school-profile-cover-title'
       }
@@ -203,7 +196,7 @@ export const SchoolProfileCover: React.FC<{
           />
         )}
       </div>
-    </div>
+    </FullPageDialog>
   );
 };
 
