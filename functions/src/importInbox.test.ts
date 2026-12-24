@@ -11,6 +11,15 @@ vi.mock('./firebaseAdmin', () => ({
 }));
 vi.mock('firebase-functions/v2/https', () => ({
   onRequest: (_o: unknown, h: unknown) => h,
+  onCall: (_o: unknown, h: unknown) => h,
+  HttpsError: class extends Error {
+    constructor(
+      readonly code: string,
+      message: string
+    ) {
+      super(message);
+    }
+  },
 }));
 vi.mock('./functionsInit', () => ({}));
 vi.mock('./glTours', () => ({
@@ -30,6 +39,7 @@ import {
   importStatus,
   parseSendRequest,
   receiveSend,
+  recordLmsExportFailure,
   sendId,
   type Importer,
   type ImporterDeps,
@@ -895,4 +905,32 @@ describe('inbox cap counting', () => {
     expect((await run(rows(5, { expireAt: ts(10) }))).ok).toBe(true);
     expect((await run(rows(5, { title: '' }))).ok).toBe(true);
   });
+});
+
+describe('recordLmsExportFailure', () => {
+  it('logs the file route with a fixed reason and no address', async () => {
+    const logFailure = vi.fn().mockResolvedValue(undefined);
+    await recordLmsExportFailure('u1', 'no-questions', { logFailure }, 1000);
+    expect(logFailure).toHaveBeenCalledWith(
+      {
+        uid: 'u1',
+        platform: 'lms-export',
+        reason: 'No questions were found in the export.',
+        url: '',
+        createdAt: 1000,
+      },
+      1000 + 30 * 24 * 60 * 60 * 1000
+    );
+  });
+
+  it.each(['my-test-file.zip', 'toString', 4, undefined])(
+    'refuses %s as a reason',
+    async (reason) => {
+      const logFailure = vi.fn();
+      await expect(
+        recordLmsExportFailure('u1', reason, { logFailure })
+      ).rejects.toThrow('Unknown reason.');
+      expect(logFailure).not.toHaveBeenCalled();
+    }
+  );
 });

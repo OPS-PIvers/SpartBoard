@@ -39,6 +39,7 @@ const PLATFORM_NAMES: Record<string, string> = {
   youtube: 'YouTube',
   canvas: 'Canvas',
   generic: 'Any page',
+  'lms-export': 'LMS export',
 };
 
 const platformName = (id: string): string =>
@@ -51,8 +52,8 @@ const ReaderProblems: React.FC = () => {
     <section className="mt-10">
       <h3 className="text-base font-bold text-slate-900">Reader problems</h3>
       <p className="mt-1 text-sm text-slate-600">
-        Pages where a site reader couldn&apos;t find what it expected.
-        SpartBoard used the general page read instead.
+        Pages and files where a reader couldn&apos;t find what it expected.
+        SpartBoard used the general page read for pages.
       </p>
       {loading ? (
         <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
@@ -80,21 +81,23 @@ const ReaderProblems: React.FC = () => {
                   {formatWhen(f.createdAtMs)}
                 </span>
               </div>
-              <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500 min-w-0">
-                {/^https?:\/\//i.test(f.url) ? (
-                  <a
-                    href={f.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="truncate max-w-full text-brand-blue-primary hover:underline"
-                    // no-tour-anchor: a per-entry log link, nothing a tour walks to
-                  >
-                    {f.url}
-                  </a>
-                ) : (
-                  <span className="truncate max-w-full">{f.url}</span>
-                )}
-              </div>
+              {f.url && (
+                <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500 min-w-0">
+                  {/^https?:\/\//i.test(f.url) ? (
+                    <a
+                      href={f.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="truncate max-w-full text-brand-blue-primary hover:underline"
+                      // no-tour-anchor: a per-entry log link, nothing a tour walks to
+                    >
+                      {f.url}
+                    </a>
+                  ) : (
+                    <span className="truncate max-w-full">{f.url}</span>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>

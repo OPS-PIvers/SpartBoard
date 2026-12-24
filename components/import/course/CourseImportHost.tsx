@@ -44,7 +44,13 @@ type FolderLibrary = 'quiz' | 'question_bank' | 'flashcards';
 
 const quizFromBank = (bank: CartridgeBank): QuizData =>
   extractedToQuizData(
-    { title: bank.title, questions: bank.questions, images: [], warnings: [] },
+    {
+      title: bank.title,
+      questions: bank.questions,
+      images: [],
+      warnings: [],
+      ...(bank.texts ? { texts: bank.texts } : {}),
+    },
     { title: bank.title }
   );
 

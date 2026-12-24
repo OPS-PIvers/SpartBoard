@@ -3664,6 +3664,7 @@ describe('index barrel — deployed export set', () => {
     'schoologyImportInboxCleanup',
     'importStatusV1',
     'importInboxV1',
+    'logLmsExportFailureV1',
     'focusStatusV1',
     'focusReportV1',
     'syncMyMaterialsFromProdV1',

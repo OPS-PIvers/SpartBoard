@@ -1,6 +1,9 @@
 import { isLiveAdmin } from './authz';
 import './functionsInit';
-import { onRequest } from 'firebase-functions/v2/https';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
+import { isAiTeacherCaller } from './aiCallerGate';
+import { ALLOWED_ORIGINS } from './classlinkShared';
+import { assertViewAsAllowed } from './viewAsGuard';
 import * as admin from './firebaseAdmin';
 import { createHash } from 'node:crypto';
 import { isDistrictStaffEmail } from './districtStaff';
@@ -66,6 +69,9 @@ import {
   type ImportFormOption,
   type ImportImage,
   type ImportReaderFailure,
+  LMS_EXPORT_FAILURE_REASONS,
+  LMS_EXPORT_PLATFORM,
+  type LmsExportFailureReason,
   type ImportSendReply,
   type ImportSendRequest,
   type ImportStatusReply,
@@ -819,6 +825,49 @@ const importerEndpoint = (handler: Handler) =>
       }
     }
   );
+
+const isLmsExportReason = (v: unknown): v is LmsExportFailureReason =>
+  typeof v === 'string' && Object.hasOwn(LMS_EXPORT_FAILURE_REASONS, v);
+
+export async function recordLmsExportFailure(
+  uid: string,
+  reason: unknown,
+  store: Pick<ImportStore, 'logFailure'>,
+  now = Date.now()
+): Promise<void> {
+  if (!isLmsExportReason(reason))
+    throw new HttpsError('invalid-argument', 'Unknown reason.');
+  await store.logFailure(
+    {
+      uid,
+      platform: LMS_EXPORT_PLATFORM,
+      reason: LMS_EXPORT_FAILURE_REASONS[reason],
+      url: '',
+      createdAt: now,
+    },
+    now + IMPORT_READER_FAILURE_TTL_MS
+  );
+}
+
+export const logLmsExportFailureV1 = onCall(
+  { memory: '256MiB', timeoutSeconds: 30, cors: ALLOWED_ORIGINS },
+  async (request) => {
+    if (await assertViewAsAllowed(request, { read: true }))
+      return { logged: false };
+    if (!request.auth)
+      throw new HttpsError('unauthenticated', 'Sign in required.');
+    const db = admin.firestore();
+    if (!(await isAiTeacherCaller(db, request.auth.token)))
+      throw new HttpsError('permission-denied', 'Teacher account required.');
+    const data = request.data as { reason?: unknown } | null;
+    await recordLmsExportFailure(
+      request.auth.uid,
+      data?.reason,
+      defaultStore(db)
+    );
+    return { logged: true };
+  }
+);
 
 export const importStatusV1 = importerEndpoint((_body, importer, db) =>
   importStatus(importer, defaultStore(db))

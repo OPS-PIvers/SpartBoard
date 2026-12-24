@@ -12,6 +12,7 @@ import {
   type ExtractedImage,
   type RemoteImageFetcher,
 } from '@/utils/quizDocumentImport';
+import { reportingLmsExportFailure } from '@/utils/import/logLmsExportFailure';
 import { readTestAndKey } from '@/utils/quizDocumentImport/readTestAndKey';
 import type { AiExtractVersionsFn } from '@/utils/quizDocumentImport/aiReader';
 import {
@@ -366,13 +367,15 @@ export function createQuizImportAdapter(
         source.kind === 'file' &&
         documentKind(source.file, source.file.name) === 'cartridge'
       ) {
-        const extracted = await readQuizDocument(source.file, {
-          fileName: source.file.name,
-          multiAnswer: true,
-          ...(deps.fetchRemoteImage
-            ? { fetchRemoteImage: deps.fetchRemoteImage }
-            : {}),
-        });
+        const extracted = await reportingLmsExportFailure(
+          readQuizDocument(source.file, {
+            fileName: source.file.name,
+            multiAnswer: true,
+            ...(deps.fetchRemoteImage
+              ? { fetchRemoteImage: deps.fetchRemoteImage }
+              : {}),
+          })
+        );
         deps.onDocumentImages?.(extracted.images);
         return {
           data: extractedToQuizData(extracted),
