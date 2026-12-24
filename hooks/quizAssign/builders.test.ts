@@ -61,6 +61,34 @@ describe('buildAssignSessionTargets per-class times without bells', () => {
   });
 });
 
+describe('buildAssignCreateOptions starting status without classes', () => {
+  const status = (
+    audience: 'staff' | 'students',
+    manualStart: boolean,
+    mode: 'student' | 'teacher' = 'student'
+  ) =>
+    buildAssignCreateOptions({
+      mode,
+      now: 0,
+      stepper: { manualStart, audience },
+      rosters: [],
+      rosterIds: [],
+      derived: { classIds: [], rosterIds: [], classPeriodByClassId: {} },
+      periodGate: undefined,
+      sessionPeriodAccess: null,
+      resolvedTargeting: EMPTY_ASSIGN_TARGETING_VALUE,
+      dueAt: null,
+    } as unknown as Parameters<typeof buildAssignCreateOptions>[0])
+      .initialStatus;
+
+  it('opens a scheduled staff quiz and keeps a Manual or live one paused', () => {
+    expect(status('staff', false)).toBe('active');
+    expect(status('staff', true)).toBe('paused');
+    expect(status('staff', false, 'teacher')).toBe('paused');
+    expect(status('students', false)).toBe('paused');
+  });
+});
+
 describe('buildAssignCreateOptions Manual due mark', () => {
   const due = combineDateAndTime('2026-12-03', '09:00') ?? 0;
   const build = (
