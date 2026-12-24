@@ -85,6 +85,7 @@ export interface PlaybackHost {
     tabId: number,
     box: NonNullable<WebTourLocator['box']>
   ) => Promise<SuggestPicture | null>;
+  readsFixPictures?: (setId: string) => boolean;
   setTimer(ms: number, cb: () => void): void;
   backstop(): void;
   now(): number;
@@ -132,6 +133,7 @@ interface TabRecord {
 }
 
 export const FALLBACK_MS = WEB_WAITING_AFTER_MS;
+export const SHOT_DEADLINE_MS = 4000;
 export const CONDITION_WAIT_MS = FALLBACK_MS;
 const waitFor = (step: PlaybackStep | undefined) =>
   step && skipsWhenMissing(step) ? CONDITION_WAIT_MS : FALLBACK_MS;
@@ -216,7 +218,7 @@ export function framesForStep(
 
 export function createPlaybackController(host: PlaybackHost) {
   const queues = new Map<number, Promise<unknown>>();
-  const shots = new Map<number, Promise<void>>();
+  const shots = new Map<string, Promise<void>>();
   const serial = <T>(tabId: number, fn: () => Promise<T>): Promise<T> => {
     const run = (queues.get(tabId) ?? Promise.resolve()).then(fn, fn);
     const tail = run.catch(() => undefined);
@@ -661,28 +663,36 @@ export function createPlaybackController(host: PlaybackHost) {
     rec.fixes = { ...rec.fixes, [step.id]: fix };
     const post = suggestPost(rec, index);
     if (!post) return;
+    const setId = rec.state.tour.id;
     const shoot = host.shootFix;
-    if (!rec.check || !shoot || !fix.box) {
-      host.post(rec.state.tour.id, post);
+    const reads = host.readsFixPictures?.(setId) ?? true;
+    if (!rec.check || !shoot || !fix.box || !reads) {
+      host.post(setId, post);
       return;
     }
-    const setId = rec.state.tour.id;
+    const key = shotKey(rec);
     const { tabId } = rec;
     const box = fix.box;
-    const run = (shots.get(tabId) ?? Promise.resolve())
-      .then(() => shoot(tabId, box))
+    const deadline = () =>
+      new Promise<null>((resolve) =>
+        host.setTimer(SHOT_DEADLINE_MS, () => resolve(null))
+      );
+    const run = (shots.get(key) ?? Promise.resolve())
+      .then(() => Promise.race([shoot(tabId, box), deadline()]))
       .catch(() => null)
       .then((picture) => {
         host.post(setId, picture ? { ...post, picture } : post);
       });
-    shots.set(tabId, run);
+    shots.set(key, run);
     void run.then(() => {
-      if (shots.get(tabId) === run) shots.delete(tabId);
+      if (shots.get(key) === run) shots.delete(key);
     });
   }
 
-  function afterShots(tabId: number, fn: () => void) {
-    const pending = shots.get(tabId);
+  const shotKey = (rec: TabRecord) => `${rec.state.tour.id}:${rec.runId ?? ''}`;
+
+  function afterShots(rec: TabRecord, fn: () => void) {
+    const pending = shots.get(shotKey(rec));
     if (pending) void pending.then(fn);
     else fn();
   }
@@ -785,7 +795,7 @@ export function createPlaybackController(host: PlaybackHost) {
       const posts = [...checkResultPosts(rec), ...suggestPosts(rec), end];
       const runId = rec.runId ?? '';
       const editorTabId = refocus ? rec.editorTabId : undefined;
-      afterShots(rec.tabId, () => {
+      afterShots(rec, () => {
         host.post(setId, end);
         rememberCheck(setId, runId, posts);
         if (editorTabId !== undefined)

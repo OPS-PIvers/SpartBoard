@@ -106,6 +106,9 @@ const withoutStep = <T>(map: Record<string, T> | undefined, stepId: string) => {
   return rest;
 };
 
+const keepsOwnPicture = (picture: WebTourPicture | undefined) =>
+  !!picture && (picture.handBlurred === true || !!picture.markup?.length);
+
 export function applyFix(
   set: GuidedLearningSet,
   stepId: string,
@@ -126,7 +129,9 @@ export function applyFix(
         ...s,
         web: {
           ...s.web,
-          ...(fix.picture ? { picture: fix.picture } : {}),
+          ...(fix.picture && !keepsOwnPicture(s.web.picture)
+            ? { picture: fix.picture }
+            : {}),
           locator: {
             ...clues,
             ...(kept ? { box: kept } : {}),

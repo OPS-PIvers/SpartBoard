@@ -15,8 +15,17 @@ const isSize = (v: unknown): v is Size =>
   (v as Size).w > 0 &&
   (v as Size).h > 0;
 
+export const FRAME_REPLY_MS = 1000;
+const CAPTURE_MS = 2000;
+
+const sleep = (ms: number) =>
+  new Promise<null>((resolve) => setTimeout(() => resolve(null), ms));
+
 const ask = (tabId: number, frameId: number, msg: unknown): Promise<unknown> =>
-  chrome.tabs.sendMessage(tabId, msg, { frameId }).catch(() => null);
+  Promise.race([
+    chrome.tabs.sendMessage(tabId, msg, { frameId }).catch(() => null),
+    sleep(FRAME_REPLY_MS),
+  ]);
 
 const showing = async (tabId: number, windowId: number, url?: string) => {
   const now = await chrome.tabs.get(tabId).catch(() => null);
@@ -28,12 +37,14 @@ async function shootFix(tabId: number, box: Box) {
   if (!tab?.active || tab.windowId === undefined) return null;
   const { windowId, url } = tab;
   const blur = await readBlurSettings();
-  const frames = (await chrome.webNavigation.getAllFrames({ tabId })) ?? [];
+  const frames =
+    (await chrome.webNavigation.getAllFrames({ tabId }).catch(() => null)) ??
+    [];
   const ids = [0, ...frames.map((f) => f.frameId).filter((id) => id !== 0)];
-  const ready = await Promise.all(
-    ids.map((id) => ask(tabId, id, { type: 'wt:shoot', blur }))
-  );
   try {
+    const ready = await Promise.all(
+      ids.map((id) => ask(tabId, id, { type: 'wt:shoot', blur }))
+    );
     const viewport = ready[0];
     if (!isSize(viewport)) return null;
     const unconfirmed = ids.filter((id, i) => id !== 0 && !isSize(ready[i]));
@@ -44,9 +55,12 @@ async function shootFix(tabId: number, box: Box) {
       if (covered !== true) return null;
     }
     if (!(await showing(tabId, windowId, url))) return null;
-    const screenshot = await chrome.tabs
-      .captureVisibleTab(windowId, { format: 'png' })
-      .catch(() => null);
+    const screenshot = await Promise.race([
+      chrome.tabs
+        .captureVisibleTab(windowId, { format: 'png' })
+        .catch(() => null),
+      sleep(CAPTURE_MS),
+    ]);
     if (!screenshot || !(await showing(tabId, windowId, url))) return null;
     const target = {
       x: box.x * viewport.w,
@@ -62,7 +76,10 @@ async function shootFix(tabId: number, box: Box) {
 
 export const PLAYBACK_ALARM = 'web-tour-sweep';
 
-export function chromeHost(post: PlaybackHost['post']): PlaybackHost {
+export function chromeHost(
+  post: PlaybackHost['post'],
+  readsFixPictures?: PlaybackHost['readsFixPictures']
+): PlaybackHost {
   return {
     openTab: async (url) => {
       const tab = await chrome.tabs.create({ url, active: true });
@@ -118,6 +135,7 @@ export function chromeHost(post: PlaybackHost['post']): PlaybackHost {
     remove: (keys) => chrome.storage.session.remove(keys),
     post,
     shootFix,
+    ...(readsFixPictures ? { readsFixPictures } : {}),
     setTimer: (ms, cb) => {
       setTimeout(cb, ms);
     },

@@ -6121,6 +6121,7 @@ export interface WebTourPicture {
   cssW?: number;
   original?: WebTourOriginalPicture;
   markup?: TourMarkupShape[];
+  handBlurred?: true;
 }
 
 export interface WebTourOriginalPicture {
