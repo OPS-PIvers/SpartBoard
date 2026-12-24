@@ -147,6 +147,43 @@ export function withStandingGroups(
   return [...groups.filter((g) => !isBlankGroup(g)), ...added];
 }
 
+export type StandingByKey = ReadonlyMap<string, StudentOverride | undefined>;
+
+export const standingByKey = (rows: ClassStudentRow[]): StandingByKey =>
+  new Map(rows.map((row) => [row.key, row.defaultOverride]));
+
+export function withChangedStanding(
+  groups: ModificationGroup[],
+  rows: ClassStudentRow[],
+  before: StandingByKey
+): ModificationGroup[] {
+  const shown = overridesFromGroups(groups, rows, new Set());
+  const asPreset = (standing: StudentOverride | undefined, key: string) =>
+    sortedJson(
+      standing
+        ? overrideForGroup(groupFromStanding(standing, [key]), undefined)
+        : {}
+    );
+  const changed = rows.filter(
+    ({ key, defaultOverride }) =>
+      before.has(key) &&
+      sortedJson(before.get(key)) !== sortedJson(defaultOverride) &&
+      sortedJson(shown[key] ?? {}) === asPreset(before.get(key), key)
+  );
+  if (changed.length === 0) return groups;
+  const moved = new Set(changed.map((row) => row.key));
+  const kept = groups
+    .map((g) => ({
+      ...g,
+      studentKeys: g.studentKeys.filter((k) => !moved.has(k)),
+    }))
+    .filter(
+      (g, i) => g.studentKeys.length > 0 || groups[i].studentKeys.length === 0
+    );
+  const next = withStandingGroups(kept, changed, new Set());
+  return next.length > 0 ? next : [newModificationGroup()];
+}
+
 export const standingDriveFileIds = (rows: ClassStudentRow[]): Set<string> =>
   new Set(
     rows.flatMap((row) =>

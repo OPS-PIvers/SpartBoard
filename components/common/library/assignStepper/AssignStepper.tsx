@@ -4,6 +4,7 @@ import { Rocket, UserPlus } from 'lucide-react';
 import { ModalHeader } from '@/components/common/ModalHeader';
 import { Modal } from '@/components/common/Modal';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
+import { useFreshSharedAccommodations } from '@/hooks/useTeacherSharedAccommodations';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { AssignStep } from './AssignStep';
 import type { AssignStepDef } from './assignSteps';
@@ -85,6 +86,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
   const submitLabel = joining ? ADD_TO_ASSIGNMENT : givenSubmitLabel;
   const SubmitIcon = joining ? UserPlus : givenSubmitIcon;
   const outward = useViewAsOutward();
+  useFreshSharedAccommodations(isOpen);
   const [openIndex, setOpenIndex] = useState(0);
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (wasOpen !== isOpen) {

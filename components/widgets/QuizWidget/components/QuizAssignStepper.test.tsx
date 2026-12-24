@@ -268,7 +268,8 @@ const PRESET_ROSTERS: ClassRoster[] = SAMPLE_ROSTERS.map((r) =>
 const PresetHarness: React.FC<{
   onTargeting: (next: AssignTargetingValue) => void;
   onSubmit?: (extra: unknown) => void;
-}> = ({ onTargeting, onSubmit = vi.fn() }) => {
+  rosters?: ClassRoster[];
+}> = ({ onTargeting, onSubmit = vi.fn(), rosters = PRESET_ROSTERS }) => {
   const [targeting, setTargeting] = useState<AssignTargetingValue>(
     EMPTY_ASSIGN_TARGETING_VALUE
   );
@@ -279,7 +280,7 @@ const PresetHarness: React.FC<{
     <AuthContext.Provider value={auth}>
       <QuizAssignStepper
         title="Unit 1 checkpoint"
-        rosters={PRESET_ROSTERS}
+        rosters={rosters}
         classes={{ classIds: ['c1'], studentsByClass: {} }}
         onClassesChange={vi.fn()}
         when={defaultWhenValue({
@@ -340,6 +341,65 @@ describe('QuizAssignStepper class presets', () => {
       { readAloud: true, timeMultiplier: 1.5 },
       { readAloud: true, timeMultiplier: 1.5 },
     ]);
+  });
+});
+
+describe('QuizAssignStepper when support staff change a student while it is open', () => {
+  const withStanding = (standing: Record<string, StudentOverride>) =>
+    SAMPLE_ROSTERS.map((r) =>
+      r.id === 'c1' ? { ...r, defaultOverridesByStudentId: standing } : r
+    );
+  const submittedBy = (onSubmit: ReturnType<typeof vi.fn>) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    return (
+      onSubmit.mock.calls[0]?.[0] as {
+        overridesByKey: Record<string, StudentOverride>;
+      }
+    ).overridesByKey;
+  };
+
+  it('assigns with the new accommodations', () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(
+      <PresetHarness
+        onTargeting={vi.fn()}
+        onSubmit={onSubmit}
+        rosters={withStanding({ c: { readAloud: true } })}
+      />
+    );
+    rerender(
+      <PresetHarness
+        onTargeting={vi.fn()}
+        onSubmit={onSubmit}
+        rosters={withStanding({ a: { timeMultiplier: 2 } })}
+      />
+    );
+    expect(submittedBy(onSubmit)).toEqual({
+      [keyOf('c1', 'a')]: { timeMultiplier: 2 },
+    });
+  });
+
+  it('keeps what the teacher already changed for that student', () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(
+      <PresetHarness
+        onTargeting={vi.fn()}
+        onSubmit={onSubmit}
+        rosters={withStanding({ a: { timeMultiplier: 2 } })}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^\dModifications/ }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Read aloud' }));
+    rerender(
+      <PresetHarness
+        onTargeting={vi.fn()}
+        onSubmit={onSubmit}
+        rosters={withStanding({ a: { timeMultiplier: 1.5 } })}
+      />
+    );
+    expect(submittedBy(onSubmit)).toEqual({
+      [keyOf('c1', 'a')]: { timeMultiplier: 2, readAloud: true },
+    });
   });
 });
 

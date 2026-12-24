@@ -66,6 +66,8 @@ import {
   printedGroupPicks,
   rowsInClasses,
   standingDriveFileIds,
+  standingByKey,
+  withChangedStanding,
   withStandingGroups,
   type ModificationGroup,
   type PrintedGroupPick,
@@ -218,6 +220,23 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
     )
   );
   const [openedWith] = useState(() => ({ groups, seeded }));
+  const everyRow = () =>
+    reachedRows({ classIds: usable.map((r) => r.id), studentsByClass: {} });
+  const [standing, setStanding] = useState(() => ({
+    rosters,
+    byKey: standingByKey(everyRow()),
+  }));
+  if (standing.rosters !== rosters) {
+    const rows = everyRow();
+    setStanding({ rosters, byKey: standingByKey(rows) });
+    setGroups(
+      withChangedStanding(
+        groups,
+        rows.filter((row) => seeded.has(row.key)),
+        standing.byKey
+      )
+    );
+  }
   const picked = staff
     ? []
     : usable.filter((r) => classes.classIds.includes(r.id));
