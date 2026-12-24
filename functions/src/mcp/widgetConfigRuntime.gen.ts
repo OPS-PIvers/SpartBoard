@@ -700,7 +700,6 @@ var WIDGET_DEFAULTS = {
       plcSheetUrl: '',
       teacherName: '',
       periodName: '',
-      plcMemberEmails: [],
     },
   },
   review: {
@@ -717,7 +716,6 @@ var WIDGET_DEFAULTS = {
       plcSheetUrl: '',
       teacherName: '',
       periodName: '',
-      plcMemberEmails: [],
     },
   },
   'talking-tool': {
