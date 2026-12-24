@@ -15,6 +15,15 @@ import type {
 
 vi.mock('@/config/firebase', () => ({ db: {}, functions: {} }));
 
+const sessionData = vi.hoisted(() => ({
+  current: undefined as Record<string, unknown> | undefined,
+}));
+
+vi.mock('firebase/firestore', () => ({
+  doc: vi.fn((_db: unknown, ...segs: string[]) => segs.join('/')),
+  getDoc: vi.fn(() => Promise.resolve({ data: () => sessionData.current })),
+}));
+
 vi.mock('@/hooks/useSyncedVideoActivityGroups', () => ({
   createSyncedVideoActivityGroup: vi.fn(() => Promise.resolve()),
   callLeaveSyncedVideoActivityGroup: vi.fn(() => Promise.resolve()),
@@ -81,6 +90,7 @@ function makeDeps(activities: VideoActivityMetadata[]) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionData.current = undefined;
 });
 
 describe('linkVideoAssignmentToPlc', () => {
@@ -157,5 +167,39 @@ describe('linkVideoAssignmentToPlc', () => {
     await linkVideoAssignmentToPlc(deps, assignment, plc);
     expect(deps.updateAssignmentSettings).toHaveBeenCalledOnce();
     expect(writePlcAssignmentIndexEntry).toHaveBeenCalledOnce();
+  });
+
+  describe('an assignment that already names the group', () => {
+    const linkedAssignment = {
+      ...assignment,
+      plc: { id: 'plc-1', name: 'Grade 7 Science', memberEmails: [] },
+    };
+
+    it('only rewrites the index entry when the session is linked', async () => {
+      sessionData.current = { plcId: 'plc-1', syncGroupId: 'act-1' };
+      const deps = makeDeps([unsyncedMeta]);
+      await linkVideoAssignmentToPlc(deps, linkedAssignment, plc);
+      expect(createSyncedVideoActivityGroup).not.toHaveBeenCalled();
+      expect(deps.plcSync.attachSyncLinkage).not.toHaveBeenCalled();
+      expect(deps.updateAssignmentSettings).not.toHaveBeenCalled();
+      expect(writePlcAssignmentIndexEntry).toHaveBeenCalledWith(
+        'plc-1',
+        expect.objectContaining({ id: 'session-1', createdAt: 42 })
+      );
+    });
+
+    it('runs the full link for a session with no group link', async () => {
+      sessionData.current = { status: 'active' };
+      const deps = makeDeps([unsyncedMeta]);
+      await linkVideoAssignmentToPlc(deps, linkedAssignment, plc);
+      expect(createSyncedVideoActivityGroup).toHaveBeenCalledOnce();
+      expect(deps.updateAssignmentSettings).toHaveBeenCalledWith(
+        'session-1',
+        expect.objectContaining({
+          plc: expect.objectContaining({ id: 'plc-1' }) as unknown,
+        })
+      );
+      expect(writePlcAssignmentIndexEntry).toHaveBeenCalledOnce();
+    });
   });
 });

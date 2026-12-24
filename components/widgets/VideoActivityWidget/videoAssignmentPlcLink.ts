@@ -1,4 +1,6 @@
 import type { User } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/config/firebase';
 import type {
   Plc,
   VideoActivityAssignment,
@@ -64,6 +66,39 @@ async function mintGroupIfUnsynced(
   }
 }
 
+async function sessionAlreadyLinked(
+  assignmentId: string,
+  plcId: string
+): Promise<boolean> {
+  if (isSandboxId(assignmentId)) return false;
+  const snap = await getDoc(doc(db, 'video_activity_sessions', assignmentId));
+  const session = snap.data() as
+    { plcId?: unknown; syncGroupId?: unknown } | undefined;
+  return (
+    session?.plcId === plcId &&
+    typeof session.syncGroupId === 'string' &&
+    session.syncGroupId.length > 0
+  );
+}
+
+function writeIndexEntry(
+  deps: LinkVideoAssignmentToPlcDeps,
+  assignment: VideoActivityAssignment,
+  plcId: string
+): Promise<void> {
+  return writePlcAssignmentIndexEntry(plcId, {
+    id: assignment.id,
+    kind: 'video-activity',
+    ownerUid: deps.user.uid,
+    ownerName: deps.user.displayName ?? '',
+    ownerEmail: (deps.user.email ?? '').toLowerCase(),
+    title: assignment.activityTitle,
+    sheetUrl: '',
+    status: assignment.status,
+    createdAt: assignment.createdAt,
+  });
+}
+
 export async function linkVideoAssignmentToPlc(
   deps: LinkVideoAssignmentToPlcDeps,
   assignment: VideoActivityAssignment,
@@ -71,6 +106,13 @@ export async function linkVideoAssignmentToPlc(
 ): Promise<void> {
   const linkage = buildPlcLinkage(plc);
   if (!linkage) throw new Error('PLC has no name');
+  if (
+    assignment.plc?.id === plc.id &&
+    (await sessionAlreadyLinked(assignment.id, plc.id))
+  ) {
+    await writeIndexEntry(deps, assignment, plc.id);
+    return;
+  }
   const meta = activityFor(assignment, deps.activities);
   const mintedGroupId = await mintGroupIfUnsynced(deps, meta, plc.id);
   try {
@@ -89,15 +131,5 @@ export async function linkVideoAssignmentToPlc(
     throw err;
   }
   if (isSandboxId(assignment.id)) return;
-  await writePlcAssignmentIndexEntry(plc.id, {
-    id: assignment.id,
-    kind: 'video-activity',
-    ownerUid: deps.user.uid,
-    ownerName: deps.user.displayName ?? '',
-    ownerEmail: (deps.user.email ?? '').toLowerCase(),
-    title: assignment.activityTitle,
-    sheetUrl: '',
-    status: assignment.status,
-    createdAt: assignment.createdAt,
-  });
+  await writeIndexEntry(deps, assignment, plc.id);
 }
