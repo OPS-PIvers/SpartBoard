@@ -19888,6 +19888,9 @@ export const TOUR_ANCHORS = {
     label: 'Resume button on a live video question',
     persists: true,
   },
+  'video-activity.live-note-continue': {
+    label: 'Continue button on a note in a live video activity',
+  },
   'video-activity.monitor-pause-toggle': {
     label: 'Pause or Resume button in the video activity monitor',
     persists: true,

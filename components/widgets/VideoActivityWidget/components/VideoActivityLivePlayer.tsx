@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type {
   VideoActivityPublicQuestion,
+  VideoActivityNote,
   VideoActivityQuestion,
   VideoActivityResponse,
   VideoActivitySession,
@@ -33,6 +34,7 @@ import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestio
 import { useVideoActivityLiveControls } from '@/hooks/useVideoActivityLiveControls';
 import { useCaptionsPreference } from '@/hooks/useCaptionsPreference';
 import { VideoPlayer } from '@/components/videoActivity/VideoPlayer';
+import { NoteOverlay } from '@/components/videoActivity/NoteOverlay';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import { MonitorFooterButton } from '@/components/widgets/QuizWidget/components/monitor/MonitorFooterButton';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
@@ -69,6 +71,7 @@ interface VideoActivityLivePlayerProps {
 
 const SEEK_SETTLE_TICKS = 12;
 const OVERSHOOT_SECONDS = 1;
+const NOTE_LATE_SECONDS = 2;
 
 const CHIP: Record<LiveQuestionState, { tone: SessionTone; label: string }> = {
   upcoming: { tone: 'neutral', label: 'Upcoming' },
@@ -183,6 +186,8 @@ export const VideoActivityLivePlayer: React.FC<
     null
   );
   const firedRef = useRef<Set<string>>(new Set());
+  const [note, setNote] = useState<VideoActivityNote | null>(null);
+  const shownNotesRef = useRef<Map<string, number>>(new Map());
   const startSecondsRef = useRef(live.playheadSeconds);
 
   const report = (context: string) => (err: unknown) => {
@@ -211,6 +216,10 @@ export const VideoActivityLivePlayer: React.FC<
   const requestSeek = (time: number) => {
     const target = Math.max(0, time);
     pendingSeekRef.current = { target, ticksLeft: SEEK_SETTLE_TICKS };
+    for (const [id, timestamp] of shownNotesRef.current) {
+      if (timestamp >= target) shownNotesRef.current.delete(id);
+    }
+    setNote(null);
     prevRef.current = target;
     playheadRef.current = target;
     setClock((c) => ({ ...c, current: target }));
@@ -252,6 +261,7 @@ export const VideoActivityLivePlayer: React.FC<
       }
       return;
     }
+    if (note) return;
     const prev = prevRef.current;
     prevRef.current = seconds;
     if (!isPlaying || openId) return;
@@ -259,6 +269,15 @@ export const VideoActivityLivePlayer: React.FC<
       askedQuestionIds: [...live.askedQuestionIds, ...firedRef.current],
       skippedQuestionIds: live.skippedQuestionIds,
     });
+    const due = noteDue(session.notes, seconds, shownNotesRef.current);
+    if (due && (!crossed || due.timestamp < crossed.timestamp)) {
+      setPlaying(false);
+      if (crossed || seconds - due.timestamp > OVERSHOOT_SECONDS)
+        requestSeek(due.timestamp);
+      shownNotesRef.current.set(due.id, due.timestamp);
+      setNote(due);
+      return;
+    }
     if (!crossed) return;
     firedRef.current.add(crossed.id);
     setPlaying(false);
@@ -487,6 +506,14 @@ export const VideoActivityLivePlayer: React.FC<
   const sliderValue = scrub ?? clock.current;
   const duration = Math.max(clock.duration, sliderValue);
 
+  const shownNote = openQuestion ? null : note;
+  const held = openQuestion !== null || shownNote !== null;
+
+  const continueFromNote = () => {
+    setNote(null);
+    setPlaying(true);
+  };
+
   const videoPlayer = (
     <VideoPlayer
       youtubeUrl={session.youtubeUrl}
@@ -494,7 +521,7 @@ export const VideoActivityLivePlayer: React.FC<
       answeredQuestionIds={EMPTY_SET}
       onQuestionTrigger={NOOP}
       onVideoEnd={() => setPlaying(false)}
-      questionVisible={openQuestion !== null}
+      questionVisible={held}
       allowSkipping
       autoPlay
       paused={!playing}
@@ -537,6 +564,23 @@ export const VideoActivityLivePlayer: React.FC<
         >
           <div className="relative flex-1 min-h-0 rounded-xl overflow-hidden bg-black">
             <div className="absolute inset-0">{videoPlayer}</div>
+            {shownNote && (
+              <div
+                className="absolute inset-0 z-20 flex overflow-y-auto bg-black/60"
+                style={{ padding: 'min(16px, 3.5cqmin)' }}
+                data-testid="va-live-note"
+              >
+                <div className="m-auto w-full max-w-xl">
+                  <NoteOverlay
+                    note={shownNote}
+                    onContinue={continueFromNote}
+                    continueAnchor={tourAttr(
+                      'video-activity.live-note-continue'
+                    )}
+                  />
+                </div>
+              </div>
+            )}
             {openQuestion && (
               <div
                 className="absolute inset-0 bg-white/95 overflow-y-auto flex flex-col"
@@ -628,7 +672,7 @@ export const VideoActivityLivePlayer: React.FC<
               {...tourAttr('video-activity.live-play-toggle')}
               type="button"
               onClick={() => setPlaying((p) => !p)}
-              disabled={openQuestion !== null}
+              disabled={held}
               aria-label={playing ? 'Pause video' : 'Play video'}
               textCase="sentence"
               size="sm"
@@ -673,7 +717,7 @@ export const VideoActivityLivePlayer: React.FC<
               max={Math.max(1, Math.ceil(duration))}
               step={1}
               value={Math.floor(sliderValue)}
-              disabled={openQuestion !== null}
+              disabled={held}
               aria-label="Video position"
               onChange={(e) => setScrub(Number(e.target.value))}
               onPointerUp={commitScrub}
@@ -835,6 +879,21 @@ export const VideoActivityLivePlayer: React.FC<
       </div>
     </div>
   );
+};
+
+const noteDue = (
+  notes: VideoActivityNote[] | undefined,
+  seconds: number,
+  shown: ReadonlyMap<string, number>
+): VideoActivityNote | null => {
+  let first: VideoActivityNote | null = null;
+  for (const n of notes ?? []) {
+    if (shown.has(n.id)) continue;
+    if (seconds < n.timestamp || seconds - n.timestamp > NOTE_LATE_SECONDS)
+      continue;
+    if (!first || n.timestamp < first.timestamp) first = n;
+  }
+  return first;
 };
 
 const EMPTY_SET = new Set<string>();

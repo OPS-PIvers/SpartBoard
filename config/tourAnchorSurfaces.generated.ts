@@ -4548,6 +4548,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'video-activity.live-show-results': ['library.video-activity.live'],
     'video-activity.live-reveal-answer': ['library.video-activity.live'],
     'video-activity.live-resume': ['library.video-activity.live'],
+    'video-activity.live-note-continue': ['library.video-activity.live'],
     'video-activity.monitor-pause-toggle': ['library.video-activity.live'],
     'video-activity.monitor-end': ['library.video-activity.live'],
     'video-activity.results-back': ['library.video-activity.results'],
