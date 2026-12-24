@@ -28,7 +28,7 @@ export interface ImportRoute {
   ai?: (source: PendingSource) => boolean;
 }
 
-const QUIZ_DOCUMENT = /\.(pdf|docx|odt|rtf|tst|imscc)$/i;
+const QUIZ_DOCUMENT = /\.(pdf|docx|odt|rtf|tst|imscc|zip)$/i;
 
 const hasExt = (s: PendingSource, re: RegExp): boolean =>
   re.test(s.file?.name ?? '');
@@ -88,7 +88,7 @@ export const IMPORT_ROUTES: Partial<Record<ImportTarget, ImportRoute>> = {
     label: 'Question bank',
     widgetType: 'quiz',
     landing: 'review',
-    accepts: (s) => isCsv(s) || hasExt(s, /\.imscc$/i),
+    accepts: (s) => isCsv(s) || hasExt(s, /\.(imscc|zip)$/i),
   },
   flashcards: {
     label: 'Flashcards',

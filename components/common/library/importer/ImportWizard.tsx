@@ -68,7 +68,7 @@ function matchesAccept(fileName: string, accept: string): boolean {
     .some((ext) => ext && lower.endsWith(ext));
 }
 
-const DOCUMENT_EXTENSIONS = '.pdf,.docx,.odt,.tst,.rtf,.imscc';
+const DOCUMENT_EXTENSIONS = '.pdf,.docx,.odt,.tst,.rtf,.imscc,.zip';
 
 function inferKindFromFileName(
   fileName: string,

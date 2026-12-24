@@ -5,6 +5,7 @@ import { generateQuiz, type GeneratedQuestion } from '@/utils/ai';
 import {
   documentKind,
   extractedToQuizData,
+  readQuizDocument,
   reviewExtrasFor,
   readByLabel,
   type AiExtractFn,
@@ -65,6 +66,8 @@ const DRIVE_ACCESS_ERROR =
   'Google Drive access is required. Please sign in again and try again.';
 
 const PLACEHOLDER_TITLE = '__quiz_import__';
+
+const LMS_EXPORT_UPLOAD = { accept: '.zip', hint: 'LMS export (.zip)' };
 
 const TEMPLATE_INSTRUCTIONS: React.ReactNode = React.createElement(
   'div',
@@ -287,6 +290,7 @@ export function createQuizImportAdapter(
     ...(deps.canImportDocuments && deps.pickDocument
       ? { pickDocument: deps.pickDocument }
       : {}),
+    ...(deps.canImportDocuments ? {} : { extraUpload: LMS_EXPORT_UPLOAD }),
     templateHelper: {
       createTemplate: async () => {
         const token = await deps.ensureDriveScope();
@@ -341,6 +345,23 @@ export function createQuizImportAdapter(
           source.form,
           deps.fetchRemoteImage ?? (() => Promise.resolve(null))
         );
+        deps.onDocumentImages?.(extracted.images);
+        return {
+          data: extractedToQuizData(extracted),
+          warnings: extracted.warnings,
+        };
+      }
+      if (
+        source.kind === 'file' &&
+        documentKind(source.file, source.file.name) === 'cartridge'
+      ) {
+        const extracted = await readQuizDocument(source.file, {
+          fileName: source.file.name,
+          multiAnswer: true,
+          ...(deps.fetchRemoteImage
+            ? { fetchRemoteImage: deps.fetchRemoteImage }
+            : {}),
+        });
         deps.onDocumentImages?.(extracted.images);
         return {
           data: extractedToQuizData(extracted),

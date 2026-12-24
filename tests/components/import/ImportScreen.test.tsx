@@ -69,6 +69,12 @@ describe('targetChoices', () => {
     expect(c.guess).toBe('quiz');
   });
 
+  it('offers Quiz and Question bank for a Canvas or QTI export zip', () => {
+    const c = targetChoices({ file: file('quiz-export.zip') });
+    expect(c.targets).toEqual(['quiz', 'questionBank']);
+    expect(c.guess).toBe('quiz');
+  });
+
   it('guesses PDF for a PDF with no text, and still offers Quiz', () => {
     const c = targetChoices({ file: file('notes.pdf', 'application/pdf') });
     expect(c.targets).toContain('quiz');

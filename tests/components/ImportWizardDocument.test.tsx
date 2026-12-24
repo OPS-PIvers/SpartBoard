@@ -200,7 +200,7 @@ describe('ImportWizard — test document source', () => {
     ).toBe('.csv');
     expect(
       screen.getByLabelText('Upload test questions').getAttribute('accept')
-    ).toBe('.pdf,.docx,.odt,.rtf,.tst,.imscc,.jpg,.jpeg,.png,.heic,.heif');
+    ).toBe('.pdf,.docx,.odt,.rtf,.tst,.imscc,.zip,.jpg,.jpeg,.png,.heic,.heif');
   });
 
   it('still reads a test document forced through the generic button', async () => {
@@ -322,6 +322,19 @@ describe('ImportWizard — LMS exports', () => {
       kind: 'document',
       file: imscc,
       fileName: 'Unit 3 Test.imscc',
+    });
+  });
+
+  it('reads a Canvas or QTI export .zip as a document', async () => {
+    const { adapter, parseSpy } = makeAdapter();
+    renderWizard(adapter);
+    const zip = new File([new Uint8Array([80, 75])], 'quiz-export.zip');
+    await readTest(zip);
+    await waitFor(() => expect(parseSpy).toHaveBeenCalledTimes(1));
+    expect(parseSpy.mock.calls[0][0]).toEqual({
+      kind: 'document',
+      file: zip,
+      fileName: 'quiz-export.zip',
     });
   });
 

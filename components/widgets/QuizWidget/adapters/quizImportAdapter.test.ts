@@ -14,7 +14,12 @@ vi.mock('@/utils/quizDriveService', () => ({
 }));
 
 const readQuizDocument = vi.fn();
-vi.mock('@/utils/quizDocumentImport', () => ({
+vi.mock('@/utils/quizDocumentImport', async () => ({
+  documentKind: (
+    await vi.importActual<typeof import('@/utils/quizDocumentImport/fileKind')>(
+      '@/utils/quizDocumentImport/fileKind'
+    )
+  ).documentKind,
   readQuizDocument: (...args: unknown[]): unknown =>
     readQuizDocument(...args) as unknown,
   extractedToQuizData: (extracted: { title: string }) => ({
@@ -391,6 +396,56 @@ describe('createQuizImportAdapter — test document source', () => {
     });
     expect(adapter.suggestTitle?.(data)).toBe('Unit 3 Test');
     expect(adapter.suggestTitle?.(SAMPLE_QUIZ)).toBeUndefined();
+  });
+});
+
+describe('createQuizImportAdapter — LMS export (.zip)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('takes a .zip export where the test document source is off', () => {
+    const adapter = createQuizImportAdapter(makeDeps());
+    expect(adapter.extraUpload?.accept).toBe('.zip');
+  });
+
+  it('leaves the .zip to the test document source when that is on', () => {
+    const adapter = createQuizImportAdapter(
+      makeDeps({ canImportDocuments: true })
+    );
+    expect(adapter.extraUpload).toBeUndefined();
+  });
+
+  it('reads the export with the cartridge reader and keeps its pictures', async () => {
+    readQuizDocument.mockResolvedValue({
+      title: 'Cells Check',
+      questions: [],
+      images: EXTRACTED_IMAGES,
+      warnings: ['A picture could not be taken out of the export.'],
+    });
+    const onDocumentImages = vi.fn();
+    const adapter = createQuizImportAdapter(makeDeps({ onDocumentImages }));
+    const file = new File(['PK'], 'cells-export.zip');
+    const result = await adapter.parse({ kind: 'file', file });
+    expect(readQuizDocument).toHaveBeenCalledWith(
+      file,
+      expect.objectContaining({
+        fileName: 'cells-export.zip',
+        multiAnswer: true,
+      })
+    );
+    expect(onDocumentImages).toHaveBeenLastCalledWith(EXTRACTED_IMAGES);
+    expect(result.data.title).toBe('Cells Check');
+    expect(result.warnings).toEqual([
+      'A picture could not be taken out of the export.',
+    ]);
+  });
+
+  it('still refuses any other uploaded file', async () => {
+    const adapter = createQuizImportAdapter(makeDeps());
+    await expect(
+      adapter.parse({ kind: 'file', file: new File(['x'], 'notes.txt') })
+    ).rejects.toThrow(/Unsupported source kind/);
   });
 });
 

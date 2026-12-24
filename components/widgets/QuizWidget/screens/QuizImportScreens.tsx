@@ -201,6 +201,8 @@ const BankImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
 
   const { setBankImportOpen, setBankCartridge } = controller.imports;
   const { saveBank } = controller.bankLibrary;
+  const { rememberDocumentImages, latestDocumentImages, attachDocumentImages } =
+    controller.pickers;
 
   const importHandoff = importHandoffFor(controller);
   const sharedImportDeps = sharedImportDepsOf(controller);
@@ -211,6 +213,10 @@ const BankImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
   const baseAdapter = createQuizImportAdapter({
     ...sharedImportDeps,
     widgetLabel: 'Question bank',
+    onDocumentImages: rememberDocumentImages,
+    documentImages: latestDocumentImages,
+    attachDocumentImages,
+    fetchRemoteImage: fetchImageThroughServer,
     saveQuiz: async (data) => {
       await saveBank({
         id: crypto.randomUUID(),
