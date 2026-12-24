@@ -88,9 +88,20 @@ async function dropVoterSaltOfEndedSession(
   await db.collection('poll_voter_salts').doc(sessionId).delete();
 }
 
-const VOTE_PAGE = 400;
+const CLEAR_PAGE = 400;
 
-async function clearVotesOfRevivedSession(
+async function deleteAll(db: Firestore, query: admin.firestore.Query) {
+  for (;;) {
+    const page = await query.limit(CLEAR_PAGE).get();
+    if (page.empty) return;
+    const batch = db.batch();
+    for (const d of page.docs) batch.delete(d.ref);
+    await batch.commit();
+    if (page.size < CLEAR_PAGE) return;
+  }
+}
+
+async function clearVotersOfRevivedSession(
   db: Firestore,
   sessionId: string,
   change: Change
@@ -101,15 +112,11 @@ async function clearVotesOfRevivedSession(
   if (!now.exists || !isJoinable(now.data())) return;
   const salt = await db.collection('poll_voter_salts').doc(sessionId).get();
   if (salt.exists) return;
-  const votes = sessionRef.collection('votes');
-  for (;;) {
-    const page = await votes.limit(VOTE_PAGE).get();
-    if (page.empty) return;
-    const batch = db.batch();
-    for (const vote of page.docs) batch.delete(vote.ref);
-    await batch.commit();
-    if (page.size < VOTE_PAGE) return;
-  }
+  await deleteAll(
+    db,
+    db.collection('poll_joins').where('sessionId', '==', sessionId)
+  );
+  await deleteAll(db, sessionRef.collection('votes'));
 }
 
 export async function handlePollSessionWrite(
@@ -119,7 +126,7 @@ export async function handlePollSessionWrite(
 ): Promise<void> {
   if (!change) return;
   await dropVoterSaltOfEndedSession(db, sessionId, change);
-  await clearVotesOfRevivedSession(db, sessionId, change);
+  await clearVotersOfRevivedSession(db, sessionId, change);
   const code = codeOfSessionId(sessionId);
   if (!code) return;
   const pointerRef = db.collection('poll_codes').doc(code);
@@ -168,7 +175,12 @@ export async function handlePollSessionWrite(
 }
 
 export const pollCodePointer = onDocumentWritten(
-  { document: 'poll_sessions/{sessionId}', memory: '256MiB', maxInstances: 10 },
+  {
+    document: 'poll_sessions/{sessionId}',
+    memory: '256MiB',
+    maxInstances: 10,
+    retry: true,
+  },
   async (event) => {
     await handlePollSessionWrite(
       admin.firestore(),

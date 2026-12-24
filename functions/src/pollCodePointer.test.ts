@@ -438,12 +438,82 @@ describe('pollCodePointer', () => {
       expect(votesOn(stub, 0)).toEqual([`${SESSION}/votes/0_newVoterOfAva`]);
     });
 
-    it('leaves the votes alone while the session stays retired', async () => {
+    it('leaves the votes alone while a live session is retired', async () => {
       const stub = await resume(live('t1'), {
         [SESSION]: retired,
         [`${SESSION}/votes/0_voterOfAva`]: { questionIndex: 0, optionIndex: 1 },
       });
       expect(votesOn(stub, 0)).toEqual([`${SESSION}/votes/0_voterOfAva`]);
+    });
+
+    it('leaves the votes and joins alone while a retired session stays retired', async () => {
+      const stub = await resume(retired, {
+        [SESSION]: retired,
+        [`${SESSION}/votes/0_voterOfAva`]: { questionIndex: 0, optionIndex: 1 },
+        'poll_joins/t1_ABCDE__ava': { sessionId: 't1_ABCDE', voterId: 'old' },
+      });
+      expect(votesOn(stub, 0)).toEqual([`${SESSION}/votes/0_voterOfAva`]);
+      expect(stub.has('poll_joins/t1_ABCDE__ava')).toBe(true);
+    });
+
+    it("drops the session's joins so open phones rejoin with a new voter id", async () => {
+      const stub = await resume(retired, {
+        'poll_joins/t1_ABCDE__ava': { sessionId: 't1_ABCDE', voterId: 'old' },
+        'poll_joins/t1_ABCDE__ben': { sessionId: 't1_ABCDE', voterId: 'old2' },
+        'poll_joins/t2_FGHJK__ava': { sessionId: 't2_FGHJK', voterId: 'other' },
+      });
+      expect(stub.has('poll_joins/t1_ABCDE__ava')).toBe(false);
+      expect(stub.has('poll_joins/t1_ABCDE__ben')).toBe(false);
+      expect(stub.has('poll_joins/t2_FGHJK__ava')).toBe(true);
+    });
+
+    it('keeps the joins of a stopped session that is resumed', async () => {
+      const stub = await resume(stopped, {
+        [SALT]: { salt: 'x' },
+        'poll_joins/t1_ABCDE__ava': { sessionId: 't1_ABCDE', voterId: 'v' },
+      });
+      expect(stub.has('poll_joins/t1_ABCDE__ava')).toBe(true);
+    });
+
+    it('finishes the clear on redelivery after a page fails, counting each student once', async () => {
+      const seed: Record<string, StubData> = {
+        [SESSION]: live('t1'),
+        'poll_codes/ABCDE': { teacherUid: 't1', updatedAt: 1 },
+      };
+      for (let i = 0; i < 450; i++)
+        seed[`${SESSION}/votes/0_oldVoter${i}`] = {
+          questionIndex: 0,
+          optionIndex: 0,
+        };
+      const stub = makeStubFirestore(seed);
+      let voteDeletes = 0;
+      stub.hooks.beforeWrite = (op, path) => {
+        if (op !== 'delete' || !path.startsWith(`${SESSION}/votes/`)) return;
+        voteDeletes += 1;
+        if (voteDeletes === 401) throw new Error('commit failed');
+      };
+      const event = {
+        before: { exists: true, data: () => retired },
+        after: { exists: true, data: () => live('t1') },
+      };
+      await expect(
+        handlePollSessionWrite(stub.db as unknown as Db, 't1_ABCDE', event)
+      ).rejects.toThrow('commit failed');
+      expect(votesOn(stub, 0).length).toBeGreaterThan(0);
+      expect(stub.store.get('poll_codes/ABCDE')?.sessionId).toBeUndefined();
+
+      await handlePollSessionWrite(stub.db as unknown as Db, 't1_ABCDE', event);
+      expect(votesOn(stub, 0)).toEqual([]);
+      expect(stub.store.get('poll_codes/ABCDE')).toMatchObject({
+        sessionId: 't1_ABCDE',
+      });
+      await stub.db
+        .collection('poll_sessions')
+        .doc('t1_ABCDE')
+        .collection('votes')
+        .doc('0_newVoter0')
+        .set({ questionIndex: 0, optionIndex: 0 });
+      expect(votesOn(stub, 0)).toEqual([`${SESSION}/votes/0_newVoter0`]);
     });
   });
 });
