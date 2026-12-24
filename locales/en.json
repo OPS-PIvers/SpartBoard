@@ -2589,6 +2589,7 @@
     "notebookImporting": "Importing lesson…",
     "notebookImportFailed": "Failed to import lesson",
     "notebookTooLarge": "Lesson file is too large (max {{limit}}MB)",
+    "courseImportOff": "“{{name}}” can’t be imported. Course import is turned off.",
     "classLink": {
       "fetchFailed": "Failed to fetch from ClassLink. Check console.",
       "imported": "Imported {{name}}",

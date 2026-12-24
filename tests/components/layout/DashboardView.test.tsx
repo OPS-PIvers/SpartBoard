@@ -75,11 +75,17 @@ const { mockUseGesture, gestureState } = vi.hoisted(() => {
   return { mockUseGesture: vi.fn(), gestureState: { handlers } };
 });
 
+const importSettingsRaw = vi.hoisted(() => {
+  const holder: { current: unknown } = { current: {} };
+  return holder;
+});
+
 vi.mock('@/hooks/useImportConversionSettings', async () => {
   const { normalizeImportConversionSettings } =
     await import('@/config/importConversion');
   return {
-    useImportConversionSettings: () => normalizeImportConversionSettings({}),
+    useImportConversionSettings: () =>
+      normalizeImportConversionSettings(importSettingsRaw.current),
   };
 });
 vi.mock('@/components/groupReminders/GroupReminderHost', () => ({
@@ -255,6 +261,7 @@ describe('DashboardView Gestures & Navigation', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    importSettingsRaw.current = {};
     gestureState.handlers = {};
     mockUseGesture.mockImplementation((handlers: DashboardGestureHandlers) => {
       gestureState.handlers = handlers;
@@ -1002,6 +1009,90 @@ describe('DashboardView Gestures & Navigation', () => {
       dropPoint: { x: expect.any(Number), y: expect.any(Number) },
     });
     act(() => closeImportScreen());
+  });
+
+  it('says course import is off when a course export is dropped without it', () => {
+    importSettingsRaw.current = { sources: { course: { enabled: false } } };
+    const addToast = vi.fn();
+    const dashboard = (
+      useDashboard as unknown as () => Record<string, unknown>
+    )();
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...dashboard,
+      addToast,
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const courseFile = new File(['x'], 'biology.imscc');
+    const dropEvent = Object.assign(new Event('drop', { bubbles: true }), {
+      clientX: 500,
+      clientY: 500,
+      dataTransfer: { files: [courseFile], getData: vi.fn(() => '') },
+    });
+    fireEvent(dashboardRoot, dropEvent);
+    expect(addToast).toHaveBeenCalledWith(
+      '“biology.imscc” can’t be imported. Course import is turned off.',
+      'info'
+    );
+    expect(mockAddWidget).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet about a dropped course export when only board drop import is off', () => {
+    const addToast = vi.fn();
+    const dashboard = (
+      useDashboard as unknown as () => Record<string, unknown>
+    )();
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...dashboard,
+      addToast,
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const dropEvent = Object.assign(new Event('drop', { bubbles: true }), {
+      clientX: 500,
+      clientY: 500,
+      dataTransfer: {
+        files: [new File(['x'], 'biology.imscc')],
+        getData: vi.fn(() => ''),
+      },
+    });
+    fireEvent(dashboardRoot, dropEvent);
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet about a dropped course export without the course import preview', () => {
+    importSettingsRaw.current = { sources: { course: { enabled: false } } };
+    const addToast = vi.fn();
+    const dashboard = (
+      useDashboard as unknown as () => Record<string, unknown>
+    )();
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...dashboard,
+      addToast,
+    });
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { uid: 'teacher-1' },
+      canAccessFeature: vi.fn(
+        (id: string) =>
+          id !== 'universal-import' && id !== 'import-schoology-course'
+      ),
+      canAccessWidget: vi.fn().mockReturnValue(true),
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const dropEvent = Object.assign(new Event('drop', { bubbles: true }), {
+      clientX: 500,
+      clientY: 500,
+      dataTransfer: {
+        files: [new File(['x'], 'biology.imscc')],
+        getData: vi.fn(() => ''),
+      },
+    });
+    fireEvent(dashboardRoot, dropEvent);
+    expect(addToast).not.toHaveBeenCalled();
   });
 
   it('leaves text dropped into a dialog field to that field when universal-import is on', () => {

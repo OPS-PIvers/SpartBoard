@@ -1840,6 +1840,7 @@ export interface ActivityWallLibraryEntry {
   allowCommentResponses?: boolean;
   folderId?: string | null;
   order?: number;
+  sourceKey?: string;
 }
 
 export type ActivityWallAssignMode = 'shared' | 'per-class';
@@ -2903,6 +2904,7 @@ export interface PdfItem {
   uploadedAt: number;
   order?: number;
   pageStrokes?: PdfPageStroke[];
+  sourceKey?: string;
 }
 
 export interface GlobalPdfItem extends PdfItem {

@@ -506,7 +506,8 @@ export const useStorage = () => {
 
   const uploadAndRegisterPdf = async (
     userId: string,
-    file: File
+    file: File,
+    sourceKey?: string
   ): Promise<PdfItem> => {
     const { url, storagePath } = await uploadPdf(userId, file);
     const pdfId = crypto.randomUUID() as string;
@@ -518,6 +519,7 @@ export const useStorage = () => {
       size: file.size,
       uploadedAt: Date.now(),
       order: 0,
+      ...(sourceKey ? { sourceKey } : {}),
     };
     await setDoc(doc(db, 'users', userId, 'pdfs', pdfId), pdfData);
     return pdfData;

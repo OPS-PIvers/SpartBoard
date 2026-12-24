@@ -152,6 +152,8 @@ const opensWebTour = () =>
 
 const EMPTY_STUDENTS: LiveStudent[] = [];
 
+const COURSE_EXPORT_FILE = /\.imscc$/i;
+
 const SWIPE_MIN_DISTANCE_PX = 60;
 
 const SWIPE_MINIMIZE_ENABLED = false;
@@ -1169,6 +1171,10 @@ export const DashboardView: React.FC = () => {
     );
   };
 
+  const courseImportOn =
+    canAccessFeature('import-schoology-course') &&
+    importSettings.sources.course.enabled;
+
   const openImportFromDrop = (
     e: React.DragEvent,
     dropPoint: (x: number, y: number) => ImportDropPoint
@@ -1183,9 +1189,7 @@ export const DashboardView: React.FC = () => {
     const files = Array.from(dt.files ?? []);
     const offered = (f: File) =>
       boardDropOffers(f, importTypeAllowed, {
-        courseImport:
-          canAccessFeature('import-schoology-course') &&
-          importSettings.sources.course.enabled,
+        courseImport: courseImportOn,
         quizDocuments: canReadQuizDocuments,
       });
     if (
@@ -1276,6 +1280,20 @@ export const DashboardView: React.FC = () => {
       if (notebookFile && user) {
         e.preventDefault();
         placeNotebook(notebookFile, dropPoint(e.clientX, e.clientY));
+        return;
+      }
+
+      const courseFile = files.find((f) => COURSE_EXPORT_FILE.test(f.name));
+      if (
+        courseFile &&
+        canAccessFeature('import-schoology-course') &&
+        !courseImportOn
+      ) {
+        e.preventDefault();
+        addToast(
+          t('toasts.courseImportOff', { name: courseFile.name }),
+          'info'
+        );
         return;
       }
     }
