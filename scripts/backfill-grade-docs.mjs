@@ -264,6 +264,12 @@ export function planSession(kind, session, responses, grades, now) {
 }
 
 const CHANGED_MEANWHILE = new Set([5, 6, 9]);
+const MAX_ATTEMPTS = 5;
+const MAX_WRITES_PER_SECOND = 50;
+
+export const retryWrite = (err) =>
+  !CHANGED_MEANWHILE.has(err?.code) &&
+  (err?.failedAttempts ?? 0) < MAX_ATTEMPTS;
 
 function replacement(existing, next) {
   const removed = Object.keys(existing.data).filter((k) => !(k in next));
@@ -288,8 +294,13 @@ export function emptyTotals() {
 }
 
 async function writePlan(db, sessionRef, writes, totals, log) {
-  const writer = db.bulkWriter();
-  writer.onWriteError(() => false);
+  const writer = db.bulkWriter({
+    throttling: {
+      initialOpsPerSecond: MAX_WRITES_PER_SECOND,
+      maxOpsPerSecond: MAX_WRITES_PER_SECOND,
+    },
+  });
+  writer.onWriteError(retryWrite);
   const pending = writes.map((w) => {
     const ref = sessionRef.collection(GRADES).doc(w.id);
     const op = w.existing
@@ -440,6 +451,11 @@ function credential(projectId) {
   return applicationDefault();
 }
 
+export function exitCode(byKind, apply) {
+  const failed = Object.values(byKind).reduce((n, t) => n + t.failed, 0);
+  return apply && failed > 0 ? 1 : 0;
+}
+
 async function main() {
   let args;
   try {
@@ -464,13 +480,12 @@ async function main() {
     kinds: args.kind ? [args.kind] : Object.keys(KINDS),
     after: args.after,
   });
-  const failed = Object.values(byKind).reduce((n, t) => n + t.failed, 0);
   if (!args.apply) {
     console.log('Dry run: nothing changed. Re-run with --apply to write.');
     return;
   }
-  if (failed > 0) {
-    console.log(`${failed} writes failed; fix them and re-run.`);
+  if (exitCode(byKind, args.apply) !== 0) {
+    console.log('Some writes failed; fix them and re-run.');
     process.exit(1);
   }
 }

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { FieldValue } from 'firebase-admin/firestore';
 import {
+  exitCode,
   glBackfillDoc,
   parseArgs,
+  retryWrite,
   quizBackfillDoc,
   runBackfill,
   vaBackfillDoc,
@@ -360,6 +362,25 @@ function seeded(): FakeDb {
 
 const quiet = () => undefined;
 
+const withoutGrades = (db: FakeDb) =>
+  Object.fromEntries(
+    Object.entries(db.dump('')).filter(([p]) => !p.includes('/grades/'))
+  );
+
+function failingCreates(db: FakeDb, onCreate: (path: string) => unknown) {
+  const original = db.bulkWriter.bind(db);
+  db.bulkWriter = () => {
+    const writer = original();
+    return {
+      ...writer,
+      create: (ref, data) => {
+        const failure = onCreate(ref.path);
+        return failure ? Promise.reject(failure) : writer.create(ref, data);
+      },
+    };
+  };
+}
+
 describe('runBackfill against a fake Firestore', () => {
   it('a dry run counts without writing', async () => {
     const db = seeded();
@@ -385,7 +406,9 @@ describe('runBackfill against a fake Firestore', () => {
 
   it('--apply writes matching grade docs, replacing a stale one whole', async () => {
     const db = seeded();
+    const sessionsAndResponses = withoutGrades(db);
     await runBackfill(db, { apply: true, now: () => NOW, log: quiet });
+    expect(withoutGrades(db)).toEqual(sessionsAndResponses);
     expect(db.dump('quiz_sessions/qs1/grades/')).toEqual({
       'quiz_sessions/qs1/grades/fresh': {
         score: 90,
@@ -474,6 +497,59 @@ describe('runBackfill against a fake Firestore', () => {
         updatedAt: NOW,
       },
     });
+  });
+});
+
+describe('write errors', () => {
+  it('counts a grade doc created during the run as changed meanwhile', async () => {
+    const db = seeded();
+    failingCreates(db, (path) => {
+      if (path !== 'quiz_sessions/qs1/grades/fresh') return null;
+      db.seed(path, { score: 99, attempt: 1, updatedAt: NOW });
+      return null;
+    });
+    const totals = await runBackfill(db, {
+      apply: true,
+      kinds: ['quiz'],
+      now: () => NOW,
+      log: quiet,
+    });
+    expect(totals.quiz).toMatchObject({ changedMeanwhile: 1, failed: 0 });
+    expect(db.dump('quiz_sessions/qs1/grades/fresh')).toEqual({
+      'quiz_sessions/qs1/grades/fresh': {
+        score: 99,
+        attempt: 1,
+        updatedAt: NOW,
+      },
+    });
+    expect(exitCode(totals, true)).toBe(0);
+  });
+
+  it('counts any other error as failed and exits 1', async () => {
+    const db = seeded();
+    failingCreates(db, (path) =>
+      path === 'quiz_sessions/qs2/grades/r'
+        ? { code: 7, message: 'permission denied' }
+        : null
+    );
+    const lines: string[] = [];
+    const totals = await runBackfill(db, {
+      apply: true,
+      kinds: ['quiz'],
+      now: () => NOW,
+      log: (l: string) => lines.push(l),
+    });
+    expect(totals.quiz).toMatchObject({ failed: 1, changedMeanwhile: 0 });
+    expect(lines.some((l) => l.includes('permission denied'))).toBe(true);
+    expect(exitCode(totals, true)).toBe(1);
+    expect(exitCode(totals, false)).toBe(0);
+  });
+
+  it('retries transient errors, never precondition ones', () => {
+    expect(retryWrite({ code: 14, failedAttempts: 1 })).toBe(true);
+    expect(retryWrite({ code: 14, failedAttempts: 5 })).toBe(false);
+    for (const code of [5, 6, 9])
+      expect(retryWrite({ code, failedAttempts: 1 })).toBe(false);
   });
 });
 
