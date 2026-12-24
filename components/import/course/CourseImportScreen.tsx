@@ -221,10 +221,7 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
               sourceKey: courseSourceKey(read.course.title, row.id),
             }))
             .map((row) => {
-              const targets =
-                row.guess === 'skip' && row.kind === 'page'
-                  ? row.options
-                  : [row.guess];
+              const targets = row.kind === 'page' ? row.options : [row.guess];
               return targets.some(
                 (target) =>
                   target !== 'skip' && api.isDuplicate(row, target, courseName)

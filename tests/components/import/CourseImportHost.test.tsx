@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { CourseImportApi } from '@/components/import/course/courseImportApi';
 import type { CourseRow } from '@/utils/import/coursePlan';
 import type { ActivityWallImportData } from '@/components/widgets/ActivityWall/adapters/activityWallImportAdapter';
 
 const mocks = vi.hoisted(() => ({
   api: { current: null as CourseImportApi | null },
+  realScreen: false,
+  pageText: '',
   saveActivity: vi.fn(),
   uploadAndRegisterPdf: vi.fn(),
   saveSet: vi.fn(),
@@ -15,11 +17,37 @@ const mocks = vi.hoisted(() => ({
   pdfFile: new File(['%PDF'], 'lab.pdf'),
 }));
 
-vi.mock('@/components/import/course/CourseImportScreen', () => ({
-  CourseImportScreen: ({ api }: { api: CourseImportApi }) => {
-    mocks.api.current = api;
-    return null;
-  },
+vi.mock(
+  '@/components/import/course/CourseImportScreen',
+  async (importOriginal) => {
+    const { CourseImportScreen: Screen } =
+      await importOriginal<
+        typeof import('@/components/import/course/CourseImportScreen')
+      >();
+    return {
+      CourseImportScreen: (props: React.ComponentProps<typeof Screen>) => {
+        mocks.api.current = props.api;
+        return mocks.realScreen ? <Screen {...props} /> : null;
+      },
+    };
+  }
+);
+vi.mock('@/components/import/course/readCourse', () => ({
+  readCourseExport: () =>
+    Promise.resolve({
+      title: 'Biology',
+      tests: [],
+      banks: [],
+      materials: [
+        {
+          id: 'v1',
+          kind: 'page',
+          title: 'Vocab',
+          folderPath: [],
+          text: mocks.pageText,
+        },
+      ],
+    }),
 }));
 
 vi.mock('firebase/firestore', () => ({
@@ -84,7 +112,13 @@ vi.mock('@/hooks/useImportConversionSettings', async () => {
   const { normalizeImportConversionSettings } =
     await import('@/config/importConversion');
   return {
-    useImportConversionSettings: () => normalizeImportConversionSettings({}),
+    useImportConversionSettings: () =>
+      normalizeImportConversionSettings({
+        ai: {
+          flashcards: { enabled: true },
+          activityWall: { enabled: true },
+        },
+      }),
   };
 });
 vi.mock('@/hooks/useImageCompression', () => ({
@@ -154,6 +188,7 @@ describe('CourseImportHost', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.api.current = null;
+    mocks.realScreen = false;
     mocks.walls = [];
     mocks.pdfDocs = [];
     mocks.sets = [];
@@ -270,5 +305,52 @@ describe('CourseImportHost', () => {
     const api = mountApi();
     expect(api.isDuplicate(wallRow, 'activityWall', 'Biology')).toBe(false);
     expect(api.isDuplicate(pdfRow, 'pdf', 'Biology')).toBe(false);
+  });
+
+  const pageSourceKey = 'schoology-course:Biology:page:v1';
+  const proseText = 'Cells are the unit of life.';
+  const tableText = [
+    'Cell | Unit of life',
+    'Nucleus | Holds DNA',
+    'Ribosome | Makes proteins',
+    'Membrane | Controls entry',
+  ].join('\n');
+
+  const renderPageRow = async (pageText: string) => {
+    mocks.realScreen = true;
+    mocks.pageText = pageText;
+    mountApi();
+    return screen.findByLabelText('Import Vocab as');
+  };
+
+  it('labels a page on Skip that has a matching wall', async () => {
+    mocks.walls = [{ id: 'w1', sourceKey: pageSourceKey }];
+    const select = await renderPageRow(proseText);
+    expect(select).toHaveDisplayValue('Skip');
+    expect(select.querySelectorAll('option')).toHaveLength(3);
+    expect(screen.getByText(/Already in your library/)).toBeInTheDocument();
+  });
+
+  it('leaves a page unlabelled when nothing is saved', async () => {
+    const select = await renderPageRow(proseText);
+    expect(select).toHaveDisplayValue('Skip');
+    expect(
+      screen.queryByText(/Already in your library/)
+    ).not.toBeInTheDocument();
+  });
+
+  it('guesses flashcards for an unsaved two-column page', async () => {
+    expect(await renderPageRow(tableText)).toHaveDisplayValue(
+      'Flashcards with AI'
+    );
+    expect(
+      screen.queryByText(/Already in your library/)
+    ).not.toBeInTheDocument();
+  });
+
+  it('starts a two-column page on Skip when only a wall matches', async () => {
+    mocks.walls = [{ id: 'w1', sourceKey: pageSourceKey }];
+    expect(await renderPageRow(tableText)).toHaveDisplayValue('Skip');
+    expect(screen.getByText(/Already in your library/)).toBeInTheDocument();
   });
 });
