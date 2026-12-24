@@ -22,6 +22,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
+import { getDocOnServer } from '@/utils/getDocOnServer';
 import { seedDistrictStaff } from './districtStaffSeed';
 
 const PROJECT_ID = 'spartboard-writing-sessions';
@@ -220,6 +221,7 @@ describe('responses: reads', () => {
 
   it('a student reads only their own', async () => {
     await assertSucceeds(getDoc(doc(asStudent(STUDENT), RESP)));
+    await assertSucceeds(getDocOnServer(doc(asStudent(STUDENT), RESP)));
     await assertFails(
       getDoc(doc(asStudent(STUDENT), `${SESSION}/responses/${CLASSMATE}`))
     );

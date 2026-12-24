@@ -9,7 +9,6 @@ import {
 } from 'react';
 import {
   doc,
-  getDoc,
   onSnapshot,
   serverTimestamp,
   writeBatch,
@@ -19,6 +18,7 @@ import { db, functions } from '@/config/firebase';
 import type { WritingPeerMark, WritingResponse } from '@/types';
 import { editorPlainText } from '@/hooks/useInputSignals';
 import { countWords } from '@/utils/wordCount';
+import { getDocOnServer } from '@/utils/getDocOnServer';
 import { logError } from '@/utils/logError';
 import { getServerNow } from '@/utils/serverTime';
 import {
@@ -325,7 +325,7 @@ export function useWritingPiece(args: {
     if (!responseRef) return false;
     let server: WritingResponse | null;
     try {
-      const snap = await getDoc(responseRef);
+      const snap = await getDocOnServer(responseRef);
       server = snap.exists() ? (snap.data() as WritingResponse) : null;
     } catch (err) {
       logError('useWritingPiece.resync', err);
@@ -420,7 +420,7 @@ export function useWritingPiece(args: {
           'openWritingV1'
         )({ sessionId, tabId: myTabId })
       ).data;
-      const snap = await getDoc(responseRef);
+      const snap = await getDocOnServer(responseRef);
       if (!snap.exists()) throw new Error('response missing after open');
       const s = snap.data() as WritingResponse;
       const status = deriveWritingStatus(s);

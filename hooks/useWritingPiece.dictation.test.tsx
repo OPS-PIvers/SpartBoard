@@ -23,7 +23,10 @@ vi.mock('firebase/firestore', () => {
   const snap = () => ({ exists: () => true, data: () => RESPONSE });
   return {
     doc: (..._parts: unknown[]) => ({}),
-    getDoc: () => Promise.resolve(snap()),
+    runTransaction: (
+      _db: unknown,
+      run: (tx: { get: () => Promise<unknown> }) => Promise<unknown>
+    ) => run({ get: () => Promise.resolve(snap()) }),
     onSnapshot: (_ref: unknown, next: (s: unknown) => void) => {
       next(snap());
       return () => undefined;
