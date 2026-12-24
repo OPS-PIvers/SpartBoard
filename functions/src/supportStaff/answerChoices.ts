@@ -30,7 +30,8 @@ export function hiddenAnswerTexts(
     const choices = choicesById.get(q.id);
     if (typeof right !== 'string' || !choices?.includes(right)) continue;
     const wrong =
-      strings(q.incorrectAnswers) ?? choices.filter((c) => c !== right);
+      strings(q.incorrectAnswers)?.filter((c) => choices.includes(c)) ??
+      choices.filter((c) => c !== right);
     if (wrong.length < 2) continue;
     const pick = hashIndex(q.id, wrong.length);
     const drop =
