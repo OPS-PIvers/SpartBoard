@@ -1275,7 +1275,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
         setRotation(targetRotation);
 
-        const duration = 4000;
+        const duration = prefersReducedMotion() ? 0 : 4000;
         const startTime = Date.now();
 
         const tickSequence = (count: number) => {
