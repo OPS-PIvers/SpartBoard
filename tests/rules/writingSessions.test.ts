@@ -450,6 +450,29 @@ describe('responses: student writes', () => {
     await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
   });
 
+  it.each(['paused', 'closed'])(
+    'takes the last save for 15 s after a class is %s, then refuses',
+    async (state) => {
+      const row = (pausedAt: number) => ({
+        [CLASS_A]: { state, openAt: null, closeAt: null, pausedAt },
+      });
+      await seed(SESSION, session({ periodAccess: row(Date.now() - 60_000) }));
+      await assertFails(updateDoc(doc(asStudent(STUDENT), RESP), save()));
+      await seed(
+        SESSION,
+        session({
+          periodAccess: row(Date.now()),
+          status: 'ended',
+          endedAt: Date.now(),
+        })
+      );
+      await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
+      await assertFails(
+        updateDoc(doc(asStudent(CLASSMATE), RESP), save({ saveCount: 5 }))
+      );
+    }
+  );
+
   it('a classmate cannot write my response, nor can the teacher', async () => {
     await assertFails(updateDoc(doc(asStudent(CLASSMATE), RESP), save()));
     await assertFails(updateDoc(doc(asTeacher(TEACHER), RESP), save()));

@@ -121,12 +121,14 @@ export function useWritingPiece(args: {
   studentUid: string | null;
   allowPaste: boolean;
   closed: boolean;
+  isPaused?: (responseClassId: string | null) => boolean;
 }) {
-  const { sessionId, studentUid, allowPaste, closed } = args;
+  const { sessionId, studentUid, allowPaste, closed, isPaused } = args;
   const [myTabId] = useState(newTabId);
   const [response, setResponse] = useState<WritingResponse | null | undefined>(
     undefined
   );
+  const paused = isPaused?.(response?.classId ?? null) ?? false;
   const [holding, setHolding] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [everClaimed, setEverClaimed] = useState(false);
@@ -406,6 +408,13 @@ export function useWritingPiece(args: {
     const id = window.setTimeout(() => void closeOut(), 0);
     return () => window.clearTimeout(id);
   }, [closed, holding]);
+
+  const flushOnPause = useEffectEvent(() => void runSave(paused));
+  useEffect(() => {
+    if (!holding) return;
+    const id = window.setTimeout(flushOnPause, 0);
+    return () => window.clearTimeout(id);
+  }, [paused, holding]);
 
   const start = useCallback(async () => {
     if (!studentUid || !responseRef || startingRef.current) return;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   deriveWritingView,
   writingClosed,
+  writingPaused,
   type WritingResponseFacts,
   type WritingSessionFacts,
   type WritingTabFacts,
@@ -285,5 +286,48 @@ describe('writingClosed with a time for each class', () => {
         NOW
       )
     ).toBe(false);
+  });
+});
+
+describe('writingPaused', () => {
+  const row = (over: Record<string, unknown>) => ({
+    c1: {
+      state: 'open' as const,
+      openAt: null,
+      closeAt: null,
+      label: 'P1',
+      bellPeriodId: null,
+      verified: false,
+      ...over,
+    },
+  });
+  const paused = (
+    over: Parameters<typeof writingPaused>[0],
+    classId: string | null = 'c1'
+  ) => writingPaused(over, 'stu', classId, NOW);
+
+  it('holds a student whose class is paused, scheduled or stopped', () => {
+    expect(paused({ periodAccess: row({ state: 'paused' }) })).toBe(true);
+    expect(paused({ periodAccess: row({ state: 'closed' }) })).toBe(true);
+    expect(paused({ periodAccess: row({ openAt: NOW + 1 }) })).toBe(true);
+    expect(paused({ periodAccess: row({}) })).toBe(false);
+  });
+
+  it('holds one paused student, with or without class periods', () => {
+    expect(paused({ pausedStudents: { stu: NOW } }, null)).toBe(true);
+    expect(paused({ pausedStudents: { other: NOW } }, null)).toBe(false);
+  });
+
+  it('lets a student with a pass keep writing', () => {
+    expect(
+      paused({
+        periodAccess: row({ state: 'paused' }),
+        studentAccess: { stu: NOW + 60_000 },
+      })
+    ).toBe(false);
+  });
+
+  it('leaves a class past its scheduled close to the close grace', () => {
+    expect(paused({ periodAccess: row({ closeAt: NOW - 1 }) })).toBe(false);
   });
 });

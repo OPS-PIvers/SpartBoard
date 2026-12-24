@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useWritingPiece } from './useWritingPiece';
 
@@ -52,14 +52,15 @@ vi.mock('firebase/firestore', () => {
 
 const mount = () =>
   renderHook(
-    (props: { closed: boolean }) =>
+    (props: { paused: boolean; closed: boolean }) =>
       useWritingPiece({
         sessionId: 's1',
         studentUid: 'stu',
         allowPaste: false,
         closed: props.closed,
+        isPaused: (classId) => props.paused && classId === 'c1',
       }),
-    { initialProps: { closed: false } }
+    { initialProps: { paused: false, closed: false } }
   );
 
 beforeEach(() => {
@@ -77,4 +78,25 @@ describe('useWritingPiece opening', () => {
     expect(hook.result.current.notice).toBeNull();
     expect(hook.result.current.holding).toBe(true);
   });
+});
+
+describe('useWritingPiece saving', () => {
+  it.each(['paused', 'closed'] as const)(
+    'sends unsaved words as soon as the class is %s',
+    async (gate) => {
+      const hook = mount();
+      await waitFor(() => expect(hook.result.current.holding).toBe(true));
+      const before = state.updates.length;
+      act(() => hook.result.current.onEditorChange('<p>last words</p>'));
+      hook.rerender({ paused: false, closed: false, [gate]: true });
+      await waitFor(
+        () => expect(state.updates.length).toBeGreaterThan(before),
+        { timeout: 500 }
+      );
+      expect(state.updates.at(-1)).toMatchObject({
+        html: '<p>last words</p>',
+      });
+      expect(hook.result.current.unsent).toEqual([]);
+    }
+  );
 });

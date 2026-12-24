@@ -1,4 +1,5 @@
 import type { WritingAssignmentSession, WritingResponse } from '@/types';
+import { studentAccess } from '@/utils/studentAccess';
 import { countWords } from '@/utils/wordCount';
 import { wordLimitBounds } from '@/utils/wordLimit';
 import {
@@ -104,6 +105,39 @@ export function writingClosed(
   const closeAt =
     own === null ? rowClose : rowClose === null ? own : Math.min(own, rowClose);
   return closeAt !== null && now > closeAt + WRITING_CLOSE_GRACE_MS;
+}
+
+const HELD_REASONS = new Set([
+  'student-paused',
+  'class-paused',
+  'class-not-open',
+]);
+
+export function writingPaused(
+  session: Pick<
+    WritingAssignmentSession,
+    'periodAccess' | 'studentAccess' | 'studentAccessFrom' | 'pausedStudents'
+  >,
+  studentUid: string,
+  classId: string | null,
+  now: number
+): boolean {
+  const { reason } = studentAccess({
+    session: {
+      periodAccess: session.periodAccess,
+      studentAccess: session.studentAccess,
+      studentAccessFrom: session.studentAccessFrom,
+      pausedStudents: session.pausedStudents,
+    },
+    uid: studentUid,
+    classKeys: classId ? [classId] : [],
+    now,
+  });
+  return (
+    HELD_REASONS.has(reason) ||
+    (reason === 'class-closed' &&
+      session.periodAccess?.[classId ?? '']?.state === 'closed')
+  );
 }
 
 export function deriveWritingView(args: {

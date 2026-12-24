@@ -16,7 +16,11 @@ import { useWritingPiece } from '@/hooks/useWritingPiece';
 import { dictationLanguages } from '@/utils/speechToText/languages';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
 import { effectivePageProtections } from '@/utils/pageProtections';
-import { deriveWritingView, writingClosed } from '@/utils/writingStudentView';
+import {
+  deriveWritingView,
+  writingClosed,
+  writingPaused,
+} from '@/utils/writingStudentView';
 import { LiveViewNotice } from '@/components/quiz/LiveViewNotice';
 import { syncServerTime } from '@/utils/serverTime';
 import {
@@ -82,6 +86,7 @@ const WritingPiecePage: React.FC<{
     studentUid,
     allowPaste: session.allowPaste === true,
     closed: writingClosed(session, pointerFacts, now),
+    isPaused: (own) => writingPaused(session, studentUid, own ?? classId, now),
   });
   const view = deriveWritingView({
     session,
