@@ -8,7 +8,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { isGlobalFeatureGranted } from './featureGrant';
 import { isExcludedFrom } from './permissionExclusion';
-import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloud';
+import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloudFeature';
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import {

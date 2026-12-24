@@ -31,6 +31,15 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { refusedClassTargets } from './verifiedClassList';
 import { parseBankSlots, type BankSlot } from './quizBankDraw';
 import { quizJoinCodeOwner } from './quizJoinCodeOwner';
+import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
+import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloudFeature';
+import { CLASS_LIVE_SECRETS, classLive } from './supportStaff/classLive';
+import {
+  carryQuizSupports,
+  savedReadAloudAll,
+  stimulusReadAloudText,
+  type CarryQuizSupportsArgs,
+} from './subLaunchSupports';
 
 const LAUNCHABLE_KINDS = [
   'quiz',
@@ -934,6 +943,10 @@ export interface SubLaunchDeps {
     rosterIds: readonly string[]
   ) => Promise<boolean>;
   hostOrgId?: (hostUid: string) => Promise<string>;
+  carryQuizSupports?: (
+    db: admin.firestore.Firestore,
+    args: CarryQuizSupportsArgs
+  ) => Promise<void>;
 }
 
 function randomJoinCode(): string {
@@ -1015,6 +1028,39 @@ async function liveHostAllowsAnonymousJoin(
   }
 }
 
+export const SUB_LAUNCH_READ_ALOUD_DEADLINE_MS = 15_000;
+
+async function liveCarryQuizSupports(
+  db: admin.firestore.Firestore,
+  args: CarryQuizSupportsArgs
+): Promise<void> {
+  try {
+    const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
+    if (!hmacSecret) return;
+    const [{ handleSetAssignmentTargets }, readAloud] = await Promise.all([
+      import('./studentAssignmentTargets'),
+      import('./quizReadAloud'),
+    ]);
+    await carryQuizSupports(db, args, {
+      hmacSecret,
+      setTargets: handleSetAssignmentTargets,
+      isLive: classLive(db),
+      prepareReadAloud: (sessionId, hostUid) =>
+        readAloud.prepareReadAloudAfterTargets(
+          sessionId,
+          hostUid,
+          [],
+          SUB_LAUNCH_READ_ALOUD_DEADLINE_MS
+        ),
+    });
+  } catch (err: unknown) {
+    console.error('[subLaunch] supports were not carried', {
+      sessionId: args.sessionId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 export const liveSubLaunchDeps: SubLaunchDeps = {
   now: () => Date.now(),
   newId: () => randomUUID(),
@@ -1022,6 +1068,7 @@ export const liveSubLaunchDeps: SubLaunchDeps = {
   hostHasFeature: liveHostHasFeature,
   hostAllowsAnonymousJoin: liveHostAllowsAnonymousJoin,
   hostOrgId: liveHostOrgId,
+  carryQuizSupports: liveCarryQuizSupports,
 };
 
 interface VaLaunchArgs {
@@ -1534,6 +1581,16 @@ export async function handleLaunchSubAssignment(
     hostUid,
     INPUT_SIGNALS_FEATURE
   );
+  const readAloudOn = await deps.hostHasFeature(
+    db,
+    hostUid,
+    QUIZ_READ_ALOUD_FEATURE_ID
+  );
+  const readAloudAll = readAloudOn && savedReadAloudAll(quizSnap.data());
+  const readAloudText = stimulusReadAloudText(
+    keyQuiz.questions,
+    keyQuiz.stimuli
+  );
   const publicQuestions = publicQuestionsFromKey(keyQuiz.questions);
   const quizTitle =
     typeof keyQuiz.title === 'string' && keyQuiz.title ? keyQuiz.title : 'Quiz';
@@ -1578,6 +1635,10 @@ export async function handleLaunchSubAssignment(
     ...(typeof keyQuiz.language === 'string'
       ? { language: keyQuiz.language }
       : {}),
+    ...(readAloudAll ? { readAloudAll: true } : {}),
+    ...(Object.keys(readAloudText).length > 0
+      ? { readAloudTextByStimulusId: readAloudText }
+      : {}),
   };
   const batch = db.batch();
   batch.set(db.doc(`quiz_sessions/${sessionId}`), {
@@ -1592,6 +1653,13 @@ export async function handleLaunchSubAssignment(
   });
   batch.set(db.doc(`users/${hostUid}/quiz_assignments/${sessionId}`), {
     ...assignment,
+    sessionOptions: {
+      ...(assignment.sessionOptions &&
+      typeof assignment.sessionOptions === 'object'
+        ? assignment.sessionOptions
+        : {}),
+      readAloudAll,
+    },
     extraPickScoring: true,
     ...stamp,
     ...targeting,
@@ -1619,14 +1687,27 @@ export async function handleLaunchSubAssignment(
   });
   await batch.commit();
 
+  if (deps.carryQuizSupports) {
+    await deps.carryQuizSupports(db, {
+      hostUid,
+      sessionId,
+      classIds: targeting.classIds,
+      rosterIds: pickedRosters,
+      readAloudAll,
+      readAloudOn,
+      now,
+    });
+  }
+
   return { sessionId, code };
 }
 
 export const launchSubAssignmentV1 = onCall(
   {
-    memory: '256MiB',
+    memory: '512MiB',
     timeoutSeconds: 120,
     cors: ALLOWED_ORIGINS,
+    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET, ...CLASS_LIVE_SECRETS],
     invoker: 'public',
   },
   async (request) => {

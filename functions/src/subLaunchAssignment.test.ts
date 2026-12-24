@@ -17,6 +17,15 @@ vi.mock('./featureGrant', async (importActual) => ({
     .loadTeacherBuildings,
 }));
 
+const { prepareReadAloudAfterTargets } = vi.hoisted(() => ({
+  prepareReadAloudAfterTargets: vi.fn(() => Promise.resolve()),
+}));
+vi.mock('./quizReadAloud', () => ({ prepareReadAloudAfterTargets }));
+vi.mock('./secrets', async (importActual) => ({
+  ...(await importActual<typeof import('./secrets')>()),
+  STUDENT_PSEUDONYM_HMAC_SECRET: { value: () => 'hmac' },
+}));
+
 vi.mock('firebase-functions/v2/https', () => ({
   onCall: (_opts: unknown, handler: unknown) => handler,
   HttpsError: class HttpsError extends Error {
@@ -36,12 +45,14 @@ import {
   glSessionPresentation,
   handleLaunchSubAssignment,
   liveSubLaunchDeps,
+  SUB_LAUNCH_READ_ALOUD_DEADLINE_MS,
   publicQuestionFromKey,
   publicQuestionsFromKey,
   sessionSectionsFromKey,
   allocateJoinCode,
   resolveTargeting,
   type SubLaunchCaller,
+  type SubLaunchDeps,
 } from './subLaunchAssignment';
 
 const NOW = 1_700_000_000_000;
@@ -369,7 +380,7 @@ const launch = (
   state: StubState = {},
   caller: SubLaunchCaller | null = SUB,
   data: unknown = input(),
-  runDeps: typeof deps = deps
+  runDeps: SubLaunchDeps = deps
 ) => {
   const { db, written } = stubDb(state);
   return {
@@ -2490,5 +2501,180 @@ describe('handleLaunchSubAssignment stimulus tabs and review step', () => {
     await run();
     expect(written[0].data.stimulusTabs).toBe(true);
     expect(written[0].data.reviewStep).toBe(true);
+  });
+});
+
+describe('read-aloud and student supports on a sub launch', () => {
+  const only = (on: string[]) =>
+    vi.fn((...args: unknown[]) =>
+      Promise.resolve(on.includes(String(args[2])))
+    );
+  const savedReadAloud = {
+    driveFileId: DRIVE_FILE,
+    behavior: {
+      sessionMode: 'student',
+      sessionOptions: { readAloudAll: true },
+      attemptLimit: 1,
+    },
+  };
+
+  it('turns read-aloud on for the class when the teacher saved it', async () => {
+    const carry = vi.fn(() => Promise.resolve());
+    const { run, written } = launch({ quiz: savedReadAloud }, SUB, input(), {
+      ...deps,
+      hostHasFeature: only(['quiz-read-aloud']),
+      carryQuizSupports: carry,
+    });
+
+    await run();
+
+    expect(written[0].data.readAloudAll).toBe(true);
+    expect(
+      (written[1].data.sessionOptions as Record<string, unknown>).readAloudAll
+    ).toBe(true);
+    expect(carry).toHaveBeenCalledWith(expect.anything(), {
+      hostUid: HOST,
+      sessionId: 'new-session-id',
+      classIds: ['class-A'],
+      rosterIds: [ROSTER],
+      readAloudAll: true,
+      readAloudOn: true,
+      now: NOW,
+    });
+  });
+
+  it('leaves read-aloud off without the host’s read-aloud flag', async () => {
+    const carry = vi.fn(() => Promise.resolve());
+    const { run, written } = launch({ quiz: savedReadAloud }, SUB, input(), {
+      ...deps,
+      hostHasFeature: only([]),
+      carryQuizSupports: carry,
+    });
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('readAloudAll');
+    expect(
+      (written[1].data.sessionOptions as Record<string, unknown>).readAloudAll
+    ).toBe(false);
+    expect(carry).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ readAloudAll: false, readAloudOn: false })
+    );
+  });
+
+  it('leaves read-aloud off when the teacher never saved it', async () => {
+    const { run, written } = launch({}, SUB, input(), {
+      ...deps,
+      hostHasFeature: only(['quiz-read-aloud']),
+    });
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('readAloudAll');
+  });
+
+  it('ignores a read-aloud setting the sub sends', async () => {
+    const { run, written } = launch(
+      {},
+      SUB,
+      input({
+        assignment: assignment({ sessionOptions: { readAloudAll: true } }),
+      }),
+      { ...deps, hostHasFeature: only(['quiz-read-aloud']) }
+    );
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('readAloudAll');
+    expect(
+      (written[1].data.sessionOptions as Record<string, unknown>).readAloudAll
+    ).toBe(false);
+  });
+
+  it('carries the passage text read-aloud speaks', async () => {
+    const { run, written } = launch({
+      key: {
+        payload: {
+          quiz: {
+            id: QUIZ,
+            title: 'Cells',
+            questions: [{ ...KEY_QUESTIONS[0], stimulusIds: ['st1', 'st2'] }],
+            stimuli: [
+              { id: 'st1', type: 'text', text: ' The cell divides. ' },
+              { id: 'st2', type: 'image', url: 'https://x', readAloudText: '' },
+              { id: 'st3', type: 'text', text: 'Never asked about' },
+            ],
+          },
+        },
+      },
+    });
+
+    await run();
+
+    expect(written[0].data.readAloudTextByStimulusId).toEqual({
+      st1: 'The cell divides.',
+    });
+  });
+
+  it('carries supports only after the session is written', async () => {
+    const order: string[] = [];
+    const { db, written } = stubDb({});
+    const carry = vi.fn(() => {
+      order.push(`carry after ${written.length} writes`);
+      return Promise.resolve();
+    });
+    await handleLaunchSubAssignment(db, SUB, input(), {
+      ...deps,
+      carryQuizSupports: carry,
+    });
+    expect(order).toEqual(['carry after 4 writes']);
+  });
+
+  it('warms English audio within a short fixed cap so the sub’s call returns in time', async () => {
+    const db = {
+      collection: () => ({
+        where: () => ({ get: () => Promise.resolve({ docs: [] }) }),
+      }),
+    };
+    await liveSubLaunchDeps.carryQuizSupports?.(db as never, {
+      hostUid: HOST,
+      sessionId: 'new-session-id',
+      classIds: ['class-A'],
+      rosterIds: [ROSTER],
+      readAloudAll: true,
+      readAloudOn: true,
+      now: NOW,
+    });
+
+    expect(SUB_LAUNCH_READ_ALOUD_DEADLINE_MS).toBe(15_000);
+    expect(prepareReadAloudAfterTargets).toHaveBeenCalledWith(
+      'new-session-id',
+      HOST,
+      [],
+      15_000
+    );
+  });
+
+  it('never fails the launch when carrying supports throws', async () => {
+    const db = {
+      collection: () => ({
+        where: () => ({ get: () => Promise.reject(new Error('offline')) }),
+      }),
+    };
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(
+      liveSubLaunchDeps.carryQuizSupports?.(db as never, {
+        hostUid: HOST,
+        sessionId: 'new-session-id',
+        classIds: ['class-A'],
+        rosterIds: [ROSTER],
+        readAloudAll: true,
+        readAloudOn: true,
+        now: NOW,
+      })
+    ).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
   });
 });
