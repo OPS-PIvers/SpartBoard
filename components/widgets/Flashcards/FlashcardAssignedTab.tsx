@@ -39,12 +39,15 @@ const isCheck = (a: FlashcardAssignment) => a.kind === 'check';
 
 const toResponses = (_a: FlashcardAssignment, docs: DocumentData[]) =>
   docs.map((d) =>
-    flashcardAssignedResponse({
-      classId: d.classId as string,
-      submittedAt: d.submittedAt as number | undefined,
-      score: d.score as number | undefined,
-      total: d.total as number | undefined,
-    })
+    flashcardAssignedResponse(
+      {
+        classId: d.classId as string,
+        submittedAt: d.submittedAt as number | undefined,
+        score: d.score as number | undefined,
+        total: d.total as number | undefined,
+      },
+      d.docId as string
+    )
   );
 
 export const FlashcardAssignedTab: React.FC<FlashcardAssignedTabProps> = ({

@@ -43,11 +43,9 @@ import { canTeacherSubmit, isTabLockedOut } from '@/utils/quizTeacherSubmit';
 import { MonitorStudent } from './useMonitorData';
 import { BucketKey } from './StatusBuckets';
 import {
-  MonitorFilterBy,
-  MonitorSortBy,
   isClaimedPaperRow,
   monitorAttemptCount,
-  orderRoster,
+  rosterListOrder,
 } from './monitorUtils';
 import {
   BAND_TINT,
@@ -418,8 +416,6 @@ export const RosterList: React.FC<RosterListProps> = ({
     (config.monitorShowTabWarnings ?? false) && tabWarningsAllowed;
   const showProf =
     (config.monitorShowProficiency ?? false) && bucket === 'done';
-  const sortBy: MonitorSortBy = config.monitorSortBy ?? 'first';
-  const filterBy: MonitorFilterBy = config.monitorFilterBy ?? 'all';
   const absent = [...notJoined].sort(
     (a, b) =>
       Number(a.absent) - Number(b.absent) || a.name.localeCompare(b.name)
@@ -433,24 +429,7 @@ export const RosterList: React.FC<RosterListProps> = ({
 
   const showFlags =
     bucket === 'inProgress' && !(config.monitorBoardView ?? true);
-  const handRaiseOn = session.handRaiseEnabled === true;
-  const hands =
-    showFlags && handRaiseOn ? students.filter((s) => s.hand != null) : [];
-  const handKeys = new Set(hands.map((s) => s.key));
-  const rest = orderRoster(
-    students.filter((s) => !handKeys.has(s.key)),
-    (s) => ({
-      name: s.name,
-      sortName: s.sortName,
-      status: s.response.status,
-      score: s.bandScore,
-      tabWarnings: s.tabWarnings,
-    }),
-    sortBy,
-    filterBy,
-    showToolbar
-  );
-
+  const { hands, rest } = rosterListOrder(students, bucket, config, session);
   return (
     <div
       className="flex flex-col animate-in fade-in slide-in-from-top-1 duration-200"

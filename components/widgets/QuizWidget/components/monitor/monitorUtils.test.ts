@@ -10,7 +10,11 @@ import {
   proficiencyBand,
   isClaimedPaperRow,
   monitorAttemptCount,
+  rosterListOrder,
 } from './monitorUtils';
+import { useWatchedStudent } from './useWatchedStudent';
+import type { MonitorStudent } from './useMonitorData';
+import { renderHook } from '@testing-library/react';
 import { buildDistribution } from '@/utils/answerDistribution';
 
 const NOW = 1_000_000_000;
@@ -330,5 +334,62 @@ describe('monitorAttemptCount', () => {
     ).toBe(2);
     expect(monitorAttemptCount({ status: 'completed' })).toBe(1);
     expect(monitorAttemptCount({ status: 'in-progress' })).toBe(1);
+  });
+});
+
+describe('rosterListOrder', () => {
+  const student = (
+    key: string,
+    name: string,
+    sortName: string,
+    bandScore: number,
+    hand: number | null = null
+  ) =>
+    ({
+      key,
+      name,
+      sortName,
+      bandScore,
+      hand,
+      tabWarnings: 0,
+      response: response({ studentUid: key }),
+    }) as unknown as MonitorStudent;
+  const joinOrder = [
+    student('c', 'Cy Adams', 'adams, cy', 90),
+    student('a', 'Al Zed', 'zed, al', 50),
+    student('b', 'Bo Moss', 'moss, bo', 70, 2),
+  ];
+  const keys = (...args: Parameters<typeof rosterListOrder>): string[] => {
+    const { hands, rest } = rosterListOrder(...args);
+    return [...hands, ...rest].map((s) => s.key);
+  };
+
+  it('gives Live view Next the order of the sorted list', () => {
+    const order = rosterListOrder(
+      joinOrder,
+      'inProgress',
+      { monitorSortBy: 'last' },
+      {}
+    ).rest;
+    expect(order.map((s) => s.key)).toEqual(['c', 'b', 'a']);
+    const { result } = renderHook(() => useWatchedStudent(order, 'c'));
+    expect(result.current.next?.key).toBe('b');
+  });
+
+  it('puts raised hands first when the list does', () => {
+    expect(
+      keys(
+        joinOrder,
+        'inProgress',
+        { monitorBoardView: false },
+        { handRaiseEnabled: true }
+      )
+    ).toEqual(['b', 'a', 'c']);
+  });
+
+  it('skips filtered out students but keeps the watched one in place', () => {
+    const config = { monitorFilterBy: 'hi' as const };
+    expect(keys(joinOrder, 'inProgress', config, {})).toEqual(['c']);
+    expect(keys(joinOrder, 'inProgress', config, {}, 'b')).toEqual(['b', 'c']);
   });
 });

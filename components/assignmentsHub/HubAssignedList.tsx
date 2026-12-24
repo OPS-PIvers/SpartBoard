@@ -153,7 +153,7 @@ function useResponsesByPath(paths: readonly string[]) {
           (snap) =>
             setByPath((prev) => ({
               ...prev,
-              [p]: snap.docs.map((d) => d.data()),
+              [p]: snap.docs.map((d) => ({ ...d.data(), docId: d.id })),
             })),
           (err) => {
             logError('HubAssignedList.responses', err, { path: p });
@@ -196,7 +196,9 @@ function tally(
       };
     case 'flashcards':
       return {
-        responses: (docs as FlashcardProgress[]).map(flashcardAssignedResponse),
+        responses: (docs as (FlashcardProgress & { docId: string })[]).map(
+          (d) => flashcardAssignedResponse(d, d.docId)
+        ),
         needsGrading: 0,
       };
     case 'activity-wall': {

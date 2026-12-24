@@ -605,7 +605,12 @@ export const WritingMonitorView: React.FC<{
         <Suspense fallback={null}>
           <WatchPanel
             session={session}
-            students={watchable}
+            students={watchable.filter(
+              (r) =>
+                r.bucket ===
+                (watchable.find((o) => o.key === watching)?.bucket ??
+                  'inProgress')
+            )}
             studentKey={watching}
             onSelect={setWatching}
             onClose={() => setWatching(null)}
