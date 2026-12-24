@@ -146,6 +146,7 @@ export interface ClassRosterMeta {
   classlinkSubject?: string;
   classlinkOrgId?: string;
   classlinkSyncedAt?: number;
+  contentRev?: string;
   classlinkPeriods?: string[];
   classlinkSyncSummary?: RosterSyncCounts;
   classlinkSyncBlocked?: {
