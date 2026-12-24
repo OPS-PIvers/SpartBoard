@@ -178,6 +178,13 @@ describe('district folder writes', () => {
       uid: 'u',
     }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(FolderAudienceError);
+    expect(
+      h.txUpdate.mock.calls.map((call: unknown[]) =>
+        String((call[0] as { path: string }).path)
+          .split('/')
+          .pop()
+      )
+    ).toEqual(['i2']);
     expect((err as InstanceType<typeof FolderAudienceError>).failedIds).toEqual(
       ['i1', 'i3']
     );

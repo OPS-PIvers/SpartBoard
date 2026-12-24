@@ -40,6 +40,8 @@ import {
   folderChain,
   folderPathLabel,
   followsFolder,
+  NO_FOLDER_AUDIENCE,
+  sameAudience,
   isInFolder,
   itemFolderId,
   itemsHiddenByMove,
@@ -210,8 +212,14 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
 
   const failedItems = failedIds.flatMap((id) => {
     const found = items.find((i) => i.id === id);
-    return found ? [found] : [];
+    if (!found || !followsFolder(folders, found)) return [];
+    const audience =
+      folderAudienceFor(folders, audiences, itemFolderId(folders, found))
+        ?.audience ?? NO_FOLDER_AUDIENCE;
+    return sameAudience(audience, found) ? [] : [found];
   });
+  const addFailedIds = (ids: readonly string[]) =>
+    setFailedIds((prev) => [...new Set([...prev, ...ids])]);
   const shownFailed = showAllFailed
     ? failedItems
     : failedItems.slice(0, FAILED_SHOWN);
@@ -246,7 +254,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
     try {
       await action();
     } catch (err) {
-      if (err instanceof FolderAudienceError) setFailedIds(err.failedIds);
+      if (err instanceof FolderAudienceError) addFailedIds(err.failedIds);
       else onError(err instanceof Error ? err.message : 'Save failed');
     } finally {
       setWorking(false);
@@ -863,7 +871,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                   );
                 } catch (err) {
                   if (!(err instanceof FolderAudienceError)) throw err;
-                  setFailedIds(err.failedIds);
+                  addFailedIds(err.failedIds);
                 }
                 setEditing(null);
               }}

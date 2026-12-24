@@ -263,6 +263,42 @@ describe('DistrictLibraryFolderView top level', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('adds new failures and drops items that now match their folder', async () => {
+    const user = userEvent.setup();
+    const props = (items: DistrictLibraryItem[]) => (
+      <DistrictLibraryFolderView
+        uid="admin"
+        items={items}
+        folders={twoFolders}
+        audiences={{}}
+        buildings={[]}
+        buildingName={(id) => id}
+        place="sci"
+        onPlaceChange={vi.fn()}
+        isBusy={() => false}
+        replaceDisabled={false}
+        onTogglePublished={vi.fn()}
+        onReplace={vi.fn()}
+        onRemove={vi.fn()}
+        onError={vi.fn()}
+      />
+    );
+    const both = [item('a', 'math'), item('b', 'math')];
+    const { rerender } = render(props(both));
+    await failFolderMove(user, ['a']);
+    const banner = await failFolderMove(user, ['b']);
+    expect(
+      within(banner).getByText("Access wasn't updated for 2 items.")
+    ).toBeInTheDocument();
+    rerender(props([{ ...both[0], everyone: false }, both[1]]));
+    expect(
+      within(screen.getByRole('alert')).getByText(
+        "Access wasn't updated for 1 item."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Bank a')).not.toBeInTheDocument();
+  });
+
   it('shows five failed items and folds the rest behind a count', async () => {
     const user = userEvent.setup();
     const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
