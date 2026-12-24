@@ -3779,6 +3779,8 @@ service cloud.firestore {
         function studentUpdateOk(s, k, u) {
           // Read once: the cap check and statusMoveOk both use it.
           let lim = s.get('attemptLimit', null);
+          // A retake: a turned-in attempt starts over.
+          let re = existing().get('status', '') == 'completed' && incoming().get('status', '') == 'joined';
           return u == existing().studentUid &&
            passesStudentClassGateIds(s.get('classIds', [])) &&
            // Student writes stop at the session close time (M17) or the run's end.
@@ -3844,14 +3846,14 @@ service cloud.firestore {
              (responseKey == request.auth.uid ||
               responseKey.matches('pin-' + keySeg(incoming().get('classPeriod', '')) + '-.*')))) &&
            // shorthands: on
-           k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'profileBlocked', 'grading', 'countedChoices']) &&
+           k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'profileBlocked', 'grading', 'countedChoices', 'supportRun']) &&
            // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
            (!k.hasAny(['profileBlocked']) || incoming().get('profileBlocked', null) in [true, null]) &&
-           // Only a retake (completed -> joined) strips the key, grades and picks, re-adds none, and the override keeps everything else.
-           (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'grading', 'countedChoices']) ||
-            (existing().get('status', '') == 'completed' && incoming().get('status', '') == 'joined' && keyGone(incoming()) &&
-             // Grades and picks a retake touches are deleted, never written.
-             !k.intersection(['grading', 'countedChoices'].toSet()).hasAny(incoming().keys()) &&
+           // Only a retake (completed -> joined) strips the key, grades, picks and added time, re-adds none, and the override keeps everything else.
+           (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'grading', 'countedChoices', 'supportRun']) ||
+            (re && keyGone(incoming()) &&
+             // Grades, picks and added time a retake touches are deleted, never written.
+             !k.intersection(['grading', 'countedChoices', 'supportRun'].toSet()).hasAny(incoming().keys()) &&
              // A missing or non-map override errors in diff(), which denies.
              (!k.hasAny(['resultsOverride']) ||
               incoming().resultsOverride.diff(existing().resultsOverride).affectedKeys().hasOnly(keyFields())))) &&
@@ -3864,8 +3866,7 @@ service cloud.firestore {
            (!k.hasAny(['attemptStartedAt']) ||
             (incoming().attemptStartedAt == request.time &&
              ((existing().get('attemptStartedAt', null) == null && timedRun(s)) ||
-              (existing().get('status', '') == 'completed' &&
-               incoming().get('status', '') == 'joined')))) &&
+              re))) &&
            // `timeUp` is set only on the submit itself, and cleared by a new attempt.
            (!k.hasAny(['timeUp']) ||
             (incoming().get('timeUp', null) == true &&
@@ -3887,7 +3888,7 @@ service cloud.firestore {
            (!k.hasAny(['servedQuestionIds']) ||
             (incoming().get('servedQuestionIds', null) == null &&
              (s.get('bankSlots', null) == null ||
-              (existing().get('status', '') == 'completed' && incoming().get('status', '') == 'joined'))) ||
+              re)) ||
             (s.get('bankSlots', null) == null &&
              s.get('assignmentId', '') != '' &&
              servedPointerOk(get(/databases/$(database)/documents/student_assignments/$(existing().studentUid)/items/$(s.assignmentId)).data))) &&

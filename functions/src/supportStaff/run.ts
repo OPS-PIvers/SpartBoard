@@ -305,8 +305,14 @@ async function reopenQuiz(
       multiplier,
       deps.now
     );
-    const clockRanOut =
-      r.timeUp === true || (deadline !== null && deps.now >= deadline);
+    const run = (r.supportRun ?? {}) as Doc;
+    const heldTime =
+      (typeof run.extraMs === 'number' && run.extraMs > 0) ||
+      typeof run.pausedAt === 'number';
+    const restartClock =
+      heldTime ||
+      r.timeUp === true ||
+      (deadline !== null && deps.now >= deadline);
     const attempts =
       typeof r.completedAttempts === 'number' ? r.completedAttempts : 0;
     const counted = (r.countedChoices ?? null) as Doc | null;
@@ -350,13 +356,13 @@ async function reopenQuiz(
       unlocked: true,
       unlockedAt: deps.now,
       unlockKind: reopen ? 'reopen' : FieldValue.delete(),
-      ...(clockRanOut
+      ...(restartClock
         ? {
             timeUp: FieldValue.delete(),
             attemptStartedAt: FieldValue.serverTimestamp(),
-            supportRun: FieldValue.delete(),
           }
         : {}),
+      supportRun: FieldValue.delete(),
       lastWriteAt: FieldValue.serverTimestamp(),
       supportAction: mark,
     });

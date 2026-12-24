@@ -123,12 +123,8 @@ import {
 import { getServerNow, retryWithFreshClock } from '@/utils/serverTime';
 import { quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
 import { deleteLiveLog, deleteLiveState } from '@/utils/quizLiveViewStore';
-import {
-  attemptClockRanOut,
-  classPauses,
-  clampQuizTimeLimitMinutes,
-  timestampMillis,
-} from '@/utils/quizTimeLimit';
+import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
+import { reopenRestartsClock } from '@/hooks/quizSession/reopenClock';
 import { withNotChosen } from '@/utils/quizSections';
 import { restorePassedAnswers } from '@/utils/quizCountedChoices';
 import {
@@ -590,22 +586,17 @@ export const useQuizSessionTeacher = (
             quizLedgerKey(sessionId, target.studentUid)
           )
         : null;
-      const clockRanOut = attemptClockRanOut(
-        target.timeUp,
-        timestampMillis(target.attemptStartedAt),
-        rawSession?.timeLimitMinutes,
-        Date.now(),
-        classPauses(
-          {
-            pauseSpans: rawSession?.pauseSpans,
-            pausedAt: rawSession?.pausedAt,
-            periodAccess: rawSession?.periodAccess,
-            studentAccess: rawSession?.studentAccess,
-            studentAccessFrom: rawSession?.studentAccessFrom,
-          },
-          target.classId,
-          { uid: target.studentUid, now: getServerNow() }
-        ).pauseSpans
+      const restartClock = reopenRestartsClock(
+        target,
+        {
+          timeLimitMinutes: rawSession?.timeLimitMinutes,
+          pauseSpans: rawSession?.pauseSpans,
+          pausedAt: rawSession?.pausedAt,
+          periodAccess: rawSession?.periodAccess,
+          studentAccess: rawSession?.studentAccess,
+          studentAccessFrom: rawSession?.studentAccessFrom,
+        },
+        getServerNow()
       );
       const currentAttempts = target.completedAttempts ?? 0;
       const refundedAttempts = Math.max(0, currentAttempts - 1);
@@ -640,7 +631,8 @@ export const useQuizSessionTeacher = (
         ...warningTakeBack(target, back),
         unlockKind: reopen ? 'reopen' : deleteField(),
         supportAction: teacherActionMark(reopen ? 'reopen' : 'unlock'),
-        ...(clockRanOut
+        supportRun: deleteField(),
+        ...(restartClock
           ? { timeUp: deleteField(), attemptStartedAt: serverTimestamp() }
           : {}),
         lastWriteAt: serverTimestamp(),

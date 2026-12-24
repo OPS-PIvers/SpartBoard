@@ -193,6 +193,7 @@ const writes: Record<
       revealedRubrics: { q1: { rubric: { id: 'r1' } } },
       grading: { q1: { pointsAwarded: 1, gradedBy: 't', gradedAt: 1 } },
       countedChoices: { attempt: 1, bySection: { s1: ['q1'] } },
+      supportRun: { extraMs: 300_000 },
       ...(c.timed ? { timeUp: true } : {}),
     },
     {
@@ -210,6 +211,7 @@ const writes: Record<
       'resultsOverride.revealedRubrics': deleteField(),
       grading: deleteField(),
       countedChoices: deleteField(),
+      supportRun: deleteField(),
       ...(c.timed
         ? { attemptStartedAt: serverTimestamp(), timeUp: deleteField() }
         : {}),
