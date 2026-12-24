@@ -136,6 +136,14 @@ vi.mock('@/hooks/useVideoActivityAssignments', () => ({
   }),
 }));
 
+const autoTranslate = vi.fn(
+  (meta: { translations?: unknown }, ..._rest: unknown[]) =>
+    Promise.resolve(meta.translations)
+);
+vi.mock('@/hooks/useAssignAutoTranslate', () => ({
+  useAssignAutoTranslate: () => autoTranslate,
+}));
+
 import { LtiDeepLinkPicker } from '@/components/lti/LtiDeepLinkPicker';
 
 describe('LtiDeepLinkPicker — assign stepper step bodies', () => {
@@ -189,6 +197,38 @@ describe('LtiDeepLinkPicker — assign stepper step bodies', () => {
         sessionOptions: expect.objectContaining({ shuffleQuestions: true }),
       })
     );
+  });
+});
+
+describe('LtiDeepLinkPicker — translations', () => {
+  beforeEach(() => {
+    signCallable.mockClear();
+    createAssignment.mockClear();
+    autoTranslate.mockClear();
+    vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(
+      () => undefined
+    );
+    window.history.pushState({}, '', '/lti/deep-link?lc=code-1');
+  });
+
+  it('assigns with the translations auto-translate returns', async () => {
+    const ready = { es: { driveFileId: 'es-1' } };
+    autoTranslate.mockResolvedValueOnce(ready);
+    render(<LtiDeepLinkPicker />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Quiz' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'My Quiz' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /add quiz to schoology/i })
+    );
+    await waitFor(() => expect(signCallable).toHaveBeenCalled());
+    expect(autoTranslate).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'quiz-1' }),
+      expect.objectContaining({ id: 'quiz-1' }),
+      {},
+      expect.any(Function)
+    );
+    const options = (createAssignment.mock.calls.at(-1) as unknown[])[2];
+    expect(options).toMatchObject({ translationIndex: ready });
   });
 });
 

@@ -187,6 +187,13 @@ const stepperBehavior = {
   attemptLimit: 1,
 };
 let stepperInitialBehavior: unknown = null;
+const mockAutoTranslate = vi.fn(
+  (meta: { translations?: unknown }, ..._rest: unknown[]) =>
+    Promise.resolve(meta.translations)
+);
+vi.mock('@/hooks/useAssignAutoTranslate', () => ({
+  useAssignAutoTranslate: () => mockAutoTranslate,
+}));
 vi.mock('@/components/plc/PlcQuizPickupStepper', () => ({
   PlcQuizPickupStepper: ({
     initialBehavior,
@@ -372,6 +379,21 @@ describe('PlcAssignmentsInProgressSubTab', () => {
       expect.objectContaining({ periodNames: ['Math 1'] }),
       expect.objectContaining({ rosterIds: ['r1'], initialStatus: 'paused' })
     );
+  });
+
+  it('assigns with the translations auto-translate returns', async () => {
+    const ready = { es: { driveFileId: 'es-1' } };
+    mockAutoTranslate.mockResolvedValueOnce(ready);
+    renderSubject();
+    await pickSyncAndAssign();
+    await waitFor(() => expect(createAssignment).toHaveBeenCalled());
+    expect(mockAutoTranslate).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ title: 'Cell Division Quiz' }),
+      {}
+    );
+    const options = (createAssignment.mock.calls[0] as unknown[])[2];
+    expect(options).toMatchObject({ translationIndex: ready });
   });
 
   it('a pickup prefills the canonical behavior and carries PLC linkage to the originator sheet', async () => {

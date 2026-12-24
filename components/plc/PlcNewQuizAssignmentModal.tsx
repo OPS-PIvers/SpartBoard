@@ -31,6 +31,7 @@ import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
 import type { AssignClassesValue } from '@/utils/assignTargets';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { useAssignAutoTranslate } from '@/hooks/useAssignAutoTranslate';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
 import { useQuizHandRaiseMode } from '@/hooks/useQuizHandRaiseMode';
 import {
@@ -69,6 +70,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
   const periodAccess = useAssignPeriodAccess(updateRoster);
   const handRaiseMode = useQuizHandRaiseMode();
   const { setAssignmentTargets } = useSetAssignmentTargets();
+  const autoTranslateTargetedLocales = useAssignAutoTranslate(addToast);
   const [stepperClasses, setStepperClasses] = useState<AssignClassesValue>({
     classIds: [],
     studentsByClass: {},
@@ -181,6 +183,11 @@ export const PlcNewQuizAssignmentModal: React.FC<
           bellWindow: periodAccess?.bellWindow,
           questions: content.questions,
         });
+        const translationIndex = await autoTranslateTargetedLocales(
+          pickedQuiz,
+          data,
+          stepperPlan.mixed.targeting?.overridesByKey ?? {}
+        );
         const {
           plcLinkage,
           plcPoolSyncGroupId,
@@ -210,7 +217,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
           plcLinkage,
           plcPoolSyncGroupId,
           plcTemplateSyncGroupId,
-          translationIndex: pickedQuiz.translations,
+          translationIndex,
         });
         const { id: assignmentId } = await createAssignment(
           buildAssignQuizRef({
@@ -313,6 +320,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
       saveLastAssignSettings,
       setAssignmentTargets,
       setAssignmentTargetSkippedCount,
+      autoTranslateTargetedLocales,
     ]
   );
 

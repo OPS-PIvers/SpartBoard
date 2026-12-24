@@ -73,6 +73,17 @@ describe('useQuizAutoTranslate (translations a class needs at assign)', () => {
     );
   });
 
+  it('sends the missing-language warning to the caller when it passes one', async () => {
+    vi.mocked(autoTranslateForAssign).mockResolvedValue({});
+    const notify = vi.fn();
+    await render().autoTranslateTargetedLocales(meta, data, spanish, notify);
+    expect(notify).toHaveBeenCalledWith(
+      "Spanish wasn't ready in time. Those students will see English.",
+      'warning'
+    );
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
   it('never translates a district copy, and says who sees English', async () => {
     await render({ isDistrictCopy: () => true }).autoTranslateTargetedLocales(
       meta,

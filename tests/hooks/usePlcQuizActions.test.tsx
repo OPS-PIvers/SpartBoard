@@ -20,6 +20,13 @@ const stepperBehavior = {
   attemptLimit: 2,
   finalScore: 'highest',
 };
+const mockAutoTranslate = vi.fn(
+  (meta: { translations?: unknown }, ..._rest: unknown[]) =>
+    Promise.resolve(meta.translations)
+);
+vi.mock('@/hooks/useAssignAutoTranslate', () => ({
+  useAssignAutoTranslate: () => mockAutoTranslate,
+}));
 vi.mock('@/components/plc/PlcQuizPickupStepper', () => ({
   PlcQuizPickupStepper: ({
     title,
@@ -466,6 +473,20 @@ describe('usePlcQuizActions', () => {
         'quiz',
         'highest'
       );
+    });
+
+    it('assigns with the translations auto-translate returns', async () => {
+      const ready = { es: { driveFileId: 'es-1' } };
+      mockAutoTranslate.mockResolvedValueOnce(ready);
+      await assignVia(pickCopy);
+      await waitFor(() => expect(createAssignment).toHaveBeenCalled());
+      expect(mockAutoTranslate).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ title: 'Photosynthesis Quiz' }),
+        {}
+      );
+      const options = (createAssignment.mock.calls[0] as unknown[])[2];
+      expect(options).toMatchObject({ translationIndex: ready });
     });
 
     it('links the assignment to the PLC via buildPlcLinkage, never with a sheetUrl', async () => {
