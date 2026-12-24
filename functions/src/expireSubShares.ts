@@ -19,6 +19,21 @@ const ORPHAN_GRACE_MS = ORPHAN_GRACE_DAYS * 24 * 60 * 60 * 1000;
 
 const PENDING_REAPS = 'sub_share_pending_reaps';
 
+export const SUB_SHARE_CLEANUPS = 'sub_share_cleanups';
+
+type ShareCollection = 'shared_boards' | 'shared_collections';
+
+export interface SubShareCleanupRecord {
+  collection: ShareCollection;
+  shareId: string;
+  hostUid: string | null;
+  expiresAt: number;
+  movedAt: number;
+  triedAt: number;
+  driveGrants: Array<{ fileId: string; permissionId: string }>;
+  namesFileId?: string;
+}
+
 interface SubstituteShareData {
   intendedMode?: string;
   expiresAt?: number;
@@ -120,7 +135,7 @@ function livePermissionIds(
 async function revokeShareGrants(
   db: FirebaseFirestore.Firestore,
   ctx: RevokeContext,
-  doc: ExpiredDocSnap,
+  shareId: string,
   hostUid: string | undefined,
   grants: NonNullable<SubstituteShareData['driveGrants']>,
   namesFileId: string | undefined,
@@ -157,14 +172,14 @@ async function revokeShareGrants(
     }
     if (namesFileId) {
       const name = await ctx.revoker.getFileName(token, namesFileId);
-      if (name === `${doc.id}-names.json`) {
+      if (name === `${shareId}-names.json`) {
         await ctx.revoker.trashFile(token, namesFileId);
       }
     }
     return 'revoked';
   } catch (err) {
     console.warn(
-      `[expireSubShares] Drive revoke failed for share ${doc.id}:`,
+      `[expireSubShares] Drive revoke failed for share ${shareId}:`,
       safeErr(err)
     );
     return 'failed';
@@ -281,9 +296,108 @@ async function reapPendingCollections(
   }
 }
 
+function cleanupRecordId(collectionName: ShareCollection, shareId: string) {
+  return `${collectionName}-${shareId}`;
+}
+
+async function moveToCleanupRecord(
+  db: FirebaseFirestore.Firestore,
+  collectionName: ShareCollection,
+  shareId: string,
+  host: string | undefined,
+  expiresAt: number,
+  grants: NonNullable<SubstituteShareData['driveGrants']>,
+  namesFileId: string | undefined,
+  now: number
+): Promise<boolean> {
+  const record: SubShareCleanupRecord = {
+    collection: collectionName,
+    shareId,
+    hostUid: host ?? null,
+    expiresAt,
+    movedAt: now,
+    triedAt: now,
+    driveGrants: grants.flatMap((g) =>
+      g?.fileId && g.permissionId
+        ? [{ fileId: g.fileId, permissionId: g.permissionId }]
+        : []
+    ),
+    ...(namesFileId ? { namesFileId } : {}),
+  };
+  try {
+    await db
+      .collection(SUB_SHARE_CLEANUPS)
+      .doc(cleanupRecordId(collectionName, shareId))
+      .set(record);
+    return true;
+  } catch (err) {
+    console.warn(
+      `[expireSubShares] could not write the cleanup record for ${collectionName} share ${shareId}; keeping the share:`,
+      safeErr(err)
+    );
+    return false;
+  }
+}
+
+async function retryCleanupRecords(
+  db: FirebaseFirestore.Firestore,
+  ctx: RevokeContext,
+  now: number
+): Promise<{ cleared: number; kept: number }> {
+  const records = await db
+    .collection(SUB_SHARE_CLEANUPS)
+    .orderBy('triedAt', 'asc')
+    .limit(SWEEP_PAGE_SIZE)
+    .get();
+  let cleared = 0;
+  let kept = 0;
+  for (const rec of records.docs) {
+    const data = rec.data() as Partial<SubShareCleanupRecord>;
+    const grants = Array.isArray(data.driveGrants) ? data.driveGrants : [];
+    const shareId = typeof data.shareId === 'string' ? data.shareId : rec.id;
+    const outcome = await revokeShareGrants(
+      db,
+      ctx,
+      shareId,
+      typeof data.hostUid === 'string' ? data.hostUid : undefined,
+      grants,
+      typeof data.namesFileId === 'string' ? data.namesFileId : undefined,
+      now
+    );
+    if (outcome !== 'revoked') {
+      kept += 1;
+      if (outcome !== 'defer') {
+        await rec.ref.update({ triedAt: now }).catch((err) => {
+          console.warn(
+            `[expireSubShares] cleanup record ${rec.id} retry time not saved:`,
+            safeErr(err)
+          );
+        });
+      }
+      continue;
+    }
+    try {
+      await rec.ref.delete();
+      cleared += 1;
+    } catch (err) {
+      kept += 1;
+      console.warn(
+        `[expireSubShares] cleanup record ${rec.id} revoked but not deleted; retrying next run:`,
+        safeErr(err)
+      );
+    }
+  }
+  if (records.size > 0) {
+    console.log(
+      `[expireSubShares] cleanup records: ${cleared} revoked and cleared, ${kept} still waiting for the host to connect Drive`
+    );
+  }
+  return { cleared, kept };
+}
+
 async function sweepCollection(
   db: FirebaseFirestore.Firestore,
-  collectionName: string,
+  collectionName: ShareCollection,
   now: number,
   hostField: 'originalAuthor' | 'hostUid',
   deleteBoardsSubcollection: boolean,
@@ -308,7 +422,8 @@ async function sweepCollection(
     };
     const grants = Array.isArray(data.driveGrants) ? data.driveGrants : [];
     const expiredAt = typeof data.expiresAt === 'number' ? data.expiresAt : 0;
-    const host = data[hostField];
+    const rawHost = data[hostField];
+    const host = typeof rawHost === 'string' ? rawHost : undefined;
 
     if (grants.length > 0) {
       const namesFileId =
@@ -318,8 +433,8 @@ async function sweepCollection(
       const outcome = await revokeShareGrants(
         db,
         ctx,
-        doc,
-        typeof host === 'string' ? host : undefined,
+        doc.id,
+        host,
         grants,
         namesFileId,
         now
@@ -327,34 +442,44 @@ async function sweepCollection(
       if (outcome !== 'revoked') {
         if (outcome === 'defer' || expiredAt > now - ORPHAN_GRACE_MS) {
           stillInGrace += 1;
-        } else {
-          orphanedGrantCount += grants.length;
-          const notified =
-            typeof host === 'string'
-              ? await ctx.revoker
-                  .notifyHost(
-                    host,
-                    `${collectionName}-${doc.id}`,
-                    grants.length
-                  )
-                  .catch((err) => {
-                    console.warn(
-                      `[expireSubShares] host email failed:`,
-                      safeErr(err)
-                    );
-                    return false;
-                  })
-              : false;
-          console.warn(
-            `[expireSubShares] KEEPING ${collectionName} share ${doc.id} (host ${host}) ` +
-              `with ${grants.length} unrevoked Drive permissions until the host reconnects Drive` +
-              `${notified ? ' (host emailed)' : ''}. Manual revocation needed for: ` +
-              grants
-                .map((g) => `${g.email}@${g.fileId}:${g.permissionId}`)
-                .join(', ')
-          );
+          continue;
         }
-        continue;
+        const moved = await moveToCleanupRecord(
+          db,
+          collectionName,
+          doc.id,
+          host,
+          expiredAt,
+          grants,
+          namesFileId,
+          now
+        );
+        if (!moved) {
+          stillInGrace += 1;
+          continue;
+        }
+        orphanedGrantCount += grants.length;
+        const notified =
+          host !== undefined
+            ? await ctx.revoker
+                .notifyHost(
+                  host,
+                  cleanupRecordId(collectionName, doc.id),
+                  grants.length
+                )
+                .catch((err) => {
+                  console.warn(
+                    `[expireSubShares] host email failed:`,
+                    safeErr(err)
+                  );
+                  return false;
+                })
+            : false;
+        console.warn(
+          `[expireSubShares] moved ${grants.length} unrevoked Drive permissions of ${collectionName} share ${doc.id} ` +
+            `(host ${host}) to ${SUB_SHARE_CLEANUPS}/${cleanupRecordId(collectionName, doc.id)} and deleting the share` +
+            `${notified ? ' (host emailed)' : ''}`
+        );
       }
     }
     readyToDelete.push(doc);
@@ -423,7 +548,7 @@ async function sweepCollection(
   console.log(
     `[expireSubShares] deleted ${deleted} expired substitute ${collectionName} ` +
       `(${stillInGrace} still in ${ORPHAN_GRACE_DAYS}-day grace window; ` +
-      `${orphanedGrantCount} unrevoked Drive permissions kept past grace)`
+      `${orphanedGrantCount} unrevoked Drive permissions moved to cleanup records)`
   );
   return { deleted, inGrace: stillInGrace, orphanedGrants: orphanedGrantCount };
 }
@@ -432,13 +557,24 @@ export async function runExpireSubShares(
   db: FirebaseFirestore.Firestore,
   now: number = Date.now(),
   revoker: GrantRevoker = NO_REVOKER
-): Promise<{ boards: SweepResult; collections: SweepResult }> {
+): Promise<{
+  boards: SweepResult;
+  collections: SweepResult;
+  cleanups: { cleared: number; kept: number };
+}> {
   const ctx: RevokeContext = {
     revoker,
     deadline: Date.now() + DRIVE_BUDGET_MS,
     tokens: new Map(),
     live: new Map(),
   };
+  const cleanups = await retryCleanupRecords(db, ctx, now).catch((err) => {
+    console.error(
+      '[expireSubShares] cleanup record retry failed:',
+      safeErr(err)
+    );
+    return { cleared: 0, kept: 0 };
+  });
   const [boardsResult, collectionsResult] = await Promise.allSettled([
     sweepCollection(db, 'shared_boards', now, 'originalAuthor', false, ctx),
     sweepCollection(db, 'shared_collections', now, 'hostUid', true, ctx),
@@ -467,6 +603,7 @@ export async function runExpireSubShares(
     boards: (boardsResult as PromiseFulfilledResult<SweepResult>).value,
     collections: (collectionsResult as PromiseFulfilledResult<SweepResult>)
       .value,
+    cleanups,
   };
 }
 

@@ -215,8 +215,8 @@ export async function reconcileExpiredSubShares(
     }
     // If any revoke failed, leave the doc behind. The throttle won't fire
     // (sweep throws on the next operation OR returns "partial" — see
-    // below), so next session will try again; the server keeps the doc
-    // and logs it past 7 days.
+    // below), so next session will try again; past 7 days the server
+    // moves the grants to an admin-only cleanup record and deletes the doc.
   }
 
   if (failed > 0) {

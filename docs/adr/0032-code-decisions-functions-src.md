@@ -372,9 +372,9 @@ Status: accepted. 831 entries.
 
 - **sweep-failure-alerting**: Both sweeps have already completed (allSettled above guarantees neither aborted the other), so re-throwing here is safe and surfaces a persistent failure as a failed invocation — an error metric that can drive a Cloud Monitoring alert — instead of a silent success that lets expired shares accumulate until someone notices the logs.
 - **firestore-subcollection-reap**: Collection parents carry boards/, content/ and keys/ sub-collections; reap them after the parent delete succeeds, since subcollections aren't cascaded.
-- **sub-shares-purge-safety**: Never delete while grants stand: this doc is the only record either revoke path reads.
+- **sub-shares-purge-safety**: Never delete a share while its grants stand unless they are saved first. Past the 7-day grace window the fileId and permissionId pairs (and a Collection's names file id) move to an admin-only `sub_share_cleanups/{collection}-{shareId}` record, the host is emailed once, and only then is the share deleted (Paul, 2026-12-22). Each run retries up to 500 records as the host, least recently tried first, and deletes each one once its revoke succeeds, skipping any permission a live share of the same host still uses. The record holds no student data.
 - **sub-share-composite-index**: Equality on intendedMode + range on expiresAt — requires a composite index on (intendedMode ASC, expiresAt ASC); declared in firestore.indexes.json for both collections.
-- **sub-shares-purge-safety**: A transient Drive or Firestore error must never lead to a purge.
+- **sub-shares-purge-safety**: A transient token error or a spent Drive budget keeps the share. A failed cleanup-record write keeps the share too, so grants are never dropped.
 
 ## `functions/src/extensionAuth.ts`
 
