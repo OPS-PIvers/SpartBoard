@@ -13,6 +13,7 @@ import {
   CONDITIONS_PROTOCOL,
   OPEN_URL_PROTOCOL,
   PICK_ANY_PROTOCOL,
+  type SuggestPicture,
 } from './extensionProtocol';
 import { handoffPress } from './handoff';
 import { needsCrossSite, webTourSequenceOf } from './tourSequence';
@@ -26,7 +27,12 @@ const clock = () => Date.now();
 export interface WebTourCheckHandlers {
   onStart: (sig: string) => void;
   onResult: (sig: string, stepId: string, result: WebTourCheckResult) => void;
-  onSuggest?: (sig: string, stepId: string, locator: WebTourLocator) => void;
+  onSuggest?: (
+    sig: string,
+    stepId: string,
+    locator: WebTourLocator,
+    picture?: SuggestPicture
+  ) => void;
   onStatus: (message: string) => void;
   summary?: () => string;
 }
@@ -80,7 +86,12 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
           return;
         }
         if (event.type === 'web-tour/suggest') {
-          latest.current.onSuggest?.(sig, event.stepId, event.locator);
+          latest.current.onSuggest?.(
+            sig,
+            event.stepId,
+            event.locator,
+            event.picture
+          );
           return;
         }
         end(

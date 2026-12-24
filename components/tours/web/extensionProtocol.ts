@@ -9,8 +9,11 @@ import {
   type WebTourStableAttrs,
   type TourMarkupShape,
 } from '@/types';
+import type { RecordedWebStep } from './recorderProtocol';
 
-export const EXTENSION_PROTOCOL_VERSION = 22;
+export type SuggestPicture = NonNullable<RecordedWebStep['picture']>;
+
+export const EXTENSION_PROTOCOL_VERSION = 23;
 
 export const SCORED_MATCH_PROTOCOL = 4;
 
@@ -53,6 +56,8 @@ export const PICK_IN_CHECK_PROTOCOL = 20;
 export const PLAY_TO_PROTOCOL = 21;
 
 export const RESUME_PROTOCOL = 22;
+
+export const FIX_PICTURE_PROTOCOL = 23;
 
 export const MAX_CHECK_VALUE = 200;
 
@@ -214,6 +219,7 @@ export interface WebTourSuggestPost {
   stepId: string;
   locator: WebTourLocator;
   runId?: string;
+  picture?: SuggestPicture;
 }
 
 export type WebTourPortPost =
@@ -761,8 +767,12 @@ export function progressForPage(
   msg: WebTourPortPost,
   protocol: number
 ): WebTourPortPost | null {
-  if (msg.type === 'web-tour/suggest')
-    return protocol >= SUGGEST_PROTOCOL ? msg : null;
+  if (msg.type === 'web-tour/suggest') {
+    if (protocol < SUGGEST_PROTOCOL) return null;
+    if (protocol >= FIX_PICTURE_PROTOCOL || !msg.picture) return msg;
+    const { picture: _picture, ...rest } = msg;
+    return rest;
+  }
   if (isCheckProgress(msg)) return protocol >= CHECK_PROTOCOL ? msg : null;
   if (msg.type !== 'web-tour/step' || msg.match !== 'score') return msg;
   return protocol >= SCORED_MATCH_PROTOCOL ? msg : { ...msg, match: 'text' };
