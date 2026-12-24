@@ -276,6 +276,23 @@ describe('CourseImportScreen', () => {
     expect(screen.getByText(/Already in your library/)).toBeInTheDocument();
   });
 
+  it('labels a page on Skip already saved as flashcards', async () => {
+    render(
+      <CourseImportScreen
+        file={file}
+        api={makeApi({
+          isDuplicate: (row, target) =>
+            row.kind === 'page' && target === 'flashcards',
+        })}
+        onClose={vi.fn()}
+      />
+    );
+    expect(
+      await screen.findByLabelText('Import Reading as')
+    ).toHaveDisplayValue('Skip');
+    expect(screen.getByText(/Already in your library/)).toBeInTheDocument();
+  });
+
   it('lists a row that failed and retries only it', async () => {
     const save = vi
       .fn()
