@@ -145,14 +145,14 @@ describe('CourseImportScreen', () => {
     );
   });
 
-  it('names only the kinds of item that went into the course folder', async () => {
+  it('says where each kind of saved item went', async () => {
     render(
       <CourseImportScreen file={file} api={makeApi()} onClose={vi.fn()} />
     );
     fireEvent.click(await screen.findByRole('button', { name: /Import 3/ }));
     expect(
       await screen.findByText(
-        '2 items saved. Quizzes are in the “Biology” folder.'
+        '2 items saved. Quizzes are in the “Biology” folder. Activity Walls are in the Activity Wall widget.'
       )
     ).toBeInTheDocument();
   });
@@ -163,7 +163,80 @@ describe('CourseImportScreen', () => {
       <CourseImportScreen file={file} api={makeApi()} onClose={vi.fn()} />
     );
     fireEvent.click(await screen.findByRole('button', { name: /Import 2/ }));
-    expect(await screen.findByText('1 item saved.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        '1 item saved. Activity Walls are in the Activity Wall widget.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('names the PDF library for a saved PDF', async () => {
+    readCourse.mockResolvedValueOnce({
+      ...course,
+      tests: [],
+      materials: [
+        {
+          id: 'f1',
+          kind: 'file',
+          title: 'Lab sheet',
+          folderPath: [],
+          fileName: 'lab.pdf',
+          zipPath: 'lab.pdf',
+        },
+      ],
+    });
+    render(
+      <CourseImportScreen file={file} api={makeApi()} onClose={vi.fn()} />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Import 1/ }));
+    expect(
+      await screen.findByText('1 item saved. PDFs are in the PDF library.')
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the places once the saved items show up in the library', async () => {
+    const savedIds = new Set<string>();
+    const save = vi.fn((row: { id: string }) => {
+      savedIds.add(row.id);
+      return Promise.resolve();
+    });
+    const { rerender } = render(
+      <CourseImportScreen
+        file={file}
+        api={makeApi({ save })}
+        onClose={vi.fn()}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Import 3/ }));
+    await screen.findByText(/2 items saved/);
+    rerender(
+      <CourseImportScreen
+        file={file}
+        api={makeApi({ save, isDuplicate: (row) => savedIds.has(row.id) })}
+        onClose={vi.fn()}
+      />
+    );
+    expect(
+      await screen.findByText(
+        '2 items saved. Quizzes are in the “Biology” folder. Activity Walls are in the Activity Wall widget.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('gives each row a source key from the course and the item', async () => {
+    const api = makeApi();
+    render(<CourseImportScreen file={file} api={api} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Import 3/ }));
+    await screen.findByText(/2 items saved/);
+    expect(api.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'discussion:d1',
+        sourceKey: 'schoology-course:Biology:discussion:d1',
+      }),
+      'activityWall',
+      'Biology',
+      true
+    );
   });
 
   it('adds flashcards to the folder line once an AI page is saved', async () => {
@@ -184,7 +257,7 @@ describe('CourseImportScreen', () => {
     );
     expect(
       await screen.findByText(
-        '3 items saved. Quizzes and flashcards are in the “Biology” folder.'
+        '3 items saved. Quizzes and flashcards are in the “Biology” folder. Activity Walls are in the Activity Wall widget.'
       )
     ).toBeInTheDocument();
   });

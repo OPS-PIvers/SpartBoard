@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  courseSourceKey,
+  hasSourceKey,
   isAiTarget,
   isDuplicate,
   nextAiBatch,
@@ -172,5 +174,16 @@ describe('isDuplicate', () => {
     expect(isDuplicate(['Biology'], 'Cells Quiz', existing, folders)).toBe(
       false
     );
+  });
+});
+
+describe('hasSourceKey', () => {
+  it('matches an item saved from the same course item', () => {
+    const key = courseSourceKey('Biology', 'file:f1');
+    expect(hasSourceKey(key, [{ sourceKey: key }, {}])).toBe(true);
+    expect(
+      hasSourceKey(key, [{ sourceKey: courseSourceKey('Chem', 'file:f1') }])
+    ).toBe(false);
+    expect(hasSourceKey(undefined, [{}])).toBe(false);
   });
 });

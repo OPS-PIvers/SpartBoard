@@ -1004,6 +1004,61 @@ describe('DashboardView Gestures & Navigation', () => {
     act(() => closeImportScreen());
   });
 
+  it('says course import is off when a course export is dropped without it', () => {
+    const addToast = vi.fn();
+    const dashboard = (
+      useDashboard as unknown as () => Record<string, unknown>
+    )();
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...dashboard,
+      addToast,
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const courseFile = new File(['x'], 'biology.imscc');
+    const dropEvent = Object.assign(new Event('drop', { bubbles: true }), {
+      clientX: 500,
+      clientY: 500,
+      dataTransfer: { files: [courseFile], getData: vi.fn(() => '') },
+    });
+    fireEvent(dashboardRoot, dropEvent);
+    expect(addToast).toHaveBeenCalledWith(expect.any(String), 'info');
+    expect(mockAddWidget).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet about a dropped course export without the course import preview', () => {
+    const addToast = vi.fn();
+    const dashboard = (
+      useDashboard as unknown as () => Record<string, unknown>
+    )();
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...dashboard,
+      addToast,
+    });
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { uid: 'teacher-1' },
+      canAccessFeature: vi.fn(
+        (id: string) =>
+          id !== 'universal-import' && id !== 'import-schoology-course'
+      ),
+      canAccessWidget: vi.fn().mockReturnValue(true),
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const dropEvent = Object.assign(new Event('drop', { bubbles: true }), {
+      clientX: 500,
+      clientY: 500,
+      dataTransfer: {
+        files: [new File(['x'], 'biology.imscc')],
+        getData: vi.fn(() => ''),
+      },
+    });
+    fireEvent(dashboardRoot, dropEvent);
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
   it('leaves text dropped into a dialog field to that field when universal-import is on', () => {
     (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       user: { uid: 'teacher-1' },
