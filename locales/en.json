@@ -2625,7 +2625,7 @@
       "left": "{{count}} left",
       "refreshMenu": "Refresh menu",
       "clearAll": "Clear all assignments",
-      "assignMoreOutsideGroup": "Assign {{count}} more, {{hidden}} outside this group",
+      "assignMoreOutsideGroup": "{{count}} left ({{hidden}} in other groups)",
       "dailyLunchCount": "Daily Lunch Count",
       "submitReport": "Submit Report",
       "assignMore_one": "Assign {{count}} More Student",

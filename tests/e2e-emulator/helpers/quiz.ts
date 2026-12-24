@@ -65,7 +65,41 @@ export const addQuizWidget = async (page: Page): Promise<Locator> => {
   return library;
 };
 
-export const createQuiz = async (page: Page, title: string): Promise<void> => {
+export interface ChoiceQuestion {
+  prompt: string;
+  options: [string, string, string, string];
+  correct: 'A' | 'B' | 'C' | 'D';
+}
+
+export const ADDITION_QUESTION: ChoiceQuestion = {
+  prompt: QUESTION_PROMPT,
+  options: ['3', '4', '5', '22'],
+  correct: 'B',
+};
+
+const addChoiceQuestion = async (
+  editor: Locator,
+  { prompt, options, correct }: ChoiceQuestion
+): Promise<void> => {
+  await editor.getByRole('button', { name: 'Add', exact: true }).click();
+  const promptField = editor.getByRole('textbox', { name: 'Question prompt' });
+  await expect(promptField).toBeEmpty();
+  await promptField.fill(prompt);
+  for (const [index, letter] of ['A', 'B', 'C', 'D'].entries()) {
+    await editor
+      .getByRole('textbox', { name: `Option ${letter}`, exact: true })
+      .fill(options[index]);
+  }
+  await editor
+    .getByRole('radio', { name: `Option ${correct} is correct` })
+    .check();
+};
+
+export const createQuiz = async (
+  page: Page,
+  title: string,
+  questions: ChoiceQuestion[] = [ADDITION_QUESTION]
+): Promise<void> => {
   const editor = page.getByRole('dialog');
   await expect(async () => {
     if (await editor.isVisible()) return;
@@ -77,17 +111,9 @@ export const createQuiz = async (page: Page, title: string): Promise<void> => {
     await expect(editor).toBeVisible({ timeout: 2000 });
   }).toPass();
   await editor.getByRole('textbox', { name: 'Title' }).fill(title);
-  await editor.getByRole('button', { name: 'Add', exact: true }).click();
-  await editor
-    .getByRole('textbox', { name: 'Question prompt' })
-    .fill(QUESTION_PROMPT);
-  const options = { A: '3', B: '4', C: '5', D: '22' };
-  for (const [letter, text] of Object.entries(options)) {
-    await editor
-      .getByRole('textbox', { name: `Option ${letter}`, exact: true })
-      .fill(text);
+  for (const question of questions) {
+    await addChoiceQuestion(editor, question);
   }
-  await editor.getByRole('radio', { name: 'Option B is correct' }).check();
   await expect(editor.getByText('Saved', { exact: true })).toBeVisible();
   await expect(editor.getByText(/Not ready to use yet/)).toHaveCount(0);
   await editor.getByRole('button', { name: 'Close' }).last().click();
@@ -128,4 +154,23 @@ export const readJoinCode = async (widget: Locator): Promise<string> => {
   const text = (await code.innerText()).trim();
   await widget.getByRole('button', { name: 'Back' }).click();
   return text;
+};
+
+export const assignQuizToClass = async (
+  page: Page,
+  library: Locator,
+  widget: Locator,
+  { title, className }: { title: string; className: string }
+): Promise<string> => {
+  await library.getByRole('button', { name: 'Assign', exact: true }).click();
+  const stepper = page.getByRole('dialog', { name: title });
+  await stepper.getByRole('checkbox', { name: new RegExp(className) }).check();
+  await stepper.getByRole('button', { name: 'Assign', exact: true }).click();
+  await expect(stepper).toBeHidden();
+  await library
+    .getByRole('tabpanel')
+    .getByRole('button', { name: 'Monitor', exact: true })
+    .click();
+  await expect(widget.getByText('Live', { exact: true })).toBeVisible();
+  return readJoinCode(widget);
 };

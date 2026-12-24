@@ -1428,7 +1428,7 @@
       "left_other": "Faltan {{count}}",
       "refreshMenu": "Actualizar menú",
       "clearAll": "Borrar todas las asignaciones",
-      "assignMoreOutsideGroup": "Asigna {{count}} más, {{hidden}} fuera de este grupo",
+      "assignMoreOutsideGroup": "Quedan {{count}} ({{hidden}} en otros grupos)",
       "dailyLunchCount": "Conteo diario de almuerzo",
       "submitReport": "Enviar informe",
       "assignMore_one": "Asigna {{count}} estudiante más",
