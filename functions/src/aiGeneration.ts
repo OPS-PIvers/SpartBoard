@@ -40,7 +40,7 @@ import {
   resetAiModelConfigCache,
   vertexClientOptions,
 } from './aiModelConfig';
-import { generateAi, type AiPart } from './aiRouter';
+import { generateAi, type AiPart, type AiRequest } from './aiRouter';
 import { isAiIntegrationId } from './aiIntegrations';
 import {
   buildFlashcardsPrompt,
@@ -571,6 +571,23 @@ async function refundAiUsage(
   });
 }
 
+function chargedAi(db: admin.firestore.Firestore, charge: AiUsageCharge) {
+  let replied = false;
+  return {
+    generate: async (req: AiRequest) => {
+      const result = await generateAi(db, req);
+      replied = true;
+      return result;
+    },
+    refundIfUnanswered: async () => {
+      if (replied) return;
+      await refundAiUsage(db, charge).catch((error: unknown) => {
+        console.error('AI usage refund failed:', safeErr(error));
+      });
+    },
+  };
+}
+
 export {
   enforceAiFeatureAccess,
   recordAiUsage,
@@ -788,6 +805,13 @@ export const generateWithAI = onCall(
       throw new HttpsError('internal', 'Failed to verify AI usage limits.');
     }
 
+    const ai = chargedAi(db, {
+      docIds: [
+        `${uid}_${today}`,
+        ...(specificFeatureId ? [`${uid}_${specificFeatureId}_${today}`] : []),
+      ],
+      id: randomUUID(),
+    });
     const aiConfig = await getAiModelConfig(db);
     const geminiConfig = aiConfig;
 
@@ -1134,7 +1158,7 @@ Output JSON ONLY in this exact shape:
           ? buildQuizResponseSchema(Number(data?.typeCounts?.MA) >= 1)
           : undefined;
 
-      const result = await generateAi(db, {
+      const result = await ai.generate({
         integration: genType as AIData['type'],
         claudeTimeoutMs: 180_000,
         parts,
@@ -1226,6 +1250,7 @@ Output JSON ONLY in this exact shape:
       return { ...parsed, _modelConfigUsedFallback: geminiConfig.usedFallback };
     } catch (error: unknown) {
       console.error('AI Generation Error Details:', safeErr(error));
+      await ai.refundIfUnanswered();
 
       if (error instanceof HttpsError) throw error;
 
@@ -1804,24 +1829,23 @@ export const generateVideoActivity = onCall(
           uid,
           data.source
         );
-    if (!isAdmin) {
-      await enforceAiFeatureAccess(
-        db,
-        request.auth.token,
-        uid,
-        'video-activity-ai',
-        true,
-        fromImport ? await videoImportExtraCap(db) : undefined
-      );
-    } else {
-      await recordAiUsage(
-        db,
-        request.auth.token,
-        uid,
-        'video-activity-ai',
-        fromImport ? VIDEO_IMPORT_AI_FEATURE_ID : undefined
-      );
-    }
+    const charge = isAdmin
+      ? await recordAiUsage(
+          db,
+          request.auth.token,
+          uid,
+          'video-activity-ai',
+          fromImport ? VIDEO_IMPORT_AI_FEATURE_ID : undefined
+        )
+      : await enforceAiFeatureAccess(
+          db,
+          request.auth.token,
+          uid,
+          'video-activity-ai',
+          true,
+          fromImport ? await videoImportExtraCap(db) : undefined
+        );
+    const ai = chargedAi(db, charge);
 
     const systemPrompt = buildVideoActivityPrompt(
       counts,
@@ -1831,7 +1855,7 @@ export const generateVideoActivity = onCall(
     );
 
     try {
-      const result = await generateAi(db, {
+      const result = await ai.generate({
         integration: 'video-activity',
         parts: [
           { text: systemPrompt },
@@ -1877,6 +1901,7 @@ export const generateVideoActivity = onCall(
       };
     } catch (error: unknown) {
       console.error('[generateVideoActivity] Gemini error:', safeErr(error));
+      await ai.refundIfUnanswered();
       if (error instanceof HttpsError) throw error;
       const detail = error instanceof Error ? error.message : 'unknown error';
       throw new HttpsError('internal', `AI generation failed: ${detail}`);
@@ -2006,6 +2031,37 @@ export const transcribeVideoWithGemini = onCall(
       );
     }
 
+    const { url, typeCounts, durationSeconds } = data;
+
+    const { counts, total } = normalizeTypeCounts<VideoQuestionType>(
+      VIDEO_QUESTION_TYPES,
+      typeCounts
+    );
+    if (total <= 0) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Select at least one question to generate.'
+      );
+    }
+    const bufferedTotal = bufferedRequestCount(total);
+
+    const videoId = extractYouTubeVideoId(url);
+
+    if (!videoId) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Could not extract a video ID from the provided URL.'
+      );
+    }
+
+    const cleanDuration =
+      typeof durationSeconds === 'number' &&
+      Number.isFinite(durationSeconds) &&
+      durationSeconds > 0
+        ? Math.floor(durationSeconds)
+        : undefined;
+
+    let charge: AiUsageCharge;
     if (!isAdmin) {
       const today = new Date().toISOString().split('T')[0];
       const overallUsageRef = db.collection('ai_usage').doc(`${uid}_${today}`);
@@ -2072,6 +2128,10 @@ export const transcribeVideoWithGemini = onCall(
             { merge: true }
           );
         });
+        charge = {
+          docIds: [overallUsageRef.id, specificUsageRef.id],
+          id: randomUUID(),
+        };
       } catch (error) {
         if (error instanceof HttpsError) throw error;
         console.error('Transcription usage check error:', safeErr(error));
@@ -2081,7 +2141,7 @@ export const transcribeVideoWithGemini = onCall(
         );
       }
     } else {
-      await recordAiUsage(
+      charge = await recordAiUsage(
         db,
         request.auth.token,
         uid,
@@ -2089,36 +2149,7 @@ export const transcribeVideoWithGemini = onCall(
       );
     }
 
-    const { url, typeCounts, durationSeconds } = data;
-
-    const { counts, total } = normalizeTypeCounts<VideoQuestionType>(
-      VIDEO_QUESTION_TYPES,
-      typeCounts
-    );
-    if (total <= 0) {
-      throw new HttpsError(
-        'invalid-argument',
-        'Select at least one question to generate.'
-      );
-    }
-    const bufferedTotal = bufferedRequestCount(total);
-
-    const videoId = extractYouTubeVideoId(url);
-
-    if (!videoId) {
-      throw new HttpsError(
-        'invalid-argument',
-        'Could not extract a video ID from the provided URL.'
-      );
-    }
-
-    const cleanDuration =
-      typeof durationSeconds === 'number' &&
-      Number.isFinite(durationSeconds) &&
-      durationSeconds > 0
-        ? Math.floor(durationSeconds)
-        : undefined;
-
+    const ai = chargedAi(db, charge);
     const systemPrompt = buildVideoActivityPrompt(
       counts,
       total,
@@ -2127,7 +2158,7 @@ export const transcribeVideoWithGemini = onCall(
     );
 
     try {
-      const result = await generateAi(db, {
+      const result = await ai.generate({
         integration: 'video-transcription',
         legacyModel: perm.config?.model,
         parts: [
@@ -2176,6 +2207,7 @@ export const transcribeVideoWithGemini = onCall(
         '[transcribeVideoWithGemini] Gemini error:',
         safeErr(error)
       );
+      await ai.refundIfUnanswered();
       if (error instanceof HttpsError) throw error;
       const detail = error instanceof Error ? error.message : 'unknown error';
       const msg = `AI generation failed: ${detail}`;
@@ -2299,16 +2331,19 @@ export const generateGuidedLearning = onCall(
     }
 
     const token = request.auth?.token ?? {};
-    if (
-      !(await resolveCallerIsAdminFor(db, token, [
-        'gemini-functions',
-        'guided-learning-ai',
-      ]))
-    ) {
-      await enforceAiFeatureAccess(db, token, uid, 'guided-learning-ai', false);
-    } else {
-      await recordAiUsage(db, token, uid, 'guided-learning-ai');
-    }
+    const charge = (await resolveCallerIsAdminFor(db, token, [
+      'gemini-functions',
+      'guided-learning-ai',
+    ]))
+      ? await recordAiUsage(db, token, uid, 'guided-learning-ai')
+      : await enforceAiFeatureAccess(
+          db,
+          token,
+          uid,
+          'guided-learning-ai',
+          false
+        );
+    const ai = chargedAi(db, charge);
 
     try {
       const imageCount = images.length;
@@ -2400,7 +2435,7 @@ Writing:
         });
       });
 
-      const response = await generateAi(db, {
+      const response = await ai.generate({
         integration: 'guided-learning',
         parts,
         systemInstruction,
@@ -2434,6 +2469,7 @@ Writing:
         _modelConfigUsedFallback: response.usedFallbackConfig,
       };
     } catch (error: unknown) {
+      await ai.refundIfUnanswered();
       if (error instanceof HttpsError) throw error;
       console.error('[generateGuidedLearning] Gemini error:', safeErr(error));
       const detail = error instanceof Error ? error.message : 'unknown error';
@@ -2460,29 +2496,22 @@ export const draftGuidedLearningStepTextV1 = onCall(
     const db = admin.firestore();
     await assertAiTeacherCaller(db, request.auth.token);
     const parsedRequest = parseStepTextRequest(request.data);
-    if (
-      !(await resolveCallerIsAdminFor(db, request.auth.token, [
-        'gemini-functions',
-        'guided-learning-ai',
-      ]))
-    ) {
-      await enforceAiFeatureAccess(
-        db,
-        request.auth.token,
-        request.auth.uid,
-        'guided-learning-ai',
-        false
-      );
-    } else {
-      await recordAiUsage(
-        db,
-        request.auth.token,
-        request.auth.uid,
-        'guided-learning-ai'
-      );
-    }
+    const { uid, token } = request.auth;
+    const charge = (await resolveCallerIsAdminFor(db, token, [
+      'gemini-functions',
+      'guided-learning-ai',
+    ]))
+      ? await recordAiUsage(db, token, uid, 'guided-learning-ai')
+      : await enforceAiFeatureAccess(
+          db,
+          token,
+          uid,
+          'guided-learning-ai',
+          false
+        );
+    const ai = chargedAi(db, charge);
     try {
-      const response = await generateAi(db, {
+      const response = await ai.generate({
         integration: 'guided-learning-step-text',
         parts: buildStepTextParts(parsedRequest),
         systemInstruction: STEP_TEXT_SYSTEM_INSTRUCTION,
@@ -2495,6 +2524,7 @@ export const draftGuidedLearningStepTextV1 = onCall(
         ),
       };
     } catch (error: unknown) {
+      await ai.refundIfUnanswered();
       if (error instanceof HttpsError) throw error;
       console.error(
         '[draftGuidedLearningStepTextV1] Gemini error:',
