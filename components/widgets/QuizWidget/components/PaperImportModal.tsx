@@ -131,12 +131,33 @@ export interface PaperImportRequestExtra extends PaperKeptPagesRequestField {
 
 export interface PaperImportWrittenResult {
   keptWritten?: { seat: number; questionId: string }[];
+  keptScores?: { seat: number; questionId: string; score: number }[];
+  keptRubrics?: { seat: number; questionId: string }[];
+  skippedRubrics?: {
+    seat: number;
+    questionId: string;
+    criterionId: string;
+  }[];
   jobsCreated?: number;
   pagesQueued?: number;
   pagesOverQuota?: number;
 }
 
 type ImportResult = ImportPaperResponsesResult & PaperImportWrittenResult;
+
+const keptListsOf = (
+  ...parts: PaperImportWrittenResult[]
+): Required<
+  Pick<
+    PaperImportWrittenResult,
+    'keptWritten' | 'keptScores' | 'keptRubrics' | 'skippedRubrics'
+  >
+> => ({
+  keptWritten: parts.flatMap((p) => p.keptWritten ?? []),
+  keptScores: parts.flatMap((p) => p.keptScores ?? []),
+  keptRubrics: parts.flatMap((p) => p.keptRubrics ?? []),
+  skippedRubrics: parts.flatMap((p) => p.skippedRubrics ?? []),
+});
 
 interface PaperImportModalProps {
   quiz: QuizData;
@@ -603,6 +624,16 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const item = map ? rubricItemsOf(map)[0] : undefined;
     return item?.label ?? writtenLabels.get(questionId) ?? '';
   };
+  const criterionOf = (questionId: string, criterionId: string) => {
+    const question = quiz.questions.find((q) => q.id === questionId);
+    return [
+      question?.rubricSnapshot,
+      question?.modifiedRubricSnapshot,
+      question?.modifiedLevel2?.rubricSnapshot,
+    ]
+      .flatMap((r) => r?.criteria ?? [])
+      .find((c) => c.id === criterionId);
+  };
   const rubricInfoOf = (
     rubric: SheetRubric,
     criterionId: string
@@ -613,14 +644,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           .flatMap((i) => i.criteria)
           .find((c) => c.criterionId === criterionId)
       : undefined;
-    const question = quiz.questions.find((q) => q.id === rubric.questionId);
-    const criterion = [
-      question?.rubricSnapshot,
-      question?.modifiedRubricSnapshot,
-      question?.modifiedLevel2?.rubricSnapshot,
-    ]
-      .flatMap((r) => r?.criteria ?? [])
-      .find((c) => c.id === criterionId);
+    const criterion = criterionOf(rubric.questionId, criterionId);
     const labelOf = (levelId: string) =>
       criterion?.levels.find((l) => l.id === levelId)?.label;
     return {
@@ -1346,7 +1370,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const keptScanId = pageScan?.scanId ?? '';
     const written: number[] = [];
     const collisions: ImportPaperCollision[] = [];
-    const keptWritten: { seat: number; questionId: string }[] = [];
+    const parts: ImportResult[] = [];
     let jobsCreated = 0;
     let pagesQueued = 0;
     let pagesOverQuota = 0;
@@ -1372,7 +1396,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       );
       written.push(...part.written);
       collisions.push(...part.collisions);
-      keptWritten.push(...(part.keptWritten ?? []));
+      parts.push(part);
       jobsCreated += part.jobsCreated ?? 0;
       pagesQueued += part.pagesQueued ?? 0;
       pagesOverQuota += part.pagesOverQuota ?? 0;
@@ -1380,7 +1404,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     return {
       written,
       collisions,
-      keptWritten,
+      ...keptListsOf(...parts),
       jobsCreated,
       pagesQueued,
       pagesOverQuota,
@@ -1537,10 +1561,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       setResult({
         written: [...result.written, ...part.written],
         collisions: result.collisions.filter((c) => !replaceSeats.has(c.seat)),
-        keptWritten: [
-          ...(result.keptWritten ?? []),
-          ...(part.keptWritten ?? []),
-        ],
+        ...keptListsOf(result, part),
         jobsCreated: (result.jobsCreated ?? 0) + (part.jobsCreated ?? 0),
         pagesQueued: (result.pagesQueued ?? 0) + (part.pagesQueued ?? 0),
         pagesOverQuota:
@@ -2479,6 +2500,80 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     );
   };
 
+  const renderKeptList = (
+    title: string,
+    rows: { seat: number; questionId: string; detail?: string }[],
+    hint?: string
+  ) => {
+    if (rows.length === 0) return null;
+    return (
+      <section className="rounded-xl border border-slate-200 p-3">
+        <p className="text-sm font-bold text-slate-900">{title}</p>
+        {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+        <ul className="mt-2 space-y-0.5 text-sm text-slate-700">
+          {rows.map((row) => {
+            const sheet = assembled?.sheets.find((s) => s.seat === row.seat);
+            return (
+              <li key={`${row.seat}:${row.questionId}`}>
+                {sheet ? sheetLabel(sheet, rosters) : `Seat ${row.seat}`}
+                {` · question ${writtenLabelOf(row.questionId)}`}
+                {row.detail && ` · ${row.detail}`}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  };
+
+  const renderKeptLists = (done: ImportResult) => {
+    const {
+      keptWritten,
+      keptScores,
+      keptRubrics,
+      skippedRubrics: skipped,
+    } = keptListsOf(done);
+    const skippedByAnswer = new Map<
+      string,
+      { seat: number; questionId: string; names: string[] }
+    >();
+    for (const { seat, questionId, criterionId } of skipped) {
+      const key = `${seat}:${questionId}`;
+      const row = skippedByAnswer.get(key) ?? { seat, questionId, names: [] };
+      row.names.push(criterionOf(questionId, criterionId)?.name ?? 'Category');
+      skippedByAnswer.set(key, row);
+    }
+    return (
+      <>
+        {renderKeptList(
+          `${plural(keptWritten.length, 'written answer')} kept`,
+          keptWritten,
+          'Already graded or edited, so the new scan did not replace them.'
+        )}
+        {renderKeptList(
+          keptScores.length === 1
+            ? 'Kept the grader’s score'
+            : 'Kept the grader’s scores',
+          keptScores.map((k) => ({ ...k, detail: `paper score ${k.score}` }))
+        )}
+        {renderKeptList(
+          keptRubrics.length === 1
+            ? 'Kept the grader’s rubric'
+            : 'Kept the grader’s rubrics',
+          keptRubrics
+        )}
+        {renderKeptList(
+          'Skipped rubric categories',
+          [...skippedByAnswer.values()].map((row) => ({
+            ...row,
+            detail: row.names.join(', '),
+          })),
+          'Not in the student’s rubric.'
+        )}
+      </>
+    );
+  };
+
   const renderDone = () => {
     if (!result) return null;
     return (
@@ -2511,29 +2606,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             )}
           </div>
         </div>
-        {(result.keptWritten?.length ?? 0) > 0 && (
-          <section className="rounded-xl border border-slate-200 p-3">
-            <p className="text-sm font-bold text-slate-900">
-              {plural(result.keptWritten?.length ?? 0, 'written answer')} kept
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Already graded or edited, so the new scan did not replace them.
-            </p>
-            <ul className="mt-2 space-y-0.5 text-sm text-slate-700">
-              {(result.keptWritten ?? []).map((kept) => {
-                const sheet = assembled?.sheets.find(
-                  (s) => s.seat === kept.seat
-                );
-                return (
-                  <li key={`${kept.seat}:${kept.questionId}`}>
-                    {sheet ? sheetLabel(sheet, rosters) : `Seat ${kept.seat}`}
-                    {` · question ${writtenLabelOf(kept.questionId)}`}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
+        {renderKeptLists(result)}
         {result.collisions.length > 0 && (
           <section className="rounded-xl border border-amber-200 bg-amber-50 p-3">
             <p className="text-sm font-bold text-amber-900">

@@ -1,6 +1,6 @@
 # Quiz paper sheets: score bubbles for written answers
 
-**Status:** built, except the import summary line (AB-731). Settled with Paul 2026-11-30 in the project thread "Design paper score bubbles for written answers". Layout A was picked from three whole-page mockups (`/mnt/project-files/score-bubbles/`).
+**Status:** built. Settled with Paul 2026-11-30 in the project thread "Design paper score bubbles for written answers". Layout A was picked from three whole-page mockups (`/mnt/project-files/score-bubbles/`).
 
 **Flag:** `paper-score-bubbles`, a `GlobalFeature` with `stage: 'preview'`, `defaultAccessLevel: 'admin'`, `defaultEnabled: true`, `missingDocPublic: false`, `afterLaunch: 'keep'`, `requires: 'paper-handwritten-responses'`, in the same category as the other paper flags. Add it to `functions/src/featureMissingDoc.ts` too.
 

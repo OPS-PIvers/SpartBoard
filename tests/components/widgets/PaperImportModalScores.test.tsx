@@ -250,4 +250,56 @@ describe('PaperImportModal with score bubbles', () => {
     const bySeat = await importAll(onImport);
     expect(bySeat.get(1)?.written?.[0]).not.toHaveProperty('score');
   });
+
+  it('lists the scores and rubrics the import kept, including after a replace', async () => {
+    const { onImport } = setup([
+      sheet(1, [{ questionId: 's3', values: [3] }]),
+      sheet(2, [{ questionId: 's3', values: [2] }]),
+    ]);
+    onImport
+      .mockImplementationOnce(() =>
+        Promise.resolve({
+          written: [1],
+          collisions: [
+            {
+              seat: 2,
+              responseKey: 'r2',
+              fromOtherBatch: false,
+              existingSubmittedAt: null,
+            },
+          ],
+          keptScores: [{ seat: 1, questionId: 's3', score: 3 }],
+          skippedRubrics: [
+            { seat: 1, questionId: 's3', criterionId: 'gone-1' },
+            { seat: 1, questionId: 's3', criterionId: 'gone-2' },
+          ],
+        })
+      )
+      .mockImplementationOnce(() =>
+        Promise.resolve({
+          written: [2],
+          collisions: [],
+          keptScores: [{ seat: 2, questionId: 's3', score: 2 }],
+          keptRubrics: [{ seat: 2, questionId: 's3' }],
+        })
+      );
+
+    await importAll(onImport);
+    expect(
+      await screen.findByText('Kept the grader’s score')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Skipped rubric categories')).toBeInTheDocument();
+    expect(screen.getByText(/Category, Category/)).toBeInTheDocument();
+    expect(screen.queryByText(/Kept the grader’s rubric/)).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('Replace seat 2'));
+    fireEvent.click(screen.getByRole('button', { name: 'Replace selected' }));
+    expect(
+      await screen.findByText('Kept the grader’s scores')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Kept the grader’s rubric')).toBeInTheDocument();
+    expect(screen.getByText(/paper score 3/)).toBeInTheDocument();
+    expect(screen.getByText(/paper score 2/)).toBeInTheDocument();
+    expect(screen.getByText('Skipped rubric categories')).toBeInTheDocument();
+  });
 });

@@ -1,6 +1,6 @@
 # Quiz paper sheets: rubric pages that fill the digital rubric
 
-**Status:** built, except the import summary lines (AB-731). Paul picked the layout on 2026-11-30 in the "Print rubrics" thread: mockup A2, a bubble in the bottom-right of each level cell (`/mnt/project-files/rubric-print/bubbles/A2-bubble-bottom-right.png`).
+**Status:** built. Paul picked the layout on 2026-11-30 in the "Print rubrics" thread: mockup A2, a bubble in the bottom-right of each level cell (`/mnt/project-files/rubric-print/bubbles/A2-bubble-bottom-right.png`).
 
 **Flag:** `paper-rubric-pages`, a `GlobalFeature` with `stage: 'preview'`, `defaultAccessLevel: 'admin'`, `defaultEnabled: true`, `missingDocPublic: false`, `afterLaunch: 'keep'`, `requires: 'paper-handwritten-responses'`, in the quiz `questions` group beside `paper-score-bubbles`. Registered in `functions/src/featureMissingDoc.ts` and `functions/src/mcp/tourConditionList.ts`.
 
