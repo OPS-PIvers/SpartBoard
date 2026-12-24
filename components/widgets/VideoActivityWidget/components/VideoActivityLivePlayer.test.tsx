@@ -106,6 +106,7 @@ vi.mock('@/hooks/useVideoActivityLiveControls', () => ({
 interface PlayerProps {
   onTick: (s: number, d: number, playing: boolean) => void;
   paused: boolean;
+  questionVisible: boolean;
   seekRequest: { time: number; nonce: number } | null;
   startSeconds?: number;
 }
@@ -357,5 +358,68 @@ describe('VideoActivityLivePlayer open question', () => {
     fireEvent.click(screen.getByRole('button', { name: 'End' }));
     await waitFor(() => expect(onEnd).toHaveBeenCalledOnce());
     expect(controls.end).toHaveBeenCalledOnce();
+  });
+});
+
+describe('VideoActivityLivePlayer notes', () => {
+  const noteSession = (timestamp: number): VideoActivitySession => ({
+    ...makeSession('active'),
+    notes: [{ id: 'n1', timestamp, text: 'Watch the membrane' }],
+  });
+  const playTo = (...seconds: number[]) =>
+    seconds.forEach((s) => act(() => player.props?.onTick(s, 60, true)));
+  const continueNote = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+  it('pauses on a note over the video and resumes from Continue', () => {
+    renderPlayer(noteSession(5));
+    fireEvent.click(screen.getByRole('button', { name: 'Play video' }));
+    playTo(4.8, 5.05);
+    const overlay = screen.getByTestId('va-live-note');
+    expect(within(overlay).getByText('Watch the membrane')).toBeInTheDocument();
+    expect(player.props?.paused).toBe(true);
+    expect(player.props?.questionVisible).toBe(true);
+    expect(screen.getByRole('button', { name: 'Play video' })).toBeDisabled();
+    continueNote();
+    expect(screen.queryByTestId('va-live-note')).not.toBeInTheDocument();
+    expect(player.props?.paused).toBe(false);
+    playTo(5.3);
+    expect(screen.queryByTestId('va-live-note')).not.toBeInTheDocument();
+    Object.values(controls).forEach((write) =>
+      expect(write).not.toHaveBeenCalled()
+    );
+  });
+
+  it('shows a note just before a question, then opens the question', () => {
+    renderPlayer(noteSession(9.9));
+    playTo(9.8, 10.05);
+    expect(screen.getByTestId('va-live-note')).toBeInTheDocument();
+    expect(controls.openQuestion).not.toHaveBeenCalled();
+    expect(player.props?.seekRequest?.time).toBe(9.9);
+    playTo(9.9);
+    continueNote();
+    playTo(10.1);
+    expect(controls.openQuestion).toHaveBeenCalledWith('q1', 10);
+  });
+
+  it('shows a note at a question time after Resume', () => {
+    renderPlayer(noteSession(10));
+    playTo(9.8, 10.05);
+    expect(controls.openQuestion).toHaveBeenCalledWith('q1', 10);
+    expect(screen.queryByTestId('va-live-note')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Play video' }));
+    playTo(10.2, 10.4);
+    expect(screen.getByTestId('va-live-note')).toBeInTheDocument();
+  });
+
+  it('shows a note again after the teacher rewinds past it', () => {
+    renderPlayer(noteSession(5));
+    playTo(4.8, 5.05);
+    continueNote();
+    const slider = screen.getByRole('slider', { name: /video position/i });
+    fireEvent.change(slider, { target: { value: '2' } });
+    fireEvent.pointerUp(slider);
+    playTo(2, 4.8, 5.05);
+    expect(screen.getByTestId('va-live-note')).toBeInTheDocument();
   });
 });
