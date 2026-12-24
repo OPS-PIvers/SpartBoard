@@ -292,6 +292,7 @@ export const useFlashcardAssignments = (
         ...(plcLink
           ? { plcId: plcLink.plcId, syncGroupId: plcLink.syncGroupId }
           : {}),
+        rosterIds,
         classIds,
         classId: classIds[0] ?? '',
         ...(periodNames.length > 0 ? { periodNames } : {}),
