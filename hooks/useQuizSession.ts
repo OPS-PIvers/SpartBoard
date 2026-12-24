@@ -1014,8 +1014,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
   }, [session?.mediaResponseEnabled]);
   const paperWrittenIdsRef = useRef<readonly string[]>([]);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
+  useLayoutEffect(() => {
+    paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
+  }, [session?.paperWrittenQuestionIds]);
   const isPaperAnswered = useCallback(
     (existing: QuizResponse, questionId: string) =>
       !!existing.answers?.some(
