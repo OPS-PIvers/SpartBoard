@@ -2,7 +2,7 @@
 
 These are the non-obvious decisions, invariants and platform quirks that used to sit as code comments in this area. They moved here so the code carries no comments. Each entry names the file it applies to; the topic tag is a search handle.
 
-Status: accepted. 831 entries.
+Status: accepted. 833 entries.
 
 ## `functions/src/activityWallArchive.test.ts`
 
@@ -989,7 +989,9 @@ Status: accepted. 831 entries.
 ## `functions/src/pollCodePointer.ts`
 
 - **poll-code-pointer**: Only mintPollCodeV1 starts a pointer, so a chosen code can't be taken or tested.
-- **poll-voter-salt**: A deleted or retired session can't be resumed, so its voter salt goes; a resumable one keeps it so a device keeps its voter id.
+- **poll-voter-salt**: A deleted or retired session takes no votes, so its voter salt goes. A stopped session that can be resumed keeps it, so a device keeps its voter id.
+- **poll-voter-salt**: A board copy can still bring back a deleted or retired session. When it comes back with no salt, its joins and votes go before the code reopens. The votes carry voter ids from the lost salt, and an open phone's join still holds one, so a rejoining student would count twice. Checking for the salt keeps a repeated event from wiping votes cast after the return. Doing it in the trigger covers every client, older open tabs too.
+- **poll-voter-salt**: The trigger retries on failure. Every step re-reads the stored state, and the code stays parked until the clear finishes, so no new join can create a salt and stop a retried clear partway.
 - **poll-code-pointer**: Keeps poll_codes/{code} pointing at the session a join code should open, so clients never write pointers.
 
 ## `functions/src/pollCodeResolve.ts`
