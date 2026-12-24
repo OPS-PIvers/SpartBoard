@@ -7,6 +7,7 @@ import React, {
   useLayoutEffect,
 } from 'react';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
+import { prefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
 import { useDashboardCanvasStateGetter } from '@/context/dashboardCanvasStore';
@@ -1238,7 +1239,12 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       };
       pendingFinishRef.current = finish;
 
-      if (visualStyle === 'flash') {
+      if (visualStyle !== 'wheel' && prefersReducedMotion()) {
+        setDisplayResult(winnerName);
+        if (soundEnabledRef.current) playWinner();
+        endSpin();
+        finish();
+      } else if (visualStyle === 'flash') {
         let count = 0;
         const stop = repeat(() => {
           const liveStudents = studentsRef.current;
