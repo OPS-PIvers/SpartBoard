@@ -203,6 +203,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'require-school-profile': 'full',
   'results-fullscreen': 'full',
   'excluded-student-count': 'full',
+  'quiz-skip-students': 'full',
   'import-extension-send': 'full',
   'web-tours': 'full',
   'mini-app-slim-copies': 'expanded',

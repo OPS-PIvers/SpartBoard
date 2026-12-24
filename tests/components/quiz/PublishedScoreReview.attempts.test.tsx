@@ -96,15 +96,23 @@ describe('PublishedScoreReview attempt picker', () => {
     expect(screen.queryByText(/fully correct/)).toBeNull();
   });
 
-  it('does not ask for attempts after a single attempt', () => {
-    const loader = vi.fn<MyQuizAttemptsLoader>();
+  it('shows a score the teacher typed after a single attempt, with no picker', async () => {
+    const loader = vi.fn<MyQuizAttemptsLoader>(() =>
+      Promise.resolve({
+        attempts: [],
+        finalScore: { policy: 'override', score: 50 },
+      })
+    );
     renderReview(loader, 1);
-    expect(loader).not.toHaveBeenCalled();
+    expect(await screen.findByText('Final score: 50%')).toBeVisible();
+    expect(screen.queryByText(/attempts? counts/)).toBeNull();
     expect(screen.queryByRole('group', { name: 'Attempt' })).toBeNull();
   });
 
   it('hides the tally on a score-on-submit result that carries no right/wrong', () => {
-    const loader = vi.fn<MyQuizAttemptsLoader>();
+    const loader = vi.fn<MyQuizAttemptsLoader>(() =>
+      Promise.resolve({ attempts: [] })
+    );
     render(
       <MyQuizAttemptsLoaderContext.Provider value={loader}>
         <PublishedScoreReview

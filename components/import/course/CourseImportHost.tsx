@@ -105,7 +105,7 @@ export const CourseImportHost: React.FC<{
   const compressImage = useImageCompression();
   const { quizzes, saveQuiz } = useQuiz(uid);
   const { banks, saveBank } = useQuestionBanks(uid);
-  const { saveSet } = useFlashcardSets(uid);
+  const { sets, saveSet } = useFlashcardSets(uid);
   const { activities: walls, saveActivity } = useActivityWallLibrary(uid);
   const pdfs = usePdfSourceKeys(uid);
   const { uploadAndRegisterPdf } = useStorage();
@@ -171,7 +171,10 @@ export const CourseImportHost: React.FC<{
       ...row.path.slice(1),
     ];
     const uploader = driveStimulusUploader(driveService, compressImage);
-    const flashcardAdapter = (folderPath: readonly string[]) =>
+    const flashcardAdapter = (
+      folderPath: readonly string[],
+      sourceKey: string | undefined
+    ) =>
       createFlashcardImportAdapter({
         loadSheet: () => Promise.resolve([]),
         pickSheet: () => Promise.resolve(null),
@@ -188,6 +191,7 @@ export const CourseImportHost: React.FC<{
             folderId,
             createdAt: now,
             updatedAt: now,
+            ...(sourceKey ? { sourceKey } : {}),
           });
         },
       });
@@ -261,7 +265,10 @@ export const CourseImportHost: React.FC<{
       reviewAdapter: (row, target, courseName) => {
         const path = pathFor(row, courseName);
         if (target === 'flashcards')
-          return flashcardAdapter(path) as ImportAdapter<unknown>;
+          return flashcardAdapter(
+            path,
+            row.sourceKey
+          ) as ImportAdapter<unknown>;
         return createActivityWallImportAdapter({
           defaults: wallDefaults,
           save: (entry) =>
@@ -335,6 +342,7 @@ export const CourseImportHost: React.FC<{
             banks,
             libraryFolders('question_bank')
           );
+        if (target === 'flashcards') return hasSourceKey(row.sourceKey, sets);
         if (target === 'activityWall')
           return hasSourceKey(row.sourceKey, walls);
         if (target === 'pdf') return hasSourceKey(row.sourceKey, pdfs);
@@ -372,6 +380,7 @@ export const CourseImportHost: React.FC<{
     driveService,
     quizzes,
     banks,
+    sets,
     walls,
     pdfs,
     saveQuiz,

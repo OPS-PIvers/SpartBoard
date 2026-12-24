@@ -1463,6 +1463,8 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
     'An Assign setting row bound to its draft; use Assign setting row.',
   QuizIntegrityStep:
     'A whole Assign step bound to its draft; use Assign setting row.',
+  SkipStudentsRow:
+    'An Assign step row bound to its draft; use Assign setting row.',
   StudentGroupPickMenu:
     'A students menu bound to an Assign step draft; use Assign setting row.',
   QuizPasswordRows:

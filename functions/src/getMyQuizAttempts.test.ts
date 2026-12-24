@@ -396,7 +396,7 @@ describe('Final score in getMyQuizAttemptsV1', () => {
     expect(res.finalScore).toBeUndefined();
   });
 
-  it('leaves it out when the teacher typed their own score', async () => {
+  it('gives the score the teacher typed in the gradebook', async () => {
     const res = await call(
       withPolicy('highest', {
         'gradebook_marks/qs1__u1': {
@@ -408,7 +408,7 @@ describe('Final score in getMyQuizAttemptsV1', () => {
         },
       })
     );
-    expect(res.finalScore).toBeUndefined();
+    expect(res.finalScore).toEqual({ policy: 'override', score: 50 });
   });
 
   it('waits until the gradebook holds the attempt just submitted', async () => {

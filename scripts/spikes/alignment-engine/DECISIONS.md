@@ -4,7 +4,7 @@ Resolves [#2335 — Define correct alignment & scoring behaviour](https://github
 a decision ticket on the [Wayfinder Map: Multilingual Pronunciation Engine](https://github.com/OPS-PIvers/SpartBoard/issues/2331).
 
 **Status:** accepted. Where this file and
-`docs/multilingual-pronunciation-engine-spec.md` §4–§6 disagree, this file wins.
+the original spec `multilingual-pronunciation-engine-spec.md` (removed 2026-12-24, in git history) §4–§6 disagree, this file wins.
 
 **Contents.** `engine.ts` is a reference implementation, `engine.test.ts` the
 executable form of every decision below. Neither is wired into the app and

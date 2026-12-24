@@ -1084,7 +1084,7 @@ export const useQuizAssignments = (
   const reopenForStudents = useCallback<
     UseQuizAssignmentsResult['reopenForStudents']
   >(
-    async (assignmentId, { uids, letInUids, rosters = [] }) => {
+    async (assignmentId, { uids, letInUids, until, rosters = [] }) => {
       if (!userId) throw new Error('Not authenticated');
       const live = assignmentsRef.current.find((a) => a.id === assignmentId);
       const periodAccess =
@@ -1092,7 +1092,11 @@ export const useQuizAssignments = (
         (await convertQuizToPerClass(userId, assignmentId, rosters, orgId));
       if (!periodAccess) throw new Error('Could not reopen for these students');
       await liftExpiredQuizClose(userId, assignmentId, setAssignmentTargets);
-      const fields = reopenFields(live, periodAccess, { uids, letInUids });
+      const fields = reopenFields(live, periodAccess, {
+        uids,
+        letInUids,
+        until,
+      });
       const batch = writeBatch(db);
       batch.update(
         doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId),

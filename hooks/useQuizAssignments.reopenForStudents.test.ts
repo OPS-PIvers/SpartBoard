@@ -54,6 +54,8 @@ const ROWS: Record<string, PeriodAccess> = {
 
 type Written = Record<string, unknown>;
 
+const UNTIL = Date.now() + 3_600_000;
+
 async function reopenFor(
   uids: string[],
   saved: Record<string, unknown> = {}
@@ -87,10 +89,17 @@ async function reopenFor(
   );
   const { result } = renderHook(() => useQuizAssignments('teacher-1'));
   await act(() =>
-    result.current.reopenForStudents('a-1', { uids, letInUids: uids })
+    result.current.reopenForStudents('a-1', {
+      uids,
+      letInUids: uids,
+      until: UNTIL,
+    })
   );
   return written;
 }
+
+const passOf = (written: Record<string, Written>) =>
+  written['quiz_sessions/a-1'].passHold as PassHold;
 
 describe('reopenForStudents', () => {
   beforeEach(() => {
@@ -111,6 +120,27 @@ describe('reopenForStudents', () => {
       expect(written[ref]['periodAccess.cl-2.state']).toBe('closed');
       expect(typeof written[ref]['periodAccess.cl-2.closedAt']).toBe('number');
     }
+  });
+
+  it('closes at the time the teacher selected', async () => {
+    const pass = passOf(await reopenFor(['u1']));
+    expect(pass.until).toBe(UNTIL);
+    expect(pass.students.u1.until).toBe(UNTIL);
+  });
+
+  it('keeps an earlier student open past a sooner closing time', async () => {
+    const later = UNTIL + 60_000;
+    const pass = passOf(
+      await reopenFor(['u1'], {
+        passHold: {
+          until: later,
+          students: { u0: { from: null, until: later } },
+        },
+      })
+    );
+    expect(pass.until).toBe(later);
+    expect(pass.students.u0.until).toBe(later);
+    expect(pass.students.u1.until).toBe(UNTIL);
   });
 
   it('keeps the students already let back in or scheduled', async () => {

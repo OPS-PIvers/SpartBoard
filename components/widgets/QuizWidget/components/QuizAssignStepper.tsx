@@ -8,7 +8,10 @@ import type {
   StudentOverride,
 } from '@/types';
 import type { LucideIcon } from 'lucide-react';
-import type { AssignTargetingValue } from '@/utils/studentTargetRef';
+import {
+  studentTargetRefKey,
+  type AssignTargetingValue,
+} from '@/utils/studentTargetRef';
 import type { QuizHandRaiseMode } from '@/utils/quizHandRaise';
 import type { AssignPasswordsValue } from '@/utils/quizPasswords';
 import type { AssignPeriodAccessContext } from '@/components/common/library/AssignPeriodAccessSection';
@@ -53,9 +56,11 @@ import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 import {
   countUnresolvableStudents,
+  formatModificationsValue,
   modificationClassGroups,
   modificationRows,
 } from '@/components/common/library/assignStepper/ModificationsView.helpers';
+import { SkipStudentsRow } from '@/components/common/library/assignStepper/SkipStudentsRow';
 import { ModificationGroupsStep } from '@/components/common/library/assignStepper/ModificationGroupsStep';
 import {
   editedOverrides,
@@ -266,6 +271,32 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
     );
 
   const groupRows = reachedRows(classes);
+  const pickedKeys = new Set(
+    Object.values(classes.studentsByClass).flat().map(studentTargetRefKey)
+  );
+  const skipRows = groupRows.filter((row) => !pickedKeys.has(row.key));
+  const excluded = modifications?.targeting.excludedStudents ?? [];
+  const excludedKeys = new Set(excluded.map(studentTargetRefKey));
+  const skipped = skipRows
+    .filter((row) => excludedKeys.has(row.key))
+    .map((row) => row.key);
+  const skipOn =
+    !edit?.targetKeys &&
+    skipRows.length > 0 &&
+    auth?.canAccessFeature('quiz-skip-students') === true;
+  const setSkipped = (keys: string[]) => {
+    if (!modifications) return;
+    const shown = new Set(skipRows.map((row) => row.key));
+    const next = new Set(keys);
+    modifications.onTargetingChange({
+      ...modifications.targeting,
+      excludedStudents: [
+        ...excluded.filter((ref) => !shown.has(studentTargetRefKey(ref))),
+        ...skipRows.filter((row) => next.has(row.key)).map((row) => row.ref),
+      ],
+    });
+  };
+  const sentRows = groupRows.filter((row) => !skipped.includes(row.key));
   const keepFileIds = new Set([
     ...standingDriveFileIds(allRows),
     ...Object.values(edit?.savedOverrides ?? {}).flatMap((o) =>
@@ -467,45 +498,69 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
       disabled: true,
     };
   }
+  const groupsValue = formatModificationGroupsValue(
+    withTime(groups),
+    new Set(sentRows.map((row) => row.key)),
+    languageDisplayLabel
+  );
+  const skippedValue =
+    skipped.length > 0
+      ? formatModificationsValue({ modified: 0, skipped: skipped.length }, t)
+      : null;
+  const modificationsValue = !skippedValue
+    ? groupsValue
+    : groupsValue === 'None'
+      ? skippedValue
+      : `${groupsValue}, ${skippedValue}`;
   if (modsShown && modifications) {
     bodies.modifications = {
-      value: formatModificationGroupsValue(
-        withTime(groups),
-        new Set(groupRows.map((row) => row.key)),
-        languageDisplayLabel
-      ),
+      value: modificationsValue,
       body: (
-        <ModificationGroupsStep
-          groups={groups}
-          onChange={applyGroups}
-          rows={groupRows}
-          classGroups={modificationClassGroups(
-            usable,
-            classes.classIds,
-            groupRows
+        <>
+          <ModificationGroupsStep
+            groups={groups}
+            onChange={applyGroups}
+            rows={groupRows}
+            classGroups={modificationClassGroups(
+              usable,
+              classes.classIds,
+              groupRows
+            )}
+            unresolvableCount={countUnresolvableStudents({
+              rosters: usable,
+              selectedRosterIds: classes.classIds,
+            })}
+            quizContext={modifications.quizContext}
+            timeLimitLabel={timeLimitLabel}
+            hasModifiedQuestions={modifications.hasModifiedQuestions === true}
+            hasLevel2Questions={modifications.hasLevel2Questions === true}
+            overridesByKey={modifications.targeting.overridesByKey}
+            onSharingChange={(sharing) =>
+              setSharingCount((n) => Math.max(0, n + (sharing ? 1 : -1)))
+            }
+            printedAvailable={printedVersionsAvailable}
+            keepFileIds={keepFileIds}
+            servedLocales={edit?.servedLocales}
+          />
+          {skipOn && (
+            <SkipStudentsRow
+              rows={skipRows}
+              classGroups={modificationClassGroups(
+                usable,
+                classes.classIds,
+                skipRows
+              )}
+              skipped={skipped}
+              onChange={setSkipped}
+            />
           )}
-          unresolvableCount={countUnresolvableStudents({
-            rosters: usable,
-            selectedRosterIds: classes.classIds,
-          })}
-          quizContext={modifications.quizContext}
-          timeLimitLabel={timeLimitLabel}
-          hasModifiedQuestions={modifications.hasModifiedQuestions === true}
-          hasLevel2Questions={modifications.hasLevel2Questions === true}
-          overridesByKey={modifications.targeting.overridesByKey}
-          onSharingChange={(sharing) =>
-            setSharingCount((n) => Math.max(0, n + (sharing ? 1 : -1)))
-          }
-          printedAvailable={printedVersionsAvailable}
-          keepFileIds={keepFileIds}
-          servedLocales={edit?.servedLocales}
-        />
+        </>
       ),
     };
   }
   const printedGroups =
     printedVersionsAvailable && modsShown
-      ? printedGroupPicks(groups, groupRows)
+      ? printedGroupPicks(groups, sentRows)
       : [];
   const onPaper = written?.value.where === 'paper' || printedGroups.length > 0;
   const steps: AssignStepDef[] = stepIds.map((id) => {

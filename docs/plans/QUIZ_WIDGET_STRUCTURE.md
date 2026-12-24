@@ -122,7 +122,7 @@ Filed on 2026-11-19 so nothing is lost:
 - **The assign stepper closes before the save finishes**, so a failed save loses the form. That touches every Quiz assignment, so it ships behind a preview flag as its own item (AB-317), before S3 moves the assign handler.
 - **Three later jobs, blocked on this plan finishing**: removing the deprecated Quiz config keys (AB-312), replacing the eight lint overrides (AB-313), and splitting `QuizResults.tsx` and the grader (AB-314).
 
-Row wording, tab names and reopen behaviour are settled by [ASSIGNED_TAB.md](ASSIGNED_TAB.md). The wider differences between the assignment widgets found by the 2026-11-19 parity audit have no plan yet.
+Row wording, tab names and reopen behaviour are settled by [ASSIGNED_TAB.md](shipped/ASSIGNED_TAB.md). The wider differences between the assignment widgets found by the 2026-11-19 parity audit have no plan yet.
 
 ## 7. What the review changed
 

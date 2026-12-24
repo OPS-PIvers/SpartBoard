@@ -73,6 +73,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'require-school-profile',
   'results-fullscreen',
   'excluded-student-count',
+  'quiz-skip-students',
   'staff-audience',
   'professional-learning',
   'pl-reminder-emails',

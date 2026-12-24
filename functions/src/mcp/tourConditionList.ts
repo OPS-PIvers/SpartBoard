@@ -146,6 +146,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'quiz-read-aloud',
   'quiz-score-on-submit',
   'quiz-section-scoring',
+  'quiz-skip-students',
   'quiz-stimulus-quotes',
   'quiz-structured-passages',
   'quiz-student-view',

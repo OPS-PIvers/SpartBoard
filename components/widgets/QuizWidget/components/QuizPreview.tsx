@@ -27,11 +27,15 @@ import {
 import { QuizData, QuizQuestion, isFreeResponseType } from '@/types';
 import { gradeAnswer } from '@/hooks/useQuizSession';
 import { inEditorOrder, keepsOptionOrder } from '@/utils/quizChoiceRows';
-import { PartAReference, SelectHint } from '@/components/quiz/QuizItemParts';
+import {
+  PartAReference,
+  PartGateLine,
+  SelectHint,
+} from '@/components/quiz/QuizItemParts';
 import { toPublicQuestion } from '@/hooks/quizSession/publicQuestion';
 import { selectLimit } from '@/utils/quizSelectCount';
 import { partAOf } from '@/utils/quizPartReference';
-import { questionPartLabels } from '@/utils/quizPartGroups';
+import { gatedPartLetter, questionPartLabels } from '@/utils/quizPartGroups';
 import { CategorizePreviewAnswer } from './CategorizePreviewAnswer';
 import { formatCategorizeAnswer } from '@/utils/quizAnswerDisplay';
 import { sampleCalcQuestion } from '@/utils/quizCalcResponse';
@@ -198,6 +202,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
   const stimuli = resolveStimuli(question.stimulusIds, quiz.stimuli);
   const partLabel = questionPartLabels(quiz.questions).get(question.id);
   const partA = partAOf(question, quiz.questions);
+  const gatedLetter = gatedPartLetter(question, quiz.questions);
   const pick = (answer: string) => {
     setSelectedAnswer(answer);
     setPicks((all) => ({ ...all, [question.id]: answer }));
@@ -373,6 +378,18 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
                 <PromptText text={question.text} />
               )}
             </p>
+            <div
+              style={{
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
+              <PartGateLine
+                show={!!gatedLetter}
+                letter={gatedLetter}
+                className="mt-2 text-slate-600"
+              />
+            </div>
             {question.promptAudio && (
               <QuestionAudioButton
                 audio={question.promptAudio}

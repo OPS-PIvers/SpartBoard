@@ -2,7 +2,7 @@
 
 Goal: a teacher who closes a web tour's tab at step 9 of 14, or restarts Chrome, can pick it back up from the extension's side panel or from the tour's link, and the `/tour/{setId}` page shows where the tour stands instead of a title and one "Start again" button.
 
-Drafted from plan 032 on 2026-11-28; waiting on Paul's answers (end of file). It builds on [WEB_TOURS_HELP_PANEL.md](shipped/WEB_TOURS_HELP_PANEL.md) and [WEB_TOURS_CROSS_SITE.md](WEB_TOURS_CROSS_SITE.md), and keeps their binding rules: no Firebase in the extension, no clicks or typing on other sites, additive protocol changes, nothing stored on the visited site.
+Drafted from plan 032 on 2026-11-28; waiting on Paul's answers (end of file). It builds on [WEB_TOURS_HELP_PANEL.md](shipped/WEB_TOURS_HELP_PANEL.md) and [WEB_TOURS_CROSS_SITE.md](shipped/WEB_TOURS_CROSS_SITE.md), and keeps their binding rules: no Firebase in the extension, no clicks or typing on other sites, additive protocol changes, nothing stored on the visited site.
 
 **Code references** were taken at `dev-paul` `83c92a6bb`. Symbol names are authoritative; line numbers are hints.
 

@@ -6,6 +6,11 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
 
+import { useServerNow } from '@/hooks/useServerNow';
+import { combineDateAndTime } from '@/utils/localDate';
+import { resumePassUntil } from '@/utils/perClassConversion';
+import { StudentTimeRow } from './monitor/StudentTimeRow';
+import { timeFields } from './monitor/studentTimeFormat';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
 export type ReopenStudentStatus =
@@ -23,7 +28,7 @@ interface ReopenStudentsDialogProps {
   title: string;
   students: readonly ReopenStudentOption[];
   onClose: () => void;
-  onConfirm: (keys: string[]) => Promise<void>;
+  onConfirm: (keys: string[], until: number) => Promise<void>;
 }
 
 const STATUS_LABEL: Record<ReopenStudentStatus, string> = {
@@ -47,6 +52,10 @@ export const ReopenStudentsDialog: React.FC<ReopenStudentsDialogProps> = ({
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const now = useServerNow(30_000);
+  const [closes, setCloses] = useState(() => timeFields(resumePassUntil(now)));
+  const until = combineDateAndTime(closes.day, closes.time);
+  const closed = until == null || until <= now;
 
   const needle = query.trim().toLowerCase();
   const groups = useMemo(() => {
@@ -89,9 +98,10 @@ export const ReopenStudentsDialog: React.FC<ReopenStudentsDialogProps> = ({
 
   const count = picked.size;
   const confirm = async () => {
+    if (until == null) return;
     setBusy(true);
     try {
-      await onConfirm([...picked]);
+      await onConfirm([...picked], until);
     } finally {
       setBusy(false);
     }
@@ -121,7 +131,7 @@ export const ReopenStudentsDialog: React.FC<ReopenStudentsDialogProps> = ({
           <Button
             type="button"
             onClick={() => void confirm()}
-            disabled={count === 0 || busy}
+            disabled={count === 0 || closed || busy}
             {...tourAttr('quiz-reopen-students.confirm')}
             textCase="sentence"
             shape="xl"
@@ -198,6 +208,23 @@ export const ReopenStudentsDialog: React.FC<ReopenStudentsDialogProps> = ({
             </section>
           );
         })}
+      </div>
+      <div className="shrink-0 border-t border-slate-200 py-3">
+        <StudentTimeRow
+          label="Closes"
+          value={closes}
+          onChange={setCloses}
+          dateAnchor={tourAttr('quiz-reopen-students.closes-date')}
+          timeAnchor={tourAttr('quiz-reopen-students.closes-time')}
+        />
+        {closed && (
+          <p
+            role="alert"
+            className="mt-2 text-sm font-semibold text-brand-red-primary"
+          >
+            Closes must be in the future.
+          </p>
+        )}
       </div>
     </Modal>
   );

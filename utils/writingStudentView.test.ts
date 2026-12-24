@@ -349,3 +349,13 @@ describe('writingClosed with another student on a later close', () => {
     );
   });
 });
+
+describe('submitIsFinal', () => {
+  it('is false while the student could still take it back', () => {
+    expect(derive().submitIsFinal).toBe(false);
+  });
+
+  it('is true once the due date has passed', () => {
+    expect(derive({ session: { dueAt: NOW - 1 } }).submitIsFinal).toBe(true);
+  });
+});

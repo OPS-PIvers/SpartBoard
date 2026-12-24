@@ -2,7 +2,7 @@
 
 Grilled and settled 2026-09-30. Six phases, stacked PRs to `dev-paul` in the order below. Phases 1–5 sit behind the `gradebook` preview flag; phase 6 sits behind its own `student-gradebook` flag.
 
-Clickable prototype with fake data: [`mockups/gradebook-mockup.html`](../mockups/gradebook-mockup.html). Open it with `#admin` for Admin Settings › Gradebook or `#plc` for the PLC Gradebook section.
+Clickable prototype with fake data: [`mockups/gradebook-mockup.html`](mockups/gradebook-mockup.html). Open it with `#admin` for Admin Settings › Gradebook or `#plc` for the PLC Gradebook section.
 
 ## Design reference
 
@@ -39,7 +39,7 @@ SpartBoard stays a working gradebook. The district SIS keeps the official report
   | Activity Wall   | `activity_wall_sessions/{id}`   | `/submissions`                       | none                                                                     |
 
 - **Manual grading.** Only quiz has it: `QuizResponse.grading[questionId]: WrittenAnswerGrade` with points, rubric scores, comments and `excused`. `QUIZ_STRUCTURED_ASSESSMENTS.md` D4–D5 add per-question overrides on auto-scored answers. There is no whole-assignment override anywhere, and Video Activity and Guided Learning have no manual grading.
-- **Grade state.** `GradeResult.state` is `scored | awaiting-grade | not-attempted` (RR-06, `docs/rich-response-wayfinder.md`). "Better no grade than a wrong 0": `awaiting-grade` is omitted from grade pushes and `not-attempted` pushes a real 0.
+- **Grade state.** `GradeResult.state` is `scored | awaiting-grade | not-attempted` (RR-06, `docs/plans/shipped/rich-response/rich-response-wayfinder.md`). "Better no grade than a wrong 0": `awaiting-grade` is omitted from grade pushes and `not-attempted` pushes a real 0.
 - **Publishing.** Quiz and GL use `scoreVisibility` + `scorePublishedAt` on the session. Quiz also has a per-student `resultsOverride`. VA and GL have no per-student publish.
 - **Attempts.** A quiz re-join resets the same response doc, so only the latest attempt's answers survive. `completedAttempts` and the attempt ledgers count attempts but keep no scores.
 - **Dates.** Every kind has `openAt` / `closeAt` (rule-enforced) and a display-only `dueAt`. No late or missing logic exists anywhere.

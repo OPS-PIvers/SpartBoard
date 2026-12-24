@@ -316,6 +316,7 @@ export const WritingStudentShell: React.FC<{
     turnInBlockedBy: null,
     wordGap: 0,
     showTakeBack: false,
+    submitIsFinal: false,
     saveState: null,
   };
   const statusKey = view.status ?? 'none';
