@@ -201,6 +201,109 @@ describe('migration', () => {
       expect(pages.map((p) => p.id)).toEqual(['kept', 'sketch-page-1']);
     });
 
+    it('never gives a drawing page an id another page already has', () => {
+      const widget = {
+        id: 'sketch',
+        type: 'drawing',
+        config: {
+          mode: 'pen',
+          pages: [
+            { objects: [], background: 'blank' },
+            { id: 'sketch-page-0', objects: [], background: 'blank' },
+            { objects: [], background: 'blank' },
+            { id: 'sketch-page-2', objects: [], background: 'blank' },
+          ],
+        },
+        x: 0,
+        y: 0,
+        w: 100,
+        h: 100,
+        z: 1,
+      } as unknown as WidgetData;
+
+      const first = migrateWidget(widget);
+      expect(migrateWidget(widget)).toEqual(first);
+      const pages = (first.config as DrawingConfig).pages ?? [];
+      expect(pages.map((p) => p.id)).toEqual([
+        'sketch-page-0-2',
+        'sketch-page-0',
+        'sketch-page-2-2',
+        'sketch-page-2',
+      ]);
+    });
+
+    it('never gives a poll question or option an id that is already taken', () => {
+      const widget = {
+        id: 'poll-3',
+        type: 'poll',
+        config: {
+          questions: [
+            {
+              question: 'Q1',
+              options: [
+                { label: 'A', votes: 0 },
+                { id: 'poll-3-q-1-opt-0', label: 'B', votes: 0 },
+              ],
+            },
+            {
+              id: 'poll-3-q-0',
+              question: 'Q2',
+              options: [
+                { label: 'C', votes: 0 },
+                { id: 'poll-3-q-0-opt-0', label: 'D', votes: 0 },
+              ],
+            },
+          ],
+        },
+        x: 0,
+        y: 0,
+        w: 100,
+        h: 100,
+        z: 1,
+      } as unknown as WidgetData;
+
+      const first = migrateWidget(widget);
+      expect(migrateWidget(widget)).toEqual(first);
+      const questions = (first.config as PollConfig).questions ?? [];
+      expect(questions.map((q) => q.id)).toEqual([
+        'poll-3-q-0-2',
+        'poll-3-q-0',
+      ]);
+      expect(questions[0].options.map((o) => o.id)).toEqual([
+        'poll-3-q-0-2-opt-0',
+        'poll-3-q-1-opt-0',
+      ]);
+      expect(questions[1].options.map((o) => o.id)).toEqual([
+        'poll-3-q-0-opt-0-2',
+        'poll-3-q-0-opt-0',
+      ]);
+    });
+
+    it('never gives a legacy poll option an id another option already has', () => {
+      const widget = {
+        id: 'poll-4',
+        type: 'poll',
+        config: {
+          question: 'Q',
+          options: [
+            { label: 'A', votes: 0 },
+            { id: 'poll-4-opt-0', label: 'B', votes: 0 },
+          ],
+        },
+        x: 0,
+        y: 0,
+        w: 100,
+        h: 100,
+        z: 1,
+      } as unknown as WidgetData;
+
+      const first = migrateWidget(widget);
+      expect(migrateWidget(widget)).toEqual(first);
+      expect(
+        ((first.config as PollConfig).options ?? []).map((o) => o.id)
+      ).toEqual(['poll-4-opt-0-2', 'poll-4-opt-0']);
+    });
+
     it('fills missing poll ids the same way on every call and keeps existing ones', () => {
       const widget = {
         id: 'poll-1',

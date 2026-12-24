@@ -7,6 +7,7 @@ import {
   PathObject,
   ShapeTool,
 } from '@/types';
+import { uniqueSeededId } from './uniqueSeededId';
 
 export type MigratedDrawingConfig = DrawingConfig & {
   pages: DrawingPage[];
@@ -81,12 +82,16 @@ export const migrateDrawingConfig = (
   const widgetDefaultBackground = sanitizeBackground(rest.background, 'blank');
   let pages: DrawingPage[];
   if (Array.isArray(raw.pages) && raw.pages.length > 0) {
+    const hasOwnId = (p: DrawingPage | undefined): p is DrawingPage =>
+      typeof p?.id === 'string' && p.id.length > 0;
+    const takenPageIds = new Set(raw.pages.filter(hasOwnId).map((p) => p.id));
     pages = raw.pages.map((p, pageIndex) => {
       const objects = Array.isArray(p?.objects) ? p.objects : [];
-      const id =
-        typeof p?.id === 'string' && p.id
-          ? p.id
-          : fallbackId(idSeed, `page-${pageIndex}`);
+      const id = hasOwnId(p)
+        ? p.id
+        : idSeed
+          ? uniqueSeededId(`${idSeed}-page-${pageIndex}`, takenPageIds)
+          : crypto.randomUUID();
       const background = sanitizeBackground(
         p?.background,
         widgetDefaultBackground
