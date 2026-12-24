@@ -43,7 +43,7 @@ export function useChartTip() {
     onPointerLeave: () => setTip(null),
     onBlur: () => setTip(null),
     className:
-      'cursor-default focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary',
+      'cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary',
   });
   return { tip, setTip, bind };
 }

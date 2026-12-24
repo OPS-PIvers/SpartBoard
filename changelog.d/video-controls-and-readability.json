@@ -10,13 +10,13 @@
           "subtitle": "Accessibility",
           "items": [
             {
-              "text": "Students can play, pause and turn on captions in a Video Activity. Captions show only when the video has them."
+              "text": "Students can play, pause and turn on captions in a Video Activity. The Captions button shows only when the video has captions."
             },
             {
               "text": "You can turn on captions while you play a video for the class."
             },
             {
-              "text": "Add an image description to a quiz picture. Screen readers read it to students."
+              "text": "Add an image description to an image in a quiz. Screen readers read it to students."
             },
             { "text": "Light gray text is darker and easier to read." }
           ]

@@ -252,7 +252,7 @@ const questionSchema = z.object({
     .max(1000)
     .optional()
     .describe(
-      "What add_picture shows, in words, for students who can't see it. Send it with every picture. Don't give away the answer."
+      "What add_picture shows, in words, for students who can't see it. Send it with every picture. It is saved only when the picture is first added; the teacher edits it later in the quiz editor. Don't give away the answer."
     ),
   ...targetInputFields,
 });

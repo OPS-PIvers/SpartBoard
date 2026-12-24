@@ -504,11 +504,7 @@ describe('VideoPlayer', () => {
       apiChange();
       const button = screen.getByRole('button', { name: 'Captions' });
       expect(button).toHaveAttribute('aria-pressed', 'false');
-      expect(player.setOption).toHaveBeenLastCalledWith(
-        'captions',
-        'track',
-        {}
-      );
+      expect(player.setOption).not.toHaveBeenCalled();
       fireEvent.click(button);
       expect(button).toHaveAttribute('aria-pressed', 'true');
       expect(player.setOption).toHaveBeenLastCalledWith(

@@ -400,8 +400,9 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
                       </SectionLabel>
                       {event.time && (
                         <span
-                          className="font-medium text-slate-500 min-w-0 truncate"
+                          className="font-medium min-w-0 truncate"
                           style={{
+                            color: `color-mix(in srgb, ${fontColor} 75%, transparent)`,
                             fontSize: `calc(min(${Math.round(20 * textScale)}px, ${(4.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                           }}
                         >

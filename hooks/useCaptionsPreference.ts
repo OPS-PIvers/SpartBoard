@@ -1,26 +1,29 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
+type CaptionsChoice = 'on' | 'off' | 'unset';
+
 const KEY = 'spart-video-captions';
 const listeners = new Set<() => void>();
-let current: boolean | null = null;
+let current: CaptionsChoice | null = null;
 
-function read(): boolean {
+function read(): CaptionsChoice {
   if (current === null) {
     try {
-      current = window.localStorage.getItem(KEY) === 'on';
+      const saved = window.localStorage.getItem(KEY);
+      current = saved === 'on' || saved === 'off' ? saved : 'unset';
     } catch {
-      current = false;
+      current = 'unset';
     }
   }
   return current;
 }
 
-function write(on: boolean): void {
-  current = on;
+function write(choice: 'on' | 'off'): void {
+  current = choice;
   try {
-    window.localStorage.setItem(KEY, on ? 'on' : 'off');
+    window.localStorage.setItem(KEY, choice);
   } catch {
-    current = on;
+    current = choice;
   }
   listeners.forEach((listener) => listener());
 }
@@ -34,9 +37,21 @@ const subscribe = (listener: () => void) => {
 
 export function useCaptionsPreference(): {
   captionsOn: boolean;
+  captionsChosen: boolean;
   toggleCaptions: () => void;
 } {
-  const captionsOn = useSyncExternalStore(subscribe, read, () => false);
-  const toggleCaptions = useCallback(() => write(!read()), []);
-  return { captionsOn, toggleCaptions };
+  const choice = useSyncExternalStore(
+    subscribe,
+    read,
+    (): CaptionsChoice => 'unset'
+  );
+  const toggleCaptions = useCallback(
+    () => write(read() === 'on' ? 'off' : 'on'),
+    []
+  );
+  return {
+    captionsOn: choice === 'on',
+    captionsChosen: choice !== 'unset',
+    toggleCaptions,
+  };
 }

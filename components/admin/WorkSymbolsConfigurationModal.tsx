@@ -307,7 +307,7 @@ export const WorkSymbolsConfigurationModal: React.FC<
                                 ? isExplicit || isAllBuildings
                                   ? 'bg-violet-500 text-white border-violet-500 shadow-xs'
                                   : 'bg-violet-100 text-violet-600 border-violet-200'
-                                : 'bg-white text-slate-500 border-slate-100 hover:border-slate-200 hover:text-slate-500'
+                                : 'bg-white text-slate-500 border-slate-100 hover:border-slate-200 hover:text-slate-700'
                             }`}
                             title={
                               isAllBuildings

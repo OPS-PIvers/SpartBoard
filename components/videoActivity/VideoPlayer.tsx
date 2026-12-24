@@ -16,6 +16,7 @@ import {
 import type { YTPlayer } from '@/utils/youtube';
 import type { VideoActivityNote, VideoActivityPublicQuestion } from '@/types';
 import { useCaptionsPreference } from '@/hooks/useCaptionsPreference';
+import { captionTrackOf, type CaptionTrack } from '@/utils/captionTracks';
 import { VideoControlBar } from './VideoControlBar';
 
 const PLAYER_READY_TIMEOUT_MS = 15000;
@@ -39,23 +40,6 @@ interface VideoPlayerProps {
   notes?: VideoActivityNote[];
   onNoteTrigger?: (note: VideoActivityNote) => void;
   onCaptionsAvailable?: (available: boolean) => void;
-}
-
-interface CaptionTrack {
-  languageCode?: string;
-}
-
-function captionTrackOf(player: YTPlayer): CaptionTrack | null {
-  try {
-    const track = player.getOption?.('captions', 'track') as
-      CaptionTrack | undefined;
-    if (track?.languageCode) return track;
-    const list = player.getOption?.('captions', 'tracklist') as
-      CaptionTrack[] | undefined;
-    return list?.find((entry) => entry.languageCode) ?? null;
-  } catch {
-    return null;
-  }
 }
 
 const SEEK_TOLERANCE_SECONDS = 0.75;
@@ -82,7 +66,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   onCaptionsAvailable,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { captionsOn, toggleCaptions } = useCaptionsPreference();
+  const { captionsOn, captionsChosen, toggleCaptions } =
+    useCaptionsPreference();
   const [captionTrack, setCaptionTrack] = useState<CaptionTrack | null>(null);
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -365,7 +350,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             const player = playerRef.current ?? pendingPlayer;
             if (destroyed || !player) return;
             const track = captionTrackOf(player);
-            if (track) setCaptionTrack((known) => known ?? track);
+            if (track)
+              setCaptionTrack((known) =>
+                known?.languageCode === track.languageCode &&
+                known?.kind === track.kind
+                  ? known
+                  : track
+              );
           },
           onError: () => {
             window.clearTimeout(readyTimer);
@@ -450,13 +441,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   useEffect(() => {
     reportCaptions(captionTrack !== null);
-    if (!captionTrack) return;
+    if (!captionTrack || !captionsChosen) return;
     playerRef.current?.setOption?.(
       'captions',
       'track',
       captionsOn ? captionTrack : {}
     );
-  }, [captionTrack, captionsOn]);
+  }, [captionTrack, captionsOn, captionsChosen]);
 
   const togglePlaying = () => {
     if (playing) playerRef.current?.pauseVideo();

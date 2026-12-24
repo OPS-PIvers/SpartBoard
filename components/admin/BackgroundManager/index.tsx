@@ -879,7 +879,7 @@ export const BackgroundManager: React.FC = () => {
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                     mediaType === tab.value
                       ? 'bg-slate-100 text-brand-blue-primary shadow-xs'
-                      : 'text-slate-600 hover:text-slate-600'
+                      : 'text-slate-600 hover:text-slate-800'
                   }`}
                 >
                   {tab.value === 'images' && <ImageIcon size={14} />}
@@ -916,7 +916,7 @@ export const BackgroundManager: React.FC = () => {
                 className={`flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   mediaType === tab.value
                     ? 'bg-slate-100 text-brand-blue-primary shadow-xs'
-                    : 'text-slate-600 hover:text-slate-600'
+                    : 'text-slate-600 hover:text-slate-800'
                 }`}
               >
                 {tab.value === 'images' && <ImageIcon size={12} />}

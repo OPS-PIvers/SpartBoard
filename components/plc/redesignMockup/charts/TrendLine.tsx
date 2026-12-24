@@ -134,7 +134,7 @@ export const TrendLine: React.FC<{
             y={M.t}
             width={iw + 20}
             height={ih}
-            className="fill-transparent focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+            className="fill-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
             tabIndex={0}
             aria-label={`${ariaLabel}. Use arrow keys for each assessment.`}
             role="slider"

@@ -1219,7 +1219,7 @@ export const StarterPackConfigurationModal: React.FC<
                   className={`text-xxs font-black uppercase tracking-widest px-2 py-1 rounded-md transition-colors ${
                     showManualPositioning
                       ? 'bg-slate-200 text-slate-600'
-                      : 'bg-slate-100 text-slate-600 hover:text-slate-600'
+                      : 'bg-slate-100 text-slate-600 hover:text-slate-800'
                   }`}
                 >
                   {showManualPositioning ? 'Hide Manual' : 'Show Manual'}

@@ -269,7 +269,7 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
                           className={`px-2 py-1.5 rounded-lg text-xxs font-black uppercase transition-all border-2 ${
                             isSelected
                               ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
-                              : 'bg-white text-slate-500 border-slate-100 hover:border-slate-200 hover:text-slate-500'
+                              : 'bg-white text-slate-500 border-slate-100 hover:border-slate-200 hover:text-slate-700'
                           }`}
                         >
                           {level}
