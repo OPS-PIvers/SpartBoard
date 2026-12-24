@@ -206,7 +206,7 @@ describe('FreeResponseGrader auto score', () => {
       overrideAutoScores: true,
       initialTarget: { questionId: 'b', responseKey: 'ada' },
       fibGrading: { questions: parts.questions },
-    } as Partial<FreeResponseGraderProps> & { responses: QuizResponse[] });
+    });
     expect(
       (await screen.findByLabelText<HTMLInputElement>(/^Score$/)).placeholder
     ).toBe('2');

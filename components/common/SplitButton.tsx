@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import { MenuPanel, MenuRow } from './MenuPanel';
 
 export interface SplitButtonItem {
@@ -44,7 +45,21 @@ export const SplitButton: React.FC<{
   const tint = accent ? { backgroundColor: accent } : undefined;
   const [open, setOpen] = useState(defaultOpen);
   const ref = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   useClickOutside(ref, () => setOpen(false));
+  useEffect(() => {
+    if (!open) return undefined;
+    const doc = ref.current?.ownerDocument ?? document;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || isEscapeFromWidgetInput(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    doc.addEventListener('keydown', onKeyDown);
+    return () => doc.removeEventListener('keydown', onKeyDown);
+  }, [open]);
   const main = (
     <>
       <Icon className="h-3.5 w-3.5" aria-hidden />
@@ -76,6 +91,7 @@ export const SplitButton: React.FC<{
         {main}
       </button>
       <button
+        ref={menuButtonRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={menuLabel}
