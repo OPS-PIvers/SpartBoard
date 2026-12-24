@@ -9,6 +9,7 @@ import type {
 } from '@/types';
 import { normalizeActivityWallSubmission } from '@/utils/activityWallNormalize';
 import { activityWallSessionId } from '@/utils/activityWallLinks';
+import { isPhotoWall } from '@/utils/activityWallTypes';
 import {
   useWallPostActions,
   wallBoardAccessDoc,
@@ -139,7 +140,7 @@ export function useLinkedBoardActivityWall(
   const listed =
     !!session && accessState?.key === accessKey && accessState.listed;
   const postsSessionId = listed ? sessionId : null;
-  const isPhotoWall = session?.mode === 'photo';
+  const photoWall = !!session && isPhotoWall(session);
   const [deniedSessionId, setDeniedSessionId] = useState<string | null>(null);
   const moderate =
     canModerate && !!postsSessionId && deniedSessionId !== postsSessionId;
@@ -169,7 +170,7 @@ export function useLinkedBoardActivityWall(
             normalizeActivityWallSubmission(
               docSnap.id,
               docSnap.data(),
-              isPhotoWall
+              photoWall
             )
           ),
         });
@@ -185,7 +186,7 @@ export function useLinkedBoardActivityWall(
         );
       }
     );
-  }, [postsSessionId, postsKey, moderate, isPhotoWall]);
+  }, [postsSessionId, postsKey, moderate, photoWall]);
 
   const posts =
     postsState && postsState.key === postsKey ? postsState.posts : EMPTY_POSTS;

@@ -1967,8 +1967,8 @@ export interface SharedActivityWall {
   originalAuthor: string;
   title: string;
   prompt: string;
-  mode: ActivityWallMode;
-  identificationMode: ActivityWallIdentificationMode;
+  mode?: ActivityWallMode;
+  identificationMode?: ActivityWallIdentificationMode;
   allowComments: boolean;
   allowCommentResponses: boolean;
   allowLikes: boolean;

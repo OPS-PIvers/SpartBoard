@@ -26,6 +26,7 @@ import {
   mirrorSessionFromEntry,
   normalizeActivityWallSubmission,
 } from '@/utils/activityWallNormalize';
+import { isPhotoWall } from '@/utils/activityWallTypes';
 import type { WallMovePatch } from '@/components/activityWall/render';
 import { activityWallSessionId } from '@/utils/activityWallLinks';
 import {
@@ -426,7 +427,7 @@ export const useActivityWallSession = (
     };
   }, [needsEngagementSeed, entry, latestShareId, saveActivity]);
 
-  const isPhotoWall = entry?.mode === 'photo';
+  const photoWall = !!entry && isPhotoWall(entry);
   useEffect(() => {
     if (!sessionId) return;
     const unsubscribe = onSnapshot(
@@ -438,7 +439,7 @@ export const useActivityWallSession = (
             normalizeActivityWallSubmission(
               docSnap.id,
               docSnap.data(),
-              isPhotoWall
+              photoWall
             )
           ),
         });
@@ -448,7 +449,7 @@ export const useActivityWallSession = (
       }
     );
     return unsubscribe;
-  }, [sessionId, isPhotoWall]);
+  }, [sessionId, photoWall]);
 
   const submissions = useMemo(
     () => (state.sessionId === sessionId ? state.submissions : []),
