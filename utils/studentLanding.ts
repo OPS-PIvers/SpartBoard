@@ -38,6 +38,7 @@ export interface LandingRow {
   assignment: AssignmentSummary;
   state: LandingRowState;
   attemptsLeft?: number | 'unlimited';
+  attemptOpen?: true;
 }
 
 export interface LandingPartition {
@@ -85,7 +86,8 @@ export function landingRowState(
   if (turnIn === 'turned-in') {
     const canRetake =
       !a.live && !isClosed(a, nowMs) && attemptsLeft(a, check) !== null;
-    return canRetake ? 'retake' : 'turned-in';
+    if (!canRetake) return 'turned-in';
+    return check?.attemptOpen ? 'in-progress' : 'retake';
   }
   const onPaper = a.kind === 'quiz' && a.override?.onPaper === true;
   if (a.kind === 'projects' && turnIn === 'not-started')
@@ -181,10 +183,15 @@ export function partitionLanding(
       state === 'retake'
         ? attemptsLeft(assignment, checks[assignment.compositeId])
         : null;
-    const row: LandingRow =
-      left === null
-        ? { assignment, state }
-        : { assignment, state, attemptsLeft: left };
+    const row: LandingRow = {
+      assignment,
+      state,
+      ...(left === null ? {} : { attemptsLeft: left }),
+      ...(state === 'in-progress' &&
+      checks[assignment.compositeId]?.turnIn === 'turned-in'
+        ? { attemptOpen: true }
+        : {}),
+    };
     if (state === 'live') out.live.push(row);
     else if (state === 'resource') out.resources.push(row);
     else if (state === 'missing') out.expired.push(row);
@@ -259,7 +266,7 @@ export function gradebookItems(
     )
   );
   const done = [...p.done, ...p.expired];
-  const retakes = p.work.filter((r) => r.state === 'retake');
+  const retakes = p.work.filter((r) => r.state === 'retake' || r.attemptOpen);
   const items = [...done, ...retakes].map((row) =>
     itemFromRow(row, bySession.get(row.assignment.sessionId))
   );
@@ -286,6 +293,7 @@ export function gradebookItems(
 /** Where a submitted row opens its results; null when opening it would start a new attempt instead. */
 export function resultsHref(row: LandingRow): string | null {
   const a = row.assignment;
+  if (row.attemptOpen) return null;
   if (row.state !== 'retake') return a.openHref;
   if (a.kind === 'flashcards') return a.openHref;
   if (a.kind !== 'quiz') return null;

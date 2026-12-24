@@ -94,6 +94,32 @@ describe('useStudentTurnIns writing', () => {
   });
 });
 
+describe('useStudentTurnIns attempts', () => {
+  it('knows when a new attempt was started and left open', async () => {
+    const docs: Record<string, Record<string, unknown>> = {
+      q1: { status: 'joined', completedAttempts: 1 },
+      q2: { status: 'completed', completedAttempts: 1 },
+    };
+    readMock.mockImplementation((a: { sessionId: string }) =>
+      Promise.resolve(docs[a.sessionId])
+    );
+    const list = [make('q1'), make('q2')].map((a) => ({
+      ...a,
+      attemptLimit: 2,
+    }));
+    const { result } = renderHook(() => useStudentTurnIns(list, 'uid-1'));
+    await waitFor(() =>
+      expect(Object.keys(result.current.checks)).toHaveLength(2)
+    );
+    expect(result.current.checks['quiz:q1']).toMatchObject({
+      turnIn: 'turned-in',
+      attemptsUsed: 1,
+      attemptOpen: true,
+    });
+    expect(result.current.checks['quiz:q2'].attemptOpen).toBeUndefined();
+  });
+});
+
 describe('useStudentTurnIns reopened', () => {
   it('keeps any unfinished teacher Unlock or Reopen open, and not a finished one', async () => {
     const docs: Record<string, Record<string, unknown>> = {

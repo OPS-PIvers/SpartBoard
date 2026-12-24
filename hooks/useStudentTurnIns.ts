@@ -22,6 +22,7 @@ export interface TurnInCheck {
   resultsOverride: QuizResultsOverride | null;
   attemptsUsed?: number;
   retakeBlocked?: true;
+  attemptOpen?: true;
 }
 
 export type TurnInMap = Record<string, TurnInCheck>;
@@ -32,7 +33,7 @@ const count = (v: unknown): number =>
 function attemptFields(
   a: AssignmentSummary,
   data: Record<string, unknown> | null
-): Pick<TurnInCheck, 'attemptsUsed' | 'retakeBlocked'> {
+): Pick<TurnInCheck, 'attemptsUsed' | 'retakeBlocked' | 'attemptOpen'> {
   if (a.attemptLimit === undefined || !data) return {};
   switch (a.kind) {
     case 'quiz':
@@ -41,6 +42,7 @@ function attemptFields(
           count(data.completedAttempts) + count(data.discardedAttempts),
           data.status === 'completed' ? 1 : 0
         ),
+        ...(data.status === 'completed' ? {} : { attemptOpen: true }),
       };
     case 'video-activity':
       return {
@@ -48,6 +50,7 @@ function attemptFields(
           count(data.completedAttempts),
           data.completedAt != null ? 1 : 0
         ),
+        ...(data.completedAt == null ? { attemptOpen: true } : {}),
       };
     case 'flashcards':
       return {
