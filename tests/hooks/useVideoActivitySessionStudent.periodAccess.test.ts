@@ -279,4 +279,36 @@ describe('useVideoActivitySessionStudent — per-period joins', () => {
     );
     await waitFor(() => expect(result.current.retakePending).toBe(false));
   });
+
+  it('keeps a submitted attempt whose results are published, even when the class reopens', async () => {
+    signInAs('sso-1', false, ['A']);
+    const published = { scoreVisibility: 'score-only', scorePublishedAt: 9 };
+    docs['video_activity_sessions/s1'] = buildSession(
+      published as Partial<VideoActivitySession>
+    );
+    docs['video_activity_sessions/s1/responses/sso-1'] = {
+      studentUid: 'sso-1',
+      joinedAt: 1,
+      answers: [{ questionId: 'q1', answer: 'a', answeredAt: 2 }],
+      completedAt: 3,
+      score: 80,
+      completedAttempts: 1,
+      classId: 'A',
+      classPeriod: 'P1',
+    };
+    const { result } = await join();
+    expect(result.current.retakePending).toBe(false);
+    await act(async () => {
+      snapCbs['video_activity_sessions/s1']({
+        exists: () => true,
+        data: () =>
+          buildSession({
+            ...(published as Partial<VideoActivitySession>),
+            periodAccess: { A: period('open', 'P1'), B: period('open', 'P3') },
+          }),
+      });
+      await Promise.resolve();
+    });
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
 });

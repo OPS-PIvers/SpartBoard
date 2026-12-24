@@ -61,6 +61,7 @@ import {
   AttemptLimitReachedError,
 } from '@/hooks/useQuizSession';
 import { videoRetakeCheck } from '@/hooks/quizSession/retakeGate';
+import { resultsPublishedToStudent } from '@/utils/quizResultsVisibility';
 import { normalizeVideoActivitySession } from '@/utils/videoActivityNormalize';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
 import {
@@ -1073,7 +1074,10 @@ export const useVideoActivitySessionStudent =
               );
               if (allowed(sessionData))
                 await updateDoc(effectiveResponseRef, reset);
-              else if (!canEnterNow) {
+              else if (
+                !canEnterNow &&
+                !resultsPublishedToStudent(sessionData, existing)
+              ) {
                 deferredResetRef.current = {
                   ref: effectiveResponseRef,
                   updates: reset,

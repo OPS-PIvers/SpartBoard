@@ -60,7 +60,10 @@ import {
   isLiveVideoActivitySession,
   scoredVideoActivityQuestions,
 } from '@/utils/videoActivityLive';
-import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
+import {
+  resolveResultsVisibility,
+  resultsPublishedToStudent,
+} from '@/utils/quizResultsVisibility';
 import { ResultsProtectionGate } from '@/components/student/ResultsProtectionGate';
 import { isQuestionClosedError } from '@/utils/videoActivityLiveStudent';
 import { useStaffAudienceGate } from '@/components/student/useStaffAudienceGate';
@@ -760,7 +763,11 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const attemptLimit = session?.sessionOptions?.attemptLimit ?? null;
   const completedCount = myResponse?.completedAttempts ?? 0;
   const atCap = attemptLimit !== null && completedCount >= attemptLimit;
-  const retakeWaiting = retakePending && gated && !canEnter;
+  const retakeWaiting =
+    retakePending &&
+    gated &&
+    !canEnter &&
+    !resultsPublishedToStudent(session, myResponse);
   const attemptsLeftNow =
     isStudentRole &&
     !isViewOnly &&
@@ -823,6 +830,8 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       !scoreIsStale && typeof myResponse?.score === 'number'
         ? myResponse.score
         : null;
+    const questionsHidden =
+      showScore && totalQuestions === 0 && withheldScore !== null;
 
     return (
       <ResultsProtectionGate
@@ -860,7 +869,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                 <div className="p-6 flex flex-col gap-4">
                   <p className="text-slate-700 font-medium">Great work!</p>
 
-                  {(verdictsWithheld || scoreIsStale) && (
+                  {(verdictsWithheld || scoreIsStale || questionsHidden) && (
                     <div className="bg-brand-blue-lighter border border-brand-blue-primary/15 rounded-2xl p-5">
                       {withheldScore !== null ? (
                         <p className="text-5xl font-black text-brand-blue-primary">
