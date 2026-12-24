@@ -2,7 +2,7 @@
 
 Goal: a teacher who closes a web tour's tab at step 9 of 14, or restarts Chrome, can pick it back up from the extension's side panel or from the tour's link, and the `/tour/{setId}` page shows where the tour stands instead of a title and one "Start again" button.
 
-Drafted from plan 032 on 2026-11-28; waiting on Paul's answers (end of file). It builds on [WEB_TOURS_HELP_PANEL.md](shipped/WEB_TOURS_HELP_PANEL.md) and [WEB_TOURS_CROSS_SITE.md](shipped/WEB_TOURS_CROSS_SITE.md), and keeps their binding rules: no Firebase in the extension, no clicks or typing on other sites, additive protocol changes, nothing stored on the visited site.
+Drafted from plan 032 on 2026-11-28; approved by Paul 2026-12-24 (answers at the end of the file). It builds on [WEB_TOURS_HELP_PANEL.md](shipped/WEB_TOURS_HELP_PANEL.md) and [WEB_TOURS_CROSS_SITE.md](shipped/WEB_TOURS_CROSS_SITE.md), and keeps their binding rules: no Firebase in the extension, no clicks or typing on other sites, additive protocol changes, nothing stored on the visited site.
 
 **Code references** were taken at `dev-paul` `83c92a6bb`. Symbol names are authoritative; line numbers are hints.
 
@@ -22,7 +22,7 @@ Drafted from plan 032 on 2026-11-28; waiting on Paul's answers (end of file). It
 - **A port follows any tour by set id.** The worker's `post` sends every progress post to each port watching that `setId`, however the tour was started, and `replay` catches a late watcher up (`serviceWorker.ts`). `watchWebTour` needs only the set id and protocol; the port is staff-only. The events carry `stepIndex` but no step count or title.
 - **Only a page that starts a run logs it.** `Hub` logs only when `startedHere` or `readSavedRun` holds a run this tab saved. An extension-opened tour is logged by the extension's run recorder (`runs.begin` in `openPublished`); a page handoff calls `runs.forget`.
 
-## Decisions (proposed)
+## Decisions
 
 ### Resume from the side panel
 
@@ -69,7 +69,9 @@ Slice 2 before 3, so the page never sends a field an installed extension rejects
 - The panel navigating a tab that is already on the start page (left out in plan 032's audit), apart from R3's resume case.
 - AB-208 (the extension and the public link count steps differently), which keeps its own brief. This design adds no reads to the list function.
 
-## Questions for Paul
+## Answers
+
+Paul approved the recommended answer to each question on 2026-12-24.
 
 1. **Device only or across devices?** Recommended: device only (R1). It adds no reads and works for staff without a SpartBoard account. Cross-device can follow, through `webTourLoadV1` only.
 2. **Exact step, or the first step on that page?** Recommended: the exact step when the teacher is already on its page, otherwise the first step of that page's run (R3).

@@ -1,0 +1,1 @@
+- **AB-743 Web tour health summary and email**: `docs/plans/WEB_TOUR_HEALTH_ALERTS.md`, approved 2026-12-24 as recommended. Next: slice 1 (summary, plus the backfill script and a `PT-` item for its prod run), then slice 2 (list), then slice 3 (daily email, its switch off in both projects).

@@ -1,1 +1,0 @@
-- [ ] **PT-557 You: which import platforms come next?** Edpuzzle, YouTube, Quizlet, Google Forms, Schoology, Canvas and QTI are built. `docs/plans/IMPORT.md` lists the rest (Wave 3, D25): Microsoft Forms, Kahoot, Quizizz, Blooket, Formative, Nearpod, Pear Deck, CommonLit and others. Rank the few teachers here use, with one sample link each (D27), or say none.

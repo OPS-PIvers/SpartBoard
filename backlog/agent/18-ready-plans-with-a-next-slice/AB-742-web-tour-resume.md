@@ -1,0 +1,1 @@
+- **AB-742 Web tour resume**: `docs/plans/WEB_TOUR_RESUME.md`, approved 2026-12-24 as recommended. Next: slice 1 (page only), then slice 2 (extension, protocol 17), then slice 3 (page at 17).
