@@ -23,6 +23,7 @@ export interface TurnInCheck {
   attemptsUsed?: number;
   retakeBlocked?: true;
   attemptOpen?: true;
+  anyBrowser?: true;
 }
 
 export type TurnInMap = Record<string, TurnInCheck>;
@@ -84,6 +85,7 @@ function toCheck(
         }
       : {}),
     ...attemptFields(a, data),
+    ...(data?.allowAnyBrowser === true ? { anyBrowser: true } : {}),
     lockedOut: overridable && data?.resultsLockedOut === true,
     // Writing keeps its own override so the landing page can tell a hidden copy from a shown one.
     resultsOverride:

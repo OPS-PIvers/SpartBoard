@@ -120,6 +120,17 @@ describe('useStudentTurnIns attempts', () => {
   });
 });
 
+describe('useStudentTurnIns any browser', () => {
+  it('reads the pass a teacher gave from the monitor', async () => {
+    readMock.mockResolvedValue({ status: 'joined', allowAnyBrowser: true });
+    const list = [make('q1')];
+    const { result } = renderHook(() => useStudentTurnIns(list, 'uid-1'));
+    await waitFor(() =>
+      expect(result.current.checks['quiz:q1']?.anyBrowser).toBe(true)
+    );
+  });
+});
+
 describe('useStudentTurnIns reopened', () => {
   it('keeps any unfinished teacher Unlock or Reopen open, and not a finished one', async () => {
     const docs: Record<string, Record<string, unknown>> = {

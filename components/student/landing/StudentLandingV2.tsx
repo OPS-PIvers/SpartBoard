@@ -94,9 +94,7 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
     () => partitionLanding(assignments, checks, nowMs, pseudonymUid),
     [assignments, checks, nowMs, pseudonymUid]
   );
-  const profileCount = partition.work.filter((row) =>
-    needsSchoolProfile(row.assignment)
-  ).length;
+  const profileCount = partition.work.filter(needsSchoolProfile).length;
   const profile = useSchoolProfileGate(profileCount > 0);
   const profileBlocked =
     profile.gate === 'wrong-profile' || profile.gate === 'other-browser';
