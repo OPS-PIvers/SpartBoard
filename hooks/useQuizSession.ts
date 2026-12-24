@@ -200,6 +200,7 @@ export {
   SessionEndedError,
 } from '@/hooks/quizSession/responseKeys';
 export type { ResponseDocKey } from '@/hooks/quizSession/responseKeys';
+import { canRetakeNow, readOwnWindow } from '@/hooks/quizSession/retakeGate';
 
 import {
   ARCHIVED_RESPONSES_COLLECTION,
@@ -1622,6 +1623,36 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             );
             if (limit !== null && completed >= limit) {
               throw new AttemptLimitReachedError();
+            }
+            const ownWindow = isAnonymous
+              ? null
+              : await readOwnWindow(
+                  studentUid,
+                  sessionDoc.id,
+                  sessionData.teacherUid
+                );
+            if (
+              !canRetakeNow(
+                sessionData,
+                existing,
+                studentUid,
+                ownWindow,
+                getServerNow()
+              )
+            ) {
+              setPeriodKeys(
+                existing.classId && sessionData.periodAccess?.[existing.classId]
+                  ? [existing.classId]
+                  : []
+              );
+              setContent(null);
+              setSessionIdState(sessionDoc.id);
+              setResponseKeyState(responseKey);
+              setSession(normalizeQuizSession(sessionData));
+              return sessionDoc.id;
+            }
+            if (needsQuizPassword(sessionData, studentUid)) {
+              throw new QuizPasswordRequiredError(sessionDoc.id);
             }
             if (
               Array.isArray(sessionData.bankSlots) &&

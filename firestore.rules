@@ -3664,8 +3664,8 @@ service cloud.firestore {
         }
 
         // While a student is frozen (session paused, their period not open, or paused alone),
-        // writes that answer or finish are refused; hand, tab, results and
-        // rejoin writes still land. Answers already saved stay saved.
+        // writes that answer, finish or start a new attempt are refused; hand, tab,
+        // results and rejoin writes still land. Answers already saved stay saved.
         // Answers landing within 15 s of a pause or close (the student app
         // flushes its unsaved draft when the question unmounts) are kept.
         function justFrozen(s, classId) {
@@ -3679,7 +3679,7 @@ service cloud.firestore {
           let d = incoming();
           let k = d.diff(existing()).affectedKeys();
           return !k.hasAny(['completedAttempts']) &&
-                 (!k.hasAny(['status']) || d.status != 'completed') &&
+                 (!k.hasAny(['status']) || d.status == 'in-progress') &&
                  (!k.hasAny(['answers']) || d.answers.size() == 0 || justFrozen(s, classId));
         }
 
@@ -3777,45 +3777,47 @@ service cloud.firestore {
         }
         // The student's own update; s is the session, k the keys the write affects (computed once: this runs near the 1,000-expression limit).
         function studentUpdateOk(s, k, u) {
+          // shorthands: off (raw forms on every clause a retake or an answer runs: this function sits near the 1,000-expression limit)
           // Read once: the cap check and statusMoveOk both use it.
           let lim = s.get('attemptLimit', null);
           // A retake: a turned-in attempt starts over.
-          let re = existing().get('status', '') == 'completed' && incoming().get('status', '') == 'joined';
-          return u == existing().studentUid &&
+          let re = resource.data.get('status', '') == 'completed' && request.resource.data.get('status', '') == 'joined';
+          return u == resource.data.studentUid &&
            passesStudentClassGateIds(s.get('classIds', [])) &&
            // Student writes stop at the session close time (M17) or the run's end.
            // The teacher branch below is unaffected — grading continues after close.
            (runOpen(s) || runPassOpen(s, u) ||
             k.hasOnly(['resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt']) ||
-            existing().get('unlocked', false) == true) &&
+            resource.data.get('unlocked', false) == true) &&
            // Pause is enforced here for every session, and per period where set.
-           (frozenWriteOk(s, existing().get('classId', null)) ||
-            (s.status != 'paused' &&
+           // The open check comes first so a retake or an answer in an open class skips frozenWriteOk (expression limit).
+           ((s.status != 'paused' &&
              // A teacher or Support staff paused this one student.
-             existing().get('supportRun', {}).get('pausedAt', null) == null &&
+             resource.data.get('supportRun', {}).get('pausedAt', null) == null &&
              // studentUid is pinUid() here and cheaper: a PIN token's pinUid() costs more expressions.
-             (periodOpen(s, existing().get('classId', null)) ||
-              (s.get('studentAccess', {}).get(existing().studentUid, 0) > request.time.toMillis() &&
-               s.get('studentAccessFrom', {}).get(existing().studentUid, 0) <= request.time.toMillis() + 120000)))) &&
-           unchanged('studentUid') &&
+             (periodOpen(s, resource.data.get('classId', null)) ||
+              (s.get('studentAccess', {}).get(resource.data.studentUid, 0) > request.time.toMillis() &&
+               s.get('studentAccessFrom', {}).get(resource.data.studentUid, 0) <= request.time.toMillis() + 120000))) ||
+            frozenWriteOk(s, resource.data.get('classId', null))) &&
+           request.resource.data.studentUid == resource.data.studentUid &&
            // SSO studentRole responses omit `pin` entirely, so direct dot-access on
            // `resource.data.pin` would throw a Null-value error and deny the write. Use
            // `.get(_, null)` so the immutability check tolerates the field being absent on
            // both sides - the `hasOnly([...])` clause below still blocks adding/changing it.
-           incoming().get('pin', null) == existing().get('pin', null) &&
-           incoming().get('joinedAt', null) == existing().get('joinedAt', null) &&
+           request.resource.data.get('pin', null) == resource.data.get('pin', null) &&
+           request.resource.data.get('joinedAt', null) == resource.data.get('joinedAt', null) &&
            // Score may stay unchanged OR transition to null (rejoin reset). Students can never
            // write a non-null score they didn't already have - blocks forgery while allowing
            // mid-quiz writes (null on both sides) and post-publish results-protection writes
            // (score unchanged from the graded value).
            (!k.hasAny(['score']) ||
-            incoming().score == null) &&
+            request.resource.data.score == null) &&
            // Students may only ever write `0` to `preSyncVersion`. The rejoin path resets it to
            // 0 so a previously-tagged response re-enters the untagged pool that
            // syncAssignmentToLatest queries. Arbitrary values would let a student forge a tag
            // to dodge future sync tagging, mirroring the create-time constraint above.
            (!k.hasAny(['preSyncVersion']) ||
-            incoming().preSyncVersion == 0) &&
+            request.resource.data.preSyncVersion == 0) &&
            // NOTE: a student may touch `grading` and `countedChoices` only to delete them on a
            // retake (clause below); the teacher branch above writes `grading.<questionId>`. See
            // docs/plans/shipped/written-response-quiz-questions.md section 9.
@@ -3829,51 +3831,49 @@ service cloud.firestore {
            // Turned-in answers are final unless the teacher unlocks the attempt or a retake clears them.
            // One k.hasAny() check for all three: this function sits near the 1,000-expression limit.
            (!k.hasAny(['answers']) ||
-            (s.get('sessionMode', '') != 'game' && clockOk(s) && isList('answers') &&
+            (s.get('sessionMode', '') != 'game' && clockOk(s) && request.resource.data.answers is list &&
              // An open attempt's answer write passes the shape and paced checks; a turned-in one only reopens or retakes.
-             (existing().get('status', '') != 'completed' ? pacedAnswerOk(s, incoming().answers) :
-              (existing().get('unlocked', false) == true || incoming().get('status', '') == 'joined')) &&
-             paperKept(existing(), incoming()))) &&
+             (resource.data.get('status', '') != 'completed' ? pacedAnswerOk(s, request.resource.data.answers) :
+              (resource.data.get('unlocked', false) == true || request.resource.data.get('status', '') == 'joined')) &&
+             paperKept(resource.data, request.resource.data))) &&
            // submittedAt is near server time (grading trusts the server's turn-in stamp), or cleared for a retake or teacher unlock.
            (!k.hasAny(['submittedAt']) ||
-            (incoming().get('submittedAt', null) == null ?
-             (incoming().get('status', '') == 'joined' || existing().get('unlocked', false) == true) :
-             nearServerNow(incoming().submittedAt))) &&
+            (request.resource.data.get('submittedAt', null) == null ?
+             (request.resource.data.get('status', '') == 'joined' || resource.data.get('unlocked', false) == true) :
+             nearServerNow(request.resource.data.submittedAt))) &&
            // A PIN-keyed doc keeps the period its key names.
-           // shorthands: off (raw uid first: this update runs close to the 1,000-expression limit)
            (!k.hasAny(['classPeriod']) ||
             (request.resource.data.get('classPeriod', '') is string &&
              (responseKey == request.auth.uid ||
-              responseKey.matches('pin-' + keySeg(incoming().get('classPeriod', '')) + '-.*')))) &&
-           // shorthands: on
+              responseKey.matches('pin-' + keySeg(request.resource.data.get('classPeriod', '')) + '-.*')))) &&
            k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'profileBlocked', 'grading', 'countedChoices', 'supportRun']) &&
            // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
            (!k.hasAny(['profileBlocked']) || incoming().get('profileBlocked', null) in [true, null]) &&
            // Only a retake (completed -> joined) strips the key, grades, picks and added time, re-adds none, and the override keeps everything else.
            (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'grading', 'countedChoices', 'supportRun']) ||
-            (re && keyGone(incoming()) &&
+            (re && keyGone(request.resource.data) &&
              // Grades, picks and added time a retake touches are deleted, never written.
-             !k.intersection(['grading', 'countedChoices', 'supportRun'].toSet()).hasAny(incoming().keys()) &&
+             !k.intersection(['grading', 'countedChoices', 'supportRun'].toSet()).hasAny(request.resource.data.keys()) &&
              // A missing or non-map override errors in diff(), which denies.
              (!k.hasAny(['resultsOverride']) ||
-              incoming().resultsOverride.diff(existing().resultsOverride).affectedKeys().hasOnly(keyFields())))) &&
+              request.resource.data.resultsOverride.diff(resource.data.resultsOverride).affectedKeys().hasOnly(keyFields())))) &&
            tabExitsOk() &&
            // Stop checkpoints: a part count, and a held flag that is true or cleared.
-           (!k.hasAny(['partsDone']) || incoming().get('partsDone', 0) is int) &&
+           (!k.hasAny(['partsDone']) || request.resource.data.get('partsDone', 0) is int) &&
            (!k.hasAny(['partHeld']) || incoming().get('partHeld', null) in [true, null]) &&
            // Time-limit clock: server-stamped, and only restarted by a new attempt
            // (completed -> joined) or stamped where none exists yet.
            (!k.hasAny(['attemptStartedAt']) ||
-            (incoming().attemptStartedAt == request.time &&
-             ((existing().get('attemptStartedAt', null) == null && timedRun(s)) ||
+            (request.resource.data.attemptStartedAt == request.time &&
+             ((resource.data.get('attemptStartedAt', null) == null && timedRun(s)) ||
               re))) &&
            // `timeUp` is set only on the submit itself, and cleared by a new attempt.
            (!k.hasAny(['timeUp']) ||
-            (incoming().get('timeUp', null) == true &&
-             incoming().get('status', '') == 'completed' &&
-             existing().get('status', '') != 'completed') ||
-            (incoming().get('timeUp', null) == null &&
-             incoming().get('status', '') == 'joined')) &&
+            (request.resource.data.get('timeUp', null) == true &&
+             request.resource.data.get('status', '') == 'completed' &&
+             resource.data.get('status', '') != 'completed') ||
+            (request.resource.data.get('timeUp', null) == null &&
+             request.resource.data.get('status', '') == 'joined')) &&
            // M17 served-subset snapshot: a student may only stamp
            // servedQuestionIds when it exactly equals the override subset the
            // setAssignmentTargetsV1 CF fanned out to their own pointer doc —
@@ -3886,12 +3886,12 @@ service cloud.firestore {
            // shrink the scoring denominator.
            // Bank-slot draws are written only by drawQuizBankQuestionsV1; a student clears one only for a retake.
            (!k.hasAny(['servedQuestionIds']) ||
-            (incoming().get('servedQuestionIds', null) == null &&
+            (request.resource.data.get('servedQuestionIds', null) == null &&
              (s.get('bankSlots', null) == null ||
               re)) ||
             (s.get('bankSlots', null) == null &&
              s.get('assignmentId', '') != '' &&
-             servedPointerOk(get(/databases/$(database)/documents/student_assignments/$(existing().studentUid)/items/$(s.assignmentId)).data))) &&
+             servedPointerOk(get(/databases/$(database)/documents/student_assignments/$(resource.data.studentUid)/items/$(s.assignmentId)).data))) &&
            // Stimulus telemetry maps (per-attempt play + load-failure counters). Truthfulness
            // is client-enforced diagnostics, not a security boundary - but size is: the teacher
            // monitor reads every response doc in the session, so cap the key count to stop a
@@ -3922,7 +3922,7 @@ service cloud.firestore {
            // rejected. Closes the clock-skew failure modes - past-clock devices can't be
            // force-finalized early, future-clock devices can't evade idle auto-submit.
            (!k.hasAny(['lastWriteAt']) ||
-            incoming().lastWriteAt == request.time) &&
+            request.resource.data.lastWriteAt == request.time) &&
            // Students may only ever CLEAR the unlock flag (write `false`)
            // — never set it to true. The teacher's unlock action sets
            // `unlocked: true`; `completeQuiz` clears it back to false
@@ -3943,11 +3943,12 @@ service cloud.firestore {
            // Attempt-cap: completedAttempts ≤ attemptLimit (null = unlimited),
            // else a hostile client could increment past the cap.
            (lim == null ||
-            incoming().get('completedAttempts', 0) <= lim) &&
-           (!k.hasAny(['status']) || statusMoveOk(existing(), incoming(), lim, s)) &&
+            request.resource.data.get('completedAttempts', 0) <= lim) &&
+           (!k.hasAny(['status']) || statusMoveOk(resource.data, request.resource.data, lim, s)) &&
            // Only the turn-in (statusMoveOk: by one) moves the attempt count.
-           (!k.hasAny(['completedAttempts']) || (k.hasAny(['status']) && incoming().status == 'completed'));
+           (!k.hasAny(['completedAttempts']) || (k.hasAny(['status']) && request.resource.data.status == 'completed'));
         }
+        // shorthands: on
 
         // The student branch runs first so a student's write skips the teacher and admin checks.
         allow update: if signedIn() && qrUpdateOk(pinUid());

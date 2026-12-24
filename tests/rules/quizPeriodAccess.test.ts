@@ -211,14 +211,30 @@ describe('global pause (every session)', () => {
     await assertSucceeds(updateDoc(resp(), { classPeriod: 'P1' }));
   });
 
-  it('still takes a rejoin reset while paused', async () => {
+  it('keeps a submitted attempt while paused, and lets it start again after', async () => {
     await seedResponse(S, STUDENT_UID, {
       studentUid: STUDENT_UID,
       status: 'completed',
       completedAttempts: 1,
+      answers: [answer],
+    });
+    const retake = { answers: [], status: 'joined', submittedAt: null };
+    await assertFails(updateDoc(resp(), retake));
+    await assertFails(updateDoc(resp(), { status: 'joined' }));
+    await seedSession(S, { status: 'active' });
+    await assertSucceeds(updateDoc(resp(), retake));
+  });
+
+  it('still resumes an unlocked attempt while paused', async () => {
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      status: 'completed',
+      completedAttempts: 1,
+      unlocked: true,
+      answers: [answer],
     });
     await assertSucceeds(
-      updateDoc(resp(), { answers: [], status: 'joined', submittedAt: null })
+      updateDoc(resp(), { status: 'in-progress', submittedAt: null })
     );
   });
 
@@ -260,6 +276,73 @@ describe('global pause (every session)', () => {
         doc(asStudent(OTHER_UID), `quiz_sessions/${S}/responses/${OTHER_UID}`),
         joinDoc(OTHER_UID)
       )
+    );
+  });
+});
+
+describe('a submitted attempt and its class', () => {
+  const S = 'retake-class';
+  const resp = () =>
+    doc(asStudent(), `quiz_sessions/${S}/responses/${STUDENT_UID}`);
+  const seed = (over: Partial<Period>, extra: Record<string, unknown> = {}) =>
+    seedSession(S, { periodAccess: { [CLASS_A]: period(over) }, ...extra });
+  const retake = {
+    answers: [],
+    status: 'joined',
+    submittedAt: null,
+    score: null,
+  };
+
+  beforeEach(() =>
+    seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'completed',
+      completedAttempts: 1,
+      answers: [answer],
+    })
+  );
+
+  it.each([
+    ['closed', { state: 'closed' as const }],
+    ['past its close time', { closeAt: PAST }],
+    ['paused', { state: 'paused' as const }],
+    ['paused a moment ago', { state: 'paused' as const, pausedAt: 0 }],
+    ['not open yet', { openAt: FUTURE }],
+  ])('is not cleared while the class is %s', async (label, over) => {
+    await seed(
+      label === 'paused a moment ago'
+        ? { ...over, pausedAt: Date.now() - 2_000 }
+        : over
+    );
+    await assertFails(updateDoc(resp(), retake));
+  });
+
+  it('starts a new attempt while the class is open', async () => {
+    await seed({});
+    await assertSucceeds(updateDoc(resp(), retake));
+  });
+
+  it('starts a new attempt on a Let in pass while the class is closed', async () => {
+    await seed(
+      { state: 'closed' },
+      { studentAccess: { [STUDENT_UID]: Date.now() + 600_000 } }
+    );
+    await assertSucceeds(updateDoc(resp(), retake));
+  });
+
+  it('resumes an unlocked attempt while the class is closed', async () => {
+    await seed({ state: 'closed' });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'completed',
+      completedAttempts: 1,
+      unlocked: true,
+      answers: [answer],
+    });
+    await assertSucceeds(
+      updateDoc(resp(), { status: 'in-progress', submittedAt: null })
     );
   });
 });
