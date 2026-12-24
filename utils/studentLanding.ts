@@ -12,6 +12,7 @@ import {
   effectivePeriodState,
   closeWithPass,
   isLetIn,
+  studentSetTime,
 } from '@/utils/periodAccess';
 import { studentAccess, type StudentAccess } from '@/utils/studentAccess';
 import { readsTurnIn } from '@/utils/studentResponseDoc';
@@ -60,11 +61,30 @@ function isClosed(a: AssignmentSummary, nowMs: number): boolean {
   );
 }
 
-export function withPassWindow(
+function passDueAt(
   a: AssignmentSummary,
   uid: string | null,
   nowMs: number
+): number | undefined {
+  const gate = a.periodGate;
+  const own = studentSetTime(gate, uid);
+  if (!gate || !own || own.until <= nowMs) return a.dueAt;
+  const classOpen = gate.periodKeys.some((k) => {
+    const access = gate.periodAccess?.[k];
+    return !!access && effectivePeriodState(access, nowMs) === 'open';
+  });
+  return !classOpen && a.dueAt !== undefined && own.until < a.dueAt
+    ? own.until
+    : a.dueAt;
+}
+
+export function withPassWindow(
+  listed: AssignmentSummary,
+  uid: string | null,
+  nowMs: number
 ): AssignmentSummary {
+  const dueAt = passDueAt(listed, uid, nowMs);
+  const a = dueAt === listed.dueAt ? listed : { ...listed, dueAt };
   if (!a.periodGate || !isLetIn(a.periodGate, uid, nowMs)) return a;
   if (a.closeIsDueLock)
     return { ...a, closeAt: undefined, closeIsDueLock: undefined };
