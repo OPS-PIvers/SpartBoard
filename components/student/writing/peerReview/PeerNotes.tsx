@@ -42,7 +42,7 @@ export const PeerNotes: React.FC<{
         return (
           <li
             key={m.id}
-            className={`py-3 ${active ? 'border-l-2 border-yellow-700 pl-3' : 'border-l-2 border-transparent pl-3'}`}
+            className={`px-3 py-3 ${active ? 'bg-yellow-50' : ''}`}
           >
             <button
               type="button"

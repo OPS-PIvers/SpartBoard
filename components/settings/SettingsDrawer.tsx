@@ -332,6 +332,15 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     }, 250);
   };
 
+  useLayoutEffect(() => {
+    if (placement !== 'right') return;
+    const root = document.documentElement.style;
+    root.setProperty('--toast-inset-right', `${size}px`);
+    return () => {
+      root.removeProperty('--toast-inset-right');
+    };
+  }, [placement, size]);
+
   const isSheet = placement === 'bottom';
   const sheetHeight = Math.round(
     ((viewportHeight ||

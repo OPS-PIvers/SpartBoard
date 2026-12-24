@@ -1,0 +1,1 @@
+- **AB-790 One page frame and one loading look** (L). `docs/plans/UI_CONSISTENCY.md` U6 and U7, step 6. Build the shared frame from `SupportPageShell`, extend `PageSkeleton` (dark tone, dialog and widget versions), then move the nine teacher pages one PR each, behind a preview flag. Blocked on PT-603.

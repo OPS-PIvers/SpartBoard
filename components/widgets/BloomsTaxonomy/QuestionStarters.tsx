@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Triangle } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import { hexToRgba } from '@/utils/styles';
+import { categoryTint, hexToRgba } from '@/utils/styles';
 import { BLOOMS_COLORS, type BloomsLevel } from './constants';
 import { BLOOMS_QUESTION_STARTERS } from './questionStarters';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -169,9 +169,9 @@ export const BloomsQuestionStarters: React.FC<{
             {active.questionStarters.map((starter) => (
               <li
                 key={starter}
-                className="font-medium text-slate-700 border-l-4 leading-relaxed shadow-xs bg-slate-50 rounded-r-lg"
+                className="font-medium text-slate-700 leading-relaxed shadow-xs rounded-lg"
                 style={{
-                  borderLeftColor: activeColor,
+                  backgroundColor: categoryTint(activeColor),
                   paddingLeft: '0.95em',
                   paddingTop: '0.48em',
                   paddingBottom: '0.48em',

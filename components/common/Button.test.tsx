@@ -47,8 +47,14 @@ describe('Button', () => {
 
   it('shows loading spinner when isLoading is true', () => {
     render(<Button isLoading>Click me</Button>);
-    expect(screen.queryByText('Click me')).not.toBeInTheDocument();
-    const button = screen.getByRole('button');
+    const button = screen.getByRole('button', { name: 'Click me' });
     expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button.querySelector('.animate-spin')).not.toBeNull();
+  });
+
+  it('keeps the label in place while loading so the width holds', () => {
+    render(<Button isLoading>Click me</Button>);
+    expect(screen.getByText('Click me')).toHaveClass('opacity-0');
   });
 });

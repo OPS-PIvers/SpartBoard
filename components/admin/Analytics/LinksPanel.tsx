@@ -50,15 +50,10 @@ const KpiCard: React.FC<{
   title: string;
   value: string | number;
   subtitle?: string;
-  accentColor: string;
   accentBg: string;
   icon: React.ReactNode;
-}> = ({ title, value, subtitle, accentColor, accentBg, icon }) => (
+}> = ({ title, value, subtitle, accentBg, icon }) => (
   <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs relative overflow-hidden">
-    <div
-      className="absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl"
-      style={{ background: accentColor }}
-    />
     <div className="flex items-start justify-between gap-3">
       <div>
         <SectionLabel
@@ -226,7 +221,6 @@ export const LinksPanel: React.FC = () => {
           subtitle={
             isTruncated ? `Showing most recent ${ADMIN_LIST_LIMIT}` : undefined
           }
-          accentColor="#2d3f89"
           accentBg="#e0e7ff"
           icon={<Link2 className="w-5 h-5 text-brand-blue-primary" />}
         />
@@ -234,7 +228,6 @@ export const LinksPanel: React.FC = () => {
           title="Total Clicks"
           value={formatNumber(kpis.totalClicks)}
           subtitle={isTruncated ? 'Across most recent links' : undefined}
-          accentColor="#10b981"
           accentBg="#d1fae5"
           icon={<MousePointerClick className="w-5 h-5 text-emerald-600" />}
         />
@@ -242,7 +235,6 @@ export const LinksPanel: React.FC = () => {
           title="Created (7 days)"
           value={formatNumber(kpis.createdLast7Days)}
           subtitle="New links this week"
-          accentColor="#3b82f6"
           accentBg="#dbeafe"
           icon={<Sparkles className="w-5 h-5 text-blue-600" />}
         />
@@ -250,7 +242,6 @@ export const LinksPanel: React.FC = () => {
           title="Zero Clicks"
           value={formatNumber(kpis.zeroClickLinks)}
           subtitle="Cleanup candidates"
-          accentColor="#f59e0b"
           accentBg="#fef3c7"
           icon={<AlertCircle className="w-5 h-5 text-amber-600" />}
         />
