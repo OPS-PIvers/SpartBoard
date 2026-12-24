@@ -16,6 +16,9 @@ import {
 import { getServerNow } from '@/utils/serverTime';
 import { studentAccess, type StudentAccessInput } from '@/utils/studentAccess';
 
+const errorCode = (err: unknown): unknown =>
+  err && typeof err === 'object' && 'code' in err ? err.code : null;
+
 type OwnWindow = StudentAccessInput['own'];
 
 async function readOwnWindow(
@@ -25,8 +28,11 @@ async function readOwnWindow(
 ): Promise<OwnWindow> {
   const snap = await getDoc(
     doc(db, 'student_assignments', uid, 'items', sessionId)
-  );
-  const pointer = snap.exists() ? snap.data() : null;
+  ).catch((err: unknown) => {
+    if (errorCode(err) === 'permission-denied') return null;
+    throw err;
+  });
+  const pointer = snap?.exists() ? snap.data() : null;
   if (
     !pointer ||
     isForeignPointer(pointer, { sessionId, teacherUid, kind: 'quiz' })
