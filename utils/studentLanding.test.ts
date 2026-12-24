@@ -265,6 +265,43 @@ describe('landingRowState for projects', () => {
 });
 
 describe('partitionLanding', () => {
+  it('marks a quiz reopened for this student only while the class is closed', () => {
+    const closed = a({
+      sessionId: 'closed',
+      dueAt: NOW - 2 * DAY,
+      closeAt: NOW - DAY,
+    });
+    const open = a({ sessionId: 'open', dueAt: NOW + DAY });
+    const reopenedCheck = {
+      turnIn: 'in-progress' as const,
+      reopened: true,
+      lockedOut: false,
+      resultsOverride: null,
+    };
+    const p = partitionLanding(
+      [closed, open],
+      {
+        [closed.compositeId]: reopenedCheck,
+        [open.compositeId]: reopenedCheck,
+      },
+      NOW
+    );
+    const bySession = Object.fromEntries(
+      p.work.map((r) => [r.assignment.sessionId, r])
+    );
+    expect(bySession.closed).toMatchObject({
+      state: 'in-progress',
+      reopened: true,
+    });
+    expect(bySession.open.reopened).toBeUndefined();
+    const notReopened = partitionLanding(
+      [closed],
+      { [closed.compositeId]: { ...reopenedCheck, reopened: false } },
+      NOW
+    );
+    expect(notReopened.work).toEqual([]);
+  });
+
   it('sorts Missing still open first, then by due date, then no due date', () => {
     const later = a({ sessionId: 'later', dueAt: NOW + 3 * DAY });
     const none = a({ sessionId: 'none' });

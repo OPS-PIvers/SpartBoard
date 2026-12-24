@@ -1,4 +1,5 @@
 import React, { useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ClipboardCheck,
   Lock,
@@ -310,6 +311,7 @@ export const WorkRow: React.FC<WorkRowProps> = ({
   pseudonymUid,
   cls,
 }) => {
+  const { t } = useTranslation();
   const a = row.assignment;
   const gate = a.periodGate;
   const access = landingAccess(row, nowMs, pseudonymUid);
@@ -370,7 +372,9 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           {row.state === 'in-progress' && (
             <>
               <RowDot />
-              <span className="text-sky-700">In progress</span>
+              <span className="text-sky-700">
+                {row.reopened ? t('studentAssignment.reopened') : 'In progress'}
+              </span>
             </>
           )}
           {lockLine && (

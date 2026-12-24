@@ -4296,7 +4296,8 @@
     "newAttempt": "Nouvelle tentative",
     "tryAgainFailed": "Impossible de commencer une nouvelle tentative. Réessaie.",
     "absentTitle": "Tu es noté absent aujourd'hui",
-    "absentBody": "Ton enseignant peut te laisser entrer. Cette page s'ouvre toute seule."
+    "absentBody": "Ton enseignant peut te laisser entrer. Cette page s'ouvre toute seule.",
+    "reopened": "Rouvert par ton enseignant"
   },
   "widgetSettings": {
     "random": {
