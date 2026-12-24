@@ -371,11 +371,12 @@ had already answered the coordinate-space question one level up.
 Two functions, one asset type, two disclosure surfaces. Nothing reconciles them.
 Worth an issue on its own account, independent of this map.
 
-**7.4 — `global_pdfs` is already reachable by an anonymous student.**
-`firestore.rules:3320` and `storage.rules:108` both gate on
-`request.auth != null`, which an anonymous student satisfies. An admin PDF
-library is readable from any student route today. Not created by RR-C2, but it
-is a live example of "authenticated" being a much weaker gate than it reads as.
+**7.4 — `global_pdfs` was reachable by an anonymous student (fixed by AB-299).**
+When this brief was written, `firestore.rules:3320` and `storage.rules:108` both
+gated on `request.auth != null`, which an anonymous student satisfies, so the
+admin PDF library was readable from any student route. AB-299 has since limited
+`global_pdfs` reads in both files to district staff and admins. It remains a
+live example of "authenticated" being a much weaker gate than it reads as.
 
 **7.5 — `type:'domain'` sharing depends on a Google session SpartBoard does not
 control.** The PDF Drive branch (§2.4) produces a `drive.google.com/.../preview`
