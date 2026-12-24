@@ -70,7 +70,9 @@ describe('a Canvas QTI quiz export (.zip)', () => {
       [await zip.generateAsync({ type: 'blob' })],
       'notes.zip'
     );
-    await expect(readQuizDocument(file)).rejects.toThrow(/LMS export/);
+    await expect(readQuizDocument(file)).rejects.toThrow(
+      'That doesn’t look like an LMS export. Upload the .imscc or .zip file your LMS gave you.'
+    );
   });
 
   it('says it is not an LMS export when the file is not a zip at all', async () => {

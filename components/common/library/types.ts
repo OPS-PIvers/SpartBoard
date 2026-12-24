@@ -335,7 +335,12 @@ export interface ImportAdapter<TData> {
   pickSheet?: () => Promise<{ url: string } | null>;
   pickDocument?: () => Promise<{ file: Blob; fileName: string } | null>;
   supportsKeyFile?: boolean;
-  extraUpload?: { accept: string; hint: string };
+  extraUpload?: {
+    accept: string;
+    hint: string;
+    noun?: string;
+    withBulk?: { hint: string; noun: string };
+  };
   sourceNote?: string;
   linkSource?: { label: string; placeholder: string };
   handOff?: (data: TData, warnings: string[]) => void;

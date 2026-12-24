@@ -49,6 +49,7 @@ export interface QuizImportAdapterDeps {
   pickSheet: () => Promise<{ url: string } | null>;
   pickDocument?: () => Promise<{ file: Blob; fileName: string } | null>;
   canImportDocuments?: boolean;
+  canImportLmsExport?: boolean;
   canUseAi?: boolean;
   loadStandardCodes?: () => Promise<ReadonlySet<string>>;
   attachDocumentImages?: (quiz: QuizData) => Promise<QuizData>;
@@ -67,7 +68,15 @@ const DRIVE_ACCESS_ERROR =
 
 const PLACEHOLDER_TITLE = '__quiz_import__';
 
-const LMS_EXPORT_UPLOAD = { accept: '.zip', hint: 'LMS export (.zip)' };
+const LMS_EXPORT_UPLOAD = {
+  accept: '.zip',
+  hint: 'LMS export (.zip)',
+  noun: 'an LMS export (.zip)',
+  withBulk: {
+    hint: 'LMS export (.zip or .imscc)',
+    noun: 'an LMS export (.zip or .imscc)',
+  },
+};
 
 const TEMPLATE_INSTRUCTIONS: React.ReactNode = React.createElement(
   'div',
@@ -290,7 +299,9 @@ export function createQuizImportAdapter(
     ...(deps.canImportDocuments && deps.pickDocument
       ? { pickDocument: deps.pickDocument }
       : {}),
-    ...(deps.canImportDocuments ? {} : { extraUpload: LMS_EXPORT_UPLOAD }),
+    ...(deps.canImportDocuments || deps.canImportLmsExport
+      ? { extraUpload: LMS_EXPORT_UPLOAD }
+      : {}),
     templateHelper: {
       createTemplate: async () => {
         const token = await deps.ensureDriveScope();

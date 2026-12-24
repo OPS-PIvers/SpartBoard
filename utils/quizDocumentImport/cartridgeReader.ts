@@ -674,7 +674,7 @@ async function attachCartridgeImages(
 }
 
 const NOT_A_CARTRIDGE =
-  'That doesn’t look like an LMS export. Upload the .imscc file the LMS gave you, not a zip you made yourself.';
+  'That doesn’t look like an LMS export. Upload the .imscc or .zip file your LMS gave you.';
 
 export async function readCartridge(
   file: Blob,

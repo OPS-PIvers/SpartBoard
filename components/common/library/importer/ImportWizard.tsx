@@ -219,6 +219,18 @@ export function ImportWizard<TData>({
       ? `${baseUploadHint}, ${extraUpload.hint}`
       : extraUpload.hint
     : baseUploadHint;
+  const extraJoinsBulk = !!adapter.bulkSource && !!extraUpload?.withBulk;
+  const namedExtra = extraUpload?.noun
+    ? extraJoinsBulk && extraUpload.withBulk
+      ? extraUpload.withBulk
+      : { hint: extraUpload.hint, noun: extraUpload.noun }
+    : null;
+  const dropHint = namedExtra
+    ? `${baseUploadHint} or ${namedExtra.hint}`
+    : `${uploadHint}${adapter.bulkSource ? ` or ${adapter.bulkSource.accept}` : ''}`;
+  const wrongFileHint = namedExtra
+    ? `Choose a ${baseUploadHint} file or ${namedExtra.noun}.`
+    : `Choose a ${uploadHint === 'File' ? 'supported' : uploadHint} file${adapter.bulkSource ? ` or a ${adapter.bulkSource.accept} file` : ''}.`;
 
   const runParse = async (
     payload: ImportSourcePayload,
@@ -348,9 +360,7 @@ export function ImportWizard<TData>({
       uploadAccept &&
       !matchesAccept(file.name, uploadAccept)
     ) {
-      setParseError(
-        `That file can’t be imported here. Choose a ${uploadHint === 'File' ? 'supported' : uploadHint} file${bulkSource ? ` or a ${bulkSource.accept} file` : ''}.`
-      );
+      setParseError(`That file can’t be imported here. ${wrongFileHint}`);
       return;
     }
     const kind = inferKindFromFileName(file.name, adapter.supportedSources);
@@ -711,7 +721,7 @@ export function ImportWizard<TData>({
                 <p className="text-xs font-semibold text-brand-blue-primary">
                   {uploadDrop.dragging
                     ? 'Drop it here'
-                    : `Drop a file here · ${uploadHint}${adapter.bulkSource ? ` or ${adapter.bulkSource.accept}` : ''}`}
+                    : `Drop a file here · ${dropHint}`}
                 </p>
               )}
               <div className="mt-auto flex flex-wrap justify-center gap-2">

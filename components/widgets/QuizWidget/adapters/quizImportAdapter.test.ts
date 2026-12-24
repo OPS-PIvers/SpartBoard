@@ -404,17 +404,18 @@ describe('createQuizImportAdapter — LMS export (.zip)', () => {
     vi.clearAllMocks();
   });
 
-  it('takes a .zip export where the test document source is off', () => {
+  it('takes no .zip export while test document import is off', () => {
     const adapter = createQuizImportAdapter(makeDeps());
-    expect(adapter.extraUpload?.accept).toBe('.zip');
-  });
-
-  it('leaves the .zip to the test document source when that is on', () => {
-    const adapter = createQuizImportAdapter(
-      makeDeps({ canImportDocuments: true })
-    );
     expect(adapter.extraUpload).toBeUndefined();
   });
+
+  it.each([{ canImportDocuments: true }, { canImportLmsExport: true }])(
+    'takes a .zip export with %j',
+    (gate) => {
+      const adapter = createQuizImportAdapter(makeDeps(gate));
+      expect(adapter.extraUpload?.accept).toBe('.zip');
+    }
+  );
 
   it('reads the export with the cartridge reader and keeps its pictures', async () => {
     readQuizDocument.mockResolvedValue({
@@ -424,7 +425,9 @@ describe('createQuizImportAdapter — LMS export (.zip)', () => {
       warnings: ['A picture could not be taken out of the export.'],
     });
     const onDocumentImages = vi.fn();
-    const adapter = createQuizImportAdapter(makeDeps({ onDocumentImages }));
+    const adapter = createQuizImportAdapter(
+      makeDeps({ canImportDocuments: true, onDocumentImages })
+    );
     const file = new File(['PK'], 'cells-export.zip');
     const result = await adapter.parse({ kind: 'file', file });
     expect(readQuizDocument).toHaveBeenCalledWith(
