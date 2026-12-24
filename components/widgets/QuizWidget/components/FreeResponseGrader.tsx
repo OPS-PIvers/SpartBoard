@@ -264,6 +264,7 @@ export interface FreeResponseGraderProps {
     key: string,
     attempt?: number
   ) => Promise<void>;
+  workIdFor?: (responseKey: string, questionId: string) => string | undefined;
   clearOnBlankPoints?: boolean;
   onSaveBackTranslation?: (
     responseKey: string,
@@ -798,6 +799,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   resolveTakeUrl,
   onSaveGrade,
   onClearGrade,
+  workIdFor,
   clearOnBlankPoints = false,
   onSaveBackTranslation,
   overridesBySourcedId,
@@ -1173,7 +1175,9 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         : undefined,
   }));
   const [followKey, setFollowKey] = useState<string | null>(null);
+  let settling = false;
   if (rail.sig !== railSig) {
+    settling = true;
     const sameView =
       followKey === null &&
       rail.questionIdx === questionIdx &&
@@ -1197,6 +1201,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     if (next !== studentIdx) setStudentIdx(next);
   }
   if (followKey !== null) {
+    settling = true;
     setFollowKey(null);
     const idx = students.findIndex((s) => s.responseKey === followKey);
     if (idx >= 0) {
@@ -1215,6 +1220,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       }
     }
   } else if (studentIdx >= students.length && students.length > 0) {
+    settling = true;
     setStudentIdx(0);
   }
   const student = students[studentIdx];
@@ -1349,6 +1355,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const [pinnedTakeIndex, setPinnedTakeIndex] = useState<number | null>(null);
   const [adjudication, setAdjudication] = useState<Adjudication>('none');
   const [hydrationKey, setHydrationKey] = useState('');
+  const [hydratedQuestionIdx, setHydratedQuestionIdx] = useState(-1);
   const [draftMarkup, setDraftMarkup] = useState<PaperMarkupItem[]>([]);
   const [markupHydrationKey, setMarkupHydrationKey] = useState('');
   const [markupReviewed, setMarkupReviewed] = useState<ReadonlySet<string>>(
@@ -1427,7 +1434,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     : null;
 
   const writeKey = attemptWriteKey(responseKey ?? '', writeAttempt);
-  const targetKey = `${writeKey}::${target?.key ?? ''}`;
+  const saveKey =
+    target &&
+    ((responseKey && workIdFor?.(responseKey, target.key)) ?? target.key);
+  const targetKey = `${writeKey}::${saveKey ?? ''}::${signalsAttempt}`;
   const recordView =
     writingRecord && responseKey
       ? writingRecord.render({ responseKey, questionId: question?.id })
@@ -1438,8 +1448,35 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const hydrateKey = isPaperAnswer
     ? `${targetKey}::${textEntry?.paperScanId ?? ''}::${textEntry?.paperTranscript ?? ''}::${textEntry?.answer ?? ''}::${savedGrade?.paperScore?.scanId ?? ''}::${savedGrade?.paperRubric?.scanId ?? ''}`
     : targetKey;
-  if (hydrateKey !== hydrationKey) {
+  const movedTo =
+    workIdFor && responseKey && hydrateKey !== hydrationKey && !settling
+      ? questions.findIndex(
+          (q, qi) =>
+            qi !== questionIdx &&
+            hydrationKey ===
+              `${writeKey}::${workIdFor(responseKey, q.id) ?? ''}::${signalsAttempt}`
+        )
+      : -1;
+  if (
+    movedTo >= 0 &&
+    hydratedQuestionIdx === questionIdx &&
+    // eslint-disable-next-line react-hooks/refs -- edits typed since the last hydrate stay with their work
+    editSourceRef.current !== 'none'
+  ) {
+    setQuestionIdx(movedTo);
+    setHydratedQuestionIdx(movedTo);
+    if (mode === 'question')
+      setStudentIdx(
+        Math.max(
+          0,
+          queuesByQuestion[movedTo].findIndex(
+            (r) => r.responseKey === responseKey
+          )
+        )
+      );
+  } else if (hydrateKey !== hydrationKey && !settling) {
     setHydrationKey(hydrateKey);
+    setHydratedQuestionIdx(questionIdx);
     const hydrated = draftFromGrade(savedGrade);
     setPointsInput(hydrated.pointsInput);
     setComment(hydrated.comment);
@@ -1785,7 +1822,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     targetKey,
     responseKey,
     writeKey,
-    key: target?.key,
+    key: saveKey,
     studentLabel,
     isDirty,
     imageMarkup,
@@ -1800,7 +1837,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     targetKey,
     responseKey,
     writeKey,
-    key: target?.key,
+    key: saveKey,
     studentLabel,
     isDirty,
     imageMarkup,
@@ -2122,14 +2159,14 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   );
 
   const handleUndoExcuse = useCallback(async () => {
-    if (!onClearGrade || !target || !responseKey) return;
+    if (!onClearGrade || !saveKey || !responseKey) return;
     setClearing(true);
     setSaveError(null);
     setAdvanceArmed(false);
     try {
       await (writeAttempt === undefined
-        ? onClearGrade(responseKey, target.key)
-        : onClearGrade(responseKey, target.key, writeAttempt));
+        ? onClearGrade(responseKey, saveKey)
+        : onClearGrade(responseKey, saveKey, writeAttempt));
       lastWrittenRef.current.delete(targetKey);
       setHydrationKey('');
     } catch (err) {
@@ -2139,7 +2176,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     } finally {
       setClearing(false);
     }
-  }, [onClearGrade, target, responseKey, writeAttempt, targetKey, tg]);
+  }, [onClearGrade, saveKey, responseKey, writeAttempt, targetKey, tg]);
 
   const onCloseRef = useRef(onClose);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
