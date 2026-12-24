@@ -119,7 +119,6 @@ import {
   RESOLVE_REUSE_MS,
   __resetRateLimitForTests,
   __resetResolveCacheForTests,
-  clientKey,
   guardPublicLink,
   handlePublicRequest,
   resolvePublicTour,
@@ -745,15 +744,6 @@ describe('guardPublicLink after a publish', () => {
         off: { reason: 'pictures', at: 1 },
       }).run()
     ).toBe('none');
-  });
-});
-
-describe('clientKey', () => {
-  it('uses the hop the platform appends, not what the caller sent first', () => {
-    expect(clientKey('6.6.6.6, 1.2.3.4', '10.0.0.1')).toBe('1.2.3.4');
-    expect(clientKey('1.2.3.4', '10.0.0.1')).toBe('1.2.3.4');
-    expect(clientKey(undefined, '10.0.0.1')).toBe('10.0.0.1');
-    expect(clientKey(' , ', undefined)).toBe('unknown');
   });
 });
 

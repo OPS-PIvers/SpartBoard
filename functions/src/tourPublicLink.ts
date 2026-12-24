@@ -25,8 +25,7 @@ import {
   type PublicTourKind,
 } from './tourPublicLinkModel';
 import { isListedTourAuthor } from './tourAuthors';
-import { clientKey } from './clientKey';
-export { clientKey };
+import { hostingClientKey } from './clientKey';
 
 const CONTROL_IDS = new Set(['_meta', '_lock']);
 
@@ -283,7 +282,10 @@ export const tourPublicStepsV1 = onRequest(
       return;
     }
     if (
-      rateLimited(clientKey(req.get('x-forwarded-for'), req.ip), Date.now())
+      rateLimited(
+        hostingClientKey(req.get('x-forwarded-for'), req.ip),
+        Date.now()
+      )
     ) {
       res.set('Cache-Control', NOT_FOUND_CACHE).set('Retry-After', '60');
       res.status(429).json({ error: 'busy' });
