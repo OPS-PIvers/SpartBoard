@@ -130,9 +130,6 @@ export const StudentPeriodPicker: React.FC<StudentPeriodPickerProps> = ({
       <StudentScreenTitle>
         {t('glStudent.start.selectClass')}
       </StudentScreenTitle>
-      <p className="mt-2 text-sm text-slate-600">
-        {t('glStudent.start.whichPeriod')}
-      </p>
       <StudentScreenError message={error} />
       <div className="mt-6 space-y-2 text-left">
         {periods.map((period) => {

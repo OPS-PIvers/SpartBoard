@@ -200,7 +200,7 @@ Google Forms, Quizlet, Edpuzzle, YouTube, and Canvas/QTI files.
 
 ### Wave 3: the rest
 
-Paul ranks the remaining readers by how many district teachers use each, before the wave starts.
+Paul ranks the remaining readers by how many district teachers use each, before the wave starts. On 2026-12-24 he picked none for now.
 
 Each wave needs an extension store release when it touches the extension; the server side has to
 reach `main` before the store item is published.

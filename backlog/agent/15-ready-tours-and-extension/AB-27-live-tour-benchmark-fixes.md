@@ -1,1 +1,1 @@
-- **AB-27 Live tour benchmark fixes** (M). `docs/live-tours/BENCHMARK.md`: B1-B6 are fixed; only B10 is left (video activity tour 11 not green, YouTube blocked).
+- **AB-27 Live tour benchmark: confirm B10** (XS). In `docs/live-tours/BENCHMARK.md`, tour 11 (video activity) now finds every anchor, but the headless YouTube player stayed black at 0:00, so B10 isn't confirmed. Play it once in a browser where YouTube loads, update the table and delete this item. A cloud session can't do that run.

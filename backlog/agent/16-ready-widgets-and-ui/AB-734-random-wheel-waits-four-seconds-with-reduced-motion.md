@@ -1,1 +1,0 @@
-- **AB-734 Random wheel waits four seconds with reduced motion** (S, _re-verify_). The wheel's turn is off under reduced motion (`RandomWheel.tsx`, `motion-reduce:transition-none`), but the result still waits for the full four-second spin. Show it at once when `usePrefersReducedMotion` is true. Left over from motion plan 022.

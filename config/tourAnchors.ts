@@ -13549,6 +13549,14 @@ export const TOUR_ANCHORS = {
     label: 'Move button for selected District library items',
     panel: true,
   },
+  'admin.district-library.repair-access': {
+    label: 'Try again button on the District library access banner',
+    panel: true,
+  },
+  'admin.district-library.repair-access-more': {
+    label: 'More or Show less toggle on the District library access banner',
+    panel: true,
+  },
   'admin.district-library.move': {
     label: 'Move to folder in a District library row menu',
     perField: true,

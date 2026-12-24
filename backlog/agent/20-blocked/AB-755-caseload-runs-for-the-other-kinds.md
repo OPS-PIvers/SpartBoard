@@ -1,0 +1,1 @@
+- **AB-755 Caseload runs for Video Activity, Guided Learning, Flashcards and Mini Apps** (L). Blocked on PT-380: starts once support staff run controls for Quiz and Writing are open and working. Paul picked 2026-12-24 (`docs/plans/shipped/CASELOAD_REDESIGN.md` C12). One PR per kind, on the same `supportRun` fields as Quiz and Writing; AB-496 adds the hold each kind needs.

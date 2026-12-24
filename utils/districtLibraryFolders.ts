@@ -1,3 +1,4 @@
+import { targetsNobody } from '@/utils/districtLibraryTargeting';
 import type {
   DistrictLibraryFolder,
   DistrictLibraryFolderAudiences,
@@ -122,6 +123,25 @@ export function itemsNeedingFolderAudience(
     }
   }
   return out;
+}
+
+export function itemsHiddenByMove(
+  items: readonly DistrictLibraryItem[],
+  itemIds: readonly string[],
+  folders: FolderMap,
+  audiences: DistrictLibraryFolderAudiences['folders'],
+  targetId: string | null
+): DistrictLibraryItem[] {
+  if (targetId === null) return [];
+  const found = folderAudienceFor(folders, audiences, targetId);
+  if (found && !targetsNobody(found.audience)) return [];
+  return items.filter(
+    (i) =>
+      itemIds.includes(i.id) &&
+      i.status === 'published' &&
+      !i.ownTargeting &&
+      !targetsNobody(i)
+  );
 }
 
 export function shortTitle(title: string): string {

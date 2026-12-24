@@ -1,0 +1,1 @@
+- **AB-751 "Reopened by your teacher" on the student page** (S). Paul picked 2026-12-24. Work reopened for one student shows "Reopened by your teacher" on its row in My Assignments (`docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md` D12) until they submit it. Check first whether the student's pointer or the session's `reopenedFor` is readable there. All four locales.

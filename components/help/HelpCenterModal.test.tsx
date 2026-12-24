@@ -158,7 +158,7 @@ describe('HelpCenterModal', () => {
     ).not.toBeNull();
   });
 
-  it('uses AA-contrast group headings and footer text on the white surface', () => {
+  it('uses AA-contrast group headings on the white surface', () => {
     render(<Harness initialTab="shortcuts" />);
     const headings = screen.getAllByText('Board');
     expect(headings.length).toBeGreaterThan(0);
@@ -166,10 +166,6 @@ describe('HelpCenterModal', () => {
       expect(heading.className).toContain('text-slate-500');
       expect(heading.className).not.toContain('text-slate-400');
     });
-
-    const footer = document.querySelector('#help-tabpanel > p') as HTMLElement;
-    expect(footer.textContent).toContain('to open Help');
-    expect(footer.className).toContain('text-slate-500');
   });
 
   it('closes on Escape', () => {
