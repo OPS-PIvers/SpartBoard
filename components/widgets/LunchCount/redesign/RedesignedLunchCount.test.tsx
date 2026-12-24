@@ -665,7 +665,11 @@ describe('LunchCountRedesign — class group pool', () => {
         useDrive(() => Promise.resolve(driveCopy(sentA)));
         renderWith(firestoreCopy(sentA));
         openReport();
-        fireEvent.click(await screen.findByText('Review and Resend'));
+        const resend = await screen.findByRole('button', {
+          name: 'Review and Resend',
+        });
+        await waitFor(() => expect(resend).toBeEnabled());
+        fireEvent.click(resend);
         expect(screen.getByDisplayValue('2 gluten free')).toBeTruthy();
         expect(readMock).toHaveBeenCalledWith(assigned.id, 'board-1');
       });
