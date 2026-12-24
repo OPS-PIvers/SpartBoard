@@ -13,5 +13,9 @@
   - Quiz `'speak'` question type
   - Deferred video capture responses (peer mode, framing check, transcode, district gate)
   - Link shortener PR 2 (per-click log, nightly rollup, chart) and PR 4 (bulk CSV)
+  - Caseload runs for Video Activity, Guided Learning, Flashcards and Mini Apps, not only Quiz and Writing (`CASELOAD_REDESIGN.md` C12)
+  - Support staff link a Drive file such as an IEP, shared view-only with the student's current teachers (`CASELOAD_REDESIGN.md` C22; sensitive)
+  - Comment bank chips on paper pins, which insert the text only today (`COMMENT_BANK.md` D1)
+  - Reopen extras: an end time per student, and "Reopened by your teacher" on the student page (`QUIZ_ROSTER_GRADING_AND_REOPEN.md` D10, D12)
   - Rewrite or retire `docs/PLC_ROADMAP.md`, which covers only the first 6 phases
     > Ask me build or drop on each idea in PT-98. Move each yes into AGENT_BACKLOG.md as a brief, delete each no.

@@ -1,1 +1,1 @@
-| `docs/plans/HELP_CENTER_HOME.md` | Partly built | |
+| `docs/plans/HELP_CENTER_HOME.md` | Built; move to `shipped/` | |

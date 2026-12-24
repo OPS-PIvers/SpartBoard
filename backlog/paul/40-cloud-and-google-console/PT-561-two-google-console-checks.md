@@ -1,0 +1,1 @@
+- [ ] **PT-561 You: two Google console checks.** In Workspace Admin > Security > API controls, confirm SpartBoard's prod OAuth web client is marked Trusted (the setup log never confirmed it). In Secret Manager for `spartboard`, delete `GEMINI_API_KEY` if it's still there: no code reads it since AI moved to Vertex.
