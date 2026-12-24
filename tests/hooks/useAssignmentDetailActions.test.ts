@@ -586,3 +586,46 @@ describe('useAssignmentDetailActions: Writing rows go through the server', () =>
     expect(mockCommit).not.toHaveBeenCalled();
   });
 });
+
+describe('useAssignmentDetailActions: Writing class due times', () => {
+  const save = async (classDues?: Record<string, number> | null) => {
+    const row = makeRow({ kind: 'writing', dueAt: 1_000 });
+    const { result } = renderHook(() => useAssignmentDetailActions());
+    await result.current.saveEdit(
+      row,
+      'teacher-1',
+      { ...result.current.toTargetingValue(row), dueAt: 2_000 },
+      undefined,
+      undefined,
+      undefined,
+      classDues
+    );
+    const [targets] = mockSetAssignmentTargets.mock.calls[0] as [
+      { window: Record<string, unknown> },
+    ];
+    const [update] = mockUpdateWriting.mock.calls[0] as [
+      { window: Record<string, unknown> },
+    ];
+    return { targets: targets.window, update: update.window };
+  };
+
+  beforeEach(() => {
+    mockSetAssignmentTargets.mockReset().mockResolvedValue({ skipped: [] });
+    mockUpdateWriting.mockReset().mockResolvedValue({ held: null });
+  });
+
+  it('clears the pointer due and sends the class dues', async () => {
+    const out = await save({ c1: 2_000, c2: 1_000 });
+    expect(out.targets).toEqual({ dueAt: null });
+    expect(out.update).toEqual({
+      dueAt: 2_000,
+      dueAtByClassId: { c1: 2_000, c2: 1_000 },
+    });
+  });
+
+  it('leaves the payload alone without class dues', async () => {
+    const out = await save();
+    expect(out.targets).toEqual({ dueAt: 2_000 });
+    expect(out.update).toEqual({ dueAt: 2_000 });
+  });
+});

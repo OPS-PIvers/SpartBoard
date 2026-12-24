@@ -331,3 +331,21 @@ describe('writingPaused', () => {
     expect(paused({ periodAccess: row({ closeAt: NOW - 1 }) })).toBe(false);
   });
 });
+
+describe('writingClosed with another student on a later close', () => {
+  const extended: WritingSessionFacts = {
+    ...session,
+    closeAt: NOW + 3_600_000,
+    studentWindows: {
+      classCloseAt: NOW - 600_000,
+      closeAt: NOW + 3_600_000,
+    },
+  };
+
+  it('closes classmates at the class close', () => {
+    expect(writingClosed(extended, null, NOW)).toBe(true);
+    expect(writingClosed(extended, { closeAt: NOW + 3_600_000 }, NOW)).toBe(
+      false
+    );
+  });
+});
