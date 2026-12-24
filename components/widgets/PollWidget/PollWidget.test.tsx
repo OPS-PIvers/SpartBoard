@@ -664,6 +664,32 @@ describe('PollSettings', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
+  it('marks the question on the board in its chip tooltip', () => {
+    const mockWidget: WidgetData = {
+      id: 'poll-1',
+      type: 'poll',
+      w: 2,
+      h: 2,
+      x: 0,
+      y: 0,
+      z: 1,
+      flipped: false,
+      config: {
+        questions: [
+          { id: 'q1', question: 'Best season?', options: [] },
+          { id: 'q2', question: 'Best month?', options: [] },
+        ],
+      },
+    };
+
+    render(<PollSettings widget={mockWidget} />);
+
+    expect(
+      screen.getByTitle('Best season? (showing on the board)')
+    ).toBeInTheDocument();
+    expect(screen.getByTitle('Best month?')).toBeInTheDocument();
+  });
+
   it('updates widget config when magic poll is generated', () => {
     const mockWidget: WidgetData = {
       id: 'poll-1',

@@ -51,14 +51,7 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
     inCourse,
   });
 
-  const backfillStatus =
-    classLinkEnabled && needsBackfill
-      ? [
-          t('sidebar.classes.linkClassLink', {
-            defaultValue: 'Link to ClassLink class',
-          }),
-        ]
-      : [];
+  const showsBackfill = classLinkEnabled && needsBackfill;
 
   return (
     <li className="flex items-center gap-1 py-2 px-2 transition-colors hover:bg-slate-50">
@@ -140,19 +133,27 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
       <div className="shrink-0">
         <OverflowMenu
           items={items}
-          ariaLabel={[
-            t('sidebar.classes.actionsMenuFor', {
-              defaultValue: 'Class actions for {{name}}',
-              name: r.name,
-            }),
-            ...backfillStatus,
-          ].join(', ')}
-          triggerTitle={[
-            t('sidebar.classes.actionsMenu', {
-              defaultValue: 'Class actions',
-            }),
-            ...backfillStatus,
-          ].join(', ')}
+          ariaLabel={
+            showsBackfill
+              ? t('sidebar.classes.actionsMenuForNotLinked', {
+                  defaultValue:
+                    'Class actions for {{name}} (not linked to ClassLink)',
+                  name: r.name,
+                })
+              : t('sidebar.classes.actionsMenuFor', {
+                  defaultValue: 'Class actions for {{name}}',
+                  name: r.name,
+                })
+          }
+          triggerTitle={
+            showsBackfill
+              ? t('sidebar.classes.actionsMenuNotLinked', {
+                  defaultValue: 'Class actions (not linked to ClassLink)',
+                })
+              : t('sidebar.classes.actionsMenu', {
+                  defaultValue: 'Class actions',
+                })
+          }
           triggerAnchor={tourFieldAttr(
             'classes.row-actions',
             'classes',
@@ -162,7 +163,7 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
           triggerContent={
             <span className="relative flex">
               <MoreVertical className="w-4 h-4" />
-              {backfillStatus.length > 0 && (
+              {showsBackfill && (
                 <span
                   aria-hidden="true"
                   className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-amber-500"

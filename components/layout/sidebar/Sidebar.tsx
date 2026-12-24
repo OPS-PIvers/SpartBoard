@@ -844,18 +844,20 @@ export const Sidebar: React.FC = () => {
                       {...tourAttr('sidebar.google-drive')}
                       onClick={() => setActiveSection('google-drive')}
                       logo={<GoogleDriveIcon className="w-4 h-4" />}
-                      title={driveStatusLabel}
                       label={t('sidebar.nav.googleDrive', {
                         defaultValue: 'Google Drive',
                       })}
                       trailing={
-                        <>
+                        <span
+                          title={driveStatusLabel}
+                          className="flex shrink-0 p-1"
+                        >
                           <span className="sr-only">{driveStatusLabel}</span>
                           <span
                             aria-hidden="true"
-                            className={`w-2 h-2 rounded-full shrink-0 ${isDriveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                            className={`w-2 h-2 rounded-full ${isDriveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
                           />
-                        </>
+                        </span>
                       }
                     />
                   )}
