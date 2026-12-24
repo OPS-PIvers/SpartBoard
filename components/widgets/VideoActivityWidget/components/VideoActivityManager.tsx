@@ -64,6 +64,7 @@ import { buildMoveToFolderAction } from '@/components/common/library/folderMenuA
 import { LibraryDndContext } from '@/components/common/library/LibraryDndContext';
 import { useFolderLibraryView } from '@/components/common/library/useFolderLibraryView';
 import { latestAssignedAt } from '@/components/common/library/folderView';
+import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import { useLibrarySelection } from '@/components/common/library/useLibrarySelection';
 import { useSortableReorder } from '@/components/common/library/useSortableReorder';
 import { BulkActionBar } from '@/components/common/library/BulkActionBar';
@@ -285,6 +286,7 @@ function statusToBadge(
 
 interface VideoActivityArchiveRowProps {
   assignment: VideoActivityAssignment;
+  title: string;
   mode: 'active' | 'archive';
   secondaryActions: LibraryMenuAction[];
   onArchiveCopyUrl?: (assignment: VideoActivityAssignment) => void;
@@ -302,6 +304,7 @@ interface VideoActivityArchiveRowProps {
 
 const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
   assignment,
+  title,
   mode,
   secondaryActions,
   onArchiveCopyUrl,
@@ -342,8 +345,12 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
       assignment={assignment}
       mode={mode}
       status={status}
-      title={assignment.className ?? assignment.activityTitle}
-      subtitle={assignment.className ? assignment.activityTitle : undefined}
+      title={title}
+      subtitle={
+        title === assignment.activityTitle
+          ? undefined
+          : assignment.activityTitle
+      }
       meta={
         <>
           <span>{new Date(assignment.updatedAt).toLocaleDateString()}</span>
@@ -693,6 +700,10 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     [libraryView, onReorderActivities, reorder]
   );
 
+  const shortTitles = useMemo(
+    () => videoAssignmentTitles(assignments),
+    [assignments]
+  );
   const activeAssignments = useMemo(
     () => assignments.filter((a) => a.status !== 'inactive'),
     [assignments]
@@ -1038,6 +1049,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           <VideoActivityArchiveRow
             key={assignment.id}
             assignment={assignment}
+            title={shortTitles.get(assignment.id) ?? assignment.activityTitle}
             mode={mode}
             secondaryActions={buildAssignmentSecondaryActions(assignment, mode)}
             onArchiveCopyUrl={onArchiveCopyUrl}

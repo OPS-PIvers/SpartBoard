@@ -8,6 +8,7 @@ import {
   type RasterPage,
   type RectPx,
 } from './paperSheetReader';
+import { openedPdf } from '@/utils/import/pdfOpenError';
 
 export const SCAN_RASTER_DPI = 200;
 export const PDF_SCALE = SCAN_RASTER_DPI / 72;
@@ -112,7 +113,7 @@ async function domLoadPdf(file: Blob): Promise<PdfDocumentLike> {
     import.meta.url
   ).toString();
   const task = pdfjs.getDocument({ data: bytes, wasmUrl: '/pdfjs-wasm/' });
-  const doc = await task.promise;
+  const doc = await openedPdf(task.promise);
   return {
     numPages: doc.numPages,
     getPage: async (n) => {

@@ -1,5 +1,9 @@
 import { createContext, useContext, useMemo } from 'react';
 import {
+  videoAssignmentTitles,
+  videoClassLine,
+} from '@/utils/gradebook/gradebookModel';
+import {
   useQuizAssignments,
   type UseQuizAssignmentsResult,
 } from '@/hooks/useQuizAssignments';
@@ -202,11 +206,16 @@ export const useUnifiedAssignments = (
       quizAssignmentRow(a, rosterNamesById)
     );
 
+    const videoTitles = videoAssignmentTitles(va.assignments);
     const vaRows: UnifiedAssignmentRow[] = va.assignments.map((a) => ({
       id: a.id,
       kind: 'video-activity',
       title: a.activityTitle,
-      className: resolveClassName(a.className, a.rosterIds, rosterNamesById),
+      className: resolveClassName(
+        videoClassLine(a, videoTitles),
+        a.rosterIds,
+        rosterNamesById
+      ),
       status: a.status,
       targetMode: a.targetMode === 'students' ? 'students' : 'class',
       targetSkippedCount: a.targetSkippedCount ?? 0,

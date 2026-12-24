@@ -160,6 +160,34 @@ describe('VideoActivityAssignedTab', () => {
       .filter((t) => t.startsWith('menu:'))
       .map((t) => t.slice(5));
 
+  it('names the class, not the timed video name, under an open run', () => {
+    render(
+      <VideoActivityAssignedTab
+        assignments={[
+          base({
+            id: 'a1',
+            className: 'Cells - Dec 24, 7:14 AM',
+            periodNames: ['Period 2'],
+            sessionSettings: {
+              autoPlay: false,
+              requireCorrectAnswer: false,
+              allowSkipping: false,
+            },
+          }),
+        ]}
+        loading={false}
+        rosters={[]}
+        lifecycle={lifecycle}
+        emptyTitle="Nothing active"
+        emptySub="Assign a video activity from the Library."
+        split
+        {...handlers()}
+      />
+    );
+    expect(screen.getAllByText(/Open for Period 2/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/7:14/)).toBeNull();
+  });
+
   it('an open row menu holds whole-assignment items only', () => {
     renderTab([base({ id: 'a1' })]);
     expect(menuOf('Cells')).toEqual([

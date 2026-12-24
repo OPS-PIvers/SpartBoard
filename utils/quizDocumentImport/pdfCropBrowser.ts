@@ -1,4 +1,5 @@
 import type { PdfCropperDeps, PixelRect } from './pdfFigures';
+import { openedPdf } from '@/utils/import/pdfOpenError';
 
 const CROP_SCALE = 150 / 72;
 
@@ -10,7 +11,7 @@ export async function browserPdfCropper(file: Blob): Promise<PdfCropperDeps> {
     import.meta.url
   ).toString();
   const task = pdfjs.getDocument({ data: bytes, wasmUrl: '/pdfjs-wasm/' });
-  const doc = await task.promise;
+  const doc = await openedPdf(task.promise);
 
   const viewportOf = async (page: number) =>
     (await doc.getPage(page)).getViewport({ scale: CROP_SCALE });
