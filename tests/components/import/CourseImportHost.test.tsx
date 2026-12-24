@@ -1,0 +1,218 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render } from '@testing-library/react';
+import type { CourseImportApi } from '@/components/import/course/courseImportApi';
+import type { CourseRow } from '@/utils/import/coursePlan';
+import type { ActivityWallImportData } from '@/components/widgets/ActivityWall/adapters/activityWallImportAdapter';
+
+const mocks = vi.hoisted(() => ({
+  api: { current: null as CourseImportApi | null },
+  saveActivity: vi.fn(),
+  uploadAndRegisterPdf: vi.fn(),
+  walls: [] as { id: string; sourceKey?: string }[],
+  pdfDocs: [] as Record<string, unknown>[],
+  pdfFile: new File(['%PDF'], 'lab.pdf'),
+}));
+
+vi.mock('@/components/import/course/CourseImportScreen', () => ({
+  CourseImportScreen: ({ api }: { api: CourseImportApi }) => {
+    mocks.api.current = api;
+    return null;
+  },
+}));
+
+vi.mock('firebase/firestore', () => ({
+  collection: vi.fn(() => ({})),
+  onSnapshot: vi.fn(
+    (
+      _ref: unknown,
+      next: (snap: { docs: { get: (key: string) => unknown }[] }) => void
+    ) => {
+      next({
+        docs: mocks.pdfDocs.map((data) => ({ get: (key) => data[key] })),
+      });
+      return () => undefined;
+    }
+  ),
+}));
+vi.mock('@/config/firebase', () => ({ db: {} }));
+
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({
+    user: { uid: 'teacher-1' },
+    canAccessWidget: () => true,
+    canAccessFeature: () => true,
+    featurePermissions: [],
+    selectedBuildings: [],
+  }),
+}));
+vi.mock('@/context/useDashboard', () => ({ useDashboard: () => ({}) }));
+vi.mock('@/hooks/useFolders', () => ({
+  useFolders: () => ({
+    folders: [],
+    createFolder: vi.fn(),
+    moveItem: vi.fn(),
+  }),
+}));
+vi.mock('@/hooks/useQuiz', () => ({
+  useQuiz: () => ({ quizzes: [], saveQuiz: vi.fn() }),
+}));
+vi.mock('@/hooks/useQuestionBanks', () => ({
+  useQuestionBanks: () => ({ banks: [], saveBank: vi.fn() }),
+}));
+vi.mock('@/hooks/useFlashcardSets', () => ({
+  useFlashcardSets: () => ({ saveSet: vi.fn() }),
+}));
+vi.mock('@/hooks/useActivityWallLibrary', () => ({
+  useActivityWallLibrary: () => ({
+    activities: mocks.walls,
+    saveActivity: mocks.saveActivity,
+  }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ driveService: null }),
+}));
+vi.mock('@/hooks/useStorage', () => ({
+  MAX_PDF_SIZE_BYTES: 1000,
+  useStorage: () => ({ uploadAndRegisterPdf: mocks.uploadAndRegisterPdf }),
+}));
+vi.mock('@/hooks/useViewAsOutward', () => ({
+  useViewAsOutward: () => ({ active: false, locked: false }),
+}));
+vi.mock('@/hooks/useImportConversionSettings', async () => {
+  const { normalizeImportConversionSettings } =
+    await import('@/config/importConversion');
+  return {
+    useImportConversionSettings: () => normalizeImportConversionSettings({}),
+  };
+});
+vi.mock('@/hooks/useImageCompression', () => ({
+  useImageCompression: () => vi.fn(),
+}));
+vi.mock('@/utils/quizDocumentImport', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/quizDocumentImport')>()),
+  courseFileReader: () => () => Promise.resolve(mocks.pdfFile),
+}));
+
+import { CourseImportHost } from '@/components/import/course/CourseImportHost';
+
+const wallRow: CourseRow = {
+  id: 'discussion:d1',
+  kind: 'discussion',
+  title: 'Cells at home',
+  path: ['Biology'],
+  options: ['activityWall', 'skip'],
+  guess: 'activityWall',
+  material: {
+    id: 'd1',
+    kind: 'discussion',
+    title: 'Cells at home',
+    folderPath: [],
+    text: 'Where do you see cells?',
+  },
+  sourceKey: 'schoology-course:Biology:discussion:d1',
+};
+
+const pdfRow: CourseRow = {
+  id: 'file:f1',
+  kind: 'file',
+  title: 'Lab sheet',
+  path: ['Biology'],
+  options: ['pdf', 'skip'],
+  guess: 'pdf',
+  material: {
+    id: 'f1',
+    kind: 'file',
+    title: 'Lab sheet',
+    folderPath: [],
+    fileName: 'lab.pdf',
+    zipPath: 'lab.pdf',
+  },
+  sourceKey: 'schoology-course:Biology:file:f1',
+};
+
+const mountApi = (): CourseImportApi => {
+  render(
+    <CourseImportHost file={new File(['x'], 'b.imscc')} onClose={vi.fn()} />
+  );
+  if (!mocks.api.current) throw new Error('No api');
+  return mocks.api.current;
+};
+
+describe('CourseImportHost', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.api.current = null;
+    mocks.walls = [];
+    mocks.pdfDocs = [];
+    mocks.saveActivity.mockResolvedValue(undefined);
+    mocks.uploadAndRegisterPdf.mockResolvedValue({ id: 'p1' });
+  });
+
+  it('stores the source key on a wall saved from a discussion', async () => {
+    const api = mountApi();
+    await api.save(wallRow, 'activityWall', 'Biology', false);
+    expect(mocks.saveActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Cells at home',
+        sourceKey: wallRow.sourceKey,
+      })
+    );
+  });
+
+  it('stores the source key on a wall saved from the AI review', async () => {
+    const api = mountApi();
+    const pageRow: CourseRow = {
+      ...wallRow,
+      id: 'page:p1',
+      kind: 'page',
+      sourceKey: 'schoology-course:Biology:page:p1',
+    };
+    const adapter = api.reviewAdapter(pageRow, 'activityWall', 'Biology');
+    const data: ActivityWallImportData = {
+      title: 'Reading',
+      prompt: 'What is a cell?',
+      layout: 'wall',
+      sections: [],
+    };
+    await adapter.save(data, 'Reading');
+    expect(mocks.saveActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Reading',
+        sourceKey: 'schoology-course:Biology:page:p1',
+      })
+    );
+  });
+
+  it('passes the source key to the PDF upload', async () => {
+    const api = mountApi();
+    await api.save(pdfRow, 'pdf', 'Biology', false);
+    expect(mocks.uploadAndRegisterPdf).toHaveBeenCalledWith(
+      'teacher-1',
+      mocks.pdfFile,
+      pdfRow.sourceKey
+    );
+  });
+
+  it('matches walls and PDFs already saved from the same course item', () => {
+    mocks.walls = [{ id: 'w1', sourceKey: wallRow.sourceKey }];
+    mocks.pdfDocs = [{ sourceKey: pdfRow.sourceKey }, { name: 'Other' }];
+    const api = mountApi();
+    expect(api.isDuplicate(wallRow, 'activityWall', 'Biology')).toBe(true);
+    expect(api.isDuplicate(pdfRow, 'pdf', 'Biology')).toBe(true);
+    expect(
+      api.isDuplicate(
+        { ...pdfRow, sourceKey: 'schoology-course:Chem:file:f1' },
+        'pdf',
+        'Biology'
+      )
+    ).toBe(false);
+  });
+
+  it('does not match a wall or PDF with no source key', () => {
+    mocks.walls = [{ id: 'w1' }];
+    mocks.pdfDocs = [{ name: 'Lab sheet' }];
+    const api = mountApi();
+    expect(api.isDuplicate(wallRow, 'activityWall', 'Biology')).toBe(false);
+    expect(api.isDuplicate(pdfRow, 'pdf', 'Biology')).toBe(false);
+  });
+});

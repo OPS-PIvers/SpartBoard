@@ -1287,7 +1287,7 @@ export const DashboardView: React.FC = () => {
       if (
         courseFile &&
         canAccessFeature('import-schoology-course') &&
-        !(importOnDrop && courseImportOn)
+        !courseImportOn
       ) {
         e.preventDefault();
         addToast(
