@@ -23,6 +23,7 @@ import {
   sessionSettings,
   snapshotLibraryItem,
 } from './writingSessions';
+import { uidForRef } from './studentTargetDirectory';
 
 const store = new Map<string, any>();
 const db = fakeFirestore(store);
@@ -507,6 +508,31 @@ describe('Manual assign and updateWritingSessionV1', () => {
       closeAt: 95_000,
       studentWindows: { classCloseAt: 95_000, closeAt: 95_000 },
     });
+  });
+
+  it('ignores the later close of a removed or excluded student', async () => {
+    const gone = { kind: 'classlink' as const, sourcedId: 'gone' };
+    const skipped = { kind: 'classlink' as const, sourcedId: 'skipped' };
+    store.set(RECORD, {
+      ...store.get(RECORD),
+      excludedTargets: [skipped],
+      overridesByStudentUid: {
+        [uidForRef(gone, 'secret')]: { closeAt: 90_000 },
+        [uidForRef(skipped, 'secret')]: { closeAt: 80_000 },
+      },
+    });
+    await handleUpdateWritingSession(
+      db,
+      teacher,
+      {
+        sessionId: 'S1',
+        window: { closeAt: 50_000 },
+        record: { removedStudentRefs: [gone] },
+      },
+      7,
+      'secret'
+    );
+    expect(store.get(SESSION).closeAt).toBe(50_000);
   });
 
   it('lets a student in on the session only', async () => {

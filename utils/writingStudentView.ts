@@ -58,7 +58,7 @@ export type WritingSessionFacts = Pick<
   | 'enforceWordLimit'
   | 'timeLimitMinutes'
   | 'endedAt'
->;
+> & { studentWindows?: unknown };
 
 export type WritingResponseFacts = Pick<
   WritingResponse,
@@ -87,11 +87,7 @@ export function writingClosed(
   now: number
 ): boolean {
   if (session.status === 'ended') return true;
-  const own = isNum(pointer?.closeAt)
-    ? pointer.closeAt
-    : isNum(session.closeAt)
-      ? session.closeAt
-      : null;
+  const own = resolveWritingCloseAt(session, pointer?.closeAt);
   const row =
     session.accessMode === 'assignment' && pointer?.classId
       ? session.periodAccess?.[pointer.classId]

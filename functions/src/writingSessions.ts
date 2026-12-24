@@ -19,6 +19,8 @@ import {
   studentWindowsMarker,
   type StudentTargetRef,
 } from './studentAssignmentTargets';
+import { uidForRef } from './studentTargetDirectory';
+import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { WRITING_RESPONSES, WRITING_SESSIONS } from './writingResponses';
 import { allClassesClosed, pendingPasses, type PassHold } from './heldPasses';
 import {
@@ -83,10 +85,15 @@ function duesForClasses(
   );
 }
 
-function overrideCloses(mirror: unknown): (number | undefined)[] {
+function overrideCloses(
+  mirror: unknown,
+  inactiveUids: ReadonlySet<string>
+): (number | undefined)[] {
   if (!isObj(mirror)) return [];
-  return Object.values(mirror).map((o) =>
-    isObj(o) && isNum(o.closeAt) ? o.closeAt : undefined
+  return Object.entries(mirror).map(([uid, o]) =>
+    !inactiveUids.has(uid) && isObj(o) && isNum(o.closeAt)
+      ? o.closeAt
+      : undefined
   );
 }
 
@@ -537,7 +544,8 @@ export async function handleUpdateWritingSession(
   db: Firestore,
   caller: AssignWritingCaller | null,
   data: unknown,
-  now: number
+  now: number,
+  hmacSecret = ''
 ): Promise<{ updated: boolean; assignedTab?: true; held?: PassHold }> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (!caller.staff)
@@ -672,9 +680,15 @@ export async function handleUpdateWritingSession(
     for (const k of ['closedAt', 'doneAt'] as const)
       if (k in marks) recordOnly[k] = optTime(marks[k]);
     if (isNum(shared.closeAt)) {
+      const inactiveUids = new Set(
+        [
+          ...(excluded ?? refList(record.excludedTargets) ?? []),
+          ...(removed ?? []),
+        ].map((ref) => uidForRef(ref, hmacSecret))
+      );
       const sessionCloseAt = computeSessionCloseAt(
         shared.closeAt,
-        overrideCloses(record.overridesByStudentUid)
+        overrideCloses(record.overridesByStudentUid, inactiveUids)
       );
       if (sessionCloseAt !== shared.closeAt || session.studentWindows) {
         sessionOnly.closeAt = sessionCloseAt;
@@ -775,16 +789,20 @@ export const endWritingSessionV1 = onCall(OPTIONS, async (request) => {
   );
 });
 
-export const updateWritingSessionV1 = onCall(OPTIONS, async (request) => {
-  await assertViewAsAllowed(request, { outward: true });
-  const db = admin.firestore();
-  return handleUpdateWritingSession(
-    db,
-    await callerFrom(db, request.auth),
-    request.data,
-    Date.now()
-  );
-});
+export const updateWritingSessionV1 = onCall(
+  { ...OPTIONS, secrets: [STUDENT_PSEUDONYM_HMAC_SECRET] },
+  async (request) => {
+    await assertViewAsAllowed(request, { outward: true });
+    const db = admin.firestore();
+    return handleUpdateWritingSession(
+      db,
+      await callerFrom(db, request.auth),
+      request.data,
+      Date.now(),
+      STUDENT_PSEUDONYM_HMAC_SECRET.value()
+    );
+  }
+);
 
 export const cleanupWritingSessionData = onDocumentDeleted(
   {
