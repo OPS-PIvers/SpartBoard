@@ -3795,9 +3795,10 @@ service cloud.firestore {
              // A teacher or Support staff paused this one student.
              resource.data.get('supportRun', {}).get('pausedAt', null) == null &&
              // studentUid is pinUid() here and cheaper: a PIN token's pinUid() costs more expressions.
-             (periodOpen(s, resource.data.get('classId', null)) ||
-              (s.get('studentAccess', {}).get(resource.data.studentUid, 0) > request.time.toMillis() &&
-               s.get('studentAccessFrom', {}).get(resource.data.studentUid, 0) <= request.time.toMillis() + 120000))) ||
+             // The pass comes first: a student with one skips the class check.
+             ((s.get('studentAccess', {}).get(resource.data.studentUid, 0) > request.time.toMillis() &&
+               s.get('studentAccessFrom', {}).get(resource.data.studentUid, 0) <= request.time.toMillis() + 120000) ||
+              periodOpen(s, resource.data.get('classId', null)))) ||
             frozenWriteOk(s, resource.data.get('classId', null))) &&
            request.resource.data.studentUid == resource.data.studentUid &&
            // SSO studentRole responses omit `pin` entirely, so direct dot-access on

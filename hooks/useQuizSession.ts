@@ -188,7 +188,6 @@ import {
   computeQuizResponseKey,
   computeResponseKey,
   overrideStrip,
-  retakeKeyStrip,
   SessionEndedError,
 } from '@/hooks/quizSession/responseKeys';
 export {
@@ -200,7 +199,7 @@ export {
   SessionEndedError,
 } from '@/hooks/quizSession/responseKeys';
 export type { ResponseDocKey } from '@/hooks/quizSession/responseKeys';
-import { canRetakeNow, readOwnWindow } from '@/hooks/quizSession/retakeGate';
+import { retakeGate, retakePatch } from '@/hooks/quizSession/retakeGate';
 
 import {
   ARCHIVED_RESPONSES_COLLECTION,
@@ -1624,35 +1623,20 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             if (limit !== null && completed >= limit) {
               throw new AttemptLimitReachedError();
             }
-            const ownWindow = isAnonymous
-              ? null
-              : await readOwnWindow(
-                  studentUid,
-                  sessionDoc.id,
-                  sessionData.teacherUid
-                );
-            if (
-              !canRetakeNow(
-                sessionData,
-                existing,
-                studentUid,
-                ownWindow,
-                getServerNow()
-              )
-            ) {
-              setPeriodKeys(
-                existing.classId && sessionData.periodAccess?.[existing.classId]
-                  ? [existing.classId]
-                  : []
-              );
+            const gate = await retakeGate(
+              sessionDoc.id,
+              sessionData,
+              existing,
+              studentUid,
+              isAnonymous
+            );
+            if (!gate.open) {
+              setPeriodKeys(gate.periodKeys);
               setContent(null);
               setSessionIdState(sessionDoc.id);
               setResponseKeyState(responseKey);
               setSession(normalizeQuizSession(sessionData));
               return sessionDoc.id;
-            }
-            if (needsQuizPassword(sessionData, studentUid)) {
-              throw new QuizPasswordRequiredError(sessionDoc.id);
             }
             if (
               Array.isArray(sessionData.bankSlots) &&
@@ -1660,28 +1644,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             ) {
               servedQuestionIdsRef.current = undefined;
             }
-            await updateDoc(responseRef, {
-              status: 'joined',
-              answers: [],
-              score: null,
-              submittedAt: null,
-              preSyncVersion: 0,
-              ...(hasTimeLimit ? { attemptStartedAt: serverTimestamp() } : {}),
-              ...(existing.timeUp ? { timeUp: deleteField() } : {}),
-              ...(existing.partsDone != null
-                ? { partsDone: deleteField() }
-                : {}),
-              ...(existing.partHeld != null ? { partHeld: deleteField() } : {}),
-              ...retakeKeyStrip(existing),
-              ...(Array.isArray(sessionData.bankSlots) &&
-              sessionData.bankSlots.length > 0
-                ? { servedQuestionIds: deleteField() }
-                : {}),
-              lastWriteAt: serverTimestamp(),
-              ...(classPeriod && existing.classPeriod !== classPeriod
-                ? { classPeriod }
-                : {}),
-            }).catch((err: unknown) =>
+            await updateDoc(
+              responseRef,
+              retakePatch(sessionData, existing, hasTimeLimit, classPeriod)
+            ).catch((err: unknown) =>
               logQuizJoinFirestoreError('update-reset-completed', err, {
                 sessionId: sessionDoc.id,
                 responseKey,

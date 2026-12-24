@@ -35,6 +35,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 
 let pointer: Record<string, unknown> | null;
 let response: Record<string, unknown>;
+let pointerFails: boolean;
 
 async function open(over: Record<string, unknown>) {
   sessionData.current = {
@@ -70,6 +71,7 @@ async function open(over: Record<string, unknown>) {
 beforeEach(() => {
   vi.clearAllMocks();
   pointer = null;
+  pointerFails = false;
   response = {
     studentUid: UID,
     classId: 'A',
@@ -87,6 +89,8 @@ beforeEach(() => {
     path: parts.slice(1).join('/'),
   })) as never);
   vi.mocked(firestore.getDoc).mockImplementation(((ref: { path: string }) => {
+    if (pointerFails && ref.path.startsWith('student_assignments/'))
+      return Promise.reject(new Error('unavailable'));
     const data = ref.path.includes('/responses/')
       ? response
       : ref.path.startsWith('student_assignments/')
@@ -175,6 +179,13 @@ describe('opening a quiz again after submitting, with attempts left', () => {
     pointer = null;
     vi.mocked(firestore.updateDoc).mockClear();
     expect((await open(marked)).reset).toBe(false);
+  });
+
+  it("keeps the submitted attempt when the student's own times can't be read", async () => {
+    pointerFails = true;
+    const { error, reset } = await open({ periodAccess: { A: row() } });
+    expect(error).toBeNull();
+    expect(reset).toBe(false);
   });
 
   it('resumes an unlocked attempt without clearing its answers', async () => {
