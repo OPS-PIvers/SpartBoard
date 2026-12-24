@@ -1,1 +1,0 @@
-- **AB-378 Writing modified wording only for students who get it** (M, from #6648 review). `toPublicQuestion` puts `modifiedText` and `modifiedRubricSnapshot` on the public questions list that every Writing student reads. Move modified wording to per-student docs so only students in a modification group receive it, with rules tests.
