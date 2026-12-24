@@ -25,6 +25,10 @@ import type { SharedEditorTourType } from './stimulusTourType';
 
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
+const keepTypingFocus = (e: React.MouseEvent) => {
+  if (e.currentTarget.contains(e.target as Node)) e.preventDefault();
+};
+
 export const PassageEditor: React.FC<{
   passage: QuizPassage;
   onChange: (updates: Partial<QuizStimulus>) => void;
@@ -150,7 +154,10 @@ export const PassageEditor: React.FC<{
       <ul className="space-y-2">
         {rows.map(({ block, label }, index) => (
           <li key={block.id}>
-            <div className="mb-1 flex items-center gap-1">
+            <div
+              className="mb-1 flex items-center gap-1"
+              onMouseDown={keepTypingFocus}
+            >
               <span className="flex-1 text-xs font-bold text-slate-500">
                 {label}
               </span>
@@ -246,7 +253,7 @@ export const PassageEditor: React.FC<{
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" onMouseDown={keepTypingFocus}>
         <Button
           type="button"
           variant="outline"
