@@ -11,16 +11,20 @@ import {
   ORG_SUBCOLLECTIONS,
   PROD_PROJECT_ID,
   entriesWithChildren,
+  getProdDoc,
   listProdPage,
   restLister,
   SKETCH_DROPPED_FIELDS,
   SKETCHES_COLLECTION,
   stripProdOnlyFields,
   SYNCED_USER_COLLECTIONS,
+  VERIFIED_CLASSES_COLLECTION,
+  verifiedClassFields,
   withoutFields,
   type ExportRequest,
   type MaterialsPage,
   type RestDocument,
+  type VerifiedClassesPage,
 } from './devSyncFromProd';
 
 export const DEV_SYNC_CALLER =
@@ -68,20 +72,22 @@ export function parseExportRequest(body: unknown): ExportRequest | null {
   if (b.op === 'list' && exportListKind(b.path)) {
     return { op: 'list', path: b.path as string, pageToken };
   }
-  if (
-    b.op === 'materials' &&
+  const email =
     typeof b.email === 'string' &&
     b.email.length <= 320 &&
-    !b.email.includes('/') &&
+    !b.email.includes('/')
+      ? b.email.trim().toLowerCase()
+      : null;
+  if (!email) return null;
+  if (
+    b.op === 'materials' &&
     typeof b.collection === 'string' &&
     SYNCED.has(b.collection)
   ) {
-    return {
-      op: 'materials',
-      email: b.email.trim().toLowerCase(),
-      collection: b.collection,
-      pageToken,
-    };
+    return { op: 'materials', email, collection: b.collection, pageToken };
+  }
+  if (b.op === 'verifiedClasses' && pageToken === undefined) {
+    return { op: 'verifiedClasses', email };
   }
   return null;
 }
@@ -169,6 +175,16 @@ export async function runExport(
   if (!(await adminEmails()).has(req.email)) return { status: 403 };
   const prodUid = await prodUidFor(req.email);
   if (!prodUid) return { status: 404 };
+  if (req.op === 'verifiedClasses') {
+    const doc = await getProdDoc(
+      token,
+      `${VERIFIED_CLASSES_COLLECTION}/${prodUid}`
+    );
+    const body: VerifiedClassesPage = {
+      fields: doc ? verifiedClassFields(doc.fields ?? {}) : null,
+    };
+    return { status: 200, body };
+  }
   const page = await listProdPage(token, `users/${prodUid}/${req.collection}`, {
     pageToken: req.pageToken,
     pageSize: MATERIALS_PAGE_SIZE,
