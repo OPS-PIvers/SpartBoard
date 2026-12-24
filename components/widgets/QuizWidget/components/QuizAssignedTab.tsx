@@ -85,6 +85,7 @@ import {
 } from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
+import { runClassIds } from '@/utils/resolveAssignmentTargets';
 import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
 import { quizSettings } from '@/components/common/library/assigned/assignmentSettings';
 import {
@@ -720,7 +721,7 @@ const QuizLeftOpenHost: React.FC<{
         <AssignedHeldDialog
           run={{
             id: a.id,
-            classIds: a.classIds,
+            classIds: runClassIds(a, rosters),
             targetMode: a.targetMode,
             targetStudents: a.targetStudents,
           }}
@@ -1075,7 +1076,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         <AssignedHeldDialog
           run={{
             id: a.id,
-            classIds: a.classIds,
+            classIds: runClassIds(a, rosters),
             targetMode: a.targetMode,
             targetStudents: a.targetStudents,
           }}
@@ -1132,11 +1133,11 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   const heldRun = useMemo(
     () => ({
       id: a.id,
-      classIds: a.classIds,
+      classIds: runClassIds(a, rosters),
       targetMode: a.targetMode,
       targetStudents: a.targetStudents,
     }),
-    [a.id, a.classIds, a.targetMode, a.targetStudents]
+    [a, rosters]
   );
   const classRosters = useMemo(
     () =>

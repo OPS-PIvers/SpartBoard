@@ -31,6 +31,7 @@ import {
 } from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
+import { runClassIds } from '@/utils/resolveAssignmentTargets';
 import type { LibraryMenuAction } from '../types';
 import { AssignedList } from './AssignedList';
 import { AssignedSplitTab } from './AssignedSplitTab';
@@ -696,7 +697,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
                     <AssignedHeldStudents
                       run={{
                         id: a.sessionId ?? a.id,
-                        classIds: a.classIds,
+                        classIds: runClassIds(a, rosters),
                         targetMode: a.targetMode,
                         targetStudents: a.targetStudents,
                       }}

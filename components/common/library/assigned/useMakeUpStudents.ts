@@ -5,6 +5,7 @@ import { useAuth } from '@/context/useAuth';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import { useAssignmentRosterStatus } from '@/hooks/useAssignmentRosterStatus';
 import { buildAssignmentRosterRows } from '@/utils/buildAssignmentRosterRows';
+import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import {
   resolveStudentTargetRef,
   studentTargetRefKey,
@@ -37,9 +38,12 @@ export function useMakeUpStudents(
     ? (rosters.find((r) => r.id === target.rosterId) ?? null)
     : null;
   const students = target?.targetMode === 'students';
+  const rosterClassIds = roster
+    ? deriveSessionTargetsFromRosters([roster]).classIds
+    : [];
   const pseudonyms = useAssignmentPseudonymsMulti(
     target?.sessionId ?? null,
-    target?.classIds ?? null,
+    rosterClassIds.length > 0 ? rosterClassIds : (target?.classIds ?? null),
     orgId,
     students ? target?.targetStudents : undefined
   );

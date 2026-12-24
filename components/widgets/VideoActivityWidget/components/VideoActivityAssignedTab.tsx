@@ -65,6 +65,7 @@ import {
   type PickedStudents,
 } from '@/utils/assignedStudents';
 import { logError } from '@/utils/logError';
+import { runClassIds } from '@/utils/resolveAssignmentTargets';
 import {
   canScoreVideoActivityResponse,
   computeVideoActivityScorePct,
@@ -924,7 +925,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
                     <AssignedHeldStudents
                       run={{
                         id: a.id,
-                        classIds: a.classIds,
+                        classIds: runClassIds(a, rosters),
                         targetMode: a.targetMode,
                         targetStudents: a.targetStudents,
                       }}
