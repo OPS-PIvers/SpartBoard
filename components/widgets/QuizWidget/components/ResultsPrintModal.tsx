@@ -27,7 +27,12 @@ import { useAuth } from '@/context/useAuth';
 import { getPaperBatch } from '@/utils/paperBatchStore';
 import { useKeptPageLoader } from '@/hooks/useKeptPageLoader';
 import { logError } from '@/utils/logError';
-import { planSheetReprint, printedPageOf } from '@/utils/paperSheetReprint';
+import {
+  planHybridReprint,
+  planSheetReprint,
+  printedPageOf,
+} from '@/utils/paperSheetReprint';
+import { paperSeatOf } from '@/components/quiz/paper/markup/usePaperAnswerBox';
 import {
   fetchKeptPages,
   keptPageRefs,
@@ -196,9 +201,18 @@ type PaperAnswer = Pick<
   'answer' | 'paperTranscript' | 'artifacts'
 >;
 
-function paperAnswersOf(response: QuizResponse): Map<string, PaperAnswer> {
+function hybridSeatOf(response: QuizResponse, hybridOn: boolean) {
+  if (!hybridOn) return null;
+  const seat = paperSeatOf(response);
+  return seat && seat.batchId !== response.paperBatchId ? seat : null;
+}
+
+function paperAnswersOf(
+  response: QuizResponse,
+  hybridOn: boolean
+): Map<string, PaperAnswer> {
   const out = new Map<string, PaperAnswer>();
-  if (!response.paperBatchId) return out;
+  if (!response.paperBatchId && !hybridSeatOf(response, hybridOn)) return out;
   for (const [questionId, entry] of selectRepresentativeAnswers(
     response.answers ?? []
   )) {
@@ -303,10 +317,16 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     () =>
       Array.from(
         new Set(
-          responses.flatMap((r) => (r.paperBatchId ? [r.paperBatchId] : []))
+          responses.flatMap((r) => {
+            const hybrid = hybridSeatOf(r, keptPagesOn);
+            return [
+              ...(r.paperBatchId ? [r.paperBatchId] : []),
+              ...(hybrid ? [hybrid.batchId] : []),
+            ];
+          })
         )
       ).sort(),
-    [responses]
+    [responses, keptPagesOn]
   );
   const batchIdsKey = batchIds.join('|');
   const [batches, setBatches] = useState<{
@@ -344,6 +364,10 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
       const batch = r.paperBatchId
         ? batches?.byId.get(r.paperBatchId)
         : undefined;
+      const hybridSeat = hybridSeatOf(r, keptPagesOn);
+      const hybridBatch = hybridSeat
+        ? batches?.byId.get(hybridSeat.batchId)
+        : undefined;
       const name = resolveName(r);
       const student: ResultsPrintStudent = {
         key: keyOf(r),
@@ -370,7 +394,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
         targets: targetsFor(r),
         lettered: !!batch?.choiceOrder,
       };
-      const reprint = batch ? planSheetReprint(r, batch, quiz) : null;
+      const reprint = hybridSeat
+        ? hybridBatch && planHybridReprint(r, hybridBatch, quiz)
+        : batch && planSheetReprint(r, batch, quiz);
       if (reprint) student.sheet = reprint;
       return { student, response: r };
     });
@@ -396,6 +422,7 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     sections,
     targetsFor,
     periodOrder,
+    keptPagesOn,
   ]);
 
   const chosen = students.filter((s) => selected.has(s.student.key));
@@ -455,11 +482,11 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   const paperByKey = useMemo(() => {
     const out = new Map<string, Map<string, PaperAnswer>>();
     for (const r of responses) {
-      const answers = paperAnswersOf(r);
+      const answers = paperAnswersOf(r, keptPagesOn);
       if (answers.size > 0) out.set(keyOf(r), answers);
     }
     return out;
-  }, [responses]);
+  }, [responses, keptPagesOn]);
   const hasPaperWritten = chosen.some((s) => paperByKey.has(s.student.key));
 
   const layout = choice.options.layout;
@@ -474,7 +501,10 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
       const onSheet = wantsSheets && !!student.sheet?.pageMaps;
       const onReport =
         printMode !== 'typed' &&
-        (!wantsSheets || !student.sheet || layout === 'both');
+        (!wantsSheets ||
+          !student.sheet ||
+          !!student.sheet.hybrid ||
+          layout === 'both');
       if (!onSheet && !onReport) continue;
       for (const questionId of answers.keys()) {
         out.push({

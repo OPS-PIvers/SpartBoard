@@ -8,7 +8,12 @@ import {
 } from '@/utils/quizStudentReportPrint';
 import { printedPageOf } from '@/utils/paperSheetReprint';
 import { fixtureJob } from './fixtures/resultsPrintMarkupFixture';
-import { PAGE_SRC, scanJob, scanMarkup } from './fixtures/scanSheetFixture';
+import {
+  PAGE_SRC,
+  hybridJob,
+  scanJob,
+  scanMarkup,
+} from './fixtures/scanSheetFixture';
 
 const sheet = (id: string): QuizResultsPrintOptions => {
   const preset = RESULTS_PRINT_PRESETS.find((p) => p.id === id);
@@ -181,5 +186,59 @@ describe('results print on kept scan pages', () => {
     expect(html).toContain(
       `<rect x="${h.rectMm.x}" y="${h.rectMm.y}" width="${h.rectMm.w}"`
     );
+  });
+  describe('hybrid responses', () => {
+    const reportAt = (html: string) =>
+      html.indexOf('data-print-block="student"');
+    const sheetAt = (html: string) => html.indexOf('data-print-block="sheet"');
+
+    it('prints the device report first, then the written pages', () => {
+      for (const layout of ['sheet', 'both'] as const) {
+        const html = buildResultsPrintHtml(hybridJob({ imageMarkup: true }), {
+          ...sheet('graded-copy'),
+          layout,
+        });
+        expect(reportAt(html)).toBeGreaterThanOrEqual(0);
+        expect(sheetAt(html)).toBeGreaterThan(reportAt(html));
+      }
+    });
+
+    it('prints only the report for the report layout', () => {
+      const html = buildResultsPrintHtml(hybridJob({ imageMarkup: true }), {
+        ...sheet('graded-copy'),
+        layout: 'report',
+      });
+      expect(reportAt(html)).toBeGreaterThanOrEqual(0);
+      expect(sheetAt(html)).toBe(-1);
+    });
+
+    it('draws the markup boxes on the handwriting in the report', () => {
+      const html = buildResultsPrintHtml(hybridJob({ imageMarkup: true }), {
+        ...sheet('graded-copy'),
+        layout: 'report',
+      });
+      expect(html).toContain('class="hw-mk"');
+      expect(html).toContain('Which gas do plants take in?');
+    });
+
+    it('prints the kept page with its markup after the report', () => {
+      const html = buildResultsPrintHtml(
+        hybridJob({ imageMarkup: true }, { 1: PAGE_SRC }),
+        sheet('graded-copy')
+      );
+      expect(scanPages(html)).toEqual([1]);
+      expect(html.indexOf('data-scan-page="1"')).toBeGreaterThan(
+        reportAt(html)
+      );
+      expect(html.slice(sheetAt(html))).toContain(
+        'Which gas do plants take in?'
+      );
+    });
+
+    it('prints no bubble rows on the written pages', () => {
+      const job = hybridJob();
+      expect(job.students[0].sheet?.questionCount).toBe(0);
+      expect(job.students[0].sheet?.filled).toEqual([]);
+    });
   });
 });

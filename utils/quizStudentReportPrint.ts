@@ -867,6 +867,7 @@ function sheetReprintFill(
 ) {
   const written = writtenSheetFill(student, reprint, {
     ...options,
+    ...(reprint.hybrid ? { layout: 'both' as const } : {}),
     imageMarkup: !!job.imageMarkup,
   });
   return sheetFillFor(reprint, {
@@ -974,7 +975,7 @@ function sheetSetHtml(
           fill: scanFill,
           ...(markupOn ? { markup } : {}),
           options,
-          reportFollows: options.layout === 'both',
+          reportFollows: options.layout === 'both' || !!reprint.hybrid,
         }) ?? html
       );
     })
@@ -1014,11 +1015,12 @@ export function buildResultsPrintHtml(
         options.layout !== 'report' && student.sheet
           ? `<section class="block sheet-set" data-print-block="sheet" data-pages="${student.sheet.pageCount}" data-student="${key}">${sheetSetHtml(job, student, student.sheet, options)}</section>`
           : '';
+      const hybrid = !!student.sheet?.hybrid;
       const report =
-        !sheet || options.layout === 'both'
+        !sheet || hybrid || options.layout === 'both'
           ? `<section class="block stu" data-print-block="student" data-student="${key}">${studentReport(job, student, options)}</section>`
           : '';
-      return `${sep}${sheet}${report}`;
+      return hybrid ? `${sep}${report}${sheet}` : `${sep}${sheet}${report}`;
     })
     .join('');
 }
