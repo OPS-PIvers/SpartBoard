@@ -1,0 +1,1 @@
+- **AB-748 Class menu in the sidebar: tap targets and tour anchors** (S). Paul picked 2026-12-24 (F64). In `components/layout/sidebar/SidebarClassRow.tsx`, make each menu item and the menu button at least 28px, and give ClassLink sync, Classroom link and Delete a tour anchor (`tourAttr`, registered in `config/tourAnchors.ts` and `config/tourSurfaces/`).
