@@ -44,6 +44,7 @@ import {
   type RunCommand,
 } from '@/utils/connectionSignals';
 import { convertLegacyConnections } from '@/utils/legacyConnections';
+import { claimBoardTrigger } from '@/utils/boardTriggerClaim';
 
 type ApplyChanges = DashboardContextValue['applyConnectionChanges'];
 
@@ -51,7 +52,6 @@ const TICK_MS = 250;
 const TAKEOVER_MS = 5000;
 const STALE_RUN_MS = 10 * 60 * 1000;
 const WARN_JITTER_MS = 1500;
-const JOIN_JITTER_MS = 1500;
 const HIDDEN_JOIN_DELAY_MS = 3000;
 const OTHER_PAGE_JOIN_DELAY_MS = 4000;
 const CONVERT_RETRY_MS = 10000;
@@ -77,6 +77,30 @@ const pressWaits = (
   liveSteps(seq, widgets).some(
     (s) => s.actions.some((a) => a.widgetId === widgetId) && touches(s, waiting)
   );
+
+type TimerClock = { isRunning?: boolean; startTime?: number | null };
+
+const runningTimers = (board: Dashboard, ids: string[]) =>
+  ids.filter((id) =>
+    board.widgets.some(
+      (w) => w.id === id && !!(w.config as TimerClock).isRunning
+    )
+  );
+
+const claimTimerStart = (board: Dashboard, timerId: string) => {
+  const widget = board.widgets.find((w) => w.id === timerId);
+  const startTime = (widget?.config as TimerClock | undefined)?.startTime;
+  return typeof startTime === 'number'
+    ? claimBoardTrigger(board.id, timerId, startTime)
+    : Promise.resolve(true);
+};
+
+const claimTimerStarts = async (board: Dashboard, timerIds: string[]) => {
+  const won = await Promise.all(
+    timerIds.map((id) => claimTimerStart(board, id))
+  );
+  return timerIds.filter((_, i) => won[i]);
+};
 
 const hasRun = (d: Dashboard) =>
   (d.connections ?? []).some((c) => c.kind === 'sequence' && !!c.run);
@@ -220,8 +244,15 @@ export const ConnectionsRunner: React.FC = () => {
         Object.assign(patches, joined.patches);
         if (joined.finished) finished = true;
       }
-      if (updated.size > 0)
+      if (updated.size > 0) {
         write(latest.current.applyConnectionChanges, board, patches, updated);
+        const startedTimer = board.widgets.some(
+          (w) => w.id === widgetId && w.type === 'time-tool'
+        );
+        if (hand === 'start' && startedTimer) {
+          void claimBoardTrigger(board.id, widgetId, now);
+        }
+      }
       if (finished) {
         latest.current.addToast(
           latest.current.t('connections.runFinished'),
@@ -239,9 +270,12 @@ export const ConnectionsRunner: React.FC = () => {
 
   const wasRunning = useRef(new Map<string, boolean>());
   const joinWaits = useRef(new Set<number>());
+  const unmounted = useRef(false);
   useEffect(() => {
     const waits = joinWaits.current;
+    unmounted.current = false;
     return () => {
+      unmounted.current = true;
       waits.forEach((id) => window.clearTimeout(id));
       waits.clear();
     };
@@ -265,26 +299,23 @@ export const ConnectionsRunner: React.FC = () => {
     const runDevices = board.connections.flatMap((c) =>
       c.kind === 'sequence' && c.run ? [c.run.deviceId] : []
     );
-    const delay = runDevices.includes(CONNECTION_DEVICE_ID)
+    const carriesRun = runDevices.includes(CONNECTION_DEVICE_ID);
+    const delay = carriesRun
       ? 0
       : (runDevices.length > 0 ? OTHER_PAGE_JOIN_DELAY_MS : 0) +
-        Math.random() * JOIN_JITTER_MS +
         (document.visibilityState === 'hidden' ? HIDDEN_JOIN_DELAY_MS : 0);
-    const wait = window.setTimeout(() => {
-      joinWaits.current.delete(wait);
+    const planJoin = (timerIds: string[]) => {
       const current = latest.current.activeDashboard;
-      if (current?.id !== board.id || !current.connections?.length) return;
-      const stillRunning = started.filter((id) =>
-        current.widgets.some(
-          (w) =>
-            w.id === id && !!(w.config as { isRunning?: boolean }).isRunning
-        )
-      );
-      if (stillRunning.length === 0) return;
+      if (current?.id !== board.id || !current.connections?.length) {
+        return null;
+      }
+      const stillRunning = runningTimers(current, timerIds);
+      if (stillRunning.length === 0) return null;
       const { widgets, waiting } = engineView(current, latest.current.roster);
       const at = Date.now();
       const patches: WidgetPatches = {};
       const updated = new Map<string, WidgetConnection>();
+      const joiningTimers = new Set<string>();
       for (const c of current.connections) {
         if (c.kind !== 'sequence') continue;
         let seq: SequenceConnection = c;
@@ -302,10 +333,34 @@ export const ConnectionsRunner: React.FC = () => {
           seq = joined.sequence;
           updated.set(c.id, seq);
           Object.assign(patches, joined.patches);
+          joiningTimers.add(id);
         }
       }
-      if (updated.size > 0)
-        write(latest.current.applyConnectionChanges, current, patches, updated);
+      if (updated.size === 0) return null;
+      return { board: current, patches, updated, timerIds: [...joiningTimers] };
+    };
+    type JoinPlan = NonNullable<ReturnType<typeof planJoin>>;
+    const writeJoin = (plan: JoinPlan) =>
+      write(
+        latest.current.applyConnectionChanges,
+        plan.board,
+        plan.patches,
+        plan.updated
+      );
+    const wait = window.setTimeout(() => {
+      joinWaits.current.delete(wait);
+      const plan = planJoin(started);
+      if (!plan) return;
+      if (carriesRun) {
+        writeJoin(plan);
+        plan.timerIds.forEach((id) => void claimTimerStart(plan.board, id));
+        return;
+      }
+      void claimTimerStarts(plan.board, plan.timerIds).then((won) => {
+        if (won.length === 0 || unmounted.current) return;
+        const claimed = planJoin(won);
+        if (claimed) writeJoin(claimed);
+      });
     }, delay);
     joinWaits.current.add(wait);
   }, [activeDashboard]);
