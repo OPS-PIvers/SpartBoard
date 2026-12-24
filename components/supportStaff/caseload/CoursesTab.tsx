@@ -66,7 +66,8 @@ export const CoursesTab: React.FC<{
   student: CaseloadStudent;
   now: number;
   initialOpen?: string | null;
-}> = ({ source, student, now, initialOpen = null }) => {
+  onRan?: () => void;
+}> = ({ source, student, now, initialOpen = null, onRan }) => {
   const { state, reload } = useCaseloadStudent(source, student.sourcedId);
   const [opened, setOpened] = useState<string | null>(initialOpen);
   const [classId, setClassId] = useState<string | null>(null);
@@ -149,6 +150,7 @@ export const CoursesTab: React.FC<{
           }}
           students={[student]}
           only={student.sourcedId}
+          onRan={onRan}
           classlinkClassId={openClass.classlinkClassId}
         />
       </div>
