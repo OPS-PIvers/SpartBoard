@@ -221,7 +221,12 @@ export const useQuizWidgetController = ({
     !local &&
     !!activeDashboard?.widgets.some((w) => w.id === widget.id);
 
-  const liveSessionApi = useQuizSessionTeacher(config.activeAssignmentId);
+  const assignmentsApi = useQuizAssignments(user?.uid);
+  const liveSessionApi = useQuizSessionTeacher(
+    config.activeAssignmentId,
+    assignmentsApi.assignments.find((a) => a.id === config.activeAssignmentId)
+      ?.overridesByStudentUid
+  );
   const {
     session: liveSession,
     loading: liveSessionLoading,
@@ -237,7 +242,6 @@ export const useQuizWidgetController = ({
     [responses]
   );
 
-  const assignmentsApi = useQuizAssignments(user?.uid);
   const {
     assignments,
     loading: assignmentsLoading,

@@ -19,6 +19,18 @@ export function supportRunHeldTime(run: QuizResponse['supportRun']): boolean {
   );
 }
 
+type TimeMultiplier = StudentOverride['timeMultiplier'];
+
+function asTimeMultiplier(value: unknown): TimeMultiplier {
+  return value === 1.5 || value === 2 || value === 'unlimited'
+    ? value
+    : undefined;
+}
+
+function clockAlreadyForfeit(target: QuizResponse): boolean {
+  return target.timeUp === true || supportRunHeldTime(target.supportRun);
+}
+
 export async function readReopenTimeMultiplier(
   session:
     | {
@@ -29,26 +41,32 @@ export async function readReopenTimeMultiplier(
     | null
     | undefined,
   writerUid: string | undefined,
-  studentUid: string
-): Promise<StudentOverride['timeMultiplier']> {
+  target: QuizResponse,
+  loadedOverrides: QuizAssignment['overridesByStudentUid'] | null | undefined
+): Promise<TimeMultiplier> {
   const { teacherUid, assignmentId, timeLimitMinutes } = session ?? {};
-  if (!timeLimitMinutes || !assignmentId || !teacherUid) return undefined;
-  if (teacherUid !== writerUid) return undefined;
+  if (!timeLimitMinutes || clockAlreadyForfeit(target)) return undefined;
+  if (loadedOverrides)
+    return asTimeMultiplier(loadedOverrides[target.studentUid]?.timeMultiplier);
+  if (!assignmentId || !teacherUid || teacherUid !== writerUid)
+    return undefined;
   const snap = await getDoc(
     doc(db, 'users', teacherUid, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId)
   );
   if (!snap.exists()) return undefined;
-  const assignment = snap.data() as Partial<QuizAssignment>;
-  return assignment.overridesByStudentUid?.[studentUid]?.timeMultiplier;
+  const assignment: Partial<QuizAssignment> = snap.data();
+  return asTimeMultiplier(
+    assignment.overridesByStudentUid?.[target.studentUid]?.timeMultiplier
+  );
 }
 
 export function reopenRestartsClock(
   target: QuizResponse,
   session: ReopenSession,
   serverNow: number,
-  multiplier: StudentOverride['timeMultiplier']
+  multiplier: TimeMultiplier
 ): boolean {
-  if (supportRunHeldTime(target.supportRun)) return true;
+  if (clockAlreadyForfeit(target)) return true;
   const { pauseSpans, pausedAt } = classPauses(session, target.classId, {
     uid: target.studentUid,
     now: serverNow,
