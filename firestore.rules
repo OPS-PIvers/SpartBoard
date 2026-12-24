@@ -4988,6 +4988,7 @@ service cloud.firestore {
     // Per-day, per-integration, per-model AI call counts written by functions/src/aiRouter.ts; admins read them on the AI tab.
     // ai_call_log: rules are in the shared match /{coll}/{collDocId} under its parent path.
     // tour_prompt_days: rules are in the shared match /{coll}/{collDocId} under its parent path (written only by recordTourPromptsV1).
+    // sub_share_cleanups: rules are in the shared match /{coll}/{collDocId} under its parent path (written only by expireSubShares).
 
     // Guided Learning Sessions — Teacher creates, authenticated (incl. anonymous) students read and submit
     match /guided_learning_sessions/{sessionId} {
@@ -6510,7 +6511,7 @@ service cloud.firestore {
                (existing().get('plcId', '') != '' && plcMemberU(existing().plcId, u)) || docAdmin(resource.data);
         // shorthands: on
       }
-      allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
+      allow read: if coll in ['ai_call_log', 'import_reader_failures', 'sub_share_cleanups', 'tour_prompt_days'] && (isAdmin());
       // A missing set has no district yet, so any admin may read it (a guarded save's transaction reads before creating).
       allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || isAdmin() && (noDoc() || adminDistrictDoc(cur()) || globalAdmin())));
       // Orono's lists carry no orgId filter, so an Orono token lists as before districts.

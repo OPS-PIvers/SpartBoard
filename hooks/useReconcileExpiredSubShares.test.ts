@@ -2,11 +2,23 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import * as firestore from 'firebase/firestore';
 import * as paging from '@/utils/firestorePaging';
-import { useReconcileExpiredSubShares } from './useReconcileExpiredSubShares';
+import {
+  reconcileExpiredSubShares,
+  useReconcileExpiredSubShares,
+} from './useReconcileExpiredSubShares';
 import type { GoogleDriveService } from '@/utils/googleDriveService';
 
+const cleanupCalls = vi.hoisted(() => ({
+  handler: vi.fn((_req: unknown): Promise<{ data: unknown }> =>
+    Promise.resolve({ data: { records: [] } })
+  ),
+}));
+
 vi.mock('firebase/firestore');
-vi.mock('@/config/firebase', () => ({ db: {} }));
+vi.mock('firebase/functions', () => ({
+  httpsCallable: vi.fn(() => (req: unknown) => cleanupCalls.handler(req)),
+}));
+vi.mock('@/config/firebase', () => ({ db: {}, functions: {} }));
 vi.mock('@/utils/firestorePaging');
 
 interface FakeShare {
@@ -73,9 +85,21 @@ function makeDriveService() {
   };
 }
 
+function setCleanupMarker(pending: boolean) {
+  (firestore.getDoc as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+    exists: () => true,
+    get: (field: string) =>
+      field === 'subShareCleanupsPending' && pending ? true : undefined,
+  });
+}
+
 describe('useReconcileExpiredSubShares', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    cleanupCalls.handler.mockImplementation(() =>
+      Promise.resolve({ data: { records: [] } })
+    );
+    setCleanupMarker(false);
     window.sessionStorage.clear();
     (
       firestore.collection as unknown as ReturnType<typeof vi.fn>
@@ -417,6 +441,149 @@ describe('useReconcileExpiredSubShares', () => {
     for (const name of ['boards', 'content', 'keys']) {
       expect(firestore.deleteDoc).toHaveBeenCalledWith({ __sub: name });
     }
+  });
+
+  it('does not call the cleanup callable when the profile has no marker', async () => {
+    const expired = makeShareSnap({
+      id: 'expired-1',
+      expiresAt: Date.now() - 1000,
+      driveGrants: [{ email: 's@x', fileId: 'file-1', permissionId: 'perm-1' }],
+    });
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([expired])
+      .mockResolvedValueOnce([]);
+    const { driveService, deletePermission } = makeDriveService();
+
+    await reconcileExpiredSubShares('teacher-1', driveService);
+
+    expect(firestore.getDoc).toHaveBeenCalledTimes(1);
+    expect(cleanupCalls.handler).not.toHaveBeenCalled();
+    expect(deletePermission).toHaveBeenCalledWith('file-1', 'perm-1');
+  });
+
+  it('skips the cleanup callable when the marker cannot be read', async () => {
+    (
+      paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValue([]);
+    (firestore.getDoc as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error('offline')
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await reconcileExpiredSubShares(
+      'teacher-1',
+      makeDriveService().driveService
+    );
+    warn.mockRestore();
+
+    expect(cleanupCalls.handler).not.toHaveBeenCalled();
+  });
+
+  it('revokes from the host cleanup records, skips a live grant and clears each record', async () => {
+    setCleanupMarker(true);
+    const now = Date.now();
+    const live = makeShareSnap({
+      id: 'live-1',
+      expiresAt: now + 60_000,
+      driveGrants: [{ email: 's@x', fileId: 'file-1', permissionId: 'perm-1' }],
+    });
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([live])
+      .mockResolvedValueOnce([]);
+    cleanupCalls.handler.mockImplementation((req: unknown) =>
+      Promise.resolve({
+        data:
+          (req as { op: string }).op === 'list'
+            ? {
+                records: [
+                  {
+                    id: 'shared_collections-col-9',
+                    shareId: 'col-9',
+                    driveGrants: [
+                      { fileId: 'file-1', permissionId: 'perm-1' },
+                      { fileId: 'file-2', permissionId: 'perm-2' },
+                    ],
+                    namesFileId: 'names-col-9',
+                  },
+                ],
+              }
+            : { cleared: true },
+      })
+    );
+    const { driveService, deletePermission, trashFile } = makeDriveService();
+
+    await reconcileExpiredSubShares('teacher-1', driveService);
+
+    expect(deletePermission).toHaveBeenCalledTimes(1);
+    expect(deletePermission).toHaveBeenCalledWith('file-2', 'perm-2');
+    expect(trashFile).toHaveBeenCalledWith('names-col-9');
+    expect(cleanupCalls.handler).toHaveBeenCalledWith({
+      op: 'clear',
+      id: 'shared_collections-col-9',
+    });
+    expect(firestore.deleteDoc).not.toHaveBeenCalled();
+  });
+
+  it('keeps a cleanup record when its revoke fails', async () => {
+    setCleanupMarker(true);
+    (
+      paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValue([]);
+    cleanupCalls.handler.mockImplementation((req: unknown) =>
+      Promise.resolve({
+        data:
+          (req as { op: string }).op === 'list'
+            ? {
+                records: [
+                  {
+                    id: 'shared_boards-b-1',
+                    shareId: 'b-1',
+                    driveGrants: [{ fileId: 'file-3', permissionId: 'perm-3' }],
+                  },
+                ],
+              }
+            : { cleared: true },
+      })
+    );
+    const { driveService, deletePermission } = makeDriveService();
+    deletePermission.mockRejectedValueOnce(new Error('Drive 500'));
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(
+      reconcileExpiredSubShares('teacher-1', driveService)
+    ).rejects.toThrow('partial failure');
+    error.mockRestore();
+    warn.mockRestore();
+
+    expect(cleanupCalls.handler).not.toHaveBeenCalledWith(
+      expect.objectContaining({ op: 'clear' })
+    );
+  });
+
+  it('still reconciles shares when the cleanup records cannot be loaded', async () => {
+    setCleanupMarker(true);
+    const expired = makeShareSnap({
+      id: 'expired-1',
+      expiresAt: Date.now() - 1000,
+      driveGrants: [{ email: 's@x', fileId: 'file-1', permissionId: 'perm-1' }],
+    });
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([expired])
+      .mockResolvedValueOnce([]);
+    cleanupCalls.handler.mockImplementation(() =>
+      Promise.reject(new Error('not-found'))
+    );
+    const { driveService, deletePermission } = makeDriveService();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await reconcileExpiredSubShares('teacher-1', driveService);
+    warn.mockRestore();
+
+    expect(deletePermission).toHaveBeenCalledWith('file-1', 'perm-1');
+    expect(firestore.deleteDoc).toHaveBeenCalledTimes(1);
   });
 
   it('honours the once-per-session guard for a given uid', async () => {

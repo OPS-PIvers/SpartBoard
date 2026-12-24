@@ -243,6 +243,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   setWritingResultsV1: 'outward',
   setWritingPeerReviewV1: 'outward',
   shareMembershipV1: 'mixed',
+  subShareCleanupsV1: 'mixed',
   mergeQuizAssignmentsV1: 'mixed',
   startViewAsSessionV1: 'session',
   startViewAsStudentV1: 'session',

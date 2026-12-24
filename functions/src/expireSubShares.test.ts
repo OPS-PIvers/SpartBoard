@@ -6,6 +6,7 @@ vi.mock('./firebaseAdmin', () => ({
   initializeApp: vi.fn(),
   firestore: Object.assign(vi.fn(), {
     FieldPath: { documentId: vi.fn(() => '__name__') },
+    FieldValue: { delete: vi.fn(() => '__delete__') },
   }),
 }));
 
@@ -27,7 +28,14 @@ function makeStubDb(seed: {
   shared_boards?: StubDoc[];
   shared_collections?: StubDoc[];
   subcollections?: Record<string, Record<string, string[]>>;
+  cleanups?: StubDoc[];
+  profiles?: Record<string, unknown>;
 }) {
+  const cleanups = new Map<string, Record<string, unknown>>(
+    (seed.cleanups ?? []).map((d) => [d.id, d.data])
+  );
+  const cleanupWrites = { fail: false };
+  const markers = new Map<string, unknown>(Object.entries(seed.profiles ?? {}));
   const failPrecondition = new Set<string>();
   const failReap = new Set<string>();
   const reads = { count: 0 };
@@ -189,7 +197,72 @@ function makeStubDb(seed: {
   }
 
   const db = {
+    doc: (path: string) => ({
+      update: (patch: Record<string, unknown>) => {
+        const uid = /^users\/([^/]+)\/userProfile\/profile$/.exec(path)?.[1];
+        if (!uid || !markers.has(uid)) {
+          return Promise.reject(
+            Object.assign(new Error('NOT_FOUND'), { code: 5 })
+          );
+        }
+        const value = patch.subShareCleanupsPending;
+        markers.set(uid, value === '__delete__' ? undefined : value);
+        return Promise.resolve();
+      },
+    }),
     collection: (name: string) => {
+      if (name === 'sub_share_cleanups') {
+        const list = () =>
+          [...cleanups.entries()]
+            .sort(
+              ([, a], [, b]) => (a.triedAt as number) - (b.triedAt as number)
+            )
+            .map(([id, data]) => ({
+              id,
+              data: () => data,
+              ref: {
+                delete: () => {
+                  cleanups.delete(id);
+                  return Promise.resolve();
+                },
+                update: (patch: Record<string, unknown>) => {
+                  cleanups.set(id, { ...cleanups.get(id), ...patch });
+                  return Promise.resolve();
+                },
+              },
+            }));
+        return {
+          doc: (id: string) => ({
+            set: (data: Record<string, unknown>) => {
+              if (cleanupWrites.fail)
+                return Promise.reject(new Error('UNAVAILABLE'));
+              cleanups.set(id, data);
+              return Promise.resolve();
+            },
+          }),
+          where: (field: string, op: string, value: unknown) => ({
+            limit: (n: number) => ({
+              get: () => {
+                const docs = list()
+                  .filter((d) => op === '==' && d.data()[field] === value)
+                  .slice(0, n);
+                return Promise.resolve({ empty: docs.length === 0, docs });
+              },
+            }),
+          }),
+          orderBy: (field: string, direction: string) => {
+            expect([field, direction]).toEqual(['triedAt', 'asc']);
+            return {
+              limit: (n: number) => ({
+                get: () => {
+                  const docs = list().slice(0, n);
+                  return Promise.resolve({ size: docs.length, docs });
+                },
+              }),
+            };
+          },
+        };
+      }
       if (name === 'sub_share_pending_reaps') {
         return {
           doc: (id: string) => ({
@@ -266,6 +339,9 @@ function makeStubDb(seed: {
     stores,
     subDocs,
     pending,
+    cleanups,
+    cleanupWrites,
+    markers,
     failPrecondition,
     failReap,
     reads,
@@ -362,8 +438,8 @@ describe('runExpireSubShares', () => {
     expect(stores.shared_boards.has('share-1')).toBe(true);
   });
 
-  it('keeps an unrevokable share with driveGrants once the grace window has elapsed', async () => {
-    const { db, stores } = makeStubDb({
+  it('moves an unrevokable share to a cleanup record and deletes it once the grace window has elapsed', async () => {
+    const { db, stores, cleanups } = makeStubDb({
       shared_boards: [
         {
           id: 'share-1',
@@ -381,11 +457,46 @@ describe('runExpireSubShares', () => {
     const result = await runExpireSubShares(db, NOW);
 
     expect(result.boards).toEqual({
-      deleted: 0,
+      deleted: 1,
       inGrace: 0,
       orphanedGrants: 1,
     });
+    expect(stores.shared_boards.has('share-1')).toBe(false);
+    expect(cleanups.get('shared_boards-share-1')).toEqual({
+      collection: 'shared_boards',
+      shareId: 'share-1',
+      hostUid: null,
+      expiresAt: NOW - 8 * DAY,
+      movedAt: NOW,
+      triedAt: NOW,
+      driveGrants: [{ fileId: 'f1', permissionId: 'p1' }],
+    });
+  });
+
+  it('keeps the share when the cleanup record cannot be written', async () => {
+    const { db, stores, cleanups, cleanupWrites } = makeStubDb({
+      shared_boards: [
+        {
+          id: 'share-1',
+          data: {
+            intendedMode: 'substitute',
+            expiresAt: NOW - 8 * DAY,
+            driveGrants: [
+              { email: 'sub@example.com', fileId: 'f1', permissionId: 'p1' },
+            ],
+          },
+        },
+      ],
+    });
+    cleanupWrites.fail = true;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const result = await runExpireSubShares(db, NOW);
+    warn.mockRestore();
+
+    expect(result.boards.deleted).toBe(0);
     expect(stores.shared_boards.has('share-1')).toBe(true);
+    expect(cleanups.size).toBe(0);
   });
 
   it('leaves a not-yet-expired substitute share untouched', async () => {
@@ -635,8 +746,8 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
     expect(stores.shared_boards.has('share-1')).toBe(true);
   });
 
-  it('keeps the doc when a Drive revoke fails, even past the grace window', async () => {
-    const { db, stores } = makeStubDb({
+  it('moves the grants to a cleanup record when a Drive revoke fails past the grace window', async () => {
+    const { db, stores, cleanups } = makeStubDb({
       shared_boards: [
         {
           id: 'share-1',
@@ -656,11 +767,12 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
     const result = await runExpireSubShares(db, NOW, revoker);
 
     expect(result.boards).toEqual({
-      deleted: 0,
+      deleted: 1,
       inGrace: 0,
       orphanedGrants: 1,
     });
-    expect(stores.shared_boards.has('share-1')).toBe(true);
+    expect(stores.shared_boards.has('share-1')).toBe(false);
+    expect(cleanups.get('shared_boards-share-1')?.hostUid).toBe('host-1');
   });
 
   it('fetches one token per host per run', async () => {
@@ -714,8 +826,8 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
     expect(stores.shared_boards.has('share-b')).toBe(true);
   });
 
-  it('emails the host about a share kept past the grace window', async () => {
-    const { db, stores } = makeStubDb({
+  it('emails the host about a share moved to a cleanup record', async () => {
+    const { db, stores, cleanups } = makeStubDb({
       shared_boards: [
         {
           id: 'share-1',
@@ -739,7 +851,8 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
       'shared_boards-share-1',
       1
     );
-    expect(stores.shared_boards.has('share-1')).toBe(true);
+    expect(stores.shared_boards.has('share-1')).toBe(false);
+    expect(cleanups.has('shared_boards-share-1')).toBe(true);
   });
 
   it('does not email the host while the share is still in the grace window', async () => {
@@ -772,8 +885,8 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
     driveGrants: [grant('f1', 'p1')],
   });
 
-  it('logs the unrevoked grant list when the host user is deleted and cannot be emailed', async () => {
-    const { db } = makeStubDb({
+  it('keeps the cleanup record when the host user is deleted and cannot be emailed', async () => {
+    const { db, stores, cleanups } = makeStubDb({
       shared_boards: [{ id: 'share-1', data: pastGrace() }],
     });
     const { revoker } = fakeRevoker({
@@ -783,10 +896,12 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     await runExpireSubShares(db, NOW, revoker);
-
-    const logged = warn.mock.calls.map((c) => String(c[0])).join('\n');
     warn.mockRestore();
-    expect(logged).toContain('sub@example.com@f1:p1');
+
+    expect(stores.shared_boards.has('share-1')).toBe(false);
+    expect(cleanups.get('shared_boards-share-1')?.driveGrants).toEqual([
+      { fileId: 'f1', permissionId: 'p1' },
+    ]);
   });
 
   it('keeps a past-grace share without emailing when the Drive budget ran out', async () => {
@@ -850,8 +965,8 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
       driveGrants: [grant('f1', 'p1')],
     });
 
-    it('keeps an unrevokable share long past expiry and revokes it once the host reconnects Drive', async () => {
-      const { db, stores } = makeStubDb({
+    it('deletes an unrevokable share past grace and revokes from its cleanup record once the host reconnects Drive', async () => {
+      const { db, stores, cleanups } = makeStubDb({
         shared_boards: [{ id: 'old', data: stuck(400) }],
         shared_collections: [
           {
@@ -874,14 +989,22 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
         .mockImplementation(() => undefined);
 
       const first = await runExpireSubShares(db, NOW, noGrant.revoker);
-      const logged = warn.mock.calls.map((c) => String(c[0])).join('\n');
 
-      expect(first.boards.deleted).toBe(0);
-      expect(first.collections.deleted).toBe(0);
-      expect(stores.shared_boards.has('old')).toBe(true);
-      expect(stores.shared_collections.has('col-1')).toBe(true);
-      expect(logged).toContain('sub@example.com@f1:p1');
-      expect(logged).not.toContain('DELETING');
+      expect(first.boards.deleted).toBe(1);
+      expect(first.collections.deleted).toBe(1);
+      expect(stores.shared_boards.has('old')).toBe(false);
+      expect(stores.shared_collections.has('col-1')).toBe(false);
+      expect(cleanups.get('shared_collections-col-1')?.namesFileId).toBe(
+        'names-1'
+      );
+
+      const stillOffline = await runExpireSubShares(
+        db,
+        NOW + DAY,
+        noGrant.revoker
+      );
+      expect(stillOffline.cleanups).toEqual({ cleared: 0, kept: 2 });
+      expect(noGrant.revoker.notifyHost).toHaveBeenCalledTimes(2);
 
       const reconnected = fakeRevoker();
       const second = await runExpireSubShares(
@@ -893,14 +1016,318 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
 
       expect(reconnected.deleted.sort()).toEqual(['f1:p1', 'f2:p2']);
       expect(reconnected.trashed).toEqual(['names-1']);
-      expect(second.boards.deleted).toBe(1);
-      expect(second.collections.deleted).toBe(1);
-      expect(stores.shared_boards.has('old')).toBe(false);
-      expect(stores.shared_collections.has('col-1')).toBe(false);
+      expect(second.cleanups).toEqual({ cleared: 2, kept: 0 });
+      expect(cleanups.size).toBe(0);
     });
 
-    it('keeps a share past the cutoff when the Drive revoke throws', async () => {
-      const { db, stores } = makeStubDb({
+    it('reaps boards, content and keys of a Collection share moved to a cleanup record', async () => {
+      const { db, stores, subDocs, cleanups, pending } = makeStubDb({
+        shared_collections: [
+          {
+            id: 'col-1',
+            data: {
+              intendedMode: 'substitute',
+              hostUid: 'host-1',
+              expiresAt: NOW - 8 * DAY,
+              driveGrants: [grant('f1', 'p1')],
+              namesFileId: 'names-1',
+            },
+          },
+        ],
+        subcollections: {
+          'col-1': {
+            boards: ['b1'],
+            content: ['drawing_w1'],
+            keys: ['quiz_q1'],
+          },
+        },
+      });
+      const { revoker } = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.resolve(null)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(stores.shared_collections.has('col-1')).toBe(false);
+      expect(subDocs.size).toBe(0);
+      expect(pending.size).toBe(0);
+      expect(cleanups.has('shared_collections-col-1')).toBe(true);
+      expect(revoker.notifyHost).toHaveBeenCalledWith(
+        'host-1',
+        'shared_collections-col-1',
+        1
+      );
+    });
+
+    it('deletes a past-grace share with no usable grants without a record or an email', async () => {
+      const { db, stores, cleanups } = makeStubDb({
+        shared_boards: [
+          {
+            id: 'old',
+            data: {
+              intendedMode: 'substitute',
+              originalAuthor: 'host-1',
+              expiresAt: NOW - 8 * DAY,
+              driveGrants: [{ email: 'sub@example.com', fileId: 'f1' }],
+            },
+          },
+        ],
+      });
+      const { revoker } = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.resolve(null)),
+      });
+
+      await runExpireSubShares(db, NOW, revoker);
+
+      expect(stores.shared_boards.has('old')).toBe(false);
+      expect(cleanups.size).toBe(0);
+      expect(revoker.notifyHost).not.toHaveBeenCalled();
+    });
+
+    it('emails the host only after the share delete succeeds', async () => {
+      const { db, stores, cleanups, failPrecondition } = makeStubDb({
+        shared_boards: [{ id: 'old', data: stuck(9) }],
+      });
+      failPrecondition.add('old');
+      const { revoker } = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.resolve(null)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(stores.shared_boards.has('old')).toBe(true);
+      expect(cleanups.has('shared_boards-old')).toBe(true);
+      expect(revoker.notifyHost).not.toHaveBeenCalled();
+    });
+
+    it('bumps triedAt on a token error but not when the Drive budget ran out', async () => {
+      const rec = (id: string) => ({
+        id: `shared_boards-${id}`,
+        data: {
+          collection: 'shared_boards',
+          shareId: id,
+          hostUid: 'host-1',
+          expiresAt: NOW - 30 * DAY,
+          movedAt: NOW - 20 * DAY,
+          triedAt: NOW - 20 * DAY,
+          driveGrants: [{ fileId: 'f1', permissionId: 'p1' }],
+        },
+      });
+      const tokenFail = makeStubDb({ cleanups: [rec('a')] });
+      const failing = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.reject(new Error('503'))),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+      await runExpireSubShares(tokenFail.db, NOW, failing.revoker);
+      expect(tokenFail.cleanups.get('shared_boards-a')?.triedAt).toBe(NOW);
+
+      const outOfTime = makeStubDb({ cleanups: [rec('b')] });
+      const base = Date.now();
+      const spy = vi
+        .spyOn(Date, 'now')
+        .mockReturnValueOnce(base)
+        .mockReturnValue(base + 301_000);
+      await runExpireSubShares(outOfTime.db, NOW, fakeRevoker().revoker);
+      spy.mockRestore();
+      warn.mockRestore();
+      expect(outOfTime.cleanups.get('shared_boards-b')?.triedAt).toBe(
+        NOW - 20 * DAY
+      );
+    });
+
+    it('sets the host cleanup marker when it moves a share and clears it with the last record', async () => {
+      const { db, markers } = makeStubDb({
+        shared_boards: [{ id: 'old', data: stuck(9) }],
+        profiles: { 'host-1': undefined },
+      });
+      const noGrant = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.resolve(null)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, noGrant.revoker);
+      expect(markers.get('host-1')).toBe(true);
+
+      markers.set('host-1', undefined);
+      await runExpireSubShares(db, NOW + DAY, noGrant.revoker);
+      expect(markers.get('host-1')).toBe(true);
+
+      await runExpireSubShares(db, NOW + 2 * DAY, fakeRevoker().revoker);
+      warn.mockRestore();
+      expect(markers.get('host-1')).toBeUndefined();
+    });
+
+    it('keeps the marker while the host still has another record', async () => {
+      const record = (id: string) => ({
+        id: `shared_boards-${id}`,
+        data: {
+          collection: 'shared_boards',
+          shareId: id,
+          hostUid: 'host-1',
+          expiresAt: NOW - 30 * DAY,
+          movedAt: NOW - 20 * DAY,
+          triedAt: NOW - 20 * DAY,
+          driveGrants: [{ fileId: `f-${id}`, permissionId: `p-${id}` }],
+        },
+      });
+      const { db, markers, cleanups } = makeStubDb({
+        cleanups: [record('a'), record('b')],
+        profiles: { 'host-1': true },
+      });
+      const { revoker } = fakeRevoker({
+        deletePermission: vi.fn((_t: string, f: string) =>
+          f === 'f-b'
+            ? Promise.reject(new Error('Drive 500'))
+            : Promise.resolve()
+        ),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect([...cleanups.keys()]).toEqual(['shared_boards-b']);
+      expect(markers.get('host-1')).toBe(true);
+    });
+
+    it('does not create a profile for a host who has none', async () => {
+      const { db, markers, cleanups } = makeStubDb({
+        shared_boards: [{ id: 'old', data: stuck(9) }],
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(
+        db,
+        NOW,
+        fakeRevoker({ getAccessToken: vi.fn(() => Promise.resolve(null)) })
+          .revoker
+      );
+      warn.mockRestore();
+
+      expect(cleanups.has('shared_boards-old')).toBe(true);
+      expect(markers.has('host-1')).toBe(false);
+    });
+
+    it('skips a cleanup record grant that a live share of the host still uses', async () => {
+      const { db, cleanups } = makeStubDb({
+        shared_boards: [
+          {
+            id: 'live',
+            data: {
+              intendedMode: 'substitute',
+              originalAuthor: 'host-1',
+              expiresAt: NOW + DAY,
+              driveGrants: [grant('f1', 'p1')],
+            },
+          },
+        ],
+        cleanups: [
+          {
+            id: 'shared_boards-old',
+            data: {
+              collection: 'shared_boards',
+              shareId: 'old',
+              hostUid: 'host-1',
+              expiresAt: NOW - 30 * DAY,
+              movedAt: NOW - 20 * DAY,
+              triedAt: NOW - 20 * DAY,
+              driveGrants: [
+                { fileId: 'f1', permissionId: 'p1' },
+                { fileId: 'f2', permissionId: 'p2' },
+              ],
+            },
+          },
+        ],
+      });
+      const { revoker, deleted } = fakeRevoker();
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+
+      expect(deleted).toEqual(['f2:p2']);
+      expect(result.cleanups).toEqual({ cleared: 1, kept: 0 });
+      expect(cleanups.size).toBe(0);
+    });
+
+    it('keeps a cleanup record when its Drive revoke throws', async () => {
+      const { db, cleanups } = makeStubDb({
+        cleanups: [
+          {
+            id: 'shared_boards-old',
+            data: {
+              collection: 'shared_boards',
+              shareId: 'old',
+              hostUid: 'host-1',
+              expiresAt: NOW - 30 * DAY,
+              movedAt: NOW - 20 * DAY,
+              triedAt: NOW - 20 * DAY,
+              driveGrants: [{ fileId: 'f1', permissionId: 'p1' }],
+            },
+          },
+        ],
+      });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.reject(new Error('503'))),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(result.cleanups).toEqual({ cleared: 0, kept: 1 });
+      expect(cleanups.get('shared_boards-old')?.triedAt).toBe(NOW);
+    });
+
+    it('retries the least recently tried cleanup records first', async () => {
+      const record = (id: string, triedAt: number) => ({
+        id: `shared_boards-${id}`,
+        data: {
+          collection: 'shared_boards',
+          shareId: id,
+          hostUid: `host-${id}`,
+          expiresAt: NOW - 30 * DAY,
+          movedAt: NOW - 30 * DAY,
+          triedAt,
+          driveGrants: [{ fileId: `f-${id}`, permissionId: `p-${id}` }],
+        },
+      });
+      const { db } = makeStubDb({
+        cleanups: Array.from({ length: SWEEP_PAGE_SIZE + 1 }, (_, i) =>
+          record(`r${i}`, i === SWEEP_PAGE_SIZE ? NOW - 40 * DAY : NOW - DAY)
+        ),
+      });
+      const { revoker } = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.resolve(null)),
+      });
+      const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      log.mockRestore();
+
+      expect(revoker.getAccessToken).toHaveBeenCalledWith(
+        `host-r${SWEEP_PAGE_SIZE}`
+      );
+    });
+
+    it('moves a share past the cutoff to a cleanup record when the Drive revoke throws', async () => {
+      const { db, stores, cleanups } = makeStubDb({
         shared_boards: [{ id: 'old', data: stuck(61) }],
       });
       const { revoker } = fakeRevoker({
@@ -913,7 +1340,8 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
       await runExpireSubShares(db, NOW, revoker);
       warn.mockRestore();
 
-      expect(stores.shared_boards.has('old')).toBe(true);
+      expect(stores.shared_boards.has('old')).toBe(false);
+      expect(cleanups.has('shared_boards-old')).toBe(true);
     });
 
     it('keeps a share past the cutoff when Drive was not tried', async () => {
