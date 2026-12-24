@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { Btn } from '@/components/admin/Organization/components/primitives';
 import { useGradebook } from '@/components/gradebook/GradebookContext';
+import { useTargetLookup } from '@/hooks/gradebook/useTargetLookup';
 import { GradebookPopovers } from '@/components/gradebook/GradebookPopovers';
 import { Private } from '@/components/gradebook/Private';
 import { buildGradebookPath } from '@/utils/gradebookPath';
@@ -62,6 +63,7 @@ export const GradebookStudentView: React.FC<{ studentUid: string }> = ({
   const gb = useGradebook();
   const { rosterId, students, columns, getCell, settings, scale, now } = gb;
   const overallOf = gb.overall;
+  const lookup = useTargetLookup();
   const idx = students.findIndex((s) => s.uid === studentUid);
   const student = idx >= 0 ? students[idx] : null;
   const layout = useStudentCardLayout();
@@ -103,8 +105,8 @@ export const GradebookStudentView: React.FC<{ studentUid: string }> = ({
       cell: getCell,
       overallPct: (uid) => overallOf(uid).pct,
     };
-    return { data, targets: collectTargets(data, () => undefined) };
-  }, [students, columns, getCell, overallOf]);
+    return { data, targets: collectTargets(data, lookup) };
+  }, [students, columns, getCell, overallOf, lookup]);
 
   const targetRows = useMemo(() => {
     const names = new Map(analysis.targets.map((t) => [t.id, t]));

@@ -126,12 +126,19 @@ export function collectTargets(
     for (const t of c.config?.targets ?? []) tags.set(t.id, t);
   }
   const ids = new Set<string>();
+  const saved = new Map<string, { code?: string; label?: string }>();
   for (const c of data.columns) {
     for (const id of columnTargetIds(c, data)) ids.add(id);
+    for (const s of data.students) {
+      const row = data.cell(c.sessionId, s.uid).row;
+      for (const e of row?.targetEvidence ?? [])
+        if ((e.code || e.label) && !saved.has(e.targetId))
+          saved.set(e.targetId, { code: e.code ?? e.label, label: e.label });
+    }
   }
   return [...ids]
     .map((id) => {
-      const tag = tags.get(id) ?? lookup(id);
+      const tag = tags.get(id) ?? lookup(id) ?? saved.get(id);
       const code = tag?.code ?? fallbackCode(id);
       return { id, code, label: tag?.label ?? code };
     })
