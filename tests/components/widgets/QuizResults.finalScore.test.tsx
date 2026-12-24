@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { QuizConfig, QuizData, QuizResponse, QuizSession } from '@/types';
 import type { FinalScoreOverlay } from '@/utils/gradebook/finalScoreOverlay';
-import type { AttemptPolicy } from '@/utils/gradebook/gradebookCore';
+import type {
+  AttemptPolicy,
+  GradebookMark,
+} from '@/utils/gradebook/gradebookCore';
 
 const addToast = vi.fn();
 vi.mock('@/context/useDashboard', () => ({
@@ -176,6 +179,23 @@ describe('QuizResults Final score on a closed quiz', () => {
     overlay.current = makeOverlay('highest');
     renderResults(3);
     expect(classAverage()).toContain('100%');
+  });
+
+  it('averages the score set in the Gradebook', () => {
+    overlay.current = {
+      ...makeOverlay('latest'),
+      marks: new Map([
+        [
+          'pseudo-A',
+          {
+            override: { points: 0.88 },
+            flags: [],
+          } as unknown as GradebookMark,
+        ],
+      ]),
+    };
+    renderResults(3);
+    expect(classAverage()).toContain('88%');
   });
 
   it("shows each student's Final score points on the Students screen", () => {
