@@ -9101,13 +9101,34 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "assign-mods.skip",
     "label": "Skip students menu in the Quiz Assign dialog",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications"
+        ],
+        "reveal": "assign-step.modifications"
+      }
+    ]
   },
   {
     "id": "assign-mods.skip-search",
     "label": "Search box in the Skip students menu",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications",
+          "assign-mods.skip"
+        ],
+        "reveal": "assign-mods.skip"
+      }
+    ]
   },
   {
     "id": "assign-mods.skip-pick",
@@ -9117,7 +9138,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "key_pattern": "assign#row-[1-9]\\d*",
     "key_hint": "assign#row-1 for the first row",
     "row_wildcard": true,
-    "row_list": "assign-mods-skip"
+    "row_list": "assign-mods-skip",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications",
+          "assign-mods.skip"
+        ],
+        "reveal": "assign-mods.skip"
+      }
+    ]
   },
   {
     "id": "assign-mods.skip-group",
@@ -9127,19 +9159,52 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "key_pattern": "assign#row-[1-9]\\d*",
     "key_hint": "assign#row-1 for the first row",
     "row_wildcard": true,
-    "row_list": "assign-mods-skip-groups"
+    "row_list": "assign-mods-skip-groups",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications",
+          "assign-mods.skip"
+        ],
+        "reveal": "assign-mods.skip"
+      }
+    ]
   },
   {
     "id": "assign-mods.skip-clear",
     "label": "Clear button in the Skip students menu",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications",
+          "assign-mods.skip"
+        ],
+        "reveal": "assign-mods.skip"
+      }
+    ]
   },
   {
     "id": "assign-mods.skip-done",
     "label": "Done button that closes the Skip students menu",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications",
+          "assign-mods.skip"
+        ],
+        "reveal": "assign-mods.skip"
+      }
+    ]
   },
   {
     "id": "assign-mods.questions",
@@ -98170,13 +98235,35 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "quiz-reopen-students.closes-date",
     "label": "Closes date in the reopen for selected students dialog",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "quiz-reopen-students.closes-time",
     "label": "Closes time in the reopen for selected students dialog",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "quiz-reopen-students.select-group",
