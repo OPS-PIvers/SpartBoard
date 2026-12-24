@@ -64,6 +64,7 @@ import { httpsCallable } from 'firebase/functions';
 import { isWaitingForStart, untilStarted } from '@/utils/quizStartHold';
 import { useAbsentHold } from '@/hooks/useAbsentHold';
 import {
+  QuizAssignment,
   QuizSession,
   QuizReadAloudManifest,
   QuizLiveState,
@@ -124,7 +125,10 @@ import { getServerNow, retryWithFreshClock } from '@/utils/serverTime';
 import { quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
 import { deleteLiveLog, deleteLiveState } from '@/utils/quizLiveViewStore';
 import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
-import { reopenRestartsClock } from '@/hooks/quizSession/reopenClock';
+import {
+  readReopenTimeMultiplier,
+  reopenRestartsClock,
+} from '@/hooks/quizSession/reopenClock';
 import { withNotChosen } from '@/utils/quizSections';
 import { restorePassedAnswers } from '@/utils/quizCountedChoices';
 import {
@@ -269,7 +273,8 @@ export interface UseQuizSessionTeacherResult {
 }
 
 export const useQuizSessionTeacher = (
-  sessionId: string | undefined | null
+  sessionId: string | undefined | null,
+  overridesByStudentUid?: QuizAssignment['overridesByStudentUid'] | null
 ): UseQuizSessionTeacherResult => {
   const [state, dispatch] = useReducer(
     quizTeacherSessionReducer,
@@ -586,18 +591,6 @@ export const useQuizSessionTeacher = (
             quizLedgerKey(sessionId, target.studentUid)
           )
         : null;
-      const restartClock = reopenRestartsClock(
-        target,
-        {
-          timeLimitMinutes: rawSession?.timeLimitMinutes,
-          pauseSpans: rawSession?.pauseSpans,
-          pausedAt: rawSession?.pausedAt,
-          periodAccess: rawSession?.periodAccess,
-          studentAccess: rawSession?.studentAccess,
-          studentAccessFrom: rawSession?.studentAccessFrom,
-        },
-        getServerNow()
-      );
       const currentAttempts = target.completedAttempts ?? 0;
       const refundedAttempts = Math.max(0, currentAttempts - 1);
       const restoredAnswers = restorePassedAnswers(target);
@@ -610,7 +603,21 @@ export const useQuizSessionTeacher = (
           ? { answers: baseAnswers.map(withoutAnswerVerdict) }
           : {};
 
-      const ledgerSnap = ledgerRef ? await getDoc(ledgerRef) : null;
+      const [ledgerSnap, multiplier] = await Promise.all([
+        ledgerRef ? getDoc(ledgerRef) : null,
+        readReopenTimeMultiplier(
+          rawSession,
+          auth.currentUser?.uid,
+          target,
+          overridesByStudentUid
+        ),
+      ]);
+      const restartClock = reopenRestartsClock(
+        target,
+        rawSession ?? {},
+        getServerNow(),
+        multiplier
+      );
 
       const batch = writeBatch(db);
       batch.update(responseRef, {
@@ -648,17 +655,7 @@ export const useQuizSessionTeacher = (
       }
       await batch.commit();
     },
-    [
-      sessionId,
-      responses,
-      rawSession?.timeLimitMinutes,
-      rawSession?.pauseSpans,
-      rawSession?.pausedAt,
-      rawSession?.periodAccess,
-      rawSession?.studentAccess,
-      rawSession?.studentAccessFrom,
-      rawSession?.teacherUid,
-    ]
+    [sessionId, responses, rawSession, overridesByStudentUid]
   );
   const unlockStudentAttempt = useCallback(
     (responseKey: string, opts?: UnlockOpts) =>

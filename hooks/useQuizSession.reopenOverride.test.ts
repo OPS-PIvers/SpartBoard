@@ -25,13 +25,22 @@ const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 async function writtenBy(
   action: 'reopenStudentAttempt' | 'unlockStudentAttempt',
   teacherUid = 'teacher-1',
-  extra: Record<string, unknown> = {}
+  extra: Record<string, unknown> = {},
+  sessionExtra: Record<string, unknown> = {},
+  loadedOverrides?: Parameters<typeof useQuizSessionTeacher>[1]
 ): Promise<Record<string, unknown>> {
-  const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
+  const { result } = renderHook(() =>
+    useQuizSessionTeacher('sess-1', loadedOverrides)
+  );
   act(() => {
     listeners[0]({
       exists: () => true,
-      data: () => ({ teacherUid, status: 'active', publicQuestions: [] }),
+      data: () => ({
+        teacherUid,
+        status: 'active',
+        publicQuestions: [],
+        ...sessionExtra,
+      }),
     });
     listeners[1]({
       docs: [
@@ -125,6 +134,118 @@ describe('useQuizSessionTeacher results setting on reopen', () => {
     expect(patch).not.toHaveProperty('attemptStartedAt');
     expect(patch).not.toHaveProperty('timeUp');
   });
+
+  const timed = { assignmentId: 'sess-1', timeLimitMinutes: 30 };
+  const startedMinutesAgo = (minutes: number) => ({
+    attemptStartedAt: Date.now() - minutes * 60_000,
+  });
+  const assignmentWith = (timeMultiplier: unknown) => {
+    mocked(firestore.getDoc).mockResolvedValue({
+      exists: () => true,
+      data: () => ({ overridesByStudentUid: { s1: { timeMultiplier } } }),
+    });
+  };
+
+  it.each([
+    [undefined, 35, true],
+    [1.5, 35, false],
+    [1.5, 46, true],
+    [2, 59, false],
+    [2, 61, true],
+    ['unlimited', 600, false],
+  ] as const)(
+    'with %s time at minute %i of 30, restarting the clock is %s',
+    async (multiplier, minutes, restarts) => {
+      assignmentWith(multiplier);
+      const patch = await writtenBy(
+        'reopenStudentAttempt',
+        'teacher-1',
+        startedMinutesAgo(minutes),
+        timed
+      );
+      expect('attemptStartedAt' in patch).toBe(restarts);
+      expect(firestore.doc).toHaveBeenCalledWith(
+        expect.anything(),
+        'users',
+        'teacher-1',
+        'quiz_assignments',
+        'sess-1'
+      );
+    }
+  );
+
+  it('does not count a pause that is still open', async () => {
+    const patch = await writtenBy(
+      'reopenStudentAttempt',
+      'teacher-1',
+      startedMinutesAgo(40),
+      { ...timed, status: 'paused', pausedAt: Date.now() - 30 * 60_000 }
+    );
+    expect(patch).not.toHaveProperty('attemptStartedAt');
+  });
+
+  it.each([
+    [25, true],
+    [5, false],
+  ] as const)(
+    'counts the time since a let-in %i minutes ago during a Class pause',
+    async (minutesAgo, restarts) => {
+      const at = Date.now() - minutesAgo * 60_000;
+      const until = Date.now() + 30 * 60_000;
+      const patch = await writtenBy(
+        'reopenStudentAttempt',
+        'teacher-1',
+        { ...startedMinutesAgo(45), classId: 'c1' },
+        {
+          ...timed,
+          periodAccess: {
+            c1: { state: 'closed', pausedAt: Date.now() - 35 * 60_000 },
+          },
+          studentAccess: { s1: until },
+          studentLetIn: { s1: { at, until } },
+        }
+      );
+      expect('attemptStartedAt' in patch).toBe(restarts);
+    }
+  );
+
+  it("uses the loaded overrides on another teacher's session", async () => {
+    const patch = await writtenBy(
+      'reopenStudentAttempt',
+      'teacher-2',
+      startedMinutesAgo(35),
+      timed,
+      { s1: { timeMultiplier: 1.5 } }
+    );
+    expect(patch).not.toHaveProperty('attemptStartedAt');
+    expect(firestore.doc).not.toHaveBeenCalledWith(
+      expect.anything(),
+      'users',
+      'teacher-2',
+      'quiz_assignments',
+      'sess-1'
+    );
+  });
+
+  it.each([{ timeUp: true }, { supportRun: { extraMs: 300_000 } }])(
+    'skips the assignment read when %o already restarts the clock',
+    async (held) => {
+      const patch = await writtenBy(
+        'reopenStudentAttempt',
+        'teacher-1',
+        { ...startedMinutesAgo(1), ...held },
+        timed
+      );
+      expect(patch).toHaveProperty('attemptStartedAt');
+      expect(firestore.doc).not.toHaveBeenCalledWith(
+        expect.anything(),
+        'users',
+        'teacher-1',
+        'quiz_assignments',
+        'sess-1'
+      );
+    }
+  );
 
   it("keeps the setting on another teacher's session, which the rules protect", async () => {
     expect(
