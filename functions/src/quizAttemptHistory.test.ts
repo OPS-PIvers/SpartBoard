@@ -20,7 +20,9 @@ import {
   applyAttemptWrite,
   attemptActionFor,
   attemptNumberOf,
+  COPY_BYTE_BUDGET,
   pickAttemptNumber,
+  withinCopyBudget,
   type AttemptWrite,
 } from './quizAttemptHistory';
 import { __resetGradeIndexEnabledCache } from './gradebook/gradeIndex';
@@ -628,12 +630,16 @@ describe('reopened attempts', () => {
   const reopened = done({
     status: 'in-progress',
     unlocked: true,
+    unlockedAt: T + 5,
+    unlockKind: 'reopen',
     submittedAt: null,
     completedAttempts: 0,
     grading,
   });
   const resubmitted = done({
-    unlocked: true,
+    unlocked: false,
+    unlockedAt: T + 5,
+    unlockKind: 'reopen',
     submittedAt: T + 20,
     answers: [{ questionId: 'q1', answer: 'B' }],
   });
@@ -697,16 +703,128 @@ describe('reopened attempts', () => {
     const stub = seed();
     await reopenAndResubmit(stub);
     const third = done({
-      unlocked: true,
+      unlocked: false,
+      unlockedAt: T + 40,
       submittedAt: T + 50,
       answers: [{ questionId: 'q1', answer: 'A' }],
     });
-    await apply(stub, write(resubmitted, reopened, T + 40));
-    await apply(stub, write(reopened, third, T + 50));
+    const reopenedAgain = { ...reopened, unlockedAt: T + 40 };
+    await apply(stub, write(resubmitted, reopenedAgain, T + 40));
+    await apply(stub, write(reopenedAgain, third, T + 50));
     const earlier = stub.get(`${RESPONSE}/attempts/1`)?.earlierSubmissions;
     expect(
       (earlier as { submittedAt: number }[]).map((e) => e.submittedAt)
     ).toEqual([T, T + 20]);
+  });
+  it('keeps the first submission when a later grading write is handled first', async () => {
+    const stub = seed();
+    await apply(stub, write(undefined, first));
+    await apply(stub, write(first, reopened, T + 5));
+    const graded = { ...resubmitted, grading: { q1: { points: 1 } } };
+    await apply(stub, write(resubmitted, graded, T + 30));
+    expect(stub.get(`${RESPONSE}/attempts/1`)?.earlierSubmissions).toEqual([
+      expect.objectContaining({ submittedAt: T, grading }),
+    ]);
+  });
+
+  it('keeps a first submission stamped with a Firestore Timestamp', async () => {
+    const stub = seed();
+    const stamp = { seconds: T / 1000, nanoseconds: 0 };
+    const stamped = done({ grading, submittedAt: stamp });
+    await apply(stub, write(undefined, stamped));
+    await apply(stub, write(stamped, reopened, T + 5));
+    await apply(stub, write(reopened, resubmitted, T + 20));
+    expect(stub.get(`${RESPONSE}/attempts/1`)?.earlierSubmissions).toEqual([
+      expect.objectContaining({
+        submittedAt: stamp,
+        answers: [{ questionId: 'q1', answer: 'A' }],
+      }),
+    ]);
+  });
+
+  it('adds nothing when the replaced copy has no submit time', async () => {
+    const stub = seed({
+      [`${RESPONSE}/attempts/1`]: {
+        n: 1,
+        eventAt: T,
+        studentUid: 'u1',
+        answers: [{ questionId: 'q1', answer: 'A' }],
+      },
+    });
+    stub.store.set(RESPONSE, reopened);
+    await apply(stub, write(reopened, resubmitted, T + 20));
+    const copy = stub.get(`${RESPONSE}/attempts/1`);
+    expect(copy).toMatchObject({ submittedAt: T + 20 });
+    expect(copy).not.toHaveProperty('earlierSubmissions');
+  });
+
+  it('adds nothing when the resubmitted answers are unchanged', async () => {
+    const stub = seed();
+    await apply(stub, write(undefined, first));
+    await apply(stub, write(first, reopened, T + 5));
+    const same = { ...resubmitted, answers: first.answers };
+    await apply(stub, write(reopened, same, T + 20));
+    expect(stub.get(`${RESPONSE}/attempts/1`)).not.toHaveProperty(
+      'earlierSubmissions'
+    );
+  });
+});
+
+describe('earlier submissions outside a reopen', () => {
+  it('adds nothing when deleting a retake puts attempt 1 back', async () => {
+    const stub = seed();
+    const first = done({ grading: { q1: { points: 2 } } });
+    await apply(stub, write(undefined, first));
+    const retake = reset({ status: 'in-progress', unlockedAt: T + 300 });
+    await apply(stub, write(first, retake, T + 100));
+    const open = { ...stub.get(`${RESPONSE}/attempts/1`), eventAt: T + 500 };
+    delete open.closed;
+    stub.store.set(`${RESPONSE}/attempts/1`, open);
+    const restored = {
+      ...first,
+      unlocked: false,
+      unlockedAt: T + 300,
+      turnIn: { at: T + 500, claimed: null },
+    };
+    await apply(stub, write(retake, restored, T + 500));
+    expect(stub.get(`${RESPONSE}/attempts/1`)).not.toHaveProperty(
+      'earlierSubmissions'
+    );
+  });
+
+  it('adds nothing when a paper sheet is scanned again', async () => {
+    const stub = seed();
+    const scan = done({ paperBatchId: 'b1' });
+    await apply(stub, write(undefined, scan));
+    const rescan = done({
+      paperBatchId: 'b2',
+      submittedAt: T + 100,
+      answers: [{ questionId: 'q1', answer: 'B' }],
+    });
+    await apply(stub, write(scan, rescan, T + 100));
+    const copy = stub.get(`${RESPONSE}/attempts/1`);
+    expect(copy).toMatchObject({ submittedAt: T + 100, paperBatchId: 'b2' });
+    expect(copy).not.toHaveProperty('earlierSubmissions');
+  });
+});
+
+describe('withinCopyBudget', () => {
+  it('counts multibyte text in UTF-8 bytes', () => {
+    const wide = (chars: number) => '漢'.repeat(chars);
+    const copy = { n: 1, answers: [{ answer: wide(200_000) }] };
+    const earlier = [
+      { n: 1, answers: [{ answer: wide(50_000) }] },
+      { n: 1, answers: [{ answer: wide(50_000) }] },
+    ];
+    expect(JSON.stringify([copy, earlier]).length).toBeLessThan(
+      COPY_BYTE_BUDGET
+    );
+    expect(withinCopyBudget(copy, earlier)).toEqual([earlier[1]]);
+  });
+
+  it('keeps everything under the budget', () => {
+    const earlier = [{ n: 1, answers: [{ answer: 'é' }] }];
+    expect(withinCopyBudget({ n: 1 }, earlier)).toEqual(earlier);
   });
 });
 

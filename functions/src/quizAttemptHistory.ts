@@ -163,7 +163,7 @@ export function pickAttemptNumber(
 }
 
 export const EARLIER_SUBMISSIONS_FIELD = 'earlierSubmissions';
-const COPY_BYTE_BUDGET = 900_000;
+export const COPY_BYTE_BUDGET = 800_000;
 
 const listedScore = (
   entries: unknown,
@@ -179,7 +179,8 @@ export function earlierSubmissionsFor(
   next: Doc,
   n: number,
   replacedAt: number,
-  scores: unknown
+  scores: unknown,
+  resubmittedAfterUnlock: boolean
 ): Doc[] {
   const raw: unknown = prev?.[EARLIER_SUBMISSIONS_FIELD];
   const kept = Array.isArray(raw)
@@ -189,6 +190,9 @@ export function earlierSubmissionsFor(
   const prevAt = trustedTurnInMs(prev, 'submittedAt');
   const nextAt = trustedTurnInMs(next, 'submittedAt');
   if (prevAt === null || nextAt === null || prevAt === nextAt) return kept;
+  if (!resubmittedAfterUnlock && !unlockedSince(next, prevAt)) return kept;
+  if (stableStringify(prev.answers) === stableStringify(next.answers))
+    return kept;
   if (kept.some((e) => trustedTurnInMs(e, 'submittedAt') === prevAt))
     return kept;
   const eventAt = typeof prev.eventAt === 'number' ? prev.eventAt : replacedAt;
@@ -203,13 +207,18 @@ export function earlierSubmissionsFor(
   ];
 }
 
-function withinCopyBudget(copy: Doc, earlier: Doc[]): Doc[] {
-  const base = JSON.stringify(copy).length;
+function unlockedSince(next: Doc, prevAt: number): boolean {
+  const unlockedAt = toMillis(next.unlockedAt);
+  return unlockedAt !== null && unlockedAt > prevAt;
+}
+
+const utf8Bytes = (value: unknown): number =>
+  Buffer.byteLength(JSON.stringify(value), 'utf8');
+
+export function withinCopyBudget(copy: Doc, earlier: Doc[]): Doc[] {
+  const base = utf8Bytes(copy);
   const fitted = [...earlier];
-  while (
-    fitted.length > 0 &&
-    base + JSON.stringify(fitted).length > COPY_BYTE_BUDGET
-  )
+  while (fitted.length > 0 && base + utf8Bytes(fitted) > COPY_BYTE_BUDGET)
     fitted.shift();
   return fitted;
 }
@@ -273,7 +282,8 @@ async function saveAttempt(
       data,
       target,
       w.eventAt,
-      list.data()?.attempts
+      list.data()?.attempts,
+      w.before?.unlocked === true && !isCompleted(w.before)
     );
     const fitted = withinCopyBudget(copy, earlier);
     if (fitted.length < earlier.length) {
