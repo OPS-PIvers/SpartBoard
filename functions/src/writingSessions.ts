@@ -12,9 +12,11 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { isDistrictStaffToken } from './districtStaff';
 import { isWidgetGranted } from './featureGrant';
 import {
+  computeSessionCloseAt,
   parseRef,
   refKey,
   sanitizeOverride,
+  studentWindowsMarker,
   type StudentTargetRef,
 } from './studentAssignmentTargets';
 import { WRITING_RESPONSES, WRITING_SESSIONS } from './writingResponses';
@@ -64,6 +66,29 @@ function numberMap(v: unknown): Record<string, number> | undefined {
 }
 
 const isObj = (v: unknown): v is Data => typeof v === 'object' && v !== null;
+
+function duesForClasses(
+  v: unknown,
+  ...classKeys: unknown[]
+): Record<string, number> | undefined {
+  const allowed = new Set(
+    classKeys.flatMap((keys) =>
+      Array.isArray(keys) ? strings(keys) : isObj(keys) ? Object.keys(keys) : []
+    )
+  );
+  return numberMap(
+    Object.fromEntries(
+      Object.entries(numberMap(v) ?? {}).filter(([id]) => allowed.has(id))
+    )
+  );
+}
+
+function overrideCloses(mirror: unknown): (number | undefined)[] {
+  if (!isObj(mirror)) return [];
+  return Object.values(mirror).map((o) =>
+    isObj(o) && isNum(o.closeAt) ? o.closeAt : undefined
+  );
+}
 
 function libraryRubric(
   item: Data
@@ -246,7 +271,12 @@ export async function handleAssignWriting(
     throw new HttpsError('permission-denied', CLASS_NOT_TAUGHT_MESSAGE);
   const periodNames = strings(d.periodNames);
   const rosterIds = strings(d.rosterIds);
-  const dueAtByClassId = numberMap(d.dueAtByClassId);
+  const periodAccess = sanitizePeriodAccess(d.periodAccess);
+  const dueAtByClassId = duesForClasses(
+    d.dueAtByClassId,
+    classIds,
+    periodAccess
+  );
   const windows = {
     openAt: optTime(d.openAt),
     closeAt: optTime(d.closeAt),
@@ -254,7 +284,6 @@ export async function handleAssignWriting(
     ...(dueAtByClassId ? { dueAtByClassId } : {}),
     ...(typeof d.dueLocks === 'boolean' ? { dueLocks: d.dueLocks } : {}),
   };
-  const periodAccess = sanitizePeriodAccess(d.periodAccess);
   const gate = periodAccess
     ? {
         accessMode: d.accessMode === 'assignment' ? 'assignment' : 'assessment',
@@ -540,7 +569,12 @@ export async function handleUpdateWritingSession(
       if (k in window) shared[k] = optTime(window[k]);
     if ('dueAtByClassId' in window)
       shared.dueAtByClassId =
-        numberMap(window.dueAtByClassId) ?? FieldValue.delete();
+        duesForClasses(
+          window.dueAtByClassId,
+          session.classIds,
+          session.dueAtByClassId,
+          session.periodAccess
+        ) ?? FieldValue.delete();
     else if ('dueAt' in shared) {
       const dues = movedDues(session, shared.dueAt);
       if (dues) shared.dueAtByClassId = dues;
@@ -637,6 +671,19 @@ export async function handleUpdateWritingSession(
       typeof d.marks === 'object' && d.marks !== null ? (d.marks as Data) : {};
     for (const k of ['closedAt', 'doneAt'] as const)
       if (k in marks) recordOnly[k] = optTime(marks[k]);
+    if (isNum(shared.closeAt)) {
+      const sessionCloseAt = computeSessionCloseAt(
+        shared.closeAt,
+        overrideCloses(record.overridesByStudentUid)
+      );
+      if (sessionCloseAt !== shared.closeAt || session.studentWindows) {
+        sessionOnly.closeAt = sessionCloseAt;
+        sessionOnly.studentWindows = studentWindowsMarker(
+          shared.closeAt,
+          sessionCloseAt
+        );
+      }
+    }
     const sessionPatch = { ...shared, ...sessionOnly };
     const recordPatch = { ...shared, ...recordOnly };
     if (

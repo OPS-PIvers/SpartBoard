@@ -17,6 +17,7 @@ export interface WritingStoredWindow {
   dueAtByClassId?: Record<string, number>;
   createdAt: number;
   accessMode?: AccessMode;
+  classIds?: string[];
   periodAccess?: Record<string, PeriodAccess>;
 }
 
@@ -84,6 +85,19 @@ function sessionTime(
   return field === 'openAt' ? Math.min(...set) : Math.max(...set);
 }
 
+function currentClassDues(
+  stored: WritingStoredWindow,
+  dues: Record<string, number>
+): Record<string, number> {
+  const current = new Set([
+    ...(stored.classIds ?? []),
+    ...Object.keys(stored.periodAccess ?? {}),
+  ]);
+  return Object.fromEntries(
+    Object.entries(dues).filter(([id]) => current.has(id))
+  );
+}
+
 export function writingClassTimesEdit({
   stored,
   baseline,
@@ -122,10 +136,10 @@ export function writingClassTimesEdit({
     : edit.due.dueAt;
   if (dueAt !== (stored.dueAt ?? null)) out.window.dueAt = dueAt;
   out.classDues = perClass
-    ? {
+    ? currentClassDues(stored, {
         ...stored.dueAtByClassId,
         ...dueAtByClassIdFromRosters(perClass, rosters),
-      }
+      })
     : null;
   return out;
 }

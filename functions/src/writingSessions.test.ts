@@ -462,6 +462,53 @@ describe('Manual assign and updateWritingSessionV1', () => {
       });
   });
 
+  it('drops a class due for a class the assignment does not have', async () => {
+    store.delete(SESSION);
+    store.delete(RECORD);
+    await assign({
+      classIds: ['c1', 'c2'],
+      dueAt: 9_000_000,
+      dueAtByClassId: { c1: 9_000_000, other: 1_000_000 },
+    });
+    expect(store.get(SESSION).dueAtByClassId).toEqual({ c1: 9_000_000 });
+    await update({
+      window: { dueAtByClassId: { c2: 12_000_000, other: 1_000_000 } },
+    });
+    for (const path of [SESSION, RECORD])
+      expect(store.get(path).dueAtByClassId).toEqual({ c2: 12_000_000 });
+  });
+
+  it('deletes the class dues when sent none', async () => {
+    store.delete(SESSION);
+    store.delete(RECORD);
+    await assign({
+      classIds: ['c1'],
+      dueAt: 9_000_000,
+      dueAtByClassId: { c1: 9_000_000 },
+    });
+    await update({ window: { dueAtByClassId: null } });
+    for (const path of [SESSION, RECORD])
+      expect(store.get(path).dueAtByClassId).toBeUndefined();
+  });
+
+  it("keeps the session open for a student's later close", async () => {
+    store.set(RECORD, {
+      ...store.get(RECORD),
+      overridesByStudentUid: { stu1: { closeAt: 90_000 }, stu2: {} },
+    });
+    await update({ window: { closeAt: 50_000 } });
+    expect(store.get(SESSION)).toMatchObject({
+      closeAt: 90_000,
+      studentWindows: { classCloseAt: 50_000, closeAt: 90_000 },
+    });
+    expect(store.get(RECORD).closeAt).toBe(50_000);
+    await update({ window: { closeAt: 95_000 } });
+    expect(store.get(SESSION)).toMatchObject({
+      closeAt: 95_000,
+      studentWindows: { classCloseAt: 95_000, closeAt: 95_000 },
+    });
+  });
+
   it('lets a student in on the session only', async () => {
     await update({ studentAccess: { stu1: 50_000, 'a/b': 1 } });
     expect(store.get(SESSION).studentAccess).toEqual({ stu1: 50_000 });

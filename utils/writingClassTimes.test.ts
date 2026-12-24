@@ -31,6 +31,7 @@ const row = (rosterId: string, closeAt: number | null): PeriodAccess =>
 const stored: WritingStoredWindow = {
   createdAt: at(1, 8),
   accessMode: 'assignment',
+  classIds: ['c1', 'c2'],
   openAt: at(7, 8),
   closeAt: at(9, 14),
   dueAt: at(9, 14),
@@ -64,7 +65,6 @@ describe('writingClassTimesEdit', () => {
     expect(out.classDues).toEqual({
       c1: at(7, 14),
       c2: at(9, 14),
-      gone: at(5, 14),
     });
   });
 

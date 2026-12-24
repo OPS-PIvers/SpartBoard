@@ -408,7 +408,9 @@ export const AssignmentDetailPane: React.FC<{
   const storedClassTimes = perClassTimes
     ? (classTimes?.baseline ?? writingClassTimesBaseline(row, timedRosters))
     : null;
-  const classTimesValue = classTimes?.value ?? storedClassTimes?.value;
+  const classTimesValue = perClassTimes
+    ? (classTimes?.value ?? storedClassTimes?.value)
+    : undefined;
 
   const pseudonyms = useAssignmentPseudonymsMulti(
     row.sessionId,
