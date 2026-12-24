@@ -2053,10 +2053,10 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
   },
   'schoology-unopened-scores': {
-    label: 'Schoology scores for students who never opened the assignment',
+    label: 'Schoology push: students who never opened it',
     icon: Send,
     description:
-      'Push to Schoology also sends scores for students who never opened the assignment in Schoology.',
+      'Push to Schoology also scores students who never opened the assignment there.',
     previewWidgets: ['quiz', 'video-activity'],
     stage: 'preview',
     afterLaunch: 'retire',

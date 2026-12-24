@@ -130,7 +130,11 @@ export async function fetchNrpsMembers(
 export async function fetchNrpsMembership(
   membershipUrl: string,
   accessToken: string
-): Promise<{ members: NrpsMember[]; contextTitle: string | null }> {
+): Promise<{
+  members: NrpsMember[];
+  contextTitle: string | null;
+  complete: boolean;
+}> {
   const out: NrpsMember[] = [];
   let contextTitle: string | null = null;
   let url: string | null = membershipUrl;
@@ -148,7 +152,7 @@ export async function fetchNrpsMembership(
             : `NRPS membership fetch failed (status ${result.status})`
         );
       }
-      break;
+      return { members: out, contextTitle, complete: false };
     }
     if (page === 0) contextTitle = result.contextTitle ?? null;
     for (const m of result.members) {
@@ -172,5 +176,17 @@ export async function fetchNrpsMembership(
     url = resolveNextUrl(result.nextUrl, url);
     page += 1;
   }
-  return { members: out, contextTitle };
+  return { members: out, contextTitle, complete: url === null };
+}
+
+export async function fetchCompleteNrpsMembers(
+  membershipUrl: string,
+  accessToken: string
+): Promise<NrpsMember[]> {
+  const { members, complete } = await fetchNrpsMembership(
+    membershipUrl,
+    accessToken
+  );
+  if (!complete) throw new Error('NRPS membership roster was cut short');
+  return members;
 }

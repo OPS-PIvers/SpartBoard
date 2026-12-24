@@ -29,7 +29,7 @@ export interface UnlaunchedSection {
   resourceLinkId: string;
   callerEmail: string;
   classlinkClassId: string | null;
-  knownLineitemUrl: string | null;
+  launchedLineitemUrls: string[];
 }
 
 export interface UnlaunchedTarget {
@@ -59,20 +59,22 @@ async function findLineItem(
   section: UnlaunchedSection,
   token: string
 ): Promise<string | null> {
-  const { contextId, resourceLinkId, knownLineitemUrl } = section;
-  if (knownLineitemUrl && isSectionLineItem(contextId, knownLineitemUrl)) {
-    return knownLineitemUrl;
+  const { contextId, resourceLinkId } = section;
+  const launched = [...new Set(section.launchedLineitemUrls)];
+  if (launched.some(isLinkedSectionLineItem)) return null;
+  if (launched.length > 1) return null;
+  if (launched.length === 1) {
+    return isSectionLineItem(contextId, launched[0]) ? launched[0] : null;
   }
   const { lineitemsUrl } = schoologySectionUrls(contextId);
   const items = await deps.listLineItems(lineitemsUrl, token, {
     resourceLinkId,
   });
-  const matches = items.filter(
-    (li) =>
-      li.resourceLinkId === resourceLinkId &&
-      isSectionLineItem(contextId, li.id)
-  );
-  return matches.length === 1 ? matches[0].id : null;
+  const matches = items.filter((li) => li.resourceLinkId === resourceLinkId);
+  if (matches.length !== 1 || isLinkedSectionLineItem(matches[0].id)) {
+    return null;
+  }
+  return isSectionLineItem(contextId, matches[0].id) ? matches[0].id : null;
 }
 
 function addKey(
@@ -133,6 +135,7 @@ export async function resolveUnlaunchedTarget(
   if (!isSchoologySectionId(section.contextId) || !section.resourceLinkId) {
     return null;
   }
+  if (section.launchedLineitemUrls.some(isLinkedSectionLineItem)) return null;
   const { membershipUrl } = schoologySectionUrls(section.contextId);
   const members = await deps.nrpsMembers(membershipUrl, token);
   if (!isActiveInstructor(members, section.callerEmail)) return null;
@@ -142,4 +145,26 @@ export async function resolveUnlaunchedTarget(
     lineitemUrl,
     subByUid: await matchLearners(deps, section, members),
   };
+}
+
+export const UNLAUNCHED_MIN_REMAINING_MS = 30_000;
+export const UNLAUNCHED_RESOLVE_TIMEOUT_MS = 25_000;
+
+export function hasUnlaunchedBudget(deadline: number, now: number): boolean {
+  return deadline - now >= UNLAUNCHED_MIN_REMAINING_MS;
+}
+
+export async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('never-launched lookup timed out')),
+      ms
+    );
+  });
+  try {
+    return await Promise.race([work, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

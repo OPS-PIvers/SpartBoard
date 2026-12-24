@@ -12,13 +12,18 @@ import {
 } from './config';
 import { ALLOWED_ORIGINS } from '../classlinkShared';
 import { listLineItems } from './lineItems';
-import { oneRosterUidsByEmail } from './classlinkBridge';
+import { oneRosterUidsByUniqueEmail } from './classlinkBridge';
 import { readTeacherLink } from './courseLinkStore';
 import { isGlobalFeatureGranted } from '../featureGrant';
 import {
+  UNLAUNCHED_MIN_REMAINING_MS,
+  UNLAUNCHED_RESOLVE_TIMEOUT_MS,
   UNLAUNCHED_SCORES_FEATURE,
+  hasUnlaunchedBudget,
   resolveUnlaunchedTarget,
+  withTimeout,
   type UnlaunchedDeps,
+  type UnlaunchedTarget,
 } from './unlaunchedScores';
 import { signToolJwt } from './toolKey';
 import {
@@ -31,7 +36,7 @@ import {
   pacedScorePoster,
   postScore as postOnce,
 } from './ags';
-import { fetchNrpsMembers } from './nrps';
+import { fetchCompleteNrpsMembers, fetchNrpsMembers } from './nrps';
 import { ltiStudentUid } from './identity';
 import { LTI_IDENTITY_BRIDGE_COLLECTION } from './classlinkBridge';
 import {
@@ -172,7 +177,7 @@ interface UnlaunchedPushInput {
   callerEmail: string;
   contextId: string;
   resourceLinkId: string;
-  knownLineitemUrl: string | null;
+  launchedLineitemUrls: string[];
   launchedSubs: Set<string>;
   entries: UnlaunchedEntry[];
   maxPoints: number;
@@ -180,6 +185,40 @@ interface UnlaunchedPushInput {
   postScore: typeof postOnce;
   tokenUrl: string;
   clientId: string;
+  deadline: number;
+}
+
+async function resolveUnlaunched(
+  input: UnlaunchedPushInput,
+  hmac: string
+): Promise<{ target: UnlaunchedTarget; accessToken: string } | null> {
+  const accessToken = await getAgsAccessToken({
+    clientId: input.clientId,
+    tokenUrl: input.tokenUrl,
+    privatePem: LTI_TOOL_PRIVATE_KEY.value(),
+    scopes: [AGS_SCOPE_LINEITEM, AGS_SCOPE_SCORE, NRPS_SCOPE],
+  });
+  const link = await readTeacherLink(
+    input.db,
+    input.contextId,
+    input.callerUid
+  );
+  const classlinkClassId =
+    typeof link?.classlinkClassId === 'string' && link.classlinkClassId
+      ? link.classlinkClassId
+      : null;
+  const target = await resolveUnlaunchedTarget(
+    unlaunchedDeps(input.db, hmac),
+    {
+      contextId: input.contextId,
+      resourceLinkId: input.resourceLinkId,
+      callerEmail: input.callerEmail,
+      classlinkClassId,
+      launchedLineitemUrls: input.launchedLineitemUrls,
+    },
+    accessToken
+  );
+  return target ? { target, accessToken } : null;
 }
 
 function unlaunchedDeps(
@@ -187,7 +226,7 @@ function unlaunchedDeps(
   hmac: string
 ): UnlaunchedDeps {
   return {
-    nrpsMembers: fetchNrpsMembers,
+    nrpsMembers: fetchCompleteNrpsMembers,
     listLineItems,
     subUid: (sub) => ltiStudentUid(sub, hmac),
     bridgeUids: async (subUids) => {
@@ -203,7 +242,7 @@ function unlaunchedDeps(
       return out;
     },
     oneRosterUids: (classId) =>
-      oneRosterUidsByEmail(
+      oneRosterUidsByUniqueEmail(
         {
           tenantUrl: CLASSLINK_TENANT_URL.value(),
           clientId: CLASSLINK_CLIENT_ID.value(),
@@ -232,30 +271,16 @@ async function pushUnlaunched(
     )
       return;
     const hmac = STUDENT_PSEUDONYM_HMAC_SECRET.value();
-    if (!hmac) return;
-    const accessToken = await getAgsAccessToken({
-      clientId: input.clientId,
-      tokenUrl: input.tokenUrl,
-      privatePem: LTI_TOOL_PRIVATE_KEY.value(),
-      scopes: [AGS_SCOPE_LINEITEM, AGS_SCOPE_SCORE, NRPS_SCOPE],
-    });
-    const link = await readTeacherLink(db, input.contextId, input.callerUid);
-    const classlinkClassId =
-      typeof link?.classlinkClassId === 'string' && link.classlinkClassId
-        ? link.classlinkClassId
-        : null;
-    const target = await resolveUnlaunchedTarget(
-      unlaunchedDeps(db, hmac),
-      {
-        contextId: input.contextId,
-        resourceLinkId: input.resourceLinkId,
-        callerEmail: input.callerEmail,
-        classlinkClassId,
-        knownLineitemUrl: input.knownLineitemUrl,
-      },
-      accessToken
+    if (!hmac || !hasUnlaunchedBudget(input.deadline, Date.now())) return;
+    const resolved = await withTimeout(
+      resolveUnlaunched(input, hmac),
+      Math.min(
+        UNLAUNCHED_RESOLVE_TIMEOUT_MS,
+        input.deadline - Date.now() - UNLAUNCHED_MIN_REMAINING_MS / 2
+      )
     );
-    if (!target) return;
+    if (!resolved || !hasUnlaunchedBudget(input.deadline, Date.now())) return;
+    const { target, accessToken } = resolved;
     const claimed = new Set(input.launchedSubs);
     await Promise.all(
       entries.map(async (e) => {
@@ -274,9 +299,20 @@ async function pushUnlaunched(
           score: { userId: sub, scoreGiven, scoreMaximum: input.maxPoints },
           timestamp: input.timestamp,
         });
+        if (!r.ok) {
+          console.warn(
+            '[ltiPushGrades] never-launched score post failed:',
+            safeErr(
+              new Error(
+                `status ${r.status}${r.isRedirect ? ' (redirect refused)' : ''}`
+              )
+            )
+          );
+          return;
+        }
         results[e.index] = {
           pseudonymUid: e.pseudonymUid,
-          ok: r.ok,
+          ok: true,
           status: r.status,
           isRedirect: r.isRedirect,
         };
@@ -409,14 +445,15 @@ export const ltiPushGradesForAssignmentV1 = onCall(
       );
     }
     const timestamp = new Date().toISOString();
+    const postDeadline = Date.now() + 120_000;
     const postScore = pacedScorePoster({
-      deadline: Date.now() + 120_000,
+      deadline: postDeadline,
       post: postOnce,
     });
 
     const unlaunched: UnlaunchedEntry[] = [];
     const launchedSubs = new Set<string>();
-    let knownLineitemUrl: string | null = null;
+    const launchedLineitemUrls: string[] = [];
     const results: GradeResult[] = await Promise.all(
       rawGrades.map(async (g, index): Promise<GradeResult> => {
         const entry = (g ?? {}) as {
@@ -475,7 +512,7 @@ export const ltiPushGradesForAssignmentV1 = onCall(
         }
 
         launchedSubs.add(link.sub);
-        knownLineitemUrl ??= lineitem;
+        launchedLineitemUrls.push(lineitem);
         const scoreGiven = Math.max(0, Math.min(maxPoints, pointsEarned));
         const r = await postScore({
           lineitemUrl: lineitem,
@@ -507,7 +544,7 @@ export const ltiPushGradesForAssignmentV1 = onCall(
               : '',
           contextId: attachedContextId,
           resourceLinkId,
-          knownLineitemUrl,
+          launchedLineitemUrls,
           launchedSubs,
           entries: unlaunched,
           maxPoints,
@@ -515,6 +552,7 @@ export const ltiPushGradesForAssignmentV1 = onCall(
           postScore,
           tokenUrl: cfg.tokenUrl,
           clientId: cfg.clientId,
+          deadline: postDeadline,
         },
         results
       );

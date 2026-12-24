@@ -3,7 +3,10 @@ import type { NrpsMember } from './nrps';
 import type { LineItem } from './lineItems';
 import { schoologySectionUrls } from './lineItems';
 import {
+  UNLAUNCHED_MIN_REMAINING_MS,
+  hasUnlaunchedBudget,
   isSectionLineItem,
+  withTimeout,
   resolveUnlaunchedTarget,
   type UnlaunchedDeps,
   type UnlaunchedSection,
@@ -52,7 +55,7 @@ const section = (over: Partial<UnlaunchedSection> = {}): UnlaunchedSection => ({
   resourceLinkId: 'rl-1',
   callerEmail: 'T@orono.k12.mn.us',
   classlinkClassId: 'cl-1',
-  knownLineitemUrl: null,
+  launchedLineitemUrls: [],
   ...over,
 });
 
@@ -100,7 +103,7 @@ describe('resolveUnlaunchedTarget', () => {
     const deps = makeDeps();
     const target = await resolveUnlaunchedTarget(
       deps,
-      section({ knownLineitemUrl: COLUMN }),
+      section({ launchedLineitemUrls: [COLUMN, COLUMN] }),
       'tok'
     );
     expect(target?.lineitemUrl).toBe(COLUMN);
@@ -116,14 +119,51 @@ describe('resolveUnlaunchedTarget', () => {
     expect(target?.lineitemUrl).toBe(COLUMN);
   });
 
-  it('ignores a linked-section column a launched student had', async () => {
+  it('skips a cross-listed section when any launched student has a linked column', async () => {
     const deps = makeDeps();
-    await resolveUnlaunchedTarget(
+    const target = await resolveUnlaunchedTarget(
       deps,
-      section({ knownLineitemUrl: `${COLUMN}/csm/5` }),
+      section({ launchedLineitemUrls: [COLUMN, `${COLUMN}/csm/5`] }),
       'tok'
     );
-    expect(deps.listLineItems).toHaveBeenCalled();
+    expect(target).toBeNull();
+    expect(deps.nrpsMembers).not.toHaveBeenCalled();
+    expect(deps.listLineItems).not.toHaveBeenCalled();
+  });
+
+  it('gives up when launched students carry two different columns', async () => {
+    const deps = makeDeps();
+    const target = await resolveUnlaunchedTarget(
+      deps,
+      section({ launchedLineitemUrls: [COLUMN, `${lineitemsUrl}/112`] }),
+      'tok'
+    );
+    expect(target).toBeNull();
+    expect(deps.listLineItems).not.toHaveBeenCalled();
+  });
+
+  it('gives up when the looked-up column is a linked-section column', async () => {
+    const deps = makeDeps({
+      listLineItems: vi.fn().mockResolvedValue([
+        {
+          id: `${COLUMN}/csm/5`,
+          label: 'x',
+          scoreMaximum: 1,
+          resourceLinkId: 'rl-1',
+        },
+      ]),
+    });
+    expect(await resolveUnlaunchedTarget(deps, section(), 'tok')).toBeNull();
+  });
+
+  it('gives up when the roster fetch is cut short', async () => {
+    const deps = makeDeps({
+      nrpsMembers: vi.fn().mockRejectedValue(new Error('cut short')),
+    });
+    await expect(
+      resolveUnlaunchedTarget(deps, section(), 'tok')
+    ).rejects.toThrow('cut short');
+    expect(deps.listLineItems).not.toHaveBeenCalled();
   });
 
   it('gives up when the lookup returns another resource link column', async () => {
@@ -246,5 +286,28 @@ describe('resolveUnlaunchedTarget', () => {
     });
     const target = await resolveUnlaunchedTarget(deps, section(), 'tok');
     expect(target?.subByUid.get('h(sub-1)')).toBe('sub-1');
+  });
+});
+
+describe('time budget', () => {
+  it('needs at least the minimum time left', () => {
+    expect(hasUnlaunchedBudget(UNLAUNCHED_MIN_REMAINING_MS, 0)).toBe(true);
+    expect(hasUnlaunchedBudget(UNLAUNCHED_MIN_REMAINING_MS - 1, 0)).toBe(false);
+  });
+
+  it('rejects work that runs past its timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      const pending = withTimeout(new Promise<never>(() => {}), 1000);
+      const settled = expect(pending).rejects.toThrow(/timed out/);
+      await vi.advanceTimersByTimeAsync(1000);
+      await settled;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('returns work that finishes in time', async () => {
+    expect(await withTimeout(Promise.resolve(7), 1000)).toBe(7);
   });
 });

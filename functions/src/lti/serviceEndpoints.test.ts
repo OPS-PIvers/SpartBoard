@@ -670,7 +670,7 @@ describe('ltiPushGradesForAssignmentV1 — push', () => {
         resourceLinkId: 'rl-1',
         callerEmail: 't@orono.k12.mn.us',
         classlinkClassId: 'cl-1',
-        knownLineitemUrl: 'https://lms/lineitems/1',
+        launchedLineitemUrls: ['https://lms/lineitems/1'],
       },
       'ags-access-token'
     );
@@ -688,6 +688,87 @@ describe('ltiPushGradesForAssignmentV1 — push', () => {
       ok: false,
       reason: 'student never launched',
     });
+  });
+
+  it('keeps a never-launched student skipped when the score post fails', async () => {
+    featureGrantedMock.mockResolvedValue(true);
+    resolveUnlaunchedMock.mockResolvedValue({
+      lineitemUrl: 'https://lms/lineitems/1',
+      subByUid: new Map([['never', 'sub-N']]),
+    });
+    postScoreMock.mockResolvedValue({
+      ok: false,
+      status: 400,
+      isRedirect: false,
+    });
+    const res = await callPush({
+      auth: TEACHER,
+      data: {
+        sessionId: 's1',
+        maxPoints: 20,
+        grades: [{ pseudonymUid: 'never', pointsEarned: 10 }],
+      },
+    });
+    expect(postScoreMock).toHaveBeenCalled();
+    expect(res.pushed).toBe(0);
+    expect(res.results[0]).toMatchObject({
+      ok: false,
+      reason: 'student never launched',
+    });
+  });
+
+  it('sends no never-launched score once the push is past its time budget', async () => {
+    featureGrantedMock.mockResolvedValue(true);
+    let clock = 1_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    resolveUnlaunchedMock.mockImplementation(async () => {
+      clock += 100_000;
+      return {
+        lineitemUrl: 'https://lms/lineitems/1',
+        subByUid: new Map([['never', 'sub-N']]),
+      };
+    });
+    try {
+      const res = await callPush({
+        auth: TEACHER,
+        data: {
+          sessionId: 's1',
+          maxPoints: 20,
+          grades: [{ pseudonymUid: 'never', pointsEarned: 10 }],
+        },
+      });
+      expect(resolveUnlaunchedMock).toHaveBeenCalled();
+      expect(postScoreMock).not.toHaveBeenCalled();
+      expect(res.results[0]).toMatchObject({
+        reason: 'student never launched',
+      });
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('gives up on a never-launched lookup that hangs', async () => {
+    featureGrantedMock.mockResolvedValue(true);
+    resolveUnlaunchedMock.mockReturnValue(new Promise<never>(() => {}));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const pending = callPush({
+        auth: TEACHER,
+        data: {
+          sessionId: 's1',
+          maxPoints: 20,
+          grades: [{ pseudonymUid: 'never', pointsEarned: 10 }],
+        },
+      });
+      await vi.advanceTimersByTimeAsync(30_000);
+      const res = await pending;
+      expect(postScoreMock).not.toHaveBeenCalled();
+      expect(res.results[0]).toMatchObject({
+        reason: 'student never launched',
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('never scores a PIN student through the roster match', async () => {
