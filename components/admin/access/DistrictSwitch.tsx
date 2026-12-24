@@ -30,7 +30,7 @@ export const DistrictSwitch: React.FC<{
   const locked = useSuperAdminLock(sw);
   return (
     <span className="flex items-center gap-1.5">
-      <span className="text-xxs font-bold text-slate-400 uppercase">
+      <span className="text-xxs font-bold text-slate-500 uppercase">
         District
       </span>
       {state.enabled === null ? (

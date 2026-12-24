@@ -960,7 +960,7 @@ const FrontMarker: React.FC<{
       />
       <div
         aria-hidden="true"
-        className="absolute flex items-center justify-center font-bold uppercase text-slate-400"
+        className="absolute flex items-center justify-center font-bold uppercase text-slate-500"
         style={{ ...label, fontSize: 13, letterSpacing: '0.12em' }}
       >
         Front

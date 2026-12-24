@@ -1025,7 +1025,7 @@ export const Sidebar: React.FC = () => {
               </div>
               <div className="px-4 pb-3 flex justify-between items-center">
                 <span
-                  className="text-xxs text-slate-400"
+                  className="text-xxs text-slate-500"
                   title={t('sidebar.header.buildId', {
                     version: __APP_VERSION__,
                     build: __APP_BUILD_ID__,

@@ -216,6 +216,12 @@ export function resolveStimuli(
   return out;
 }
 
+export const stimulusAltText = (
+  s: Pick<QuizStimulus, 'alt' | 'tabLabel'>
+): string =>
+  [s.alt, s.tabLabel].map((text) => text?.trim()).find(Boolean) ??
+  'Question stimulus';
+
 export function stimulusPlayKey(attemptIndex: number, stimulusId: string) {
   return `a${attemptIndex}:${stimulusId}`;
 }

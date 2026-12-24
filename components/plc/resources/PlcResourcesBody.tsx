@@ -180,7 +180,7 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-40 text-slate-400">
+      <div className="flex items-center justify-center h-40 text-slate-500">
         <Spinner size="md" className="mr-2" />
         <span className="text-sm">
           {t('plcDashboard.resources.loading', {

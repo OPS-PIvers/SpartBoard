@@ -882,7 +882,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-xs text-slate-400">No image</span>
+                <span className="text-xs text-slate-500">No image</span>
               )}
             </div>
             <div className="min-w-0">

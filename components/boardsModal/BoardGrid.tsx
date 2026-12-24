@@ -113,7 +113,7 @@ export const BoardGrid: React.FC<BoardGridProps> = ({
   return (
     <div className="flex-1 overflow-y-auto custom-scrollbar p-6 bg-slate-50">
       {isEmpty ? (
-        <div className="flex flex-col items-center justify-center h-full text-slate-400 text-sm">
+        <div className="flex flex-col items-center justify-center h-full text-slate-500 text-sm">
           {t('boardsModal.empty', {
             defaultValue:
               'This folder is empty. Drag boards here or create one.',

@@ -290,7 +290,7 @@ const TeacherQuizWidget: React.FC<{
   if (loadingQuizData) {
     return (
       <div
-        className="flex flex-col items-center justify-center h-full text-slate-400"
+        className="flex flex-col items-center justify-center h-full text-slate-500"
         style={{ gap: 'min(12px, 3cqmin)' }}
       >
         <Spinner

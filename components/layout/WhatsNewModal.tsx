@@ -177,7 +177,7 @@ const Entry: React.FC<{
     <section className="pt-5 first:pt-0 pb-5 border-b border-slate-100 last:border-b-0">
       <header className="mb-3">
         <h4 className="font-black text-base text-slate-900">{entry.title}</h4>
-        <p className="mt-0.5 text-xxs text-slate-400">
+        <p className="mt-0.5 text-xxs text-slate-500">
           {formatEntryDate(entry.date, i18n.language)}
         </p>
         {hasTour && entry.tourSetId && onShowTour && (

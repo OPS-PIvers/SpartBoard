@@ -484,7 +484,7 @@ export const AssignAvailabilitySection: React.FC<{
                     : { all: value.all, allowLate: value.allowLate }
                 )
               }
-              className={`appearance-none bg-transparent pr-4 font-semibold text-brand-blue-primary focus:outline-hidden ${cqScaled ? '' : 'text-xs'}`}
+              className={`appearance-none bg-transparent pr-4 font-semibold text-brand-blue-primary rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${cqScaled ? '' : 'text-xs'}`}
               style={scaledFont(cqScaled, 12, 4.5)}
             >
               <option value="all">

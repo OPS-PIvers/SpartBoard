@@ -208,7 +208,7 @@ export const NextUpStudentApp: React.FC = () => {
             </form>
           </div>
 
-          <p className="text-center text-slate-400 text-xs mt-8 font-medium">
+          <p className="text-center text-slate-500 text-xs mt-8 font-medium">
             SpartBoard &bull; Learning in Motion
           </p>
         </div>

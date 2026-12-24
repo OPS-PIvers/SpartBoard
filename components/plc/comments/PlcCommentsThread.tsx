@@ -313,7 +313,7 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
         <SectionLabel as="h4" tracking="wider" space="none">
           {heading}
           {comments.length > 0 && (
-            <span className="ml-1 text-slate-400">({comments.length})</span>
+            <span className="ml-1 text-slate-500">({comments.length})</span>
           )}
         </SectionLabel>
       </div>
@@ -399,7 +399,7 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
           </div>
         </div>
       ) : (
-        <p className="text-xxs italic text-slate-400">
+        <p className="text-xxs italic text-slate-500">
           {t('plcDashboard.comments.viewerReadOnly', {
             defaultValue: 'View only.',
           })}

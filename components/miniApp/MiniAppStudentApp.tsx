@@ -987,7 +987,7 @@ const SubmissionStatusOverlay: React.FC<{
   if (status.kind === 'saved') {
     return (
       <div
-        className={`${base} bg-emerald-600 text-white`}
+        className={`${base} bg-emerald-700 text-white`}
         role="status"
         aria-live="polite"
       >

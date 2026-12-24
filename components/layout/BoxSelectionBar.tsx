@@ -62,7 +62,7 @@ const BoxSelectionBarContent: React.FC<{ ids: readonly string[] }> = ({
         onClick={pinAll}
         className={`min-h-11 px-5 py-2 text-sm font-semibold rounded-full transition-colors ${
           pinnable.length > 0
-            ? 'bg-amber-500 text-white hover:bg-amber-600'
+            ? 'bg-amber-700 text-white hover:bg-amber-800'
             : 'bg-slate-200 text-slate-400 cursor-not-allowed'
         }`}
       >

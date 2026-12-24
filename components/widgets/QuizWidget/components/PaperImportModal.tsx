@@ -1925,7 +1925,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   onRemove={(tagId) => removeTag(id, tagId)}
                 />
               ) : (
-                <span className="text-xs text-slate-400">No targets</span>
+                <span className="text-xs text-slate-500">No targets</span>
               )}
             </span>
             <button
@@ -2588,7 +2588,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               {...tourTypeAttr('quiz-import.paper-replace-submit', 'quiz')}
               onClick={() => void handleReplace()}
               disabled={replaceSeats.size === 0}
-              className="mt-3 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+              className="mt-3 rounded-lg bg-amber-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
             >
               Replace selected
             </button>

@@ -457,7 +457,7 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
                             </div>
                           ))}
                           {items.length === 0 && (
-                            <p className="text-xs text-slate-400 italic">
+                            <p className="text-xs text-slate-500 italic">
                               No items. Click + to add.
                             </p>
                           )}

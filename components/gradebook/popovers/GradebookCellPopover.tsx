@@ -223,7 +223,7 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
           </span>
         </>
       ) : (
-        <span className="text-slate-400">Flag</span>
+        <span className="text-slate-500">Flag</span>
       )}
       <ChevronDown
         size={16}

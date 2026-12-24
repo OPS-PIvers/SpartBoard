@@ -188,7 +188,7 @@ export const LinkTargetPicker: React.FC<LinkTargetPickerProps> = ({
             <div key={`${group.title}-${gi}`}>
               {group.title && (
                 <div
-                  className="font-black uppercase tracking-widest text-slate-400 sticky top-0 bg-white"
+                  className="font-black uppercase tracking-widest text-slate-500 sticky top-0 bg-white"
                   style={{
                     fontSize:
                       'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',

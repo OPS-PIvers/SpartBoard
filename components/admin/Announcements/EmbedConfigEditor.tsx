@@ -517,7 +517,7 @@ export const EmbedConfigEditor: React.FC<{
             />
           </div>
 
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Requires Google Workspace for Education Plus or the Teaching &amp;
             Learning Upgrade.{' '}
             <a

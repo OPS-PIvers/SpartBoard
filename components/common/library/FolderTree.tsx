@@ -422,7 +422,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
               aria-hidden="true"
               className={`inline-flex items-center justify-center leading-none transition-opacity ${
                 onPage
-                  ? 'text-xs tabular-nums text-slate-400'
+                  ? 'text-xs tabular-nums text-slate-500'
                   : isSelected
                     ? 'rounded-full font-bold bg-brand-blue-primary/20 text-brand-blue-dark'
                     : 'rounded-full font-bold bg-slate-200 text-slate-600'

@@ -186,7 +186,7 @@ export const ActiveStudentsModal: React.FC<{
                     <tr>
                       <td
                         colSpan={3}
-                        className="text-center py-8 text-slate-400 text-sm"
+                        className="text-center py-8 text-slate-500 text-sm"
                       >
                         No students match the current filters.
                       </td>
@@ -198,7 +198,7 @@ export const ActiveStudentsModal: React.FC<{
                         className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
                       >
                         <td
-                          className={`px-4 py-2.5 font-medium ${r.name ? 'text-slate-800' : 'text-slate-400'}`}
+                          className={`px-4 py-2.5 font-medium ${r.name ? 'text-slate-800' : 'text-slate-500'}`}
                         >
                           {r.name || NAME_MISSING}
                         </td>

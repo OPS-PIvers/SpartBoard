@@ -170,7 +170,7 @@ export const LandingClassView: React.FC<LandingClassViewProps> = ({
               className="mb-2 px-1 text-sm font-semibold text-slate-600"
             >
               Expired{' '}
-              <span className="font-normal tabular-nums text-slate-400">
+              <span className="font-normal tabular-nums text-slate-500">
                 {p.expired.length}
               </span>
             </h2>

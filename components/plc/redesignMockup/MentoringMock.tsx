@@ -483,7 +483,7 @@ export const TaskTrackerMock: React.FC<{ onWorkspace: () => void }> = ({
             return [
               <span key="p">
                 <span className="font-semibold">{mentor}</span>{' '}
-                <span className="text-slate-400">and</span>{' '}
+                <span className="text-slate-500">and</span>{' '}
                 <span className="font-semibold">{mentee}</span>
               </span>,
               <StatusLabel key="s" tone={tone}>

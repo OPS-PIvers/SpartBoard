@@ -35,7 +35,7 @@ export const WidgetLayoutWrapper: React.FC<WidgetLayoutWrapperProps> = ({
 
   if (!WidgetComponent) {
     return (
-      <div className="p-4 text-center text-slate-400 text-sm">
+      <div className="p-4 text-center text-slate-500 text-sm">
         Widget under construction
       </div>
     );

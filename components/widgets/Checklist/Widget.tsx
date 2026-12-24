@@ -717,7 +717,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                   )}
                   onClick={removeCompleted}
                   title="Remove Completed"
-                  className="flex items-center justify-center bg-white border border-slate-200 shadow-xs rounded-xl font-black text-rose-500 uppercase tracking-wider hover:bg-rose-50 transition-all active:scale-95"
+                  className="flex items-center justify-center bg-white border border-slate-200 shadow-xs rounded-xl font-black text-rose-700 uppercase tracking-wider hover:bg-rose-50 transition-all active:scale-95"
                   style={{
                     ...footerButtonSize,
                   }}

@@ -235,7 +235,7 @@ export const ConnectedAppsSection: React.FC = () => {
               <ul className="grid gap-1.5 text-sm">
                 {activity.map((row) => (
                   <li key={row.id} className="flex gap-2 text-slate-600">
-                    <span className="text-slate-400 shrink-0 w-28">
+                    <span className="text-slate-500 shrink-0 w-28">
                       {formatDate(row.at)}
                     </span>
                     <span className="min-w-0 truncate">

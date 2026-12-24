@@ -71,7 +71,7 @@ export function AssignmentArchiveCard<TAssignment>({
     : 'hover:bg-white/60';
 
   const titleClass = isArchive ? 'text-slate-500' : 'text-brand-blue-dark';
-  const metaClass = isArchive ? 'text-slate-400' : 'text-brand-blue-primary/60';
+  const metaClass = isArchive ? 'text-slate-500' : 'text-brand-blue-primary/60';
 
   return (
     <div

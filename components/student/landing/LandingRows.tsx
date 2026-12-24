@@ -548,7 +548,7 @@ function gradebookRight(item: DoneItem, isNew: boolean): React.ReactNode {
       <>
         <NotSubmitted />
         {item.grade?.status === 'scored' && (
-          <span className="w-14 text-right text-sm font-semibold tabular-nums text-slate-400">
+          <span className="w-14 text-right text-sm font-semibold tabular-nums text-slate-500">
             {formatPoints(item.grade.points ?? 0)}
           </span>
         )}

@@ -133,7 +133,7 @@ export const ChecklistConfigurationPanel: React.FC<
             }
             className="w-full accent-brand-blue-primary"
           />
-          <div className="flex justify-between text-xxs text-slate-400 mt-0.5">
+          <div className="flex justify-between text-xxs text-slate-500 mt-0.5">
             <span>0.5x (Small)</span>
             <span>1.0x (Normal)</span>
             <span>2.5x (Large)</span>
@@ -231,7 +231,7 @@ export const ChecklistConfigurationPanel: React.FC<
             <label className="text-xxs font-bold text-slate-500 uppercase block">
               Default Checklist Items
             </label>
-            <span className="text-xxs text-slate-400">
+            <span className="text-xxs text-slate-500">
               {items.length} item{items.length !== 1 ? 's' : ''}
             </span>
           </div>
@@ -270,7 +270,7 @@ export const ChecklistConfigurationPanel: React.FC<
               </div>
             ))}
             {items.length === 0 && (
-              <div className="text-center py-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-xxs italic">
+              <div className="text-center py-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 text-xxs italic">
                 No default items configured. Add items below.
               </div>
             )}

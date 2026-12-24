@@ -316,7 +316,7 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                 ))}
               </span>
             ) : card ? (
-              <span className="block text-xs text-slate-400 mt-1">
+              <span className="block text-xs text-slate-500 mt-1">
                 {t('studentOverride.noChanges', 'No changes')}
               </span>
             ) : (

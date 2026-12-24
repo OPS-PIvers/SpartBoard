@@ -546,7 +546,7 @@ export const CatalystConfigurationModal: React.FC<
       {/* Body */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-slate-400">
+          <div className="flex items-center justify-center py-12 text-slate-500">
             <Spinner size="ml" className="mr-2" />
             Loading…
           </div>
@@ -721,7 +721,7 @@ export const CatalystConfigurationModal: React.FC<
               </div>
 
               {setEditor.routines.length === 0 ? (
-                <div className="text-center py-8 text-slate-400 border-2 border-dashed border-slate-100 rounded-xl">
+                <div className="text-center py-8 text-slate-500 border-2 border-dashed border-slate-100 rounded-xl">
                   <p className="font-medium">No routines in this set yet.</p>
                 </div>
               ) : (
@@ -962,7 +962,7 @@ export const CatalystConfigurationModal: React.FC<
                         ? `${routineEditor.widgets.length} widget(s) captured`
                         : 'No widgets captured yet'}
                     </p>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Set up your board, then click &ldquo;Capture&rdquo; to
                       save that layout.
                     </p>

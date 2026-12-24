@@ -955,7 +955,7 @@ export const Results: React.FC<ResultsProps> = ({
                               <SessionBadge tone="warn" label="Needs marking" />
                             )}
                             <span
-                              className="text-slate-400"
+                              className="text-slate-500"
                               style={{
                                 fontSize:
                                   'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',

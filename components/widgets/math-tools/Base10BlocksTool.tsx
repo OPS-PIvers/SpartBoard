@@ -223,7 +223,7 @@ export const Base10BlocksTool: React.FC = () => {
         </svg>
       </div>
       <p
-        className="text-slate-400 text-center font-bold italic shrink-0"
+        className="text-slate-500 text-center font-bold italic shrink-0"
         style={{
           fontSize: 'calc(min(9px, 3.2cqmin) * var(--widget-text-scale, 1))',
         }}

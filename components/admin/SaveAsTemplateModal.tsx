@@ -422,7 +422,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             Its name, access settings, and buildings are preserved.
           </p>
           {loadingTemplates ? (
-            <div className="flex items-center gap-2 text-slate-400 text-sm">
+            <div className="flex items-center gap-2 text-slate-500 text-sm">
               <Spinner size="sm" />
               Loading templates…
             </div>
@@ -431,7 +431,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
               Couldn&apos;t load existing templates. Check your connection.
             </p>
           ) : templates.length === 0 ? (
-            <p className="text-sm text-slate-400 italic">
+            <p className="text-sm text-slate-500 italic">
               No templates saved yet.
             </p>
           ) : (

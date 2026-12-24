@@ -412,7 +412,7 @@ const Keypad: React.FC<{
         <button
           {...tourAttr('time-tool.cancel-edit', widget.id, widget.type)}
           onClick={onCancel}
-          className="shrink-0 font-black uppercase tracking-widest text-slate-400 hover:text-brand-red-primary hover:bg-brand-red-lighter/20 transition-all"
+          className="shrink-0 font-black uppercase tracking-widest text-slate-500 hover:text-brand-red-primary hover:bg-brand-red-lighter/20 transition-all"
           style={{
             fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
 

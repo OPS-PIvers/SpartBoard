@@ -626,7 +626,7 @@ const QuestionList: React.FC<{ questions: readonly ExtractedQuestion[] }> = ({
           <span className="font-bold text-slate-500">{q.number}. </span>
           {q.text || 'No question text'}
         </p>
-        <p className="text-[11px] text-slate-400">
+        <p className="text-[11px] text-slate-500">
           {TYPE_LABEL[q.type] ?? q.type}
           {q.points !== undefined ? ` · ${plural(q.points, 'point')}` : ''}
           {q.correctAnswer && q.type !== 'free-response'

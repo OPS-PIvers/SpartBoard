@@ -33,7 +33,7 @@ export const FlashcardSetTargetsField: React.FC<
           {...tourAttr('targets.field')}
         >
           <span
-            className={`min-w-0 truncate ${tags.length ? '' : 'text-slate-400'}`}
+            className={`min-w-0 truncate ${tags.length ? '' : 'text-slate-500'}`}
           >
             {tags.length
               ? tags.map((t) => t.code ?? t.label).join(', ')

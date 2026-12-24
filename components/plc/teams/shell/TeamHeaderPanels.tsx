@@ -163,7 +163,7 @@ const MyItemRow: React.FC<{
       </button>
       <div className="min-w-0 flex-1">
         <p
-          className={`text-sm ${item.done ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+          className={`text-sm ${item.done ? 'text-slate-500 line-through' : 'text-slate-800'}`}
         >
           {item.title}
         </p>

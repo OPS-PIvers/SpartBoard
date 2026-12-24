@@ -175,7 +175,7 @@ export const EmbedConfigurationPanel: React.FC<
 
           <div className="bg-white border border-slate-200 rounded-lg max-h-48 overflow-y-auto custom-scrollbar">
             {(currentBuildingConfig.whitelistUrls ?? []).length === 0 ? (
-              <div className="p-4 text-center text-xs text-slate-400 italic">
+              <div className="p-4 text-center text-xs text-slate-500 italic">
                 No custom domains whitelisted yet.
               </div>
             ) : (

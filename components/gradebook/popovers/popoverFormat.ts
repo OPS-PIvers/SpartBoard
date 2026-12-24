@@ -36,24 +36,24 @@ const FLAG_SWATCH: Record<string, { solid: string; ring: string }> = {
     ring: 'text-amber-700 ring-amber-500',
   },
   orange: {
-    solid: 'bg-orange-500 text-white',
+    solid: 'bg-orange-700 text-white',
     ring: 'text-orange-700 ring-orange-500',
   },
-  sky: { solid: 'bg-sky-600 text-white', ring: 'text-sky-700 ring-sky-600' },
+  sky: { solid: 'bg-sky-700 text-white', ring: 'text-sky-700 ring-sky-600' },
   blue: {
     solid: 'bg-blue-600 text-white',
     ring: 'text-blue-700 ring-blue-600',
   },
   emerald: {
-    solid: 'bg-emerald-600 text-white',
+    solid: 'bg-emerald-700 text-white',
     ring: 'text-emerald-700 ring-emerald-600',
   },
   teal: {
-    solid: 'bg-teal-600 text-white',
+    solid: 'bg-teal-700 text-white',
     ring: 'text-teal-700 ring-teal-600',
   },
   lime: {
-    solid: 'bg-lime-600 text-white',
+    solid: 'bg-lime-700 text-white',
     ring: 'text-lime-700 ring-lime-600',
   },
 };

@@ -106,13 +106,13 @@ const RosterRow: React.FC<{
           })}
         </StatusBadge>
       ) : row.removed ? (
-        <span className="shrink-0 text-xs font-medium text-slate-400">
+        <span className="shrink-0 text-xs font-medium text-slate-500">
           {t('assignmentsHub.detail.removedStatus', {
             defaultValue: 'Removed — work retained',
           })}
         </span>
       ) : row.manual ? (
-        <span className="shrink-0 text-xs text-slate-400">
+        <span className="shrink-0 text-xs text-slate-500">
           {t('assignmentsHub.detail.manualStatus', {
             defaultValue: 'PIN/manual — no SSO status',
           })}
@@ -636,7 +636,7 @@ export const AssignmentDetailPane: React.FC<{
                     defaultValue: 'Schoology section',
                   })}
                 {!s.linkedRoster && (
-                  <span className="ml-1 text-slate-400">
+                  <span className="ml-1 text-slate-500">
                     {t('assignmentsHub.detail.sectionNotLinked', {
                       defaultValue: 'Not linked',
                     })}
@@ -681,7 +681,7 @@ export const AssignmentDetailPane: React.FC<{
               </span>
             ))}
             {counts.manual > 0 && (
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-slate-500">
                 {t('assignmentsHub.detail.manualCount', {
                   defaultValue: '{{count}} manual',
                   count: counts.manual,

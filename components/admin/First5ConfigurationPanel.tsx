@@ -89,13 +89,13 @@ export const First5ConfigurationPanel: React.FC<
             </Button>
           )}
         </div>
-        <p className="text-xxs text-slate-400 mt-1">
+        <p className="text-xxs text-slate-500 mt-1">
           Counts up each weekday. Fix it here if the site skips a day.
         </p>
       </div>
 
       {referenceDate && (
-        <div className="text-xxs text-slate-400">
+        <div className="text-xxs text-slate-500">
           Last set: {new Date(referenceDate + 'T00:00:00').toLocaleDateString()}{' '}
           (base #{activeDayNumber})
           {todaysDayNumber !== null &&

@@ -200,7 +200,7 @@ export const PlcNormingSection: React.FC<PlcNormingSectionProps> = ({
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
                     <NormingLevelSymbol level={level} className="w-3 h-3" />
                     <span>{normingLabelFor(level, labels)}</span>
-                    <span className="font-normal text-slate-400">
+                    <span className="font-normal text-slate-500">
                       ({list.length})
                     </span>
                   </div>

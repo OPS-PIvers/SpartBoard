@@ -153,7 +153,7 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
         <div className="space-y-2">
           <p className="text-sm font-semibold text-slate-800">
             {preview.contextTitle ?? 'Schoology course'}
-            <span className="font-normal text-slate-400">
+            <span className="font-normal text-slate-500">
               {' '}
               · {preview.learnerCount} student
               {preview.learnerCount === 1 ? '' : 's'}

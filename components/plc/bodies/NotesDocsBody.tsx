@@ -150,13 +150,13 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
                   {d.title}
                 </div>
               </div>
-              <div className="text-xxs text-slate-400 mt-0.5">
+              <div className="text-xxs text-slate-500 mt-0.5">
                 {items.length}
               </div>
             </button>
           ))}
           {groups.length === 0 && docGroups.length === 0 ? (
-            <p className="px-3 py-3 text-xs text-slate-400">
+            <p className="px-3 py-3 text-xs text-slate-500">
               {t('plcDashboard.notes.actionItems.noneOpen', {
                 defaultValue: 'No open action items',
               })}
@@ -176,7 +176,7 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
                       defaultValue: 'Untitled',
                     })}
                 </div>
-                <div className="text-xxs text-slate-400 mt-0.5">
+                <div className="text-xxs text-slate-500 mt-0.5">
                   {items.length}
                 </div>
               </button>
