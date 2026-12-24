@@ -6,13 +6,3 @@ export function resolvePeriodNames(obj: {
   if (obj.periodName) return [obj.periodName];
   return [];
 }
-
-export function buildPeriodFields(names: string[]): {
-  periodName: string;
-  periodNames: string[];
-} {
-  return {
-    periodName: names[0] ?? '',
-    periodNames: names,
-  };
-}

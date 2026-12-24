@@ -47,10 +47,6 @@ Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
   value: vi.fn(),
 });
 
-vi.mock('@/hooks/useScaledFont', () => ({
-  useScaledFont: () => 16,
-}));
-
 vi.mock('lucide-react', () => ({
   CalendarDays: () => <div>CalendarDays Icon</div>,
   Circle: () => <div data-testid="circle-icon" />,
