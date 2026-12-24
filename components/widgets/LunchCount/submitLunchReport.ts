@@ -41,7 +41,7 @@ export function submitErrorMessage(err: unknown): string {
     typeof err.message === 'string' &&
     err.message
   )
-    return err.message.replace(/ \[\d{3}\]$/, '');
+    return err.message;
   return SUBMIT_FALLBACK_MESSAGE;
 }
 

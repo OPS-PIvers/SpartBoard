@@ -7,6 +7,7 @@ import {
   serializeChangelog,
 } from './scripts/changelogFragments.ts';
 import { selfHostedAssetsPlugin } from './scripts/selfHostedAssetsPlugin.ts';
+import { firebaseModuleGuards } from './scripts/moduleGuardPlugin.ts';
 import { devServerFsDeny } from './scripts/devServerFsDeny.ts';
 
 let __APP_VERSION__ = 'dev';
@@ -83,22 +84,6 @@ const changelogPlugin = (): Plugin => {
   };
 };
 
-const FIRESTORE_GUARD = path.resolve(
-  __dirname,
-  'utils/firestoreViewAsGuard.ts'
-);
-const firestoreViewAsGuardPlugin = (): Plugin => ({
-  name: 'firestore-view-as-guard',
-  enforce: 'pre',
-  resolveId(source, importer) {
-    if (source !== 'firebase/firestore' || !importer) return null;
-    const from = importer.split(String.fromCharCode(92)).join('/');
-    if (from.includes('/node_modules/')) return null;
-    if (path.resolve(importer.split('?')[0]) === FIRESTORE_GUARD) return null;
-    return FIRESTORE_GUARD;
-  },
-});
-
 const commonServerConfig = {
   port: 3000,
   host: 'localhost',
@@ -118,7 +103,7 @@ export default defineConfig({
   },
   preview: commonServerConfig,
   plugins: [
-    ...(process.env.VITEST ? [] : [firestoreViewAsGuardPlugin()]),
+    ...(process.env.VITEST ? [] : firebaseModuleGuards(__dirname)),
     react(),
     pdfjsWasmPlugin(),
     selfHostedAssetsPlugin(),
