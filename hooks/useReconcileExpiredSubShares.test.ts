@@ -53,6 +53,8 @@ function makeCollectionSnap(share: FakeShare) {
   };
 }
 
+const HOST = 'teacher@school.org';
+
 type FakePermission = Awaited<ReturnType<GoogleDriveService['getPermission']>>;
 
 function makeDriveService() {
@@ -70,11 +72,15 @@ function makeDriveService() {
   const getFileNameIfExists = vi.fn((fileId: string): Promise<string | null> =>
     Promise.resolve(`${fileId.replace(/^names-/, '')}-names.json`)
   );
+  const getSignedInEmail = vi.fn((): Promise<string | null> =>
+    Promise.resolve(HOST)
+  );
   const driveService = {
     deletePermission,
     trashFile,
     getPermission,
     getFileNameIfExists,
+    getSignedInEmail,
   } as unknown as GoogleDriveService;
   return {
     driveService,
@@ -82,6 +88,7 @@ function makeDriveService() {
     trashFile,
     getPermission,
     getFileNameIfExists,
+    getSignedInEmail,
   };
 }
 
@@ -126,6 +133,7 @@ describe('useReconcileExpiredSubShares', () => {
     renderHook(() =>
       useReconcileExpiredSubShares({
         uid: 'teacher-1',
+        email: HOST,
         driveService: makeDriveService().driveService,
       })
     );
@@ -154,7 +162,11 @@ describe('useReconcileExpiredSubShares', () => {
     const { driveService, deletePermission } = makeDriveService();
 
     renderHook(() =>
-      useReconcileExpiredSubShares({ uid: 'teacher-1', driveService })
+      useReconcileExpiredSubShares({
+        uid: 'teacher-1',
+        email: HOST,
+        driveService,
+      })
     );
 
     await waitFor(() =>
@@ -183,7 +195,11 @@ describe('useReconcileExpiredSubShares', () => {
     const { driveService, trashFile } = makeDriveService();
 
     renderHook(() =>
-      useReconcileExpiredSubShares({ uid: 'teacher-1', driveService })
+      useReconcileExpiredSubShares({
+        uid: 'teacher-1',
+        email: HOST,
+        driveService,
+      })
     );
 
     await waitFor(() =>
@@ -208,7 +224,11 @@ describe('useReconcileExpiredSubShares', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     renderHook(() =>
-      useReconcileExpiredSubShares({ uid: 'teacher-1', driveService })
+      useReconcileExpiredSubShares({
+        uid: 'teacher-1',
+        email: HOST,
+        driveService,
+      })
     );
 
     await waitFor(() => expect(trashFile).toHaveBeenCalled());
@@ -235,7 +255,11 @@ describe('useReconcileExpiredSubShares', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     renderHook(() =>
-      useReconcileExpiredSubShares({ uid: 'teacher-1', driveService })
+      useReconcileExpiredSubShares({
+        uid: 'teacher-1',
+        email: HOST,
+        driveService,
+      })
     );
 
     await waitFor(() => expect(firestore.deleteDoc).toHaveBeenCalledTimes(2));
@@ -285,7 +309,11 @@ describe('useReconcileExpiredSubShares', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     renderHook(() =>
-      useReconcileExpiredSubShares({ uid: 'teacher-1', driveService })
+      useReconcileExpiredSubShares({
+        uid: 'teacher-1',
+        email: HOST,
+        driveService,
+      })
     );
 
     await waitFor(() => expect(firestore.deleteDoc).toHaveBeenCalledTimes(1));
@@ -316,7 +344,11 @@ describe('useReconcileExpiredSubShares', () => {
     const { driveService, deletePermission } = makeDriveService();
 
     renderHook(() =>
-      useReconcileExpiredSubShares({ uid: 'teacher-1', driveService })
+      useReconcileExpiredSubShares({
+        uid: 'teacher-1',
+        email: HOST,
+        driveService,
+      })
     );
 
     await waitFor(() => expect(firestore.deleteDoc).toHaveBeenCalledTimes(1));
@@ -345,7 +377,11 @@ describe('useReconcileExpiredSubShares', () => {
     const { driveService, deletePermission } = makeDriveService();
 
     renderHook(() =>
-      useReconcileExpiredSubShares({ uid: 'teacher-1', driveService })
+      useReconcileExpiredSubShares({
+        uid: 'teacher-1',
+        email: HOST,
+        driveService,
+      })
     );
 
     await waitFor(() => expect(firestore.deleteDoc).toHaveBeenCalledTimes(1));
@@ -391,7 +427,11 @@ describe('useReconcileExpiredSubShares', () => {
 
     const { driveService, deletePermission } = makeDriveService();
     renderHook(() =>
-      useReconcileExpiredSubShares({ uid: 'teacher-1', driveService })
+      useReconcileExpiredSubShares({
+        uid: 'teacher-1',
+        email: HOST,
+        driveService,
+      })
     );
 
     await waitFor(() =>
@@ -431,6 +471,7 @@ describe('useReconcileExpiredSubShares', () => {
     renderHook(() =>
       useReconcileExpiredSubShares({
         uid: 'teacher-1',
+        email: HOST,
         driveService: makeDriveService().driveService,
       })
     );
@@ -454,7 +495,7 @@ describe('useReconcileExpiredSubShares', () => {
       .mockResolvedValueOnce([]);
     const { driveService, deletePermission } = makeDriveService();
 
-    await reconcileExpiredSubShares('teacher-1', driveService);
+    await reconcileExpiredSubShares('teacher-1', driveService, HOST);
 
     expect(firestore.getDoc).toHaveBeenCalledTimes(1);
     expect(cleanupCalls.handler).not.toHaveBeenCalled();
@@ -472,17 +513,111 @@ describe('useReconcileExpiredSubShares', () => {
 
     await reconcileExpiredSubShares(
       'teacher-1',
-      makeDriveService().driveService
+      makeDriveService().driveService,
+      HOST
     );
     warn.mockRestore();
 
     expect(cleanupCalls.handler).not.toHaveBeenCalled();
   });
 
-  it('keeps an expired share whose permission is missing when the file is not readable', async () => {
+  it('keeps an expired share whose permission and file are missing when Drive is another account', async () => {
     const now = Date.now();
     const share = makeShareSnap({
       id: 'unseen',
+      expiresAt: now - 1000,
+      driveGrants: [{ email: 's@x', fileId: 'file-9', permissionId: 'perm-9' }],
+    });
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([share])
+      .mockResolvedValueOnce([]);
+    const {
+      driveService,
+      getPermission,
+      getFileNameIfExists,
+      getSignedInEmail,
+    } = makeDriveService();
+    getPermission.mockResolvedValue(null);
+    getFileNameIfExists.mockResolvedValue(null);
+    getSignedInEmail.mockResolvedValue('other@gmail.com');
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(
+      reconcileExpiredSubShares('teacher-1', driveService, HOST)
+    ).rejects.toThrow('partial failure');
+    error.mockRestore();
+    warn.mockRestore();
+
+    expect(getFileNameIfExists).toHaveBeenCalledWith('file-9');
+    expect(firestore.deleteDoc).not.toHaveBeenCalled();
+  });
+
+  it('deletes an expired share whose file was deleted when Drive is the signed-in account', async () => {
+    const now = Date.now();
+    const share = makeShareSnap({
+      id: 'deleted-class',
+      expiresAt: now - 1000,
+      driveGrants: [{ email: 's@x', fileId: 'file-9', permissionId: 'perm-9' }],
+    });
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([share])
+      .mockResolvedValueOnce([]);
+    const {
+      driveService,
+      getPermission,
+      getFileNameIfExists,
+      getSignedInEmail,
+    } = makeDriveService();
+    getPermission.mockResolvedValue(null);
+    getFileNameIfExists.mockResolvedValue(null);
+    getSignedInEmail.mockResolvedValue('Teacher@School.ORG');
+
+    await reconcileExpiredSubShares('teacher-1', driveService, HOST);
+
+    expect(getSignedInEmail).toHaveBeenCalledTimes(1);
+    expect(firestore.deleteDoc).toHaveBeenCalledWith(share.ref);
+  });
+
+  it('keeps an expired share whose file is missing when the Drive account lookup fails', async () => {
+    const now = Date.now();
+    const share = makeShareSnap({
+      id: 'unknown',
+      expiresAt: now - 1000,
+      driveGrants: [{ email: 's@x', fileId: 'file-9', permissionId: 'perm-9' }],
+    });
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([share])
+      .mockResolvedValueOnce([]);
+    const {
+      driveService,
+      getPermission,
+      getFileNameIfExists,
+      getSignedInEmail,
+    } = makeDriveService();
+    getPermission.mockResolvedValue(null);
+    getFileNameIfExists.mockResolvedValue(null);
+    getSignedInEmail.mockRejectedValue(new Error('Drive 500'));
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(
+      reconcileExpiredSubShares('teacher-1', driveService, HOST)
+    ).rejects.toThrow('partial failure');
+    error.mockRestore();
+    warn.mockRestore();
+
+    expect(firestore.deleteDoc).not.toHaveBeenCalled();
+  });
+
+  it('keeps an expired share whose file is missing when the signed-in email is unknown', async () => {
+    const now = Date.now();
+    const share = makeShareSnap({
+      id: 'no-email',
       expiresAt: now - 1000,
       driveGrants: [{ email: 's@x', fileId: 'file-9', permissionId: 'perm-9' }],
     });
@@ -499,13 +634,46 @@ describe('useReconcileExpiredSubShares', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     await expect(
-      reconcileExpiredSubShares('teacher-1', driveService)
+      reconcileExpiredSubShares('teacher-1', driveService, null)
     ).rejects.toThrow('partial failure');
     error.mockRestore();
     warn.mockRestore();
 
-    expect(getFileNameIfExists).toHaveBeenCalledWith('file-9');
     expect(firestore.deleteDoc).not.toHaveBeenCalled();
+  });
+
+  it('clears a cleanup record whose file was deleted when Drive is the signed-in account', async () => {
+    setCleanupMarker(true);
+    (
+      paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValue([]);
+    cleanupCalls.handler.mockImplementation((req: unknown) =>
+      Promise.resolve({
+        data:
+          (req as { op: string }).op === 'list'
+            ? {
+                records: [
+                  {
+                    id: 'shared_boards-b-3',
+                    shareId: 'b-3',
+                    driveGrants: [{ fileId: 'file-6', permissionId: 'perm-6' }],
+                  },
+                ],
+              }
+            : { cleared: true },
+      })
+    );
+    const { driveService, getPermission, getFileNameIfExists } =
+      makeDriveService();
+    getPermission.mockResolvedValue(null);
+    getFileNameIfExists.mockResolvedValue(null);
+
+    await reconcileExpiredSubShares('teacher-1', driveService, HOST);
+
+    expect(cleanupCalls.handler).toHaveBeenCalledWith({
+      op: 'clear',
+      id: 'shared_boards-b-3',
+    });
   });
 
   it('deletes an expired share whose permission is missing when the file is readable', async () => {
@@ -522,13 +690,13 @@ describe('useReconcileExpiredSubShares', () => {
       makeDriveService();
     getPermission.mockResolvedValue(null);
 
-    await reconcileExpiredSubShares('teacher-1', driveService);
+    await reconcileExpiredSubShares('teacher-1', driveService, HOST);
 
     expect(deletePermission).not.toHaveBeenCalled();
     expect(firestore.deleteDoc).toHaveBeenCalledWith(share.ref);
   });
 
-  it('keeps a cleanup record whose permission is missing when the file is not readable', async () => {
+  it('keeps a cleanup record whose permission and file are missing when Drive is another account', async () => {
     setCleanupMarker(true);
     (
       paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>
@@ -549,17 +717,22 @@ describe('useReconcileExpiredSubShares', () => {
             : { cleared: true },
       })
     );
-    const { driveService, getPermission, getFileNameIfExists } =
-      makeDriveService();
+    const {
+      driveService,
+      getPermission,
+      getFileNameIfExists,
+      getSignedInEmail,
+    } = makeDriveService();
     getPermission.mockResolvedValue(null);
     getFileNameIfExists.mockResolvedValue(null);
+    getSignedInEmail.mockResolvedValue('other@gmail.com');
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     await expect(
-      reconcileExpiredSubShares('teacher-1', driveService)
+      reconcileExpiredSubShares('teacher-1', driveService, HOST)
     ).rejects.toThrow('partial failure');
     error.mockRestore();
     warn.mockRestore();
@@ -602,7 +775,7 @@ describe('useReconcileExpiredSubShares', () => {
     );
     const { driveService, deletePermission, trashFile } = makeDriveService();
 
-    await reconcileExpiredSubShares('teacher-1', driveService);
+    await reconcileExpiredSubShares('teacher-1', driveService, HOST);
 
     expect(deletePermission).toHaveBeenCalledTimes(1);
     expect(deletePermission).toHaveBeenCalledWith('file-2', 'perm-2');
@@ -643,7 +816,7 @@ describe('useReconcileExpiredSubShares', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     await expect(
-      reconcileExpiredSubShares('teacher-1', driveService)
+      reconcileExpiredSubShares('teacher-1', driveService, HOST)
     ).rejects.toThrow('partial failure');
     error.mockRestore();
     warn.mockRestore();
@@ -669,7 +842,7 @@ describe('useReconcileExpiredSubShares', () => {
     const { driveService, deletePermission } = makeDriveService();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    await reconcileExpiredSubShares('teacher-1', driveService);
+    await reconcileExpiredSubShares('teacher-1', driveService, HOST);
     warn.mockRestore();
 
     expect(deletePermission).toHaveBeenCalledWith('file-1', 'perm-1');
@@ -685,6 +858,7 @@ describe('useReconcileExpiredSubShares', () => {
     renderHook(() =>
       useReconcileExpiredSubShares({
         uid: 'teacher-1',
+        email: HOST,
         driveService: makeDriveService().driveService,
       })
     );
