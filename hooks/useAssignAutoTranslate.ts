@@ -57,6 +57,12 @@ export const useAssignAutoTranslate = (
           );
       },
       autoTranslate: current.autoTranslateTargetedLocales,
+      warnMissing: (index) =>
+        current.warnLocalesMissingFromGroup(
+          args.data,
+          args.overridesByKey,
+          index
+        ),
     });
   }, []);
   return { autoTranslateTargetedLocales, pickupTranslations };

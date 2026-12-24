@@ -134,4 +134,40 @@ describe('useQuizAutoTranslate (translations a class needs at assign)', () => {
     vi.useRealTimers();
     expect(addToast).toHaveBeenCalledTimes(1);
   });
+
+  it('warns for each class language the synced group lacks', () => {
+    const covered = {
+      es: {
+        driveFileId: 'es-1',
+        questionCount: 1,
+        reviewedCount: 1,
+        staleCount: 0,
+      },
+    } as unknown as QuizMetadata['translations'];
+    const classLanguages: Record<string, StudentOverride> = {
+      ...spanish,
+      s2: { language: 'fr' },
+    };
+    render().warnLocalesMissingFromGroup(data, classLanguages, covered);
+    expect(addToast).toHaveBeenCalledTimes(1);
+    expect(addToast).toHaveBeenCalledWith(
+      "Your group's French translation isn't ready. Those students will see English.",
+      'warning'
+    );
+  });
+
+  it('gives no group warning when translation is off or the quiz is not English', () => {
+    render({ canAccessFeature: () => false }).warnLocalesMissingFromGroup(
+      data,
+      spanish,
+      undefined
+    );
+    render().warnLocalesMissingFromGroup(
+      { ...data, language: 'es' },
+      { s1: { language: 'fr' } },
+      undefined
+    );
+    render().warnLocalesMissingFromGroup(data, {}, undefined);
+    expect(addToast).not.toHaveBeenCalled();
+  });
 });

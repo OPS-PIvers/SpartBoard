@@ -20,6 +20,7 @@ export interface PickupTranslationDeps {
     data: QuizData,
     overridesByKey: Record<string, StudentOverride>
   ) => Promise<QuizMetadata['translations']>;
+  warnMissing: (index: QuizMetadata['translations']) => void;
 }
 
 export async function pickupTranslationIndex(
@@ -67,7 +68,10 @@ export async function pickupTranslationIndex(
       logError('plcPickupTranslations.writeIndex', err, { quizId: meta.id });
     }
   }
-  if (mode === 'sync') return index;
+  if (mode === 'sync') {
+    deps.warnMissing(index);
+    return index;
+  }
   return deps.autoTranslate(
     { ...meta, ...(index ? { translations: index } : {}) },
     data,
