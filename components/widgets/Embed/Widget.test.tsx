@@ -156,7 +156,8 @@ const mockCanvasState = {
   activeDashboard: null as { settings?: { spotlightWidgetId?: string } } | null,
 };
 
-vi.mock('@/context/dashboardCanvasStore', () => ({
+vi.mock('@/context/dashboardCanvasStore', async () => ({
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
   useDashboardActions: () => mockDashboardContext,
   useDashboardCanvasSelector: <T,>(sel: (s: typeof mockCanvasState) => T) =>
     sel(mockCanvasState),

@@ -50,7 +50,8 @@ export interface TextFieldProps extends NativeInput, FieldChromeProps {
   value: string;
   onChange: (value: string) => void;
   onChangeEvent?: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  type?: 'text' | 'email' | 'url' | 'search' | 'tel' | 'password';
+  type?:
+    'text' | 'email' | 'url' | 'search' | 'tel' | 'password' | 'date' | 'time';
   inputRef?: React.Ref<HTMLInputElement>;
 }
 

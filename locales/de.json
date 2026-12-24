@@ -1363,7 +1363,8 @@
   "widgets": {
     "faceEdit": {
       "undo": "Rückgängig",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "shownOn": "Wird angezeigt: {{days}}"
     },
     "url": {
       "editLink": "Link bearbeiten",
@@ -1591,7 +1592,12 @@
     },
     "schedule": {
       "startTimer": "Timer starten",
-      "startTimerUntil": "Countdown-Timer bis {{time}} starten"
+      "startTimerUntil": "Countdown-Timer bis {{time}} starten",
+      "editEvent": "Ereignis bearbeiten",
+      "eventName": "Name des Ereignisses",
+      "eventNameMissing": "Gib einen Namen ein.",
+      "minutes": "Minuten",
+      "seconds": "Sekunden"
     },
     "timeTool": {
       "mode": "Modus",
@@ -1644,6 +1650,33 @@
       "removePoints_other": "{{count}} Punkte abziehen",
       "teamName": "Teamname",
       "renameTeam": "Team umbenennen"
+    },
+    "stations": {
+      "editStation": "Station bearbeiten",
+      "title": "Titel",
+      "titleMissing": "Gib einen Titel ein.",
+      "description": "Beschreibung",
+      "maxStudents": "Max. Schüler",
+      "noLimit": "Kein Limit",
+      "stationDeleted": "Station gelöscht"
+    },
+    "countdown": {
+      "edit": "Countdown bearbeiten",
+      "editTitle": "Titel bearbeiten",
+      "dateMissing": "Gib ein Datum ein."
+    },
+    "embed": {
+      "pasteLink": "Link einfügen"
+    },
+    "specialistSchedule": {
+      "itemDeleted": "Eintrag gelöscht",
+      "everyWeekday": "Jeden {{day}}",
+      "activityMissing": "Gib eine Aktivität ein.",
+      "startMissing": "Gib eine Startzeit ein.",
+      "repeats": "Wiederholung"
+    },
+    "checklist": {
+      "taskDeleted": "Aufgabe gelöscht"
     }
   },
   "boardBreadcrumb": {

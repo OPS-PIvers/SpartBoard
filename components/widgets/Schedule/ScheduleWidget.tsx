@@ -32,6 +32,7 @@ import {
   getItemDurationSeconds,
   scheduleSize,
 } from '@/components/widgets/Schedule/utils';
+import { useScheduleFaceEdit } from '@/components/widgets/Schedule/useScheduleFaceEdit';
 import { ScheduleRow } from '@/components/widgets/Schedule/components/ScheduleRow';
 import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
 
@@ -71,6 +72,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
   const activeSchedule = resolved?.schedule ?? null;
 
   const todayDateStr = getTodayStr();
+  const face = useScheduleFaceEdit(widget, resolved);
 
   const scheduleItems = useMemo(
     () => activeSchedule?.items ?? [],
@@ -502,6 +504,8 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                   textScale={textScale}
                   fontColor={fontColor}
                   lines={lines}
+                  editId={face.editIdFor(item)}
+                  onEdit={face.onEdit}
                 />
               );
             })}
@@ -509,7 +513,12 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
               <ScaledEmptyState
                 icon={Clock}
                 title="No schedule yet"
-                subtitle="Open settings to add schedule items."
+                subtitle={
+                  face.addButton
+                    ? undefined
+                    : 'Open settings to add schedule items.'
+                }
+                action={face.addButton}
                 iconClassName="text-slate-400"
                 titleClassName="text-slate-600"
                 subtitleClassName="text-slate-500"
@@ -519,6 +528,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
               />
             )}
           </div>
+          {face.layer}
         </div>
       }
     />

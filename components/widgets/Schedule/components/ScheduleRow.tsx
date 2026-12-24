@@ -8,6 +8,7 @@ import {
   formatScheduleTime,
   scheduleSize,
 } from '@/components/widgets/Schedule/utils';
+import { EditPencil } from '@/components/widgets/faceEdit/EditPencil';
 import { hexToRgba } from '@/utils/styles';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
@@ -82,6 +83,8 @@ export interface ScheduleRowProps {
   textScale?: number;
   fontColor?: string;
   lines?: boolean;
+  editId?: string;
+  onEdit?: (id: string, button: HTMLElement) => void;
 }
 
 const areScheduleRowPropsEqual = (
@@ -99,6 +102,8 @@ const areScheduleRowPropsEqual = (
   if (prev.textScale !== next.textScale) return false;
   if (prev.fontColor !== next.fontColor) return false;
   if (prev.lines !== next.lines) return false;
+  if (prev.editId !== next.editId) return false;
+  if (prev.onEdit !== next.onEdit) return false;
   if (prev.effectiveStartSec !== next.effectiveStartSec) return false;
   if (prev.effectiveEndSec !== next.effectiveEndSec) return false;
   if (prev.isIdle !== next.isIdle) return false;
@@ -159,6 +164,8 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
   textScale = 1,
   fontColor: fontColorProp = '#334155',
   lines = false,
+  editId,
+  onEdit,
 }) {
   const solid = lines && isActive;
   const fontColor = solid ? '#ffffff' : fontColorProp;
@@ -352,6 +359,26 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
             }}
           />
         </button>
+      )}
+      {editId && onEdit && (
+        <div
+          className="absolute inset-y-0 z-20 flex items-center"
+          style={{
+            right: canLaunchStandaloneTimer
+              ? `calc(${scheduleSize(7, 28)} + 2 * ${scheduleSize(1, 4)} + ${scheduleSize(2.5, 12)} + 2px)`
+              : scheduleSize(1.5, 8),
+          }}
+        >
+          <EditPencil
+            label={`${t('widgets.schedule.editEvent')}: ${item.task}`}
+            onEdit={(button) => onEdit(editId, button)}
+            anchor={tourFieldAttr(
+              'schedule.edit-event',
+              'schedule',
+              isActive ? 'active' : `row-${index + 1}`
+            )}
+          />
+        </div>
       )}
     </div>
   );

@@ -105,7 +105,6 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'image-upload-compression': 'basic',
   'student-discourse': 'basic',
   'dice-modes': 'basic',
-  'scoreboard-face-edit': 'basic',
   'widget-face-edit': 'basic',
   'widget-links': 'basic',
   'prompt-live-italic': 'basic',

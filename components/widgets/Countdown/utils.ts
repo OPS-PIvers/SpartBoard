@@ -33,3 +33,36 @@ export const countDaysBetween = (
   }
   return days;
 };
+
+const formatLocalDateForInput = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+export const parseLocalDateInput = (value: string): Date | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, yearString, monthString, dayString] = match;
+  const year = Number(yearString);
+  const month = Number(monthString);
+  const day = Number(dayString);
+  const date = new Date(year, month - 1, day, 12);
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+};
+
+export const formatStoredDate = (storedValue: string | undefined): string => {
+  if (!storedValue) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(storedValue)) return storedValue;
+  const date = new Date(storedValue);
+  return Number.isNaN(date.getTime()) ? '' : formatLocalDateForInput(date);
+};

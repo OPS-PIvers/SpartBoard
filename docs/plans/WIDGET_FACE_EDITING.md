@@ -29,15 +29,15 @@ Five patterns existed: Note (type in it), Tasks (a pencil that is always visible
 
 ## Shared pieces
 
-In `components/widgets/faceEdit/`: `useWidgetFaceEdit` (F1, F7), `EditPencil`, `ItemEditPopover` (F3, F4), `FloatingControls` (F15) and `useListFaceEdit` (add, patch, and delete with Undo, always against the latest saved list). Flag off renders the widget as before.
+In `components/widgets/faceEdit/`: `useWidgetFaceEdit` (F1, F7), `InlineText` (click-to-edit text), `EditPencil`, `FaceActionButton`, `useOpenItem`, `ItemEditPopover` (F3, F4), `FloatingControls` (F15) and `useListFaceEdit` (add, patch, and delete with Undo, always against the latest saved list). Flag off renders the widget as before.
 
 ## Slices
 
-1. Shared pieces and Links. **Built.** Paul tries it on dev before slice 2.
-2. Embed, Countdown (adds in-place text), Stations.
-3. Schedule and Specialist Schedule.
-4. Tasks, Random, Scoreboard and the Need / Do / Put / Then lock; retire `scoreboard-face-edit`. The flag can open after this slice passes Paul's prod test.
+1. Shared pieces and Links. **Built.**
+2. Embed, Countdown and Stations. **Built.**
+3. Schedule and Specialist Schedule. **Built.**
+4. Tasks, Random, Scoreboard and the Need / Do / Put / Then lock, with `scoreboard-face-edit` retired. **Built.** The flag can open after Paul's prod test (PT-565).
 
-## Known limit
+## Known limits
 
-Deleting a link on the widget leaves its background image in the teacher's Drive, because Undo may need it. The drawer still deletes the image.
+Deleting a link or a station on the widget leaves its image in the teacher's Drive, because Undo may need it. The drawer still deletes the image.

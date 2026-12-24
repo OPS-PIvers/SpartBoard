@@ -78557,6 +78557,685 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "stations.add-station",
+    "label": "Add station button on the Stations widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.stations.face",
+        "kind": "widget",
+        "widget_type": "stations",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-station",
+    "label": "Edit pencil on a station in the Stations widget",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.stations.face",
+        "kind": "widget",
+        "widget_type": "stations",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-title",
+    "label": "Title box in the station editor on the Stations widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.stations.station-editor",
+        "kind": "panel",
+        "widget_type": "stations",
+        "path": [
+          "stations.add-station"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-description",
+    "label": "Description box in the station editor on the Stations widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.stations.station-editor",
+        "kind": "panel",
+        "widget_type": "stations",
+        "path": [
+          "stations.add-station"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-max",
+    "label": "Max students box in the station editor on the Stations widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.stations.station-editor",
+        "kind": "panel",
+        "widget_type": "stations",
+        "path": [
+          "stations.add-station"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-done",
+    "label": "Done button in the station editor on the Stations widget",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.stations.station-editor",
+    "closes_path": [
+      "stations.add-station"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.stations.station-editor",
+        "kind": "panel",
+        "widget_type": "stations",
+        "path": [
+          "stations.add-station"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-delete",
+    "label": "Delete button in the station editor on the Stations widget",
+    "scope": "widget",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.stations.station-editor",
+        "kind": "panel",
+        "widget_type": "stations",
+        "path": [
+          "stations.add-station"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.add-event",
+    "label": "Add event button on the Schedule widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.schedule.face",
+        "kind": "widget",
+        "widget_type": "schedule",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-event",
+    "label": "Edit pencil on an event in the Schedule widget",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.schedule.face",
+        "kind": "widget",
+        "widget_type": "schedule",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-name",
+    "label": "Event name box in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-start",
+    "label": "Start time box in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-end",
+    "label": "End time box in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-minutes",
+    "label": "Minutes box in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-seconds",
+    "label": "Seconds box in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-today-only",
+    "label": "Today only checkbox in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-done",
+    "label": "Done button in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.schedule.event-editor",
+    "closes_path": [
+      "schedule.add-event"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-delete",
+    "label": "Delete button in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.add-item",
+    "label": "Add item button on the Specialist Schedule widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.face",
+        "kind": "widget",
+        "widget_type": "specialist-schedule",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-item",
+    "label": "Edit pencil on an item in the Specialist Schedule widget",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.face",
+        "kind": "widget",
+        "widget_type": "specialist-schedule",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-activity",
+    "label": "Activity box in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-start",
+    "label": "Start time box in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-end",
+    "label": "End time box in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-repeats",
+    "label": "Repeats menu in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-done",
+    "label": "Done button in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.specialist-schedule.item-editor",
+    "closes_path": [
+      "specialist-schedule.add-item"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-delete",
+    "label": "Delete button in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.title",
+    "label": "Title on the Countdown widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.countdown.face",
+        "kind": "widget",
+        "widget_type": "countdown",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.edit",
+    "label": "Edit countdown button on the Countdown widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.countdown.face",
+        "kind": "widget",
+        "widget_type": "countdown",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.edit-title",
+    "label": "Title box in the countdown editor",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.countdown.editor",
+        "kind": "panel",
+        "widget_type": "countdown",
+        "path": [
+          "countdown.edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.edit-event-date",
+    "label": "Event date box in the countdown editor",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.countdown.editor",
+        "kind": "panel",
+        "widget_type": "countdown",
+        "path": [
+          "countdown.edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.edit-start-date",
+    "label": "Start date box in the countdown editor",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.countdown.editor",
+        "kind": "panel",
+        "widget_type": "countdown",
+        "path": [
+          "countdown.edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.edit-done",
+    "label": "Done button in the countdown editor",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.countdown.editor",
+    "closes_path": [
+      "countdown.edit"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.countdown.editor",
+        "kind": "panel",
+        "widget_type": "countdown",
+        "path": [
+          "countdown.edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "embed.paste-link",
+    "label": "Paste a link box on an empty Embed widget",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.embed.face",
+        "kind": "widget",
+        "widget_type": "embed",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "embed.add-link",
+    "label": "Add link button on an empty Embed widget",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.embed.face",
+        "kind": "widget",
+        "widget_type": "embed",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "embed.edit-link",
+    "label": "Edit link pencil in the Embed toolbar",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.embed.face",
+        "kind": "widget",
+        "widget_type": "embed",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "embed.edit-url",
+    "label": "URL box in the link editor on the Embed widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.embed.link-editor",
+        "kind": "panel",
+        "widget_type": "embed",
+        "path": [
+          "embed.edit-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "embed.edit-done",
+    "label": "Done button in the link editor on the Embed widget",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.embed.link-editor",
+    "closes_path": [
+      "embed.edit-link"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.embed.link-editor",
+        "kind": "panel",
+        "widget_type": "embed",
+        "path": [
+          "embed.edit-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "url.shape",
     "label": "Link shape button in the link picker",
     "scope": "field",

@@ -2624,7 +2624,8 @@
   "widgets": {
     "faceEdit": {
       "undo": "Undo",
-      "delete": "Delete"
+      "delete": "Delete",
+      "shownOn": "Shows on: {{days}}"
     },
     "url": {
       "editLink": "Edit link",
@@ -2673,7 +2674,12 @@
     },
     "schedule": {
       "startTimer": "Start Timer",
-      "startTimerUntil": "Start countdown timer until {{time}}"
+      "startTimerUntil": "Start countdown timer until {{time}}",
+      "editEvent": "Edit event",
+      "eventName": "Event name",
+      "eventNameMissing": "Enter an event name.",
+      "minutes": "Minutes",
+      "seconds": "Seconds"
     },
     "random": {
       "sendToScoreboard": "Send to Scoreboard",
@@ -2996,6 +3002,33 @@
       "tally_spins_one": "{{count}} spin",
       "tally_spins_other": "{{count}} spins",
       "clearTally": "Clear tally"
+    },
+    "stations": {
+      "editStation": "Edit station",
+      "title": "Title",
+      "titleMissing": "Enter a title.",
+      "description": "Description",
+      "maxStudents": "Max students",
+      "noLimit": "No limit",
+      "stationDeleted": "Station deleted"
+    },
+    "countdown": {
+      "edit": "Edit countdown",
+      "editTitle": "Edit title",
+      "dateMissing": "Enter a date."
+    },
+    "embed": {
+      "pasteLink": "Paste a link"
+    },
+    "specialistSchedule": {
+      "itemDeleted": "Item deleted",
+      "everyWeekday": "Every {{day}}",
+      "activityMissing": "Enter an activity.",
+      "startMissing": "Enter a start time.",
+      "repeats": "Repeats"
+    },
+    "checklist": {
+      "taskDeleted": "Task deleted"
     }
   },
   "boardBreadcrumb": {

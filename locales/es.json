@@ -1363,7 +1363,8 @@
   "widgets": {
     "faceEdit": {
       "undo": "Deshacer",
-      "delete": "Eliminar"
+      "delete": "Eliminar",
+      "shownOn": "Se muestra: {{days}}"
     },
     "url": {
       "editLink": "Editar enlace",
@@ -1628,7 +1629,12 @@
     },
     "schedule": {
       "startTimer": "Iniciar Temporizador",
-      "startTimerUntil": "Iniciar cuenta regresiva hasta {{time}}"
+      "startTimerUntil": "Iniciar cuenta regresiva hasta {{time}}",
+      "editEvent": "Editar evento",
+      "eventName": "Nombre del evento",
+      "eventNameMissing": "Introduce un nombre.",
+      "minutes": "Minutos",
+      "seconds": "Segundos"
     },
     "scoreboard": {
       "undo": "Deshacer",
@@ -1646,6 +1652,33 @@
       "removePoints_other": "Quitar {{count}} puntos",
       "teamName": "Nombre del equipo",
       "renameTeam": "Cambiar el nombre del equipo"
+    },
+    "stations": {
+      "editStation": "Editar estación",
+      "title": "Título",
+      "titleMissing": "Introduce un título.",
+      "description": "Descripción",
+      "maxStudents": "Máx. de estudiantes",
+      "noLimit": "Sin límite",
+      "stationDeleted": "Estación eliminada"
+    },
+    "countdown": {
+      "edit": "Editar cuenta regresiva",
+      "editTitle": "Editar título",
+      "dateMissing": "Introduce una fecha."
+    },
+    "embed": {
+      "pasteLink": "Pega un enlace"
+    },
+    "specialistSchedule": {
+      "itemDeleted": "Elemento eliminado",
+      "everyWeekday": "Cada {{day}}",
+      "activityMissing": "Introduce una actividad.",
+      "startMissing": "Introduce una hora de inicio.",
+      "repeats": "Se repite"
+    },
+    "checklist": {
+      "taskDeleted": "Tarea eliminada"
     }
   },
   "boardBreadcrumb": {

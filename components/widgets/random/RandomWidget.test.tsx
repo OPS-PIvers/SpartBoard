@@ -13,6 +13,7 @@ const canvasBoard = vi.hoisted(() => ({
 }));
 vi.mock('@/context/dashboardCanvasStore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/context/dashboardCanvasStore')>()),
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
   useDashboardCanvasStateGetter: () => () => ({
     activeDashboard: canvasBoard.current,
     selectedWidgetId: null,

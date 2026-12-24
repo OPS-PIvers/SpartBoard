@@ -13,6 +13,7 @@ import {
   useIsActiveBoardReadOnly,
   useIsWidgetSelected,
 } from '@/context/dashboardCanvasStore';
+import { useInSubShare } from '@/hooks/useShareContent';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { tourAttr } from '@/config/tourAnchors';
 import { getFontClass, hexToRgba } from '@/utils/styles';
@@ -75,12 +76,13 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
   const globalStyle = useGlobalStyle();
   const isSelected = useIsWidgetSelected(widget.id);
   const readOnly = useIsActiveBoardReadOnly();
+  const inSubShare = useInSubShare();
   const config = widget.config as NeedDoPutThenConfig;
   const materials = useMaterialsNeedItems(widget);
   const catalog = useMaterialCatalogTiles();
   const rowRef = useRef<HTMLDivElement>(null);
   const [draftWeights, setDraftWeights] = useState<ColumnWeights | null>(null);
-  const editing = isSelected && !readOnly;
+  const editing = isSelected && !readOnly && !inSubShare && !widget.isLocked;
 
   const {
     doItems = DEFAULT_DO_ITEMS,

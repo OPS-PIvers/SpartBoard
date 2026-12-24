@@ -39,7 +39,8 @@ const linkOpen = vi.hoisted(() => ({
   updateWidget: vi.fn(),
   addToast: vi.fn(),
 }));
-vi.mock('@/context/dashboardCanvasStore', () => ({
+vi.mock('@/context/dashboardCanvasStore', async () => ({
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
   useIsActiveBoardReadOnly: () => board.readOnly,
   useDashboardActions: () => linkOpen,
   useDashboardCanvasStateGetter: () => () => ({
@@ -911,6 +912,7 @@ describe('ChecklistWidget links', () => {
     ];
     const auth = {
       canAccessWidget: (t: string) => t === 'flashcards',
+      canAccessFeature: () => false,
     } as unknown as AuthContextType;
     render(
       <AuthContext.Provider value={auth}>
@@ -932,6 +934,7 @@ describe('ChecklistWidget links', () => {
     ];
     const auth = {
       canAccessWidget: () => false,
+      canAccessFeature: () => false,
     } as unknown as AuthContextType;
     render(
       <AuthContext.Provider value={auth}>

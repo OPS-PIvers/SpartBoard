@@ -6,6 +6,14 @@ import React, {
   useLayoutEffect,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
+import { FaceActionButton } from '@/components/widgets/faceEdit/FaceActionButton';
+import { FloatingControls } from '@/components/widgets/faceEdit/FloatingControls';
+import { useListFaceEdit } from '@/components/widgets/faceEdit/useListFaceEdit';
+import {
+  useFaceEditEnabled,
+  useWidgetFaceEdit,
+} from '@/components/widgets/faceEdit/useWidgetFaceEdit';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useDashboard } from '@/context/useDashboard';
 import { hexToRgba } from '@/utils/styles';
@@ -14,6 +22,7 @@ import { rosterGroupMemberIds } from '@/utils/rosterGroups';
 import {
   ChecklistConfig,
   ChecklistItem,
+  WidgetConfig,
   WidgetData,
   DEFAULT_GLOBAL_STYLE,
 } from '@/types';
@@ -36,6 +45,12 @@ import { useLinksEnabled } from '@/components/common/links/useLinksEnabled';
 import { linkTargetTitle } from '@/components/common/links/linkTargets';
 import { useOpenLinkTarget } from '@/components/common/links/useOpenLinkTarget';
 import type { LinkTarget, TaskLink } from '@/types';
+
+const readTasks = (config: WidgetConfig): ChecklistItem[] =>
+  (config as ChecklistConfig).items ?? [];
+const writeTasks = (items: ChecklistItem[]): Partial<WidgetConfig> => ({
+  items,
+});
 
 function withText(item: ChecklistItem, text: string): ChecklistItem {
   const links = item.links?.filter((l) => text.includes(l.text));
@@ -203,8 +218,18 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     }
   }, [updateWidget]);
 
+  const { t } = useTranslation();
+  const selectToEdit = useFaceEditEnabled();
+  const { canEdit, editing } = useWidgetFaceEdit(widget);
+  const { remove: removeTask } = useListFaceEdit<ChecklistItem>({
+    widgetId: widget.id,
+    read: readTasks,
+    write: writeTasks,
+    deletedMessage: t('widgets.checklist.taskDeleted'),
+  });
   const faceEdit =
-    mode === 'manual' && !widget.isLocked && !isActiveBoardReadOnly;
+    mode === 'manual' &&
+    (selectToEdit ? canEdit : !widget.isLocked && !isActiveBoardReadOnly);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newRowId, setNewRowId] = useState<string | null>(null);
   const editingRef = useRef<string | null>(null);
@@ -240,12 +265,17 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     setEditingId(null);
     setNewRowId(null);
     if (returnFocusTo === null) return;
+    const { widgetId } = latestState.current;
     requestAnimationFrame(() => {
       const root = faceRootRef.current;
       const target =
         root?.querySelector<HTMLElement>(
           `[data-edit-task="${CSS.escape(returnFocusTo)}"]`
-        ) ?? root?.querySelector<HTMLElement>('[data-add-task]');
+        ) ??
+        root?.querySelector<HTMLElement>('[data-add-task]') ??
+        document.querySelector<HTMLElement>(
+          `[data-add-task-for="${CSS.escape(widgetId)}"] button`
+        );
       target?.focus();
     });
   }, []);
@@ -265,6 +295,14 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     setEditingId(id);
   };
 
+  const deleteSaved = useCallback(
+    (id: string) => {
+      if (selectToEdit) removeTask(id);
+      else writeItems(latestState.current.items.filter((i) => i.id !== id));
+    },
+    [selectToEdit, removeTask, writeItems]
+  );
+
   const commitTask = useCallback(
     (id: string, text: string, viaKeyboard: boolean) => {
       if (editingRef.current !== id) return;
@@ -275,7 +313,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
         if (trimmed)
           writeItems([...items, { id, text: trimmed, completed: false }]);
       } else if (exists && !trimmed) {
-        writeItems(items.filter((i) => i.id !== id));
+        deleteSaved(id);
       } else if (exists) {
         const current = items.find((i) => i.id === id);
         if (current?.text !== trimmed) {
@@ -286,7 +324,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
       }
       endEditing(viaKeyboard ? id : null);
     },
-    [writeItems, endEditing]
+    [writeItems, deleteSaved, endEditing]
   );
 
   const cancelTask = useCallback(
@@ -301,15 +339,14 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     (id: string, viaKeyboard: boolean) => {
       if (editingRef.current !== id) return;
       const { items } = latestState.current;
-      if (items.some((i) => i.id === id)) {
-        writeItems(items.filter((i) => i.id !== id));
-      }
+      if (items.some((i) => i.id === id)) deleteSaved(id);
       endEditing(viaKeyboard ? '' : null);
     },
-    [writeItems, endEditing]
+    [deleteSaved, endEditing]
   );
 
   const linksOn = useLinksEnabled();
+  const hideControls = selectToEdit && !editing && editingId === null;
   const openLink = useOpenLinkTarget();
   const toolLabel = useToolLabel();
   const linkTitle = useCallback(
@@ -604,6 +641,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                       lines={lines}
                       first={idx === 0}
                       onEdit={faceEdit ? startEditing : undefined}
+                      editHidden={hideControls}
                       editing={faceEdit && editingId === item.id}
                       onCommit={commitTask}
                       onCancel={cancelTask}
@@ -655,7 +693,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
             onRemove={linkEdit?.existing ? removeLink : undefined}
             onClose={() => setLinkEdit(null)}
           />
-          {faceEdit && (
+          {faceEdit && (!selectToEdit || items.length === 0) && (
             <button
               type="button"
               {...tourAttr('checklist.add-task', widget.id, widget.type)}
@@ -686,6 +724,25 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
               </span>
             </button>
           )}
+          {faceEdit &&
+            selectToEdit &&
+            items.length > 0 &&
+            !hideControls &&
+            !widget.maximized && (
+              <FloatingControls widgetId={widget.id} side="below" hug>
+                <span data-add-task-for={widget.id}>
+                  <FaceActionButton
+                    label={t('widgetSettings.checklist.addTask')}
+                    anchor={tourAttr(
+                      'checklist.add-task',
+                      widget.id,
+                      widget.type
+                    )}
+                    onOpen={addTask}
+                  />
+                </span>
+              </FloatingControls>
+            )}
 
           {/* Action buttons: fixed footer outside the scroll area, hidden on small cards */}
           {(mode !== 'manual' || items.length > 0) && (

@@ -7,6 +7,10 @@ import { mockPointerEvent } from '@/tests/testHelpers/mocks';
 import { getLocalIsoDate } from '@/utils/localDate';
 
 vi.mock('@/context/useDashboard');
+vi.mock('@/context/dashboardCanvasStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/context/dashboardCanvasStore')>()),
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
+}));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: () => false }),
 }));

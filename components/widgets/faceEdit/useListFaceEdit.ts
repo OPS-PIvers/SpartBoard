@@ -14,7 +14,7 @@ export const useListFaceEdit = <Item extends { id: string }>({
 }: {
   widgetId: string;
   read: (config: WidgetConfig) => Item[];
-  write: (items: Item[]) => Partial<WidgetConfig>;
+  write: (items: Item[], config: WidgetConfig) => Partial<WidgetConfig>;
   deletedMessage: string;
 }) => {
   const { t } = useTranslation();
@@ -29,7 +29,8 @@ export const useListFaceEdit = <Item extends { id: string }>({
       if (!widget) return;
       const items = read(widget.config);
       const changed = next(items);
-      if (changed !== items) updateWidget(widgetId, { config: write(changed) });
+      if (changed !== items)
+        updateWidget(widgetId, { config: write(changed, widget.config) });
     },
     [getState, updateWidget, widgetId, read, write]
   );
@@ -41,32 +42,35 @@ export const useListFaceEdit = <Item extends { id: string }>({
       items.map((item) => (item.id === id ? { ...item, ...fields } : item))
     );
 
-  const remove = (id: string) => {
-    const boardId = getState().activeDashboard?.id;
-    let removed: { item: Item; index: number } | null = null;
-    change((items) => {
-      const index = items.findIndex((item) => item.id === id);
-      if (index === -1) return items;
-      removed = { item: items[index], index };
-      return items.filter((item) => item.id !== id);
-    });
-    if (!removed) return;
-    const { item, index } = removed as { item: Item; index: number };
-    addToast(deletedMessage, 'info', {
-      label: t('widgets.faceEdit.undo'),
-      onClick: () => {
-        if (getState().activeDashboard?.id !== boardId) {
-          addToast(t('toasts.switchBoardToUndo'), 'info');
-          return;
-        }
-        change((items) =>
-          items.some((existing) => existing.id === id)
-            ? items
-            : [...items.slice(0, index), item, ...items.slice(index)]
-        );
-      },
-    });
-  };
+  const remove = useCallback(
+    (id: string) => {
+      const boardId = getState().activeDashboard?.id;
+      let removed: { item: Item; index: number } | null = null;
+      change((items) => {
+        const index = items.findIndex((item) => item.id === id);
+        if (index === -1) return items;
+        removed = { item: items[index], index };
+        return items.filter((item) => item.id !== id);
+      });
+      if (!removed) return;
+      const { item, index } = removed as { item: Item; index: number };
+      addToast(deletedMessage, 'info', {
+        label: t('widgets.faceEdit.undo'),
+        onClick: () => {
+          if (getState().activeDashboard?.id !== boardId) {
+            addToast(t('toasts.switchBoardToUndo'), 'info');
+            return;
+          }
+          change((items) =>
+            items.some((existing) => existing.id === id)
+              ? items
+              : [...items.slice(0, index), item, ...items.slice(index)]
+          );
+        },
+      });
+    },
+    [addToast, change, deletedMessage, getState, t]
+  );
 
-  return { add, patch, remove };
+  return { add, change, patch, remove };
 };
