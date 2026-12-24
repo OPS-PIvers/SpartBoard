@@ -312,3 +312,46 @@ describe('useVideoActivitySessionStudent — per-period joins', () => {
     expect(updateDoc).not.toHaveBeenCalled();
   });
 });
+
+describe('useVideoActivitySessionStudent — view-only link', () => {
+  const viewOnly = () =>
+    buildSession({
+      mode: 'view-only',
+      questionsInContent: undefined,
+      periodAccess: undefined,
+      classIds: undefined,
+      publicQuestions: QUESTIONS,
+    });
+
+  it.each([
+    ['a signed-in student', false, undefined],
+    ['an anonymous viewer', true, '1234'],
+  ])('opens for %s and never writes a response', async (_n, anon, pin) => {
+    signInAs('viewer-1', anon, []);
+    docs['video_activity_sessions/s1'] = viewOnly();
+    const refused = Object.assign(new Error('denied'), {
+      code: 'permission-denied',
+    });
+    (setDoc as Mock).mockRejectedValue(refused);
+    const { result } = await join(pin);
+
+    expect(result.current.joinStatus).toBe('joined');
+    expect(result.current.error).toBeNull();
+    expect(result.current.session?.publicQuestions).toHaveLength(1);
+    expect(result.current.myResponse).toBeNull();
+    expect(setDoc).not.toHaveBeenCalled();
+    expect(updateDoc).not.toHaveBeenCalled();
+    expect(batchCommit).not.toHaveBeenCalled();
+  });
+
+  it('still turns viewers away once the teacher closes the link', async () => {
+    signInAs('viewer-1', false, []);
+    docs['video_activity_sessions/s1'] = {
+      ...viewOnly(),
+      status: 'ended',
+    };
+    const { result } = await join();
+    expect(result.current.joinStatus).toBe('error');
+    expect(result.current.error).toMatch(/closed by your teacher/);
+  });
+});

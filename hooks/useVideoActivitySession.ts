@@ -887,6 +887,17 @@ export const useVideoActivitySessionStudent =
             return;
           }
 
+          if (sessionData.mode === 'view-only') {
+            setSessionId(targetSessionId);
+            setResponseDocId(null);
+            setMyResponse(null);
+            setPeriodKeys([]);
+            setContent(null);
+            setSession(sessionData);
+            setJoinStatus('joined');
+            return;
+          }
+
           const responseDocKey = computeResponseKey(
             currentUser.uid,
             isAnonymous,
