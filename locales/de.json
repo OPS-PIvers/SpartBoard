@@ -1361,6 +1361,15 @@
     "fr": "Français"
   },
   "widgets": {
+    "faceEdit": {
+      "undo": "Rückgängig",
+      "delete": "Löschen"
+    },
+    "url": {
+      "editLink": "Link bearbeiten",
+      "linkDeleted": "Link gelöscht",
+      "invalidUrl": "Gib eine gültige URL ein."
+    },
     "random": {
       "sendToScoreboard": "An Punktetafel senden",
       "scoreboardCreated": "Punktetafel mit {{count}} Teams erstellt!",

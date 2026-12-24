@@ -72,6 +72,7 @@ export interface AnchoredPanelProps {
   className?: string;
   zIndex?: number;
   captureEscape?: boolean;
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 export const PopoverLayer: React.FC<{ children: React.ReactNode }> = ({
@@ -98,6 +99,7 @@ export const AnchoredPanel: React.FC<AnchoredPanelProps> = ({
   className = '',
   zIndex = Z_INDEX.popover,
   captureEscape = false,
+  initialFocusRef,
 }) => {
   const { doc, win } = usePortalRoot();
   const [pos, setPos] = useState<PanelPos | null>(null);
@@ -151,8 +153,8 @@ export const AnchoredPanel: React.FC<AnchoredPanelProps> = ({
 
   const placed = Boolean(pos);
   useEffect(() => {
-    if (placed) panelRef.current?.focus();
-  }, [placed]);
+    if (placed) (initialFocusRef?.current ?? panelRef.current)?.focus();
+  }, [placed, initialFocusRef]);
 
   useEffect(() => {
     const closeOnScroll = (e: Event) => {

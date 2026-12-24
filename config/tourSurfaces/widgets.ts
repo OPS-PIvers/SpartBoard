@@ -1008,6 +1008,13 @@ export const SURFACES: TourSurfaceMap = {
       'sticker.remove': 'sticker.options',
     },
   },
+  'widgets.url.link-editor': {
+    label: 'Link editor on the Links widget',
+    kind: 'panel',
+    files: ['components/widgets/UrlWidget/LinkEditPopover.tsx'],
+    opensWith: 'url.add-link',
+    widgetType: 'url',
+  },
   'widgets.url.link-style': {
     label: 'Link style step of the dock link picker',
     kind: 'panel',

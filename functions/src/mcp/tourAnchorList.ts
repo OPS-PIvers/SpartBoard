@@ -78353,6 +78353,120 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "url.add-link",
+    "label": "Add link button on the Links widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.url.face",
+        "kind": "widget",
+        "widget_type": "url",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.edit-link",
+    "label": "Edit pencil on a link in the Links widget",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.url.face",
+        "kind": "widget",
+        "widget_type": "url",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.edit-title",
+    "label": "Title box in the link editor on the Links widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.url.link-editor",
+        "kind": "panel",
+        "widget_type": "url",
+        "path": [
+          "url.add-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.edit-url",
+    "label": "URL box in the link editor on the Links widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.url.link-editor",
+        "kind": "panel",
+        "widget_type": "url",
+        "path": [
+          "url.add-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.edit-done",
+    "label": "Done button in the link editor on the Links widget",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.url.link-editor",
+    "closes_path": [
+      "url.add-link"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.url.link-editor",
+        "kind": "panel",
+        "widget_type": "url",
+        "path": [
+          "url.add-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.edit-delete",
+    "label": "Delete button in the link editor on the Links widget",
+    "scope": "widget",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.url.link-editor",
+        "kind": "panel",
+        "widget_type": "url",
+        "path": [
+          "url.add-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "url.shape",
     "label": "Link shape button in the link picker",
     "scope": "field",

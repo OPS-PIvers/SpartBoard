@@ -107,6 +107,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'student-discourse': 'basic',
   'dice-modes': 'basic',
   'scoreboard-face-edit': 'basic',
+  'widget-face-edit': 'basic',
   'widget-links': 'basic',
   'prompt-live-italic': 'basic',
   'embed-reload': 'basic',
