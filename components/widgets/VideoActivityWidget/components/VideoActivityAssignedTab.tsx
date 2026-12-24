@@ -36,6 +36,7 @@ import {
   type AssignedStatus,
 } from '@/utils/assignedStatus';
 import { videoActivityAssignedInput } from '@/utils/assignedAdapters';
+import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import type { EpochWindow } from '@/utils/periodPlan';
 import {
   assignedClassSizes,
@@ -144,63 +145,65 @@ export const VideoActivityAssignedTab: React.FC<
   );
   const countsById = useVideoAssignedCounts(assignments, loadedIds, now);
 
-  const rows: RowModel[] = useMemo(
-    () =>
-      assignments.map((a: MarkedAssignment) => {
-        const live = wantsLiveData(a);
-        const counted = countsById[a.id];
-        const loaded = counted?.docs ?? null;
-        const needsGrading = live ? (counted?.needsGrading ?? null) : 0;
-        const bells: Record<string, EpochWindow | null> = {};
-        const bellFor = (access: { rosterId?: string }) =>
-          todaysBell(access, rosters, featurePermissions, now);
-        for (const [k, row] of Object.entries(a.periodAccess ?? {})) {
-          bells[k] = bellFor({ rosterId: row.rosterId ?? k });
-        }
-        const picked = pickedStudents(a, rosters);
-        const status = deriveAssignedStatus(
-          videoActivityAssignedInput(a, {
+  const rows: RowModel[] = useMemo(() => {
+    const titles = videoAssignmentTitles(assignments);
+    return assignments.map((a: MarkedAssignment) => {
+      const live = wantsLiveData(a);
+      const counted = countsById[a.id];
+      const loaded = counted?.docs ?? null;
+      const needsGrading = live ? (counted?.needsGrading ?? null) : 0;
+      const bells: Record<string, EpochWindow | null> = {};
+      const bellFor = (access: { rosterId?: string }) =>
+        todaysBell(access, rosters, featurePermissions, now);
+      for (const [k, row] of Object.entries(a.periodAccess ?? {})) {
+        bells[k] = bellFor({ rosterId: row.rosterId ?? k });
+      }
+      const picked = pickedStudents(a, rosters);
+      const status = deriveAssignedStatus(
+        videoActivityAssignedInput(
+          { ...a, className: a.className && titles.get(a.id) },
+          {
             responses: counted?.responses ?? (live ? null : []),
             needsGrading,
             countsKnown: loaded != null || (!live && a.mode === 'view-only'),
             classSizes: assignedClassSizes(a, rosters),
             bellFor: (access) => bellFor({ rosterId: access.rosterId }),
-          }),
-          now
+          }
+        ),
+        now
+      );
+      const owesTurnIn =
+        live &&
+        !isLive(a) &&
+        closedSingleLine(a) &&
+        (loaded ?? []).some(
+          (r) => r.completedAt == null && (r.answers ?? []).length > 0
         );
-        const owesTurnIn =
-          live &&
-          !isLive(a) &&
-          closedSingleLine(a) &&
-          (loaded ?? []).some(
-            (r) => r.completedAt == null && (r.answers ?? []).length > 0
-          );
-        return {
-          id: a.id,
-          status,
-          assignment: a,
-          needsGrading,
-          bells,
-          owesTurnIn,
-          viewOnly: a.mode === 'view-only',
-          published: scoresShown(a.scoreVisibility),
-          inProgress: a.status !== 'inactive',
-          picked,
-          closes: closeText(
-            a,
-            now,
-            (row, at) =>
-              todaysBell(
-                { rosterId: row.rosterId },
-                rosters,
-                featurePermissions,
-                at
-              )?.closeAt ?? null
-          ),
-        };
-      }),
-    [assignments, countsById, rosters, featurePermissions, now]
-  );
+      return {
+        id: a.id,
+        status,
+        assignment: a,
+        needsGrading,
+        bells,
+        owesTurnIn,
+        viewOnly: a.mode === 'view-only',
+        published: scoresShown(a.scoreVisibility),
+        inProgress: a.status !== 'inactive',
+        picked,
+        closes: closeText(
+          a,
+          now,
+          (row, at) =>
+            todaysBell(
+              { rosterId: row.rosterId },
+              rosters,
+              featurePermissions,
+              at
+            )?.closeAt ?? null
+        ),
+      };
+    });
+  }, [assignments, countsById, rosters, featurePermissions, now]);
 
   const uid = user?.uid;
   const turnIns = rows

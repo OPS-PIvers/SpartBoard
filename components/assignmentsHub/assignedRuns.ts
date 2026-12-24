@@ -39,6 +39,7 @@ import {
   videoActivityAssignedInput,
   writingAssignedInput,
 } from '@/utils/assignedAdapters';
+import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import type {
   AssignmentKind,
   UnifiedAssignmentSources,
@@ -87,12 +88,19 @@ export function useOtherRuns(
 ): OtherRunEntry[] {
   return useMemo(() => {
     const out: OtherRunEntry[] = [];
+    const videoTitles = videoAssignmentTitles(
+      sources.videoActivity.assignments
+    );
     for (const a of sources.videoActivity.assignments)
       out.push({
         kind: 'video-activity',
         title: a.activityTitle,
         run: a,
-        adapt: (x) => videoActivityAssignedInput(a, x),
+        adapt: (x) =>
+          videoActivityAssignedInput(
+            { ...a, className: a.className && videoTitles.get(a.id) },
+            x
+          ),
       });
     for (const a of sources.guidedLearning.assignments)
       out.push({
