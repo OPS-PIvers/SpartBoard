@@ -25,7 +25,6 @@ const fileOf = (name: string, type: string, size = BIG) =>
 let dimensions = { width: 4000, height: 2000 };
 let encoded: Record<string, number> = {};
 let webpSupported = true;
-let alpha = 255;
 let drawn: { width: number; height: number }[] = [];
 
 class FakeImage {
@@ -42,14 +41,12 @@ beforeEach(() => {
   dimensions = { width: 4000, height: 2000 };
   encoded = { 'image/webp': 1000, 'image/jpeg': 2000, 'image/png': 3000 };
   webpSupported = true;
-  alpha = 255;
   drawn = [];
   vi.stubGlobal('Image', FakeImage);
   URL.createObjectURL = vi.fn(() => 'blob:x');
   URL.revokeObjectURL = vi.fn();
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
     drawImage: vi.fn(),
-    getImageData: () => ({ data: new Uint8ClampedArray([0, 0, 0, alpha]) }),
   } as unknown as CanvasRenderingContext2D);
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
     this: HTMLCanvasElement,
@@ -76,8 +73,39 @@ describe('compressImageForUpload', () => {
     expect(drawn[0]).toEqual({ width: 2560, height: 1280 });
   });
 
+  it.each([
+    ['image/jpg', 'a.jpg'],
+    ['image/pjpeg', 'a'],
+    ['application/octet-stream', 'a.jpeg'],
+    ['', 'a.JPG'],
+  ])('treats %s named %s as a photo', async (type, name) => {
+    expect((await compressImageForUpload(fileOf(name, type))).type).toBe(
+      'image/webp'
+    );
+  });
+
+  it.each(['image/png', 'image/webp'])(
+    'leaves a %s that needs no resize alone',
+    async (type) => {
+      dimensions = { width: 2560, height: 1000 };
+      const file = fileOf('a.img', type);
+      expect(await compressImageForUpload(file)).toBe(file);
+      expect(drawn).toHaveLength(0);
+    }
+  );
+
+  it.each(['image/png', 'image/webp', 'image/x-ms-bmp'])(
+    'resizes a large %s without lossy encoding',
+    async (type) => {
+      const out = await compressImageForUpload(fileOf('art.img', type));
+      expect(out.type).toBe('image/png');
+      expect(out.name).toBe('art.png');
+      expect(drawn[0]).toEqual({ width: 2560, height: 1280 });
+    }
+  );
+
   it('allows a larger long side for backgrounds', async () => {
-    await compressImageForUpload(fileOf('bg.png', 'image/png'), {
+    await compressImageForUpload(fileOf('bg.jpg', 'image/jpeg'), {
       maxDimension: MAX_BACKGROUND_IMAGE_DIMENSION,
     });
     expect(drawn[0]).toEqual({ width: 3840, height: 1920 });
@@ -85,12 +113,25 @@ describe('compressImageForUpload', () => {
 
   it('never upscales', async () => {
     dimensions = { width: 800, height: 600 };
-    await compressImageForUpload(fileOf('a.png', 'image/png'));
+    await compressImageForUpload(fileOf('a.jpg', 'image/jpeg'));
     expect(drawn[0]).toEqual({ width: 800, height: 600 });
+  });
+
+  it('releases the canvas after encoding', async () => {
+    const canvases: HTMLCanvasElement[] = [];
+    const create = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+      const element = create(tag);
+      if (element instanceof HTMLCanvasElement) canvases.push(element);
+      return element;
+    });
+    await compressImageForUpload(fileOf('a.jpg', 'image/jpeg'));
+    expect(canvases.map((c) => [c.width, c.height])).toEqual([[0, 0]]);
   });
 
   it.each([
     ['anim.gif', 'image/gif'],
+    ['mistyped.png', 'image/gif'],
     ['art.svg', 'image/svg+xml'],
     ['clip.mp4', 'video/mp4'],
     ['doc.pdf', 'application/pdf'],
@@ -102,7 +143,7 @@ describe('compressImageForUpload', () => {
   });
 
   it('leaves an already small file alone', async () => {
-    const file = fileOf('s.png', 'image/png', REENCODE_THRESHOLD_BYTES);
+    const file = fileOf('s.jpg', 'image/jpeg', REENCODE_THRESHOLD_BYTES);
     expect(await compressImageForUpload(file)).toBe(file);
     expect(drawn).toHaveLength(0);
   });
@@ -113,7 +154,7 @@ describe('compressImageForUpload', () => {
     expect(await compressImageForUpload(file)).toBe(file);
   });
 
-  it('leaves an animated PNG alone and compresses a still one', async () => {
+  it('leaves an animated PNG alone and resizes a still one', async () => {
     const animated = new File([png(['IHDR', 'acTL', 'IDAT'])], 'a.png', {
       type: 'image/png',
     });
@@ -121,7 +162,7 @@ describe('compressImageForUpload', () => {
     const still = new File([png(['IHDR', 'IDAT'])], 'b.png', {
       type: 'image/png',
     });
-    expect((await compressImageForUpload(still)).type).toBe('image/webp');
+    expect((await compressImageForUpload(still)).size).toBe(3000);
   });
 
   it('leaves an animated WebP alone', async () => {
@@ -132,16 +173,9 @@ describe('compressImageForUpload', () => {
     expect(await compressImageForUpload(file)).toBe(file);
   });
 
-  it('keeps transparency where WebP cannot be encoded', async () => {
+  it('falls back to JPEG where WebP cannot be encoded', async () => {
     webpSupported = false;
-    alpha = 0;
-    const out = await compressImageForUpload(fileOf('logo.png', 'image/png'));
-    expect(out.type).toBe('image/png');
-  });
-
-  it('falls back to JPEG for opaque pictures', async () => {
-    webpSupported = false;
-    const out = await compressImageForUpload(fileOf('p.png', 'image/png'));
+    const out = await compressImageForUpload(fileOf('p.jpg', 'image/jpeg'));
     expect(out.type).toBe('image/jpeg');
     expect(out.name).toBe('p.jpg');
   });

@@ -20,7 +20,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useFilesDrop } from '@/hooks/useFileDrop';
 import { extractGoogleFileId } from '@/utils/urlHelpers';
 import { copyDriveAsset, uploadDriveAsset } from '@/utils/driveAssetUpload';
-import { compressImageForUpload } from '@/utils/imageCompression';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import {
   FileSourceButtons,
   UrlAddRow,
@@ -78,6 +78,7 @@ export const SupportsEditor: React.FC<{
   const bodyId = useId();
   const { openPicker } = useGooglePicker();
   const { driveService } = useGoogleDrive();
+  const compressImage = useImageCompression();
   const { ensureGoogleScope } = useAuth();
   const [draft, setDraft] = useState<{
     kind: DraftKind;
@@ -171,7 +172,7 @@ export const SupportsEditor: React.FC<{
           continue;
         }
         try {
-          const upload = await compressImageForUpload(f);
+          const upload = await compressImage(f);
           const up = await uploadDriveAsset(driveService, {
             blob: upload,
             name: `support-${Date.now()}-${safeName(upload.name)}`,

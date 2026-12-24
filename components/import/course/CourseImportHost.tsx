@@ -27,6 +27,7 @@ import {
   extractedToQuizData,
   type CartridgeBank,
 } from '@/utils/quizDocumentImport';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import { ensureFolderPath } from '@/utils/cartridgeBankImport';
 import { UNIVERSAL_IMPORT_FEATURE } from '@/utils/import/contract';
 import { isDuplicate, type CourseRow } from '@/utils/import/coursePlan';
@@ -61,6 +62,7 @@ export const CourseImportHost: React.FC<{
   const dashboard = useDashboard();
   const uid = user?.uid;
   const { driveService } = useGoogleDrive();
+  const compressImage = useImageCompression();
   const { quizzes, saveQuiz } = useQuiz(uid);
   const { banks, saveBank } = useQuestionBanks(uid);
   const { saveSet } = useFlashcardSets(uid);
@@ -127,7 +129,7 @@ export const CourseImportHost: React.FC<{
       courseName,
       ...row.path.slice(1),
     ];
-    const uploader = driveStimulusUploader(driveService);
+    const uploader = driveStimulusUploader(driveService, compressImage);
     const flashcardAdapter = (folderPath: readonly string[]) =>
       createFlashcardImportAdapter({
         loadSheet: () => Promise.resolve([]),
@@ -333,6 +335,7 @@ export const CourseImportHost: React.FC<{
     canAccessWidget,
     canAccessFeature,
     readFile,
+    compressImage,
   ]);
 
   return <CourseImportScreen file={file} api={api} onClose={onClose} />;

@@ -34,10 +34,10 @@ import {
   type DriveAssetAudience,
 } from '@/utils/driveAssetUpload';
 import {
-  compressImageForUpload,
   MAX_BACKGROUND_IMAGE_DIMENSION,
   type ImageCompressionOptions,
 } from '@/utils/imageCompression';
+import { useImageCompression } from './useImageCompression';
 import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
 export const MAX_PDF_SIZE_BYTES = 50 * 1024 * 1024;
@@ -70,6 +70,7 @@ export const useStorage = () => {
     setUploading(activeUploadsRef.current > 0);
   };
   const { driveService, userDomain } = useGoogleDrive();
+  const compressImage = useImageCompression();
   const driveRequired = (): DriveAuthError => {
     promptDriveReconnect();
     return new DriveAuthError('Google Drive is not connected', 'expired');
@@ -97,7 +98,7 @@ export const useStorage = () => {
   ): Promise<string> => {
     beginUpload();
     try {
-      const image = await compressImageForUpload(file, options);
+      const image = await compressImage(file, options);
       return await uploadFile(pathFor(image.name), image);
     } finally {
       endUpload();
@@ -113,7 +114,7 @@ export const useStorage = () => {
     if (!driveService) throw driveRequired();
     beginUpload();
     try {
-      const image = await compressImageForUpload(file, options);
+      const image = await compressImage(file, options);
       const driveFile = await uploadDriveAsset(driveService, {
         ...target,
         blob: image,

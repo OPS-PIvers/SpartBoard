@@ -63,7 +63,7 @@ import {
   driveViewUrl,
   uploadDriveAsset,
 } from '@/utils/driveAssetUpload';
-import { compressImageForUpload } from '@/utils/imageCompression';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import { PICKER_ADD, initialPickerSelection } from './stimulusPickerSelection';
 import {
   StimulusTourTypeContext,
@@ -125,6 +125,7 @@ const MAX_STIMULUS_BYTES = 200 * 1024 * 1024;
 
 function useStimulusIntake(state: StimulusListState) {
   const { driveService, userDomain } = useGoogleDrive();
+  const compressImage = useImageCompression();
   const { openPicker } = useGooglePicker();
   const { ensureGoogleScope } = useAuth();
   const { showAlert } = useDialog();
@@ -178,7 +179,7 @@ function useStimulusIntake(state: StimulusListState) {
       }
       setBusy(true);
       try {
-        const upload = await compressImageForUpload(file);
+        const upload = await compressImage(file);
         const driveFile = await uploadDriveAsset(driveService, {
           blob: upload,
           name: `stimulus-${Date.now()}-${upload.name.replace(/[^\w.-]+/g, '_')}`,
@@ -204,7 +205,7 @@ function useStimulusIntake(state: StimulusListState) {
         setBusy(false);
       }
     },
-    [driveService, showAlert, state]
+    [driveService, showAlert, state, compressImage]
   );
 
   const addFromUrl = useCallback(

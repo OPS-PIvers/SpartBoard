@@ -3,12 +3,13 @@ import type { WhiteboardStartingImage } from '@/types';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useDialog } from '@/context/useDialog';
 import { driveViewUrl, uploadDriveAsset } from '@/utils/driveAssetUpload';
-import { compressImageForUpload } from '@/utils/imageCompression';
+import { useImageCompression } from '@/hooks/useImageCompression';
 
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
 export function useWhiteboardImageUpload() {
   const { driveService } = useGoogleDrive();
+  const compressImage = useImageCompression();
   const { showAlert } = useDialog();
 
   return useCallback(
@@ -23,7 +24,8 @@ export function useWhiteboardImageUpload() {
         });
         return null;
       }
-      if (file.size > MAX_IMAGE_BYTES) {
+      const image = await compressImage(file);
+      if (image.size > MAX_IMAGE_BYTES) {
         await showAlert(
           `"${file.name}" is too large (max ${MAX_IMAGE_BYTES / 1024 / 1024}MB).`,
           { variant: 'warning' }
@@ -37,7 +39,6 @@ export function useWhiteboardImageUpload() {
         return null;
       }
       try {
-        const image = await compressImageForUpload(file);
         const bitmap = await createImageBitmap(image);
         const { width, height } = bitmap;
         bitmap.close();
@@ -65,6 +66,6 @@ export function useWhiteboardImageUpload() {
         return null;
       }
     },
-    [driveService, showAlert]
+    [driveService, showAlert, compressImage]
   );
 }
