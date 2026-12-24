@@ -64,6 +64,8 @@ vi.mock('@/hooks/useSyncedQuizGroups', () => ({
   SyncedQuizVersionConflictError: class extends Error {},
 }));
 
+const rescoreQuizAttempts = vi.hoisted(() => vi.fn());
+vi.mock('@/utils/rescoreQuizAttempts', () => ({ rescoreQuizAttempts }));
 vi.mock('@/config/firebase', () => ({
   db: {},
   auth: { currentUser: null },
@@ -386,6 +388,23 @@ describe('rescoring writers write the grade doc beside the response', () => {
       teacherUid: TEACHER_UID,
       scoreVisibility: 'score-and-responses',
     };
+  });
+
+  it('asks the server to rescore earlier attempts after accepting', async () => {
+    const accept = () =>
+      acceptFibAnswer({
+        sessionId: ASSIGNMENT_ID,
+        questionId: 'q1',
+        answer: 'a',
+        quiz: quizData,
+      });
+    rescoreQuizAttempts.mockResolvedValueOnce({ failures: 0 });
+    await expect(accept()).resolves.toBe(true);
+    expect(rescoreQuizAttempts).toHaveBeenCalledWith(ASSIGNMENT_ID, 'q1');
+    rescoreQuizAttempts.mockResolvedValueOnce({ failures: 1 });
+    await expect(accept()).resolves.toBe(false);
+    rescoreQuizAttempts.mockRejectedValueOnce(new Error('offline'));
+    await expect(accept()).resolves.toBe(false);
   });
 
   it('accepting a fill-in answer rescores both docs', async () => {

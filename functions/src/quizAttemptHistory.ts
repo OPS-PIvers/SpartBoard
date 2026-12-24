@@ -7,6 +7,7 @@ import {
   loadSessionContext,
   markSessionDirty,
   stableStringify,
+  type SessionContext,
 } from './gradebook/gradeIndex';
 import {
   legacyRowId,
@@ -15,7 +16,7 @@ import {
   toMillis,
   trustedTurnInMs,
 } from './gradebook/gradeRowMath';
-import type { IndexAttempt } from './gradebook/types';
+import type { IndexAttempt, RowScore } from './gradebook/types';
 import { PAPER_PRIVATE_SUBCOLLECTION } from './paperWrittenTypes';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
 
@@ -374,6 +375,108 @@ export interface AttemptGradeWrite {
   after: Doc | undefined;
 }
 
+const scoredRatio = (a: {
+  points: number | null;
+  max: number | null;
+  state: string;
+}): number | null =>
+  a.state === 'scored' && a.points !== null && a.max ? a.points / a.max : null;
+
+function raiseAttempt(
+  previous: readonly IndexAttempt[],
+  score: RowScore
+): IndexAttempt[] {
+  const next = scoredRatio(score);
+  const at = score.submittedAt ?? 0;
+  const better = previous.some((a) => {
+    const held = scoredRatio(a);
+    return (
+      held !== null &&
+      (a.n === score.attemptNumber || (at > 0 && a.at === at)) &&
+      (next === null || held > next)
+    );
+  });
+  return better ? [...previous] : mergeAttempts(previous, score);
+}
+
+export async function rescoreAttemptCopy(
+  db: Firestore,
+  ctx: SessionContext,
+  indexOn: boolean,
+  target: { sessionId: string; responseKey: string; n: number },
+  patchCopy?: (fresh: Doc, score: RowScore) => Doc | null
+): Promise<{ row: boolean; patched: boolean }> {
+  const { sessionId, responseKey, n } = target;
+  const copyRef = responseRef(db, sessionId, responseKey)
+    .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
+    .doc(String(n));
+  const listRef = scoresRef(db, sessionId, responseKey);
+  return db.runTransaction(async (tx) => {
+    const none = { row: false, patched: false };
+    const [copySnap, list] = await Promise.all([
+      tx.get(copyRef),
+      tx.get(listRef),
+    ]);
+    const fresh: Doc | undefined = copySnap.data();
+    if (!fresh || (!list.exists && !patchCopy)) return none;
+    const studentUid =
+      typeof fresh.studentUid === 'string' ? fresh.studentUid : '';
+    const indexRef =
+      indexOn && studentUid && list.exists
+        ? db.collection(GRADE_INDEX).doc(rowId('quiz', sessionId, studentUid))
+        : null;
+    const newSnap = indexRef ? await tx.get(indexRef) : null;
+    const legacyRef =
+      indexRef && !newSnap?.exists
+        ? db.collection(GRADE_INDEX).doc(legacyRowId(sessionId, studentUid))
+        : null;
+    const legacySnap = legacyRef ? await tx.get(legacyRef) : null;
+    const indexSnap = newSnap?.exists ? newSnap : legacySnap;
+    const targetRef = newSnap?.exists ? indexRef : legacyRef;
+    const score = ctx.score(
+      studentUid,
+      {
+        ...fresh,
+        score: null,
+        status: 'completed',
+        completedAttempts: n,
+      },
+      responseKey
+    );
+    if (!score) return none;
+    const patch = patchCopy?.(fresh, score) ?? null;
+    if (patch) tx.update(copyRef, patch);
+    const patched = patch !== null;
+    if (!list.exists) return { row: false, patched };
+    const rescored = { ...score, attemptNumber: n };
+    const merge = patchCopy ? raiseAttempt : mergeAttempts;
+    const now = Date.now();
+    const entries: unknown = list.data()?.attempts;
+    tx.set(listRef, {
+      ...list.data(),
+      attempts: merge(
+        Array.isArray(entries) ? (entries as IndexAttempt[]) : [],
+        rescored
+      ),
+      updatedAt: now,
+    });
+    if (targetRef && indexSnap?.exists) {
+      if ((indexSnap.data()?.kind ?? 'quiz') !== 'quiz')
+        return { row: true, patched };
+      const rowAttempts: unknown = indexSnap.data()?.attempts;
+      tx.update(targetRef, {
+        attempts: merge(
+          Array.isArray(rowAttempts) ? (rowAttempts as IndexAttempt[]) : [],
+          rescored
+        ),
+        updatedAt: now,
+      });
+      return { row: true, patched };
+    }
+    return { row: indexRef !== null, patched };
+  });
+}
+
 export async function applyAttemptGradeWrite(
   db: Firestore,
   w: AttemptGradeWrite
@@ -385,71 +488,9 @@ export async function applyAttemptGradeWrite(
   try {
     const ctx = await loadSessionContext(db, 'quiz', w.sessionId);
     if (!ctx) return;
-    const copyRef = responseRef(db, w.sessionId, w.responseKey)
-      .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
-      .doc(String(w.n));
-    const listRef = scoresRef(db, w.sessionId, w.responseKey);
     const indexOn = await isGradeIndexEnabled(db);
-    const rowRescored = await db.runTransaction(async (tx) => {
-      const [copySnap, list] = await Promise.all([
-        tx.get(copyRef),
-        tx.get(listRef),
-      ]);
-      const fresh: Doc | undefined = copySnap.data();
-      if (!fresh || !list.exists) return false;
-      const studentUid =
-        typeof fresh.studentUid === 'string' ? fresh.studentUid : '';
-      const indexRef =
-        indexOn && studentUid
-          ? db
-              .collection(GRADE_INDEX)
-              .doc(rowId('quiz', w.sessionId, studentUid))
-          : null;
-      const newSnap = indexRef ? await tx.get(indexRef) : null;
-      const legacyRef =
-        indexRef && !newSnap?.exists
-          ? db.collection(GRADE_INDEX).doc(legacyRowId(w.sessionId, studentUid))
-          : null;
-      const legacySnap = legacyRef ? await tx.get(legacyRef) : null;
-      const indexSnap = newSnap?.exists ? newSnap : legacySnap;
-      const targetRef = newSnap?.exists ? indexRef : legacyRef;
-      const score = ctx.score(
-        studentUid,
-        {
-          ...fresh,
-          score: null,
-          status: 'completed',
-          completedAttempts: w.n,
-        },
-        w.responseKey
-      );
-      if (!score) return false;
-      const rescored = { ...score, attemptNumber: w.n };
-      const now = Date.now();
-      const entries: unknown = list.data()?.attempts;
-      tx.set(listRef, {
-        ...list.data(),
-        attempts: mergeAttempts(
-          Array.isArray(entries) ? (entries as IndexAttempt[]) : [],
-          rescored
-        ),
-        updatedAt: now,
-      });
-      if (targetRef && indexSnap?.exists) {
-        if ((indexSnap.data()?.kind ?? 'quiz') !== 'quiz') return true;
-        const rowAttempts: unknown = indexSnap.data()?.attempts;
-        tx.update(targetRef, {
-          attempts: mergeAttempts(
-            Array.isArray(rowAttempts) ? (rowAttempts as IndexAttempt[]) : [],
-            rescored
-          ),
-          updatedAt: now,
-        });
-        return true;
-      }
-      return indexRef !== null;
-    });
-    if (rowRescored) await markSessionDirty(db, 'quiz', w.sessionId);
+    const { row } = await rescoreAttemptCopy(db, ctx, indexOn, w);
+    if (row) await markSessionDirty(db, 'quiz', w.sessionId);
   } catch (err) {
     logger.error('quizAttemptHistory: grade rescore failed', {
       sessionId: w.sessionId,
