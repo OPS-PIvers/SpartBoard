@@ -345,3 +345,31 @@ describe('VideoActivityAssignedTab', () => {
     expect(await screen.findByText('Grade (1)')).toBeTruthy();
   });
 });
+
+describe('VideoActivityAssignedTab old list Monitor', () => {
+  it('opens the monitor on the current class from a row for several classes', () => {
+    const access = (label: string, state: 'open' | 'closed') => ({
+      state,
+      openAt: null,
+      closeAt: null,
+      bellPeriodId: null,
+      verified: true,
+      label,
+      ...(state === 'closed' ? { closedAt: NOW - 1000 } : {}),
+    });
+    const h = renderTab([
+      base({
+        id: 'a1',
+        periodAccess: {
+          p1: access('Period 1', 'closed'),
+          p2: access('Period 2', 'open'),
+        },
+      }),
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Monitor' }));
+    expect(h.onMonitor).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a1' }),
+      'p2'
+    );
+  });
+});

@@ -560,7 +560,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'resume':
         return () => onClassAction(kind, classKey);
       case 'monitor':
-        return monitor ? () => monitor(a) : null;
+        return monitor ? () => monitor(a, classKey) : null;
       case 'publish': {
         const publish = onPublish ?? onResults;
         return publish ? () => publish(a) : null;
@@ -706,7 +706,11 @@ function RunAssignedRowHost<A extends RunAssignment>({
         mainLabel={mainLabel}
         onMain={onMain}
         detail={detail}
-        onResults={onResults && !viewOnly ? () => onResults(a) : undefined}
+        onResults={
+          onResults && !viewOnly
+            ? (key) => onResults(a, key ?? undefined)
+            : undefined
+        }
         canPause={!viewOnly && !!lifecycle.pause}
         onClassAction={onClassAction}
         classCounts={counts}

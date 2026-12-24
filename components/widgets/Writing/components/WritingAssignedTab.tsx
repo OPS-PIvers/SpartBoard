@@ -587,7 +587,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
       case 'resume':
         return onClassAction(kind, classKey);
       case 'monitor':
-        return onMonitor(r);
+        return onMonitor(r, classKey);
       default:
         return onResults(r);
     }
@@ -687,7 +687,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
         mainLabel={mainActionLabel(status.action, needsGrading)}
         onMain={onMain}
         onClassAction={onClassAction}
-        onResults={() => onResults(r)}
+        onResults={(key) => onResults(r, key ?? undefined)}
         bellLabel={(c) => classBellText(r, bells[c.key])}
         footer={footer}
         menuActions={menuActions}

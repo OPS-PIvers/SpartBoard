@@ -569,7 +569,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
       case 'resume':
         return onClassAction(kind, classKey);
       case 'monitor':
-        return onMonitor(a);
+        return onMonitor(a, classKey);
       case 'publish':
         return (onPublish ?? onResults)(a);
       default:
@@ -689,7 +689,9 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         detail={detail}
         classCounts={!viewOnly}
         meta={views}
-        onResults={viewOnly ? undefined : () => onResults(a)}
+        onResults={
+          viewOnly ? undefined : (key) => onResults(a, key ?? undefined)
+        }
         canPause={!viewOnly}
         onClassAction={onClassAction}
         mainTone={copyMain ? 'monitor' : undefined}

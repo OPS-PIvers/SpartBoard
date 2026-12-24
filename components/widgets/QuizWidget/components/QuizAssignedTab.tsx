@@ -994,7 +994,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       case 'resume':
         return onClassAction(kind, classKey);
       case 'monitor':
-        return onMonitor(a);
+        return onMonitor(a, classKey);
       case 'publish':
         return (onPublish ?? onResults)(a);
       default:
@@ -1196,7 +1196,9 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         mainBadgeAriaLabel={badge?.label}
         detail={detail}
         classCounts={!viewOnly}
-        onResults={viewOnly ? undefined : () => onResults(a)}
+        onResults={
+          viewOnly ? undefined : (key) => onResults(a, key ?? undefined)
+        }
         canPause={!viewOnly}
         onClassAction={onClassAction}
         classControls={!onPaper}
