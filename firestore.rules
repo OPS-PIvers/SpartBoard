@@ -4476,9 +4476,9 @@ service cloud.firestore {
       allow delete: if helpWriterOk(existing());
     }
 
-    // Global PDFs - all authenticated users can read, only admins can write
+    // Global PDFs (AB-299): district staff and admins read; only admins write. No student or substitute reader exists.
     match /global_pdfs/{pdfId} {
-      allow read: if signedIn();
+      allow read: if isDistrictStaff() || isAdmin();
     }
 
     // Global Mini Apps - all authenticated users can read, only admins can write
