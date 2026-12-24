@@ -5470,3 +5470,22 @@ rather than "no data") is also still open.
 - Reviews posted: 2
   - Ready with minor notes: #8085. CI is green on ac232462. Merge waits on Paul's screenshot OK; Safari and Firefox are unchecked for the maximized focus outline.
   - Ready with minor notes, held for release order: #7203. Unchanged since ecb75858, and none of its files changed on `dev-paul`. Still needs Paul to pick the release order for `lunch-count-server-send` (PT-388, PT-386).
+
+## 2026-12-24
+
+- PRs reviewed: #8153 Fixes from testing the admin-only features (merged during the run), #8146 Schoology columns Phase 6: score never-launched students through NRPS matching, #8145 Kept pages: hybrid printouts include markup boxes and kept pages, #8143 Import: Canvas and QTI export files reach the Quiz and question bank import, #8137 Accessibility: captions, image descriptions, readable text and focus outlines, #8134 AB-14: Compress images before upload, #8133 Prompt audio cleanup and assign auto-translate races. #7203 was checked for changes.
+- Comments processed: 9 claude[bot] notes. 1 fixed, 8 explained in the review bodies. There are no unresolved inline threads.
+- Fixes pushed:
+  - #8146 (`claude/backlog-ab-24-20261223n`, df230652): declared `resourceLinkId` on `LineItem` and added a test that `listLineItems` keeps it.
+- Reviews posted: 7
+  - Ready with minor notes: #8146, #8133, #8134, #8145 and #8143.
+    - #8133: the title still says prompt audio cleanup, which moved to AB-687.
+    - #8134: the picker's 20 MB limit still checks the original size, before compression.
+    - #8145: a hybrid student whose written batch fails is counted as "took this online".
+  - Needs changes: #8137. The new video controls and the image description field have no flag or recorded exemption, and the changelog is dated 2026-12-25.
+  - Post-merge notes: #8153.
+    - The Writing grace in `firestore.rules:6163` skips the solo-pause check.
+    - A new `react-hooks/refs` disable in `FreeResponseGrader.tsx`.
+    - The `SupportsEditor` title rule differs between the Add button and the implicit save.
+    - `generateWithAI` has no refund if the config read fails.
+  - Not re-reviewed: #7203. It is unchanged at ecb75858 and still waits on the release-order decision (PT-388, PT-386).
