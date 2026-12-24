@@ -225,6 +225,19 @@ describe('FreeResponseGrader auto score', () => {
   });
 });
 
+describe('FreeResponseGrader score out of range', () => {
+  it('names the highest score allowed', async () => {
+    renderGrader({ responses: [response()] });
+    const box = await screen.findByLabelText<HTMLInputElement>(/^Score$/);
+    fireEvent.change(box, { target: { value: '9' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(
+      screen.getAllByText('Score must be between 0 and 4.').length
+    ).toBeGreaterThan(1);
+    expect(screen.queryByText(/\{\{max\}\}/)).toBeNull();
+  });
+});
+
 describe('FreeResponseGrader blanked score', () => {
   const marked = (overallComment?: string) =>
     response({

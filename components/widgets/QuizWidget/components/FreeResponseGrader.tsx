@@ -1915,7 +1915,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
           });
           return true;
         }
-        if (!silent) setSaveError(tg(`errors.${built.error}`));
+        if (!silent)
+          setSaveError(
+            tg(`errors.${built.error}`, { max: info.ctx.maxPoints })
+          );
         return false;
       }
       const grade =
