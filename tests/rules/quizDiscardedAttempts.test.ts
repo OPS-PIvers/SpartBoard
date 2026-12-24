@@ -8,6 +8,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  deleteField,
   doc,
   getDoc,
   serverTimestamp,
@@ -167,6 +168,65 @@ describe('quiz retake cap with dropped blank retakes', () => {
     await assertSucceeds(getDoc(doc(asTeacher(), RESPONSE)));
     await assertSucceeds(
       updateDoc(doc(asTeacher(), RESPONSE), { discardedAttempts: 0 })
+    );
+  });
+});
+
+describe('added time on a retake', () => {
+  const added = { supportRun: { extraMs: 300_000 } };
+  const open = { status: 'in-progress', submittedAt: null };
+  const draft = [
+    { questionId: 'q1', answer: 'B', answeredAt: 2, status: 'draft' },
+  ];
+
+  it('lets a retake clear the last attempt added time', async () => {
+    await seed(RESPONSE, response(added));
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), RESPONSE), {
+        ...retake,
+        supportRun: deleteField(),
+      })
+    );
+  });
+
+  it('refuses a retake that writes added time', async () => {
+    await seed(RESPONSE, response(added));
+    await assertFails(
+      updateDoc(doc(asStudent(), RESPONSE), {
+        ...retake,
+        supportRun: { extraMs: 3_600_000 },
+      })
+    );
+  });
+
+  it('refuses clearing added time mid-attempt', async () => {
+    await seed(RESPONSE, response({ ...open, ...added }));
+    await assertFails(
+      updateDoc(doc(asStudent(), RESPONSE), {
+        answers: draft,
+        supportRun: deleteField(),
+      })
+    );
+  });
+
+  it('refuses clearing a live pause mid-attempt', async () => {
+    await seed(
+      RESPONSE,
+      response({ ...open, supportRun: { extraMs: 0, pausedAt: Date.now() } })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(), RESPONSE), { supportRun: deleteField() })
+    );
+  });
+
+  it('refuses clearing it while resuming an unlocked attempt', async () => {
+    await seed(RESPONSE, response({ ...added, unlocked: true }));
+    await assertFails(
+      updateDoc(doc(asStudent(), RESPONSE), {
+        status: 'in-progress',
+        submittedAt: null,
+        supportRun: deleteField(),
+      })
     );
   });
 });

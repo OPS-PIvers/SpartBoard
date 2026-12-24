@@ -553,6 +553,7 @@ export function restorePatch(copy: Doc, n: number): Doc {
     patch[f] = copy[f] !== undefined ? copy[f] : del;
   }
   patch.score = null;
+  patch.supportRun = del;
   return patch;
 }
 
@@ -569,6 +570,7 @@ export function restoredResponse(live: Doc, copy: Doc, n: number): Doc {
     else delete out[f];
   }
   out.score = null;
+  delete out.supportRun;
   return out;
 }
 

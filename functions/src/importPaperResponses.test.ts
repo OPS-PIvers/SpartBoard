@@ -263,6 +263,19 @@ describe('handleImportPaperResponses', () => {
     ).toEqual({ extraMs: 6000 });
   });
 
+  it('clears added time left from the device attempt the paper replaces', async () => {
+    const docs = baseDocs();
+    docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`] = {
+      studentUid: 'pin-period_1-01',
+      status: 'in-progress',
+      supportRun: { extraMs: 1000, pausedAt: NOW - 5000 },
+    };
+    await call(docs, [sheet(1, { replaceExisting: true })]);
+    expect(
+      docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`]
+    ).not.toHaveProperty('supportRun');
+  });
+
   it('keys an unindexed student by pin and period, as an anonymous joiner would be', async () => {
     const { result, docs } = await call(baseDocs(), [sheet(1)]);
     expect(result).toEqual({ written: [1], collisions: [] });

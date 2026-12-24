@@ -640,6 +640,7 @@ export const useQuizSessionTeacher = (
         ...warningTakeBack(target, back),
         unlockKind: reopen ? 'reopen' : deleteField(),
         supportAction: teacherActionMark(reopen ? 'reopen' : 'unlock'),
+        supportRun: deleteField(),
         ...(clockRanOut
           ? { timeUp: deleteField(), attemptStartedAt: serverTimestamp() }
           : {}),

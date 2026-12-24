@@ -92,6 +92,13 @@ describe('useQuizSessionTeacher results setting on reopen', () => {
     );
   });
 
+  it.each(['reopenStudentAttempt', 'unlockStudentAttempt'] as const)(
+    'clears added time on %s',
+    async (action) => {
+      expect((await writtenBy(action)).supportRun).toBe('delete-field');
+    }
+  );
+
   it("keeps the setting on another teacher's session, which the rules protect", async () => {
     expect(
       overrideKeys(await writtenBy('reopenStudentAttempt', 'teacher-2'))

@@ -1112,6 +1112,7 @@ const DEVICE_ATTEMPT_FIELDS = [
   'stimulusPlays',
   'stimulusErrors',
   'preSyncVersion',
+  'supportRun',
 ] as const;
 
 function hybridResponseFields(

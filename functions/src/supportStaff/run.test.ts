@@ -376,6 +376,43 @@ describe('quiz run actions', () => {
     expect(session?.status).toBe('active');
   });
 
+  it.each(['reopen', 'unlock'] as const)(
+    'clears added time on %s while the clock still runs',
+    async (action) => {
+      const stub = makeStubFirestore(
+        seed([
+          response('s1', {
+            status: 'completed',
+            completedAttempts: 1,
+            attemptStartedAt: NOW - 10 * 60_000,
+            supportRun: { extraMs: 5 * 60_000 },
+          }),
+        ])
+      );
+      await run(stub, action, quiz('s1'));
+      expect(stub.get(path)?.supportRun).toEqual(FieldValue.delete());
+      expect(stub.get(path)?.attemptStartedAt).toBe(NOW - 10 * 60_000);
+    }
+  );
+
+  it('restarts the clock on reopen when only the added time was left', async () => {
+    const stub = makeStubFirestore(
+      seed([
+        response('s1', {
+          status: 'completed',
+          completedAttempts: 1,
+          attemptStartedAt: NOW - 35 * 60_000,
+          supportRun: { extraMs: 10 * 60_000 },
+        }),
+      ])
+    );
+    await run(stub, 'reopen', quiz('s1'));
+    expect(stub.get(path)?.supportRun).toEqual(FieldValue.delete());
+    expect(stub.get(path)?.attemptStartedAt).toEqual(
+      FieldValue.serverTimestamp()
+    );
+  });
+
   it('never reopens an ended quiz or an attempt still in progress', async () => {
     const ended = seed([response('s1', { status: 'completed' })]);
     ended['quiz_sessions/q1'].status = 'ended';

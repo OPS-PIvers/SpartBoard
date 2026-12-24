@@ -301,7 +301,7 @@ async function reopenQuiz(
     const ledger = await tx.get(ledgerRef);
     const deadline = quizAttemptDeadline(
       target.session,
-      r,
+      { ...r, supportRun: null },
       multiplier,
       deps.now
     );
@@ -354,9 +354,9 @@ async function reopenQuiz(
         ? {
             timeUp: FieldValue.delete(),
             attemptStartedAt: FieldValue.serverTimestamp(),
-            supportRun: FieldValue.delete(),
           }
         : {}),
+      supportRun: FieldValue.delete(),
       lastWriteAt: FieldValue.serverTimestamp(),
       supportAction: mark,
     });
