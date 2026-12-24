@@ -6,6 +6,7 @@ import {
   positionByName,
   roleEntryOf,
   staffEmailOf,
+  tabWarningsOn,
 } from '@/config/professionalLearning';
 
 const positions = [
@@ -13,6 +14,22 @@ const positions = [
   { id: 'para', name: 'Para' },
   { id: 'office', name: 'Office Staff' },
 ];
+
+describe('tabWarningsOn', () => {
+  it('stays off in a module, and follows the setting everywhere else', () => {
+    expect(tabWarningsOn({ plModuleId: 'm1', plPartId: 'p1' }, undefined)).toBe(
+      false
+    );
+    expect(tabWarningsOn({ plModuleId: 'm1', plPartId: 'p1' }, true)).toBe(
+      false
+    );
+    const folded = { plModuleId: 'staff-quiz-s1', plPartId: 'activity' };
+    expect(tabWarningsOn(folded, undefined)).toBe(true);
+    expect(tabWarningsOn(folded, false)).toBe(false);
+    expect(tabWarningsOn({}, undefined)).toBe(true);
+    expect(tabWarningsOn({}, false)).toBe(false);
+  });
+});
 
 describe('parseLearningConfig', () => {
   it('drops malformed and duplicate positions and blank tags', () => {

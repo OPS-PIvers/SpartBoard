@@ -1,6 +1,9 @@
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
-import { learningReturnHref } from '@/config/professionalLearning';
+import {
+  learningReturnHref,
+  tabWarningsOn,
+} from '@/config/professionalLearning';
 import { remainingAttempts } from '@/utils/studentAttempts';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, {
@@ -640,6 +643,10 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   }, [completeActivity, perPeriod, freezeForPeriod]);
   const tabSubmitNotice = useTabSubmitNotice();
 
+  const tabWarnings = tabWarningsOn(
+    session,
+    session?.sessionOptions?.tabWarningsEnabled
+  );
   const tabPolicy = useTabStrikePolicy({
     rules: resolveTabStrikeRules({
       settings: session?.sessionOptions ?? {},
@@ -648,14 +655,14 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         : undefined,
       live: isLive,
     }),
-    warn: session?.sessionOptions?.tabWarningsEnabled !== false,
+    warn: tabWarnings,
     serverCount: myResponse?.tabSwitchWarnings ?? 0,
     countStrike: () => reportTabSwitch(),
     oneExitLeft: !!myResponse?.unlocked && !isLive,
     submit: submitForTab,
     onSubmitted: tabSubmitNotice,
     enabled:
-      session?.sessionOptions?.tabWarningsEnabled !== false &&
+      tabWarnings &&
       joinStatus === 'joined' &&
       session?.status === 'active' &&
       !isViewOnly &&

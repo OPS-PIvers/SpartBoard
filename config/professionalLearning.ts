@@ -44,6 +44,11 @@ export const learningReturnHref = (
   return `${learningItemUrl('', 'module', moduleId)}${part}`;
 };
 
+export const tabWarningsOn = (
+  session: { plModuleId?: unknown; plPartId?: unknown } | null | undefined,
+  setting: boolean | undefined
+): boolean => setting !== false && learningReturnHref(session) === null;
+
 export const eventCodeUrl = (
   origin: string,
   moduleId: string,

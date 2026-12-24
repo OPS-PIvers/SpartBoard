@@ -222,7 +222,10 @@ import {
   type RevealedRubrics,
   type AudienceSessionFields,
 } from '@/types';
-import { learningReturnHref } from '@/config/professionalLearning';
+import {
+  learningReturnHref,
+  tabWarningsOn,
+} from '@/config/professionalLearning';
 import { ReturnToAssignmentsButton } from './ReturnToAssignmentsButton';
 import {
   countCommittedTakes,
@@ -2207,7 +2210,7 @@ export const ActiveQuiz: React.FC<{
   const timeUpFailureActive =
     timeUpFailed && !timeUpSubmitted && myResponse?.status !== 'completed';
 
-  const tabWarningsEnabled = session.tabWarningsEnabled !== false;
+  const tabWarningsEnabled = tabWarningsOn(session, session.tabWarningsEnabled);
 
   const blockCopyPaste = effectivePageProtections(
     session,
