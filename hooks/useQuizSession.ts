@@ -1010,8 +1010,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   );
 
   const mediaResponseEnabledRef = useRef(false);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
+  useLayoutEffect(() => {
+    mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
+  }, [session?.mediaResponseEnabled]);
   const paperWrittenIdsRef = useRef<readonly string[]>([]);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
