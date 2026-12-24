@@ -139,6 +139,7 @@ export const RemoteTimerControl: React.FC<RemoteTimerControlProps> = ({
             <button /* no-tour-anchor: phone remote page, never on the board */
               key={s}
               onClick={() => setPreset(s)}
+              aria-pressed={config.duration === s}
               className={`touch-manipulation px-3 py-1.5 rounded-lg text-sm font-bold transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-blue-400/60 ${
                 config.duration === s
                   ? 'bg-blue-500 text-white'

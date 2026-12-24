@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { SeatingChartGlobalConfig } from '@/types';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -18,6 +18,7 @@ interface SeatingChartConfigurationPanelProps {
 export const SeatingChartConfigurationPanel: React.FC<
   SeatingChartConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [activeBuildingId, setActiveBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -82,10 +83,14 @@ export const SeatingChartConfigurationPanel: React.FC<
 
           <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-5">
             <div>
-              <label className="text-xs font-bold text-slate-700 block mb-2">
+              <label
+                htmlFor={`${fieldId}-default-roster-source`}
+                className="text-xs font-bold text-slate-700 block mb-2"
+              >
                 Default Roster Source
               </label>
               <Select
+                id={`${fieldId}-default-roster-source`}
                 anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'seating-chart',

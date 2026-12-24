@@ -4,7 +4,7 @@ import { isElementNode, isTextEntryTarget } from '@/utils/domHelpers';
 const FOCUSABLE =
   'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, iframe, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]';
 
-const SEVERAL_STOPS_INSIDE =
+export const SEVERAL_STOPS_INSIDE =
   'input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], input[type="week"], audio, video';
 
 const FLOATING_UI = '[data-tour-ignore], [data-toast-stack]';
@@ -70,7 +70,7 @@ const focusCandidates = (root: HTMLElement): HTMLElement[] =>
 export const tabbables = (root: HTMLElement): HTMLElement[] =>
   focusCandidates(root).filter((el) => isTabStop(el, root));
 
-function nextTabStop(
+export function nextTabStop(
   root: HTMLElement,
   from: Element | null,
   backwards: boolean

@@ -975,6 +975,7 @@ export const WebcamWidget: React.FC<{
                     {...tourAttr('webcam.mirror', _widget.id, _widget.type)}
                     onClick={toggleMirror}
                     disabled={widgetConfig.isRemoteMode ? false : !stream}
+                    aria-pressed={isMirrored}
                     className={`rounded-2xl text-white transition-all ${isMirrored ? 'bg-blue-500/30 text-blue-400' : 'hover:bg-white/30'}`}
                     style={{ padding: 'min(12px, 2.5cqmin)' }}
                     title="Mirror Camera"
@@ -1148,6 +1149,7 @@ export const WebcamWidget: React.FC<{
                   </SectionLabel>
                 </div>
                 <button
+                  aria-label="Close"
                   {...tourAttr('webcam.text-close', _widget.id, _widget.type)}
                   onClick={() => setShowTextModal(false)}
                   className="hover:bg-white/30 rounded-lg text-white"
@@ -1343,6 +1345,7 @@ export const WebcamWidget: React.FC<{
                       />
                     </button>
                     <button
+                      aria-label="Close"
                       {...tourAttr(
                         'webcam.gallery-close',
                         _widget.id,

@@ -18,6 +18,7 @@ export const BubbleLetterButton: React.FC<
   <button
     {...rest}
     type={type}
+    aria-pressed={on}
     className={`h-7 w-7 shrink-0 rounded-full border text-xs font-bold disabled:cursor-wait ${
       on
         ? 'border-slate-900 bg-slate-900 text-white'

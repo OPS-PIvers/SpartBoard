@@ -54,7 +54,7 @@ export const ColumnChart: React.FC<{
   return (
     <div ref={ref} data-chart className="relative h-[200px] min-w-0">
       {width > 0 && (
-        <svg width={width} height={H} role="img" aria-label={ariaLabel}>
+        <svg width={width} height={H} role="group" aria-label={ariaLabel}>
           {yTicks.map((t) => (
             <g key={t}>
               <line

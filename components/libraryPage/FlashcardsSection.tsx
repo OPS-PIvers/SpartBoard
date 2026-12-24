@@ -15,6 +15,7 @@ import {
   MemoryFlashcardAdapter,
 } from '@/components/flashcards';
 import { useLibraryPageItem } from './useLibraryPageItem';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 export interface FlashcardsSectionSource {
   sets: FlashcardSet[];
@@ -37,14 +38,12 @@ const Page: React.FC<{ label: string; children: React.ReactNode }> = ({
   label,
   children,
 }) => (
-  <div
+  <FullPageDialog
     className="fixed inset-0 z-modal flex flex-col bg-white"
-    role="dialog"
-    aria-modal="true"
     aria-label={label}
   >
     {children}
-  </div>
+  </FullPageDialog>
 );
 
 export const FlashcardsSection: React.FC<{

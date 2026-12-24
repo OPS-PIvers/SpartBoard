@@ -40,6 +40,7 @@ import {
 import { ClassPageAgenda } from '@/components/student/landing/ClassPageAgenda';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const NO_CHECKS: TurnInMap = {};
 const OPEN_MODALS = '[aria-modal="true"]:not([data-main-menu])';
@@ -211,9 +212,7 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
   const onOpenGradeOnly = (item: DoneItem) => open(item.kind, item.sessionId);
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-label={`Student page for ${roster.name}`}
       className="fixed inset-0 flex flex-col bg-white"
       style={{ zIndex: Z_INDEX.modal }}
@@ -317,7 +316,7 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
           onExit={() => setItem(null)}
         />
       )}
-    </div>,
+    </FullPageDialog>,
     document.body
   );
 };

@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { TextAreaField, TextField } from '@/components/common/TextField';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useId, useState, useEffect, useRef } from 'react';
 import {
   Link2,
   Code,
@@ -32,6 +32,7 @@ export const EmbedConfigEditor: React.FC<{
   onChange: (config: Partial<EmbedConfig>) => void;
   label?: string;
 }> = ({ config, onChange, label }) => {
+  const fieldId = useId();
   const [activeTab, setActiveTab] = useState<EmbedTab>(() => {
     const mode = config.mode as EmbedTab | undefined;
     return mode === 'url' || mode === 'code' ? mode : 'url';
@@ -217,6 +218,7 @@ export const EmbedConfigEditor: React.FC<{
             key={tab.id}
             {...tourFieldAttr('admin.announcements.embed-tab', 'admin', tab.id)}
             onClick={() => setTab(tab.id)}
+            aria-pressed={activeTab === tab.id}
             className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
               activeTab === tab.id
                 ? 'bg-white shadow-xs text-brand-blue-primary'
@@ -232,11 +234,15 @@ export const EmbedConfigEditor: React.FC<{
       {/* URL tab */}
       {activeTab === 'url' && (
         <div className="space-y-2">
-          <label className="block text-xs font-semibold text-slate-700">
+          <label
+            htmlFor={`${fieldId}-url-to-embed`}
+            className="block text-xs font-semibold text-slate-700"
+          >
             URL to Embed
           </label>
           <div className="flex items-start gap-2">
             <TextField
+              id={`${fieldId}-url-to-embed`}
               anchor={tourAttr('admin.announcements.embed-url')}
               type="url"
               value={rawUrl}
@@ -288,10 +294,17 @@ export const EmbedConfigEditor: React.FC<{
           )}
           {isYouTubeUrl && (
             <div className="space-y-1.5 pt-1">
-              <label className="block text-xs font-semibold text-slate-700">
+              <span
+                id="announcement-start-at"
+                className="block text-xs font-semibold text-slate-700"
+              >
                 Start at
-              </label>
-              <div className="flex items-center gap-2">
+              </span>
+              <div
+                role="group"
+                aria-labelledby="announcement-start-at"
+                className="flex items-center gap-2"
+              >
                 <input
                   type="number"
                   min={0}
@@ -325,10 +338,14 @@ export const EmbedConfigEditor: React.FC<{
       {activeTab === 'code' && (
         <div className="space-y-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-custom-html-iframe-embed`}
+              className="block text-xs font-semibold text-slate-700 mb-1"
+            >
               Custom HTML / iframe Embed Code
             </label>
             <TextAreaField
+              id={`${fieldId}-custom-html-iframe-embed`}
               value={config.html ?? ''}
               anchor={tourAttr('admin.announcements.embed-html')}
               onChange={(v) => onChange({ ...config, html: v })}
@@ -483,10 +500,14 @@ export const EmbedConfigEditor: React.FC<{
 
           {/* URL input */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor={`${fieldId}-youtube-live-url`}
+              className="block text-xs font-semibold text-slate-700"
+            >
               YouTube Live URL
             </label>
             <TextField
+              id={`${fieldId}-youtube-live-url`}
               anchor={tourAttr('admin.announcements.embed-live-url')}
               type="url"
               value={rawUrl}

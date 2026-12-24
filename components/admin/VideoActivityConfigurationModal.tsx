@@ -201,6 +201,7 @@ export const VideoActivityConfigurationModal: React.FC<
             'video-activity',
             'view-list'
           )}
+          aria-pressed={view === 'list'}
           className={`flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
             view === 'list'
               ? 'border-brand-blue-primary text-brand-blue-primary'
@@ -222,6 +223,7 @@ export const VideoActivityConfigurationModal: React.FC<
             'video-activity',
             'view-settings'
           )}
+          aria-pressed={view === 'settings'}
           className={`flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
             view === 'settings'
               ? 'border-brand-blue-primary text-brand-blue-primary'
@@ -313,6 +315,9 @@ export const VideoActivityConfigurationModal: React.FC<
                                 'video-activity',
                                 `buildings-all-${activity.id}`
                               )}
+                              aria-pressed={
+                                (activity.buildings ?? []).length === 0
+                              }
                               className={`px-2.5 py-1 rounded-md text-xs font-bold border transition-all ${
                                 (activity.buildings ?? []).length === 0
                                   ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
@@ -341,6 +346,9 @@ export const VideoActivityConfigurationModal: React.FC<
                                   onClick={() =>
                                     toggleBuilding(activity, building.id)
                                   }
+                                  aria-pressed={assignedBuildings.includes(
+                                    building.id
+                                  )}
                                   className={`px-2.5 py-1 rounded-md text-xs font-bold border transition-all ${
                                     assignedBuildings.includes(building.id)
                                       ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'

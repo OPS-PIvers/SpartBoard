@@ -26,11 +26,15 @@ export const TextConfigEditor: React.FC<{
     </div>
     <div className="flex gap-3">
       <div className="flex-1">
-        <label className="block text-xs font-semibold text-slate-700 mb-1">
+        <label
+          htmlFor="announcement-text-bg"
+          className="block text-xs font-semibold text-slate-700 mb-1"
+        >
           Background Color
         </label>
         <div className="flex items-center gap-2">
           <input
+            id="announcement-text-bg"
             {...tourAttr('admin.announcements.text-bg-color')}
             type="color"
             value={config.bgColor ?? '#ffeb3b'}
@@ -43,10 +47,14 @@ export const TextConfigEditor: React.FC<{
         </div>
       </div>
       <div className="flex-1">
-        <label className="block text-xs font-semibold text-slate-700 mb-1">
+        <label
+          htmlFor="announcement-text-size"
+          className="block text-xs font-semibold text-slate-700 mb-1"
+        >
           Font Size
         </label>
         <DraftNumberField
+          id="announcement-text-size"
           {...tourAttr('admin.announcements.text-font-size')}
           min={10}
           max={72}

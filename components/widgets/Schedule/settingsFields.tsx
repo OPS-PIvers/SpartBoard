@@ -515,6 +515,7 @@ export const ScheduleListField: React.FC<{
                   key={schedule.id}
                   type="button"
                   onClick={() => handleSelect(schedule.id)}
+                  aria-pressed={selectedScheduleIdValue === schedule.id}
                   className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                     selectedScheduleIdValue === schedule.id
                       ? 'bg-brand-blue-primary text-white'
@@ -606,6 +607,7 @@ export const ScheduleListField: React.FC<{
                                 : [...selectedSchedule.days, day.id],
                             })
                           }
+                          aria-pressed={selected}
                           className={`h-6 w-6 rounded-md text-xxs font-bold transition-colors ${
                             selected
                               ? 'bg-blue-500 text-white'

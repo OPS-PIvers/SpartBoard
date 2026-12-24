@@ -12,6 +12,7 @@ import {
 import { CaseloadMessage } from './CaseloadMessage';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { PageHeader } from '@/components/common/PageHeader';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 export interface SupportRailStudent {
   id: string;
@@ -229,10 +230,8 @@ export function SupportPageShell<T extends string>({
   }
 
   return (
-    <div
+    <FullPageDialog
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="support-page-title"
     >
       <SupportPageHeader
@@ -242,6 +241,6 @@ export function SupportPageShell<T extends string>({
         anchor={anchors.close}
       />
       <div className="flex min-h-0 flex-1">{body}</div>
-    </div>
+    </FullPageDialog>
   );
 }

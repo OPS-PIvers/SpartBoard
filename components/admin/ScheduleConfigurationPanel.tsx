@@ -147,6 +147,7 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
           </div>
           <div className="col-span-2">
             <input
+              aria-label="Start time"
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
@@ -162,6 +163,7 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
           </div>
           <div className="col-span-2">
             <input
+              aria-label="End time"
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
@@ -201,6 +203,7 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
           </div>
           <div className="col-span-2 flex items-center justify-end">
             <button
+              aria-label={`Remove ${item.task || 'item'}`}
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
@@ -640,6 +643,7 @@ export const ScheduleConfigurationPanel: React.FC<
                                 : [...s.days, d.id];
                               handleUpdateSchedule(s.id, { days: newDays });
                             }}
+                            aria-pressed={isSelected}
                             className={`w-6 h-6 rounded-md text-xxs font-bold transition-colors ${
                               isSelected
                                 ? 'bg-blue-500 text-white'

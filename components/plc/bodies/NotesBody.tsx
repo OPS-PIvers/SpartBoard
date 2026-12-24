@@ -965,6 +965,7 @@ const NotesBodyInner: React.FC<
                       {...tourFieldAttr('plc-notes.doc-select', 'plc', doc.id)}
                       type="button"
                       onClick={() => handleSelectDoc(doc.id)}
+                      aria-pressed={isActive}
                       className={`w-full text-left px-3 py-2.5 border-b border-slate-100 transition-colors ${
                         isActive
                           ? 'bg-brand-blue-lighter/50'
@@ -1000,6 +1001,7 @@ const NotesBodyInner: React.FC<
                     {...tourFieldAttr('plc-notes.note-select', 'plc', note.id)}
                     type="button"
                     onClick={() => handleSelect(note.id)}
+                    aria-pressed={isActive}
                     className={`w-full text-left px-3 py-2.5 border-b border-slate-100 transition-colors ${
                       isActive
                         ? 'bg-brand-blue-lighter/50'

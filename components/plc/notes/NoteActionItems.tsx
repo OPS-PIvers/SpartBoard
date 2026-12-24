@@ -238,6 +238,9 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
         {panel ? (
           <textarea
             {...tourFieldAttr('plc-notes.action-edit', 'plc', item.id)}
+            aria-label={t('plcDashboard.notes.actionItems.title', {
+              defaultValue: 'Action items',
+            })}
             rows={1}
             value={item.text}
             readOnly={!canEdit}
@@ -251,6 +254,9 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
         ) : (
           <input
             {...tourFieldAttr('plc-notes.action-edit', 'plc', item.id)}
+            aria-label={t('plcDashboard.notes.actionItems.title', {
+              defaultValue: 'Action items',
+            })}
             type="text"
             value={item.text}
             readOnly={!canEdit}

@@ -104,6 +104,7 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
       style={{ padding: 'min(16px, 3cqmin)' }}
     >
       <button
+        aria-label="Back"
         onClick={() => setActiveCategory(null)}
         {...tourAttr('expectations.back', widget.id, widget.type)}
         className="hover:bg-slate-100 rounded-lg"

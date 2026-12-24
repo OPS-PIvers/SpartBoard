@@ -61,6 +61,7 @@ import {
   type ActivityWallsSource,
 } from './ActivityWallsSection';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const QuizzesSection = lazy(() =>
   import('./QuizzesSection').then((m) => ({ default: m.QuizzesSection }))
@@ -187,10 +188,8 @@ export const LibraryPage: React.FC<{
     []
   );
   return (
-    <div
+    <FullPageDialog
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="library-page-title"
     >
       <header className="flex h-14 shrink-0 items-center gap-3 bg-brand-blue-primary px-4 text-white shadow-xs md:h-16">
@@ -289,6 +288,6 @@ export const LibraryPage: React.FC<{
           </main>
         </LibraryPageChromeContext.Provider>
       </div>
-    </div>
+    </FullPageDialog>
   );
 };

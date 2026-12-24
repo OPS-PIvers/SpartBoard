@@ -73,6 +73,7 @@ import { WritingAssignedTab } from './WritingAssignedTab';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 type Item = WritingAssignmentDefinition;
 
@@ -760,14 +761,12 @@ export const WritingManager: React.FC<
 
       {editing &&
         (libraryPage ? (
-          <div
+          <FullPageDialog
             className="fixed inset-0 z-modal flex flex-col bg-white"
-            role="dialog"
-            aria-modal="true"
             aria-label={editing.title}
           >
             {renderEditor(editing, { backLabel: 'Back to Writing' })}
-          </div>
+          </FullPageDialog>
         ) : (
           renderEditor(editing)
         ))}

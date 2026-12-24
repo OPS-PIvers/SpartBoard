@@ -31,6 +31,7 @@ import { incrementHelpOpenCount } from '@/hooks/useHelpResources';
 import { resetGettingStartedProgress } from '@/utils/gettingStartedProgress';
 import { spaNavigate } from '@/utils/plcPath';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const CopyPageLinkButton: React.FC = () => {
   const { t } = useTranslation();
@@ -184,10 +185,8 @@ export const GettingStartedPage: React.FC = () => {
   const isEmpty = !loading && total === 0 && nextSteps.length === 0;
 
   return (
-    <div
+    <FullPageDialog
       className="fixed inset-0 z-modal h-screen [height:100dvh] overflow-y-auto overscroll-none bg-slate-50"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="getting-started-title"
     >
       <div className="mx-auto w-full max-w-3xl px-4 pt-4 pb-16 md:px-6 md:pt-6">
@@ -322,6 +321,6 @@ export const GettingStartedPage: React.FC = () => {
           </footer>
         )}
       </div>
-    </div>
+    </FullPageDialog>
   );
 };

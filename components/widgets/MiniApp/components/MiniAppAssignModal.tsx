@@ -120,6 +120,7 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
             </span>
           </div>
           <button
+            aria-label="Close"
             onClick={onClose}
             {...tourTypeAttr('mini-app.dialog-close', 'miniApp')}
             className="text-white/60 hover:text-white transition-colors"

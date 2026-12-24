@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { TextAreaField, TextField } from '@/components/common/TextField';
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useId, useState, useEffect, useCallback, useRef } from 'react';
 import {
   X,
   Save,
@@ -107,6 +107,7 @@ const EMPTY_ROUTINE_EDITOR: RoutineEditorState = {
 export const CatalystConfigurationModal: React.FC<
   CatalystConfigurationModalProps
 > = ({ isOpen, onClose, permission, onSave }) => {
+  const fieldId = useId();
   const { activeDashboard, addToast } = useDashboard();
   const { uploadCatalystImage, uploading } = useStorage();
   const { showConfirm } = useDialog();
@@ -637,10 +638,14 @@ export const CatalystConfigurationModal: React.FC<
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                    <label
+                      htmlFor={`${fieldId}-set-title`}
+                      className="block text-sm font-bold text-slate-700 mb-1.5"
+                    >
                       Set Title
                     </label>
                     <TextField
+                      id={`${fieldId}-set-title`}
                       anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'catalyst',
@@ -654,10 +659,14 @@ export const CatalystConfigurationModal: React.FC<
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                    <label
+                      htmlFor={`${fieldId}-description-optional`}
+                      className="block text-sm font-bold text-slate-700 mb-1.5"
+                    >
                       Description (Optional)
                     </label>
                     <TextAreaField
+                      id={`${fieldId}-description-optional`}
                       anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'catalyst',
@@ -761,6 +770,7 @@ export const CatalystConfigurationModal: React.FC<
                           onClick={() => openRoutineEditor(routine)}
                         />
                         <button
+                          aria-label={`Delete ${routine.title}`}
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'catalyst',
@@ -783,10 +793,14 @@ export const CatalystConfigurationModal: React.FC<
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor={`${fieldId}-routine-title`}
+                    className="block text-sm font-bold text-slate-700 mb-1.5"
+                  >
                     Routine Title
                   </label>
                   <TextField
+                    id={`${fieldId}-routine-title`}
                     anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'catalyst',
@@ -803,10 +817,14 @@ export const CatalystConfigurationModal: React.FC<
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor={`${fieldId}-description-optional-2`}
+                    className="block text-sm font-bold text-slate-700 mb-1.5"
+                  >
                     Description (Optional)
                   </label>
                   <TextAreaField
+                    id={`${fieldId}-description-optional-2`}
                     anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'catalyst',
@@ -861,6 +879,7 @@ export const CatalystConfigurationModal: React.FC<
                             title={name}
                             aria-label={name}
                             type="button"
+                            aria-pressed={isSelected}
                             className={`w-8 h-8 rounded-lg border transition-colors flex items-center justify-center ${
                               isSelected
                                 ? 'border-indigo-500 ring-2 ring-indigo-200'
@@ -925,10 +944,17 @@ export const CatalystConfigurationModal: React.FC<
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+              <span
+                id={`${fieldId}-widget-layout`}
+                className="block text-sm font-bold text-slate-700 mb-1.5"
+              >
                 Widget Layout
-              </label>
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+              </span>
+              <div
+                role="group"
+                aria-labelledby={`${fieldId}-widget-layout`}
+                className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3"
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-slate-700">

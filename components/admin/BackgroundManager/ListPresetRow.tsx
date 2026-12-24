@@ -206,6 +206,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
                 className="flex-1"
               />
               <button
+                aria-label="Save"
                 {...tourFieldAttr(
                   'admin.backgrounds.rename-save',
                   'admin',
@@ -222,6 +223,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
                 <Check className="w-3.5 h-3.5" />
               </button>
               <button
+                aria-label="Cancel"
                 {...tourFieldAttr(
                   'admin.backgrounds.rename-cancel',
                   'admin',
@@ -340,6 +342,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
                 ))}
               </datalist>
               <button
+                aria-label="Save"
                 {...tourFieldAttr(
                   'admin.backgrounds.category-save',
                   'admin',
@@ -360,6 +363,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
                 <Check className="w-3.5 h-3.5" />
               </button>
               <button
+                aria-label="Cancel"
                 {...tourFieldAttr(
                   'admin.backgrounds.category-cancel',
                   'admin',
@@ -491,6 +495,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
               >
                 {email}
                 <button
+                  aria-label={`Remove ${email}`}
                   {...tourFieldAttr(
                     'admin.backgrounds.beta-user-remove',
                     'admin',
@@ -529,6 +534,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
               className="w-full px-2 py-1 border border-slate-200 rounded-sm text-xs focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary"
             />
             <button
+              aria-label="Add email"
               {...tourFieldAttr(
                 'admin.backgrounds.beta-user-add',
                 'admin',

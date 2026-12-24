@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { ConceptWebGlobalConfig } from '@/types';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -24,6 +24,7 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
   config: baseConfig,
   onChange,
 }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const config = (baseConfig as unknown as ConceptWebGlobalConfig) ?? {
     buildingDefaults: {},
@@ -73,10 +74,14 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
           </SectionLabel>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-600 uppercase mb-2">
+              <label
+                htmlFor={`${fieldId}-width`}
+                className="block text-xs font-bold text-slate-600 uppercase mb-2"
+              >
                 Width (%)
               </label>
               <DraftNumberField
+                id={`${fieldId}-width`}
                 {...tourFieldAttr(
                   'admin.widget-config.field',
                   'concept-web',
@@ -92,10 +97,14 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 uppercase mb-2">
+              <label
+                htmlFor={`${fieldId}-height`}
+                className="block text-xs font-bold text-slate-600 uppercase mb-2"
+              >
                 Height (%)
               </label>
               <DraftNumberField
+                id={`${fieldId}-height`}
                 {...tourFieldAttr(
                   'admin.widget-config.field',
                   'concept-web',

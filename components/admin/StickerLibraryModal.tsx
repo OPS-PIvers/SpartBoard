@@ -265,6 +265,7 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
                           )}
                           key={level}
                           onClick={() => toggleGradeLevel(sticker.url, level)}
+                          aria-pressed={isSelected}
                           className={`px-2 py-1.5 rounded-lg text-xxs font-black uppercase transition-all border-2 ${
                             isSelected
                               ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'

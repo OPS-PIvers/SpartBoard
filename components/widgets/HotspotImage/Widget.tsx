@@ -147,6 +147,7 @@ export const HotspotImageWidget: React.FC<{ widget: WidgetData }> = ({
                     <button
                       aria-label={`Open hotspot: ${spot.title || 'Untitled'}`}
                       onClick={(e) => handlePinClick(spot.id, e)}
+                      aria-pressed={isActive}
                       className={`relative flex items-center justify-center rounded-full transition-all focus:outline-hidden focus:ring-2 focus:ring-blue-400
                         ${
                           isActive

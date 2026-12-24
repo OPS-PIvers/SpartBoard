@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import React from 'react';
+import React, { useId } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -35,6 +35,7 @@ export const PollConfigurationPanel: React.FC<PollConfigurationPanelProps> = ({
   config,
   onChange,
 }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -119,12 +120,16 @@ export const PollConfigurationPanel: React.FC<PollConfigurationPanelProps> = ({
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
         {/* Default Question */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase block mb-1">
+          <label
+            htmlFor={`${fieldId}-default-question`}
+            className="text-xxs font-bold text-slate-500 uppercase block mb-1"
+          >
             Default Question
           </label>
           <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 flex items-center gap-2 shadow-xs focus-within:ring-2 focus-within:ring-brand-blue-primary focus-within:border-brand-blue-primary transition-all">
             <Type className="w-4 h-4 text-slate-400 shrink-0" />
             <input
+              id={`${fieldId}-default-question`}
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'poll',

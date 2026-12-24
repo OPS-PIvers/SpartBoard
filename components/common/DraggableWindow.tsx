@@ -2958,6 +2958,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                 <input
                   autoFocus
                   data-widget-portal=""
+                  aria-label={title}
                   {...tourAttr('widget.title-input', widget.id, widget.type)}
                   type="text"
                   value={tempTitle}

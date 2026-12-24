@@ -78,6 +78,7 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
               style={{ padding: 'min(8px, 1.5cqmin) min(12px, 2.5cqmin)' }}
             >
               <button
+                aria-label="Back"
                 {...tourAttr('catalyst.back', widget.id, widget.type)}
                 onClick={() => setActiveSetId(null)}
                 className="rounded-full hover:bg-slate-200 transition-colors text-slate-600"

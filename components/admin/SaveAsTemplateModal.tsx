@@ -501,6 +501,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                     )}
                     key={b.id}
                     onClick={() => toggleBuilding(b.id)}
+                    aria-pressed={newBuildings.includes(b.id)}
                     className={`px-3 py-1 rounded-full text-xs font-bold border transition-all ${
                       newBuildings.includes(b.id)
                         ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
