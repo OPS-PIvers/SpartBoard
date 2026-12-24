@@ -407,6 +407,12 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       ),
     [myResponse?.answers]
   );
+  const [viewOnlyAnsweredIds, setViewOnlyAnsweredIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const passedQuestionIds = isViewOnly
+    ? viewOnlyAnsweredIds
+    : answeredQuestionIds;
 
   const handleJoin = async () => {
     if (!pin.trim() || !sessionId) return;
@@ -480,7 +486,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         return;
       }
 
-      if (!isViewOnly) {
+      if (isViewOnly) {
+        setViewOnlyAnsweredIds((prev) => new Set(prev).add(activeQuestion.id));
+      } else {
         try {
           await submitAnswer(
             activeQuestion.id,
@@ -774,7 +782,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       ? scoredQuestions.filter((q) =>
           myResponse?.answers.some((a) => a.questionId === q.id)
         ).length
-      : (myResponse?.answers.length ?? 0);
+      : isViewOnly
+        ? viewOnlyAnsweredIds.size
+        : (myResponse?.answers.length ?? 0);
     const totalQuestions = scoredQuestions.length;
     const correctnessQuestions = scoredQuestions.filter((q) => {
       if (q.type !== 'SA') return true;
@@ -992,7 +1002,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     return <FullPageLoader message="Loading activity…" />;
   }
 
-  const answeredCount = myResponse?.answers.length ?? 0;
+  const answeredCount = isViewOnly
+    ? viewOnlyAnsweredIds.size
+    : (myResponse?.answers.length ?? 0);
   const totalQuestions = sortedQuestions.length;
 
   const working =
@@ -1116,7 +1128,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
               <VideoPlayer
                 youtubeUrl={session?.youtubeUrl ?? ''}
                 questions={sortedQuestions}
-                answeredQuestionIds={answeredQuestionIds}
+                answeredQuestionIds={passedQuestionIds}
                 onQuestionTrigger={handleQuestionTrigger}
                 onVideoEnd={handleVideoEnd}
                 questionVisible={activeQuestion !== null || activeNote !== null}
