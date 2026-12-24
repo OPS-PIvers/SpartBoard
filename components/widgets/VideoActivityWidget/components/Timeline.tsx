@@ -1,3 +1,4 @@
+import { plainPromptText } from '@/utils/promptMath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
   useCallback,
@@ -301,7 +302,7 @@ export const Timeline: React.FC<TimelineProps> = ({
             ...questions.map((q) => ({
               id: q.id,
               timestamp: q.timestamp,
-              text: q.text,
+              text: plainPromptText(q.text),
               isNote: false,
             })),
             ...(notes ?? []).map((n) => ({
