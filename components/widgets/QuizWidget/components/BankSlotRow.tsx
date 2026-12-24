@@ -138,13 +138,18 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
 }) => {
   const source = findSlotSource(bankApi?.sources, slot);
   const sourceKey = source?.key ?? null;
-  const [load, setLoad] = useState<LoadState>({ status: 'idle' });
+  const [load, setLoad] = useState<LoadState>(() =>
+    bankApi && source ? { status: 'loading' } : { status: 'idle' }
+  );
+  const [loadSourceKey, setLoadSourceKey] = useState(sourceKey);
+  if (sourceKey !== loadSourceKey) {
+    setLoadSourceKey(sourceKey);
+    if (bankApi && source) setLoad({ status: 'loading' });
+  }
 
   useEffect(() => {
     if (!bankApi || !source) return;
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading state for the bank fetch
-    setLoad({ status: 'loading' });
     bankApi
       .loadBankContent(source)
       .then((content) => {

@@ -742,8 +742,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       setAssignStudentsByClass({});
       setAssignWritten(DEFAULT_WRITTEN_ANSWERS);
       assignWhenState.reseed(quizWhenSeed());
-      // eslint-disable-next-line react-hooks/refs -- reset with the adjust-state-while-rendering block
-      loadedAssignQuizDataForRef.current = null;
       const defaults = buildDefaultAssignOptions(
         config,
         assignTarget.id,
@@ -777,6 +775,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   };
 
   useEffect(() => {
+    loadedAssignQuizDataForRef.current = null;
     handleExpandIndividualTargeting();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignTarget]);

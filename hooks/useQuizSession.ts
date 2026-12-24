@@ -977,8 +977,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   const sessionDistrictRef = useRef<{ orgId?: string }>({});
   const isAnonymousRef = useRef<boolean | null>(null);
   const myResponseRef = useRef<QuizResponse | null>(null);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  myResponseRef.current = myResponse;
+  useLayoutEffect(() => {
+    myResponseRef.current = myResponse;
+  }, [myResponse]);
   const committedAnswersRef = useRef<CommittedAnswers | null>(null);
   const inFlightDraftsRef = useRef<Set<Promise<unknown>>>(new Set());
   const inFlightTxRef = useRef<Set<Promise<unknown>>>(new Set());
@@ -1009,11 +1010,13 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   );
 
   const mediaResponseEnabledRef = useRef(false);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
+  useLayoutEffect(() => {
+    mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
+  }, [session?.mediaResponseEnabled]);
   const paperWrittenIdsRef = useRef<readonly string[]>([]);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
+  useLayoutEffect(() => {
+    paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
+  }, [session?.paperWrittenQuestionIds]);
   const isPaperAnswered = useCallback(
     (existing: QuizResponse, questionId: string) =>
       !!existing.answers?.some(

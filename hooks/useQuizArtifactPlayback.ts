@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { ArtifactSlot } from '@/types';
@@ -69,10 +75,15 @@ export function useQuizArtifactPlayback(
 
   if (artifactId !== loadedArtifactId) {
     setLoadedArtifactId(artifactId);
-    // eslint-disable-next-line react-hooks/refs -- invalidates in-flight fetches while adjusting state on artifact change
-    generationRef.current += 1;
     setState({ phase: 'idle' });
   }
+
+  useLayoutEffect(
+    () => () => {
+      generationRef.current += 1;
+    },
+    [artifactId]
+  );
 
   useEffect(() => {
     return () => {
