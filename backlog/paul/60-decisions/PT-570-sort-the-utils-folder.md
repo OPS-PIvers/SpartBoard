@@ -1,0 +1,2 @@
+- [ ] **PT-570 🤖 Plan sorting the utils folder.** Move about 690 files in `utils/` into topic folders. Every open PR would conflict, so it needs a quiet week. After PT-569. You lean yes (2026-12-24), but no code moves until you've approved a plan.
+  > Do not change any code. For PT-570, propose topic folders for utils/ and a way to move files without breaking open PRs, then grill me on it. Write the plan in docs/plans/ and, once I approve it, file the slices in the agent backlog and delete PT-570.

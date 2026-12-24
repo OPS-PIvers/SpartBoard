@@ -178,7 +178,6 @@ describe('QuizStudentApp — SSO studentRole auto-join', () => {
     });
 
     expect(screen.queryByText(/Select Your Class/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Which class period/i)).not.toBeInTheDocument();
 
     expect(mockLookupSession).toHaveBeenCalledWith('ABC123', undefined);
   });

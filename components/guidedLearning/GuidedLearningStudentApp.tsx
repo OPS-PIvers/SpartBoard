@@ -664,9 +664,6 @@ const FinishedCard: React.FC<{
         <h2 id="gl-finished-title" className="text-xl font-bold text-white">
           {t('glStudent.finished.title')}
         </h2>
-        <p className="mt-1 text-sm text-slate-300">
-          {t('glStudent.finished.body')}
-        </p>
         <div className="mt-5 flex flex-col gap-2">
           <Button
             {...tourAttr('student.guided-learning.finished-submit')}

@@ -14,7 +14,6 @@ import { INTERACTION_ORDER } from './studioOptions';
 import {
   ChoiceGroup,
   Field,
-  hintClass,
   inputClass,
   quietButtonClass,
 } from './panelControls';
@@ -248,10 +247,7 @@ export const StudioStepPlayback: React.FC<{
           }
           className="mt-0.5"
         />
-        <span className="flex flex-col gap-0.5">
-          <span className="text-xs font-bold">{t('glStudio.hideMarker')}</span>
-          <span className={hintClass}>{t('glStudio.hideMarkerHint')}</span>
-        </span>
+        <span className="text-xs font-bold">{t('glStudio.hideMarker')}</span>
       </label>
     </div>
   );
