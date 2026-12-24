@@ -203,6 +203,7 @@ type PaperAnswer = Pick<
 
 function hybridSeatOf(response: QuizResponse, hybridOn: boolean) {
   if (!hybridOn) return null;
+  if (response.paperBatchId && response.paperSeat !== undefined) return null;
   const seat = paperSeatOf(response);
   return seat && seat.batchId !== response.paperBatchId ? seat : null;
 }
@@ -472,7 +473,8 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   const warnKey = options.keyMode !== 'off' && (sessionLive || unfinished > 0);
   const wantsSheets = sheetsAvailable && options.layout !== 'report';
   const online = wantsSheets
-    ? chosen.filter((s) => !s.response.paperBatchId).length
+    ? chosen.filter((s) => !s.response.paperBatchId && !s.student.sheet?.hybrid)
+        .length
     : 0;
   const lostSheets =
     wantsSheets && batchesReady
