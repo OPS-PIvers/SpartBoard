@@ -311,6 +311,55 @@ describe('useVideoActivitySessionStudent — per-period joins', () => {
     });
     expect(updateDoc).not.toHaveBeenCalled();
   });
+
+  const submitted = {
+    studentUid: 'sso-1',
+    joinedAt: 1,
+    answers: [{ questionId: 'q1', answer: 'a', answeredAt: 2 }],
+    completedAt: 3,
+    score: 80,
+    completedAttempts: 1,
+    classId: 'A',
+    classPeriod: 'P1',
+  };
+
+  it('keeps a waiting attempt when results are published before the class opens', async () => {
+    signInAs('sso-1', false, ['A']);
+    docs['video_activity_sessions/s1'] = buildSession();
+    docs['video_activity_sessions/s1/responses/sso-1'] = submitted;
+    const { result } = await join();
+    expect(result.current.retakePending).toBe(true);
+    await act(async () => {
+      snapCbs['video_activity_sessions/s1']({
+        exists: () => true,
+        data: () =>
+          buildSession({
+            ...({
+              scoreVisibility: 'score-only',
+              scorePublishedAt: 9,
+            } as Partial<VideoActivitySession>),
+            periodAccess: { A: period('open', 'P1'), B: period('open', 'P3') },
+          }),
+      });
+      await Promise.resolve();
+    });
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+
+  it('keeps the submitted attempt on screen when a new attempt is refused', async () => {
+    signInAs('sso-1', false, ['A']);
+    docs['video_activity_sessions/s1'] = buildSession({
+      periodAccess: { A: period('open', 'P1'), B: period('open', 'P3') },
+    });
+    docs['video_activity_sessions/s1/responses/sso-1'] = submitted;
+    (updateDoc as Mock).mockRejectedValueOnce(
+      Object.assign(new Error('denied'), { code: 'permission-denied' })
+    );
+    const { result } = await join();
+    expect(updateDoc).toHaveBeenCalled();
+    expect(result.current.joinStatus).toBe('joined');
+    expect(result.current.error).toBeNull();
+  });
 });
 
 describe('useVideoActivitySessionStudent — view-only link', () => {

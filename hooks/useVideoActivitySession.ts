@@ -1083,16 +1083,28 @@ export const useVideoActivitySessionStudent =
                 uid,
                 isAnonymous
               );
-              if (allowed(sessionData))
-                await updateDoc(effectiveResponseRef, reset);
-              else if (
-                !canEnterNow &&
-                !resultsPublishedToStudent(sessionData, existing)
+              const resetRefused =
+                allowed(sessionData) &&
+                (await updateDoc(effectiveResponseRef, reset).then(
+                  () => false,
+                  (err: unknown) => {
+                    if ((err as { code?: string }).code !== 'permission-denied')
+                      throw err;
+                    return true;
+                  }
+                ));
+              const waitsForClass = (s: VideoActivitySession) =>
+                !resultsPublishedToStudent(s, existing);
+              if (
+                resetRefused ||
+                (!allowed(sessionData) &&
+                  !canEnterNow &&
+                  waitsForClass(sessionData))
               ) {
                 deferredResetRef.current = {
                   ref: effectiveResponseRef,
                   updates: reset,
-                  allowed,
+                  allowed: (s) => allowed(s) && waitsForClass(s),
                 };
                 setRetakePending(true);
               }

@@ -774,6 +774,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     !isLive &&
     session?.status !== 'ended' &&
     !(windowGated && studentWindow.state === 'closed') &&
+    !(gated && !canEnter) &&
     myResponse != null &&
     isVaResponseCompleted(myResponse)
       ? remainingAttempts(

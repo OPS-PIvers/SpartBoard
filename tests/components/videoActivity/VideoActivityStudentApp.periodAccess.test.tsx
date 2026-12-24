@@ -214,6 +214,7 @@ describe('VideoActivityStudentApp — per-period access', () => {
       render(<VideoActivityStudentApp />);
       expect(await screen.findByText('80%')).toBeInTheDocument();
       expect(screen.queryByText(/ correct$/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'New attempt' })).toBeNull();
     }
   );
 
