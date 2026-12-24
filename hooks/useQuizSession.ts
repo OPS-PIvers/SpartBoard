@@ -2584,7 +2584,13 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   );
   const submitPart = useCallback(
     (part: number, held: boolean) =>
-      writePartState({ partsDone: part, partHeld: held ? true : null }),
+      writePartState({
+        partsDone: part,
+        partHeld: held ? true : null,
+        ...(myResponseRef.current?.status === 'joined'
+          ? { status: 'in-progress' }
+          : {}),
+      }),
     [writePartState]
   );
   const resumePart = useCallback(

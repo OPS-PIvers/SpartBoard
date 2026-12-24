@@ -103,6 +103,18 @@ describe('student response', () => {
     );
   });
 
+  it('finishing a part with nothing typed marks the student as started', async () => {
+    await seed({ status: 'joined' });
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), responsePath), {
+        partsDone: 1,
+        partHeld: true,
+        status: 'in-progress',
+        lastWriteAt: serverTimestamp(),
+      })
+    );
+  });
+
   it('clearing the hold, and a new attempt deleting both fields, SUCCEEDS', async () => {
     await seed({ partsDone: 1, partHeld: true });
     await assertSucceeds(
