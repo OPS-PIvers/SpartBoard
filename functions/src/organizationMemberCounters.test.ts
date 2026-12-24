@@ -363,6 +363,21 @@ describe('planMemberCounterDeltas member status', () => {
     });
   });
 
+  it('activate and move building in one write (invited high -> active middle)', () => {
+    const deltas = planMemberCounterDeltas(
+      member({ buildingIds: ['orono-high'], status: 'invited' }),
+      member({ buildingIds: ['orono-middle'], status: 'active' })
+    );
+    expect(deltas.orgDelta).toBe(1);
+    expect(Object.fromEntries(deltas.buildingDeltas)).toEqual({
+      'orono-middle': 1,
+    });
+    expect(deltas.buildingDeltas.has('orono-high')).toBe(false);
+    expect(Object.fromEntries(deltas.emailDomainDeltas)).toEqual({
+      'orono.k12.mn.us': 1,
+    });
+  });
+
   it('building change on an invited member moves no totals', () => {
     const deltas = planMemberCounterDeltas(
       member({ buildingIds: ['orono-high'], status: 'invited' }),
