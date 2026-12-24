@@ -204,20 +204,13 @@ describe('answer box lookup', () => {
     expect(findAnswerBox(twoPages, 3, 'slotQ')).toBeNull();
   });
 
-  it('prefers a full paper seat over a written-answers seat', () => {
+  it('prefers the written-answers stack on a hybrid response', () => {
     expect(
       paperSeatOf({
         paperWrittenBatchId: 'w',
         paperWrittenSeat: 4,
         paperBatchId: 'p',
         paperSeat: 1,
-      })
-    ).toEqual({ batchId: 'p', seat: 1 });
-    expect(
-      paperSeatOf({
-        paperWrittenBatchId: 'w',
-        paperWrittenSeat: 4,
-        paperBatchId: 'p',
       })
     ).toEqual({ batchId: 'w', seat: 4 });
     expect(paperSeatOf({ paperBatchId: 'p', paperSeat: 1 })).toEqual({

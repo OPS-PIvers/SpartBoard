@@ -253,6 +253,11 @@ beforeEach(() => {
   restMock.getColumnCategory.mockReset().mockResolvedValue('7');
   deleteLineItemMock.mockReset().mockResolvedValue('deleted');
   nrpsMock.mockReset().mockResolvedValue([INSTRUCTOR_MEMBER]);
+  completeNrpsMock
+    .mockReset()
+    .mockImplementation((url: string, token: string): unknown =>
+      nrpsMock(url, token)
+    );
 
   docs.set('quiz_sessions/S1', {
     teacherUid: 'teacher-1',
@@ -420,6 +425,31 @@ describe('ltiPushToolColumnV1', () => {
     expect((res.sections as { status: string }[]).map((s) => s.status)).toEqual(
       ['failed', 'pushed']
     );
+  });
+
+  it('fails a section whose roster is cut short, without creating a column', async () => {
+    completeNrpsMock.mockRejectedValueOnce(
+      new Error('NRPS membership roster was cut short')
+    );
+    const res = await push({ auth: T, data: pushData });
+    expect((res.sections as { status: string }[]).map((s) => s.status)).toEqual(
+      ['failed', 'pushed']
+    );
+    expect(pushSectionMock).toHaveBeenCalledTimes(1);
+    expect(pushSectionMock.mock.calls[0][1]).toMatchObject({
+      section: { contextId: '222' },
+    });
+  });
+
+  it('reports every entry as section failed when no roster is complete', async () => {
+    completeNrpsMock.mockRejectedValue(
+      new Error('NRPS membership roster was cut short')
+    );
+    const res = await push({ auth: T, data: pushData });
+    expect((res.results as { reason?: string }[]).map((r) => r.reason)).toEqual(
+      ['section failed', 'section failed']
+    );
+    expect(pushSectionMock).not.toHaveBeenCalled();
   });
 
   it('refuses sections the caller no longer teaches, sharing one NRPS read', async () => {

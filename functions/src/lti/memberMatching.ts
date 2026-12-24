@@ -33,9 +33,11 @@ export async function matchLearners(
   } catch (err) {
     console.warn(`[${logTag}] class roster lookup failed:`, safeErr(err));
   }
-  const emailCounts = new Map<string, number>();
+  const usersByEmail = new Map<string, Set<string>>();
   for (const m of learners) {
-    if (m.email) emailCounts.set(m.email, (emailCounts.get(m.email) ?? 0) + 1);
+    if (!m.email) continue;
+    const users = usersByEmail.get(m.email) ?? new Set<string>();
+    usersByEmail.set(m.email, users.add(m.userId));
   }
   const out = new Map<string, MatchedLearner>();
   const ambiguous = new Set<string>();
@@ -53,7 +55,7 @@ export async function matchLearners(
     const learner = { sub: m.userId, subUid: subUids[i] };
     claim(subUids[i], learner);
     claim(bridged.get(subUids[i]), learner);
-    if (m.email && emailCounts.get(m.email) === 1) {
+    if (m.email && usersByEmail.get(m.email)?.size === 1) {
       claim(byEmail.get(m.email), learner);
     }
   });

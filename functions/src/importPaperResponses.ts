@@ -1616,12 +1616,8 @@ async function importSeat(
               ])
             )
           : {}),
-        ...(existing && existing.paperBatchId !== ctx.batchId
-          ? {
-              paperWrittenBatchId: admin.firestore.FieldValue.delete(),
-              paperWrittenSeat: admin.firestore.FieldValue.delete(),
-            }
-          : {}),
+        paperWrittenBatchId: admin.firestore.FieldValue.delete(),
+        paperWrittenSeat: admin.firestore.FieldValue.delete(),
         ...(ctx.servedQuestionIds
           ? { servedQuestionIds: ctx.servedQuestionIds }
           : {}),

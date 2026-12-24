@@ -1012,6 +1012,15 @@ describe('pushSection: matching', () => {
     ]);
   });
 
+  it('keeps an email match when one learner is listed twice', async () => {
+    members = [learner('3', 'c@school.edu'), learner('3', 'c@school.edu')];
+    const out = await pushSection(
+      deps,
+      input({ grades: [{ pseudonymUid: 'cl-carol', pointsEarned: 5 }] })
+    );
+    expect(out.results[0].ok).toBe(true);
+  });
+
   it('matches a test-class section by member email', async () => {
     deps.testClassUids = vi.fn(
       async () => new Map([['b@school.edu', 'test-bob']])
