@@ -111,7 +111,7 @@ export const BackgroundsUploadsPanel: React.FC<
           tourOverrides={{ upload: tourAttr('backgrounds.upload') }}
         />
         {!isInitialized && (
-          <p className="text-xxs text-slate-400 mt-2 text-center">
+          <p className="text-xxs text-slate-500 mt-2 text-center">
             {t('backgrounds.driveNotConnected', {
               defaultValue: 'Google Drive must be connected to upload.',
             })}
@@ -120,14 +120,14 @@ export const BackgroundsUploadsPanel: React.FC<
       </div>
 
       {loadingUploads ? (
-        <div className="flex items-center justify-center py-8 text-slate-400 text-sm">
+        <div className="flex items-center justify-center py-8 text-slate-500 text-sm">
           <Spinner size="sm" className="mr-2" />
           {t('backgrounds.loadingUploads', {
             defaultValue: 'Loading your uploads…',
           })}
         </div>
       ) : uploadItems.length === 0 ? (
-        <p className="text-center text-sm text-slate-400 py-8">
+        <p className="text-center text-sm text-slate-500 py-8">
           {t('backgrounds.noUploadsYet', {
             defaultValue: 'You have not uploaded any backgrounds yet.',
           })}

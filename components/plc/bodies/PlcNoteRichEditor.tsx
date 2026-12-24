@@ -417,12 +417,12 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
           onFocus={() =>
             document.execCommand('defaultParagraphSeparator', false, 'p')
           }
-          className="plc-note-rich plc-note-sizes rich-text-content min-h-full w-full p-4 text-sm text-slate-700 leading-relaxed focus:outline-hidden"
+          className="plc-note-rich plc-note-sizes rich-text-content min-h-full w-full p-4 text-sm text-slate-700 leading-relaxed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary"
         />
         {isEmpty && !readOnly && (
           <div
             aria-hidden
-            className="absolute top-4 left-4 text-sm text-slate-300 pointer-events-none select-none"
+            className="absolute top-4 left-4 text-sm text-slate-500 pointer-events-none select-none"
           >
             {t('plcDashboard.notes.rich.placeholder', {
               defaultValue: 'Write your notes',

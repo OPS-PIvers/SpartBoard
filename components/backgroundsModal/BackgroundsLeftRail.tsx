@@ -70,13 +70,13 @@ export const BackgroundsLeftRail: React.FC<BackgroundsLeftRailProps> = ({
       )}
 
       {categories.length > 0 && (
-        <div className="mt-3 px-3 text-xxs font-bold text-slate-400 uppercase tracking-widest">
+        <div className="mt-3 px-3 text-xxs font-bold text-slate-500 uppercase tracking-widest">
           {t('backgrounds.media', { defaultValue: 'Media' })}
         </div>
       )}
       {categories.map((c) => item({ kind: 'category', name: c }, c, true))}
 
-      <div className="mt-3 px-3 text-xxs font-bold text-slate-400 uppercase tracking-widest">
+      <div className="mt-3 px-3 text-xxs font-bold text-slate-500 uppercase tracking-widest">
         {t('backgrounds.solids', { defaultValue: 'Solids' })}
       </div>
       {item(
@@ -95,7 +95,7 @@ export const BackgroundsLeftRail: React.FC<BackgroundsLeftRailProps> = ({
         true
       )}
 
-      <div className="mt-3 px-3 text-xxs font-bold text-slate-400 uppercase tracking-widest">
+      <div className="mt-3 px-3 text-xxs font-bold text-slate-500 uppercase tracking-widest">
         {t('backgrounds.yours', { defaultValue: 'Yours' })}
       </div>
       {item(

@@ -67,7 +67,7 @@ export const AutosaveIndicator: React.FC<{
   if (status === 'pending') {
     return (
       <div
-        className={`flex items-center gap-1.5 text-sm font-bold ${onAccent ? 'text-white/70' : 'text-slate-400'}`}
+        className={`flex items-center gap-1.5 text-sm font-bold ${onAccent ? 'text-white/70' : 'text-slate-500'}`}
       >
         <span role="status">Unsaved changes</span>
       </div>

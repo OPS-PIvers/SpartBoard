@@ -196,7 +196,7 @@ export const ScoreboardConfigurationPanel: React.FC<
             ))}
 
             {teams.length === 0 && (
-              <div className="text-center py-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-xxs italic">
+              <div className="text-center py-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 text-xxs italic">
                 No default teams configured.
               </div>
             )}
@@ -215,7 +215,7 @@ export const ScoreboardConfigurationPanel: React.FC<
             <Plus className="w-3 h-3" /> Add Team
           </Button>
           {teams.length >= 8 && (
-            <p className="text-xxs text-slate-400 text-center mt-1">
+            <p className="text-xxs text-slate-500 text-center mt-1">
               Maximum 8 teams
             </p>
           )}

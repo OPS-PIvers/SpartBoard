@@ -399,7 +399,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                 }`}
               >
                 {roster.name}
-                <span className="block text-xxs font-medium text-slate-400">
+                <span className="block text-xxs font-medium text-slate-500">
                   {roster.studentCount}{' '}
                   {t('assignStudentPicker.students', {
                     defaultValue: 'students',
@@ -454,7 +454,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                             ` (${targetableMembers.length}/${members.length})`}
                         </Button>
                         {hasSkipped && (
-                          <span className="text-xxs text-slate-400 pl-1 max-w-44">
+                          <span className="text-xxs text-slate-500 pl-1 max-w-44">
                             {t('assignStudentPicker.groupSkippedNote', {
                               names: skippedMembers
                                 .map(studentDisplayName)
@@ -472,7 +472,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
             </div>
           ))}
           {rosters.length === 0 && (
-            <p className="text-xs text-slate-400 italic px-4 py-3">
+            <p className="text-xs text-slate-500 italic px-4 py-3">
               {t('assignStudentPicker.noRosters', {
                 defaultValue: 'No rosters available.',
               })}
@@ -534,7 +534,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                     <span className="text-sm text-slate-800">{row.name}</span>
                   </span>
                   {disabled && (
-                    <span className="text-xxs text-slate-400 pl-6">
+                    <span className="text-xxs text-slate-500 pl-6">
                       {t('assignStudentPicker.needsSso', {
                         defaultValue:
                           'Individual assignment requires ClassLink sign-in',

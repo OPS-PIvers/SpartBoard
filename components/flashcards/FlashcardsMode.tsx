@@ -280,7 +280,7 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
               <span
                 className={cx(
                   'absolute font-bold',
-                  dark ? 'text-white/65' : 'text-slate-500'
+                  dark ? 'text-white/85' : 'text-slate-500'
                 )}
                 style={{
                   bottom: edge ?? 'min(18px, 4cqmin)',

@@ -152,7 +152,7 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
             disabled={isSaving || !hasUnsavedChanges}
             className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
               hasUnsavedChanges
-                ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-xs'
+                ? 'bg-orange-700 hover:bg-orange-800 text-white shadow-xs'
                 : 'bg-brand-blue-primary hover:bg-brand-blue-dark text-white'
             }`}
           >
@@ -197,7 +197,7 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
 
         {/* Sticker grid */}
         {normalizedStickers.length === 0 ? (
-          <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
+          <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-500">
             <ImageIcon className="w-12 h-12 mb-4 opacity-20" />
             <SectionLabel
               as="p"
@@ -269,7 +269,7 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
                           className={`px-2 py-1.5 rounded-lg text-xxs font-black uppercase transition-all border-2 ${
                             isSelected
                               ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
-                              : 'bg-white text-slate-400 border-slate-100 hover:border-slate-200 hover:text-slate-500'
+                              : 'bg-white text-slate-500 border-slate-100 hover:border-slate-200 hover:text-slate-500'
                           }`}
                         >
                           {level}

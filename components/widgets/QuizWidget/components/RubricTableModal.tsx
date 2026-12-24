@@ -660,7 +660,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       {...tourFieldAttr('quiz-grading.rubric-table-field', 'quiz', 'title')}
       className={
         picker
-          ? 'min-w-0 flex-1 rounded-l-md bg-transparent px-2 py-1.5 text-base font-bold text-slate-900 placeholder:text-slate-400 focus:outline-hidden'
+          ? 'min-w-0 flex-1 rounded-l-md bg-transparent px-2 py-1.5 text-base font-bold text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary'
           : `${fieldBase} py-1.5 text-base font-bold focus:ring-white/70`
       }
     />

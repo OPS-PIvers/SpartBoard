@@ -91,7 +91,7 @@ export const StockPhotoPicker: React.FC<StockPhotoPickerProps> = ({
       maxWidth="max-w-4xl"
       contentClassName="px-0"
       footer={
-        <p className="text-xs text-slate-400 text-center">
+        <p className="text-xs text-slate-500 text-center">
           Photos provided by{' '}
           <a
             href="https://www.pexels.com"
@@ -122,7 +122,7 @@ export const StockPhotoPicker: React.FC<StockPhotoPickerProps> = ({
           )}
 
           {!error && photos.length === 0 && !loading && (
-            <div className="text-center py-12 text-slate-400">
+            <div className="text-center py-12 text-slate-500">
               <ImageOff size={32} className="mx-auto mb-2 opacity-50" />
               <p className="text-sm">No photos found</p>
             </div>

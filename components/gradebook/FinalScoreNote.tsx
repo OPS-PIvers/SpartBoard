@@ -16,23 +16,23 @@ const FLAG_CHIP: Record<string, { solid: string; auto: string }> = {
     auto: 'bg-white text-brand-red-primary ring-brand-red-primary',
   },
   amber: {
-    solid: 'bg-amber-600 text-white',
+    solid: 'bg-amber-700 text-white',
     auto: 'bg-white text-amber-700 ring-amber-600',
   },
   orange: {
-    solid: 'bg-orange-600 text-white',
+    solid: 'bg-orange-700 text-white',
     auto: 'bg-white text-orange-700 ring-orange-600',
   },
   emerald: {
-    solid: 'bg-emerald-600 text-white',
+    solid: 'bg-emerald-700 text-white',
     auto: 'bg-white text-emerald-700 ring-emerald-600',
   },
   teal: {
-    solid: 'bg-teal-600 text-white',
+    solid: 'bg-teal-700 text-white',
     auto: 'bg-white text-teal-700 ring-teal-600',
   },
   sky: {
-    solid: 'bg-sky-600 text-white',
+    solid: 'bg-sky-700 text-white',
     auto: 'bg-white text-sky-700 ring-sky-600',
   },
   blue: {

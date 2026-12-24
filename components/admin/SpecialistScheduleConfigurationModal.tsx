@@ -400,7 +400,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
           onClick={() => void handleSave()}
           {...tourTypeAttr('admin.widget-config.save', 'specialist-schedule')}
           disabled={saving || loadFailed || loading}
-          className="px-8 py-2.5 bg-teal-600 text-white rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20 hover:bg-teal-700 transition-all flex items-center gap-2 disabled:opacity-50"
+          className="px-8 py-2.5 bg-teal-700 text-white rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20 hover:bg-teal-800 transition-all flex items-center gap-2 disabled:opacity-50"
         >
           {saving ? (
             <>
@@ -504,7 +504,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                             'rotationMode-calendar'
                           )}
                           aria-pressed={!isBlockMode}
-                          className={`px-3 py-1 text-xs font-bold rounded-sm ${!isBlockMode ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-500 hover:bg-slate-50'}`}
+                          className={`px-3 py-1 text-xs font-bold rounded-sm ${!isBlockMode ? 'bg-teal-700 text-white shadow-xs' : 'text-slate-500 hover:bg-slate-50'}`}
                         >
                           Day Cycle
                         </button>
@@ -516,7 +516,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                             'rotationMode-blocks'
                           )}
                           aria-pressed={isBlockMode}
-                          className={`px-3 py-1 text-xs font-bold rounded-sm ${isBlockMode ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-500 hover:bg-slate-50'}`}
+                          className={`px-3 py-1 text-xs font-bold rounded-sm ${isBlockMode ? 'bg-teal-700 text-white shadow-xs' : 'text-slate-500 hover:bg-slate-50'}`}
                         >
                           Date Blocks
                         </button>
@@ -637,7 +637,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                           key={num}
                           className="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-100"
                         >
-                          <span className="text-xxs font-black text-slate-400 w-4">
+                          <span className="text-xxs font-black text-slate-500 w-4">
                             {num}
                           </span>
                           <input
@@ -674,7 +674,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                       <Settings2 className="w-4 h-4 text-teal-500" /> Specialist
                       Classes
                     </SectionLabel>
-                    <p className="text-xxs text-slate-400 font-bold uppercase">
+                    <p className="text-xxs text-slate-500 font-bold uppercase">
                       Predefined options for teachers
                     </p>
 
@@ -699,7 +699,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                           'admin.widget-config.add',
                           'specialist-schedule'
                         )}
-                        className="p-1.5 bg-teal-600 text-white rounded-lg hover:bg-teal-700"
+                        className="p-1.5 bg-teal-700 text-white rounded-lg hover:bg-teal-800"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -808,7 +808,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                               <div className="space-y-1">
                                 <label
                                   htmlFor={`specialist-block-start-date-${i}`}
-                                  className="text-xxxs font-black text-slate-400 uppercase tracking-widest"
+                                  className="text-xxxs font-black text-slate-500 uppercase tracking-widest"
                                 >
                                   Start Date
                                 </label>
@@ -833,7 +833,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                               <div className="space-y-1">
                                 <label
                                   htmlFor={`specialist-block-end-date-${i}`}
-                                  className="text-xxxs font-black text-slate-400 uppercase tracking-widest"
+                                  className="text-xxxs font-black text-slate-500 uppercase tracking-widest"
                                 >
                                   End Date
                                 </label>
@@ -920,7 +920,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                           {['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'].map((d) => (
                             <div
                               key={d}
-                              className="text-center text-xxs font-black text-slate-400 uppercase"
+                              className="text-center text-xxs font-black text-slate-500 uppercase"
                             >
                               {d}
                             </div>
@@ -947,7 +947,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                                 onClick={() => toggleSchoolDay(date)}
                                 className={`
                                   aspect-square flex items-center justify-center text-xs rounded-lg font-bold transition-all
-                                  ${isSelected ? 'bg-teal-600 text-white shadow-xs scale-105' : 'hover:bg-slate-100 text-slate-600'}
+                                  ${isSelected ? 'bg-teal-700 text-white shadow-xs scale-105' : 'hover:bg-slate-100 text-slate-600'}
                                   ${isToday ? 'ring-2 ring-teal-200' : ''}
                                 `}
                               >
@@ -989,7 +989,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                     </div>
                   )}
 
-                  <p className="text-xs text-slate-400 italic text-center px-4 leading-tight">
+                  <p className="text-xs text-slate-500 italic text-center px-4 leading-tight">
                     {isBlockMode
                       ? `Set explicit date ranges for each of the ${currentBuildingConfig.cycleLength} rotation blocks.`
                       : 'Click dates to mark them as school days. The rotation only advances on marked days.'}

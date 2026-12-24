@@ -94,7 +94,7 @@ const LunchTimeControlImpl: React.FC<CustomRenderCtx> = ({
         />
       </div>
       {hour && (
-        <p className="text-xxs text-slate-400">
+        <p className="text-xxs text-slate-500">
           {label('lunchTimePreview')}: {hour}:{pad(minute || '0')}
         </p>
       )}

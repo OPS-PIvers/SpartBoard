@@ -150,7 +150,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
             <span
               className={`text-xxs px-1.5 py-0.5 rounded-full font-bold shrink-0 ${
                 isExpiredOneOff
-                  ? 'bg-slate-100 text-slate-400'
+                  ? 'bg-slate-100 text-slate-600'
                   : isUpcomingOneOff
                     ? 'bg-blue-100 text-blue-700'
                     : 'bg-amber-100 text-amber-700'
@@ -256,7 +256,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
                     data-tour-widget={widgetId}
                     className="w-14 min-w-0 px-1.5 py-1 text-xs text-center border border-slate-200 rounded-sm outline-hidden tabular-nums"
                   />
-                  <span className="text-xxs text-slate-400 uppercase tracking-wide ml-1">
+                  <span className="text-xxs text-slate-500 uppercase tracking-wide ml-1">
                     min:sec
                   </span>
                 </div>
@@ -499,7 +499,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
               })}
             </div>
             {hasLinked && (
-              <p className="text-xxs text-slate-400 mt-2">
+              <p className="text-xxs text-slate-500 mt-2">
                 Selected widgets launch automatically when this event starts.
               </p>
             )}

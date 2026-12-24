@@ -346,7 +346,7 @@ export const DashboardTemplatesManager: React.FC = () => {
 
       {/* Template Rows */}
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-slate-400">
+        <div className="flex items-center justify-center py-12 text-slate-500">
           <Spinner size="md" className="mr-2" />
           <span className="text-sm">Loading templates…</span>
         </div>
@@ -355,7 +355,7 @@ export const DashboardTemplatesManager: React.FC = () => {
           Couldn&apos;t load templates. Refresh to try again.
         </p>
       ) : templates.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
+        <div className="flex flex-col items-center justify-center py-16 text-slate-500 gap-3">
           <LayoutTemplate className="w-10 h-10 opacity-40" />
           <p className="text-sm font-medium">No templates yet.</p>
           <p className="text-xs text-center max-w-xs">
@@ -391,7 +391,7 @@ export const DashboardTemplatesManager: React.FC = () => {
               return !isCollectionTemplate(tpl);
             });
             return visibleTemplates.length === 0 ? (
-              <p className="text-sm text-slate-400 text-center py-8">
+              <p className="text-sm text-slate-500 text-center py-8">
                 No {typeFilter === 'board' ? 'board' : 'folder'} templates yet.
               </p>
             ) : (
@@ -464,7 +464,7 @@ export const DashboardTemplatesManager: React.FC = () => {
 
                       {/* Enabled toggle */}
                       <div className="flex flex-col items-center gap-1 shrink-0">
-                        <span className="text-xxs font-bold text-slate-400 uppercase">
+                        <span className="text-xxs font-bold text-slate-500 uppercase">
                           Enabled
                         </span>
                         <Toggle
@@ -582,7 +582,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                           }
                           className={`p-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                             hasUnsaved
-                              ? 'bg-orange-500 hover:bg-orange-600 text-white'
+                              ? 'bg-orange-700 hover:bg-orange-800 text-white'
                               : 'text-slate-300 hover:bg-brand-blue-primary hover:text-white'
                           }`}
                         >
@@ -608,7 +608,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                     </div>
 
                     {/* Widget / board count footer */}
-                    <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 text-xxs text-slate-400">
+                    <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 text-xxs text-slate-500">
                       {isCollectionTemplate(template) ? (
                         <span>
                           {template.boardSnapshots.length} board

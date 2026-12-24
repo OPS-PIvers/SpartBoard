@@ -276,7 +276,7 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
                         </svg>
                       ) : (
                         <span
-                          className={`font-bold ${item.isPast ? 'text-slate-400' : 'text-slate-700'}`}
+                          className={`font-bold ${item.isPast ? 'text-slate-500' : 'text-slate-700'}`}
                           style={{
                             fontSize:
                               'calc(clamp(11px, 6cqmin, 20px) * var(--widget-text-scale, 1))',

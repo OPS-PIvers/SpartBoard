@@ -366,7 +366,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
             >
               Global PDF Library
             </SectionLabel>
-            <p className="text-xxs text-slate-400 font-medium">
+            <p className="text-xxs text-slate-500 font-medium">
               {view === 'list'
                 ? `${pdfs.length} PDF${pdfs.length !== 1 ? 's' : ''} published`
                 : view === 'settings'
@@ -388,7 +388,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-black uppercase tracking-widest transition-all ${
                   view === 'list'
                     ? 'bg-white text-red-600 shadow-xs'
-                    : 'text-slate-400 hover:text-slate-600'
+                    : 'text-slate-500 hover:text-slate-600'
                 }`}
               >
                 <Library className="w-3.5 h-3.5" />
@@ -401,7 +401,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-black uppercase tracking-widest transition-all ${
                   view === 'settings'
                     ? 'bg-white text-red-600 shadow-xs'
-                    : 'text-slate-400 hover:text-slate-600'
+                    : 'text-slate-500 hover:text-slate-600'
                 }`}
               >
                 <Settings className="w-3.5 h-3.5" />
@@ -422,11 +422,11 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
       {view === 'list' ? (
         <div className="flex-1 overflow-y-auto custom-scrollbar">
           {loading ? (
-            <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+            <div className="flex items-center justify-center h-full text-slate-500 text-sm">
               Loading…
             </div>
           ) : pdfs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-400 py-16">
+            <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-500 py-16">
               <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
                 <FileText className="w-10 h-10 stroke-slate-300" />
               </div>
@@ -480,7 +480,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
                       {pdf.name}
                     </p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xxs text-slate-400 font-mono">
+                      <span className="text-xxs text-slate-500 font-mono">
                         {(pdf.size / 1024).toFixed(1)} KB
                       </span>
                       <span className="text-slate-200">•</span>
@@ -672,7 +672,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
                       <Building2 className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{building.name}</span>
                       <span
-                        className={`ml-auto text-xxs font-normal ${isSelected ? 'text-red-200' : 'text-slate-400'}`}
+                        className={`ml-auto text-xxs font-normal ${isSelected ? 'text-red-200' : 'text-slate-500'}`}
                       >
                         {building.gradeLabel}
                       </span>

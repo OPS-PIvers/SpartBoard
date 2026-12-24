@@ -240,7 +240,7 @@ export const PlcRecoveryPanel: React.FC = () => {
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-400 italic py-2">
+        <p className="text-sm text-slate-500 italic py-2">
           {t('plcDashboard.resources.loadingPlcs', {
             defaultValue: 'Loading PLCs…',
           })}
@@ -252,7 +252,7 @@ export const PlcRecoveryPanel: React.FC = () => {
           })}
         </p>
       ) : recoverable.length === 0 ? (
-        <p className="text-sm text-slate-400 italic py-2">
+        <p className="text-sm text-slate-500 italic py-2">
           {t('admin.plc.recovery.empty', {
             defaultValue: 'No recoverable PLCs in your organization.',
           })}
@@ -298,7 +298,7 @@ export const PlcRecoveryPanel: React.FC = () => {
                         </span>{' '}
                         {leadLabel}
                       </span>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-slate-500">
                         {t('admin.plc.recovery.membersLabel', {
                           defaultValue: `${members.length} members`,
                           count: members.length,
@@ -387,7 +387,7 @@ export const PlcRecoveryPanel: React.FC = () => {
                       })}
                     </p>
                     {eligible.length === 0 ? (
-                      <p className="text-xs text-slate-400 italic">
+                      <p className="text-xs text-slate-500 italic">
                         {t('admin.plc.recovery.noEligibleMembers', {
                           defaultValue: 'No other active members to promote.',
                         })}

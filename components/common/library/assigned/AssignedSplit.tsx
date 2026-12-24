@@ -238,7 +238,7 @@ export function AssignedSplit<T extends SplitItem>({
           aria-pressed={view === v}
           onClick={() => pickView(v)}
           {...tourFieldAttr('library-shell.assigned-view', tourWidgetType, v)}
-          className={`flex-1 rounded-lg font-semibold transition-colors ${view === v ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+          className={`flex-1 rounded-lg font-semibold transition-colors ${view === v ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}
           style={{ ...TEXT, padding: 'min(6px, 1.4cqmin)' }}
         >
           {v === 'quiz' ? kindLabel : 'Class'}

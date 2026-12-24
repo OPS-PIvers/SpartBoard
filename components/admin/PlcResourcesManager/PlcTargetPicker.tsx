@@ -90,7 +90,7 @@ export const PlcTargetPicker: React.FC<PlcTargetPickerProps> = ({
       {value.scope === 'selected' && (
         <div className="ml-6 mt-2">
           {loading ? (
-            <p className="text-xs text-slate-400 italic">
+            <p className="text-xs text-slate-500 italic">
               {t('plcDashboard.resources.loadingPlcs', {
                 defaultValue: 'Loading PLCs…',
               })}
@@ -102,7 +102,7 @@ export const PlcTargetPicker: React.FC<PlcTargetPickerProps> = ({
               })}
             </p>
           ) : plcs.length === 0 ? (
-            <p className="text-xs text-slate-400 italic">
+            <p className="text-xs text-slate-500 italic">
               {t('plcDashboard.resources.noPlcs', {
                 defaultValue: 'No PLCs available.',
               })}

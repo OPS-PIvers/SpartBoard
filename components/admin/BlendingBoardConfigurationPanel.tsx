@@ -33,7 +33,7 @@ export const BlendingBoardConfigurationPanel: React.FC<
           onBlur={(e) => onChange({ ...config, url: e.target.value.trim() })}
           placeholder="https://research.dwi.ufl.edu/op.n/file/bca9ju45kvvrvoan/?embed"
         />
-        <p className="text-xxs text-slate-400 mt-1">
+        <p className="text-xxs text-slate-500 mt-1">
           Must be an https link that allows embedding.
         </p>
       </div>

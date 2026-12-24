@@ -308,7 +308,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
             >
               <Folder className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{node.name}</span>
-              <span className="text-xxs tabular-nums text-slate-400">
+              <span className="text-xxs tabular-nums text-slate-500">
                 {counts[node.id] ?? 0}
               </span>
             </button>
@@ -935,7 +935,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
           <span className="w-3.5 shrink-0" />
           <Library className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
           <span className="flex-1">All items</span>
-          <span className="text-xxs tabular-nums text-slate-400">
+          <span className="text-xxs tabular-nums text-slate-500">
             {items.length}
           </span>
         </button>
@@ -955,7 +955,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
             aria-hidden
           />
           <span className="flex-1">Drafts</span>
-          <span className="text-xxs tabular-nums text-slate-400">
+          <span className="text-xxs tabular-nums text-slate-500">
             {drafts.length}
           </span>
         </button>

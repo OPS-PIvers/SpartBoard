@@ -30,7 +30,7 @@ export const IconPicker: React.FC<{
       {isOpen && (
         <FloatingPanel className="absolute top-full left-0 mt-2 w-64">
           <div className="flex justify-between items-center mb-2 px-1">
-            <span className="text-xxs font-black uppercase text-slate-400">
+            <span className="text-xxs font-black uppercase text-slate-500">
               Select Icon
             </span>
             <button

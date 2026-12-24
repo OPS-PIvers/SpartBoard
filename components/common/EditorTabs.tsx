@@ -39,7 +39,7 @@ const TAB_CLASS: Record<
     },
     onDark: {
       on: 'border-white text-white',
-      off: 'border-transparent text-white/75 hover:text-white',
+      off: 'border-transparent text-white/95 hover:text-white',
       ring: 'focus-visible:ring-white/60',
     },
   },

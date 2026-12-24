@@ -198,7 +198,7 @@ const SnapZonePicker: React.FC<SnapZonePickerProps> = ({
             </div>
           </div>
           <p
-            className="text-center text-slate-400 mt-0.5 truncate"
+            className="text-center text-slate-500 mt-0.5 truncate"
             style={{ fontSize: '9px' }}
           >
             {LAYOUT_NAMES[layout.nameKey] ?? layout.nameKey}
@@ -628,12 +628,12 @@ export const StarterPackConfigurationModal: React.FC<
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center py-12 text-slate-400">
+            <div className="flex items-center justify-center py-12 text-slate-500">
               <Spinner size="ml" className="mr-2" />
               Loading packs...
             </div>
           ) : packs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-slate-400 text-center gap-3">
+            <div className="flex flex-col items-center justify-center py-16 text-slate-500 text-center gap-3">
               <Wand2 className="w-10 h-10 opacity-40" />
               <p className="font-medium">No building-wide packs yet.</p>
               <p className="text-sm">
@@ -687,7 +687,7 @@ export const StarterPackConfigurationModal: React.FC<
                         </p>
                       )}
                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                        <span className="text-xs text-slate-400 flex items-center gap-1">
+                        <span className="text-xs text-slate-500 flex items-center gap-1">
                           <LayoutGrid className="w-3 h-3" />
                           {pack.widgets.length} widget
                           {pack.widgets.length === 1 ? '' : 's'}
@@ -1081,7 +1081,7 @@ export const StarterPackConfigurationModal: React.FC<
                                   key={field}
                                   className="flex items-center gap-1 text-xs text-slate-500"
                                 >
-                                  <span className="font-bold text-slate-400 uppercase">
+                                  <span className="font-bold text-slate-500 uppercase">
                                     {label}
                                   </span>
                                   <DraftNumberField
@@ -1194,7 +1194,7 @@ export const StarterPackConfigurationModal: React.FC<
                 })}
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center py-8 text-slate-400 text-center gap-2 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200">
+              <div className="flex flex-col items-center justify-center py-8 text-slate-500 text-center gap-2 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200">
                 <LayoutGrid className="w-8 h-8 opacity-40" />
                 <p className="text-sm font-medium">No widgets yet</p>
               </div>
@@ -1219,7 +1219,7 @@ export const StarterPackConfigurationModal: React.FC<
                   className={`text-xxs font-black uppercase tracking-widest px-2 py-1 rounded-md transition-colors ${
                     showManualPositioning
                       ? 'bg-slate-200 text-slate-600'
-                      : 'bg-slate-100 text-slate-400 hover:text-slate-600'
+                      : 'bg-slate-100 text-slate-600 hover:text-slate-600'
                   }`}
                 >
                   {showManualPositioning ? 'Hide Manual' : 'Show Manual'}

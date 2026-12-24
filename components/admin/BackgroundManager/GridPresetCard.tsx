@@ -351,7 +351,7 @@ export const GridPresetCard: React.FC<PresetCardProps> = ({
                   className={`px-1.5 py-0.5 rounded text-xxs font-bold border transition-all ${
                     assigned
                       ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
-                      : 'bg-white text-slate-400 border-slate-200 hover:border-slate-300'
+                      : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
                   }`}
                   title={`${assigned ? 'Remove from' : 'Assign to'} ${b.name}`}
                 >
@@ -360,7 +360,7 @@ export const GridPresetCard: React.FC<PresetCardProps> = ({
               );
             })}
             {(preset.buildingIds ?? []).length === 0 && (
-              <span className="text-xxs text-slate-400 italic">
+              <span className="text-xxs text-slate-500 italic">
                 All buildings
               </span>
             )}

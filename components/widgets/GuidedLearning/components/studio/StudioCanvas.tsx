@@ -226,7 +226,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
 
   if (imageUrls.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-slate-400">
+      <div className="flex h-full items-center justify-center text-sm text-slate-500">
         {t('glStudio.emptyCanvas')}
       </div>
     );

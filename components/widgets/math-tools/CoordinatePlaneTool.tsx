@@ -157,7 +157,7 @@ export const CoordinatePlaneTool: React.FC = () => {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <span className="text-xxs text-slate-400">
+        <span className="text-xxs text-slate-500">
           Click to plot. Click a point to remove it.
         </span>
         {points.length > 0 && (
@@ -334,7 +334,7 @@ export const CoordinatePlaneTool: React.FC = () => {
       </div>
 
       {hoverPos && (
-        <p className="text-xxs text-slate-400 text-center">
+        <p className="text-xxs text-slate-500 text-center">
           ({hoverPos.x}, {hoverPos.y})
         </p>
       )}

@@ -207,7 +207,7 @@ export const VideoTrimBar: React.FC<{
       </div>
       <span className="text-xs font-mono font-medium text-slate-600 tabular-nums shrink-0">
         {formatTrimTime(start)} – {formatTrimTime(end)}
-        <span className="text-slate-400"> / {formatTrimTime(duration)}</span>
+        <span className="text-slate-500"> / {formatTrimTime(duration)}</span>
       </span>
       <TextLinkButton
         onClick={() => {

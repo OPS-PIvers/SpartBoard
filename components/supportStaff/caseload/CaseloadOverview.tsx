@@ -71,7 +71,7 @@ const TONE: Record<Tone, string> = {
   success: 'text-emerald-700',
   warn: 'text-slate-600',
   plain: 'text-slate-700',
-  muted: 'text-slate-400',
+  muted: 'text-slate-500',
 };
 
 const CELL = 'px-3 py-3 align-middle';

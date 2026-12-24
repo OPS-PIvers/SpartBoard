@@ -50,7 +50,7 @@ const ColorRow: React.FC<ColorRowProps> = ({
         </SectionLabel>
         <button
           onClick={onReset}
-          className="text-xxs font-bold uppercase text-slate-400 hover:text-brand-blue-primary flex items-center gap-1"
+          className="text-xxs font-bold uppercase text-slate-500 hover:text-brand-blue-primary flex items-center gap-1"
           title={t('style.resetToDefault', {
             defaultValue: 'Reset to default',
           })}
@@ -72,7 +72,7 @@ const ColorRow: React.FC<ColorRowProps> = ({
           <span className="text-xxs font-bold text-slate-600 uppercase">
             {title}
           </span>
-          <span className="text-xxs font-mono text-slate-400">{hex}</span>
+          <span className="text-xxs font-mono text-slate-500">{hex}</span>
         </div>
       </div>
     </div>
@@ -247,7 +247,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
 
       {/* Colors */}
       <div className="space-y-4 pt-2 border-t border-slate-100">
-        <p className="text-xxs text-slate-400 px-1 leading-relaxed pt-2">
+        <p className="text-xxs text-slate-500 px-1 leading-relaxed pt-2">
           {t('style.colorsDescription', {
             defaultValue: 'Set custom brand colors for this dashboard.',
           })}

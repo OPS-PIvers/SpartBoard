@@ -958,7 +958,7 @@ const UserRow: React.FC<{
             title={!canEditBuildings ? 'Domain admin only' : undefined}
           >
             {userBuildings.length === 0 ? (
-              <span className="text-sm text-slate-400">No buildings</span>
+              <span className="text-sm text-slate-500">No buildings</span>
             ) : (
               <>
                 {userBuildings.slice(0, 2).map((b) => (
@@ -1479,7 +1479,7 @@ const BulkImportModal: React.FC<{
                   >
                     <Badge color="emerald">{v.roleId}</Badge>
                     <span className="font-mono text-slate-700">{v.email}</span>
-                    <span className="text-slate-400">
+                    <span className="text-slate-500">
                       {v.buildingIds.length} building
                       {v.buildingIds.length === 1 ? '' : 's'}
                     </span>

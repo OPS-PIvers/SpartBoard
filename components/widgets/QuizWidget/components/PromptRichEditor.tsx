@@ -401,7 +401,7 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
         {value === '' && placeholder && (
           <div
             aria-hidden
-            className="pointer-events-none absolute left-3 top-2 select-none text-sm text-slate-400"
+            className="pointer-events-none absolute left-3 top-2 select-none text-sm text-slate-500"
           >
             {placeholder}
           </div>

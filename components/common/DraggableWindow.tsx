@@ -3357,7 +3357,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                             }
                           )}
                         </div>
-                        <p className="text-xxs text-slate-400 text-center mt-1">
+                        <p className="text-xxs text-slate-500 text-center mt-1">
                           Drag to set custom size
                         </p>
                       </div>,

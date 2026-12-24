@@ -551,7 +551,7 @@ export const FeatureConfigurationPanel: React.FC<
 
                           {range.type === 'above' && (
                             <div className="flex items-center gap-2 flex-1">
-                              <span className="text-xxs font-bold text-slate-400 uppercase">
+                              <span className="text-xxs font-bold text-slate-500 uppercase">
                                 Above
                               </span>
                               <DraftNumberField
@@ -574,7 +574,7 @@ export const FeatureConfigurationPanel: React.FC<
 
                           {range.type === 'below' && (
                             <div className="flex items-center gap-2 flex-1">
-                              <span className="text-xxs font-bold text-slate-400 uppercase">
+                              <span className="text-xxs font-bold text-slate-500 uppercase">
                                 Below
                               </span>
                               <DraftNumberField
@@ -686,7 +686,7 @@ export const FeatureConfigurationPanel: React.FC<
           <p className="text-sm font-bold text-slate-600 mb-1">
             Global Mini App Library
           </p>
-          <p className="text-xxs text-slate-400 max-w-[200px] mx-auto">
+          <p className="text-xxs text-slate-500 max-w-[200px] mx-auto">
             Managed in the Library.
           </p>
         </div>

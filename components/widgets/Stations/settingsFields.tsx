@@ -349,7 +349,7 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
                       />
                       <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       <span className="truncate">{group.name}</span>
-                      <span className="ml-auto text-xs tabular-nums text-slate-400">
+                      <span className="ml-auto text-xs tabular-nums text-slate-500">
                         {countRosterGroupMembers(activeRoster, group.id) ?? 0}
                       </span>
                     </label>

@@ -38,7 +38,7 @@ const LIGHT_OPTIONS: {
     value: 'green',
     label: 'Green',
     description: 'Ready to work',
-    activeClass: 'bg-green-500 text-white border-green-500',
+    activeClass: 'bg-green-700 text-white border-green-700',
     inactiveClass: 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50',
     dotClass: 'bg-green-500',
   },
@@ -151,7 +151,7 @@ export const TrafficLightConfigurationPanel: React.FC<
                   <div>
                     <div className="text-xs font-bold">{opt.label}</div>
                     <div
-                      className={`text-xxs ${isSelected ? 'opacity-80' : 'text-slate-400'}`}
+                      className={`text-xxs ${isSelected ? 'opacity-80' : 'text-slate-500'}`}
                     >
                       {opt.description}
                     </div>

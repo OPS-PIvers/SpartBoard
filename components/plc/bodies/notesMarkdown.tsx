@@ -227,7 +227,7 @@ export const NotesMarkdown: React.FC<NotesMarkdownProps> = ({ body }) => {
                     )}
                     <span
                       className={
-                        item.checked ? 'line-through text-slate-400' : undefined
+                        item.checked ? 'line-through text-slate-500' : undefined
                       }
                     >
                       {renderInline(item.text, `${key}-${j}`)}

@@ -201,7 +201,7 @@ const SwatchSection: React.FC<{
   fieldPrefix,
 }) => (
   <div>
-    <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+    <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
       {label}
     </div>
     <div className="flex flex-wrap gap-1.5 p-1">
@@ -1051,7 +1051,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
           <div className="w-40 p-1.5 space-y-1.5">
             {/* Justify */}
             <div>
-              <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+              <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                 Justify
               </div>
               <div className="flex gap-0.5">
@@ -1100,7 +1100,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
 
                 {/* Vertical */}
                 <div>
-                  <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+                  <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                     Vertical
                   </div>
                   <div className="flex gap-0.5">
@@ -1152,7 +1152,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
 
             {/* Indent */}
             <div>
-              <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+              <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                 Indent
               </div>
               <div className="flex gap-0.5">
@@ -1257,7 +1257,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
             {/* Text Style section — shown when B/I/U group is hidden */}
             {visibleCount <= 2 && (
               <div>
-                <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+                <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                   Text Style
                 </div>
                 <div className="flex gap-0.5">
@@ -1315,7 +1315,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
             {/* Lists section — shown when lists group is hidden */}
             {visibleCount <= 3 && (
               <div>
-                <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+                <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                   Lists
                 </div>
                 <div className="flex gap-0.5">
@@ -1358,7 +1358,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
             {/* Alignment section — shown when alignment group is hidden */}
             {visibleCount <= 4 && (
               <div>
-                <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+                <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                   Alignment
                 </div>
                 <div className="flex gap-0.5 flex-wrap">
@@ -1511,7 +1511,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
             {/* Link section — shown when link group is hidden */}
             {visibleCount <= 6 && (
               <div>
-                <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+                <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                   Link
                 </div>
                 <Button

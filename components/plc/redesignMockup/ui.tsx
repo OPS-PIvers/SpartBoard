@@ -99,7 +99,7 @@ export const Row: React.FC<{
     )}
     <div className="min-w-0 flex-1">
       <p
-        className={`truncate text-sm ${muted ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+        className={`truncate text-sm ${muted ? 'text-slate-500 line-through' : 'text-slate-800'}`}
       >
         {title}
       </p>
@@ -147,7 +147,7 @@ export const ActionItem: React.FC<{
     </button>
     <div className="min-w-0 flex-1">
       <p
-        className={`truncate text-sm ${done ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+        className={`truncate text-sm ${done ? 'text-slate-500 line-through' : 'text-slate-800'}`}
       >
         {title}
       </p>

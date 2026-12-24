@@ -126,7 +126,7 @@ export const SubjectsPanel: React.FC = () => {
                         <span
                           className={`text-sm font-semibold truncate ${
                             subject.archived
-                              ? 'text-slate-400 line-through'
+                              ? 'text-slate-500 line-through'
                               : 'text-slate-900'
                           }`}
                         >

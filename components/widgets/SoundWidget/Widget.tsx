@@ -603,7 +603,7 @@ export const SoundWidget: React.FC<{
               )}
               {!calibrating && !alerting && quietGoal.done && (
                 <div
-                  className="flex items-center justify-center bg-emerald-600 text-white font-black uppercase tracking-wide shadow-md motion-safe:animate-in motion-safe:zoom-in-95"
+                  className="flex items-center justify-center bg-emerald-700 text-white font-black uppercase tracking-wide shadow-md motion-safe:animate-in motion-safe:zoom-in-95"
                   style={{
                     margin: 'min(8px, 2cqmin)',
                     gap: 'min(10px, 2.5cqmin)',

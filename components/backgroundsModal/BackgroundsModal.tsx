@@ -190,7 +190,7 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
   const emptyState = (() => {
     if (section.kind === 'favorites' && favoriteBackgrounds.length === 0) {
       return (
-        <div className="p-8 text-center text-sm text-slate-400">
+        <div className="p-8 text-center text-sm text-slate-500">
           {t('backgrounds.emptyFavorites', {
             defaultValue: 'No favorites yet. Hover a background and tap ★',
           })}
@@ -199,7 +199,7 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
     }
     if (section.kind === 'recent' && recentBackgrounds.length === 0) {
       return (
-        <div className="p-8 text-center text-sm text-slate-400">
+        <div className="p-8 text-center text-sm text-slate-500">
           {t('backgrounds.emptyRecent', {
             defaultValue: 'No recent backgrounds yet.',
           })}
@@ -208,7 +208,7 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
     }
     if (visibleItems.length === 0) {
       return (
-        <div className="p-8 text-center text-sm text-slate-400">
+        <div className="p-8 text-center text-sm text-slate-500">
           {t('backgrounds.emptyFiltered', {
             defaultValue: 'No backgrounds match your filters.',
           })}

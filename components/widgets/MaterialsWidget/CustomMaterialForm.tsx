@@ -150,7 +150,7 @@ export const CustomMaterialForm: React.FC<CustomMaterialFormProps> = ({
           {t('materialIcon')}
         </span>
         {iconResults.length === 0 ? (
-          <p className="text-xxs text-slate-400 italic py-2">
+          <p className="text-xxs text-slate-500 italic py-2">
             {t('noIconsMatch', { query: iconQuery.trim() })}
           </p>
         ) : (

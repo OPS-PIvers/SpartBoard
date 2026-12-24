@@ -361,7 +361,7 @@ const ReviewTable: React.FC<
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-baseline gap-2">
-                      <span className="font-mono text-xs font-bold text-slate-400">
+                      <span className="font-mono text-xs font-bold text-slate-500">
                         {shownNumber(q, index)}
                       </span>
                       <StatusBadge tone="neutral" shape="tag">

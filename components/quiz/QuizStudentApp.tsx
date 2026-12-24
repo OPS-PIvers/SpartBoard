@@ -6172,7 +6172,7 @@ export const PublishedScoreReview: React.FC<{
   const pageBg = 'bg-linear-to-b from-white to-slate-100';
   const headingText = 'text-slate-900';
   const subtleText = 'text-slate-500';
-  const faintText = 'text-slate-400';
+  const faintText = 'text-slate-500';
   const prepText = 'text-slate-600';
   const scoreCardCls = 'border-slate-200 bg-white shadow-xs shadow-slate-900/5';
   const answerCardBase = 'bg-white';

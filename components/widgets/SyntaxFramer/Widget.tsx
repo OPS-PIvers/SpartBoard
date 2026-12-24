@@ -221,8 +221,8 @@ export const SyntaxFramerWidget: React.FC<WidgetComponentProps> = ({
             icon={Settings}
             title="No Tokens"
             subtitle="Open settings to add tokens"
-            titleClassName="text-slate-400"
-            subtitleClassName="text-slate-400 italic"
+            titleClassName="text-slate-500"
+            subtitleClassName="text-slate-500 italic"
           />
         }
       />

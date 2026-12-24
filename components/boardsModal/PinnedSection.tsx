@@ -27,7 +27,7 @@ export const PinnedSection: React.FC<PinnedSectionProps> = ({
         <SectionLabel as="span" block={false}>
           {t('boardsModal.pinned', { defaultValue: 'Pinned' })}
         </SectionLabel>
-        <span className="ml-auto text-xxs text-slate-400">
+        <span className="ml-auto text-xxs text-slate-500">
           {pinnedBoards.length}
         </span>
       </div>

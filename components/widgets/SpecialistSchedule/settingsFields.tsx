@@ -96,7 +96,7 @@ const SpecialistScheduleItemEditor: React.FC<{
               onClick={() => onChange({ task: option })}
               className={`rounded-lg border px-2 py-1 text-xxs font-semibold ${
                 draft.task === option
-                  ? 'border-teal-600 bg-teal-600 text-white'
+                  ? 'border-teal-700 bg-teal-700 text-white'
                   : 'border-slate-200 bg-white text-slate-600'
               }`}
               {...tourFieldAttr(
@@ -188,7 +188,7 @@ const SpecialistScheduleItemEditor: React.FC<{
         type="button"
         onClick={onSave}
         disabled={!draft.task.trim() || !draft.startTime}
-        className="w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-bold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
         {...tourAttr(
           'widget-settings.specialist-schedule.save-item',
           ctx.widget.id,
@@ -377,7 +377,7 @@ export const SpecialistScheduleCycleDaysField: React.FC<{
               </div>
             ))}
             {items.length === 0 && (
-              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-xs italic text-slate-400">
+              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-xs italic text-slate-500">
                 {t('noItems')}
               </p>
             )}
@@ -773,7 +773,7 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
             type="button"
             onClick={save}
             disabled={!draft?.task.trim() || !draft.startTime}
-            className="w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-bold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
             {...tourAttr(
               'widget-settings.specialist-schedule.save-item',
               ctx.widget.id,

@@ -97,7 +97,7 @@ export const CollectionTree: React.FC<CollectionTreeProps> = ({
               defaultValue: 'All Boards',
             })}
           </span>
-          <span className="text-xxs text-slate-400">{boards.length}</span>
+          <span className="text-xxs text-slate-500">{boards.length}</span>
         </div>
 
         {rootCollections.map((node) => (

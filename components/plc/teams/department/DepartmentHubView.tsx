@@ -166,7 +166,7 @@ const HubActionItem: React.FC<{ item: HubActionItemModel }> = ({ item }) => (
       className="min-w-0 flex-1 rounded-sm text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 enabled:hover:text-brand-blue-primary"
     >
       <span
-        className={`block wrap-break-word text-sm ${item.done ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+        className={`block wrap-break-word text-sm ${item.done ? 'text-slate-500 line-through' : 'text-slate-800'}`}
       >
         {item.title}
       </span>

@@ -236,7 +236,7 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
                 }}
               />
             </div>
-            <div className="text-xs text-slate-400 font-medium italic">
+            <div className="text-xs text-slate-500 font-medium italic">
               Branding preview
             </div>
           </div>

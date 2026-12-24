@@ -105,7 +105,7 @@ const ClassCell: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
               className="text-sm leading-6 py-1 first:pt-0 last:pb-0"
             >
               <span
-                className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+                className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-500 line-through' : 'text-slate-800'}`}
               >
                 {c.className}
               </span>
@@ -146,7 +146,7 @@ const ClassGridRows: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
           className="col-span-3 grid grid-cols-subgrid items-baseline py-1 first:pt-0 last:pb-0 text-sm leading-6"
         >
           <span
-            className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+            className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-500 line-through' : 'text-slate-800'}`}
           >
             {c.className}
           </span>

@@ -242,7 +242,7 @@ export const RequestRolloutPage: React.FC = () => {
                 />
               </Field>
 
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 We&rsquo;ll reply to {user.email}. Your contact info is used
                 only to follow up on this request — see our{' '}
                 <a className="underline" href="/privacy">

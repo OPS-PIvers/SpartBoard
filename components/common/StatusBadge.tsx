@@ -11,13 +11,13 @@ const TONE: Record<
     bg: 'bg-emerald-100',
     fg: 'text-emerald-700',
     dot: 'bg-emerald-500',
-    solid: 'bg-emerald-600 text-white',
+    solid: 'bg-emerald-700 text-white',
   },
   warn: {
     bg: 'bg-amber-100',
     fg: 'text-amber-700',
     dot: 'bg-amber-500',
-    solid: 'bg-amber-600 text-white',
+    solid: 'bg-amber-700 text-white',
   },
   info: {
     bg: 'bg-blue-100',
@@ -35,7 +35,7 @@ const TONE: Record<
     bg: 'bg-red-100',
     fg: 'text-red-700',
     dot: 'bg-red-500',
-    solid: 'bg-red-500 text-white',
+    solid: 'bg-red-600 text-white',
   },
 };
 

@@ -310,7 +310,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
         </button>
         {!pageViews && (
           <span
-            className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
+            className="shrink-0 rounded-full bg-black/25 font-sans font-semibold uppercase tracking-wider text-white"
             style={{
               fontSize:
                 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',

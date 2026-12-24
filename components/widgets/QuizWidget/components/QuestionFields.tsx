@@ -462,7 +462,7 @@ const TargetsMetaItems: React.FC<{
         >
           <span
             id={`${targetsId}-value`}
-            className={`min-w-0 truncate ${tags.length ? '' : 'text-slate-400'}`}
+            className={`min-w-0 truncate ${tags.length ? '' : 'text-slate-500'}`}
           >
             {tags.length
               ? tags.map((t) => t.code ?? t.label).join(', ')
@@ -570,7 +570,7 @@ export const PromptFooterToggle: React.FC<{
     <Icon className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
     <span className="shrink-0 font-semibold text-slate-500">{label}</span>
     <span
-      className={`min-w-0 wrap-break-word ${filled ? 'text-slate-800' : 'text-slate-400'}`}
+      className={`min-w-0 wrap-break-word ${filled ? 'text-slate-800' : 'text-slate-500'}`}
     >
       {value}
     </span>
@@ -732,7 +732,7 @@ export const QuestionModifiedField: React.FC<{
           className={`${metaValueClass} max-w-full`}
           {...tourTypeAttr('quiz-editor.modified', 'quiz')}
         >
-          <span className={`min-w-0 truncate ${added ? '' : 'text-slate-400'}`}>
+          <span className={`min-w-0 truncate ${added ? '' : 'text-slate-500'}`}>
             {parts ? (added ? 'Added' : 'None') : value || 'None'}
           </span>
           <MetaChevron open={open} />

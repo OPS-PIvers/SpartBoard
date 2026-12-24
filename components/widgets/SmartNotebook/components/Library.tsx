@@ -190,7 +190,7 @@ export const Library: React.FC<LibraryProps> = ({
         >
           {notebooks.length === 0 ? (
             <div
-              className="h-full flex flex-col items-center justify-center text-slate-400"
+              className="h-full flex flex-col items-center justify-center text-slate-500"
               style={{
                 gap: 'min(16px, 3.5cqmin)',
                 paddingTop: 'min(48px, 10cqmin)',

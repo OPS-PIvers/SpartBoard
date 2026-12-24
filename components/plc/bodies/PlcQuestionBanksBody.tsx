@@ -184,7 +184,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
     return (
       <div
         role="status"
-        className="flex items-center justify-center py-10 text-slate-400"
+        className="flex items-center justify-center py-10 text-slate-500"
       >
         <Spinner size="md" />
         <span className="sr-only">
@@ -228,7 +228,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
         </SectionLabel>
         <div className="flex items-center gap-3">
           {!error && (
-            <span className="text-xxs text-slate-400">
+            <span className="text-xxs text-slate-500">
               {t('plcDashboard.bankLibrary.count', {
                 count: entries.length,
                 defaultValue: '{{count}} bank',

@@ -798,7 +798,7 @@ const LtiDeepLinkFlow: React.FC = () => {
             <button
               type="button"
               onClick={continueTopLevel}
-              className="mt-3 block text-xs text-slate-400 underline transition-colors hover:text-slate-600"
+              className="mt-3 block text-xs text-slate-500 underline transition-colors hover:text-slate-600"
             >
               Trouble signing in? Continue in the full tab instead.
             </button>

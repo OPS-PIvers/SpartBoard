@@ -148,7 +148,7 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
         />
         <span className="min-w-0 flex-1 wrap-anywhere">{r.name}</span>
         <span
-          className={`shrink-0 text-xs ${isOpen(r.id) && !unavailable ? 'font-bold text-amber-700' : 'text-slate-400'}`}
+          className={`shrink-0 text-xs ${isOpen(r.id) && !unavailable ? 'font-bold text-amber-700' : 'text-slate-500'}`}
         >
           {unavailable
             ? 'Unavailable'
@@ -214,7 +214,7 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
             <span className="min-w-0 flex-1 font-bold text-slate-800 wrap-anywhere">
               {course.name}
             </span>
-            <span className="shrink-0 text-xs text-slate-400">
+            <span className="shrink-0 text-xs text-slate-500">
               {sectionText}
             </span>
           </label>

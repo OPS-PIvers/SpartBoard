@@ -502,7 +502,7 @@ export const StudentSupportsPage: React.FC<{
                           'student-supports',
                           `panel-${i}-${ci}-${j}`
                         )}
-                        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-2.5 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-50"
+                        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg bg-amber-700 px-2.5 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
                       >
                         <CircleCheck className="h-3.5 w-3.5" aria-hidden />
                         Approve

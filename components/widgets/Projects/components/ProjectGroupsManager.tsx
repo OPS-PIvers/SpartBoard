@@ -594,7 +594,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
                   {group.members.map((m) => memberChip(m, name))}
                 </ul>
                 {group.members.length === 0 && !canReceive && (
-                  <p className="text-xs text-slate-400">No students yet.</p>
+                  <p className="text-xs text-slate-500">No students yet.</p>
                 )}
                 {group.members.length > MAX_MEMBERS && (
                   <p className="text-xs font-semibold text-brand-red-primary">
@@ -645,7 +645,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
               {unassigned.map((s) => memberChip({ studentId: s.id }, null))}
             </ul>
             {!namesPending && unassigned.length === 0 && (
-              <p className="text-xs text-slate-400">Everyone is in a group.</p>
+              <p className="text-xs text-slate-500">Everyone is in a group.</p>
             )}
             {noSignIn.length > 0 && (
               <p className="text-xs text-slate-500">

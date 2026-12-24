@@ -328,7 +328,7 @@ export const PathMap: React.FC<Props> = ({
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
                     state === 'done'
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-emerald-700 text-white'
                       : 'bg-brand-blue-lighter text-brand-blue-primary'
                   }`}
                 >

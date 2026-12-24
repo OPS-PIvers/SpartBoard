@@ -70,7 +70,7 @@ const ShuffleRow: React.FC<ShuffleRowProps> = ({
       }}
     >
       <span
-        className={`font-mono font-black shrink-0 tabular-nums flex items-center justify-end ${lines && textColor ? '' : 'text-slate-400'}`}
+        className={`font-mono font-black shrink-0 tabular-nums flex items-center justify-end ${lines && textColor ? '' : 'text-slate-500'}`}
         style={{
           fontSize: `max(${SHUFFLE_INDEX_EM}em, 10px)`,
           minWidth: `${indexEm}em`,

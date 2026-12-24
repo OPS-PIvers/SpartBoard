@@ -478,7 +478,7 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
 
           {/* Helpful tooltip/legend */}
           <div
-            className="absolute text-slate-400 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute text-slate-500 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
             style={{
               bottom: 'min(8px, 4cqmin)',
               left: 'min(16px, 8cqmin)',

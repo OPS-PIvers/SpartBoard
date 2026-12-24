@@ -74,7 +74,7 @@ export const StudentGroupPickMenu: React.FC<{
     classGroups.map((g) => g.name).filter((n, i, all) => all.indexOf(n) !== i)
   );
   const sectionLabel =
-    'truncate px-2 pt-2 pb-0.5 text-xxs font-bold uppercase tracking-widest text-slate-400';
+    'truncate px-2 pt-2 pb-0.5 text-xxs font-bold uppercase tracking-widest text-slate-500';
 
   return (
     <div
@@ -170,14 +170,14 @@ export const StudentGroupPickMenu: React.FC<{
                       <span className="min-w-0 flex-1 truncate font-semibold text-slate-800">
                         {group.name}
                         {dupNames.has(group.name) && (
-                          <span className="font-normal text-slate-400">
+                          <span className="font-normal text-slate-500">
                             {' '}
                             {group.rosterName}
                           </span>
                         )}
                       </span>
                       <span
-                        className={`shrink-0 text-xs ${added ? 'font-bold text-brand-blue-primary' : 'text-slate-400'}`}
+                        className={`shrink-0 text-xs ${added ? 'font-bold text-brand-blue-primary' : 'text-slate-500'}`}
                       >
                         {added ? 'Added' : group.keys.length}
                       </span>
@@ -220,7 +220,7 @@ export const StudentGroupPickMenu: React.FC<{
                       </span>
                       {standing && (
                         <span
-                          className="max-w-[45%] shrink-0 truncate text-xs text-slate-400"
+                          className="max-w-[45%] shrink-0 truncate text-xs text-slate-500"
                           title={standing}
                         >
                           {standing}

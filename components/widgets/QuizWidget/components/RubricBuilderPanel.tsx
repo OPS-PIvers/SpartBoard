@@ -345,7 +345,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
             value={shareUrl}
             aria-label="Rubric share link"
             {...tourTypeAttr('quiz-rubric.share-link', 'quiz')}
-            className="flex-1 bg-transparent text-xs text-slate-700 focus:outline-hidden"
+            className="flex-1 bg-transparent text-xs text-slate-700 rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
             onFocus={(e) => e.target.select()}
           />
           <button

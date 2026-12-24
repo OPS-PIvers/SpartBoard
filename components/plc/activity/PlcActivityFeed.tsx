@@ -48,7 +48,7 @@ export const PlcActivityRow: React.FC<{
       <div className="min-w-0 flex-1">
         <p className="text-sm leading-snug text-slate-700">{description}</p>
         <div className="mt-0.5 flex items-center gap-2">
-          <time className="text-xs text-slate-400">{when}</time>
+          <time className="text-xs text-slate-500">{when}</time>
           {mention && (
             <span className="inline-flex items-center gap-1 rounded-full bg-brand-red-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-red-primary">
               <AtSign className="h-2.5 w-2.5" aria-hidden="true" />

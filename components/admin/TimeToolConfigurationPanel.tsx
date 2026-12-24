@@ -41,7 +41,7 @@ const TRAFFIC_COLORS = [
 ] as const;
 
 const COLOR_CLASSES: Record<string, string> = {
-  green: 'bg-green-500 text-white border-green-500',
+  green: 'bg-green-700 text-white border-green-700',
   yellow: 'bg-yellow-400 text-white border-yellow-400',
   red: 'bg-red-500 text-white border-red-500',
 };
@@ -197,7 +197,7 @@ export const TimeToolConfigurationPanel: React.FC<
               />
               <span className="text-xxs text-slate-500 font-bold">sec</span>
             </div>
-            <span className="text-xxs text-slate-400 ml-1">
+            <span className="text-xxs text-slate-500 ml-1">
               ({durationSeconds}s total)
             </span>
           </div>

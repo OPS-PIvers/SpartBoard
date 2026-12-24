@@ -393,7 +393,7 @@ export const NumberLineConfigurationPanel: React.FC<
 
           <div className="space-y-2 max-h-40 overflow-y-auto">
             {markers.length === 0 && (
-              <div className="text-center text-slate-400 text-xs py-1 italic">
+              <div className="text-center text-slate-500 text-xs py-1 italic">
                 No default markers.
               </div>
             )}
@@ -536,7 +536,7 @@ export const NumberLineConfigurationPanel: React.FC<
 
           <div className="space-y-2 max-h-40 overflow-y-auto">
             {jumps.length === 0 && (
-              <div className="text-center text-slate-400 text-xs py-1 italic">
+              <div className="text-center text-slate-500 text-xs py-1 italic">
                 No default jumps.
               </div>
             )}

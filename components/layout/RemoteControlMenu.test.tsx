@@ -92,7 +92,7 @@ describe('RemoteControlMenu', () => {
         fireEvent.click(copyButton);
         await Promise.resolve();
       });
-      expect(copyButton.className).toContain('bg-green-500');
+      expect(copyButton.className).toContain('bg-green-700');
 
       act(() => {
         vi.advanceTimersByTime(1000);
@@ -101,17 +101,17 @@ describe('RemoteControlMenu', () => {
         fireEvent.click(copyButton);
         await Promise.resolve();
       });
-      expect(copyButton.className).toContain('bg-green-500');
+      expect(copyButton.className).toContain('bg-green-700');
 
       act(() => {
         vi.advanceTimersByTime(1000);
       });
-      expect(copyButton.className).toContain('bg-green-500');
+      expect(copyButton.className).toContain('bg-green-700');
 
       act(() => {
         vi.advanceTimersByTime(1000);
       });
-      expect(copyButton.className).not.toContain('bg-green-500');
+      expect(copyButton.className).not.toContain('bg-green-700');
     });
   });
 });

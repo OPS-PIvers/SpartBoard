@@ -223,7 +223,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
 
   const footer = (
     <div className="flex items-center justify-between gap-2">
-      <span className="text-xs text-slate-400">
+      <span className="text-xs text-slate-500">
         {findListShown && findCoursesEnabled && matchCandidates.length > 0
           ? null
           : `${unlinkedSections.length} section${unlinkedSections.length === 1 ? '' : 's'} to link`}
@@ -300,7 +300,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
               <p className="text-sm font-semibold text-slate-700">
                 All your Schoology sections are linked.
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 Open SpartBoard in a Schoology course once and it’ll appear here
                 to link.
               </p>

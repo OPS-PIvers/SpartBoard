@@ -134,7 +134,7 @@ function ToolContent({
     default:
       return (
         <div
-          className="text-slate-400 p-4"
+          className="text-slate-500 p-4"
           style={{
             fontSize: 'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
@@ -196,7 +196,7 @@ export const MathToolInstanceWidget: React.FC<{ widget: WidgetData }> = ({
         <Suspense
           fallback={
             <div
-              className="h-full flex items-center justify-center text-slate-400"
+              className="h-full flex items-center justify-center text-slate-500"
               style={{
                 fontSize:
                   'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -235,7 +235,7 @@ export const MathToolInstanceWidget: React.FC<{ widget: WidgetData }> = ({
         <Suspense
           fallback={
             <div
-              className="flex-1 flex items-center justify-center text-slate-400"
+              className="flex-1 flex items-center justify-center text-slate-500"
               style={{
                 fontSize:
                   'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',

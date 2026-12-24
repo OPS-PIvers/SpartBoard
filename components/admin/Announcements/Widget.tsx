@@ -615,7 +615,7 @@ export const PollResponsesPanel: React.FC<{
           <span className="font-semibold text-slate-700">{total} votes</span>
         </p>
         {options.length === 0 && (
-          <p className="text-xs text-slate-400">No options configured.</p>
+          <p className="text-xs text-slate-500">No options configured.</p>
         )}
         {options.map((o, i) => {
           const count = votes[i] ?? 0;
@@ -1008,7 +1008,7 @@ export const AnnouncementsManager: React.FC = () => {
         )}
 
         {!loading && announcements.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 text-center text-slate-400">
+          <div className="flex flex-col items-center justify-center py-16 text-center text-slate-500">
             <Bell className="w-12 h-12 mb-3 opacity-50" />
             <p className="font-medium">No announcements yet</p>
             <p className="text-sm mt-1">

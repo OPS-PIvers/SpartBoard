@@ -78,7 +78,7 @@ export const SortableRow: React.FC<SortableRowProps> = React.memo(
             {pdf.name}
           </h4>
           <div
-            className="text-slate-400 font-mono"
+            className="text-slate-500 font-mono"
             style={{
               fontSize:
                 'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',

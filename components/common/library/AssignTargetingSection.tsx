@@ -421,8 +421,8 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
                   )}
                   className={
                     cqScaled
-                      ? 'font-medium text-slate-400 hover:text-brand-red-primary transition-colors'
-                      : 'mt-1 text-xs font-medium text-slate-400 hover:text-brand-red-primary transition-colors'
+                      ? 'font-medium text-slate-500 hover:text-brand-red-primary transition-colors'
+                      : 'mt-1 text-xs font-medium text-slate-500 hover:text-brand-red-primary transition-colors'
                   }
                   style={
                     cqScaled

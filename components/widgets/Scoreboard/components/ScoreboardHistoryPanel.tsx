@@ -78,7 +78,7 @@ export const ScoreboardHistoryPanel: React.FC<{
                   style={{ columnGap: 'min(8px, 2cqmin)' }}
                 >
                   {items.length === 0 ? (
-                    <span className="text-slate-400">
+                    <span className="text-slate-500">
                       {t('widgets.scoreboard.noChanges')}
                     </span>
                   ) : (

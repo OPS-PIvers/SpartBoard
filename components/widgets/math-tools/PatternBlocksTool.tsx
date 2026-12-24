@@ -111,7 +111,7 @@ export const PatternBlocksTool: React.FC = () => {
                 strokeWidth={1}
               />
             </svg>
-            <span className="text-slate-400" style={{ fontSize: 9 }}>
+            <span className="text-slate-500" style={{ fontSize: 9 }}>
               {PALETTE_LABELS[shape].split(' ')[0]}
             </span>
           </button>

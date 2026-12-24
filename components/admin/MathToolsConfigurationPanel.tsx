@@ -90,7 +90,7 @@ export const MathToolsConfigurationPanel: React.FC<
         <SettingsLabel htmlFor={dpiCalibrationId}>
           Building-Wide DPI Calibration (px / inch)
         </SettingsLabel>
-        <p className="text-xxs text-slate-400">Default 96.</p>
+        <p className="text-xxs text-slate-500">Default 96.</p>
         <div className="flex items-center gap-2">
           <DraftNumberField
             id={dpiCalibrationId}
@@ -111,7 +111,7 @@ export const MathToolsConfigurationPanel: React.FC<
             }}
             className="w-24 px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
           />
-          <span className="text-xxs text-slate-400">px / inch</span>
+          <span className="text-xxs text-slate-500">px / inch</span>
           {dpiCalibration !== 96 && (
             <button
               onClick={() => {
@@ -222,7 +222,7 @@ export const MathToolsConfigurationPanel: React.FC<
                         'mathTools',
                         `reset-${meta.type}`
                       )}
-                      className="text-xxs text-slate-400 hover:text-purple-600 underline transition-colors"
+                      className="text-xxs text-slate-500 hover:text-purple-600 underline transition-colors"
                       title="Reset to default grade levels"
                     >
                       Reset

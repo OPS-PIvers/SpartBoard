@@ -64,7 +64,7 @@ export const UnassignedTray: React.FC<UnassignedTrayProps> = ({
       </SectionLabel>
       {names.length === 0 ? (
         <div
-          className="italic text-slate-400"
+          className="italic text-slate-500"
           style={{
             fontSize:
               'calc(clamp(10px, 2.8cqmin, 13px) * var(--widget-text-scale, 1))',

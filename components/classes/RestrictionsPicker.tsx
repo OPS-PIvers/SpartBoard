@@ -111,7 +111,7 @@ export const RestrictionsPicker: React.FC<RestrictionsPickerProps> = ({
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar py-1">
             {filtered.length === 0 ? (
-              <div className="px-3 py-6 text-center text-xs italic text-slate-400">
+              <div className="px-3 py-6 text-center text-xs italic text-slate-500">
                 {candidates.length === 0
                   ? t('sidebar.classes.restrictionsEmptyRoster', {
                       defaultValue: 'Add more students to set restrictions.',

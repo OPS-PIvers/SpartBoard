@@ -637,7 +637,7 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     {/* no-tour-anchor: tours use widget-settings.poll.copy-link */}
                     <button
                       onClick={handleCopy}
-                      className={`flex items-center font-bold text-slate-400 ${proEnabled ? 'hover:text-brand-blue-primary' : 'hover:text-indigo-600'} transition-colors`}
+                      className={`flex items-center font-bold text-slate-500 ${proEnabled ? 'hover:text-brand-blue-primary' : 'hover:text-indigo-600'} transition-colors`}
                       style={{
                         gap: 'min(4px, 1cqmin)',
                         fontSize:
@@ -693,7 +693,7 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               <button
                 {...tourAttr('poll.reset', widget.id, widget.type)}
                 onClick={handleReset}
-                className={`w-full flex items-center justify-center font-black uppercase text-slate-400 ${proEnabled ? 'hover:text-brand-blue-primary hover:bg-brand-blue-lighter' : 'hover:text-indigo-600 hover:bg-indigo-50'} rounded-lg transition-all`}
+                className={`w-full flex items-center justify-center font-black uppercase text-slate-500 ${proEnabled ? 'hover:text-brand-blue-primary hover:bg-brand-blue-lighter' : 'hover:text-indigo-600 hover:bg-indigo-50'} rounded-lg transition-all`}
                 style={{
                   gap: 'min(8px, 2cqmin)',
                   padding: 'min(8px, 1.5cqmin)',

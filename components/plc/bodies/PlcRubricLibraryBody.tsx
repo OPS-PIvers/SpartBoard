@@ -197,7 +197,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
     return (
       <div
         role="status"
-        className="flex items-center justify-center py-10 text-slate-400"
+        className="flex items-center justify-center py-10 text-slate-500"
       >
         <Spinner size="md" />
         <span className="sr-only">
@@ -233,7 +233,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
         </SectionLabel>
         <div className="flex items-center gap-3">
           {!error && (
-            <span className="text-xxs text-slate-400">
+            <span className="text-xxs text-slate-500">
               {t('plcDashboard.rubricLibrary.count', {
                 count: plcRubrics.length,
                 defaultValue: '{{count}} rubric',

@@ -199,7 +199,7 @@ export const WorkSymbolsConfigurationModal: React.FC<
 
         {/* Symbol Grid */}
         {globalConfig.symbols.length === 0 ? (
-          <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
+          <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-500">
             <ImageIcon className="w-12 h-12 mb-4 opacity-20" />
             <SectionLabel
               as="p"
@@ -307,7 +307,7 @@ export const WorkSymbolsConfigurationModal: React.FC<
                                 ? isExplicit || isAllBuildings
                                   ? 'bg-violet-500 text-white border-violet-500 shadow-xs'
                                   : 'bg-violet-100 text-violet-600 border-violet-200'
-                                : 'bg-white text-slate-400 border-slate-100 hover:border-slate-200 hover:text-slate-500'
+                                : 'bg-white text-slate-500 border-slate-100 hover:border-slate-200 hover:text-slate-500'
                             }`}
                             title={
                               isAllBuildings
@@ -323,7 +323,7 @@ export const WorkSymbolsConfigurationModal: React.FC<
                       })}
                     </div>
                     {symbol.buildings.length === 0 && (
-                      <p className="text-xxs text-slate-400 px-1">
+                      <p className="text-xxs text-slate-500 px-1">
                         Available to all buildings
                       </p>
                     )}

@@ -215,7 +215,7 @@ const SortableLibraryTool = React.memo(
             {label ?? tool.label}
           </span>
           {subLabel && (
-            <span className="text-xxs font-bold text-slate-400 -mt-1">
+            <span className="text-xxs font-bold text-slate-500 -mt-1">
               {subLabel}
             </span>
           )}
@@ -789,7 +789,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                             'saved',
                             sw.id
                           )}
-                          className="flex flex-col items-center gap-2 w-full focus:outline-hidden"
+                          className="flex flex-col items-center gap-2 w-full rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
                         >
                           <div
                             className={`w-10 h-10 rounded-xl ${sw.color} flex items-center justify-center text-white shadow-xs group-hover:scale-110 transition-transform`}

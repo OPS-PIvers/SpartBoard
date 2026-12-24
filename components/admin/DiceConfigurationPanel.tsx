@@ -98,7 +98,7 @@ export const DiceConfigurationPanel: React.FC<DiceConfigurationPanelProps> = ({
               </button>
             ))}
           </div>
-          <p className="text-xxs text-slate-400 mt-1.5">
+          <p className="text-xxs text-slate-500 mt-1.5">
             Widget default: 1 die
           </p>
         </div>

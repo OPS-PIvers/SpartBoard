@@ -322,7 +322,7 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
               </p>
             )}
             {!uploading && (
-              <p className="flex items-center gap-1.5 text-xs text-slate-400">
+              <p className="flex items-center gap-1.5 text-xs text-slate-500">
                 <FileUp className="h-3.5 w-3.5" aria-hidden />
                 Up to 25 MB each.
               </p>

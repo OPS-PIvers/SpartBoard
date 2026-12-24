@@ -75,7 +75,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
     <button
       type="button"
       onClick={() => onChange({ iconName: undefined, imageUrl: undefined })}
-      className="w-full text-xxs font-bold uppercase tracking-widest text-slate-400 hover:text-brand-red-primary py-1 flex items-center justify-center gap-1.5"
+      className="w-full text-xxs font-bold uppercase tracking-widest text-slate-500 hover:text-brand-red-primary py-1 flex items-center justify-center gap-1.5"
       {...tourFieldAttr(
         'widget-settings.stations.clear-icon',
         widgetType,
@@ -169,7 +169,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
               );
             })}
             {filteredIcons.length === 0 && (
-              <div className="col-span-8 text-center text-xs text-slate-400 py-3">
+              <div className="col-span-8 text-center text-xs text-slate-500 py-3">
                 No matching icons.
               </div>
             )}

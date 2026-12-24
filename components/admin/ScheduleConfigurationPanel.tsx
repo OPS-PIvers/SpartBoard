@@ -647,7 +647,7 @@ export const ScheduleConfigurationPanel: React.FC<
                             className={`w-6 h-6 rounded-md text-xxs font-bold transition-colors ${
                               isSelected
                                 ? 'bg-blue-500 text-white'
-                                : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                             }`}
                           >
                             {d.label}
@@ -674,7 +674,7 @@ export const ScheduleConfigurationPanel: React.FC<
                 </div>
               ))}
               {schedules.length === 0 && (
-                <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-xxs italic">
+                <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 text-xxs italic">
                   No default schedules configured for this building.
                 </div>
               )}
@@ -686,7 +686,7 @@ export const ScheduleConfigurationPanel: React.FC<
               <button
                 {...tourTypeAttr('admin.widget-config.close', 'schedule')}
                 onClick={() => setActiveScheduleId(null)}
-                className="text-xxs text-slate-400 uppercase tracking-widest hover:text-blue-500 flex items-center gap-1"
+                className="text-xxs text-slate-500 uppercase tracking-widest hover:text-blue-500 flex items-center gap-1"
               >
                 <LayoutGrid className="w-3 h-3" /> Schedules
               </button>
@@ -763,7 +763,7 @@ export const ScheduleConfigurationPanel: React.FC<
                 </SortableContext>
               </DndContext>
               {items.length === 0 && (
-                <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-xxs italic">
+                <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 text-xxs italic">
                   No items configured for this schedule.
                 </div>
               )}

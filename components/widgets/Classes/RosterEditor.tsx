@@ -64,7 +64,7 @@ export const RosterEditor: React.FC<EditorProps> = ({
             <button
               {...tourTypeAttr('classes-widget.editor-save', 'classes')}
               onClick={handleSave}
-              className="bg-green-600 text-white px-3 py-1.5 rounded-lg flex gap-1 items-center text-xs font-bold hover:bg-green-700 shadow-xs transition-colors"
+              className="bg-green-700 text-white px-3 py-1.5 rounded-lg flex gap-1 items-center text-xs font-bold hover:bg-green-800 shadow-xs transition-colors"
             >
               <Save size={14} /> Save
             </button>
@@ -149,7 +149,7 @@ export const RosterEditor: React.FC<EditorProps> = ({
                       'classes'
                     )}
                     onClick={handleToggleToSingleField}
-                    className="text-xxs text-slate-400 hover:text-red-500 font-black uppercase tracking-wider transition-colors"
+                    className="text-xxs text-slate-500 hover:text-red-500 font-black uppercase tracking-wider transition-colors"
                   >
                     Remove
                   </button>
@@ -178,7 +178,7 @@ export const RosterEditor: React.FC<EditorProps> = ({
                       'classes'
                     )}
                     onClick={() => setShowPins(false)}
-                    className="text-xxs text-slate-400 hover:text-red-500 font-black uppercase tracking-wider transition-colors"
+                    className="text-xxs text-slate-500 hover:text-red-500 font-black uppercase tracking-wider transition-colors"
                   >
                     Hide
                   </button>

@@ -275,7 +275,7 @@ const GroupName: React.FC<{ name: string }> = ({ name }) => {
   return name.trim() ? (
     <span className="text-base font-bold text-slate-900">{name}</span>
   ) : (
-    <span className="text-base font-bold italic text-slate-400">
+    <span className="text-base font-bold italic text-slate-500">
       {t('sidebar.classes.unnamedGroup', { defaultValue: 'Unnamed group' })}
     </span>
   );

@@ -536,7 +536,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
               <div className="flex flex-col pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
                 {groups.map((group) => (
                   <div key={group.id}>
-                    <div className="px-4 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <div className="px-4 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       {group.label}
                     </div>
                     {group.tabs.map((tab) => (

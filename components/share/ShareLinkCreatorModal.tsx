@@ -189,7 +189,7 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
               {...tourAttr('share-link.url')}
               value={createdUrl}
               onFocus={(e) => e.currentTarget.select()}
-              className="flex-1 bg-transparent text-xs text-slate-700 truncate focus:outline-hidden"
+              className="flex-1 bg-transparent text-xs text-slate-700 truncate rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
               aria-label={t('shareLinkCreatorModal.urlAriaLabel', {
                 defaultValue: 'Share link URL',
               })}
@@ -290,7 +290,7 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
                 {t('shareLinkCreatorModal.plcScope.label', {
                   defaultValue: 'Also share with a PLC',
                 })}{' '}
-                <span className="text-slate-400 font-normal">
+                <span className="text-slate-500 font-normal">
                   {t('shareLinkCreatorModal.plcScope.optional', {
                     defaultValue: '(optional)',
                   })}

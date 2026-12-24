@@ -76,7 +76,7 @@ export const PlcMeetingRecordView: React.FC<PlcMeetingRecordViewProps> = ({
 
   if (loading && !meeting) {
     return (
-      <div className="flex items-center justify-center h-full min-h-[240px] text-slate-400">
+      <div className="flex items-center justify-center h-full min-h-[240px] text-slate-500">
         <Spinner size="ml" />
         <span className="sr-only">
           {t('plcDashboard.meeting.loading', {

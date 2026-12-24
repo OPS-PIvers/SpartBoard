@@ -129,7 +129,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
           >
             Saved Presets
           </SectionLabel>
-          <p className="text-xxs text-slate-400">
+          <p className="text-xxs text-slate-500">
             Student placements aren&apos;t saved.
           </p>
         </div>
@@ -152,7 +152,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
 
       {savedLibrary.length === 0 ? (
         <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-2xl bg-white">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             No saved presets yet. Build a station set and click &ldquo;Save
             Current.&rdquo;
           </p>
@@ -168,7 +168,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
                 <div className="text-sm font-black text-slate-700 truncate">
                   {preset.name}
                 </div>
-                <div className="text-xxs text-slate-400">
+                <div className="text-xxs text-slate-500">
                   {preset.stations.length} station
                   {preset.stations.length === 1 ? '' : 's'} ·{' '}
                   {new Date(preset.createdAt).toLocaleDateString()}

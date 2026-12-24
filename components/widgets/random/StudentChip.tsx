@@ -180,7 +180,7 @@ export const StudentChip: React.FC<StudentChipProps> = ({
           onPointerDown={(e) => e.stopPropagation()}
           className={`shrink-0 rounded-full transition-colors flex items-center justify-center ${
             done
-              ? 'bg-emerald-500 text-white opacity-100'
+              ? 'bg-emerald-700 text-white opacity-100'
               : `${textColor ? '' : 'text-slate-400'} opacity-60 hover:opacity-100`
           }`}
           style={{

@@ -733,10 +733,10 @@ const StimulusCard: React.FC<{
           onChange={(e) => updateStimulus(s.id, { label: e.target.value })}
           placeholder="Label (only you see this)"
           {...tourFieldAttr('quiz-stimuli.card-label', tourType, String(index))}
-          className="flex-1 min-w-0 bg-transparent border-0 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-hidden"
+          className="flex-1 min-w-0 bg-transparent border-0 text-sm text-slate-800 placeholder:text-slate-400 rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
         />
         {attach && (
-          <span className="shrink-0 text-xxs text-slate-400 tabular-nums">
+          <span className="shrink-0 text-xxs text-slate-500 tabular-nums">
             {coveredCount === 0
               ? 'unassigned'
               : allAttached
@@ -977,7 +977,7 @@ const StimulusCard: React.FC<{
                 )}
               </div>
               {targetCount === 0 ? (
-                <p className="text-xs text-slate-400">No questions yet.</p>
+                <p className="text-xs text-slate-500">No questions yet.</p>
               ) : (
                 <ul className="space-y-1 max-h-48 overflow-y-auto custom-scrollbar">
                   {questions.map((q, i) => (
@@ -995,12 +995,12 @@ const StimulusCard: React.FC<{
                             `${index}-${i + 1}`
                           )}
                         />
-                        <span className="font-mono font-bold text-slate-400 w-6 shrink-0">
+                        <span className="font-mono font-bold text-slate-500 w-6 shrink-0">
                           Q{i + 1}
                         </span>
                         <span className="truncate">
                           {q.text || (
-                            <span className="italic text-slate-400">
+                            <span className="italic text-slate-500">
                               Untitled question
                             </span>
                           )}
@@ -1391,7 +1391,7 @@ const AttachStimulusSection: React.FC<{
           >
             <span
               id={`${fieldId}-value`}
-              className={`min-w-0 break-words ${attachedCount > 0 ? '' : 'text-slate-400'}`}
+              className={`min-w-0 break-words ${attachedCount > 0 ? '' : 'text-slate-500'}`}
             >
               {summary}
             </span>
@@ -1434,7 +1434,7 @@ const AttachStimulusSection: React.FC<{
         >
           Stimuli
         </SectionLabel>
-        <span className="min-w-0 break-words text-xs text-slate-400 tabular-nums">
+        <span className="min-w-0 break-words text-xs text-slate-500 tabular-nums">
           {summary}
         </span>
       </button>

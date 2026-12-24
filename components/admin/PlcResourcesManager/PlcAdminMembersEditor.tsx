@@ -88,7 +88,7 @@ export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
       </p>
 
       {nonLead.length === 0 ? (
-        <p className="text-xs text-slate-400 italic">
+        <p className="text-xs text-slate-500 italic">
           {t('admin.plc.recovery.noOtherMembers', {
             defaultValue: 'No members besides the lead.',
           })}
@@ -207,7 +207,7 @@ export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
         </Button>
       </div>
       {!loading && addable.length === 0 && (
-        <p className="text-xs text-slate-400 italic">
+        <p className="text-xs text-slate-500 italic">
           {t('admin.plc.recovery.noAddableTeachers', {
             defaultValue:
               'Every signed-in teacher in your organization is already a member.',

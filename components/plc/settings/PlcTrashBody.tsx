@@ -139,7 +139,7 @@ export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
               defaultValue: 'Trash is empty',
             })}
           </p>
-          <p className="text-xxs text-slate-400 mt-1">
+          <p className="text-xxs text-slate-500 mt-1">
             {t('plcDashboard.trash.emptySubtitle', {
               defaultValue: 'Deleted items will appear here.',
             })}

@@ -329,7 +329,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                           }}
                         >
                           <span
-                            className="font-bold text-center text-slate-400"
+                            className="font-bold text-center text-slate-500"
                             style={{
                               fontSize:
                                 'calc(min(64px, 40cqmin) * var(--widget-text-scale, 1))',

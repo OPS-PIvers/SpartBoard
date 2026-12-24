@@ -94,7 +94,7 @@ const CopyableLink: React.FC<CopyableLinkProps> = ({
       readOnly
       value={url}
       onFocus={(e) => e.currentTarget.select()}
-      className="flex-1 bg-transparent text-xs text-slate-700 truncate focus:outline-hidden"
+      className="flex-1 bg-transparent text-xs text-slate-700 truncate rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
       aria-label={label}
       {...tourTypeAttr('activity-wall-link.url', 'activity-wall')}
     />
@@ -434,7 +434,7 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
               </div>
               <div>
                 <h2 className="text-base font-bold text-white">Share wall</h2>
-                <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
+                <p className="text-xs text-white/95 mt-0.5 truncate max-w-[20rem]">
                   {entry?.title ?? 'Activity Wall'}
                 </p>
               </div>

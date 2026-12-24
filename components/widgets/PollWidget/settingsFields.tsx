@@ -784,7 +784,7 @@ export const PollSettings: React.FC<{
                 <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
-            <p className="text-xxs text-slate-400 font-medium mt-1.5">
+            <p className="text-xxs text-slate-500 font-medium mt-1.5">
               {t('widgetSettings.poll.showingMarkerHelp')}
             </p>
 
@@ -1060,7 +1060,7 @@ export const PollSettings: React.FC<{
           <SettingsLabel icon={Radio}>
             {t('widgetSettings.poll.liveVoting')}
           </SettingsLabel>
-          <p className="text-xxs text-slate-400 font-medium mb-3">
+          <p className="text-xxs text-slate-500 font-medium mb-3">
             {t('widgetSettings.poll.liveVotingHelp')}
           </p>
 

@@ -222,7 +222,7 @@ export const TalkingToolCategoriesEditor: React.FC<Props> = ({
                   'talking-tool',
                   `add-stem-${cat.id}`
                 )}
-                className="w-full py-2 mt-2 border-2 border-dashed border-slate-100 rounded-xl text-slate-400 hover:border-brand-blue-light hover:text-brand-blue-primary transition-all flex items-center justify-center gap-2 text-xxs font-bold uppercase"
+                className="w-full py-2 mt-2 border-2 border-dashed border-slate-100 rounded-xl text-slate-500 hover:border-brand-blue-light hover:text-brand-blue-primary transition-all flex items-center justify-center gap-2 text-xxs font-bold uppercase"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Stem
               </button>
@@ -231,7 +231,7 @@ export const TalkingToolCategoriesEditor: React.FC<Props> = ({
         ))}
 
         {categories.length === 0 && (
-          <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
+          <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-500">
             <MessageSquare className="w-12 h-12 mb-4 opacity-20" />
             <SectionLabel
               as="p"

@@ -483,7 +483,7 @@ export const ScheduleListField: React.FC<{
   return (
     <FieldRoot ctx={ctx}>
       {schedules.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">
+        <div className="rounded-xl border-2 border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
           {translate(ctx, 'noSchedules')}{' '}
           <button
             type="button"
@@ -611,7 +611,7 @@ export const ScheduleListField: React.FC<{
                           className={`h-6 w-6 rounded-md text-xxs font-bold transition-colors ${
                             selected
                               ? 'bg-blue-500 text-white'
-                              : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                           }`}
                         >
                           {day.label}
@@ -685,7 +685,7 @@ export const ScheduleListField: React.FC<{
                   </SortableContext>
                 </DndContext>
                 {selectedSchedule.items.length === 0 ? (
-                  <div className="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 py-6 text-center text-slate-400">
+                  <div className="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 py-6 text-center text-slate-500">
                     <p className="text-xs">{translate(ctx, 'noEvents')}</p>
                     <TextLinkButton
                       onClick={() => handleAddItem(selectedSchedule.id)}
@@ -825,7 +825,7 @@ export const ScheduleListField: React.FC<{
               </div>
             ))}
             {buildingSchedules.length === 0 && (
-              <div className="rounded-xl border-2 border-dashed border-slate-200 py-6 text-center text-xxs italic text-slate-400">
+              <div className="rounded-xl border-2 border-dashed border-slate-200 py-6 text-center text-xxs italic text-slate-500">
                 {translate(ctx, 'noBuildingSchedules')}
               </div>
             )}

@@ -577,14 +577,14 @@ export const ScoreboardSettings: React.FC<{
               />
               {team.linkedRosterGroupId && (
                 <span
-                  className="flex items-center gap-1 text-xxs font-bold text-slate-400 tabular-nums shrink-0"
+                  className="flex items-center gap-1 text-xxs font-bold text-slate-500 tabular-nums shrink-0"
                   title={t('widgetSettings.scoreboard.membersTitle')}
                 >
                   <Users className="w-3 h-3" />
                   {team.memberStudentIds?.length ?? 0}
                 </span>
               )}
-              <div className="text-xs font-mono text-slate-400 w-8 text-right">
+              <div className="text-xs font-mono text-slate-500 w-8 text-right">
                 {team.score}
               </div>
               {!teamsFollowed && (

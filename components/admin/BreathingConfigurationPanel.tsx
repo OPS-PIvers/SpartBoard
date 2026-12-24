@@ -199,7 +199,7 @@ export const BreathingConfigurationPanel: React.FC<
               Default Color Theme
             </SettingsLabel>
             {!currentBuildingConfig.color ? (
-              <span className="text-xxs text-slate-400 italic">
+              <span className="text-xxs text-slate-500 italic">
                 Inherit (Default)
               </span>
             ) : (

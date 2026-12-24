@@ -482,7 +482,7 @@ const FilmstripBody = React.memo(function FilmstripBody({
         <SectionLabel as="h2" tracking="wider" space="none">
           {t('glStudio.slides')}
         </SectionLabel>
-        <span className="min-w-0 flex-1 truncate text-right text-xxs text-slate-400">
+        <span className="min-w-0 flex-1 truncate text-right text-xxs text-slate-500">
           {imageUrls.length > 1 && t('glStudio.dragToReorder')}
         </span>
         {onToggleCollapsed && (

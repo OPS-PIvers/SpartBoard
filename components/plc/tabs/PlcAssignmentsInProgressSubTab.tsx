@@ -400,7 +400,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
             defaultValue: 'Live Across the Team',
           })}
         </SectionLabel>
-        <span className="text-xxs text-slate-400">
+        <span className="text-xxs text-slate-500">
           {t('plcDashboard.assignmentsInProgress.count', {
             count: visible.length,
             defaultValue: '{{count}} running',

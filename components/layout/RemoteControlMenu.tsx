@@ -139,7 +139,7 @@ const RemoteControlMenu: React.FC<Props> = ({ onClose, anchorRect }) => {
 
             <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 flex items-center justify-between gap-2 overflow-hidden group hover:border-slate-300 transition-colors">
-                <span className="text-xxs font-mono text-slate-400 truncate">
+                <span className="text-xxs font-mono text-slate-500 truncate">
                   {remoteUrl}
                 </span>
                 <button
@@ -147,7 +147,7 @@ const RemoteControlMenu: React.FC<Props> = ({ onClose, anchorRect }) => {
                   {...tourAttr('remote-control.copy-link')}
                   className={`shrink-0 p-1 rounded-md transition-all ${
                     copied
-                      ? 'bg-green-500 text-white shadow-xs'
+                      ? 'bg-green-700 text-white shadow-xs'
                       : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200/50'
                   }`}
                   title="Copy Remote Link"

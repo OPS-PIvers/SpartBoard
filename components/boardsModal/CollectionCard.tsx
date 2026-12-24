@@ -163,7 +163,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
         </div>
       )}
       <div
-        className={`text-xxs pr-20 ${textColor ? '' : 'text-slate-400'}`}
+        className={`text-xxs pr-20 ${textColor ? '' : 'text-slate-500'}`}
         style={textColor ? { color: textColor, opacity: 0.6 } : undefined}
       >
         {childCollectionsCount > 0 && `${childCollectionsCount} folders · `}

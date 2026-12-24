@@ -296,14 +296,14 @@ export const MusicManager: React.FC = () => {
 
       <div className="space-y-2">
         {isLoading ? (
-          <p className="text-sm text-slate-400 animate-pulse">
+          <p className="text-sm text-slate-500 animate-pulse">
             Loading stations...
           </p>
         ) : stations.length === 0 ? (
           <div className="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
             <Music className="w-8 h-8 text-slate-300 mx-auto mb-2" />
             <p className="text-sm text-slate-500">No stations added yet.</p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               Click &quot;Add Station&quot; to create your first radio station.
             </p>
           </div>
@@ -392,7 +392,7 @@ export const MusicManager: React.FC = () => {
                   <div>
                     <SectionLabel size="xs" weight="semibold" tracking="wider">
                       Visible to Buildings{' '}
-                      <span className="normal-case font-normal text-slate-400">
+                      <span className="normal-case font-normal text-slate-500">
                         (leave unchecked for all buildings)
                       </span>
                     </SectionLabel>
@@ -442,7 +442,7 @@ export const MusicManager: React.FC = () => {
                               )}
                             </span>
                             {building.name}
-                            <span className="text-slate-400 font-normal">
+                            <span className="text-slate-500 font-normal">
                               ({building.gradeLabel})
                             </span>
                           </button>

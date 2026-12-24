@@ -120,7 +120,7 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
               />
             ))}
           </div>
-          <p className="text-xxs text-slate-400 mt-1">
+          <p className="text-xxs text-slate-500 mt-1">
             Current: <span className="font-mono">{activeColor}</span>
           </p>
         </div>

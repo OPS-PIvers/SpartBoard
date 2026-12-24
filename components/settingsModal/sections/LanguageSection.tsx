@@ -49,7 +49,7 @@ export const LanguageSection: React.FC = () => {
               </span>
               <span
                 className={`text-xxs font-medium mt-0.5 ${
-                  isActive ? 'text-white/60' : 'text-slate-400'
+                  isActive ? 'text-white/60' : 'text-slate-500'
                 }`}
               >
                 {lang.label}

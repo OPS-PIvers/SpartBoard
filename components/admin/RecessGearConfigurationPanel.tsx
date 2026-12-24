@@ -237,7 +237,7 @@ export const RecessGearConfigurationPanel: React.FC<
               }
               className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-hidden focus:border-brand-blue-primary"
             />
-            <p className="text-xxs text-slate-400 mt-1">
+            <p className="text-xxs text-slate-500 mt-1">
               Default 15, minimum 5.
             </p>
           </div>
@@ -337,7 +337,7 @@ export const RecessGearConfigurationPanel: React.FC<
 
                 {range.type === 'above' && (
                   <div className="flex items-center gap-2 flex-1">
-                    <span className="text-xxs font-bold text-slate-400 uppercase">
+                    <span className="text-xxs font-bold text-slate-500 uppercase">
                       Above
                     </span>
                     <DraftNumberField
@@ -356,7 +356,7 @@ export const RecessGearConfigurationPanel: React.FC<
 
                 {range.type === 'below' && (
                   <div className="flex items-center gap-2 flex-1">
-                    <span className="text-xxs font-bold text-slate-400 uppercase">
+                    <span className="text-xxs font-bold text-slate-500 uppercase">
                       Below
                     </span>
                     <DraftNumberField

@@ -205,7 +205,7 @@ export const RecordControl: React.FC<RecordControlProps> = ({
             )}
             {menuOpen && (
               <MenuPanel className="absolute right-0 top-full z-20 mt-1 w-56">
-                <div className="px-3 py-1 text-xxs font-bold uppercase tracking-widest text-slate-400">
+                <div className="px-3 py-1 text-xxs font-bold uppercase tracking-widest text-slate-500">
                   {t('plcDashboard.notes.recording.microphone', {
                     defaultValue: 'Microphone',
                   })}

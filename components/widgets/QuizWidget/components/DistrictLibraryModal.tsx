@@ -463,7 +463,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
           >
             <Folder className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
             <span className="min-w-0 flex-1 truncate">{f.name}</span>
-            <span className="text-xxs tabular-nums text-slate-400">
+            <span className="text-xxs tabular-nums text-slate-500">
               {under(f.id).length}
             </span>
           </button>

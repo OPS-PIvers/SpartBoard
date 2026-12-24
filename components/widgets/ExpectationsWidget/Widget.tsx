@@ -569,7 +569,7 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
               </div>
               <div className="text-left flex-1 min-w-0">
                 <div
-                  className="font-black uppercase text-slate-400 leading-none truncate"
+                  className="font-black uppercase text-slate-500 leading-none truncate"
                   style={{
                     fontSize:
                       'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
@@ -644,7 +644,7 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
               </div>
               <div className="text-left flex-1 min-w-0">
                 <div
-                  className="font-black uppercase text-slate-400 leading-none truncate"
+                  className="font-black uppercase text-slate-500 leading-none truncate"
                   style={{
                     fontSize:
                       'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
@@ -722,7 +722,7 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
               </div>
               <div className="text-left flex-1 min-w-0">
                 <div
-                  className="font-black uppercase text-slate-400 leading-none truncate"
+                  className="font-black uppercase text-slate-500 leading-none truncate"
                   style={{
                     fontSize:
                       'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',

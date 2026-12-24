@@ -430,12 +430,12 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
                   aria-label={`Edit ${step.title || `step ${index + 1}`}`}
                   className="flex min-w-0 flex-1 items-center gap-2 py-2 pr-2 text-left"
                 >
-                  <span className="w-5 shrink-0 text-center font-mono text-xs text-slate-400">
+                  <span className="w-5 shrink-0 text-center font-mono text-xs text-slate-500">
                     {index + 1}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-slate-700">
                     {step.title || (
-                      <span className="italic text-slate-400">
+                      <span className="italic text-slate-500">
                         Untitled step
                       </span>
                     )}

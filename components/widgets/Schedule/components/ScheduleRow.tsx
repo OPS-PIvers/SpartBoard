@@ -299,7 +299,7 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
             />
           ) : (
             <span
-              className={`font-black leading-none whitespace-nowrap shrink-0 ${item.done ? 'text-slate-400' : 'text-indigo-400'}`}
+              className={`font-black leading-none whitespace-nowrap shrink-0 ${item.done ? 'text-slate-500' : 'text-indigo-400'}`}
               style={{
                 fontSize: `calc(${scheduleSize(6 * textScale, 24 * textScale)} * var(--widget-text-scale, 1))`,
                 color: !item.done || solid ? fontColor : undefined,
@@ -313,7 +313,7 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
               isExpanded
                 ? 'wrap-break-word overflow-y-auto no-scrollbar'
                 : 'truncate'
-            } ${item.done ? 'text-slate-400 line-through' : 'text-slate-700'}`}
+            } ${item.done ? 'text-slate-500 line-through' : 'text-slate-700'}`}
             style={{
               fontSize: `calc(${scheduleSize(10 * textScale, 36 * textScale)} * var(--widget-text-scale, 1))`,
               flex: '1 1 8em',

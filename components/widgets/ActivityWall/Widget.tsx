@@ -851,7 +851,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             aria-pressed={isOpenWall}
             className={`rounded-full font-black uppercase tracking-wider transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-40 ${
               isOpenWall
-                ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                ? 'bg-emerald-700 text-white hover:bg-emerald-800'
                 : 'bg-slate-600 text-slate-100 hover:bg-slate-500'
             }`}
             style={{
@@ -876,7 +876,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             }
             className={`rounded-full font-black uppercase tracking-wider transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-40 ${
               isVisibleWall
-                ? 'bg-sky-500 text-white hover:bg-sky-600'
+                ? 'bg-sky-700 text-white hover:bg-sky-800'
                 : 'bg-slate-600 text-slate-100 hover:bg-slate-500'
             }`}
             style={{

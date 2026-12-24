@@ -87,7 +87,7 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
             widget.id,
             widget.type
           )}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold text-sm transition shadow-xs"
+          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-green-700 hover:bg-green-800 text-white rounded-lg font-semibold text-sm transition shadow-xs"
         >
           <Music2 className="w-4 h-4" />
           {label('spotifyConnect')}

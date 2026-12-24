@@ -337,7 +337,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = (props) => {
                   </button>
                   <div className="min-w-0 flex-1">
                     <p
-                      className={`truncate text-sm ${a.done ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+                      className={`truncate text-sm ${a.done ? 'text-slate-500 line-through' : 'text-slate-800'}`}
                     >
                       {a.title}
                     </p>

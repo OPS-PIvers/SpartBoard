@@ -1224,7 +1224,7 @@ export const Dock: React.FC = () => {
               );
             })}
             {dockItems.length === 0 && pinnedTools.length === 0 && (
-              <div className="px-3 py-2 text-xxs font-black uppercase text-slate-400 italic shrink-0">
+              <div className="px-3 py-2 text-xxs font-black uppercase text-slate-500 italic shrink-0">
                 {t('dock.noAppsSelected')}
               </div>
             )}

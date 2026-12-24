@@ -455,7 +455,7 @@ export const SoundboardConfigurationPanel: React.FC<
           </Button>
         </div>
         {sharedCustomSounds.length === 0 ? (
-          <div className="text-center py-8 text-sm text-slate-400 italic border-2 border-dashed border-slate-200 rounded-xl bg-white/50">
+          <div className="text-center py-8 text-sm text-slate-500 italic border-2 border-dashed border-slate-200 rounded-xl bg-white/50">
             No custom sounds added yet.
           </div>
         ) : (

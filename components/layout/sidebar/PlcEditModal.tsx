@@ -251,7 +251,7 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
               <SectionLabel tone="faint" block={false}>
                 {t('sidebar.plcs.membersLabel', { defaultValue: 'Members' })}
               </SectionLabel>
-              <span className="text-xxs font-bold text-slate-400">
+              <span className="text-xxs font-bold text-slate-500">
                 {memberList.length}
               </span>
             </div>
@@ -352,7 +352,7 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
                 })}
               </Button>
             </form>
-            <p className="text-xxs text-slate-400 mt-1.5 leading-relaxed">
+            <p className="text-xxs text-slate-500 mt-1.5 leading-relaxed">
               {t('sidebar.groups.inviteHelp', {
                 defaultValue:
                   "They'll see the invite under My Teams in their sidebar.",

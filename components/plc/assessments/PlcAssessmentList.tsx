@@ -1107,7 +1107,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
                   className={`px-3 py-1.5 rounded-lg text-xxs font-bold uppercase tracking-wider transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
                     active
                       ? 'bg-white text-brand-blue-dark shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
+                      : 'text-slate-600 hover:text-slate-800'
                   }`}
                 >
                   {t(f.labelKey, { defaultValue: f.labelDefault })}
@@ -1164,7 +1164,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
 
       <div className="flex-1 min-h-0 mt-4">
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-slate-400">
+          <div className="flex items-center justify-center py-12 text-slate-500">
             <Spinner size="ml" />
             <span className="sr-only">
               {t('plcDashboard.assessmentList.loading', {

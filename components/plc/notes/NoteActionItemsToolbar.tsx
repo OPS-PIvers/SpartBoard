@@ -67,7 +67,7 @@ const ToolbarMenu: React.FC<{
               className={i > 0 ? 'mt-1 pt-1 border-t border-slate-100' : ''}
             >
               {section.heading && (
-                <div className="px-3 pt-1.5 pb-1 text-xxs font-bold uppercase tracking-widest text-slate-400">
+                <div className="px-3 pt-1.5 pb-1 text-xxs font-bold uppercase tracking-widest text-slate-500">
                   {section.heading}
                 </div>
               )}
@@ -380,7 +380,7 @@ export const NoteActionItemsToolbar: React.FC<NoteActionItemsToolbarProps> = ({
         ))}
       </Select>
       {filtered && (
-        <span className="text-xxs text-slate-400">
+        <span className="text-xxs text-slate-500">
           {t('plcDashboard.notes.actionItems.view.showing', {
             defaultValue: 'Showing {{visible}} of {{total}}',
             visible: visibleCount,

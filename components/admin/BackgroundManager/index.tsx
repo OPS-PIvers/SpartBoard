@@ -736,7 +736,7 @@ export const BackgroundManager: React.FC = () => {
             </h4>
             <div className="flex flex-wrap gap-2 mb-3">
               {allCategories.length === 0 && (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   No categories yet. Add one below.
                 </p>
               )}
@@ -749,7 +749,7 @@ export const BackgroundManager: React.FC = () => {
                   >
                     <Tag className="w-3 h-3 text-brand-blue-primary" />
                     {cat}
-                    <span className="text-slate-400 ml-1">
+                    <span className="text-slate-500 ml-1">
                       ({categoryCounts.get(cat) ?? 0})
                     </span>
                     {featuredCount > 0 && (
@@ -797,7 +797,7 @@ export const BackgroundManager: React.FC = () => {
                 Note
               </Button>
             </div>
-            <p className="text-xxs text-slate-400 mt-2">
+            <p className="text-xxs text-slate-500 mt-2">
               Name a background&apos;s category to add one.
             </p>
           </div>
@@ -879,7 +879,7 @@ export const BackgroundManager: React.FC = () => {
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                     mediaType === tab.value
                       ? 'bg-slate-100 text-brand-blue-primary shadow-xs'
-                      : 'text-slate-400 hover:text-slate-600'
+                      : 'text-slate-600 hover:text-slate-600'
                   }`}
                 >
                   {tab.value === 'images' && <ImageIcon size={14} />}
@@ -916,7 +916,7 @@ export const BackgroundManager: React.FC = () => {
                 className={`flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   mediaType === tab.value
                     ? 'bg-slate-100 text-brand-blue-primary shadow-xs'
-                    : 'text-slate-400 hover:text-slate-600'
+                    : 'text-slate-600 hover:text-slate-600'
                 }`}
               >
                 {tab.value === 'images' && <ImageIcon size={12} />}

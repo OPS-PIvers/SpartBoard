@@ -35,7 +35,7 @@ const DueControl: React.FC<{
         type="button"
         {...tourFieldAttr('teams.actions.due-date', 'teams-notes', itemId)}
         onClick={(e) => openFieldPicker(ref.current, e.currentTarget)}
-        className={`rounded hover:text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${dueAt == null ? 'text-slate-400' : ''}`}
+        className={`rounded hover:text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${dueAt == null ? 'text-slate-500' : ''}`}
       >
         {text}
       </button>
@@ -130,11 +130,11 @@ export const TeamActionItemList: React.FC<{
                     'teams-notes',
                     item.id
                   )}
-                  className={`block w-full border-0 bg-transparent p-0 text-sm focus:outline-hidden focus:ring-0 ${item.done ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+                  className={`block w-full border-0 bg-transparent p-0 text-sm focus:outline-hidden focus:ring-0 ${item.done ? 'text-slate-500 line-through' : 'text-slate-800'}`}
                 />
               ) : (
                 <p
-                  className={`wrap-break-word text-sm ${item.done ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+                  className={`wrap-break-word text-sm ${item.done ? 'text-slate-500 line-through' : 'text-slate-800'}`}
                 >
                   {item.text}
                 </p>

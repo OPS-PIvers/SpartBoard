@@ -697,7 +697,7 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
             title={hasUnsaved ? 'Save changes' : 'No changes to save'}
             className={`relative touch-target-expand p-2 rounded-lg transition-colors disabled:cursor-not-allowed ${
               hasUnsaved
-                ? 'bg-orange-600 hover:bg-orange-700 text-white'
+                ? 'bg-orange-700 hover:bg-orange-800 text-white'
                 : 'text-slate-300'
             }`}
           >

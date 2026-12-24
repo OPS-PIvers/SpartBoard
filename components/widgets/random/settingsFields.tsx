@@ -453,7 +453,7 @@ export const RandomLockedGroupsField: React.FC<{ ctx: CustomRenderCtx }> = ({
               <>
                 <Lock size={14} className="text-slate-400 shrink-0" />
                 <span className="truncate">{g.name}</span>
-                <span className="ml-auto text-xs tabular-nums text-slate-400">
+                <span className="ml-auto text-xs tabular-nums text-slate-500">
                   {size}
                 </span>
               </>

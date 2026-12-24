@@ -195,7 +195,7 @@ export const RemoteActivityWallControl: React.FC<
         className={`touch-manipulation flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-black text-lg shadow-lg transition-all active:scale-95 disabled:opacity-40 ${
           isOpen && activeActivity
             ? 'bg-red-500 hover:bg-red-600 text-white'
-            : 'bg-green-500 hover:bg-green-600 text-white'
+            : 'bg-green-700 hover:bg-green-800 text-white'
         }`}
         aria-label={isOpen && activeActivity ? 'Close wall' : 'Open wall'}
         aria-pressed={!!activeActivity && isOpen}

@@ -144,7 +144,7 @@ const Hero: React.FC<{
           value={
             <>
               {p.scoredStudents}{' '}
-              <span className="text-lg font-semibold text-slate-400">
+              <span className="text-lg font-semibold text-slate-500">
                 of {p.totalStudents}
               </span>
             </>

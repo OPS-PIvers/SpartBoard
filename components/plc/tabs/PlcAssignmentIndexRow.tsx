@@ -171,7 +171,7 @@ export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
         )}
         {!hasActions && !safeSheetUrl && (
           <span
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-400 rounded-lg text-xxs font-bold uppercase tracking-wider"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xxs font-bold uppercase tracking-wider"
             title={t('plcDashboard.completedAssignments.unsafeSheet', {
               defaultValue: 'Sheet link unavailable',
             })}

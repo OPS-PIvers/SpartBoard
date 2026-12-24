@@ -335,7 +335,7 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
       }
       footer={
         <div
-          className="bg-slate-50/50 border-t border-slate-100 flex items-center justify-between font-black text-slate-400 uppercase tracking-widest shrink-0"
+          className="bg-slate-50/50 border-t border-slate-100 flex items-center justify-between font-black text-slate-500 uppercase tracking-widest shrink-0"
           style={{
             padding: 'min(8px, 1.5cqmin) min(12px, 2.5cqmin)',
             fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',

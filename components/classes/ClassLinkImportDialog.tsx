@@ -390,7 +390,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
       )}
 
       {!loading && !error && classes.length === 0 && (
-        <div className="py-10 text-center text-slate-400 text-sm italic">
+        <div className="py-10 text-center text-slate-500 text-sm italic">
           {t('sidebar.classes.classLinkNoClasses', {
             defaultValue: 'No classes found in ClassLink.',
           })}

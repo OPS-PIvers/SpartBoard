@@ -225,7 +225,7 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
                   <li key={group.section} role="presentation">
                     <div
                       role="presentation"
-                      className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400"
+                      className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500"
                     >
                       {t(heading.key, { defaultValue: heading.defaultValue })}
                     </div>

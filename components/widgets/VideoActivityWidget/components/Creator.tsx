@@ -811,7 +811,7 @@ const SearchTab: React.FC<SearchTabProps> = ({
                 </p>
                 {r.durationSeconds > 0 && (
                   <p
-                    className="text-slate-400 font-mono mt-1"
+                    className="text-slate-500 font-mono mt-1"
                     style={{
                       fontSize:
                         'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',

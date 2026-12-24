@@ -109,7 +109,7 @@ export const FolderPickerPopover: React.FC<FolderPickerPopoverProps> = ({
         )}
         {flat.length === 0 ? (
           <p
-            className="text-slate-400"
+            className="text-slate-500"
             style={{
               paddingInline: 'min(10px, 2.5cqmin)',
               paddingBlock: 'min(8px, 2cqmin)',

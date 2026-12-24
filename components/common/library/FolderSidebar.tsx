@@ -432,7 +432,7 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
       )}
 
       {!isRail && loading && (
-        <p className="text-xxs text-slate-400 italic px-2 py-1">
+        <p className="text-xxs text-slate-500 italic px-2 py-1">
           Loading folders…
         </p>
       )}
@@ -786,7 +786,7 @@ const PageNavButton: React.FC<{
     />
     <span className="min-w-0 flex-1 wrap-break-word">{label}</span>
     {count != null && count > 0 && (
-      <span className="text-xs tabular-nums text-slate-400">{count}</span>
+      <span className="text-xs tabular-nums text-slate-500">{count}</span>
     )}
   </button>
 );

@@ -114,7 +114,7 @@ export const HomeAvatarStack: React.FC<{
     {overflow > 0 && (
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-500 ring-2 ring-white"
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600 ring-2 ring-white"
       >
         +{overflow}
       </span>

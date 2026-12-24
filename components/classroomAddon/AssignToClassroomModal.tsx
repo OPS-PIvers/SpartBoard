@@ -360,7 +360,7 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
                 <span>Courses</span>
                 <span
                   id="assign-classroom-course-hint"
-                  className="font-normal normal-case text-slate-400"
+                  className="font-normal normal-case text-slate-500"
                 >
                   Pick one or more
                 </span>
@@ -455,7 +455,7 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
                   className="w-32 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 disabled:opacity-50 disabled:cursor-not-allowed"
                 />
               </div>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-slate-500">
                 Matches the Classroom due date.
               </p>
             </div>

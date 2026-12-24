@@ -214,7 +214,7 @@ const TaskLinkText: React.FC<{
       }
     }}
     onPointerDown={(e) => e.stopPropagation()}
-    className={`cursor-pointer ${muted ? 'text-slate-400' : 'text-blue-600'} underline decoration-[1.5px] underline-offset-[0.18em] decoration-blue-600/45 hover:decoration-blue-600 focus-visible:outline-2 focus-visible:outline-brand-blue-primary rounded-sm`}
+    className={`cursor-pointer ${muted ? 'text-slate-500' : 'text-blue-600'} underline decoration-[1.5px] underline-offset-[0.18em] decoration-blue-600/45 hover:decoration-blue-600 focus-visible:outline-2 focus-visible:outline-brand-blue-primary rounded-sm`}
   >
     {text}
   </a>
@@ -332,7 +332,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
                 className="font-bold leading-snug min-w-0 flex-1 text-left transition-all"
                 style={{
                   fontSize,
-                  color: isCompleted ? '#94a3b8' : fontColor,
+                  color: isCompleted ? '#475569' : fontColor,
                   textDecoration: isCompleted ? 'line-through' : 'none',
                   ...(wrap ? { wordBreak: 'break-word' } : lineClamp),
                 }}
