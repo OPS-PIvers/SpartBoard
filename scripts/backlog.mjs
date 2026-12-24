@@ -107,33 +107,116 @@ function idsInHistory(
       ],
       { cwd: root, encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024 }
     );
-    return out
-      .split('\n')
-      .map((line) => FILE_ID.exec(path.basename(line.trim())))
-      .filter((m) => m && m[1].startsWith(`${prefix}-`))
-      .map((m) => Number(/** @type {RegExpExecArray} */ (m)[2]));
+    return idNumbers(
+      prefix,
+      out.split('\n').map((line) => line.trim())
+    );
   } catch {
     return [];
   }
 }
 
+/** @param {string[]} args @param {string} cwd */
+function runGh(args, cwd) {
+  return execFileSync('gh', args, {
+    cwd,
+    encoding: 'utf-8',
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'ignore'],
+    timeout: 20000,
+  });
+}
+
+/** Backlog file paths in open PRs, or null when GitHub can't be read. */
+export function openPrFiles(
+  /** @type {string} */ root,
+  /** @type {(args: string[], cwd: string) => string} */ gh = runGh
+) {
+  const list = (/** @type {string} */ endpoint, /** @type {string} */ jq) =>
+    gh(
+      ['api', '--paginate', `repos/{owner}/{repo}/${endpoint}`, '--jq', jq],
+      root
+    )
+      .split('\n')
+      .filter(Boolean);
+  let numbers;
+  try {
+    numbers = list('pulls?state=open&per_page=100', '.[].number');
+  } catch {
+    return null;
+  }
+  return numbers.flatMap((n) => {
+    try {
+      return list(
+        `pulls/${n}/files?per_page=100`,
+        '.[].filename | select(startswith("backlog/"))'
+      );
+    } catch {
+      console.error(
+        `warning: could not read the files of PR #${n}, so it may already hold this number.`
+      );
+      return [];
+    }
+  });
+}
+
+/** @param {string} prefix @param {string[]} files */
+function idNumbers(prefix, files) {
+  return files
+    .filter((file) => file.startsWith('backlog/'))
+    .map((file) => FILE_ID.exec(path.posix.basename(file)))
+    .filter((m) => m && m[1].startsWith(`${prefix}-`))
+    .map((m) => Number(/** @type {RegExpExecArray} */ (m)[2]));
+}
+
+/** @typedef {{ status: string, filename: string, previous_filename?: string }} PrFile */
+
+/** Backlog files of each ID the PR holds more often than before. A move between folders nets to zero. */
+export function addedFiles(/** @type {PrFile[]} */ files) {
+  /** @type {Map<string, number>} */ const net = new Map();
+  /** @type {Map<string, string[]>} */ const incoming = new Map();
+  const idOf = (/** @type {string} */ file) =>
+    file.startsWith('backlog/')
+      ? FILE_ID.exec(path.posix.basename(file))?.[1]
+      : undefined;
+  const count = (/** @type {string} */ file, /** @type {number} */ step) => {
+    const id = idOf(file);
+    if (id) net.set(id, (net.get(id) ?? 0) + step);
+    return id;
+  };
+  for (const { status, filename, previous_filename } of files) {
+    if (status === 'removed') count(filename, -1);
+    if (status === 'renamed' && previous_filename) count(previous_filename, -1);
+    if (!['added', 'renamed', 'copied'].includes(status)) continue;
+    const id = count(filename, 1);
+    if (id) incoming.set(id, [...(incoming.get(id) ?? []), filename]);
+  }
+  return new Set(
+    [...incoming].flatMap(([id, names]) =>
+      (net.get(id) ?? 0) > 0 ? names : []
+    )
+  );
+}
+
 export function nextId(
   /** @type {string} */ root,
   /** @type {'AB'|'PT'} */ prefix,
-  history = true
+  history = true,
+  /** @type {string[]} */ prFiles = []
 ) {
   const kind = prefix === 'AB' ? 'agent' : 'paul';
   const nums = readSections(root, kind).flatMap((s) =>
     s.items.map((i) => i.num ?? 0)
   );
   if (history) nums.push(...idsInHistory(root, prefix));
+  nums.push(...idNumbers(prefix, prFiles));
   return `${prefix}-${Math.max(KINDS[kind].floor, ...nums.map((n) => n + 1))}`;
 }
 
 /** @returns {{ errors: string[], warnings: string[] }} */
 export function check(
   /** @type {string} */ root,
-  /** @type {Set<string> | null} */ changed = null
+  /** @type {Set<string> | null} */ added = null
 ) {
   /** @type {string[]} */ const errors = [];
   /** @type {string[]} */ const warnings = [];
@@ -185,7 +268,7 @@ export function check(
   for (const [id, files] of seen) {
     if (files.length < 2) continue;
     const message = `${id} is used by ${files.join(' and ')}. Give the newer item \`pnpm backlog next ${id.slice(0, 2)}\` and rename its file.`;
-    if (!changed || files.some((f) => changed.has(f))) errors.push(message);
+    if (!added || files.some((f) => added.has(f))) errors.push(message);
     else warnings.push(message);
   }
   return { errors, warnings };
@@ -214,20 +297,21 @@ function main(/** @type {string[]} */ argv) {
       console.error('Usage: pnpm backlog next AB|PT');
       return 1;
     }
-    console.log(nextId(repoRoot, prefix));
+    const prFiles = openPrFiles(repoRoot);
+    if (!prFiles)
+      console.error(
+        'warning: could not read open PRs, so another PR may already hold this number.'
+      );
+    console.log(nextId(repoRoot, prefix, true, prFiles ?? []));
     return 0;
   }
   if (command === 'check') {
-    const changedFile = flag('--changed');
-    const changed = changedFile
-      ? new Set(
-          readFileSync(changedFile, 'utf-8')
-            .split('\n')
-            .map((l) => l.trim())
-            .filter(Boolean)
-        )
-      : null;
-    const { errors, warnings } = check(repoRoot, changed);
+    const prFile = flag('--pr-files');
+    const added =
+      prFile && existsSync(prFile)
+        ? addedFiles(JSON.parse(readFileSync(prFile, 'utf-8')))
+        : null;
+    const { errors, warnings } = check(repoRoot, added);
     for (const w of warnings)
       console.log(
         process.env.GITHUB_ACTIONS ? `::warning::${w}` : `warning: ${w}`
@@ -252,7 +336,7 @@ function main(/** @type {string[]} */ argv) {
     return 0;
   }
   console.error(
-    'Usage: pnpm backlog print [agent|paul] [--out FILE] | next AB|PT | check [--changed FILE] | stats'
+    'Usage: pnpm backlog print [agent|paul] [--out FILE] | next AB|PT | check [--pr-files FILE] | stats'
   );
   return 1;
 }
