@@ -66933,6 +66933,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "video-activity.live-captions",
+    "label": "Captions button in the live video controls",
+    "scope": "board"
+  },
+  {
     "id": "video-activity.live-list-toggle",
     "label": "Question list toggle in the live video controls",
     "scope": "board",
@@ -100936,6 +100941,16 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       }
     ]
+  },
+  {
+    "id": "student.video-activity.play-toggle",
+    "label": "Play and pause button under the student Video Activity video",
+    "scope": "board"
+  },
+  {
+    "id": "student.video-activity.captions",
+    "label": "Captions button under the student Video Activity video",
+    "scope": "board"
   },
   {
     "id": "student.video-activity.video-retry",

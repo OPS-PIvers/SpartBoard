@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { YTPlayer } from '@/utils/youtube';
 import { VideoPlayer } from './VideoPlayer';
@@ -27,6 +27,8 @@ interface MockPlayerOptions {
   events?: {
     onReady?: () => void;
     onError?: (event: { data: number }) => void;
+    onApiChange?: () => void;
+    onStateChange?: (event: { data: number }) => void;
   };
 }
 
@@ -293,6 +295,31 @@ describe('VideoPlayer', () => {
       expect(onQuestionTrigger).not.toHaveBeenCalled();
     });
 
+    it('still sends a student back who skipped ahead, after pausing and playing with the buttons', () => {
+      let state = 1;
+      player.getPlayerState = vi.fn(() => state);
+      player.getCurrentTime = vi.fn(() => 90);
+      const onQuestionTrigger = vi.fn();
+      render(
+        <VideoPlayer
+          {...defaultProps}
+          questions={[{ id: 'q1', timestamp: 30, text: 'Q', type: 'MC' }]}
+          onQuestionTrigger={onQuestionTrigger}
+        />
+      );
+      act(() => lastOptions?.events?.onStateChange?.({ data: 1 }));
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+      expect(player.pauseVideo).toHaveBeenCalledTimes(1);
+      state = 2;
+      act(() => lastOptions?.events?.onStateChange?.({ data: 2 }));
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+      expect(player.playVideo).toHaveBeenCalledTimes(1);
+      state = 1;
+      act(() => flushFrame(1000));
+      expect(player.seekTo).toHaveBeenCalledWith(30.75, true);
+      expect(onQuestionTrigger).not.toHaveBeenCalled();
+    });
+
     it('ends the video once at the clip end and stops polling', () => {
       player.getPlayerState = vi.fn(() => 1);
       player.getCurrentTime = vi.fn(() => 60);
@@ -449,6 +476,105 @@ describe('VideoPlayer', () => {
       mockLoadYouTubeApi.mockImplementation((_cb, onError) => onError?.());
       render(<VideoPlayer {...defaultProps} />);
       expect(screen.getByText(FAIL)).toBeTruthy();
+    });
+  });
+
+  describe('student controls', () => {
+    const track = { languageCode: 'en' };
+    const withCaptions = (current: unknown, list: unknown[] = []) => {
+      player.getOption = vi.fn((_module: string, option: string) =>
+        option === 'track' ? current : list
+      );
+      player.setOption = vi.fn();
+    };
+    const apiChange = () => act(() => lastOptions?.events?.onApiChange?.());
+
+    afterEach(() => {
+      const on = screen.queryByRole('button', {
+        name: 'Captions',
+        pressed: true,
+      });
+      if (on) fireEvent.click(on);
+      window.localStorage.clear();
+    });
+
+    it('turns captions on and off and tells YouTube each time', () => {
+      withCaptions(track);
+      render(<VideoPlayer {...defaultProps} />);
+      apiChange();
+      const button = screen.getByRole('button', { name: 'Captions' });
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+      expect(player.setOption).toHaveBeenLastCalledWith(
+        'captions',
+        'track',
+        {}
+      );
+      fireEvent.click(button);
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+      expect(player.setOption).toHaveBeenLastCalledWith(
+        'captions',
+        'track',
+        track
+      );
+      fireEvent.click(button);
+      expect(player.setOption).toHaveBeenLastCalledWith(
+        'captions',
+        'track',
+        {}
+      );
+    });
+
+    it('keeps captions on for the next video', () => {
+      withCaptions(track);
+      const first = render(<VideoPlayer {...defaultProps} />);
+      apiChange();
+      fireEvent.click(screen.getByRole('button', { name: 'Captions' }));
+      first.unmount();
+      render(<VideoPlayer {...defaultProps} />);
+      apiChange();
+      expect(
+        screen.getByRole('button', { name: 'Captions', pressed: true })
+      ).toBeTruthy();
+    });
+
+    it('shows no captions button when the video has none', () => {
+      withCaptions({}, []);
+      const onCaptionsAvailable = vi.fn();
+      render(
+        <VideoPlayer
+          {...defaultProps}
+          onCaptionsAvailable={onCaptionsAvailable}
+        />
+      );
+      apiChange();
+      expect(screen.queryByRole('button', { name: 'Captions' })).toBeNull();
+      expect(onCaptionsAvailable).not.toHaveBeenCalledWith(true);
+    });
+
+    it('turns the play button off while a question is open and after the video ends', () => {
+      const { rerender } = render(
+        <VideoPlayer {...defaultProps} questionVisible />
+      );
+      expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
+      rerender(<VideoPlayer {...defaultProps} />);
+      expect(screen.getByRole('button', { name: 'Play' })).toBeEnabled();
+      act(() => lastOptions?.events?.onStateChange?.({ data: 0 }));
+      expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
+    });
+
+    it('leaves the buttons to the teacher bar in teacher mode', () => {
+      withCaptions(track);
+      const onCaptionsAvailable = vi.fn();
+      render(
+        <VideoPlayer
+          {...defaultProps}
+          teacherMode
+          onCaptionsAvailable={onCaptionsAvailable}
+        />
+      );
+      apiChange();
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(onCaptionsAvailable).toHaveBeenLastCalledWith(true);
     });
   });
 });

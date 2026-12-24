@@ -5,6 +5,7 @@ import { PromptText } from '@/components/common/PromptText';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  Captions,
   CheckCircle2,
   Eye,
   BarChart3,
@@ -30,6 +31,7 @@ import { useLtiSessionNames } from '@/hooks/useLtiSessionNames';
 import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestions';
 import { useVideoActivityLiveControls } from '@/hooks/useVideoActivityLiveControls';
+import { useCaptionsPreference } from '@/hooks/useCaptionsPreference';
 import { VideoPlayer } from '@/components/videoActivity/VideoPlayer';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import { MonitorFooterButton } from '@/components/widgets/QuizWidget/components/monitor/MonitorFooterButton';
@@ -172,6 +174,8 @@ export const VideoActivityLivePlayer: React.FC<
   const [whoOpen, setWhoOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  const [captionsAvailable, setCaptionsAvailable] = useState(false);
+  const { captionsOn, toggleCaptions } = useCaptionsPreference();
 
   const playheadRef = useRef(live.playheadSeconds);
   const prevRef = useRef(live.playheadSeconds > 0 ? live.playheadSeconds : -1);
@@ -500,6 +504,7 @@ export const VideoActivityLivePlayer: React.FC<
       startSeconds={startSecondsRef.current}
       seekRequest={seekRequest}
       clip={session.clip}
+      onCaptionsAvailable={setCaptionsAvailable}
     />
   );
   const questionBody = openQuestion && (
@@ -685,6 +690,34 @@ export const VideoActivityLivePlayer: React.FC<
             >
               {formatClock(sliderValue)} / {formatClock(clock.duration)}
             </span>
+            {captionsAvailable && (
+              <button
+                {...tourAttr('video-activity.live-captions')}
+                type="button"
+                onClick={toggleCaptions}
+                aria-pressed={captionsOn}
+                className={`inline-flex items-center shrink-0 rounded-lg border font-bold transition-colors ${
+                  captionsOn
+                    ? 'bg-brand-blue-primary border-brand-blue-primary text-white hover:bg-brand-blue-dark'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+                style={{
+                  gap: 'min(6px, 1.5cqmin)',
+                  fontSize:
+                    'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                  padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
+                }}
+              >
+                <Captions
+                  aria-hidden="true"
+                  style={{
+                    width: 'min(14px, 4cqmin)',
+                    height: 'min(14px, 4cqmin)',
+                  }}
+                />
+                Captions
+              </button>
+            )}
             <button
               {...tourAttr('video-activity.live-list-toggle')}
               type="button"

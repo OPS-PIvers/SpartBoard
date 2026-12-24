@@ -134,6 +134,8 @@ export interface YTPlayer {
   getCurrentTime: () => number;
   getDuration: () => number;
   getPlayerState: () => number;
+  getOption?: (module: string, option: string) => unknown;
+  setOption?: (module: string, option: string, value: unknown) => void;
   destroy: () => void;
 }
 
@@ -159,6 +161,7 @@ declare global {
           events?: {
             onStateChange?: (event: { data: number }) => void;
             onReady?: () => void;
+            onApiChange?: () => void;
             onError?: (event: { data: number }) => void;
           };
         }

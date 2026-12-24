@@ -1,6 +1,7 @@
 import { tourAttr } from '@/config/tourAnchors';
 import React, {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useCallback,
@@ -14,6 +15,8 @@ import {
 } from '@/utils/youtube';
 import type { YTPlayer } from '@/utils/youtube';
 import type { VideoActivityNote, VideoActivityPublicQuestion } from '@/types';
+import { useCaptionsPreference } from '@/hooks/useCaptionsPreference';
+import { VideoControlBar } from './VideoControlBar';
 
 const PLAYER_READY_TIMEOUT_MS = 15000;
 
@@ -35,6 +38,24 @@ interface VideoPlayerProps {
   clip?: { start?: number; end?: number };
   notes?: VideoActivityNote[];
   onNoteTrigger?: (note: VideoActivityNote) => void;
+  onCaptionsAvailable?: (available: boolean) => void;
+}
+
+interface CaptionTrack {
+  languageCode?: string;
+}
+
+function captionTrackOf(player: YTPlayer): CaptionTrack | null {
+  try {
+    const track = player.getOption?.('captions', 'track') as
+      CaptionTrack | undefined;
+    if (track?.languageCode) return track;
+    const list = player.getOption?.('captions', 'tracklist') as
+      CaptionTrack[] | undefined;
+    return list?.find((entry) => entry.languageCode) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 const SEEK_TOLERANCE_SECONDS = 0.75;
@@ -58,8 +79,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   clip,
   notes,
   onNoteTrigger,
+  onCaptionsAvailable,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { captionsOn, toggleCaptions } = useCaptionsPreference();
+  const [captionTrack, setCaptionTrack] = useState<CaptionTrack | null>(null);
+  const [ready, setReady] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [finished, setFinished] = useState(false);
   const [failed, setFailed] = useState(false);
   const playerRef = useRef<YTPlayer | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -141,6 +168,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     onNoteTrigger,
   ]);
 
+  const reportCaptions = useEffectEvent((available: boolean) =>
+    onCaptionsAvailable?.(available)
+  );
+
   const startPolling = useCallback(() => {
     pollGenerationRef.current += 1;
     if (rafRef.current !== null) {
@@ -184,6 +215,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         (teacherModeRef.current || unansweredRef.current.length === 0)
       ) {
         clipEndedRef.current = true;
+        setFinished(true);
         player.pauseVideo();
         onVideoEndRef.current();
         if (!teacherModeRef.current) {
@@ -296,6 +328,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         playerRef.current = pendingPlayer;
         window.clearTimeout(readyTimer);
         setFailed(false);
+        setReady(true);
         const pending = seekRequestRef.current;
         if (pending && lastSeekNonceRef.current !== pending.nonce) {
           lastSeekNonceRef.current = pending.nonce;
@@ -328,11 +361,24 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             if (pendingPlayer) onReady();
             else readyBeforeCreated = true;
           },
+          onApiChange: () => {
+            const player = playerRef.current ?? pendingPlayer;
+            if (destroyed || !player) return;
+            const track = captionTrackOf(player);
+            if (track) setCaptionTrack((known) => known ?? track);
+          },
           onError: () => {
             window.clearTimeout(readyTimer);
             fail();
           },
           onStateChange: (event: { data: number }) => {
+            if (destroyed) return;
+            setPlaying(
+              event.data === YT_PLAYER_STATE.PLAYING ||
+                event.data === YT_PLAYER_STATE.BUFFERING
+            );
+            if (event.data === YT_PLAYER_STATE.ENDED) setFinished(true);
+            if (event.data === YT_PLAYER_STATE.PLAYING) setFinished(false);
             if (event.data === YT_PLAYER_STATE.ENDED) {
               if (!teacherModeRef.current) stopPolling();
               const clipEnd = clipRef.current?.end;
@@ -361,6 +407,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         }
       }
       playerRef.current = null;
+      setReady(false);
+      setPlaying(false);
+      setFinished(false);
+      setCaptionTrack(null);
       if (container) {
         container.innerHTML = '';
       }
@@ -398,14 +448,38 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
   }, [seekRequest]);
 
+  useEffect(() => {
+    reportCaptions(captionTrack !== null);
+    if (!captionTrack) return;
+    playerRef.current?.setOption?.(
+      'captions',
+      'track',
+      captionsOn ? captionTrack : {}
+    );
+  }, [captionTrack, captionsOn]);
+
+  const togglePlaying = () => {
+    if (playing) playerRef.current?.pauseVideo();
+    else playerRef.current?.playVideo();
+  };
+
   const badLink = youtubeUrl.trim() !== '' && !extractYouTubeId(youtubeUrl);
 
   return (
-    <div className="relative w-full h-full bg-black">
+    <div className="relative flex h-full w-full flex-col bg-black">
       <div
         ref={containerRef}
-        className="w-full h-full [&>div]:w-full [&>div]:h-full [&_iframe]:w-full [&_iframe]:h-full"
+        className="min-h-0 w-full flex-1 [&>div]:w-full [&>div]:h-full [&_iframe]:w-full [&_iframe]:h-full"
       />
+      {!teacherMode && (
+        <VideoControlBar
+          playing={playing}
+          disabled={!ready || finished || questionVisible || paused}
+          onTogglePlaying={togglePlaying}
+          captionsOn={captionsOn}
+          onToggleCaptions={captionTrack ? toggleCaptions : undefined}
+        />
+      )}
       {(failed || badLink) && (
         <div
           role="alert"
