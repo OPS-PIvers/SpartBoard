@@ -4924,7 +4924,6 @@ export interface QuizConfig {
   /** @deprecated Use periodNames instead. */
   periodName?: string;
   periodNames?: string[];
-  plcMemberEmails?: string[];
   liveScoreboardEnabled?: boolean;
   liveScoreboardWidgetId?: string;
   liveScoreboardMode?: 'pin' | 'name';

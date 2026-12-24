@@ -416,7 +416,6 @@ export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
       plcSheetUrl: '',
       teacherName: '',
       periodName: '',
-      plcMemberEmails: [],
     },
   },
   review: {
@@ -433,7 +432,6 @@ export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
       plcSheetUrl: '',
       teacherName: '',
       periodName: '',
-      plcMemberEmails: [],
     },
   },
   'talking-tool': {
