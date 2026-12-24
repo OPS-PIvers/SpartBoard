@@ -82,6 +82,14 @@ describe('studentRegistryProblems', () => {
     );
   });
 
+  it('names the first load when a startup script loads the registry', () => {
+    const startupLeak = (f: string) =>
+      f === 'index-1.js' ? ['tourAnchors-3.js'] : importsOf(f);
+    expect(
+      studentRegistryProblems(files, startupLeak, ['index-1.js']).join('\n')
+    ).toContain('first load loads the tour anchor registry');
+  });
+
   it('fails when the registry chunk or a student entry is missing', () => {
     const problems = studentRegistryProblems(
       files.filter((f) => f !== 'tourAnchors-3.js' && f !== 'PollVoteApp-x.js'),

@@ -25,6 +25,9 @@ export const STUDENT_ENTRY_CHUNKS = [
   'StudentLoginPage',
   'MyAssignmentsPage',
   'ProjectStudentPage',
+  'WritingAssignmentPage',
+  'FamilyPage',
+  'LtiLaunchPage',
 ];
 
 const isTourAnchorRegistryChunk = (f) => /^tourAnchors-.*\.js$/.test(f);
@@ -111,7 +114,10 @@ export function checkBundle(dist) {
   problems.push(
     ...studentRegistryProblems(
       assets.filter((f) => f.endsWith('.js')),
-      (f) => staticImports(readFileSync(path.join(dist, 'assets', f), 'utf8')),
+      (f) =>
+        assets.includes(f)
+          ? staticImports(readFileSync(path.join(dist, 'assets', f), 'utf8'))
+          : [],
       scripts.map((f) => f.replace(/^assets\//, ''))
     )
   );
