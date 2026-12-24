@@ -1,11 +1,9 @@
-import * as CryptoJS from 'crypto-js';
+import { hmacSha256Hex } from './cryptoHelpers';
 
 export function computeAssignmentPseudonym(
   uid: string,
   assignmentId: string,
   hmacSecret: string
 ): string {
-  return CryptoJS.HmacSHA256(`asn:${uid}:${assignmentId}`, hmacSecret).toString(
-    CryptoJS.enc.Hex
-  );
+  return hmacSha256Hex(`asn:${uid}:${assignmentId}`, hmacSecret);
 }

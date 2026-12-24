@@ -2854,10 +2854,10 @@ describe('getPseudonymsForAssignmentV1', () => {
       'otherstudent'
     );
 
-    const cryptoJs = await import('crypto-js');
-    const expectedSstudent25Uid = cryptoJs
-      .HmacSHA256('sid:test:sstudent25@orono.k12.mn.us', 'test-hmac-secret')
-      .toString(cryptoJs.enc.Hex);
+    const { createHmac } = await import('node:crypto');
+    const expectedSstudent25Uid = createHmac('sha256', 'test-hmac-secret')
+      .update('sid:test:sstudent25@orono.k12.mn.us')
+      .digest('hex');
     expect(result.pseudonyms['sstudent25@orono.k12.mn.us'].studentUid).toBe(
       expectedSstudent25Uid
     );

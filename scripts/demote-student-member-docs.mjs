@@ -14,6 +14,7 @@
  */
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { createHmac } from 'crypto';
 import { createRequire } from 'module';
 import { existsSync, readFileSync } from 'fs';
 import { dirname, join } from 'path';
@@ -23,7 +24,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(__dirname, '../functions/package.json'));
 const axios = require('axios');
 const OAuth = require('oauth-1.0a');
-const CryptoJS = require('crypto-js');
 
 const apply = process.argv.includes('--apply');
 const ORG_ID = 'orono';
@@ -54,7 +54,7 @@ const oauth = new OAuth({
   consumer: { key: clientId, secret: clientSecret },
   signature_method: 'HMAC-SHA1',
   hash_function: (base, key) =>
-    CryptoJS.HmacSHA1(base, key).toString(CryptoJS.enc.Base64),
+    createHmac('sha1', key).update(base, 'utf8').digest('base64'),
 });
 
 function roleNames(user) {
