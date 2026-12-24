@@ -95,6 +95,20 @@ export function carriedOverride(
   return Object.keys(out).length > 0 ? out : null;
 }
 
+export const LIVE_CHECK_BUDGET_MS = 10_000;
+
+async function withinLiveCheckBudget<T>(check: Promise<T[]>): Promise<T[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<T[]>((resolve) => {
+    timer = setTimeout(() => resolve([]), LIVE_CHECK_BUDGET_MS);
+  });
+  try {
+    return await Promise.race([check, timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function loadCarriedSupports(
   db: admin.firestore.Firestore,
   hostUid: string,
@@ -121,7 +135,7 @@ export async function loadCarriedSupports(
   const { liveOnly, readAccommodationsDoc, refForStudentKey } =
     await import('./supportStaff/accommodations');
   const pairs = new Map<string, { sid: string; classId: string }>();
-  for (const g of await liveOnly(inLaunch, isLive)) {
+  for (const g of await withinLiveCheckBudget(liveOnly(inLaunch, isLive))) {
     const pair = `${g.studentSourcedId}\u0000${g.classlinkClassId}`;
     if (!pairs.has(pair))
       pairs.set(pair, { sid: g.studentSourcedId, classId: g.classlinkClassId });

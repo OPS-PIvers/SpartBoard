@@ -21,6 +21,7 @@ vi.mock('./firebaseAdmin', async () => {
 import {
   carriedOverride,
   carryQuizSupports,
+  LIVE_CHECK_BUDGET_MS,
   loadCarriedSupports,
   savedReadAloudAll,
   stimulusReadAloudText,
@@ -174,6 +175,29 @@ describe('loadCarriedSupports', () => {
         override: { readAloud: true, language: 'so' },
       },
     ]);
+  });
+
+  it('carries nothing when the class check runs past its time limit', async () => {
+    vi.useFakeTimers();
+    try {
+      const { db } = stubDb([grant()], {
+        [supportAccommodationsId('stu-1', null)]: set({ readAloud: true }),
+      });
+      const slow = () => new Promise<boolean>(() => undefined);
+      const pending = loadCarriedSupports(
+        db,
+        HOST,
+        [CLASS],
+        [ROSTER],
+        NOW,
+        true,
+        slow
+      );
+      await vi.advanceTimersByTimeAsync(LIVE_CHECK_BUDGET_MS);
+      expect(await pending).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('skips grants outside the launched classes, unapproved or from last year', async () => {
