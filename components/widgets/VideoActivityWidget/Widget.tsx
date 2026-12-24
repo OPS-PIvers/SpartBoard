@@ -100,6 +100,7 @@ import { useFolders } from '@/hooks/useFolders';
 import { usePlcs } from '@/hooks/usePlcs';
 import { shareVideoActivityWithPlc } from '@/hooks/videoActivityPlcShare';
 import { PlcShareTargetModal } from '@/components/plc/PlcShareTargetModal';
+import { linkVideoAssignmentToPlc } from './videoAssignmentPlcLink';
 import { logError } from '@/utils/logError';
 import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import {
@@ -864,6 +865,33 @@ const TeacherVideoActivityWidget: React.FC<{
     <VideoAssignmentSettingsModal
       rosters={rosters}
       assignment={editingSettings}
+      plcs={plcs}
+      onLinkPlc={
+        plcSync
+          ? async (plc) => {
+              try {
+                await linkVideoAssignmentToPlc(
+                  {
+                    user,
+                    activities,
+                    loadActivityData,
+                    plcSync,
+                    updateAssignmentSettings,
+                  },
+                  editingSettings,
+                  plc
+                );
+              } catch (err) {
+                logError('VideoActivityWidget.linkPlc', err, {
+                  assignmentId: editingSettings.id,
+                  plcId: plc.id,
+                });
+                addToast("Couldn't save settings.", 'error');
+                throw err;
+              }
+            }
+          : undefined
+      }
       onClose={() => setEditingSettings(null)}
       onSave={async (patch) => {
         try {
