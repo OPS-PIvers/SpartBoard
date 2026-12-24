@@ -762,12 +762,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   // every targeted period (not just `classIds[0]`). The fallback to
   // `[session.classId]` keeps single-class sessions working. For legacy
   // code+PIN sessions both maps are empty and pinToName handles display.
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps on classIds/classId keep the array stable across session updates
+  const targetedClassIds = session?.classIds;
+  const targetedClassId = session?.classId;
   const sessionClassIds = useMemo(() => {
-    if (session?.classIds && session.classIds.length > 0)
-      return session.classIds;
-    return session?.classId ? [session.classId] : [];
-  }, [session?.classIds, session?.classId]);
+    if (targetedClassIds && targetedClassIds.length > 0)
+      return targetedClassIds;
+    return targetedClassId ? [targetedClassId] : [];
+  }, [targetedClassIds, targetedClassId]);
   const {
     byStudentUid: classLinkNames,
     targetRefKeyByStudentUid,
