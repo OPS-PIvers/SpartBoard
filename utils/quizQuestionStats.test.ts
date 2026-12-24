@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { QuizQuestion, QuizResponse } from '@/types';
+import { NOT_CHOSEN, type QuizQuestion, type QuizResponse } from '@/types';
 import {
   computeQuestionStats,
   gradeQuestionForResponse,
@@ -259,7 +259,7 @@ describe('computeQuestionStats', () => {
     expect(stats.graded).toBe(0);
   });
 
-  it('skips passed-over entries and dedupes repeated question ids', () => {
+  it('counts a submitted pass as a zero and dedupes repeated question ids', () => {
     const stats = computeQuestionStats(
       [mc('q1'), mc('q1')],
       [
@@ -274,8 +274,148 @@ describe('computeQuestionStats', () => {
       ]
     );
     expect(stats.size).toBe(1);
-    expect(statFor(stats, 'q1').answered).toBe(0);
-    expect(statFor(stats, 'q1').averagePct).toBeNull();
+    expect(statFor(stats, 'q1')).toMatchObject({
+      answered: 0,
+      autoTotal: 1,
+      correct: 0,
+      averagePct: 0,
+    });
+  });
+});
+
+describe('computeQuestionStats — blank answers', () => {
+  const blank = (
+    questionId: string,
+    unresponded: NonNullable<
+      QuizResponse['answers'][number]['unresponded']
+    > = 'passed'
+  ) => ({ questionId, answer: '', answeredAt: 1, unresponded });
+  const answers = (...list: object[]) =>
+    list as unknown as QuizResponse['answers'];
+  const threeRight = [
+    response('a', [answer('q1', 'a')]),
+    response('b', [answer('q1', 'a')]),
+    response('c', [answer('q1', 'a')]),
+  ];
+
+  it('counts a blank from a submitted student as wrong', () => {
+    const stats = statFor(
+      computeQuestionStats(
+        [mc('q1'), mc('q2')],
+        [...threeRight, response('d', answers(answer('q2', 'a'), blank('q1')))]
+      ),
+      'q1'
+    );
+    expect(stats).toMatchObject({
+      answered: 3,
+      autoTotal: 4,
+      correct: 3,
+      scoredCount: 4,
+      averagePct: 75,
+    });
+  });
+
+  it('counts a question with no entry on a submitted response as wrong', () => {
+    const stats = statFor(
+      computeQuestionStats(
+        [mc('q1'), mc('q2')],
+        [...threeRight, response('d', [answer('q2', 'a')])]
+      ),
+      'q1'
+    );
+    expect(stats.averagePct).toBe(75);
+  });
+
+  it('leaves out blanks while the student is still working', () => {
+    const stats = statFor(
+      computeQuestionStats(
+        [mc('q1'), mc('q2')],
+        [
+          ...threeRight,
+          response('d', answers(answer('q2', 'a'), blank('q1')), undefined, {
+            status: 'in-progress',
+          }),
+          response('e', answers(answer('q2', 'a')), undefined, {
+            status: 'in-progress',
+          }),
+        ]
+      ),
+      'q1'
+    );
+    expect(stats).toMatchObject({ autoTotal: 3, averagePct: 100 });
+  });
+
+  it('leaves out students who never opened the quiz', () => {
+    const stats = statFor(
+      computeQuestionStats(
+        [mc('q1'), mc('q2')],
+        [
+          ...threeRight,
+          response(
+            'd',
+            answers(blank('q1', 'abandoned'), blank('q2', 'abandoned'))
+          ),
+          response('e', [], undefined, { status: 'joined' }),
+        ]
+      ),
+      'q1'
+    );
+    expect(stats).toMatchObject({ autoTotal: 3, averagePct: 100 });
+  });
+
+  it('leaves out an unclear paper mark, a not-chosen question and a question not served', () => {
+    const stats = statFor(
+      computeQuestionStats(
+        [mc('q1'), mc('q2')],
+        [
+          ...threeRight,
+          response(
+            'd',
+            answers(answer('q2', 'a'), blank('q1', 'paper-unclear'))
+          ),
+          response('e', answers(answer('q2', 'a')), undefined, {
+            [NOT_CHOSEN]: ['q1'],
+          }),
+          response('f', answers(answer('q2', 'a')), undefined, {
+            servedQuestionIds: ['q2'],
+          }),
+        ]
+      ),
+      'q1'
+    );
+    expect(stats).toMatchObject({ autoTotal: 3, averagePct: 100 });
+  });
+
+  it('keeps a blank written answer out until the teacher scores it', () => {
+    const graded = { q1: { pointsAwarded: 0, gradedBy: 't', gradedAt: 1 } };
+    const base = [
+      response('a', [answer('q1')], {
+        q1: { pointsAwarded: 10, gradedBy: 't', gradedAt: 1 },
+      }),
+    ];
+    const ungraded = statFor(
+      computeQuestionStats(
+        [frq('q1'), mc('q2')],
+        [...base, response('b', answers(answer('q2', 'a'), blank('q1')))]
+      ),
+      'q1'
+    );
+    expect(ungraded).toMatchObject({ manualTotal: 1, averagePct: 100 });
+    const scored = statFor(
+      computeQuestionStats(
+        [frq('q1'), mc('q2')],
+        [
+          ...base,
+          response('b', answers(answer('q2', 'a'), blank('q1')), graded),
+        ]
+      ),
+      'q1'
+    );
+    expect(scored).toMatchObject({
+      manualTotal: 2,
+      graded: 2,
+      averagePct: 50,
+    });
   });
 });
 

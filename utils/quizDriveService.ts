@@ -716,8 +716,8 @@ export class QuizDriveService {
       }
       const isAuto = !stats || stats.manualTotal === 0;
       const correctPct =
-        stats && stats.answered > 0
-          ? Math.round((stats.correct / stats.answered) * 100)
+        stats && stats.autoTotal > 0
+          ? Math.round((stats.correct / stats.autoTotal) * 100)
           : 0;
       const avgPct = stats?.averagePct ?? (isAuto ? correctPct : null);
       statsRows.push([

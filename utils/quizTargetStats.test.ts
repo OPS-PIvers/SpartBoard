@@ -190,6 +190,34 @@ describe('computeTargetStats', () => {
   });
 });
 
+describe('computeTargetStats — blank answers', () => {
+  it('counts a submitted blank as wrong in the target percent', () => {
+    const questions = [question('q1', [target]), question('q2', [target])];
+    const result = computeTargetStats(
+      questions,
+      [
+        response(
+          'a',
+          ['q1', 'q2'],
+          [
+            { questionId: 'q1', answer: 'Correct' },
+            { questionId: 'q2', answer: 'Correct' },
+          ]
+        ),
+        response('b', ['q1', 'q2'], [{ questionId: 'q1', answer: 'Correct' }]),
+      ],
+      CUTOFFS
+    );
+    expect(
+      result.targets.find((row) => row.target.id === target.id)
+    ).toMatchObject({ servedCount: 4, attempted: 4, correctPercent: 75 });
+    expect(result.byStudent.get('response-b')?.get(target.id)).toMatchObject({
+      attempted: 2,
+      correctPercent: 50,
+    });
+  });
+});
+
 describe('target mastery helpers', () => {
   it('applies configurable cutoffs at both boundaries', () => {
     expect(masteryBandFor(80, CUTOFFS)).toBe('proficient');

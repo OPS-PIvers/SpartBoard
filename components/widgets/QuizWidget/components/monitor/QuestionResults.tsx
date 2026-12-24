@@ -11,6 +11,7 @@ import { ChevronRight, Lock } from 'lucide-react';
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { QuizSession, QuizData, QuizResponse, QuizQuestion } from '@/types';
 import { gradeAnswer } from '@/hooks/useQuizSession';
+import { countBlankZeros } from '@/utils/quizQuestionStats';
 import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import {
   fibAcceptedAnswers,
@@ -129,7 +130,7 @@ export const QuestionResults: React.FC<QuestionResultsProps> = ({
         label: questionRef(i + 1, parts.get(q.id)),
         text: promptLabel(q),
         answered: responses.filter((r) =>
-          r.answers.some((a) => a.questionId === q.id)
+          r.answers.some((a) => a.questionId === q.id && !a.unresponded)
         ).length,
         ...(isTeacherScored(q) ? { detail: 'You score this one' } : {}),
       }))}
@@ -142,6 +143,7 @@ export const ItemDetailView: React.FC<{
   heading: string;
   text: string;
   totalAnswered: number;
+  scoredTotal?: number;
   rows: readonly DistributionBarRow[];
   live: boolean;
   notScored?: boolean;
@@ -153,6 +155,7 @@ export const ItemDetailView: React.FC<{
   heading,
   text,
   totalAnswered,
+  scoredTotal = totalAnswered,
   rows,
   live,
   notScored = false,
@@ -193,7 +196,7 @@ export const ItemDetailView: React.FC<{
       (rows.length > 0 ? (
         <AnswerDistributionBars
           rows={rows}
-          total={totalAnswered}
+          total={scoredTotal}
           showCorrect={!live && !notScored}
           renderLabel={renderLabel}
           correctLabel={correctLabel}
@@ -257,9 +260,13 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
     set.add(locale);
     localesByAnswer.set(ans.answer, set);
   }
+  const answeredResponses = responses.map((r) => ({
+    ...r,
+    answers: r.answers.filter((a) => !a.unresponded),
+  }));
   const { totalAnswered, rows } = buildDistribution(
     question,
-    responses,
+    answeredResponses,
     (q, a) => {
       const grades = [undefined, ...(localesByAnswer.get(a) ?? [])].map(
         (locale) =>
@@ -304,6 +311,7 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
         }
         text={promptLabel(question)}
         totalAnswered={totalAnswered}
+        scoredTotal={totalAnswered + countBlankZeros(question, responses)}
         rows={rows}
         live={live && !teacherScored}
         notScored={notScored}

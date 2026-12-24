@@ -624,6 +624,42 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
     expect(analysisRow[5]).toBe('0');
   });
 
+  it('counts a submitted blank as wrong in "% Correct" and "Avg %"', async () => {
+    const fetchSpy = queueFetchResponses([
+      {
+        json: () =>
+          Promise.resolve({
+            spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/abc',
+          }),
+      },
+    ]);
+
+    await service.exportResultsToSheet(
+      'Blank Test',
+      [
+        makeResponse({
+          pin: '01',
+          answers: [{ questionId: 'q1', answer: 'A', answeredAt: 0 }],
+        }),
+        makeResponse({
+          pin: '02',
+          answers: [
+            {
+              questionId: 'q1',
+              answer: '',
+              answeredAt: 0,
+              unresponded: 'passed',
+            },
+          ],
+        }),
+      ],
+      [makeQuestion('q1')]
+    );
+
+    const analysisRow = findAnalysisRow(extractAllRows(fetchSpy), 'q1');
+    expect(analysisRow.slice(4)).toEqual(['1', '1', '50%', '50%']);
+  });
+
   it('keeps the highest-takeIndex entry when duplicates share a questionId (owner note, paired with brief 1.2)', async () => {
     const fetchSpy = queueFetchResponses([
       {

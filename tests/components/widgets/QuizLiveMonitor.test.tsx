@@ -860,6 +860,53 @@ describe('QuestionDetail correct-answer lock', () => {
   });
 });
 
+describe('QuestionDetail blank answers', () => {
+  const question = makeQuizData().questions[0];
+  const blank = {
+    questionId: 'q1',
+    answer: '',
+    answeredAt: 100,
+    unresponded: 'passed' as const,
+  };
+
+  it('counts only real answers and sizes the bars with submitted blanks as wrong', () => {
+    render(
+      <QuestionDetail
+        session={makeSession({ status: 'ended' })}
+        question={question}
+        index={0}
+        responses={[
+          makeResponse({ pin: '1111', classPeriod: 'Period 1' }),
+          makeResponse({
+            pin: '2222',
+            classPeriod: 'Period 1',
+            answers: [{ questionId: 'q1', answer: 'b', answeredAt: 100 }],
+          }),
+          makeResponse({
+            pin: '3333',
+            classPeriod: 'Period 1',
+            answers: [blank],
+          }),
+          makeResponse({
+            pin: '4444',
+            classPeriod: 'Period 1',
+            status: 'in-progress',
+            answers: [blank],
+          }),
+        ]}
+      />
+    );
+    expect(screen.getByText(/· 2 answered/)).toBeInTheDocument();
+    const rows = screen.getAllByTestId('answer-distribution-row');
+    expect(rows).toHaveLength(4);
+    const widths = rows.map(
+      (row) =>
+        (row.lastElementChild?.firstElementChild as HTMLElement).style.width
+    );
+    expect(widths).toEqual(['33%', '33%', '0%', '0%']);
+  });
+});
+
 describe('Unlock attempt after the close', () => {
   const YESTERDAY = Date.now() - 24 * 60 * 60 * 1000;
   const row = (closeAt: number | null) => ({
