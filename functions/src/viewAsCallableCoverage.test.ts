@@ -52,6 +52,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   reportStudentLoadIssueV1: 'read',
   reportTransactionFailureV1: 'read',
   recordPreviewUseV1: 'read',
+  logLmsExportFailureV1: 'read',
   recordTourPromptsV1: 'read',
   getPreviewUsageV1: 'read',
   getTeammatePrintContextV1: 'read',
