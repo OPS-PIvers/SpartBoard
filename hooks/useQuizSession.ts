@@ -3,6 +3,7 @@ import {
   QuizPasswordRequiredError,
 } from '@/utils/quizPasswords';
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
+import { contentReviewKey } from '@/utils/quizResultsVisibility';
 import {
   warningTakeBack,
   type UnlockOpts,
@@ -1148,6 +1149,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         auth.currentUser
           ? (session?.studentAccessFrom?.[auth.currentUser.uid] ?? null)
           : null,
+        contentReviewKey(session, myResponse),
       ])
     : '';
   useEffect(() => {

@@ -212,3 +212,20 @@ export function resultsPublishedToStudent(
     ? published.visibility !== 'none'
     : (session?.scoreVisibility ?? 'none') !== 'none';
 }
+
+export function contentReviewKey(
+  session: Parameters<typeof resolveResultsVisibility>[0] & {
+    status?: string;
+  },
+  response:
+    | (Parameters<typeof resolveResultsVisibility>[1] & { status?: string })
+    | null
+): string {
+  if (session?.status === 'ended') return 'ended';
+  return response?.status === 'completed' &&
+    visibilityShowsResponses(
+      resolveResultsVisibility(session, response).visibility
+    )
+    ? 'review'
+    : '';
+}
