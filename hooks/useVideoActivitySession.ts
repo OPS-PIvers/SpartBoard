@@ -60,6 +60,7 @@ import {
   encodeResponseKeySegment,
   AttemptLimitReachedError,
 } from '@/hooks/useQuizSession';
+import { videoRetakeCheck } from '@/hooks/quizSession/retakeGate';
 import { normalizeVideoActivitySession } from '@/utils/videoActivityNormalize';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
 import {
@@ -564,16 +565,13 @@ export const useVideoActivitySessionStudent =
     const deferredResetRef = useRef<{
       ref: DocumentReference;
       updates: Record<string, unknown>;
-      keys: string[];
+      allowed: (session: VideoActivitySession) => boolean;
     } | null>(null);
 
     const runDeferredReset = useCallback((s: VideoActivitySession) => {
       const pending = deferredResetRef.current;
       if (!pending || studentPreviewBlocksWrite()) return;
-      if (
-        !studentCanEnter(s, pending.keys, auth.currentUser?.uid, getServerNow())
-      )
-        return;
+      if (!pending.allowed(s)) return;
       deferredResetRef.current = null;
       updateDoc(pending.ref, pending.updates).then(
         () => setRetakePending(false),
@@ -997,9 +995,10 @@ export const useVideoActivitySessionStudent =
           const effectiveClassPeriod = periodKey
             ? (sessionData.periodAccess?.[periodKey]?.label ?? classPeriod)
             : classPeriod;
-          const canResetNow =
-            !periodKey ||
-            studentCanEnter(sessionData, keys, currentUser.uid, getServerNow());
+          const { uid } = currentUser;
+          const classOpen = (s: VideoActivitySession) =>
+            !periodKey || studentCanEnter(s, keys, uid, getServerNow());
+          const canEnterNow = classOpen(sessionData);
 
           let ledgerCompleted = 0;
           if (!isAnonymous) {
@@ -1034,11 +1033,11 @@ export const useVideoActivitySessionStudent =
                   ? { classPeriod: effectiveClassPeriod }
                   : {}),
               };
-              if (!canResetNow) {
+              if (!canEnterNow) {
                 deferredResetRef.current = {
                   ref: effectiveResponseRef,
                   updates: resume,
-                  keys,
+                  allowed: classOpen,
                 };
                 setRetakePending(true);
               } else
@@ -1065,14 +1064,23 @@ export const useVideoActivitySessionStudent =
                   ? { classPeriod: effectiveClassPeriod }
                   : {}),
               };
-              if (!canResetNow) {
+              const allowed = await videoRetakeCheck(
+                targetSessionId,
+                sessionData.teacherUid,
+                keys,
+                uid,
+                isAnonymous
+              );
+              if (allowed(sessionData))
+                await updateDoc(effectiveResponseRef, reset);
+              else if (!canEnterNow) {
                 deferredResetRef.current = {
                   ref: effectiveResponseRef,
                   updates: reset,
-                  keys,
+                  allowed,
                 };
                 setRetakePending(true);
-              } else await updateDoc(effectiveResponseRef, reset);
+              }
             }
           } else if (limit !== null && ledgerCompleted >= limit) {
             throw new AttemptLimitReachedError();

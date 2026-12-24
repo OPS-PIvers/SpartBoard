@@ -141,3 +141,56 @@ describe('useVideoActivitySessionStudent — ended live session', () => {
     expect(result.current.error).toMatch(/closed by your teacher/);
   });
 });
+
+describe('useVideoActivitySessionStudent — submitted work outside its times', () => {
+  const HOUR = 3_600_000;
+  const selfPaced = (over: Partial<VideoActivitySession>) =>
+    buildSession({
+      status: 'active',
+      sessionMode: undefined,
+      live: undefined,
+      expiresAt: undefined,
+      sessionOptions: { attemptLimit: null },
+      ...over,
+    });
+
+  beforeEach(() => {
+    docs[RESPONSE_PATH] = answered;
+  });
+
+  it.each([
+    ['just closed', () => ({ closeAt: Date.now() - 30_000 })],
+    ['moved to open later', () => ({ openAt: Date.now() + HOUR })],
+    ['paused for this student', () => ({ pausedStudents: { 'sso-1': 5 } })],
+  ])('keeps the submitted attempt when %s', async (_name, times) => {
+    docs[SESSION_PATH] = selfPaced(times());
+    const { result } = await join();
+    expect(result.current.joinStatus).toBe('joined');
+    const listener = (onSnapshot as Mock).mock.calls.find(
+      ([ref]) => (ref as Ref).path === SESSION_PATH
+    )?.[1] as (snap: object) => void;
+    act(() => listener({ exists: () => true, data: () => selfPaced(times()) }));
+    expect(updateDoc).not.toHaveBeenCalled();
+    expect(result.current.retakePending).toBe(false);
+  });
+
+  it("keeps it when the student's own time has passed", async () => {
+    docs[SESSION_PATH] = selfPaced({});
+    docs['student_assignments/sso-1/items/s1'] = {
+      sessionId: 's1',
+      kind: 'video-activity',
+      closeAt: Date.now() - HOUR,
+    };
+    await join();
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+
+  it('still starts a new attempt while the activity is open', async () => {
+    docs[SESSION_PATH] = selfPaced({ closeAt: Date.now() + HOUR });
+    await join();
+    expect(updateDoc).toHaveBeenCalledWith(
+      expect.objectContaining({ path: RESPONSE_PATH }),
+      { completedAt: null, answers: [] }
+    );
+  });
+});
