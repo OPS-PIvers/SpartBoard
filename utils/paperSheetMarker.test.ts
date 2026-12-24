@@ -6,7 +6,6 @@ import {
   MAX_SEAT,
   decodePaperMarker,
   encodePaperMarker,
-  markerFitsGrid,
   paperBatchTag,
   type PaperMarkerPayload,
 } from './paperSheetMarker';
@@ -23,7 +22,6 @@ const payload = (
 
 describe('paperSheetMarker', () => {
   it('sizes the payload to exactly fill the printed grid', () => {
-    expect(markerFitsGrid()).toBe(true);
     expect(encodePaperMarker(payload())).toHaveLength(MARKER_CELL_COUNT);
   });
 

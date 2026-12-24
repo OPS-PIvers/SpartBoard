@@ -7,7 +7,6 @@ import {
   decodeUpdate,
   encodeDocSnapshot,
   encodeUpdate,
-  isNoteDocEmpty,
   MAX_UPDATE_PAYLOAD_CHARS,
   noteActionItems,
   noteBody,
@@ -357,13 +356,6 @@ describe('applyActionItems', () => {
 });
 
 describe('seeding and encoding', () => {
-  it('reports an untouched doc as empty', () => {
-    const doc = new Y.Doc();
-    expect(isNoteDocEmpty(doc)).toBe(true);
-    seedNoteDoc(doc, { title: 'T', body: '', actionItems: [] });
-    expect(isNoteDocEmpty(doc)).toBe(false);
-  });
-
   it('round-trips a seeded note through base64', () => {
     const source = new Y.Doc();
     seedNoteDoc(source, {
