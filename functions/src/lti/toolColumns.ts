@@ -1,5 +1,5 @@
 import type { NrpsMember } from './nrps';
-import { deriveRole } from './jwt';
+import { matchLearners, type MatchedLearner } from './memberMatching';
 import {
   isLinkedSectionLineItem,
   isSchoologyServiceUrl,
@@ -189,10 +189,6 @@ export interface PushSectionInput {
 
 export const toolColumnResourceId = (kind: string, sessionId: string): string =>
   `spartboard:${kind}:${sessionId}`;
-
-const isActiveLearner = (m: NrpsMember): boolean =>
-  (!m.status || m.status.toLowerCase() === 'active') &&
-  deriveRole(m.roles) === 'student';
 
 const skipAll = (
   grades: GradeEntry[],
@@ -463,36 +459,21 @@ async function matchMembers(
   deps: ToolColumnDeps,
   section: TargetSection,
   token: string
-): Promise<Map<string, { sub: string; subUid: string }>> {
+): Promise<Map<string, MatchedLearner>> {
   const { membershipUrl } = schoologySectionUrls(section.contextId);
-  const learners = (await deps.nrpsMembers(membershipUrl, token)).filter(
-    isActiveLearner
+  return matchLearners(
+    deps,
+    await deps.nrpsMembers(membershipUrl, token),
+    async () => {
+      if (section.classlinkClassId) {
+        return deps.oneRosterUids(section.classlinkClassId);
+      }
+      return section.testClassId
+        ? deps.testClassUids(section.testClassId)
+        : new Map<string, string>();
+    },
+    'toolColumns'
   );
-  const subUids = learners.map((m) => deps.subUid(m.userId));
-  const bridged = await deps
-    .bridgeUids(subUids)
-    .catch(() => new Map<string, string>());
-  let byEmail = new Map<string, string>();
-  try {
-    if (section.classlinkClassId) {
-      byEmail = await deps.oneRosterUids(section.classlinkClassId);
-    } else if (section.testClassId) {
-      byEmail = await deps.testClassUids(section.testClassId);
-    }
-  } catch (err) {
-    console.warn('[toolColumns] class roster lookup failed:', safeErr(err));
-  }
-  const out = new Map<string, { sub: string; subUid: string }>();
-  learners.forEach((m, i) => {
-    const target = { sub: m.userId, subUid: subUids[i] };
-    const keys = [
-      subUids[i],
-      bridged.get(subUids[i]),
-      m.email ? byEmail.get(m.email) : undefined,
-    ];
-    for (const k of keys) if (k && !out.has(k)) out.set(k, target);
-  });
-  return out;
 }
 
 const fingerprintOf = (entry: GradeEntry, maxPoints: number): string | null => {

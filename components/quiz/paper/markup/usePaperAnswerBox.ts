@@ -22,13 +22,13 @@ export function paperSeatOf(
     'paperBatchId' | 'paperSeat' | 'paperWrittenBatchId' | 'paperWrittenSeat'
   >
 ): { batchId: string; seat: number } | null {
+  if (response.paperBatchId && response.paperSeat !== undefined)
+    return { batchId: response.paperBatchId, seat: response.paperSeat };
   if (response.paperWrittenBatchId && response.paperWrittenSeat !== undefined)
     return {
       batchId: response.paperWrittenBatchId,
       seat: response.paperWrittenSeat,
     };
-  if (response.paperBatchId && response.paperSeat !== undefined)
-    return { batchId: response.paperBatchId, seat: response.paperSeat };
   return null;
 }
 

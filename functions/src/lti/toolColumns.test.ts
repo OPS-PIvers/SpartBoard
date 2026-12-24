@@ -973,6 +973,45 @@ describe('pushSection: matching', () => {
     ]);
   });
 
+  it('skips a uid two learners claim and an email two members share', async () => {
+    members = [
+      learner('1', 'twin@school.edu'),
+      learner('2', 'twin@school.edu'),
+      learner('3', 'c@school.edu'),
+    ];
+    deps.bridgeUids = vi.fn(
+      async () =>
+        new Map([
+          ['su-1', 'cl-shared'],
+          ['su-2', 'cl-shared'],
+        ])
+    );
+    deps.oneRosterUids = vi.fn(
+      async () =>
+        new Map([
+          ['twin@school.edu', 'cl-twin'],
+          ['c@school.edu', 'cl-carol'],
+        ])
+    );
+    const out = await pushSection(
+      deps,
+      input({
+        grades: [
+          { pseudonymUid: 'cl-shared', pointsEarned: 5 },
+          { pseudonymUid: 'cl-twin', pointsEarned: 5 },
+          { pseudonymUid: 'cl-carol', pointsEarned: 5 },
+          { pseudonymUid: 'su-1', pointsEarned: 5 },
+        ],
+      })
+    );
+    expect(out.results.map((r) => r.reason ?? 'ok')).toEqual([
+      SKIP.NOT_IN_SECTION,
+      SKIP.NOT_IN_SECTION,
+      'ok',
+      'ok',
+    ]);
+  });
+
   it('matches a test-class section by member email', async () => {
     deps.testClassUids = vi.fn(
       async () => new Map([['b@school.edu', 'test-bob']])

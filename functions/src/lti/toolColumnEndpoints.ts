@@ -15,11 +15,15 @@ import {
 import { ALLOWED_ORIGINS, computeTestStudentUid } from '../classlinkShared';
 import { loadTestClassMembership } from '../studentAssignmentTargets';
 import { getAgsAccessToken, pacedScorePoster, postScore } from './ags';
-import { fetchNrpsMembers, type NrpsMember } from './nrps';
+import {
+  fetchCompleteNrpsMembers,
+  fetchNrpsMembers,
+  type NrpsMember,
+} from './nrps';
 import { ltiStudentUid } from './identity';
 import {
   LTI_IDENTITY_BRIDGE_COLLECTION,
-  oneRosterUidsByEmail,
+  oneRosterUidsByUniqueEmail,
 } from './classlinkBridge';
 import { LTI_COURSE_LINKS_COLLECTION } from './courseLinkEndpoints';
 import { linkContextId } from './courseLinkStore';
@@ -428,7 +432,7 @@ async function buildDeps(
     nrpsMembers: (url, token) => {
       let members = nrpsCache.get(url);
       if (!members) {
-        members = fetchNrpsMembers(url, token);
+        members = fetchCompleteNrpsMembers(url, token);
         nrpsCache.set(url, members);
         void members.catch(() => nrpsCache.delete(url));
       }
@@ -448,7 +452,7 @@ async function buildDeps(
       return out;
     },
     oneRosterUids: (classId) =>
-      oneRosterUidsByEmail(
+      oneRosterUidsByUniqueEmail(
         {
           tenantUrl: CLASSLINK_TENANT_URL.value(),
           clientId: CLASSLINK_CLIENT_ID.value(),

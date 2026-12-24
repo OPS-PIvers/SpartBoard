@@ -276,6 +276,21 @@ describe('handleImportPaperResponses', () => {
     ).not.toHaveProperty('supportRun');
   });
 
+  it('clears the written-answers seat when a full import replaces the response', async () => {
+    const docs = baseDocs();
+    const path = `quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`;
+    docs[path] = {
+      studentUid: 'pin-period_1-01',
+      status: 'joined',
+      paperWrittenBatchId: 'written-batch',
+      paperWrittenSeat: 7,
+    };
+    await call(docs, [sheet(1, { replaceExisting: true })]);
+    expect(docs[path]).not.toHaveProperty('paperWrittenBatchId');
+    expect(docs[path]).not.toHaveProperty('paperWrittenSeat');
+    expect(docs[path]).toMatchObject({ paperBatchId: BATCH, paperSeat: 1 });
+  });
+
   it('keys an unindexed student by pin and period, as an anonymous joiner would be', async () => {
     const { result, docs } = await call(baseDocs(), [sheet(1)]);
     expect(result).toEqual({ written: [1], collisions: [] });

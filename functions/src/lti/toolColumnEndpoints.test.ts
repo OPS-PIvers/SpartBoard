@@ -140,24 +140,37 @@ vi.mock('./config', async (orig) => ({
     .mockResolvedValue({ clientId: 'client-1', tokenUrl: 'https://lms/token' }),
 }));
 
-const { pushSectionMock, restMock, deleteLineItemMock, nrpsMock } = vi.hoisted(
-  () => ({
+const {
+  pushSectionMock,
+  restMock,
+  deleteLineItemMock,
+  nrpsMock,
+  completeNrpsMock,
+} = vi.hoisted(() => {
+  const nrps = vi.fn();
+  return {
     pushSectionMock: vi.fn(),
     deleteLineItemMock: vi.fn(),
-    nrpsMock: vi.fn(),
+    nrpsMock: nrps,
+    completeNrpsMock: vi.fn((url: string, token: string): unknown =>
+      nrps(url, token)
+    ),
     restMock: {
       listGradingCategories: vi.fn(),
       createGradingCategories: vi.fn(),
       getColumnCategory: vi.fn(),
     },
-  })
-);
+  };
+});
 vi.mock('./ags', () => ({
   getAgsAccessToken: vi.fn().mockResolvedValue('tok'),
   postScore: vi.fn(),
   pacedScorePoster: ({ post }: { post: unknown }) => post,
 }));
-vi.mock('./nrps', () => ({ fetchNrpsMembers: nrpsMock }));
+vi.mock('./nrps', () => ({
+  fetchNrpsMembers: nrpsMock,
+  fetchCompleteNrpsMembers: completeNrpsMock,
+}));
 vi.mock('./toolColumns', async (orig) => ({
   ...(await orig<typeof import('./toolColumns')>()),
   pushSection: pushSectionMock,
@@ -439,6 +452,7 @@ describe('ltiPushToolColumnV1', () => {
       ['pushed', 'failed']
     );
     expect(nrpsMock).toHaveBeenCalledTimes(2);
+    expect(completeNrpsMock).toHaveBeenCalledTimes(2);
   });
 
   it('does not recreate a session deleted during the push', async () => {
