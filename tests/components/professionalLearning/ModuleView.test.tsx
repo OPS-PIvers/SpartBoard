@@ -213,7 +213,7 @@ describe('ModuleView', () => {
 
   it('opens the activity again after a Continue below the passing score', async () => {
     completePart.mockRejectedValueOnce(
-      Object.assign(new Error('Your score was 33%. Take it again. [400]'), {
+      Object.assign(new Error('Your score was 33%. Take it again.'), {
         code: 'functions/failed-precondition',
       })
     );

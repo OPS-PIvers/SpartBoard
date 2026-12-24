@@ -14,7 +14,6 @@ import { PageNavButton, PageNavRail } from '@/components/common/PageNavRail';
 import { LoaderMark } from '@/components/common/PageLoader';
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import { logError } from '@/utils/logError';
-import { callableMessage } from '@/utils/callableMessage';
 import {
   MODULE_FORMATS,
   PART_KIND_LABELS,
