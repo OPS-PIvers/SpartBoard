@@ -2796,8 +2796,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           nextActive &&
           currentActive &&
           nextActive !== currentActive &&
-          stableStringify(nextActive.widgets) !==
-            stableStringify(currentActive.widgets)
+          stableStringify(migrateBoardWidgets(nextActive.widgets)) !==
+            stableStringify(migrateBoardWidgets(currentActive.widgets))
         ) {
           widgetHistoryRef.current.delete(nextActive.id);
         }

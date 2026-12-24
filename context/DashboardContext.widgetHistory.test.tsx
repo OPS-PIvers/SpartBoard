@@ -379,6 +379,26 @@ describe('DashboardContext widget undo/redo', () => {
     expect(stateRef.current?.canUndo).toBe(true);
   });
 
+  it('undoes a just-added widget after the save echo stamps its configVersion', async () => {
+    const stateRef = setup();
+    await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
+    act(() => stateRef.current?.addWidget('text', { id: 'added' }));
+    expect(widgetIds(stateRef)).toEqual(['w1', 'added']);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+
+    const echoed = stateRef.current?.activeDashboard?.widgets;
+    if (!echoed) throw new Error('missing widgets');
+    expect(echoed.find((w) => w.id === 'added')?.configVersion).toBeUndefined();
+    await pushSnapshot([makeDashboard(echoed.map((w) => ({ ...w })))]);
+    expect(stateRef.current?.canUndo).toBe(true);
+
+    act(() => stateRef.current?.undoWidgets());
+    expect(widgetIds(stateRef)).toEqual(['w1']);
+  });
+
   it('does not record a no-op layer move over the previous entry', async () => {
     const stateRef = setup();
     await settleSnapshot(stateRef, [
