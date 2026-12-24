@@ -15,7 +15,8 @@ export const MAX_SWEEP_PER_RUN = 5000;
 export const SWEEP_PAGE_SIZE = 500;
 
 const ORPHAN_GRACE_DAYS = 7;
-const ORPHAN_GRACE_MS = ORPHAN_GRACE_DAYS * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ORPHAN_GRACE_MS = ORPHAN_GRACE_DAYS * DAY_MS;
 
 const PENDING_REAPS = 'sub_share_pending_reaps';
 
@@ -703,6 +704,69 @@ export const expireSubShares = onSchedule(
   async () => {
     const db = admin.firestore();
     await runExpireSubShares(db, Date.now(), driveGrantRevoker());
+  }
+);
+
+const STUCK_CLEANUP_DAYS = 7;
+const MAX_STUCK_LISTED = 50;
+const STUCK_LOG_TAG = '[logStuckSubShareCleanups]';
+
+export async function runLogStuckSubShareCleanups(
+  db: FirebaseFirestore.Firestore,
+  now: number = Date.now()
+): Promise<{ total: number; stuck: number }> {
+  const records = db.collection(SUB_SHARE_CLEANUPS);
+  const [all, old, oldest] = await Promise.all([
+    records.count().get(),
+    records
+      .where('movedAt', '<', now - STUCK_CLEANUP_DAYS * DAY_MS)
+      .count()
+      .get(),
+    records
+      .orderBy('movedAt')
+      .limit(MAX_STUCK_LISTED)
+      .select('collection', 'shareId', 'hostUid', 'movedAt')
+      .get(),
+  ]);
+  const total = all.data().count;
+  const stuck = old.data().count;
+  const listed = oldest.docs.map((rec) => ({
+    id: rec.id,
+    data: rec.data() as SubShareCleanupRecord,
+  }));
+  const oldestMovedAt = listed[0]
+    ? `, oldest movedAt ${new Date(listed[0].data.movedAt).toISOString()}`
+    : '';
+  const summary = `${STUCK_LOG_TAG} ${total} cleanup records waiting, ${stuck} older than ${STUCK_CLEANUP_DAYS} days${oldestMovedAt}`;
+  if (stuck > 0) console.warn(summary);
+  else console.log(summary);
+  for (const { id, data } of listed) {
+    console.log(
+      `${STUCK_LOG_TAG} collection=${data.collection ?? 'unknown'} shareId=${data.shareId ?? id} hostUid=${data.hostUid ?? 'none'} ageDays=${Math.floor((now - data.movedAt) / DAY_MS)}`
+    );
+  }
+  if (total > listed.length) {
+    console.log(
+      `${STUCK_LOG_TAG} ${total - listed.length} more records not listed`
+    );
+  }
+  return { total, stuck };
+}
+
+export const logStuckSubShareCleanups = onSchedule(
+  {
+    schedule: '0 7 * * *',
+    timeZone: 'America/Chicago',
+    memory: '256MiB',
+    timeoutSeconds: 120,
+  },
+  async () => {
+    try {
+      await runLogStuckSubShareCleanups(admin.firestore());
+    } catch (err) {
+      console.error(`${STUCK_LOG_TAG} failed:`, safeErr(err));
+      throw err;
+    }
   }
 );
 
