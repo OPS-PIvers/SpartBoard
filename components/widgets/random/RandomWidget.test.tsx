@@ -1913,7 +1913,7 @@ describe('RandomWidget flash and slots with reduced motion', () => {
   });
 
   it.each(['flash', 'slots'])(
-    '%s: saves the pick once at once, with the winner sound and no ticks',
+    '%s: saves the pick at once, a single time, with the winner sound and no ticks',
     (visualStyle) => {
       const widget: WidgetData = {
         id: 'test-id',
