@@ -230,19 +230,20 @@ const ClassMark: React.FC<{ cls: LandingClass }> = ({ cls }) => (
 function dueLine(
   row: LandingRow,
   nowMs: number,
-  lockShowsOpen: boolean
+  lockShowsOpen: boolean,
+  shut: boolean
 ): React.ReactNode {
   const a = row.assignment;
   if (row.state === 'missing-open') {
     const was = a.dueAt !== undefined ? `was due ${fmtDay(a.dueAt)}` : '';
     const closes =
-      a.closeAt !== undefined
+      a.closeAt !== undefined && !shut
         ? `${was ? ', ' : ''}closes ${fmtDay(a.closeAt)}`
         : '';
     return (
       <>
         <span className="font-semibold text-rose-700">
-          Missing · still open
+          {shut ? 'Missing' : 'Missing · still open'}
         </span>
         {(was || closes) && (
           <>
@@ -359,7 +360,12 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           {row.state === 'retake' ? (
             <RetakeLine left={row.attemptsLeft} />
           ) : (
-            dueLine(row, nowMs, periodLocked && !a.outsideClasses && !a.held)
+            dueLine(
+              row,
+              nowMs,
+              periodLocked && !a.outsideClasses && !a.held,
+              periodLocked || a.held !== undefined
+            )
           )}
           {row.state === 'in-progress' && (
             <>

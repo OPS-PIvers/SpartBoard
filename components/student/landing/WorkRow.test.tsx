@@ -285,6 +285,24 @@ describe('WorkRow', () => {
     expect(screen.getByText('Missing · still open')).toBeInTheDocument();
     expect(screen.getByText(/was due/)).toBeInTheDocument();
   });
+
+  it.each(['closed', 'paused'] as const)(
+    'drops still open and the closing date on a %s missing row',
+    (state) => {
+      renderRow({
+        assignment: {
+          ...manual(state),
+          dueAt: NOW - 86_400_000,
+          closeAt: NOW + 86_400_000,
+        },
+        state: 'missing-open',
+      });
+      expect(screen.getByText('Missing')).toBeInTheDocument();
+      expect(screen.queryByText(/still open/)).toBeNull();
+      expect(screen.getByText(/^was due/)).toBeInTheDocument();
+      expect(screen.queryByText(/closes/)).toBeNull();
+    }
+  );
 });
 
 describe('WorkRow school Chrome profile', () => {
