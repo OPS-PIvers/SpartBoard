@@ -77,6 +77,7 @@ export interface LineItem {
   label: string;
   scoreMaximum: number;
   resourceId?: string;
+  resourceLinkId?: string;
   tag?: string;
   [key: string]: unknown;
 }
