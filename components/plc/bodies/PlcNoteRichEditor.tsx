@@ -417,7 +417,7 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
           onFocus={() =>
             document.execCommand('defaultParagraphSeparator', false, 'p')
           }
-          className="plc-note-rich plc-note-sizes rich-text-content min-h-full w-full p-4 text-sm text-slate-700 leading-relaxed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary"
+          className="plc-note-rich plc-note-sizes rich-text-content min-h-full w-full p-4 text-sm text-slate-700 leading-relaxed focus:outline-hidden"
         />
         {isEmpty && !readOnly && (
           <div
