@@ -950,6 +950,14 @@ describe('WebTourEditor', () => {
       { keep?: Iterable<string>; replaced?: Iterable<string> },
     ];
 
+  it('marks a picture blurred by hand, so a suggested fix never swaps it out', async () => {
+    await blurAndPublish();
+    const saved = storage.saveWebTourDraft.mock.calls.find(
+      (c) => c[0].steps[0].web?.picture?.path === 'web_tour_pictures/t1/abc.jpg'
+    )?.[0];
+    expect(saved?.steps[0].web?.picture?.handBlurred).toBe(true);
+  });
+
   it('keeps a blurred-over picture through publish, so undo can bring it back', async () => {
     await blurAndPublish();
     const keep = [...(storage.publishWebTour.mock.calls[0][3] ?? [])];

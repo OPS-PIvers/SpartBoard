@@ -32,7 +32,12 @@ const showing = async (tabId: number, windowId: number, url?: string) => {
   return !!now?.active && now.windowId === windowId && now.url === url;
 };
 
-async function shootFix(tabId: number, box: Box) {
+interface Shot {
+  screenshot: string;
+  viewport: Size;
+}
+
+async function captureBlurred(tabId: number): Promise<Shot | null> {
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (!tab?.active || tab.windowId === undefined) return null;
   const { windowId, url } = tab;
@@ -62,16 +67,31 @@ async function shootFix(tabId: number, box: Box) {
       sleep(CAPTURE_MS),
     ]);
     if (!screenshot || !(await showing(tabId, windowId, url))) return null;
-    const target = {
-      x: box.x * viewport.w,
-      y: box.y * viewport.h,
-      width: box.w * viewport.w,
-      height: box.h * viewport.h,
-    };
-    return (await pictureFromShot(screenshot, target, viewport)) ?? null;
+    return { screenshot, viewport };
   } finally {
     await Promise.all(ids.map((id) => ask(tabId, id, { type: 'wt:shot' })));
   }
+}
+
+let shooting: Promise<unknown> = Promise.resolve();
+
+const captureInTurn = (tabId: number): Promise<Shot | null> => {
+  const run = shooting.then(() => captureBlurred(tabId));
+  shooting = run.catch(() => undefined);
+  return run;
+};
+
+async function shootFix(tabId: number, box: Box) {
+  const shot = await captureInTurn(tabId);
+  if (!shot) return null;
+  const { screenshot, viewport } = shot;
+  const target = {
+    x: box.x * viewport.w,
+    y: box.y * viewport.h,
+    width: box.w * viewport.w,
+    height: box.h * viewport.h,
+  };
+  return (await pictureFromShot(screenshot, target, viewport)) ?? null;
 }
 
 export const PLAYBACK_ALARM = 'web-tour-sweep';

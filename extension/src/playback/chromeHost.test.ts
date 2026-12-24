@@ -68,4 +68,57 @@ describe('chromeHost shootFix (C15)', () => {
     await expect(shot).resolves.toBeNull();
     expect(sent.filter((s) => s.type === 'wt:shot')).toHaveLength(2);
   });
+
+  it('waits for a slow picture to lift its blur before the next one blurs, so each capture has its blur in place', async () => {
+    const log: string[] = [];
+    let releaseFirst: (() => void) | null = null;
+    let captures = 0;
+    const tab = { id: 7, active: true, windowId: 1, url: 'https://a.example/' };
+    vi.stubGlobal('chrome', {
+      tabs: {
+        get: vi.fn(() => Promise.resolve(tab)),
+        captureVisibleTab: vi.fn(() => {
+          captures++;
+          log.push(`capture${captures}`);
+          if (captures === 1)
+            return new Promise((resolve) => {
+              releaseFirst = () => resolve('data:image/png;base64,');
+            });
+          return Promise.resolve('data:image/png;base64,');
+        }),
+        sendMessage: vi.fn((_tabId: number, msg: { type: string }) => {
+          log.push(msg.type);
+          if (msg.type === 'wt:shoot')
+            return Promise.resolve({ w: 800, h: 600 });
+          return Promise.resolve(true);
+        }),
+      },
+      webNavigation: {
+        getAllFrames: vi.fn(() =>
+          Promise.resolve([
+            { frameId: 0, parentFrameId: -1, url: 'https://a.example/' },
+          ])
+        ),
+      },
+      storage: { local: { get: vi.fn(() => Promise.resolve({})) } },
+    });
+    const host = chromeHost(() => undefined);
+    const box = { x: 0, y: 0, w: 1, h: 1 };
+    const first = host.shootFix?.(7, box);
+    await vi.advanceTimersByTimeAsync(10);
+    const second = host.shootFix?.(7, box);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(log).toEqual(['wt:shoot', 'capture1']);
+    releaseFirst!();
+    await vi.advanceTimersByTimeAsync(10);
+    await Promise.all([first, second]);
+    expect(log).toEqual([
+      'wt:shoot',
+      'capture1',
+      'wt:shot',
+      'wt:shoot',
+      'capture2',
+      'wt:shot',
+    ]);
+  });
 });
