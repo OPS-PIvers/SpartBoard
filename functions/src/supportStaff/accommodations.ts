@@ -4,11 +4,16 @@ import {
   type CallableRequest,
 } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions';
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
 import { ALLOWED_ORIGINS } from '../classlinkShared';
-import { STUDENT_PSEUDONYM_HMAC_SECRET } from '../secrets';
+import {
+  GOOGLE_OAUTH_CLIENT_ID,
+  GOOGLE_OAUTH_CLIENT_SECRET,
+  GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
+  STUDENT_PSEUDONYM_HMAC_SECRET,
+} from '../secrets';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import {
   ASSIGNMENT_COLLECTION_BY_KIND,
@@ -56,11 +61,16 @@ import {
   type CaseloadKind,
 } from './caseload';
 import { teacherIssuerOrgs } from '../issuerClassId';
+import {
+  withAnswerChoicesApplied,
+  type QuizChoiceSource,
+} from './answerChoices';
 
 const KEY_SET = new Set<string>(SUPPORT_ACCOMMODATION_KEYS);
 const MAX_ID = 200;
 const REFAN_POINTER_LIMIT = 300;
 const REFAN_CONCURRENCY = 5;
+const OVERRIDES_FIELD = 'overridesBySourcedId';
 
 const isKey = (k: unknown): k is SupportAccommodationKey =>
   typeof k === 'string' && KEY_SET.has(k);
@@ -305,6 +315,10 @@ export interface RefanDeps {
   hmacSecret: string;
   setTargets?: typeof handleSetAssignmentTargets;
   isLive: ClassLive;
+  quizChoices?: (
+    teacherUid: string,
+    sessionId: string
+  ) => Promise<QuizChoiceSource | null>;
 }
 
 export async function refanSupportAccommodations(
@@ -349,6 +363,33 @@ export async function refanSupportAccommodations(
     const { prepareReadAloudAfterTargets } = await import('../quizReadAloud');
     await prepareReadAloudAfterTargets(sessionId, teacherUid, locales);
   };
+  const withChoices = async (
+    kind: AssignmentKind,
+    teacherUid: string,
+    sessionId: string,
+    current: Record<string, unknown>,
+    next: Record<string, unknown>
+  ) =>
+    kind === 'quiz' && deps.quizChoices
+      ? withAnswerChoicesApplied(
+          current,
+          next,
+          () =>
+            deps.quizChoices?.(teacherUid, sessionId) ?? Promise.resolve(null)
+        )
+      : next;
+  const showTeacher = (
+    assignmentRef: DocumentReference,
+    override: ReturnType<typeof sanitizeOverride>
+  ) =>
+    assignmentRef.set(
+      {
+        overridesBySourcedId: {
+          [key]: override ?? admin.firestore.FieldValue.delete(),
+        },
+      },
+      { mergeFields: [new admin.firestore.FieldPath(OVERRIDES_FIELD, key)] }
+    );
 
   const work = pointers.docs.filter((d) => {
     const p = d.data();
@@ -376,18 +417,25 @@ export async function refanSupportAccommodations(
     }
     const effective = mergeSupportAccommodations(wide, classSets.get(classId));
     const current = (p.override ?? {}) as Record<string, unknown>;
-    const next: Record<string, unknown> = { ...current };
+    const patched: Record<string, unknown> = { ...current };
     for (const k of changed) {
-      if (effective[k] !== undefined) next[k] = effective[k];
-      else delete next[k];
+      if (effective[k] !== undefined) patched[k] = effective[k];
+      else delete patched[k];
     }
+    const next = await withChoices(
+      kind,
+      p.teacherUid as string,
+      p.sessionId as string,
+      current,
+      patched
+    );
     if (JSON.stringify(next) === JSON.stringify(current)) return;
-    const assignment = await db
+    const assignmentRef = db
       .collection('users')
       .doc(p.teacherUid as string)
       .collection(ASSIGNMENT_COLLECTION_BY_KIND[kind])
-      .doc(d.id)
-      .get();
+      .doc(d.id);
+    const assignment = await assignmentRef.get();
     const targetMode: unknown = assignment.get('targetMode');
     if (targetMode !== 'class' && targetMode !== 'students') return;
     const sanitized = sanitizeOverride(next);
@@ -410,6 +458,7 @@ export async function refanSupportAccommodations(
       (sessionId, locales) =>
         readAloudAfter(p.teacherUid as string, sessionId, locales)
     );
+    await showTeacher(assignmentRef, sanitized);
     result.updated += 1;
   };
 
@@ -466,19 +515,27 @@ export async function refanSupportAccommodations(
       classSets.get(g.classlinkClassId)
     );
     const current = (pointer?.override ?? {}) as Record<string, unknown>;
-    const next: Record<string, unknown> = { ...current };
+    const patched: Record<string, unknown> = { ...current };
     for (const k of new Set([...changed, ...Object.keys(effective)])) {
       const v = effective[k as SupportAccommodationKey];
-      if (v !== undefined) next[k] = v;
-      else if (changed.includes(k as SupportAccommodationKey)) delete next[k];
+      if (v !== undefined) patched[k] = v;
+      else if (changed.includes(k as SupportAccommodationKey))
+        delete patched[k];
     }
+    const next = await withChoices(
+      s.kind,
+      g.teacherUid,
+      s.id,
+      current,
+      patched
+    );
     if (JSON.stringify(next) === JSON.stringify(current)) return;
-    const assignment = await db
+    const assignmentRef = db
       .collection('users')
       .doc(g.teacherUid)
       .collection(ASSIGNMENT_COLLECTION_BY_KIND[s.kind])
-      .doc(assignmentId)
-      .get();
+      .doc(assignmentId);
+    const assignment = await assignmentRef.get();
     const mode: unknown = assignment.get('targetMode');
     const stored: unknown = assignment.get('targetStudents');
     if (mode === 'students') return;
@@ -496,6 +553,7 @@ export async function refanSupportAccommodations(
             classIdByTestEmail: new Map([[ref.email, g.classlinkClassId]]),
             testClassAuthorized: true,
           };
+    const sanitized = sanitizeOverride(next);
     const res = await setTargets(
       db,
       g.teacherUid,
@@ -506,7 +564,7 @@ export async function refanSupportAccommodations(
         sessionId: s.id,
         add: [ref],
         remove: [],
-        overridesBySourcedId: { [key]: sanitizeOverride(next) },
+        overridesBySourcedId: { [key]: sanitized },
         window: {},
         targetMode: 'class',
       },
@@ -514,7 +572,9 @@ export async function refanSupportAccommodations(
       [],
       (sessionId, locales) => readAloudAfter(g.teacherUid, sessionId, locales)
     );
-    if (res.skipped.length === 0) result.updated += 1;
+    if (res.skipped.length > 0) return;
+    await showTeacher(assignmentRef, sanitized);
+    result.updated += 1;
   };
 
   const classGrants = [
@@ -960,12 +1020,50 @@ export const getSupportAccommodationsV1 = onCall(
   }
 );
 
+function quizChoiceSource(
+  db: Firestore
+): NonNullable<RefanDeps['quizChoices']> {
+  const cache = new Map<string, Promise<QuizChoiceSource | null>>();
+  const read = async (teacherUid: string, sessionId: string) => {
+    const ref = db.collection(SESSION_COLLECTION_BY_KIND.quiz).doc(sessionId);
+    const session = (await ref.get()).data();
+    if (session?.teacherUid !== teacherUid) return null;
+    const { frozenQuizQuestions } = await import('./caseloadCallables');
+    const { withQuizSessionContent } = await import('../quizSessionContent');
+    const [keyed, full] = await Promise.all([
+      frozenQuizQuestions(db, teacherUid, sessionId, session),
+      withQuizSessionContent(ref, session),
+    ]);
+    const served: unknown = full.publicQuestions;
+    return { keyed, served: Array.isArray(served) ? served : [] };
+  };
+  return (teacherUid, sessionId) => {
+    const hit =
+      cache.get(sessionId) ??
+      read(teacherUid, sessionId).catch((err: unknown) => {
+        logger.warn('[supportAccommodations] answer choices not applied', {
+          sessionId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        return null;
+      });
+    cache.set(sessionId, hit);
+    return hit;
+  };
+}
+
 export const saveSupportAccommodationsV1 = onCall(
   {
-    memory: '256MiB',
+    memory: '512MiB',
     timeoutSeconds: 120,
     cors: ALLOWED_ORIGINS,
-    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET, ...CLASS_LIVE_SECRETS],
+    secrets: [
+      STUDENT_PSEUDONYM_HMAC_SECRET,
+      GOOGLE_OAUTH_CLIENT_ID,
+      GOOGLE_OAUTH_CLIENT_SECRET,
+      GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
+      ...CLASS_LIVE_SECRETS,
+    ],
     invoker: 'public',
   },
   async (request) => {
@@ -987,7 +1085,7 @@ export const saveSupportAccommodationsV1 = onCall(
       (changed) =>
         refanSupportAccommodations(
           db,
-          { hmacSecret, isLive },
+          { hmacSecret, isLive, quizChoices: quizChoiceSource(db) },
           input.studentSourcedId,
           changed,
           now,
