@@ -102,6 +102,7 @@ import {
   sharedCheckSuggestion,
   suggestionFor,
   withCheckPicture,
+  withStoredPicture,
 } from './webTourFixes';
 import {
   acceptWeakMatch,
@@ -368,7 +369,11 @@ const WebTourEditorBody: React.FC<{
         at,
         matcher
       );
-      if (own) setOwnFixes((cur) => ({ ...cur, [stepId]: own }));
+      if (own)
+        setOwnFixes((cur) => ({
+          ...cur,
+          [stepId]: withStoredPicture(cur[stepId], own),
+        }));
       const shared = sharedCheckSuggestion(
         latest.current,
         sig,

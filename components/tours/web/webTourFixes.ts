@@ -106,8 +106,18 @@ const withoutStep = <T>(map: Record<string, T> | undefined, stepId: string) => {
   return rest;
 };
 
-const keepsOwnPicture = (picture: WebTourPicture | undefined) =>
-  !!picture && (picture.handBlurred === true || !!picture.markup?.length);
+const fixMayReplace = (picture: WebTourPicture | undefined) =>
+  !picture || (picture.handBlurred === false && !picture.markup?.length);
+
+export function withStoredPicture(
+  stored: WebTourSuggestion | undefined,
+  next: WebTourSuggestion
+): WebTourSuggestion {
+  if (next.picture || !stored?.picture) return next;
+  if (fixKey(stored.locator) !== fixKey(next.locator)) return next;
+  if (stored.base !== next.base) return next;
+  return { ...next, picture: stored.picture };
+}
 
 export function applyFix(
   set: GuidedLearningSet,
@@ -129,7 +139,7 @@ export function applyFix(
         ...s,
         web: {
           ...s.web,
-          ...(fix.picture && !keepsOwnPicture(s.web.picture)
+          ...(fix.picture && fixMayReplace(s.web.picture)
             ? { picture: fix.picture }
             : {}),
           locator: {

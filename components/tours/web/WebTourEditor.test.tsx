@@ -583,7 +583,67 @@ describe('WebTourEditor', () => {
       path: 'web_tour_pictures/t1/abc.jpg',
       w: 400,
       h: 200,
+      handBlurred: false,
     });
+  });
+
+  it("keeps a check fix's picture when the run sends the same fix again without one", async () => {
+    ext.protocol = 7;
+    renderEditor(tour('Biology 7'));
+    const button = screen.getByRole('button', { name: 'Check tour' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalled());
+    const runId = (ext.startWebTour.mock.calls[0] as unknown as string[])[3];
+    const suggest = (withPicture: boolean) =>
+      ext.onCheck?.({
+        type: 'web-tour/suggest',
+        setId: 't1',
+        runId,
+        stepIndex: 0,
+        stepId: 's1',
+        locator: { role: 'link', name: 'Biology 7 (2026)' },
+        ...(withPicture
+          ? {
+              picture: {
+                dataUrl: 'data:image/jpeg;base64,AAAA',
+                w: 400,
+                h: 200,
+              },
+            }
+          : {}),
+      });
+    act(() => {
+      ext.onCheck?.({
+        type: 'web-tour/check-step',
+        setId: 't1',
+        runId,
+        stepIndex: 0,
+        stepId: 's1',
+        result: 'weak',
+      });
+      suggest(true);
+    });
+    await waitFor(() =>
+      expect(storage.setWebTourFixes).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          webSuggestions: {
+            s1: expect.objectContaining({
+              picture: expect.anything() as unknown,
+            }) as unknown,
+          },
+        })
+      )
+    );
+    act(() => {
+      suggest(false);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this fix' }));
+    await waitFor(() => expect(storage.saveWebTourDraft).toHaveBeenCalled());
+    const saved = storage.saveWebTourDraft.mock.calls.at(-1)?.[0];
+    expect(saved?.steps[0].web?.picture?.path).toBe(
+      'web_tour_pictures/t1/abc.jpg'
+    );
   });
 
   it('drops a check fix once a later result finds the step clearly', async () => {

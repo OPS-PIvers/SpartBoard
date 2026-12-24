@@ -428,6 +428,24 @@ describe('duplicateWebTourDraft', () => {
     ]);
   });
 
+  it("keeps each picture's hand-blur marker, true or false, in the copy", async () => {
+    vi.mocked(getBytes).mockResolvedValue(new ArrayBuffer(4));
+    const marked = (name: string, handBlurred: boolean) => {
+      const { web } = pic(name);
+      return { web: { picture: { ...web.picture, handBlurred } } };
+    };
+    const copy = await duplicateWebTourDraft(
+      draft([
+        { id: 's1', ...marked('a.png', false) },
+        { id: 's2', ...marked('b.png', true) },
+      ]) as never
+    );
+    expect(copy.steps.map((s) => s.web?.picture?.handBlurred)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
   it('removes the pictures it copied when one upload fails', async () => {
     vi.mocked(getBytes).mockResolvedValue(new ArrayBuffer(4));
     vi.mocked(uploadBytes)

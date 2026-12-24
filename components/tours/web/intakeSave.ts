@@ -36,6 +36,7 @@ export async function uploadCapturedPicture(
     path,
     w,
     h,
+    handBlurred: false,
     ...(target ? { target: { ...target } } : {}),
     ...(cssW ? { cssW } : {}),
     ...(original && originalPath
