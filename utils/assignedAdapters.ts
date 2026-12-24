@@ -127,8 +127,11 @@ export function miniAppAssignedInput(
 }
 
 export const flashcardAssignedResponse = (
-  r: Pick<FlashcardProgress, 'classId' | 'submittedAt' | 'score' | 'total'>
+  r: Pick<FlashcardProgress, 'classId' | 'submittedAt' | 'score' | 'total'>,
+  uid?: string
 ): AssignedResponse => ({
+  uid,
+  submittedAt: r.submittedAt,
   classId: r.classId,
   started: true,
   submitted: r.submittedAt != null,
@@ -153,8 +156,12 @@ export function flashcardAssignedInput(
 }
 
 export const writingAssignedResponse = (
-  r: Pick<WritingResponse, 'classId' | 'status'>
+  r: Pick<WritingResponse, 'classId' | 'status'> &
+    Partial<Pick<WritingResponse, 'studentUid' | 'turnedInAt'>>
 ): AssignedResponse => ({
+  ...(r.status === 'turned-in'
+    ? { uid: r.studentUid, submittedAt: r.turnedInAt ?? null }
+    : {}),
   classId: r.classId,
   started: true,
   submitted: r.status === 'turned-in' || r.status === 'returned',

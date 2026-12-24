@@ -68,6 +68,7 @@ import {
   type WritingClassCounts,
 } from './writingAssignedFixture';
 import { useGrading, useSessionRules } from './writingAssignedRules';
+import { useHeldTurnedIn } from './writingAssignedHeld';
 import {
   AssignedCountsRequest,
   useAskedCounts,
@@ -230,6 +231,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
     [records, asked]
   );
   const countsById = useCounts(counted);
+  const heldDoneById = useHeldTurnedIn(live, now);
 
   const rows: RowModel[] = useMemo(
     () =>
@@ -288,7 +290,11 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           }
         );
         const status = deriveAssignedStatus(
-          { ...input, publishesScores: false },
+          {
+            ...input,
+            publishesScores: false,
+            submittedAt: heldDoneById.get(r.id),
+          },
           now
         );
         return {
@@ -312,7 +318,16 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           ),
         };
       }),
-    [records, countsById, gradingById, rosters, featurePermissions, now, asked]
+    [
+      records,
+      countsById,
+      gradingById,
+      heldDoneById,
+      rosters,
+      featurePermissions,
+      now,
+      asked,
+    ]
   );
 
   const pinned = rows.find((r) => r.id === pinnedId);

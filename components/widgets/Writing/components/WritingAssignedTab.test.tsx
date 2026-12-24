@@ -6,6 +6,10 @@ import { WritingAssignedTab } from './WritingAssignedTab';
 
 type Filter = { field: string; value: unknown };
 
+const heldDocs = vi.hoisted(
+  () => new Map<string, { status: string; turnedInAt?: number }>()
+);
+
 const RESPONSES = [
   { classId: 'c1', status: 'draft' },
   { classId: 'c1', status: 'revising' },
@@ -17,8 +21,11 @@ vi.mock('@/config/firebase', () => ({ db: {}, functions: {}, auth: {} }));
 vi.mock('firebase/firestore', async (original) => ({
   ...(await original<typeof import('firebase/firestore')>()),
   collection: () => ({}),
-  doc: () => ({}),
-  getDoc: () => Promise.resolve({ data: () => undefined }),
+  doc: (_db: unknown, ...path: string[]) => path.join('/'),
+  getDoc: (path: string) =>
+    path.endsWith('/unreadable')
+      ? Promise.reject(new Error('unreadable'))
+      : Promise.resolve({ data: () => heldDocs.get(path) }),
   onSnapshot: () => () => undefined,
   where: (field: string, _op: string, value: unknown): Filter => ({
     field,
@@ -102,6 +109,36 @@ const renderTab = (
 
 beforeEach(() => {
   window.localStorage.clear();
+  heldDocs.clear();
+});
+
+describe('WritingAssignedTab let in count', () => {
+  it('drops a let in student once they submit', async () => {
+    const closed = { ...row('Period 1'), state: 'closed', closedAt: 1 };
+    const until = Date.now() + 3_600_000;
+    const held = {
+      ...record,
+      classIds: ['c1'],
+      periodAccess: { c1: closed },
+      passHold: {
+        students: {
+          a: { from: null, until },
+          b: { from: null, until },
+          unreadable: { from: null, until },
+        },
+      },
+    } as unknown as WritingAssignmentRecord;
+    heldDocs.set('writing_assignment_sessions/s1/responses/a', {
+      status: 'turned-in',
+      turnedInAt: Date.now(),
+    });
+    heldDocs.set('writing_assignment_sessions/s1/responses/b', {
+      status: 'revising',
+      turnedInAt: Date.now(),
+    });
+    renderTab({ records: [held] });
+    expect(await screen.findByText('2 let in')).toBeInTheDocument();
+  });
 });
 
 describe('WritingAssignedTab counts', () => {

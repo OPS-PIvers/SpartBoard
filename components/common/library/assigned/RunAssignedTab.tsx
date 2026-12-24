@@ -149,7 +149,7 @@ function useRunResponses<A extends RunAssignment>(
           (snap) =>
             setRaw((prev) => ({
               ...prev,
-              [id]: snap.docs.map((d) => d.data()),
+              [id]: snap.docs.map((d) => ({ ...d.data(), docId: d.id })),
             })),
           (err) => {
             logError('RunAssignedTab.responses', err, { assignmentId: id });

@@ -102,6 +102,7 @@ import { GameBoard } from '@/components/widgets/QuizWidget/components/game/GameB
 import { useServerNow } from '@/hooks/useServerNow';
 import { readGameClock, summarizeGameBoard } from '@/utils/quizGame';
 import { StatusBuckets, BucketKey } from './StatusBuckets';
+import { rosterListOrder } from './monitorUtils';
 import { StudentNamesList } from './StudentNamesList';
 import { OpenPartControl } from './OpenPartControl';
 import { openQuizPart } from './openPart';
@@ -1589,7 +1590,15 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         <Suspense fallback={null}>
           <LiveViewPanel
             session={session}
-            students={data.byBucket.inProgress}
+            students={Object.values(
+              rosterListOrder(
+                data.byBucket.inProgress,
+                'inProgress',
+                config,
+                session,
+                liveViewKey
+              )
+            ).flat()}
             studentKey={liveViewKey}
             onSelect={setLiveViewKey}
             onClose={() => setLiveViewKey(null)}
