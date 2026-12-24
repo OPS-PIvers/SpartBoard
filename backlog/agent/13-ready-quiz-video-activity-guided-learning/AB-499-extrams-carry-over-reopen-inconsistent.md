@@ -4,4 +4,4 @@
   - Support staff Reopen and Unlock (`functions/src/supportStaff/run.ts`) delete it only when the clock ran out. Make them always delete it. End already deletes it.
   - Restoring the previous attempt (`functions/src/deleteQuizAttempt.ts` with `restorePatch` in `quizAttemptHistory.ts`): `supportRun` is not in `COPIED_FIELDS`, so the discarded attempt's added time stays. Clear it in the restore patch.
   - Paper import (`functions/src/importPaperResponses.ts`) folds a held pause into `extraMs` and keeps it. Clear it when the import starts a new attempt.
-  Don't clear it at submit: the over-time check reads `supportRun` on the finished attempt. A test per path.
+    Don't clear it at submit: the over-time check reads `supportRun` on the finished attempt. A test per path.
