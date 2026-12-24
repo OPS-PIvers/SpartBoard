@@ -11,6 +11,18 @@ vi.mock('firebase-functions/v2/https', () => ({
   HttpsError: class HttpsError extends Error {},
 }));
 
+const scored = vi.hoisted((): { row: { state: string; rawPct?: number } } => ({
+  row: { state: 'scored', rawPct: 33 },
+}));
+vi.mock('./gradebook/gradeIndex', () => ({
+  loadSessionContext: () =>
+    Promise.resolve({ kind: 'quiz', score: () => scored.row }),
+}));
+vi.mock('./gradebook/gradeReaders', () => ({
+  withGradeDocs: (_db: unknown, _kind: unknown, _ref: unknown, rows: unknown) =>
+    Promise.resolve(rows),
+}));
+
 import type * as admin from './firebaseAdmin';
 import { freshPart, recordPart } from './plProgress';
 
@@ -279,5 +291,58 @@ describe.each([
       reset: false,
     });
     expect(docs[responsePath]).toBeDefined();
+  });
+});
+
+describe('a quiz Part with a passing score', () => {
+  const setup = () =>
+    fakeDb({
+      [`${ORG}/members/${who.email}`]: { positionId: '', buildingIds: [] },
+      'pl_modules/m1': {
+        title: 'Data privacy',
+        status: 'published',
+        catalog: false,
+        hours: 1,
+        parts: [
+          {
+            id: 'quiz',
+            kind: 'quiz',
+            itemId: 'q1',
+            requirement: { kind: 'score', minPercent: 80 },
+          },
+        ],
+        ownerEmail: 'ann@orono.k12.mn.us',
+      },
+      'pl_assignments/a1': {
+        moduleId: 'm1',
+        emails: [who.email],
+        positionIds: [],
+        buildingIds: [],
+      },
+      'pl_sessions/m1': {
+        parts: {
+          quiz: { kind: 'quiz', itemId: 'q1', sessionId: 's1', variant: '' },
+        },
+      },
+      'quiz_sessions/s1/responses/u1': {
+        staffEmail: who.email,
+        status: 'completed',
+      },
+    }).db;
+
+  it('offers another attempt when the score is too low', async () => {
+    scored.row = { state: 'scored', rawPct: 33 };
+    expect(await recordPart(setup(), who, 'm1', 'quiz', '')).toMatchObject({
+      ok: false,
+      message: 'Your score was 33%. 80% is needed. Take it again.',
+      details: { takeAgain: true },
+    });
+  });
+
+  it('does not offer another attempt while the answers wait for a grade', async () => {
+    scored.row = { state: 'awaiting-grade' };
+    const outcome = await recordPart(setup(), who, 'm1', 'quiz', '');
+    expect(outcome).toMatchObject({ ok: false, code: 'failed-precondition' });
+    expect(outcome).not.toHaveProperty('details');
   });
 });

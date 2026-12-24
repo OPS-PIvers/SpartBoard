@@ -215,6 +215,7 @@ describe('ModuleView', () => {
     completePart.mockRejectedValueOnce(
       Object.assign(new Error('Your score was 33%. Take it again.'), {
         code: 'functions/failed-precondition',
+        details: { takeAgain: true },
       })
     );
     render(
@@ -260,7 +261,15 @@ describe('ModuleView', () => {
     expect(reopened.className).not.toContain('invisible');
   });
 
-  it('leaves the activity alone after a Continue that passes', async () => {
+  it.each([
+    ['passes', undefined],
+    ['waits for a grade', 'functions/failed-precondition'],
+    ['fails to save', 'functions/unavailable'],
+  ])('leaves the activity alone after a Continue that %s', async (_, code) => {
+    if (code)
+      completePart.mockRejectedValueOnce(
+        Object.assign(new Error('Not yet.'), { code })
+      );
     render(
       <ModuleView
         module={{
