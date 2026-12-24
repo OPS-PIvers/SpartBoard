@@ -16,6 +16,7 @@ import {
   type RubricPairing,
   type RubricSource,
 } from './rubricImport';
+import { structureFieldsFor } from './structure/questionFields';
 import { toQuizQuestion } from './toQuizData';
 import type {
   ExtractedQuestion,
@@ -304,8 +305,9 @@ export function versionQuestions(
   version: ImportedVersion,
   sharedImages: Readonly<Record<string, string>>
 ): QuizQuestion[] {
+  const withStructure = structureFieldsFor(new Map());
   const questions = version.questions.map((q) => {
-    const question = toQuizQuestion(q);
+    const question = withStructure(q, toQuizQuestion(q));
     if (!question.stimulusIds) return question;
     return {
       ...question,

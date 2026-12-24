@@ -118,6 +118,12 @@ export function hasPrintedRules(key: readonly DocLine[]): boolean {
   );
 }
 
+export const hasPartAnswers = (key: readonly DocLine[]): boolean =>
+  key.some((l) => {
+    const text = tidy(l.text);
+    return partOpening(itemOf(text)?.rest ?? text) !== null;
+  });
+
 export function keyedCategoryNames(key: readonly DocLine[]): Set<string> {
   const names = new Set<string>();
   for (const m of tidy(key.map((l) => l.text).join(' ')).matchAll(NAMED_LIST)) {

@@ -14,6 +14,7 @@ import { applyStructure } from './apply';
 import {
   applyPrintedKey,
   hasKeyedAnswer,
+  hasPartAnswers,
   hasPrintedRules,
   keyedCategoryNames,
   splitKeyLines,
@@ -61,7 +62,8 @@ export function parseStructuredDocument(
   const usual = readScanned(lines, options, split?.key ?? []);
   if (!split) return usual;
   const rules = hasPrintedRules(split.key);
-  if (!rules && !hasOpenLists(usual.questions)) return usual;
+  if (!rules && !hasPartAnswers(split.key) && !hasOpenLists(usual.questions))
+    return usual;
   const { questions, texts, warnings } = readScanned(
     split.test,
     options,
@@ -98,7 +100,7 @@ export function mergeKeyLines(
   if (hasLongLine(lines)) return usual;
   const rules = hasPrintedRules(lines);
   const structured =
-    rules || hasOpenLists(quiz.questions)
+    rules || hasPartAnswers(lines) || hasOpenLists(quiz.questions)
       ? applyPrintedKey(quiz, lines, source, options)
       : null;
   if (
