@@ -227,6 +227,81 @@ describe('DistrictLibraryFolderView top level', () => {
     expect(moveDistrictItems).not.toHaveBeenCalled();
   });
 
+  const access = {
+    everyone: true,
+    targetBuildings: [],
+    targetGrades: [],
+    targetEmails: [],
+    gradeBuildings: [],
+  };
+  const nested: FolderMap = {
+    ...folders,
+    unit: { name: 'Unit 1', parentId: 'sci', order: 0 },
+    math: { name: 'Math', parentId: null, order: 1 },
+  };
+
+  const moveFolderInto = async (
+    user: ReturnType<typeof userEvent.setup>,
+    target: string
+  ) => {
+    await user.click(
+      screen.getAllByRole('button', { name: 'More actions' })[0]
+    );
+    await user.click(await screen.findByText('Move to folder'));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByText(target));
+  };
+
+  it('asks before a folder move hides its published items', async () => {
+    const user = userEvent.setup();
+    showConfirm.mockResolvedValue(false);
+    renderView([item('a', 'unit')], nested, { sci: access }, 'unit');
+    await moveFolderInto(user, 'Math');
+    expect(showConfirm).toHaveBeenCalledWith(
+      '"Unit 1" has no access set. Teachers will stop seeing "Bank a" until you set the folder\'s access.',
+      expect.objectContaining({
+        title: 'Hide from teachers',
+        confirmLabel: 'Move',
+      })
+    );
+    expect(moveDistrictFolder).not.toHaveBeenCalled();
+  });
+
+  it('moves the folder once hiding its items is confirmed', async () => {
+    const user = userEvent.setup();
+    renderView(
+      [item('a', 'unit'), item('b', 'unit')],
+      nested,
+      { sci: access },
+      'unit'
+    );
+    await moveFolderInto(user, 'Top level');
+    expect(showConfirm).toHaveBeenCalledWith(
+      expect.stringContaining('2 published items'),
+      expect.anything()
+    );
+    expect(moveDistrictFolder).toHaveBeenCalledWith(
+      'unit',
+      null,
+      expect.anything()
+    );
+  });
+
+  it.each<[string, DistrictLibraryFolderAudiences['folders']]>([
+    ['the new parent has access', { sci: access, math: access }],
+    ['the folder has its own access', { unit: access }],
+  ])('moves a folder without asking when %s', async (_name, audiences) => {
+    const user = userEvent.setup();
+    renderView([item('a', 'unit')], nested, audiences, 'unit');
+    await moveFolderInto(user, 'Math');
+    expect(showConfirm).not.toHaveBeenCalled();
+    expect(moveDistrictFolder).toHaveBeenCalledWith(
+      'unit',
+      'math',
+      expect.anything()
+    );
+  });
+
   const failFolderMove = async (
     user: ReturnType<typeof userEvent.setup>,
     failedIds: string[]

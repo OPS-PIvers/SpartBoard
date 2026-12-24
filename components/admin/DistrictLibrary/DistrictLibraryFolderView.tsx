@@ -44,6 +44,7 @@ import {
   sameAudience,
   isInFolder,
   itemFolderId,
+  itemsHiddenByFolderMove,
   itemsHiddenByMove,
   shortTitle,
   type FolderMap,
@@ -176,6 +177,35 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
   const drafts = items.filter((i) => i.status === 'draft');
   const folderOf = (i: DistrictLibraryItem) => itemFolderId(folders, i);
 
+  const confirmHide = (
+    folderName: string,
+    hidden: readonly DistrictLibraryItem[]
+  ) =>
+    showConfirm(
+      `"${folderName}" has no access set. Teachers will stop seeing ${
+        hidden.length === 1
+          ? `"${shortTitle(hidden[0].title)}"`
+          : `${hidden.length} published items`
+      } until you set the folder's access.`,
+      { title: 'Hide from teachers', confirmLabel: 'Move', variant: 'warning' }
+    );
+
+  const moveFolderTo = async (id: string, target: string | null) => {
+    const hidden = itemsHiddenByFolderMove(
+      items,
+      folders,
+      audiences,
+      id,
+      target
+    );
+    if (
+      hidden.length > 0 &&
+      !(await confirmHide(folders[id]?.name ?? '', hidden))
+    )
+      return;
+    await run(() => moveDistrictFolder(id, target, ctx));
+  };
+
   const moveTo = (ids: string[], target: string | null) => {
     const moved = ids.filter((id) => {
       const item = items.find((i) => i.id === id);
@@ -190,21 +220,12 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
         audiences,
         target
       );
-      if (target !== null && hidden.length > 0) {
-        const ok = await showConfirm(
-          `"${folders[target]?.name ?? ''}" has no access set. Teachers will stop seeing ${
-            hidden.length === 1
-              ? `"${shortTitle(hidden[0].title)}"`
-              : `${hidden.length} published items`
-          } until you set the folder's access.`,
-          {
-            title: 'Hide from teachers',
-            confirmLabel: 'Move',
-            variant: 'warning',
-          }
-        );
-        if (!ok) return;
-      }
+      if (
+        target !== null &&
+        hidden.length > 0 &&
+        !(await confirmHide(folders[target]?.name ?? '', hidden))
+      )
+        return;
       selection.clear();
       await run(() => moveDistrictItems(moved, target, ctx));
     })();
@@ -1118,7 +1139,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
             const job = moving;
             setMoving(null);
             if (job.kind === 'items') moveTo(job.ids, target);
-            else void run(() => moveDistrictFolder(job.id, target, ctx));
+            else void moveFolderTo(job.id, target);
           }}
           onClose={() => setMoving(null)}
           rootLabel="Top level"

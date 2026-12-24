@@ -144,6 +144,27 @@ export function itemsHiddenByMove(
   );
 }
 
+export function itemsHiddenByFolderMove(
+  items: readonly DistrictLibraryItem[],
+  folders: FolderMap,
+  audiences: DistrictLibraryFolderAudiences['folders'],
+  folderId: string,
+  parentId: string | null
+): DistrictLibraryItem[] {
+  if (!folders[folderId]) return [];
+  const moved: FolderMap = {
+    ...folders,
+    [folderId]: { ...folders[folderId], parentId },
+  };
+  return items.filter((i) => {
+    if (i.status !== 'published' || !followsFolder(folders, i)) return false;
+    if (targetsNobody(i) || !isInFolder(folders, i.folderId, folderId))
+      return false;
+    const found = folderAudienceFor(moved, audiences, i.folderId ?? null);
+    return !found || targetsNobody(found.audience);
+  });
+}
+
 export function shortTitle(title: string): string {
   const at = title.indexOf(': ');
   if (at <= 0) return title;
