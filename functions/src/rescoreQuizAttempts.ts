@@ -60,15 +60,59 @@ const asRecord = (v: unknown): Doc =>
 
 interface KeyedContext {
   ctx: SessionContext;
-  fromDrive: boolean;
-  driveHasCalc: boolean;
+  unsafeFromDrive: (copy: Doc) => boolean;
+}
+
+const keptAsStored = (ctx: SessionContext): KeyedContext => ({
+  ctx,
+  unsafeFromDrive: () => false,
+});
+
+const ids = (list: unknown): string[] =>
+  (Array.isArray(list) ? list : [])
+    .map((q: unknown) => (typeof q === 'string' ? q : asRecord(q).id))
+    .filter((id): id is string => typeof id === 'string');
+
+function driveCopyGuard(
+  quiz: QuizContext,
+  raw: unknown[],
+  publicRaw: unknown
+): (copy: Doc) => boolean {
+  const driveTypes = new Map(
+    raw.map((q) => [asRecord(q).id, asRecord(q).type] as const)
+  );
+  const recorded = new Set(
+    raw.filter((q) => !!asRecord(q).recording).map((q) => asRecord(q).id)
+  );
+  const hasCalc = raw.some((q) => !!asRecord(q).calc);
+  const publicQuestions = (Array.isArray(publicRaw) ? publicRaw : []).map(
+    asRecord
+  );
+  const typeChanged = publicQuestions.some(
+    (q) => driveTypes.has(q.id) && driveTypes.get(q.id) !== q.type
+  );
+  const publicIds = ids(publicQuestions);
+  return (copy) => {
+    if (typeChanged) return true;
+    const servedIds = ids(copy.servedQuestionIds);
+    const served = servedIds.length > 0 ? servedIds : publicIds;
+    if (
+      served.length === 0 ||
+      served.some((id) => !driveTypes.has(id) || recorded.has(id))
+    )
+      return true;
+    return (
+      hasCalc &&
+      (quiz.modificationLevel?.(String(copy.studentUid), copy) ?? 0) > 0
+    );
+  };
 }
 
 async function withDriveKey(
   drive: DriveQuizReader,
   ctx: SessionContext
 ): Promise<KeyedContext> {
-  const unchanged = { ctx, fromDrive: false, driveHasCalc: false };
+  const unchanged = keptAsStored(ctx);
   const quiz = ctx.quiz;
   const teacherUid = ctx.session.teacherUid;
   if (!quiz || typeof teacherUid !== 'string') return unchanged;
@@ -110,8 +154,7 @@ async function withDriveKey(
       score: (_uid, response, docId) =>
         scoreQuizResponse(ctx.session, response, keyed, docId),
     },
-    fromDrive: true,
-    driveHasCalc: raw.some((q) => !!asRecord(q).calc),
+    unsafeFromDrive: driveCopyGuard(quiz, raw, ctx.session.publicQuestions),
   };
 }
 
@@ -246,9 +289,9 @@ export async function handleRescoreQuizAttempts(
     const keyed =
       loaded && !keysQuestion(loaded)
         ? await withDriveKey(drive, loaded)
-        : loaded && { ctx: loaded, fromDrive: false, driveHasCalc: false };
+        : loaded && keptAsStored(loaded);
     if (keyed) {
-      const { ctx, fromDrive, driveHasCalc } = keyed;
+      const { ctx, unsafeFromDrive } = keyed;
       const hasAnswerKey = keysQuestion(ctx);
       const indexOn = await isGradeIndexEnabled(db);
       const responses = (
@@ -282,14 +325,7 @@ export async function handleRescoreQuizAttempts(
                   !answered(copy, questionId)
                 )
                   continue;
-                const modifiedCalc =
-                  fromDrive &&
-                  driveHasCalc &&
-                  (ctx.quiz?.modificationLevel?.(
-                    String(copy.studentUid),
-                    copy
-                  ) ?? 0) > 0;
-                if (!hasAnswerKey || modifiedCalc) {
+                if (!hasAnswerKey || unsafeFromDrive(copy)) {
                   failures++;
                   continue;
                 }

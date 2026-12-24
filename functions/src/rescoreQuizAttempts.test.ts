@@ -216,6 +216,65 @@ describe('handleRescoreQuizAttempts', () => {
     expect(download).not.toHaveBeenCalled();
   });
 
+  const expectUntouchedFromDrive = async (
+    stub: ReturnType<typeof seed>,
+    questions: unknown[]
+  ) => {
+    const before = {
+      copy: stub.get(COPY(1)),
+      scores: stub.get(SCORES),
+    };
+    await expect(
+      call(stub, teacher, undefined, driveFile(questions))
+    ).resolves.toEqual({ attempts: 0, failures: 1 });
+    expect(stub.get(COPY(1))).toEqual(before.copy);
+    expect(stub.get(SCORES)).toEqual(before.scores);
+  };
+
+  it('keeps earlier scores when a served question was deleted from the quiz file', async () => {
+    const stub = seed({
+      [COPY(1)]: attempt(1, { closed: true, servedQuestionIds: ['q1', 'q2'] }),
+    });
+    seedDriveQuiz(stub);
+    await expectUntouchedFromDrive(stub, KEYED_QUESTIONS);
+  });
+
+  it('keeps earlier scores when a question changed type in the quiz file', async () => {
+    const stub = seed();
+    seedDriveQuiz(stub);
+    await expectUntouchedFromDrive(stub, [
+      { ...KEYED_QUESTIONS[0], type: 'MC', correctAnswer: 'color' },
+    ]);
+  });
+
+  it('keeps earlier scores when a served question takes a recording', async () => {
+    const stub = seed({
+      [COPY(1)]: attempt(1, { closed: true, servedQuestionIds: ['q1', 'q2'] }),
+    });
+    seedDriveQuiz(stub);
+    await expectUntouchedFromDrive(stub, [
+      ...KEYED_QUESTIONS,
+      { id: 'q2', type: 'SA', text: 'b', recording: { maxSeconds: 60 } },
+    ]);
+  });
+
+  it('keeps earlier scores for a modified copy of a quiz with calculated questions', async () => {
+    const stub = seed();
+    seedDriveQuiz(stub);
+    stub.store.set(SESSION, {
+      ...stub.get(SESSION),
+      sessionMode: 'student',
+    });
+    stub.store.set('users/t1/quiz_assignments/qs1', {
+      ...stub.get('users/t1/quiz_assignments/qs1'),
+      overridesByStudentUid: { u1: { modifiedQuestions: true } },
+    });
+    await expectUntouchedFromDrive(stub, [
+      ...KEYED_QUESTIONS,
+      { id: 'q3', type: 'FIB', text: 'c', correctAnswer: '1', calc: {} },
+    ]);
+  });
+
   it('marks the PLC aggregate dirty even with no earlier attempts', async () => {
     const stub = seed();
     stub.store.delete(COPY(1));
