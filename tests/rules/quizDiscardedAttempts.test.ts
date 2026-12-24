@@ -175,9 +175,6 @@ describe('quiz retake cap with dropped blank retakes', () => {
 describe('added time on a retake', () => {
   const added = { supportRun: { extraMs: 300_000 } };
   const open = { status: 'in-progress', submittedAt: null };
-  const draft = [
-    { questionId: 'q1', answer: 'B', answeredAt: 2, status: 'draft' },
-  ];
 
   it('lets a retake clear the last attempt added time', async () => {
     await seed(RESPONSE, response(added));
@@ -201,10 +198,13 @@ describe('added time on a retake', () => {
 
   it('refuses clearing added time mid-attempt', async () => {
     await seed(RESPONSE, response({ ...open, ...added }));
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), RESPONSE), { lastWriteAt: serverTimestamp() })
+    );
     await assertFails(
       updateDoc(doc(asStudent(), RESPONSE), {
-        answers: draft,
         supportRun: deleteField(),
+        lastWriteAt: serverTimestamp(),
       })
     );
   });

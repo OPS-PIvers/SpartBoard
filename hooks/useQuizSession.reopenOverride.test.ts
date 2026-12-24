@@ -24,7 +24,8 @@ const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 
 async function writtenBy(
   action: 'reopenStudentAttempt' | 'unlockStudentAttempt',
-  teacherUid = 'teacher-1'
+  teacherUid = 'teacher-1',
+  extra: Record<string, unknown> = {}
 ): Promise<Record<string, unknown>> {
   const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
   act(() => {
@@ -41,6 +42,7 @@ async function writtenBy(
             status: 'completed',
             answers: [],
             resultsOverride: { mode: 'hidden', publishedAt: 1 },
+            ...extra,
           }),
         },
       ],
@@ -98,6 +100,31 @@ describe('useQuizSessionTeacher results setting on reopen', () => {
       expect((await writtenBy(action)).supportRun).toBe('delete-field');
     }
   );
+
+  it.each([
+    ['reopenStudentAttempt', { extraMs: 300_000 }],
+    ['unlockStudentAttempt', { extraMs: 1_200_000 }],
+    ['reopenStudentAttempt', { extraMs: 0, pausedAt: 5 }],
+  ] as const)(
+    '%s restarts the clock when it clears held time',
+    async (action, supportRun) => {
+      const patch = await writtenBy(action, 'teacher-1', {
+        attemptStartedAt: 1,
+        supportRun,
+      });
+      expect(patch.supportRun).toBe('delete-field');
+      expect(patch.timeUp).toBe('delete-field');
+      expect(patch).toHaveProperty('attemptStartedAt');
+    }
+  );
+
+  it('keeps the running clock when no time was held', async () => {
+    const patch = await writtenBy('unlockStudentAttempt', 'teacher-1', {
+      attemptStartedAt: 1,
+    });
+    expect(patch).not.toHaveProperty('attemptStartedAt');
+    expect(patch).not.toHaveProperty('timeUp');
+  });
 
   it("keeps the setting on another teacher's session, which the rules protect", async () => {
     expect(
