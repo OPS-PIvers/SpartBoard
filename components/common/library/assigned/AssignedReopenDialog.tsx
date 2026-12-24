@@ -71,7 +71,7 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
       title="Reopen"
       ariaLabel={`Reopen ${title}`}
       maxWidth="max-w-sm"
-      contentClassName="px-5 pt-3 pb-1"
+      contentClassName="px-5 pt-3 pb-4"
       footerClassName="px-5 pb-5 pt-3"
       captureEscape
       footer={

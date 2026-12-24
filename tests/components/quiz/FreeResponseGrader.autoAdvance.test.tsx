@@ -186,7 +186,7 @@ describe('FreeResponseGrader — auto-advance', () => {
       const onReturn = vi.fn();
       renderGrader(quiz, [responseFor('a'), responseFor('b')], {
         renderFooterActions: ({ responseKey }) => (
-          <button type="button" onClick={() => onReturn(responseKey)}>
+          <button type="button" onClick={() => void onReturn(responseKey)}>
             Return
           </button>
         ),

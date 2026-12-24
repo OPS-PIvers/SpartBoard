@@ -215,6 +215,7 @@ describe('ModuleView', () => {
     completePart.mockRejectedValueOnce(
       Object.assign(new Error('Your score was 33%. Take it again.'), {
         code: 'functions/failed-precondition',
+        details: { takeAgain: true },
       })
     );
     render(
@@ -258,6 +259,51 @@ describe('ModuleView', () => {
     );
     post(PL_FRAME_READY_MESSAGE, reopened);
     expect(reopened.className).not.toContain('invisible');
+  });
+
+  it.each([
+    ['passes', undefined],
+    ['waits for a grade', 'functions/failed-precondition'],
+    ['fails to save', 'functions/unavailable'],
+  ])('leaves the activity alone after a Continue that %s', async (_, code) => {
+    if (code)
+      completePart.mockRejectedValueOnce(
+        Object.assign(new Error('Not yet.'), { code })
+      );
+    render(
+      <ModuleView
+        module={{
+          ...module,
+          parts: [
+            {
+              id: 'quiz',
+              kind: 'quiz' as const,
+              title: 'Privacy check',
+              itemId: 'q1',
+              requirement: { kind: 'score' as const, minPercent: 80 },
+            },
+          ],
+        }}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    pick(/Part 1: Privacy check/);
+    const frame = screen.getByTitle<HTMLIFrameElement>('Privacy check');
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: PL_CONTINUE_MESSAGE },
+          origin: window.location.origin,
+          source: frame.contentWindow,
+        })
+      );
+      await Promise.resolve();
+    });
+    expect(completePart).toHaveBeenCalledWith('m1', 'quiz', undefined);
+    expect(screen.getByTitle('Privacy check')).toBe(frame);
   });
 
   it('says an activity Part is not ready when it has no session', () => {

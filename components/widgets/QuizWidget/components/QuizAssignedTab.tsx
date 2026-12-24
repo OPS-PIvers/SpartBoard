@@ -381,7 +381,7 @@ export function useQuizAssignedRows(
         }
         const picked = pickedStudents(a, rosters);
         const scoring = { paperWrittenQuestionIds: a.paperWrittenQuestionIds };
-        const input = quizAssignedInput(a, {
+        const statusInput = quizAssignedInput(a, {
           responses,
           needsGrading,
           gradeOf: qs
@@ -400,8 +400,8 @@ export function useQuizAssignedRows(
         });
         return {
           id: a.id,
-          status: deriveAssignedStatus(input, now),
-          submittedAt: input.submittedAt,
+          status: deriveAssignedStatus(statusInput, now),
+          submittedAt: statusInput.submittedAt,
           assignment: a,
           needsGrading,
           bells,

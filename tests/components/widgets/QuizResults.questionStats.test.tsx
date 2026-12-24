@@ -363,7 +363,7 @@ describe('QuizResults class average note', () => {
                 ? [{ questionId: 'essay', answer: 'Because.', answeredAt: 1 }]
                 : []),
             ],
-          } as unknown as QuizResponse,
+          },
         ]}
         config={{ view: 'results' } as unknown as QuizConfig}
         onBack={vi.fn()}

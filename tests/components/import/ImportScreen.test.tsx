@@ -615,7 +615,7 @@ describe('import handoff into a review screen', () => {
 
   it('offers no Try again when the daily AI limit is reached', async () => {
     const message =
-      'Flashcards with AI limit reached (20 per day). Try again tomorrow.';
+      'Flashcards import AI limit reached (20 per day). Try again tomorrow.';
     render(
       <ImportWizard
         isOpen

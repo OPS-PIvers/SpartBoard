@@ -45,6 +45,17 @@ describe('answers hidden after assigning match the ones hidden at assign time', 
     ).toBeUndefined();
   });
 
+  it('always leaves a wrong answer the student was served', () => {
+    for (let i = 0; i < 30; i += 1) {
+      const hidden = hiddenAnswerTexts(
+        [mc(`q${i}`, 'R', ['A', 'B', 'added later', ''])],
+        [{ id: `q${i}`, choices: ['R', 'A', 'B'] }],
+        2
+      );
+      expect(hidden?.[`q${i}`]).toHaveLength(1);
+    }
+  });
+
   it('works from the answer key and the served choices when the quiz file is unreadable', () => {
     const hidden = hiddenAnswerTexts(
       [{ id: 'q', type: 'MC', correctAnswer: 'A' }],
