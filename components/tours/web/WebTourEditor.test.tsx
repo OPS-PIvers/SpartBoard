@@ -531,6 +531,61 @@ describe('WebTourEditor', () => {
     });
   });
 
+  it("saves a check run's fresh picture with its fix, and using the fix swaps the step's picture in (C15)", async () => {
+    ext.protocol = 7;
+    renderEditor(tour('Biology 7'));
+    const button = screen.getByRole('button', { name: 'Check tour' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalled());
+    const runId = (ext.startWebTour.mock.calls[0] as unknown as string[])[3];
+    act(() => {
+      ext.onCheck?.({
+        type: 'web-tour/check-step',
+        setId: 't1',
+        runId,
+        stepIndex: 0,
+        stepId: 's1',
+        result: 'weak',
+      });
+      ext.onCheck?.({
+        type: 'web-tour/suggest',
+        setId: 't1',
+        runId,
+        stepIndex: 0,
+        stepId: 's1',
+        locator: { role: 'link', name: 'Biology 7 (2026)' },
+        picture: {
+          dataUrl: 'data:image/jpeg;base64,AAAA',
+          w: 400,
+          h: 200,
+          target: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 },
+        },
+      });
+    });
+    await waitFor(() =>
+      expect(storage.setWebTourFixes).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          webSuggestions: {
+            s1: expect.objectContaining({
+              picture: expect.objectContaining({
+                path: 'web_tour_pictures/t1/abc.jpg',
+              }) as unknown,
+            }) as unknown,
+          },
+        })
+      )
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Use this fix' }));
+    await waitFor(() => expect(storage.saveWebTourDraft).toHaveBeenCalled());
+    const saved = storage.saveWebTourDraft.mock.calls.at(-1)?.[0];
+    expect(saved?.steps[0].web?.picture).toMatchObject({
+      path: 'web_tour_pictures/t1/abc.jpg',
+      w: 400,
+      h: 200,
+    });
+  });
+
   it('drops a check fix once a later result finds the step clearly', async () => {
     ext.protocol = 7;
     renderEditor(tour('Biology 7'));

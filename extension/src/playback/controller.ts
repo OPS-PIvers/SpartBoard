@@ -14,8 +14,10 @@ import {
 } from './progress';
 import {
   parseWebTourLocator,
+  type SuggestPicture,
   type WebTourPictureBytes,
   type WebTourPortPost,
+  type WebTourSuggestPost,
 } from '@/components/tours/web/extensionProtocol';
 import type {
   TourMarkupShape,
@@ -79,6 +81,10 @@ export interface PlaybackHost {
   save(entries: Record<string, unknown>): Promise<void>;
   remove(keys: string[]): Promise<void>;
   post(setId: string, msg: ProgressPost): void;
+  shootFix?: (
+    tabId: number,
+    box: NonNullable<WebTourLocator['box']>
+  ) => Promise<SuggestPicture | null>;
   setTimer(ms: number, cb: () => void): void;
   backstop(): void;
   now(): number;
@@ -210,6 +216,7 @@ export function framesForStep(
 
 export function createPlaybackController(host: PlaybackHost) {
   const queues = new Map<number, Promise<unknown>>();
+  const shots = new Map<number, Promise<void>>();
   const serial = <T>(tabId: number, fn: () => Promise<T>): Promise<T> => {
     const run = (queues.get(tabId) ?? Promise.resolve()).then(fn, fn);
     const tail = run.catch(() => undefined);
@@ -653,10 +660,37 @@ export function createPlaybackController(host: PlaybackHost) {
     if (had && fixKey(had) === fixKey(fix)) return;
     rec.fixes = { ...rec.fixes, [step.id]: fix };
     const post = suggestPost(rec, index);
-    if (post) host.post(rec.state.tour.id, post);
+    if (!post) return;
+    const shoot = host.shootFix;
+    if (!rec.check || !shoot || !fix.box) {
+      host.post(rec.state.tour.id, post);
+      return;
+    }
+    const setId = rec.state.tour.id;
+    const { tabId } = rec;
+    const box = fix.box;
+    const run = (shots.get(tabId) ?? Promise.resolve())
+      .then(() => shoot(tabId, box))
+      .catch(() => null)
+      .then((picture) => {
+        host.post(setId, picture ? { ...post, picture } : post);
+      });
+    shots.set(tabId, run);
+    void run.then(() => {
+      if (shots.get(tabId) === run) shots.delete(tabId);
+    });
   }
 
-  function suggestPost(rec: TabRecord, index: number): ProgressPost | null {
+  function afterShots(tabId: number, fn: () => void) {
+    const pending = shots.get(tabId);
+    if (pending) void pending.then(fn);
+    else fn();
+  }
+
+  function suggestPost(
+    rec: TabRecord,
+    index: number
+  ): WebTourSuggestPost | null {
     const setId = rec.state.tour.id;
     const step = rec.state.tour.steps[index];
     const fix = step ? rec.fixes?.[step.id] : undefined;
@@ -748,14 +782,15 @@ export function createPlaybackController(host: PlaybackHost) {
         stepIndex,
         done: kind === 'done',
       };
-      host.post(setId, end);
-      rememberCheck(setId, rec.runId ?? '', [
-        ...checkResultPosts(rec),
-        ...suggestPosts(rec),
-        end,
-      ]);
-      if (refocus && rec.editorTabId !== undefined)
-        void host.focusTab(rec.editorTabId).catch(() => false);
+      const posts = [...checkResultPosts(rec), ...suggestPosts(rec), end];
+      const runId = rec.runId ?? '';
+      const editorTabId = refocus ? rec.editorTabId : undefined;
+      afterShots(rec.tabId, () => {
+        host.post(setId, end);
+        rememberCheck(setId, runId, posts);
+        if (editorTabId !== undefined)
+          void host.focusTab(editorTabId).catch(() => false);
+      });
     } else if (kind === 'done') {
       host.post(setId, { type: 'web-tour/done', setId });
     } else if (kind === 'exit') {

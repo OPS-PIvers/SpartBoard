@@ -4,7 +4,7 @@ import { OverlayRoot } from './OverlayRoot';
 import { loadLexend } from '../fonts';
 import type { OverlayAction, OverlayState } from './overlayState';
 
-export const OVERLAY_HOST_SELECTOR = 'div[data-spartboard-tour-overlay]';
+export { OVERLAY_HOST_SELECTOR } from './loaded';
 
 const HOST_STYLE = [
   'all: initial !important',

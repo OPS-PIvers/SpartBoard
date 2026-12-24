@@ -1,4 +1,64 @@
 import type { PlaybackHost } from './controller';
+import { readBlurSettings } from '../recorder/blurSettings';
+import { framesToCover } from '../recorder/frameCover';
+import { pictureFromShot } from '../recorder/fixStep';
+import type { Size } from '../recorder/geometry';
+import type { WebTourLocator } from '@/types';
+
+type Box = NonNullable<WebTourLocator['box']>;
+
+const isSize = (v: unknown): v is Size =>
+  !!v &&
+  typeof v === 'object' &&
+  typeof (v as Size).w === 'number' &&
+  typeof (v as Size).h === 'number' &&
+  (v as Size).w > 0 &&
+  (v as Size).h > 0;
+
+const ask = (tabId: number, frameId: number, msg: unknown): Promise<unknown> =>
+  chrome.tabs.sendMessage(tabId, msg, { frameId }).catch(() => null);
+
+const showing = async (tabId: number, windowId: number, url?: string) => {
+  const now = await chrome.tabs.get(tabId).catch(() => null);
+  return !!now?.active && now.windowId === windowId && now.url === url;
+};
+
+async function shootFix(tabId: number, box: Box) {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (!tab?.active || tab.windowId === undefined) return null;
+  const { windowId, url } = tab;
+  const blur = await readBlurSettings();
+  const frames = (await chrome.webNavigation.getAllFrames({ tabId })) ?? [];
+  const ids = [0, ...frames.map((f) => f.frameId).filter((id) => id !== 0)];
+  const ready = await Promise.all(
+    ids.map((id) => ask(tabId, id, { type: 'wt:shoot', blur }))
+  );
+  try {
+    const viewport = ready[0];
+    if (!isSize(viewport)) return null;
+    const unconfirmed = ids.filter((id, i) => id !== 0 && !isSize(ready[i]));
+    if (unconfirmed.length) {
+      const cover = framesToCover(frames, unconfirmed);
+      if (!cover) return null;
+      const covered = await ask(tabId, 0, { type: 'wt:cover', frames: cover });
+      if (covered !== true) return null;
+    }
+    if (!(await showing(tabId, windowId, url))) return null;
+    const screenshot = await chrome.tabs
+      .captureVisibleTab(windowId, { format: 'png' })
+      .catch(() => null);
+    if (!screenshot || !(await showing(tabId, windowId, url))) return null;
+    const target = {
+      x: box.x * viewport.w,
+      y: box.y * viewport.h,
+      width: box.w * viewport.w,
+      height: box.h * viewport.h,
+    };
+    return (await pictureFromShot(screenshot, target, viewport)) ?? null;
+  } finally {
+    await Promise.all(ids.map((id) => ask(tabId, id, { type: 'wt:shot' })));
+  }
+}
 
 export const PLAYBACK_ALARM = 'web-tour-sweep';
 
@@ -57,6 +117,7 @@ export function chromeHost(post: PlaybackHost['post']): PlaybackHost {
     save: (entries) => chrome.storage.session.set(entries),
     remove: (keys) => chrome.storage.session.remove(keys),
     post,
+    shootFix,
     setTimer: (ms, cb) => {
       setTimeout(cb, ms);
     },

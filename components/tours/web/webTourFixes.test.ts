@@ -11,7 +11,9 @@ import {
   localCheckSuggestion,
   recordCheckSuggestion,
   runSuggestions,
+  sharedCheckSuggestion,
   suggestionFor,
+  withCheckPicture,
 } from './webTourFixes';
 import {
   checkPasses,
@@ -265,6 +267,47 @@ describe('suggestionFor, applyFix and dismissFix', () => {
     s = recordCheckResult(startCheckRun(s, 'admin', sig), sig, 'b', 'found');
     expect(suggestionFor(s, s.steps[1], new Map())).toBeNull();
     expect(clearFoundSuggestion(s, 'b').webSuggestions).toEqual({});
+  });
+
+  it("keeps a check run's fresh picture with its fix and swaps it in when the fix is used (C15)", () => {
+    const s = set();
+    const sig = targetsSignature(s);
+    const seen = { ...fix, name: 'Post', css: 'main > button.post' };
+    const shared = sharedCheckSuggestion(s, sig, 'b', seen, 4);
+    if (!shared) throw new Error('expected a fix');
+    const saved = recordCheckSuggestion(s, sig, 'b', seen, 4);
+    const picture = { path: 'web_tour_pictures/t1/new.jpg', w: 400, h: 200 };
+    const key = fixKey(shared.locator);
+    const withPicture = withCheckPicture(saved, 'b', key, picture);
+    expect(withPicture.webSuggestions?.b?.picture).toEqual(picture);
+    expect(withCheckPicture(saved, 'b', 'other-key', picture)).toBe(saved);
+    expect(withCheckPicture(saved, 'a', key, picture)).toBe(saved);
+    const again = recordCheckSuggestion(withPicture, sig, 'b', seen, 9);
+    expect(again.webSuggestions?.b?.picture).toEqual(picture);
+    const shown = suggestionFor(again, again.steps[1], new Map());
+    if (!shown) throw new Error('expected a shown fix');
+    const used = applyFix(again, 'b', shown);
+    expect(used.steps[1].web?.picture).toEqual(picture);
+    expect(
+      applyFix(saved, 'b', { ...shown, picture: undefined }).steps[1].web
+    ).not.toHaveProperty('picture');
+  });
+
+  it("never attaches a picture to a teacher run's fix", () => {
+    const teacher = {
+      ...set(),
+      webSuggestions: {
+        b: {
+          locator: fix,
+          source: 'teacher' as const,
+          count: 2,
+          at: 1,
+          base: 'x',
+        },
+      },
+    };
+    const picture = { path: 'web_tour_pictures/t1/new.jpg', w: 1, h: 1 };
+    expect(withCheckPicture(teacher, 'b', fixKey(fix), picture)).toBe(teacher);
   });
 
   it('never publishes suggestions or dismissals', () => {

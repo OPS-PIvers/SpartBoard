@@ -6183,6 +6183,7 @@ export interface WebTourSuggestion {
   count: number;
   at: number;
   base: string;
+  picture?: WebTourPicture;
 }
 
 export interface GuidedLearningTourBinding {
