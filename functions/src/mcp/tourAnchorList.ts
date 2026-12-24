@@ -3000,6 +3000,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.link-classroom:classes#row-*"
         ],
         "reveal": "classes.link-classroom:classes#row-*"
@@ -3018,6 +3019,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.link-classroom:classes#row-*"
         ],
         "reveal": "classes.link-classroom:classes#row-*"
@@ -3037,6 +3039,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.link-classroom:classes#row-*"
         ],
         "reveal": "classes.link-classroom:classes#row-*"
@@ -3055,6 +3058,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.link-classroom:classes#row-*"
         ],
         "reveal": "classes.link-classroom:classes#row-*"
@@ -34348,8 +34352,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "sidebar",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes"
-        ]
+          "sidebar.classes",
+          "classes.course-actions:classes#row-*"
+        ],
+        "reveal": "classes.course-actions:classes#row-*"
       }
     ]
   },
@@ -34366,8 +34372,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "sidebar",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes"
-        ]
+          "sidebar.classes",
+          "classes.course-actions:classes#row-*"
+        ],
+        "reveal": "classes.course-actions:classes#row-*"
       }
     ]
   },
@@ -34604,11 +34612,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar",
+        "surface": "board.sidebar-classes",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu"
-        ]
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*"
+        ],
+        "reveal": "classes.row-actions:classes#row-*"
       }
     ]
   },
@@ -34621,11 +34632,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar",
+        "surface": "board.sidebar-classes",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu"
-        ]
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*"
+        ],
+        "reveal": "classes.row-actions:classes#row-*"
       }
     ]
   },
@@ -34638,11 +34652,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar",
+        "surface": "board.sidebar-classes",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu"
-        ]
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*"
+        ],
+        "reveal": "classes.row-actions:classes#row-*"
       }
     ]
   },
@@ -34655,11 +34672,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar",
+        "surface": "board.sidebar-classes",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu"
-        ]
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*"
+        ],
+        "reveal": "classes.row-actions:classes#row-*"
       }
     ]
   },
@@ -34692,6 +34712,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34711,6 +34733,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34730,6 +34754,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34749,6 +34775,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34768,6 +34796,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34789,6 +34819,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34809,6 +34841,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34828,6 +34862,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34849,6 +34885,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34870,6 +34908,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34892,6 +34932,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34914,6 +34956,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34933,6 +34977,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34953,6 +34999,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34969,11 +35017,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "destructive": true,
     "routes": [
       {
-        "surface": "board.sidebar",
+        "surface": "board.sidebar-classes",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu"
-        ]
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*"
+        ],
+        "reveal": "classes.row-actions:classes#row-*"
       }
     ]
   },
@@ -35008,6 +35059,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.link-classroom:classes#row-*"
         ],
         "reveal": "classes.link-classroom:classes#row-*"
@@ -101552,7 +101604,9 @@ export const TOUR_PATH_STAND_INS: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
   'board.sidebar-classes': {
+    'classes.row-actions:classes#row-*': 'classes.row-actions:classes',
     'classes.link-classroom:classes#row-*': 'classes.link-classroom:classes',
+    'classes.course-actions:classes#row-*': 'classes.course-actions:classes',
   },
   'plc.notes': {
     'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
@@ -101624,6 +101678,7 @@ export const TOUR_PATH_STAND_INS: Readonly<
     'library-shell.folder-menu:quiz#row-*': 'library-shell.folder-menu',
   },
   'board.support-staff': {
+    'classes.row-actions:classes#row-*': 'classes.row-actions:classes',
     'classes.support-staff:classes#row-*': 'classes.support-staff:classes',
   },
   'board.sidebar-plcs': {
