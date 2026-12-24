@@ -124,6 +124,26 @@ export function resolveAssignmentTargets(
   };
 }
 
+export function runClassIds(
+  run: {
+    classIds?: readonly string[] | null;
+    rosterIds?: readonly string[] | null;
+    periodAccess?: Readonly<Record<string, { rosterId?: string }>> | null;
+  },
+  rosters: readonly ClassRoster[]
+): string[] {
+  const rosterIds = new Set([
+    ...(run.rosterIds ?? []),
+    ...Object.entries(run.periodAccess ?? {}).map(
+      ([key, row]) => row?.rosterId ?? key
+    ),
+  ]);
+  const derived = deriveTargetsFromRosterList(
+    rosters.filter((r) => rosterIds.has(r.id))
+  ).classIds;
+  return Array.from(new Set([...(run.classIds ?? []), ...derived]));
+}
+
 export function mapLegacyClassIdsToRosterIds(
   legacyClassIds: string[] | undefined,
   rosters: ClassRoster[]

@@ -555,6 +555,121 @@ describe('re-fan to unstarted work', () => {
     );
   });
 
+  it('shows the teacher the same settings the student got', async () => {
+    const stub = makeStubFirestore({
+      ...grant(),
+      ...setDoc('s1', 'c1', {
+        override: { timeMultiplier: 2 },
+        changes: { timeMultiplier: { byEmail: 'pat@x.org', at: NOW } },
+      }),
+      ...pointer('a1', { override: { language: 'es' } }),
+      'users/t1/quiz_assignments/a1': {
+        targetMode: 'class',
+        overridesBySourcedId: {
+          'classlink:s1': { language: 'es' },
+          'classlink:s2': { readAloud: true },
+        },
+      },
+      'users/t1/quiz_assignments/q1': { targetMode: 'class', createdAt: NOW },
+      'quiz_sessions/q1': {
+        teacherUid: 't1',
+        classIds: ['c1'],
+        createdAt: NOW,
+      },
+    });
+    await refanSupportAccommodations(
+      asDb(stub.db),
+      {
+        hmacSecret: SECRET,
+        setTargets: vi.fn(() => Promise.resolve({ skipped: [] })) as never,
+        isLive: live,
+      },
+      's1',
+      ['timeMultiplier'],
+      NOW,
+      'c1'
+    );
+    expect(
+      stub.store.get('users/t1/quiz_assignments/a1')?.overridesBySourcedId
+    ).toEqual({
+      'classlink:s1': { language: 'es', timeMultiplier: 2 },
+      'classlink:s2': { readAloud: true },
+    });
+    expect(
+      stub.store.get('users/t1/quiz_assignments/q1')?.overridesBySourcedId
+    ).toEqual({ 'classlink:s1': { timeMultiplier: 2 } });
+  });
+
+  describe('fewer answer choices', () => {
+    const question = {
+      id: 'q1',
+      type: 'MC',
+      correctAnswer: 'Paris',
+      incorrectAnswers: ['Rome', 'Lyon', 'Nice'],
+    };
+    const served = [
+      { id: 'q1', type: 'MC', choices: ['Nice', 'Paris', 'Rome', 'Lyon'] },
+    ];
+    const overrideAfter = async (
+      set: Record<string, unknown>,
+      current: Record<string, unknown>
+    ) => {
+      const stub = makeStubFirestore({
+        ...grant(),
+        ...setDoc('s1', 'c1', {
+          override: set,
+          changes: { answerChoices: { byEmail: 'pat@x.org', at: NOW } },
+        }),
+        ...pointer('a1', { override: current }),
+      });
+      const setTargets = vi.fn(() => Promise.resolve({ skipped: [] }));
+      await refanSupportAccommodations(
+        asDb(stub.db),
+        {
+          hmacSecret: SECRET,
+          setTargets: setTargets as never,
+          isLive: live,
+          quizChoices: () => Promise.resolve({ keyed: [question], served }),
+        },
+        's1',
+        ['answerChoices'],
+        NOW,
+        'c1'
+      );
+      const calls = setTargets.mock.calls as unknown as Array<
+        [
+          unknown,
+          string,
+          string,
+          { overridesBySourcedId: Record<string, Record<string, unknown>> },
+        ]
+      >;
+      return calls[0]?.[3].overridesBySourcedId['classlink:s1'];
+    };
+    const hiddenIn = (o: Record<string, unknown> | undefined) =>
+      (o?.hiddenOptionIdsByQuestion as Record<string, string[]>)?.q1;
+
+    it('hides wrong answers, never the correct one, when set after assigning', async () => {
+      const one = hiddenIn(await overrideAfter({ answerChoices: 3 }, {}));
+      expect(one).toHaveLength(1);
+      expect(one).not.toContain('Paris');
+      const two = hiddenIn(await overrideAfter({ answerChoices: 2 }, {}));
+      expect(two).toHaveLength(2);
+      expect(two).not.toContain('Paris');
+    });
+
+    it('works the hidden answers out again when the rule changes, and shows all when it is cleared', async () => {
+      const before = {
+        answerChoices: 3,
+        hiddenOptionIdsByQuestion: { q1: ['Rome'] },
+      };
+      expect(
+        hiddenIn(await overrideAfter({ answerChoices: 2 }, before))
+      ).toHaveLength(2);
+      expect(await overrideAfter({}, before)).toBeNull();
+    });
+  });
+
   it('skips work whose assignment has no stored target mode', async () => {
     const stub = makeStubFirestore({
       ...grant(),

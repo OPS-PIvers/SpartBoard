@@ -3,6 +3,7 @@ import {
   QuizPasswordRequiredError,
 } from '@/utils/quizPasswords';
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
+import { contentReviewKey } from '@/utils/quizResultsVisibility';
 import {
   warningTakeBack,
   type UnlockOpts,
@@ -200,6 +201,7 @@ export {
 } from '@/hooks/quizSession/responseKeys';
 export type { ResponseDocKey } from '@/hooks/quizSession/responseKeys';
 import { retakeGate, retakePatch } from '@/hooks/quizSession/retakeGate';
+import { donePartPatch } from '@/hooks/quizSession/partState';
 
 import {
   ARCHIVED_RESPONSES_COLLECTION,
@@ -1147,6 +1149,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         auth.currentUser
           ? (session?.studentAccessFrom?.[auth.currentUser.uid] ?? null)
           : null,
+        contentReviewKey(session, myResponse),
       ])
     : '';
   useEffect(() => {
@@ -2584,7 +2587,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   );
   const submitPart = useCallback(
     (part: number, held: boolean) =>
-      writePartState({ partsDone: part, partHeld: held ? true : null }),
+      writePartState(donePartPatch(part, held, myResponseRef.current?.status)),
     [writePartState]
   );
   const resumePart = useCallback(

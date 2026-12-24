@@ -22,6 +22,7 @@ import {
   type SubShareBundle,
   type SubShareBundleItem,
   type SubShareBundleServices,
+  keepApprovedCalendars,
   subShareNeedsCalendar,
   subShareNeedsDrive,
 } from '@/utils/bundleSubShareContent';
@@ -259,12 +260,14 @@ async function commitBoardBatches({
   hostUid,
   boards: rawBoards,
   scope,
+  approvedCalendarIds,
   onMiniAppsTooLarge,
 }: {
   shareId: string;
   hostUid: string | undefined;
   boards: Dashboard[];
   scope: 'shareCollection' | 'shareSubstituteCollection' | 'updateSubShare';
+  approvedCalendarIds?: readonly string[];
   onMiniAppsTooLarge?: () => void;
 }): Promise<void> {
   const sanitize =
@@ -292,7 +295,7 @@ async function commitBoardBatches({
       );
       const boardPayload: SharedCollectionBoardDoc = {
         boardId: board.id,
-        dashboard: sanitize(board),
+        dashboard: sanitize(keepApprovedCalendars(board, approvedCalendarIds)),
       };
       return {
         bytes: jsonByteSize(boardPayload),
@@ -581,6 +584,7 @@ export const useSharedCollection = () => {
         hostUid: input.hostUid,
         boards: input.boards,
         scope: 'shareSubstituteCollection',
+        approvedCalendarIds: input.calendarIds,
         onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 
@@ -701,6 +705,7 @@ export const useSharedCollection = () => {
         hostUid: current.hostUid,
         boards: input.boards,
         scope: 'updateSubShare',
+        approvedCalendarIds: input.calendarIds,
         onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 

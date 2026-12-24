@@ -462,6 +462,127 @@ describe('answer writes on a per-period video activity', () => {
   });
 });
 
+describe('starting a new attempt on a submitted activity', () => {
+  const S = 'va-retake-times';
+  const MINUTE = 60_000;
+  const path = `video_activity_sessions/${S}/responses/${STUDENT_UID}`;
+  const asPin = () =>
+    testEnv
+      .authenticatedContext(STUDENT_UID, {
+        email: '',
+        studentRole: true,
+        classIds: [CLASS_A],
+        pinLogin: true,
+        pinSessionId: S,
+        firebase: { sign_in_provider: 'custom' },
+      })
+      .firestore();
+  const retake = (db = asStudent()) =>
+    updateDoc(doc(db, path), { completedAt: null, answers: [] });
+  const seed = async (
+    session: Record<string, unknown>,
+    response: Record<string, unknown> = {}
+  ) => {
+    await seedSession(S, {
+      sessionOptions: { attemptLimit: 3 },
+      ...session,
+    });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      answers: [answer],
+      completedAt: 5,
+      completedAttempts: 1,
+      score: 80,
+      ...response,
+    });
+  };
+
+  it.each([
+    ['it just closed', () => ({ closeAt: Date.now() - 30_000 })],
+    ['it closed long ago', () => ({ closeAt: PAST })],
+    ['its open time was moved later', () => ({ openAt: FUTURE })],
+    [
+      'it just ended',
+      () => ({
+        status: 'ended',
+        endedAt: Date.now() - 30_000,
+        closeAt: Date.now() - 30_000,
+      }),
+    ],
+  ])('keeps the submitted answers when %s', async (_name, times) => {
+    await seed(times());
+    await assertFails(retake());
+  });
+
+  it.each([
+    ['with no times', () => ({})],
+    ['with times set to none', () => ({ openAt: null, closeAt: null })],
+    [
+      'inside its times',
+      () => ({ openAt: PAST, closeAt: Date.now() + 10 * MINUTE }),
+    ],
+    [
+      'on a Let in pass after it closed',
+      () => ({
+        closeAt: PAST,
+        studentAccess: { [STUDENT_UID]: Date.now() + 10 * MINUTE },
+      }),
+    ],
+  ])('starts one %s', async (_name, times) => {
+    await seed(times());
+    await assertSucceeds(retake());
+  });
+
+  it('keeps last-second answers and an unlocked attempt working after the close', async () => {
+    const closeAt = Date.now() - 30_000;
+    await seed({ closeAt }, { completedAt: null, completedAttempts: 0 });
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), path), {
+        answers: [answer, { ...answer, questionId: 'q2' }],
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), path), {
+        completedAt: Date.now(),
+        completedAttempts: 1,
+      })
+    );
+    await seed({ closeAt }, { unlocked: true });
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), path), { completedAt: null })
+    );
+  });
+
+  it('stays under the expression limit for a PIN student in an open class with every time set', async () => {
+    await seed({
+      openAt: PAST,
+      closeAt: Date.now() + 10 * MINUTE,
+      accessMode: 'assignment',
+      periodAccess: {
+        [CLASS_A]: period({ openAt: PAST, closeAt: FUTURE }),
+        [CLASS_B]: period({ label: 'P2' }),
+      },
+      studentAccess: { [OTHER_UID]: FUTURE },
+    });
+    await assertSucceeds(retake(asPin()));
+  });
+
+  it('stays under the expression limit for a let-in PIN student', async () => {
+    await seed({
+      openAt: PAST,
+      closeAt: FUTURE,
+      accessMode: 'assignment',
+      periodAccess: {
+        [CLASS_A]: period({ openAt: PAST, closeAt: PAST }),
+        [CLASS_B]: period({ label: 'P2' }),
+      },
+      studentAccess: { [STUDENT_UID]: Date.now() + 10 * MINUTE },
+    });
+    await assertSucceeds(retake(asPin()));
+  });
+});
+
 describe('content and seats', () => {
   const S = 'va-content';
   const contentPath = `video_activity_sessions/${S}/content/questions`;

@@ -163,6 +163,7 @@ describe('useFlashcardAssignments', () => {
       termLanguage: 'es-ES',
       definitionLanguage: 'en-US',
       cards: set.cards,
+      rosterIds: ['r1', 'r2'],
       classIds: ['class-a', 'class-b'],
       classId: 'class-a',
       status: 'active',

@@ -670,6 +670,47 @@ describe('attempts left (retake rows)', () => {
   });
 });
 
+describe('a new attempt left open', () => {
+  const row = a({
+    sessionId: 'r',
+    gradingState: 'graded',
+    attemptLimit: 3,
+    dueAt: NOW - DAY,
+  });
+  const checks: TurnInMap = {
+    [row.compositeId]: {
+      turnIn: 'turned-in',
+      lockedOut: false,
+      resultsOverride: null,
+      attemptsUsed: 1,
+      attemptOpen: true,
+    },
+  };
+
+  it('reads as in progress, offers no results link and keeps its grade', () => {
+    const p = partitionLanding([row], checks, NOW, null);
+    expect(p.work.map((r) => r.state)).toEqual(['in-progress']);
+    expect(hasResultsReady(p.work[0], checks, NOW)).toBe(false);
+    expect(resultsHref(p.work[0])).toBeNull();
+    expect(recentResults(p, checks, NOW)).toEqual([]);
+    expect(completedWithRetakes(p)).toEqual([]);
+    expect(gradebookItems(p, []).map((i) => i.key)).toEqual(['quiz:r']);
+  });
+
+  it('leaves a first attempt in progress out of the gradebook', () => {
+    const first: TurnInMap = {
+      [row.compositeId]: {
+        ...checks[row.compositeId],
+        turnIn: 'in-progress',
+        attemptsUsed: 0,
+      },
+    };
+    const p = partitionLanding([{ ...row, dueAt: NOW + DAY }], first, NOW);
+    expect(p.work.map((r) => r.state)).toEqual(['in-progress']);
+    expect(gradebookItems(p, [])).toEqual([]);
+  });
+});
+
 describe('published results shortcuts', () => {
   const retake = a({
     sessionId: 'r',

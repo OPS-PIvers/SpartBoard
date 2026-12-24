@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
-import type { LandingRow } from '@/utils/studentLanding';
+import { partitionLanding, type LandingRow } from '@/utils/studentLanding';
 import { WorkRow } from './LandingRows';
 import { formatOpensLabel } from '@/utils/assignmentWindow';
 import { SchoolProfileBlockedContext } from './schoolProfileContext';
@@ -306,6 +306,27 @@ describe('WorkRow school Chrome profile', () => {
 
   it('opens it for a student allowed any browser', () => {
     show({ ...needs, override: { skipSchoolProfile: true } }, true);
+    expect(screen.getByRole('link')).toHaveAttribute('href', base.openHref);
+  });
+
+  it('opens it once the teacher allows any browser in the monitor', () => {
+    const [row] = partitionLanding(
+      [needs],
+      {
+        [needs.compositeId]: {
+          turnIn: 'in-progress',
+          lockedOut: false,
+          resultsOverride: null,
+          anyBrowser: true,
+        },
+      },
+      NOW
+    ).work;
+    render(
+      <SchoolProfileBlockedContext.Provider value>
+        <WorkRow row={row} nowMs={NOW} pseudonymUid="u1" />
+      </SchoolProfileBlockedContext.Provider>
+    );
     expect(screen.getByRole('link')).toHaveAttribute('href', base.openHref);
   });
 });

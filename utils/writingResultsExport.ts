@@ -1,16 +1,17 @@
 import { QuizDriveService } from '@/utils/quizDriveService';
 import { sumRubricScorePoints } from '@/utils/rubricPoints';
+import { writingReleasedGrade } from '@/utils/writingGrading';
 import type {
   GradeResult,
   QuizQuestion,
   QuizResponse,
+  WritingGrade,
   WritingResponse,
 } from '@/types';
 
 export const WRITING_PIECE_ID = 'piece';
 
-function returnedPoints(r: WritingResponse): number | null {
-  const g = r.grade;
+function releasedPoints(g: WritingGrade | undefined): number | null {
   if (!g || g.excused) return null;
   const points =
     g.pointsAwarded ??
@@ -20,12 +21,14 @@ function returnedPoints(r: WritingResponse): number | null {
 
 export function writingSheetResponses(
   responses: WritingResponse[],
-  graded: boolean
+  graded: boolean,
+  nowMs = Date.now()
 ): QuizResponse[] {
   return responses.map((r) => {
+    const grade = writingReleasedGrade(r, nowMs);
     const completed = r.status === 'turned-in' || r.status === 'returned';
-    const points = returnedPoints(r);
-    const excused = r.grade?.excused === true;
+    const points = releasedPoints(grade);
+    const excused = grade?.excused === true;
     const hasPiece = completed || points !== null;
     return {
       studentUid: r.studentUid,

@@ -1021,6 +1021,7 @@ export const Dock: React.FC = () => {
               widgetType: 'video-activity',
               target: 'videoActivity',
               source: { url },
+              onCancelled: () => removeWidget(widgetId),
             });
           }}
         />

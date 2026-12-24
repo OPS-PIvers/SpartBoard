@@ -188,6 +188,43 @@ export function pickedClassSizes(
   return out;
 }
 
+export function assignedClassSizes(
+  a: PickedTargetFields & {
+    excludedTargets?: StudentTargetRef[];
+    periodAccess?: Record<string, { rosterId?: string }>;
+  },
+  rosters: readonly ClassRoster[]
+): Record<string, number> {
+  const skipped = new Set((a.excludedTargets ?? []).map(studentTargetRefKey));
+  const sizeOf = (rosterId: string): number | null => {
+    const roster = rosters.find((r) => r.id === rosterId);
+    if (!roster || roster.students.length === 0) return null;
+    return roster.students.filter((s) => {
+      const ref = resolveStudentTargetRef(s, roster);
+      return !ref || !skipped.has(studentTargetRefKey(ref));
+    }).length;
+  };
+  const sizes: Record<string, number> = {};
+  for (const [key, row] of Object.entries(a.periodAccess ?? {})) {
+    const n = sizeOf(row.rosterId ?? key);
+    if (n != null) sizes[key] = n;
+  }
+  if (a.rosterIds?.length === 1) {
+    const n = sizeOf(a.rosterIds[0]);
+    if (n != null) sizes[''] = n;
+  }
+  const picked = pickedStudents(
+    {
+      ...a,
+      targetStudents: a.targetStudents?.filter(
+        (ref) => !skipped.has(studentTargetRefKey(ref))
+      ),
+    },
+    rosters
+  );
+  return picked ? pickedClassSizes(picked, a.periodAccess, sizes) : sizes;
+}
+
 export function unplacedGroups(
   picked: PickedStudents,
   periodAccess: Record<string, { rosterId?: string }> | undefined

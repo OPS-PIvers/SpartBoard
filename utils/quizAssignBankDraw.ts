@@ -93,8 +93,6 @@ const ANSWER_KEY_FIELDS = [
   'alternateAnswers',
   'blankAlternates',
   'allowPartialCredit',
-  'partGroup',
-  'needsPartA',
   'orderingCredit',
   'teacherScored',
   'orderingImages',

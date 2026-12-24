@@ -206,3 +206,99 @@ describe('opening a quiz again after submitting, with attempts left', () => {
     expect(patch).not.toHaveProperty('answers');
   });
 });
+
+describe('questions behind a published result, once the class has closed', () => {
+  const contentPath = 'quiz_sessions/s1/content/questions';
+  const base = {
+    questionsInContent: true,
+    attemptLimit: null,
+    periodAccess: { A: row({ closeAt: Date.now() - DAY }) },
+  };
+  type Listener = {
+    next: (snap: object) => void;
+    error: (err: Error) => void;
+  };
+  let listeners: Record<string, Listener[]>;
+  const emit = (path: string, data: object) =>
+    act(() =>
+      listeners[path].at(-1)?.next({
+        id: path.split('/').pop(),
+        exists: () => true,
+        data: () => data,
+      })
+    );
+  const deny = () =>
+    act(() =>
+      listeners[contentPath]
+        .at(-1)
+        ?.error(
+          Object.assign(new Error('denied'), { code: 'permission-denied' })
+        )
+    );
+
+  beforeEach(() => {
+    listeners = {};
+    vi.mocked(firestore.onSnapshot).mockImplementation(((
+      ref: { path: string },
+      next: Listener['next'],
+      error: Listener['error']
+    ) => {
+      (listeners[ref.path] ??= []).push({ next, error });
+      return vi.fn();
+    }) as never);
+  });
+
+  const reads = () => listeners[contentPath].length;
+  const live = (over: object) =>
+    emit('quiz_sessions/s1', {
+      ...sessionData.current,
+      ...over,
+    });
+
+  it('asks again when the teacher publishes the responses, and shows them', async () => {
+    const { result } = await open(base);
+    emit('quiz_sessions/s1/responses/sso-1', response);
+    deny();
+    const before = reads();
+    live({ scoreVisibility: 'score-responses-and-answers' });
+    expect(reads()).toBe(before + 1);
+    emit(contentPath, {
+      publicQuestions: [{ id: 'q1', type: 'MC', text: 'Why?' }],
+    });
+    expect(result.current.session?.publicQuestions).toHaveLength(1);
+  });
+
+  it('asks again when results are shown to this student alone', async () => {
+    await open(base);
+    emit('quiz_sessions/s1/responses/sso-1', response);
+    deny();
+    const before = reads();
+    emit('quiz_sessions/s1/responses/sso-1', {
+      ...response,
+      resultsOverride: {
+        mode: 'shown',
+        visibility: 'score-and-responses',
+        publishedAt: 1,
+      },
+    });
+    expect(reads()).toBe(before + 1);
+  });
+
+  it('asks again when the teacher ends the quiz', async () => {
+    await open(base);
+    emit('quiz_sessions/s1/responses/sso-1', response);
+    deny();
+    const before = reads();
+    live({ status: 'ended' });
+    expect(reads()).toBe(before + 1);
+  });
+
+  it('does not ask again when only the score is published', async () => {
+    await open(base);
+    emit('quiz_sessions/s1/responses/sso-1', response);
+    deny();
+    const before = reads();
+    live({ scoreVisibility: 'score-only' });
+    expect(reads()).toBe(before);
+  });
+});

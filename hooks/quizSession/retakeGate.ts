@@ -6,7 +6,7 @@ import {
   type UpdateData,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import type { QuizResponse, QuizSession } from '@/types';
+import type { QuizResponse, QuizSession, VideoActivitySession } from '@/types';
 import { retakeKeyStrip } from '@/hooks/quizSession/responseKeys';
 import { isForeignPointer } from '@/utils/pointerOwnership';
 import {
@@ -24,7 +24,8 @@ type OwnWindow = StudentAccessInput['own'];
 async function readOwnWindow(
   uid: string,
   sessionId: string,
-  teacherUid: string | null | undefined
+  teacherUid: string | null | undefined,
+  kind: 'quiz' | 'video-activity'
 ): Promise<OwnWindow> {
   const snap = await getDoc(
     doc(db, 'student_assignments', uid, 'items', sessionId)
@@ -33,12 +34,21 @@ async function readOwnWindow(
     throw err;
   });
   const pointer = snap?.exists() ? snap.data() : null;
-  if (
-    !pointer ||
-    isForeignPointer(pointer, { sessionId, teacherUid, kind: 'quiz' })
-  )
+  if (!pointer || isForeignPointer(pointer, { sessionId, teacherUid, kind }))
     return null;
   return { openAt: pointer.openAt, closeAt: pointer.closeAt };
+}
+
+function doorOpen(
+  session: object,
+  input: Omit<StudentAccessInput, 'session'>
+): boolean {
+  return (
+    studentAccess({
+      ...input,
+      session: { ...session, passwordAll: false, passwordStudents: {} },
+    }).door === 'open'
+  );
 }
 
 function canRetakeNow(
@@ -47,16 +57,31 @@ function canRetakeNow(
   uid: string,
   own: OwnWindow
 ): boolean {
-  return (
-    studentAccess({
-      session: { ...session, passwordAll: false, passwordStudents: {} },
-      uid,
-      classKeys: response.classId ? [response.classId] : [],
-      own,
-      attempt: { pausedAt: response.supportRun?.pausedAt },
-      now: getServerNow(),
-    }).door === 'open'
-  );
+  return doorOpen(session, {
+    uid,
+    classKeys: response.classId ? [response.classId] : [],
+    own,
+    attempt: { pausedAt: response.supportRun?.pausedAt },
+    now: getServerNow(),
+  });
+}
+
+export async function videoRetakeCheck(
+  sessionId: string,
+  teacherUid: string,
+  classKeys: readonly string[],
+  uid: string,
+  isAnonymous: boolean
+): Promise<(session: VideoActivitySession) => boolean> {
+  try {
+    const own = isAnonymous
+      ? null
+      : await readOwnWindow(uid, sessionId, teacherUid, 'video-activity');
+    return (session) =>
+      doorOpen(session, { uid, classKeys, own, now: getServerNow() });
+  } catch {
+    return () => false;
+  }
 }
 
 export async function retakeGate(
@@ -69,7 +94,7 @@ export async function retakeGate(
   const open = await (
     isAnonymous
       ? Promise.resolve(null)
-      : readOwnWindow(uid, sessionId, session.teacherUid)
+      : readOwnWindow(uid, sessionId, session.teacherUid, 'quiz')
   ).then(
     (own) => canRetakeNow(session, response, uid, own),
     () => false

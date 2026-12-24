@@ -60,6 +60,8 @@ import {
   encodeResponseKeySegment,
   AttemptLimitReachedError,
 } from '@/hooks/useQuizSession';
+import { videoRetakeCheck } from '@/hooks/quizSession/retakeGate';
+import { resultsPublishedToStudent } from '@/utils/quizResultsVisibility';
 import { normalizeVideoActivitySession } from '@/utils/videoActivityNormalize';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
 import {
@@ -564,16 +566,13 @@ export const useVideoActivitySessionStudent =
     const deferredResetRef = useRef<{
       ref: DocumentReference;
       updates: Record<string, unknown>;
-      keys: string[];
+      allowed: (session: VideoActivitySession) => boolean;
     } | null>(null);
 
     const runDeferredReset = useCallback((s: VideoActivitySession) => {
       const pending = deferredResetRef.current;
       if (!pending || studentPreviewBlocksWrite()) return;
-      if (
-        !studentCanEnter(s, pending.keys, auth.currentUser?.uid, getServerNow())
-      )
-        return;
+      if (!pending.allowed(s)) return;
       deferredResetRef.current = null;
       updateDoc(pending.ref, pending.updates).then(
         () => setRetakePending(false),
@@ -888,6 +887,17 @@ export const useVideoActivitySessionStudent =
             return;
           }
 
+          if (sessionData.mode === 'view-only') {
+            setSessionId(targetSessionId);
+            setResponseDocId(null);
+            setMyResponse(null);
+            setPeriodKeys([]);
+            setContent(null);
+            setSession(sessionData);
+            setJoinStatus('joined');
+            return;
+          }
+
           const responseDocKey = computeResponseKey(
             currentUser.uid,
             isAnonymous,
@@ -997,9 +1007,10 @@ export const useVideoActivitySessionStudent =
           const effectiveClassPeriod = periodKey
             ? (sessionData.periodAccess?.[periodKey]?.label ?? classPeriod)
             : classPeriod;
-          const canResetNow =
-            !periodKey ||
-            studentCanEnter(sessionData, keys, currentUser.uid, getServerNow());
+          const { uid } = currentUser;
+          const classOpen = (s: VideoActivitySession) =>
+            !periodKey || studentCanEnter(s, keys, uid, getServerNow());
+          const canEnterNow = classOpen(sessionData);
 
           let ledgerCompleted = 0;
           if (!isAnonymous) {
@@ -1034,11 +1045,11 @@ export const useVideoActivitySessionStudent =
                   ? { classPeriod: effectiveClassPeriod }
                   : {}),
               };
-              if (!canResetNow) {
+              if (!canEnterNow) {
                 deferredResetRef.current = {
                   ref: effectiveResponseRef,
                   updates: resume,
-                  keys,
+                  allowed: classOpen,
                 };
                 setRetakePending(true);
               } else
@@ -1065,14 +1076,38 @@ export const useVideoActivitySessionStudent =
                   ? { classPeriod: effectiveClassPeriod }
                   : {}),
               };
-              if (!canResetNow) {
+              const allowed = await videoRetakeCheck(
+                targetSessionId,
+                sessionData.teacherUid,
+                keys,
+                uid,
+                isAnonymous
+              );
+              const resetRefused =
+                allowed(sessionData) &&
+                (await updateDoc(effectiveResponseRef, reset).then(
+                  () => false,
+                  (err: unknown) => {
+                    if ((err as { code?: string }).code !== 'permission-denied')
+                      throw err;
+                    return true;
+                  }
+                ));
+              const waitsForClass = (s: VideoActivitySession) =>
+                !resultsPublishedToStudent(s, existing);
+              if (
+                resetRefused ||
+                (!allowed(sessionData) &&
+                  !canEnterNow &&
+                  waitsForClass(sessionData))
+              ) {
                 deferredResetRef.current = {
                   ref: effectiveResponseRef,
                   updates: reset,
-                  keys,
+                  allowed: (s) => allowed(s) && waitsForClass(s),
                 };
                 setRetakePending(true);
-              } else await updateDoc(effectiveResponseRef, reset);
+              }
             }
           } else if (limit !== null && ledgerCompleted >= limit) {
             throw new AttemptLimitReachedError();

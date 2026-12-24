@@ -27,6 +27,7 @@ interface MockPlayerOptions {
   events?: {
     onReady?: () => void;
     onError?: (event: { data: number }) => void;
+    onStateChange?: (event: { data: number }) => void;
   };
 }
 
@@ -271,6 +272,45 @@ describe('VideoPlayer', () => {
       flushFrame(1000);
       expect(rafQueue).toHaveLength(1);
       expect(secondPlayer.getPlayerState).toHaveBeenCalled();
+    });
+
+    const Q1 = {
+      id: 'q1',
+      timestamp: 10,
+      text: 'Q',
+      type: 'MC',
+    } as const;
+
+    it('lets the video play on to its end once every question is answered', () => {
+      player.getPlayerState = vi.fn(() => 1);
+      player.getCurrentTime = vi.fn(() => 50);
+      const onVideoEnd = vi.fn();
+      render(
+        <VideoPlayer
+          {...defaultProps}
+          questions={[Q1]}
+          answeredQuestionIds={new Set(['q1'])}
+          onVideoEnd={onVideoEnd}
+        />
+      );
+      flushFrame(1000);
+      expect(player.seekTo).not.toHaveBeenCalled();
+      act(() => lastOptions?.events?.onStateChange?.({ data: 0 }));
+      expect(onVideoEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends a playhead past an unanswered question back to it', () => {
+      player.getPlayerState = vi.fn(() => 1);
+      player.getCurrentTime = vi.fn(() => 50);
+      render(
+        <VideoPlayer
+          {...defaultProps}
+          questions={[Q1, { ...Q1, id: 'q2', timestamp: 30 }]}
+          answeredQuestionIds={new Set(['q1'])}
+        />
+      );
+      flushFrame(1000);
+      expect(player.seekTo).toHaveBeenCalledWith(30.75, true);
     });
 
     it('teacher mode reports ticks and never seeks back or triggers questions', () => {

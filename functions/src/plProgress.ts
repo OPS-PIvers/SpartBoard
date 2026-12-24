@@ -167,7 +167,12 @@ export interface PlLearner {
   name: string;
 }
 
-type Failure = { ok: false; code: FunctionsErrorCode; message: string };
+type Failure = {
+  ok: false;
+  code: FunctionsErrorCode;
+  message: string;
+  details?: { takeAgain: true };
+};
 type RecordOutcome = { ok: true; state: PlProgress['state'] } | Failure;
 
 const fail = (code: FunctionsErrorCode, message: string): Failure => ({
@@ -386,10 +391,13 @@ export async function recordPart(
     return next;
   });
   if (outcome === 'score-low' && part && result?.pct != null) {
-    return fail(
-      'failed-precondition',
-      `Your score was ${Math.round(result.pct)}%. ${part.requirement.minPercent}% is needed. Take it again.`
-    );
+    return {
+      ...fail(
+        'failed-precondition',
+        `Your score was ${Math.round(result.pct)}%. ${part.requirement.minPercent}% is needed. Take it again.`
+      ),
+      details: { takeAgain: true },
+    };
   }
   if (outcome === 'too-soon' && part) {
     return fail(
@@ -495,7 +503,8 @@ export const plProgressV1 = onCall(
       str(data.text, 20000),
       str(data.code, 40)
     );
-    if (!outcome.ok) throw new HttpsError(outcome.code, outcome.message);
+    if (!outcome.ok)
+      throw new HttpsError(outcome.code, outcome.message, outcome.details);
     return { state: outcome.state };
   }
 );

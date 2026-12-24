@@ -1,0 +1,133 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/context/useDashboard', () => ({
+  useDashboard: () => ({ addToast: vi.fn() }),
+}));
+vi.mock('@/context/useDialog', () => ({
+  useDialog: () => ({ showConfirm: vi.fn(() => Promise.resolve(true)) }),
+}));
+vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
+vi.mock('@/components/common/WritingRecord', () => ({
+  WritingRecord: () => null,
+  WritingRecordView: () => null,
+}));
+
+import type { WritingFeedback, WritingResponse } from '@/types';
+import type {
+  SaveWritingFeedbackInput,
+  WritingDraftWithId,
+} from '@/hooks/useWritingResults';
+import type { WritingResultRow } from '@/utils/writingGrading';
+import { WritingGrader } from './WritingGrader';
+
+const feedback: WritingFeedback = {
+  pointsAwarded: 6,
+  overallComment: 'Add evidence',
+  gradedBy: 't1',
+  gradedAt: 1,
+};
+const draft = (
+  number: number,
+  extra: Partial<WritingDraftWithId> = {}
+): WritingDraftWithId =>
+  ({
+    id: String(number),
+    number,
+    html: `<p>Draft ${number} words</p>`,
+    turnedInAt: number * 100,
+    turnedInBy: 'student',
+    logMark: { chunk: 0, length: 0 },
+    ...extra,
+  }) as WritingDraftWithId;
+const row: WritingResultRow = {
+  studentUid: 'u1',
+  name: 'Lee, Ana',
+  sortKey: 'lee ana',
+  state: 'turned-in',
+  response: {
+    status: 'turned-in',
+    turnedInAt: 200,
+  } as unknown as WritingResponse,
+};
+
+type Save = (input: SaveWritingFeedbackInput) => Promise<{ counts: boolean }>;
+const onSave = vi.fn<Save>();
+const onClose = vi.fn();
+const grader = (drafts: WritingDraftWithId[]) => (
+  <WritingGrader
+    session={
+      {
+        id: 's1',
+        title: 'Essay',
+        prompt: 'Write.',
+        grading: { mode: 'points', points: 10 },
+        studentCanViewRecord: false,
+      } as unknown as React.ComponentProps<typeof WritingGrader>['session']
+    }
+    rows={[row]}
+    initialUid="u1"
+    draftsByStudent={new Map([['u1', drafts]])}
+    teacherUid="t1"
+    onSaveFeedback={onSave}
+    onReturn={() => Promise.resolve()}
+    onClose={onClose}
+  />
+);
+const score = () => document.getElementById('grade-points') as HTMLInputElement;
+const comment = () =>
+  document.getElementById('grade-comment') as HTMLTextAreaElement;
+const settle = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(20_000);
+  });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  onSave.mockReset().mockResolvedValue({ counts: true });
+  onClose.mockReset();
+});
+afterEach(() => vi.useRealTimers());
+
+describe('WritingGrader when a new draft arrives', () => {
+  it('opens draft 2 blank and saves nothing on Close', async () => {
+    const { rerender } = render(grader([draft(1, { feedback })]));
+    expect(score().value).toBe('6');
+    rerender(grader([draft(1, { feedback }), draft(2)]));
+    expect(score().value).toBe('');
+    expect(comment().value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await settle();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('keeps edits on the draft they were typed on', async () => {
+    const { rerender } = render(grader([draft(1, { feedback })]));
+    fireEvent.change(comment(), { target: { value: 'Add two quotes' } });
+    rerender(grader([draft(1, { feedback }), draft(2)]));
+    expect(comment().value).toBe('Add two quotes');
+    expect(screen.getByText('Draft 1 of 2')).toBeInTheDocument();
+    await settle();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0][0]).toMatchObject({
+      draftId: '1',
+      turnedInAt: 100,
+      feedback: { overallComment: 'Add two quotes' },
+    });
+  });
+
+  it('retries a failed save on the draft it was for', async () => {
+    onSave.mockRejectedValueOnce(new Error('offline'));
+    const { rerender } = render(grader([draft(1)]));
+    fireEvent.change(score(), { target: { value: '5' } });
+    fireEvent.keyDown(score(), { key: 'Enter' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(onSave).toHaveBeenCalledTimes(1);
+    rerender(grader([draft(1), draft(2)]));
+    await settle();
+    expect(onSave.mock.calls.map(([i]) => i.draftId)).toEqual(['1', '1']);
+  });
+});

@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { QuizImportScreens } from '@/components/widgets/QuizWidget/screens/QuizImportScreens';
+import {
+  offerImportHandoff,
+  resetImportHandoffsForTest,
+} from '@/components/import/importHandoff';
 import { openImportScreen } from '@/components/widgets/QuizWidget/screens/openImportScreen';
 import type { QuizWidgetController } from '@/components/widgets/QuizWidget/controller/useQuizWidgetController';
 
@@ -10,6 +14,19 @@ vi.mock(
   () => ({
     SchoologyInboxModal: (props: unknown) => {
       seen.schoology = props;
+      return null;
+    },
+  })
+);
+interface CartridgeProps {
+  onClose: (summary?: { saved: number }) => void;
+}
+const cartridge = vi.hoisted((): { props: unknown } => ({ props: null }));
+vi.mock(
+  '@/components/widgets/QuizWidget/components/CartridgeBankImportModal',
+  () => ({
+    CartridgeBankImportModal: (props: unknown) => {
+      cartridge.props = props;
       return null;
     },
   })
@@ -57,6 +74,8 @@ function controllerWith({
   };
   const controller = {
     view,
+    widget: { id: 'w1' },
+    setView: vi.fn(),
     addToast: spies.addToast,
     can: { canImportFromSchoology: schoologyAllowed },
     editor: { editingQuiz },
@@ -88,6 +107,8 @@ function controllerWith({
       savedCartridgeQuizzes: { current: new Map<string, string>() },
       schoologyInbox: { items: [], loadImages: vi.fn(), remove: vi.fn() },
       setSchoologyReviewOpen: spies.setSchoologyReviewOpen,
+      setBankCartridge: vi.fn(),
+      setQuizCartridge: vi.fn(),
       ...imports,
     },
   } as unknown as QuizWidgetController;
@@ -196,4 +217,32 @@ describe('Schoology review', () => {
       'success'
     );
   });
+});
+
+describe('a dropped Schoology export', () => {
+  beforeEach(() => resetImportHandoffsForTest());
+
+  it.each([
+    ['quizCartridge', 'quiz', undefined, 1],
+    ['quizCartridge', 'quiz', { saved: 0 }, 1],
+    ['quizCartridge', 'quiz', { saved: 2 }, 0],
+    ['bankCartridge', 'questionBank', undefined, 1],
+    ['bankCartridge', 'questionBank', { saved: 2 }, 0],
+  ] as const)(
+    'on %s, cancels the %s import only when nothing was saved (%o)',
+    (screen, target, summary, cancelled) => {
+      const onCancelled = vi.fn();
+      offerImportHandoff({
+        widgetId: 'w1',
+        widgetType: 'quiz',
+        target,
+        source: { file },
+        onCancelled,
+      });
+      const { controller } = controllerWith({ imports: { [screen]: file } });
+      render(<QuizImportScreens controller={controller} screen={screen} />);
+      (cartridge.props as CartridgeProps).onClose(summary);
+      expect(onCancelled).toHaveBeenCalledTimes(cancelled);
+    }
+  );
 });

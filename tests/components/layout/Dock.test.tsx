@@ -5,6 +5,8 @@ import { Dock } from '@/components/layout/Dock';
 import { Z_INDEX } from '@/config/zIndex';
 import { clearTourHidden, setTourHidden } from '@/context/dashboardCanvasStore';
 import {
+  cancelImportHandoff,
+  completeImportHandoff,
   resetImportHandoffsForTest,
   takeImportHandoff,
 } from '@/components/import/importHandoff';
@@ -246,6 +248,7 @@ function setupMocks({
   featurePermissions = [] as { widgetType: string }[],
   dockItems = [] as MockDockItem[],
   addWidget = vi.fn(),
+  removeWidget = vi.fn(),
   annotationActive = false,
   annotationTool = 'pen',
   activeDashboard = null,
@@ -257,6 +260,7 @@ function setupMocks({
   featurePermissions?: { widgetType: string }[];
   dockItems?: MockDockItem[];
   addWidget?: ReturnType<typeof vi.fn>;
+  removeWidget?: ReturnType<typeof vi.fn>;
   annotationActive?: boolean;
   annotationTool?: string;
   activeDashboard?: unknown;
@@ -265,7 +269,7 @@ function setupMocks({
 } = {}) {
   vi.mocked(useDashboard).mockReturnValue({
     addWidget,
-    removeWidget: vi.fn(),
+    removeWidget,
     removeWidgets: vi.fn(),
     activeDashboard,
     isActiveBoardReadOnly,
@@ -969,6 +973,38 @@ describe('Dock smart-paste – YouTube links offer Embed or Video Activity', () 
       target: 'videoActivity',
       source: { url: YT },
     });
+  });
+
+  it('takes the new Video Activity widget back when its editor closes with nothing saved', () => {
+    const addWidget = vi.fn();
+    const removeWidget = vi.fn();
+    setupMocks({
+      addWidget,
+      removeWidget,
+      activeDashboard: { id: 'b1', widgets: [] },
+    });
+    render(<Dock />);
+    pasteText(YT);
+    fireEvent.click(screen.getByText('pick-va'));
+    const [, { id }] = addWidget.mock.calls[0] as [string, { id: string }];
+    cancelImportHandoff(id);
+    expect(removeWidget).toHaveBeenCalledExactlyOnceWith(id);
+  });
+
+  it('keeps the new Video Activity widget once its activity is saved', () => {
+    const addWidget = vi.fn();
+    const removeWidget = vi.fn();
+    setupMocks({
+      addWidget,
+      removeWidget,
+      activeDashboard: { id: 'b1', widgets: [] },
+    });
+    render(<Dock />);
+    pasteText(YT);
+    fireEvent.click(screen.getByText('pick-va'));
+    const [, { id }] = addWidget.mock.calls[0] as [string, { id: string }];
+    completeImportHandoff(id);
+    expect(removeWidget).not.toHaveBeenCalled();
   });
 
   it('adds https:// to a pasted link with no scheme', () => {

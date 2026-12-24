@@ -75,6 +75,15 @@ const failText = (err: unknown): string => {
     : "That part couldn't be saved. Try again.";
 };
 
+const canTakeAgain = (err: unknown): boolean =>
+  !!err &&
+  typeof err === 'object' &&
+  'details' in err &&
+  !!err.details &&
+  typeof err.details === 'object' &&
+  'takeAgain' in err.details &&
+  err.details.takeAgain === true;
+
 const returnedPartFromUrl = (): string =>
   new URLSearchParams(window.location.search).get(RETURN_PART_PARAM) ?? '';
 
@@ -173,18 +182,23 @@ const PartPanel: React.FC<PartProps> = ({
   }, [needsFresh, moduleId, part.id, activityUrl]);
   const frameUrl = needsFresh && freshUrl !== activityUrl ? null : activityUrl;
 
-  const finish = async (reply?: { text?: string; code?: string }) => {
+  const finish = async (reply?: {
+    text?: string;
+    code?: string;
+  }): Promise<{ takeAgain: boolean }> => {
     setBusy(true);
     setError(null);
     try {
       await completePart(moduleId, part.id, reply);
       if (reply?.code) setCode('');
+      return { takeAgain: false };
     } catch (err) {
       logError('ProfessionalLearning complete part', err, {
         moduleId,
         partId: part.id,
       });
       setError(failText(err));
+      return { takeAgain: canTakeAgain(err) };
     } finally {
       setBusy(false);
     }
@@ -205,8 +219,10 @@ const PartPanel: React.FC<PartProps> = ({
   }, [playable, part.id]);
 
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const [readyUrl, setReadyUrl] = useState<string | null>(null);
-  const frameReady = !!activityUrl && readyUrl === activityUrl;
+  const [readyFrame, setReadyFrame] = useState<string | null>(null);
+  const [replays, setReplays] = useState(0);
+  const frameKey = `${replays}:${activityUrl ?? ''}`;
+  const frameReady = !!activityUrl && readyFrame === frameKey;
   const onContinue = useEffectEvent((e: MessageEvent) => {
     if (
       e.origin !== window.location.origin ||
@@ -217,13 +233,15 @@ const PartPanel: React.FC<PartProps> = ({
     const data: unknown = e.data;
     if (!data || typeof data !== 'object' || !('type' in data)) return;
     if (data.type === PL_FRAME_READY_MESSAGE) {
-      setReadyUrl(activityUrl ?? null);
+      setReadyFrame(frameKey);
       return;
     }
     if (data.type !== PL_CONTINUE_MESSAGE) return;
-    setReadyUrl(activityUrl ?? null);
+    setReadyFrame(frameKey);
     if (state === 'open' && partNeedsWork(part) && !attempts?.stuck) {
-      void finish();
+      void finish().then(({ takeAgain }) => {
+        if (takeAgain) setReplays((n) => n + 1);
+      });
     } else if (state === 'done') {
       onNext?.();
     }
@@ -237,9 +255,9 @@ const PartPanel: React.FC<PartProps> = ({
 
   useEffect(() => {
     if (!frameUrl) return;
-    const timer = window.setTimeout(() => setReadyUrl(frameUrl), 8000);
+    const timer = window.setTimeout(() => setReadyFrame(frameKey), 8000);
     return () => window.clearTimeout(timer);
-  }, [frameUrl]);
+  }, [frameUrl, frameKey]);
 
   const returnChecked = useRef(false);
   const checkReturned = useEffectEvent(() => {
@@ -333,7 +351,7 @@ const PartPanel: React.FC<PartProps> = ({
           {frameUrl && (
             <iframe
               ref={frameRef}
-              key={frameUrl}
+              key={frameKey}
               title={part.title || PART_KIND_LABELS[part.kind]}
               src={frameUrl}
               className={`w-full flex-1 border-0 bg-white ${frameReady ? '' : 'invisible'}`}

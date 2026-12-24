@@ -169,8 +169,9 @@ export const CaseloadWorkView: React.FC<{
   students: CaseloadStudent[];
   classlinkClassId: string;
   only?: string;
+  onRan?: () => void;
 }> = (props) => {
-  const { source, input, students, only } = props;
+  const { source, input, students, only, onRan } = props;
   const one = students.find((s) => s.sourcedId === only);
   if (source.run && one && (input.kind === 'quiz' || input.kind === 'writing'))
     return (
@@ -184,6 +185,7 @@ export const CaseloadWorkView: React.FC<{
           studentSourcedId: one.sourcedId,
         }}
         student={one}
+        onRan={onRan}
       />
     );
   return <WorkList {...props} />;

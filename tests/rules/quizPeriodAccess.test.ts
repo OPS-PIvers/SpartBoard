@@ -939,6 +939,157 @@ describe('content/questions', () => {
   });
 });
 
+describe('questions for a published result review', () => {
+  const S = 'pa-review';
+  const contentPath = `quiz_sessions/${S}/content/questions`;
+  const read = (uid = STUDENT_UID) => getDoc(doc(asStudent(uid), contentPath));
+  const FULL = 'score-responses-and-answers';
+  const SHOWS = 'score-and-responses';
+
+  const seed = async (
+    session: Record<string, unknown>,
+    response: Record<string, unknown> = {},
+    row: Partial<Period> = { closeAt: PAST }
+  ) => {
+    await seedSession(S, {
+      accessMode: 'assignment',
+      questionsInContent: true,
+      periodAccess: {
+        [CLASS_A]: period(row),
+        [CLASS_B]: period({ label: 'P2' }),
+      },
+      ...session,
+    });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), contentPath), { publicQuestions: [] });
+    });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'completed',
+      completedAttempts: 1,
+      answers: [answer],
+      ...response,
+    });
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+  };
+
+  it.each([
+    ['closed by its time', SHOWS, { closeAt: PAST }],
+    ['closed by its time', FULL, { closeAt: PAST }],
+    ['closed by hand', FULL, { state: 'closed' as const }],
+    ['paused', SHOWS, { state: 'paused' as const }],
+  ])(
+    'shows them once the class is %s and %s is published',
+    async (_name, scoreVisibility, row) => {
+      await seed({ scoreVisibility }, {}, row);
+      await assertSucceeds(read());
+    }
+  );
+
+  it('shows them with attempts left, and behind a password already used', async () => {
+    await seed({
+      scoreVisibility: SHOWS,
+      attemptLimit: 3,
+      passwordAll: true,
+    });
+    await assertSucceeds(read());
+  });
+
+  it.each([
+    ['nothing is published', {}],
+    ['none is stored', { scoreVisibility: 'none' }],
+    ['only the score is published', { scoreVisibility: 'score-only' }],
+    [
+      'only the score shows on submit',
+      { scoreVisibility: 'none', showScoreOnSubmit: true },
+    ],
+  ])('hides them while %s', async (_name, session) => {
+    await seed(session, { score: 80 });
+    await assertFails(read());
+  });
+
+  it.each(['joined', 'in-progress'])(
+    'hides them from a student whose attempt is %s',
+    async (status) => {
+      await seed({ scoreVisibility: FULL }, { status });
+      await assertFails(read());
+    }
+  );
+
+  it('hides them from a student with no response, no seat or no submission of their own', async () => {
+    await seed({ scoreVisibility: FULL });
+    await assertFails(read(OTHER_UID));
+    await assertFails(
+      setDoc(
+        doc(asStudent(OTHER_UID), `quiz_sessions/${S}/seats/${OTHER_UID}`),
+        { responseKey: STUDENT_UID }
+      )
+    );
+    await seedResponse(S, OTHER_UID, {
+      studentUid: OTHER_UID,
+      classId: CLASS_A,
+    });
+    await seedSeat(S, OTHER_UID, OTHER_UID);
+    await assertFails(read(OTHER_UID));
+  });
+
+  it('follows the one student override before the class level', async () => {
+    const shown = (visibility: string, expiresAt?: number) => ({
+      resultsOverride: {
+        mode: 'shown',
+        visibility,
+        publishedAt: 1,
+        ...(expiresAt ? { expiresAt } : {}),
+      },
+    });
+    const hidden = { resultsOverride: { mode: 'hidden', publishedAt: 1 } };
+    await seed({}, shown(SHOWS));
+    await assertSucceeds(read());
+    await seed({}, shown(FULL, FUTURE));
+    await assertSucceeds(read());
+    await seed({}, shown(FULL, PAST));
+    await assertFails(read());
+    await seed({ scoreVisibility: FULL }, shown('score-only'));
+    await assertFails(read());
+    await seed({ scoreVisibility: FULL }, hidden);
+    await assertFails(read());
+    await seed(
+      { showScoreOnSubmit: true, showRightWrongOnSubmit: true },
+      { ...hidden, score: 80 }
+    );
+    await assertFails(read());
+    await seed({ scoreVisibility: FULL }, shown('score-only', PAST));
+    await assertSucceeds(read());
+  });
+
+  it('shows them when right and wrong show on submit and the score is in', async () => {
+    const onSubmit = { showScoreOnSubmit: true, showRightWrongOnSubmit: true };
+    await seed(onSubmit, { score: 80 });
+    await assertSucceeds(read());
+    await seed(onSubmit, { score: null });
+    await assertFails(read());
+  });
+
+  it('never opens the questions for writing, or the response for another try', async () => {
+    await seed({ scoreVisibility: FULL });
+    await assertFails(
+      setDoc(doc(asStudent(), contentPath), { publicQuestions: [] })
+    );
+    await assertFails(
+      updateDoc(
+        doc(asStudent(), `quiz_sessions/${S}/responses/${STUDENT_UID}`),
+        {
+          answers: [],
+          status: 'joined',
+          submittedAt: null,
+          score: null,
+        }
+      )
+    );
+  });
+});
+
 describe('content/readAloud', () => {
   const S = 'pa-read-aloud';
   const raPath = `quiz_sessions/${S}/content/readAloud`;

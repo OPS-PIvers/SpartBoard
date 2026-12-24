@@ -39,7 +39,10 @@ export interface StubDocRef {
   parent: StubCollectionRef;
   collection: (name: string) => StubCollectionRef;
   get: () => Promise<StubDocSnap>;
-  set: (data: StubData, opts?: { merge?: boolean }) => Promise<void>;
+  set: (
+    data: StubData,
+    opts?: { merge?: boolean; mergeFields?: readonly unknown[] }
+  ) => Promise<void>;
   update: (data: StubData) => Promise<void>;
   create: (data: StubData) => Promise<void>;
   delete: () => Promise<void>;
@@ -115,6 +118,29 @@ function deepMerge(base: StubData, patch: StubData): StubData {
   for (const [k, v] of Object.entries(patch)) {
     out[k] =
       isPlainObject(v) && isPlainObject(out[k]) ? deepMerge(out[k], v) : v;
+  }
+  return out;
+}
+
+function withMergeFields(
+  existing: StubData,
+  data: StubData,
+  fields: readonly unknown[]
+): StubData {
+  const out = structuredClone(existing);
+  for (const field of fields) {
+    const path =
+      typeof field === 'string'
+        ? field.split('.')
+        : (field as { segments: string[] }).segments;
+    let from: unknown = data;
+    let to = out;
+    path.forEach((segment, i) => {
+      from = (from as StubData | undefined)?.[segment];
+      if (i < path.length - 1)
+        to = to[segment] = { ...(to[segment] as StubData) };
+      else to[segment] = from;
+    });
   }
   return out;
 }
@@ -261,7 +287,11 @@ export function makeStubFirestore(
         const existing = store.get(path);
         store.set(
           path,
-          opts?.merge && existing ? deepMerge(existing, data) : { ...data }
+          opts?.mergeFields
+            ? withMergeFields(existing ?? {}, data, opts.mergeFields)
+            : opts?.merge && existing
+              ? deepMerge(existing, data)
+              : { ...data }
         );
         writes.push({ op: 'set', path, data });
         return Promise.resolve();

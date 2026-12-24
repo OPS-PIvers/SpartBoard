@@ -1,6 +1,9 @@
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
-import { learningReturnHref } from '@/config/professionalLearning';
+import {
+  learningReturnHref,
+  tabWarningsOn,
+} from '@/config/professionalLearning';
 import { remainingAttempts } from '@/utils/studentAttempts';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, {
@@ -57,7 +60,10 @@ import {
   isLiveVideoActivitySession,
   scoredVideoActivityQuestions,
 } from '@/utils/videoActivityLive';
-import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
+import {
+  resolveResultsVisibility,
+  resultsPublishedToStudent,
+} from '@/utils/quizResultsVisibility';
 import { ResultsProtectionGate } from '@/components/student/ResultsProtectionGate';
 import { isQuestionClosedError } from '@/utils/videoActivityLiveStudent';
 import { useStaffAudienceGate } from '@/components/student/useStaffAudienceGate';
@@ -407,6 +413,12 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       ),
     [myResponse?.answers]
   );
+  const [viewOnlyAnsweredIds, setViewOnlyAnsweredIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const passedQuestionIds = isViewOnly
+    ? viewOnlyAnsweredIds
+    : answeredQuestionIds;
 
   const handleJoin = async () => {
     if (!pin.trim() || !sessionId) return;
@@ -480,7 +492,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         return;
       }
 
-      if (!isViewOnly) {
+      if (isViewOnly) {
+        setViewOnlyAnsweredIds((prev) => new Set(prev).add(activeQuestion.id));
+      } else {
         try {
           await submitAnswer(
             activeQuestion.id,
@@ -632,6 +646,10 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   }, [completeActivity, perPeriod, freezeForPeriod]);
   const tabSubmitNotice = useTabSubmitNotice();
 
+  const tabWarnings = tabWarningsOn(
+    session,
+    session?.sessionOptions?.tabWarningsEnabled
+  );
   const tabPolicy = useTabStrikePolicy({
     rules: resolveTabStrikeRules({
       settings: session?.sessionOptions ?? {},
@@ -640,14 +658,14 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         : undefined,
       live: isLive,
     }),
-    warn: session?.sessionOptions?.tabWarningsEnabled !== false,
+    warn: tabWarnings,
     serverCount: myResponse?.tabSwitchWarnings ?? 0,
     countStrike: () => reportTabSwitch(),
     oneExitLeft: !!myResponse?.unlocked && !isLive,
     submit: submitForTab,
     onSubmitted: tabSubmitNotice,
     enabled:
-      session?.sessionOptions?.tabWarningsEnabled !== false &&
+      tabWarnings &&
       joinStatus === 'joined' &&
       session?.status === 'active' &&
       !isViewOnly &&
@@ -745,13 +763,18 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const attemptLimit = session?.sessionOptions?.attemptLimit ?? null;
   const completedCount = myResponse?.completedAttempts ?? 0;
   const atCap = attemptLimit !== null && completedCount >= attemptLimit;
-  const retakeWaiting = retakePending && gated && !canEnter;
+  const retakeWaiting =
+    retakePending &&
+    gated &&
+    !canEnter &&
+    !resultsPublishedToStudent(session, myResponse);
   const attemptsLeftNow =
     isStudentRole &&
     !isViewOnly &&
     !isLive &&
     session?.status !== 'ended' &&
     !(windowGated && studentWindow.state === 'closed') &&
+    !(gated && !canEnter) &&
     myResponse != null &&
     isVaResponseCompleted(myResponse)
       ? remainingAttempts(
@@ -774,7 +797,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       ? scoredQuestions.filter((q) =>
           myResponse?.answers.some((a) => a.questionId === q.id)
         ).length
-      : (myResponse?.answers.length ?? 0);
+      : isViewOnly
+        ? viewOnlyAnsweredIds.size
+        : (myResponse?.answers.length ?? 0);
     const totalQuestions = scoredQuestions.length;
     const correctnessQuestions = scoredQuestions.filter((q) => {
       if (q.type !== 'SA') return true;
@@ -806,6 +831,8 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       !scoreIsStale && typeof myResponse?.score === 'number'
         ? myResponse.score
         : null;
+    const questionsHidden =
+      showScore && totalQuestions === 0 && withheldScore !== null;
 
     return (
       <ResultsProtectionGate
@@ -843,7 +870,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                 <div className="p-6 flex flex-col gap-4">
                   <p className="text-slate-700 font-medium">Great work!</p>
 
-                  {(verdictsWithheld || scoreIsStale) && (
+                  {(verdictsWithheld || scoreIsStale || questionsHidden) && (
                     <div className="bg-brand-blue-lighter border border-brand-blue-primary/15 rounded-2xl p-5">
                       {withheldScore !== null ? (
                         <p className="text-5xl font-black text-brand-blue-primary">
@@ -992,7 +1019,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     return <FullPageLoader message="Loading activity…" />;
   }
 
-  const answeredCount = myResponse?.answers.length ?? 0;
+  const answeredCount = isViewOnly
+    ? viewOnlyAnsweredIds.size
+    : (myResponse?.answers.length ?? 0);
   const totalQuestions = sortedQuestions.length;
 
   const working =
@@ -1116,7 +1145,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
               <VideoPlayer
                 youtubeUrl={session?.youtubeUrl ?? ''}
                 questions={sortedQuestions}
-                answeredQuestionIds={answeredQuestionIds}
+                answeredQuestionIds={passedQuestionIds}
                 onQuestionTrigger={handleQuestionTrigger}
                 onVideoEnd={handleVideoEnd}
                 questionVisible={activeQuestion !== null || activeNote !== null}

@@ -285,10 +285,14 @@ export const WritingMonitor: React.FC<{
     }
   };
   const [peerOpen, setPeerOpen] = useState(false);
-  const peerStudents = useMemo(
-    () => peerStudentList(rosterUids, all.byStudentUid),
-    [rosterUids, all.byStudentUid]
-  );
+  const peerStudents = useMemo(() => {
+    const started = new Map(responses.map((r) => [r.studentUid, r.classId]));
+    return peerStudentList(
+      rosterUids,
+      all.byStudentUid,
+      (uid) => started.get(uid) ?? all.classIdByStudentUid?.get(uid)
+    );
+  }, [rosterUids, responses, all.byStudentUid, all.classIdByStudentUid]);
   const peerGroups = useMemo<PeerGroup[]>(
     () => (record?.peerGroups ?? []).map((g) => g.members),
     [record?.peerGroups]

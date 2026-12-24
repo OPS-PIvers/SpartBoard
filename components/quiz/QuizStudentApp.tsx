@@ -222,7 +222,11 @@ import {
   type RevealedRubrics,
   type AudienceSessionFields,
 } from '@/types';
-import { learningReturnHref } from '@/config/professionalLearning';
+import {
+  learningReturnHref,
+  studentWorkHomeHref,
+  tabWarningsOn,
+} from '@/config/professionalLearning';
 import { ReturnToAssignmentsButton } from './ReturnToAssignmentsButton';
 import {
   countCommittedTakes,
@@ -439,7 +443,7 @@ import {
 } from './paper/StudentPaperCrop';
 import type { GetPaperWrittenCropCall } from '@/utils/paperCropFetch';
 import {
-  countAnsweredQuestions,
+  countStudentAnswered,
   listOpenQuestions,
 } from '@/utils/quizCompleteness';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
@@ -980,7 +984,7 @@ const QuizJoinFlow: React.FC<{
     () => servedPublicQuestions.map((q) => q.id),
     [servedPublicQuestions]
   );
-  const myAnsweredCount = countAnsweredQuestions(
+  const myAnsweredCount = countStudentAnswered(
     myResponse?.answers ?? [],
     servedQuestionIdList,
     answeredElsewhereIds(session)
@@ -2207,7 +2211,7 @@ export const ActiveQuiz: React.FC<{
   const timeUpFailureActive =
     timeUpFailed && !timeUpSubmitted && myResponse?.status !== 'completed';
 
-  const tabWarningsEnabled = session.tabWarningsEnabled !== false;
+  const tabWarningsEnabled = tabWarningsOn(session, session.tabWarningsEnabled);
 
   const blockCopyPaste = effectivePageProtections(
     session,
@@ -3013,6 +3017,7 @@ export const ActiveQuiz: React.FC<{
     if (submitted && !revisitAlwaysSaves && liveViewUntil <= getServerNow())
       return;
     if (submitted && wordLimitBlocked) return;
+    if (pendingDraftRef.current?.qid === qid) pendingDraftRef.current = null;
     if (cachedDraft === null) return;
     if (cachedDraft === (savedAnswerForCurrent ?? '')) return;
     if (cachedDraft === '' && (savedAnswerForCurrent ?? '') !== '') {
@@ -6393,6 +6398,7 @@ export const PublishedScoreReview: React.FC<{
       : '',
   });
 
+  const homeHref = studentWorkHomeHref(session);
   useEffect(() => {
     if (!lockedOut || embedded) return;
     try {
@@ -6401,8 +6407,8 @@ export const PublishedScoreReview: React.FC<{
       // sessionStorage may be disabled (privacy mode); the page will just
       // open on its default filter, which is fine.
     }
-    window.location.assign('/my-assignments');
-  }, [lockedOut, embedded]);
+    window.location.assign(homeHref);
+  }, [lockedOut, embedded, homeHref]);
 
   if (lockedOut && embedded) {
     return (

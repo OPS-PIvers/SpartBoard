@@ -63,10 +63,12 @@ export interface ClassAverage {
 export function classStatResponses(
   responses: QuizResponse[],
   questions: QuizQuestion[],
-  session: Pick<QuizSession, 'paperWrittenQuestionIds'> | null | undefined
+  session: Pick<QuizSession, 'paperWrittenQuestionIds'> | null | undefined,
+  finalPctFor?: (r: QuizResponse) => number | null
 ): QuizResponse[] {
   return responses.filter(
     (r) =>
+      (finalPctFor?.(r) ?? null) !== null ||
       !hasNoGradedScore(r, questions, {
         paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
       })
@@ -83,19 +85,22 @@ export function classAverage(
   fibGrading: FibGradingContext | null | undefined,
   finalPctFor?: (r: QuizResponse) => number | null
 ): ClassAverage {
+  const finalPct = (r: QuizResponse) =>
+    isGamificationActive(session) ? null : (finalPctFor?.(r) ?? null);
   const awaiting = (r: QuizResponse) =>
+    finalPct(r) === null &&
     isResponseAwaitingGrade(r, questions, session?.paperWrittenQuestionIds);
-  const counted = classStatResponses(scoreable, questions, session);
+  const counted = classStatResponses(scoreable, questions, session, finalPct);
   const skipped =
-    scoreable.filter((r) => !hasNothingScored(r, questions)).length -
-    counted.length;
+    scoreable.filter(
+      (r) => finalPct(r) !== null || !hasNothingScored(r, questions)
+    ).length - counted.length;
   if (counted.length === 0)
     return { average: null, provisional: false, skipped };
   const sum = counted.reduce(
     (total, r) =>
       total +
-      ((!isGamificationActive(session) ? finalPctFor?.(r) : null) ??
-        resultsDisplayScore(r, questions, session, fibGrading)),
+      (finalPct(r) ?? resultsDisplayScore(r, questions, session, fibGrading)),
     0
   );
   return {

@@ -327,13 +327,20 @@ export interface CaseloadNow {
 }
 
 export const loadCaseloadNow = async (
-  sessions?: CaseloadNowSession[]
+  sessions?: CaseloadNowSession[],
+  justAssigned = false
 ): Promise<CaseloadNow> => {
-  const call = httpsCallable<{ sessions?: CaseloadNowSession[] }, CaseloadNow>(
-    functions,
-    'getCaseloadNowV1'
-  );
-  return (await call(sessions ? { sessions } : {})).data;
+  const call = httpsCallable<
+    { sessions?: CaseloadNowSession[]; justAssigned?: true },
+    CaseloadNow
+  >(functions, 'getCaseloadNowV1');
+  return (
+    await call(
+      sessions
+        ? { sessions, ...(justAssigned ? { justAssigned: true } : {}) }
+        : {}
+    )
+  ).data;
 };
 
 export interface CaseloadSource {
@@ -343,7 +350,10 @@ export interface CaseloadSource {
     opening: boolean
   ) => Promise<CaseloadWorkResult>;
   loadStudent: (studentSourcedId: string) => Promise<CaseloadStudentClass[]>;
-  loadNow?: (sessions?: CaseloadNowSession[]) => Promise<CaseloadNow>;
+  loadNow?: (
+    sessions?: CaseloadNowSession[],
+    justAssigned?: boolean
+  ) => Promise<CaseloadNow>;
   loadLog?: (studentSourcedId: string) => Promise<SupportStaffLogRow[]>;
   notes?: SupportNotesSource;
   notesUnread?: () => Promise<SupportNotesUnread>;
