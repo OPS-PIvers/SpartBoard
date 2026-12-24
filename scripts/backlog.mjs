@@ -127,7 +127,7 @@ function runGh(args, cwd) {
   });
 }
 
-/** Every file path in every open PR, or null when GitHub can't be read. */
+/** Backlog file paths in open PRs, or null when GitHub can't be read. */
 export function openPrFiles(
   /** @type {string} */ root,
   /** @type {(args: string[], cwd: string) => string} */ gh = runGh
@@ -139,13 +139,25 @@ export function openPrFiles(
     )
       .split('\n')
       .filter(Boolean);
+  let numbers;
   try {
-    return list('pulls?state=open&per_page=100', '.[].number').flatMap((n) =>
-      list(`pulls/${n}/files?per_page=100`, '.[].filename')
-    );
+    numbers = list('pulls?state=open&per_page=100', '.[].number');
   } catch {
     return null;
   }
+  return numbers.flatMap((n) => {
+    try {
+      return list(
+        `pulls/${n}/files?per_page=100`,
+        '.[].filename | select(startswith("backlog/"))'
+      );
+    } catch {
+      console.error(
+        `warning: could not read the files of PR #${n}, so it may already hold this number.`
+      );
+      return [];
+    }
+  });
 }
 
 /** @param {string} prefix @param {string[]} files */
@@ -159,21 +171,30 @@ function idNumbers(prefix, files) {
 
 /** @typedef {{ status: string, filename: string, previous_filename?: string }} PrFile */
 
-/** Backlog files that bring a new ID into the PR. Moving an item between folders does not. */
+/** Backlog files of each ID the PR holds more often than before. A move between folders nets to zero. */
 export function addedFiles(/** @type {PrFile[]} */ files) {
+  /** @type {Map<string, number>} */ const net = new Map();
+  /** @type {Map<string, string[]>} */ const incoming = new Map();
   const idOf = (/** @type {string} */ file) =>
-    FILE_ID.exec(path.posix.basename(file))?.[1];
-  const moved = new Set(
-    files.flatMap((f) => {
-      const old = f.status === 'removed' ? f.filename : f.previous_filename;
-      return old ? [idOf(old)] : [];
-    })
-  );
+    file.startsWith('backlog/')
+      ? FILE_ID.exec(path.posix.basename(file))?.[1]
+      : undefined;
+  const count = (/** @type {string} */ file, /** @type {number} */ step) => {
+    const id = idOf(file);
+    if (id) net.set(id, (net.get(id) ?? 0) + step);
+    return id;
+  };
+  for (const { status, filename, previous_filename } of files) {
+    if (status === 'removed') count(filename, -1);
+    if (status === 'renamed' && previous_filename) count(previous_filename, -1);
+    if (!['added', 'renamed', 'copied'].includes(status)) continue;
+    const id = count(filename, 1);
+    if (id) incoming.set(id, [...(incoming.get(id) ?? []), filename]);
+  }
   return new Set(
-    files
-      .filter((f) => ['added', 'renamed', 'copied'].includes(f.status))
-      .map((f) => f.filename)
-      .filter((file) => !moved.has(idOf(file)))
+    [...incoming].flatMap(([id, names]) =>
+      (net.get(id) ?? 0) > 0 ? names : []
+    )
   );
 }
 

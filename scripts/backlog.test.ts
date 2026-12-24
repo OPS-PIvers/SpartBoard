@@ -105,6 +105,43 @@ describe('backlog', () => {
     expect(check(root, renumbered).errors).toHaveLength(1);
   });
 
+  it('fails a duplicate added alongside a move of the same ID', () => {
+    const moved = 'backlog/agent/10-ready/AB-7-seven.md';
+    put(other, '- **AB-7 Other** (S).\n');
+    const added = addedFiles([
+      {
+        status: 'renamed',
+        filename: moved,
+        previous_filename: 'backlog/agent/20-blocked/AB-7-seven.md',
+      },
+      { status: 'added', filename: other },
+    ]);
+    expect(check(root, added).errors).toHaveLength(1);
+  });
+
+  it('counts a copied item as added', () => {
+    put(other, '- **AB-7 Other** (S).\n');
+    const added = addedFiles([
+      {
+        status: 'copied',
+        filename: other,
+        previous_filename: 'backlog/agent/10-ready/AB-7-seven.md',
+      },
+    ]);
+    expect(check(root, added).errors).toHaveLength(1);
+  });
+
+  it('keeps the other PRs when one cannot be read', () => {
+    const gh = (args: string[]) => {
+      if (args[2].includes('pulls?state=open')) return '41\n42\n';
+      if (args[2].includes('pulls/41/')) throw new Error('gone');
+      return 'backlog/agent/10-ready/AB-600-held.md\n';
+    };
+    expect(nextId(root, 'AB', false, openPrFiles(root, gh) ?? [])).toBe(
+      'AB-601'
+    );
+  });
+
   it('only warns about a duplicate ID the PR inherited', () => {
     put(other, '- **AB-7 Other** (S).\n');
     const from = 'backlog/agent/20-blocked/AB-7-other.md';
