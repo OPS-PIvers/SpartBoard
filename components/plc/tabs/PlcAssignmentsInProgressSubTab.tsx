@@ -109,7 +109,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
   const { createAssignment, setAssignmentTargetSkippedCount } =
     useQuizAssignments(importActive ? user?.uid : undefined);
   const { setAssignmentTargets } = useSetAssignmentTargets();
-  const autoTranslateTargetedLocales = useAssignAutoTranslate(addToast);
+  const { pickupTranslations } = useAssignAutoTranslate(addToast);
   const { loadBankContentsForQuiz } = useBankSources(
     importActive ? user?.uid : undefined
   );
@@ -243,11 +243,13 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
           ...plan,
           mixed: withPlanAnswerChoices(plan.mixed, content.questions),
         };
-        const translationIndex = await autoTranslateTargetedLocales(
-          savedMeta,
-          { ...fresh, language: canonical.language },
-          quizPlan.mixed.targeting?.overridesByKey ?? {}
-        );
+        const translationIndex = await pickupTranslations({
+          meta: savedMeta,
+          data: { ...fresh, language: canonical.language },
+          groupTranslations: canonical.translations,
+          mode,
+          overridesByKey: quizPlan.mixed.targeting?.overridesByKey ?? {},
+        });
         const fields = plcStepperCreateFields(quizPlan, rosters, {
           behavior: assignBehavior,
           teacherName: (user.displayName ?? '').trim() || undefined,
@@ -372,7 +374,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
       setAssignmentTargetSkippedCount,
       t,
       user,
-      autoTranslateTargetedLocales,
+      pickupTranslations,
     ]
   );
 

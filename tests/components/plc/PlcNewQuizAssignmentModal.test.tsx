@@ -141,7 +141,9 @@ const mockAutoTranslate = vi.fn(
     Promise.resolve(meta.translations)
 );
 vi.mock('@/hooks/useAssignAutoTranslate', () => ({
-  useAssignAutoTranslate: () => mockAutoTranslate,
+  useAssignAutoTranslate: () => ({
+    autoTranslateTargetedLocales: mockAutoTranslate,
+  }),
 }));
 
 let mockRosters: ClassRoster[] = [];

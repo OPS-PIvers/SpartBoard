@@ -187,12 +187,14 @@ const stepperBehavior = {
   attemptLimit: 1,
 };
 let stepperInitialBehavior: unknown = null;
-const mockAutoTranslate = vi.fn(
-  (meta: { translations?: unknown }, ..._rest: unknown[]) =>
-    Promise.resolve(meta.translations)
+const mockPickupTranslations = vi.fn(
+  (args: { meta: { translations?: unknown } }) =>
+    Promise.resolve(args.meta.translations)
 );
 vi.mock('@/hooks/useAssignAutoTranslate', () => ({
-  useAssignAutoTranslate: () => mockAutoTranslate,
+  useAssignAutoTranslate: () => ({
+    pickupTranslations: mockPickupTranslations,
+  }),
 }));
 vi.mock('@/components/plc/PlcQuizPickupStepper', () => ({
   PlcQuizPickupStepper: ({
@@ -381,16 +383,36 @@ describe('PlcAssignmentsInProgressSubTab', () => {
     );
   });
 
-  it('assigns with the translations auto-translate returns', async () => {
+  it('a synced pickup hands the group translations to the pickup translation', async () => {
     const ready = { es: { driveFileId: 'es-1' } };
-    mockAutoTranslate.mockResolvedValueOnce(ready);
-    renderSubject();
-    await pickSyncAndAssign();
-    await waitFor(() => expect(createAssignment).toHaveBeenCalled());
-    expect(mockAutoTranslate).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ title: 'Cell Division Quiz' }),
-      {}
+    const groupTranslations = { es: { locale: 'es' } };
+    mockPickupTranslations.mockResolvedValueOnce(ready);
+    const pull = vi.mocked(syncedQuizGroupsMod.pullSyncedQuizContent);
+    const original = pull.getMockImplementation();
+    pull.mockResolvedValue({
+      title: 'Cell Division Quiz',
+      questions: [],
+      version: 1,
+      language: 'en',
+      translations: groupTranslations,
+    } as unknown as Awaited<ReturnType<typeof pull>>);
+    try {
+      renderSubject();
+      await pickSyncAndAssign();
+      await waitFor(() => expect(createAssignment).toHaveBeenCalled());
+    } finally {
+      if (original) pull.mockImplementation(original);
+    }
+    expect(mockPickupTranslations).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          title: 'Cell Division Quiz',
+          language: 'en',
+        }),
+        groupTranslations,
+        mode: 'sync',
+        overridesByKey: {},
+      })
     );
     const options = (createAssignment.mock.calls[0] as unknown[])[2];
     expect(options).toMatchObject({ translationIndex: ready });

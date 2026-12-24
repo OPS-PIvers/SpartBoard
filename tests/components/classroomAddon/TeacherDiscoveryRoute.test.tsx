@@ -168,7 +168,9 @@ const autoTranslate = vi.fn(
     Promise.resolve(meta.translations)
 );
 vi.mock('@/hooks/useAssignAutoTranslate', () => ({
-  useAssignAutoTranslate: () => autoTranslate,
+  useAssignAutoTranslate: () => ({
+    autoTranslateTargetedLocales: autoTranslate,
+  }),
 }));
 
 import { ClassroomAddonTeacherSpike } from '@/components/classroomAddon/TeacherDiscoveryRoute';

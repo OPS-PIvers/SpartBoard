@@ -70,7 +70,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
   const periodAccess = useAssignPeriodAccess(updateRoster);
   const handRaiseMode = useQuizHandRaiseMode();
   const { setAssignmentTargets } = useSetAssignmentTargets();
-  const autoTranslateTargetedLocales = useAssignAutoTranslate(addToast);
+  const { autoTranslateTargetedLocales } = useAssignAutoTranslate(addToast);
   const [stepperClasses, setStepperClasses] = useState<AssignClassesValue>({
     classIds: [],
     studentsByClass: {},

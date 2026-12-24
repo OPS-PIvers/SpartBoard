@@ -1,4 +1,4 @@
-import { doc, setDoc } from 'firebase/firestore';
+import { FieldPath, doc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { QuizData, QuizMetadata, StudentOverride } from '@/types';
 import type { AuthContextType } from '@/context/AuthContextValue';
@@ -109,10 +109,10 @@ export const useQuizAutoTranslate = ({
             })
           ).data,
         writeIndex: (locale, entry) =>
-          setDoc(
+          updateDoc(
             doc(db, 'users', uid, QUIZZES_COLLECTION, meta.id),
-            { translations: { [locale]: entry } },
-            { merge: true }
+            new FieldPath('translations', locale),
+            entry
           ),
       },
       (locale, err) =>

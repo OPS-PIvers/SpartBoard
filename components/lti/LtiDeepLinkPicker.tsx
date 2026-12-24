@@ -176,8 +176,8 @@ const LtiDeepLinkFlow: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(
     code ? null : NO_CODE_MESSAGE
   );
-  const autoTranslateTargetedLocales = useAssignAutoTranslate((message) =>
-    setErrorMsg(message)
+  const { autoTranslateTargetedLocales } = useAssignAutoTranslate(
+    () => undefined
   );
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);

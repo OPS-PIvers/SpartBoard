@@ -205,7 +205,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
   const append = useCallback((line: string) => {
     setStatusMsg(line);
   }, []);
-  const autoTranslateTargetedLocales = useAssignAutoTranslate(append);
+  const { autoTranslateTargetedLocales } = useAssignAutoTranslate(append);
 
   const [assignTargeting, setAssignTargeting] = useState<AssignTargetingValue>(
     EMPTY_ASSIGN_TARGETING_VALUE

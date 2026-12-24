@@ -141,7 +141,9 @@ const autoTranslate = vi.fn(
     Promise.resolve(meta.translations)
 );
 vi.mock('@/hooks/useAssignAutoTranslate', () => ({
-  useAssignAutoTranslate: () => autoTranslate,
+  useAssignAutoTranslate: () => ({
+    autoTranslateTargetedLocales: autoTranslate,
+  }),
 }));
 
 import { LtiDeepLinkPicker } from '@/components/lti/LtiDeepLinkPicker';
