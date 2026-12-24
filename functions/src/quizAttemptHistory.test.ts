@@ -622,6 +622,94 @@ describe('applyAttemptWrite', () => {
   });
 });
 
+describe('reopened attempts', () => {
+  const grading = { q1: { points: 2, comment: 'Nice' } };
+  const first = done({ grading });
+  const reopened = done({
+    status: 'in-progress',
+    unlocked: true,
+    submittedAt: null,
+    completedAttempts: 0,
+    grading,
+  });
+  const resubmitted = done({
+    unlocked: true,
+    submittedAt: T + 20,
+    answers: [{ questionId: 'q1', answer: 'B' }],
+  });
+
+  async function reopenAndResubmit(stub: ReturnType<typeof seed>) {
+    await apply(stub, write(undefined, first));
+    await apply(stub, write(first, reopened, T + 5));
+    await apply(stub, write(reopened, resubmitted, T + 20));
+  }
+
+  it('keeps the first submission when a reopened attempt is resubmitted', async () => {
+    const stub = seed();
+    await reopenAndResubmit(stub);
+    const copy = stub.get(`${RESPONSE}/attempts/1`);
+    expect(copy).toMatchObject({
+      n: 1,
+      submittedAt: T + 20,
+      answers: [{ questionId: 'q1', answer: 'B' }],
+    });
+    expect(copy?.earlierSubmissions).toEqual([
+      expect.objectContaining({
+        n: 1,
+        eventAt: T,
+        replacedAt: T + 20,
+        submittedAt: T,
+        answers: [{ questionId: 'q1', answer: 'A' }],
+        grading,
+        attemptScore: { points: 2, max: 2, state: 'scored' },
+      }),
+    ]);
+  });
+
+  it('counts a resubmitted attempt once', async () => {
+    const stub = seed();
+    await reopenAndResubmit(stub);
+    expect(stub.has(`${RESPONSE}/attempts/2`)).toBe(false);
+    expect(stub.get(SCORES)?.attempts).toEqual([
+      { n: 1, at: T + 20, points: 0, max: 2, state: 'scored' },
+    ]);
+  });
+
+  it('keeps earlier submissions through grading, redelivery and a retake', async () => {
+    const stub = seed();
+    await reopenAndResubmit(stub);
+    await apply(stub, write(reopened, resubmitted, T + 20));
+    const graded = { ...resubmitted, grading: { q1: { points: 1 } } };
+    await apply(stub, write(resubmitted, graded, T + 30));
+    await apply(stub, write(graded, reset(), T + 40));
+    const copy = stub.get(`${RESPONSE}/attempts/1`);
+    expect(copy).toMatchObject({
+      closed: true,
+      grading: { q1: { points: 1 } },
+    });
+    expect(copy?.earlierSubmissions).toHaveLength(1);
+    expect(copy?.earlierSubmissions).toEqual([
+      expect.objectContaining({ submittedAt: T, grading }),
+    ]);
+  });
+
+  it('keeps every earlier submission across two reopens', async () => {
+    const stub = seed();
+    await reopenAndResubmit(stub);
+    const third = done({
+      unlocked: true,
+      submittedAt: T + 50,
+      answers: [{ questionId: 'q1', answer: 'A' }],
+    });
+    await apply(stub, write(resubmitted, reopened, T + 40));
+    await apply(stub, write(reopened, third, T + 50));
+    const earlier = stub.get(`${RESPONSE}/attempts/1`)?.earlierSubmissions;
+    expect(
+      (earlier as { submittedAt: number }[]).map((e) => e.submittedAt)
+    ).toEqual([T, T + 20]);
+  });
+});
+
 describe('blank retakes', () => {
   const graded = { q1: { pointsAwarded: 2 } };
   const abandoned = [
