@@ -1754,6 +1754,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcMode: exportsToSharedSheet,
         plcSheetUrl: sharedSheetUrl ?? undefined,
         fibGrading,
+        countBlanks: true,
         paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
         timeAway: canAccessFeature('tab-away-timer'),
         sections: subtotalSections(
@@ -1874,6 +1875,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           plcMode: false,
           plcSheetUrl: undefined,
           fibGrading,
+          countBlanks: true,
           paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
           timeAway: canAccessFeature('tab-away-timer'),
         }
@@ -3185,6 +3187,7 @@ const EMPTY_QUESTION_STAT: QuestionStat = {
   answered: 0,
   autoTotal: 0,
   correct: 0,
+  noAnswer: 0,
   manualTotal: 0,
   graded: 0,
   scoredCount: 0,

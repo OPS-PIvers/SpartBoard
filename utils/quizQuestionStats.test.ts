@@ -310,9 +310,23 @@ describe('computeQuestionStats — blank answers', () => {
       answered: 3,
       autoTotal: 4,
       correct: 3,
+      noAnswer: 1,
       scoredCount: 4,
       averagePct: 75,
     });
+  });
+
+  it('keeps blanks out when asked to skip them', () => {
+    const stats = statFor(
+      computeQuestionStats(
+        [mc('q1'), mc('q2')],
+        [...threeRight, response('d', answers(answer('q2', 'a'), blank('q1')))],
+        undefined,
+        'skip'
+      ),
+      'q1'
+    );
+    expect(stats).toMatchObject({ autoTotal: 3, noAnswer: 0, averagePct: 100 });
   });
 
   it('counts a question with no entry on a submitted response as wrong', () => {

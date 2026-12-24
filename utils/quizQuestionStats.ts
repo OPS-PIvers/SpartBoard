@@ -32,6 +32,7 @@ export interface QuestionStat {
   answered: number;
   autoTotal: number;
   correct: number;
+  noAnswer: number;
   manualTotal: number;
   graded: number;
   scoredCount: number;
@@ -90,6 +91,7 @@ function emptyStat(): QuestionStat {
     answered: 0,
     autoTotal: 0,
     correct: 0,
+    noAnswer: 0,
     manualTotal: 0,
     graded: 0,
     scoredCount: 0,
@@ -144,6 +146,7 @@ function addBlankZero(
   gradeFn: QuestionGradeFn
 ): void {
   const grade = gradeFn(question, '', response);
+  qStats.noAnswer++;
   if (isFreeResponseType(question.type)) {
     qStats.manualTotal++;
     qStats.graded++;
@@ -160,7 +163,8 @@ function addBlankZero(
 export function computeQuestionStats(
   questions: QuizQuestion[],
   responses: QuizResponse[],
-  gradeFn: QuestionGradeFn = gradeQuestionForResponse
+  gradeFn: QuestionGradeFn = gradeQuestionForResponse,
+  blanks: 'zero' | 'skip' = 'zero'
 ): Map<string, QuestionStat> {
   const stats = new Map<string, QuestionStat>();
   const questionsById = new Map<string, QuizQuestion>();
@@ -177,7 +181,8 @@ export function computeQuestionStats(
       if (!qStats || r[NOT_CHOSEN]?.includes(questionId)) return;
       const entry = representative.get(questionId);
       if (!entry || entry.unresponded) {
-        if (blankCountsAsZero(q, r, entry)) addBlankZero(qStats, q, r, gradeFn);
+        if (blanks === 'zero' && blankCountsAsZero(q, r, entry))
+          addBlankZero(qStats, q, r, gradeFn);
         return;
       }
       qStats.answered++;

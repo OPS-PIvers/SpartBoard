@@ -869,7 +869,7 @@ describe('QuestionDetail blank answers', () => {
     unresponded: 'passed' as const,
   };
 
-  it('counts only real answers and sizes the bars with submitted blanks as wrong', () => {
+  it('counts only real answers and shows submitted blanks as a No answer bar', () => {
     render(
       <QuestionDetail
         session={makeSession({ status: 'ended' })}
@@ -898,12 +898,13 @@ describe('QuestionDetail blank answers', () => {
     );
     expect(screen.getByText(/· 2 answered/)).toBeInTheDocument();
     const rows = screen.getAllByTestId('answer-distribution-row');
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(5);
+    expect(rows[4]).toHaveTextContent('No answer');
     const widths = rows.map(
       (row) =>
         (row.lastElementChild?.firstElementChild as HTMLElement).style.width
     );
-    expect(widths).toEqual(['33%', '33%', '0%', '0%']);
+    expect(widths).toEqual(['33%', '33%', '0%', '0%', '33%']);
   });
 });
 

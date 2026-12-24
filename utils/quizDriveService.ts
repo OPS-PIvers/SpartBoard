@@ -612,6 +612,7 @@ export class QuizDriveService {
         response?: QuizResponse
       ) => import('@/types').GradeResult;
       fibGrading?: FibGradingContext | null;
+      countBlanks?: boolean;
       timeAway?: boolean;
       sections?: readonly QuizSessionSection[];
       notAskedQuestionIds?: string[];
@@ -674,6 +675,7 @@ export class QuizDriveService {
       return true;
     });
 
+    const countBlanks = options?.countBlanks === true;
     const statsRows: string[][] = [];
     statsRows.push([]);
     statsRows.push(['Question Analysis']);
@@ -684,13 +686,15 @@ export class QuizDriveService {
       'Correct Answer',
       '# Correct',
       '# Answered',
+      ...(countBlanks ? ['# No answer'] : []),
       '% Correct',
       'Avg %',
     ]);
     const statsMap = computeQuestionStats(
       dedupedQuestions,
       responses,
-      (q, answer, r) => gradeFn(q, answer, r)
+      (q, answer, r) => gradeFn(q, answer, r),
+      countBlanks ? 'zero' : 'skip'
     );
 
     const notScored = new Set(
@@ -709,6 +713,7 @@ export class QuizDriveService {
           '',
           '',
           String(answered),
+          ...(countBlanks ? [''] : []),
           '',
           '',
         ]);
@@ -729,6 +734,7 @@ export class QuizDriveService {
         ).substring(0, 40),
         isAuto ? String(stats?.correct ?? 0) : '',
         String(stats?.answered ?? 0),
+        ...(countBlanks ? [String(stats?.noAnswer ?? 0)] : []),
         isAuto ? `${correctPct}%` : '',
         avgPct === null ? '' : `${avgPct}%`,
       ]);

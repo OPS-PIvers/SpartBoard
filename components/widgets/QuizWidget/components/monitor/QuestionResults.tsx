@@ -289,6 +289,20 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
           gradeAnswer(questionForResponse(question, r, fibGrading), a).isCorrect
       : undefined
   );
+  const blanks = countBlankZeros(question, responses);
+  const shownRows =
+    blanks > 0
+      ? [
+          ...rows,
+          {
+            key: 'no-answer',
+            label: 'No answer',
+            count: blanks,
+            isCorrect: false,
+            muted: true,
+          },
+        ]
+      : rows;
   const pictures = imageOnlyPictures(question);
   const hasDistribution =
     question.type === 'MC' ||
@@ -311,8 +325,8 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
         }
         text={promptLabel(question)}
         totalAnswered={totalAnswered}
-        scoredTotal={totalAnswered + countBlankZeros(question, responses)}
-        rows={rows}
+        scoredTotal={totalAnswered + blanks}
+        rows={shownRows}
         live={live && !teacherScored}
         notScored={notScored}
         noCount={teacherScored}
