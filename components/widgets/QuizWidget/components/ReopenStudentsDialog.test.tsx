@@ -45,7 +45,38 @@ describe('ReopenStudentsDialog', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Reopen for 2 students' })
     );
-    await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(['b', 'c']));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
+    const [keys, until] = onConfirm.mock.calls[0] as [string[], number];
+    expect(keys).toEqual(['b', 'c']);
+    const now = new Date();
+    expect(until).toBeGreaterThan(now.getTime());
+    expect(until).toBeLessThanOrEqual(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime()
+    );
+  });
+
+  it('will not reopen with a closing time in the past', () => {
+    const { container } = render(
+      <ReopenStudentsDialog
+        isOpen
+        title="Reopen for selected students"
+        students={students}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Select all' })[0]);
+    const date = (container.ownerDocument.body.querySelector(
+      '[data-tour="quiz-reopen-students.closes-date"]'
+    ) ??
+      container.ownerDocument.body.querySelector(
+        'input[type="date"]'
+      )) as HTMLInputElement;
+    fireEvent.change(date, { target: { value: '2020-01-01' } });
+    expect(screen.getByText('Closes must be in the future.')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Reopen for 2 students' })
+    ).toBeDisabled();
   });
 
   it('filters by name or class', () => {

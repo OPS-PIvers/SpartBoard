@@ -569,17 +569,20 @@ async function refundAiUsage(
 
 function chargedAi(db: admin.firestore.Firestore, charge: AiUsageCharge) {
   let replied = false;
+  const refund = async () => {
+    await refundAiUsage(db, charge).catch((error: unknown) => {
+      console.error('AI usage refund failed:', safeErr(error));
+    });
+  };
   return {
     generate: async (req: AiRequest) => {
       const result = await generateAi(db, req);
       replied = true;
       return result;
     },
+    refund,
     refundIfUnanswered: async () => {
-      if (replied) return;
-      await refundAiUsage(db, charge).catch((error: unknown) => {
-        console.error('AI usage refund failed:', safeErr(error));
-      });
+      if (!replied) await refund();
     },
   };
 }
@@ -2443,7 +2446,7 @@ Writing:
         _modelConfigUsedFallback: response.usedFallbackConfig,
       };
     } catch (error: unknown) {
-      await ai.refundIfUnanswered();
+      await ai.refund();
       console.error('[generateGuidedLearning] Gemini error:', safeErr(error));
       throw aiCallFailed(
         error,
@@ -2499,7 +2502,7 @@ export const draftGuidedLearningStepTextV1 = onCall(
         ),
       };
     } catch (error: unknown) {
-      await ai.refundIfUnanswered();
+      await ai.refund();
       console.error(
         '[draftGuidedLearningStepTextV1] Gemini error:',
         safeErr(error)

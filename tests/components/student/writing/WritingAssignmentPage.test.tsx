@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const state = vi.hoisted(() => ({
   session: {},
@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   unsent: [] as Record<string, unknown>[],
   extra: {},
 }));
+const showConfirm = vi.hoisted(() => vi.fn());
+const turnIn = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn(() => ({})),
@@ -14,6 +16,9 @@ vi.mock('firebase/firestore', () => ({
     next({ exists: () => true, id: 'ws-1', data: () => state.session });
     return () => undefined;
   },
+}));
+vi.mock('@/context/useDialog', () => ({
+  useDialog: () => ({ showConfirm }),
 }));
 vi.mock('@/context/useStudentAuth', () => ({
   useStudentAuth: () => ({
@@ -53,6 +58,7 @@ vi.mock('@/hooks/useWritingPiece', () => ({
     recordAway: vi.fn(),
     onDictationInsert: vi.fn(),
     bindEditor: vi.fn(),
+    turnIn,
     ...state.extra,
   }),
 }));
@@ -84,6 +90,8 @@ beforeEach(() => {
   state.response = draft;
   state.unsent = [];
   state.extra = {};
+  showConfirm.mockReset();
+  turnIn.mockClear();
   window.history.replaceState({}, '', '/writing/ws-1');
 });
 
@@ -166,4 +174,34 @@ describe('WritingAssignmentPage with a time limit', () => {
     render(<WritingAssignmentPage />);
     await screen.findByText("Time's up. Your writing was submitted.");
   });
+});
+
+describe('WritingAssignmentPage Submit', () => {
+  const submit = async () =>
+    fireEvent.click(await screen.findByRole('button', { name: 'Submit' }));
+
+  it('submits right away while the student could still take it back', async () => {
+    render(<WritingAssignmentPage />);
+    await submit();
+    await waitFor(() => expect(turnIn).toHaveBeenCalledOnce());
+    expect(showConfirm).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    'asks first when it is final, answer %s',
+    async (answer) => {
+      state.session = session({ dueAt: Date.now() - 60_000 });
+      showConfirm.mockResolvedValue(answer);
+      render(<WritingAssignmentPage />);
+      await submit();
+      await waitFor(() =>
+        expect(showConfirm).toHaveBeenCalledWith(
+          "You can't change it after this.",
+          { title: 'Submit your writing?', confirmLabel: 'Submit' }
+        )
+      );
+      await Promise.resolve();
+      expect(turnIn).toHaveBeenCalledTimes(answer ? 1 : 0);
+    }
+  );
 });

@@ -2075,6 +2075,40 @@ export const TOUR_ANCHORS = {
     label: 'Done button that closes the modification group Students menu',
     panel: true,
   },
+  'assign-mods.skip': {
+    label: 'Skip students menu in the Quiz Assign dialog',
+    panel: true,
+  },
+  'assign-mods.skip-search': {
+    label: 'Search box in the Skip students menu',
+    panel: true,
+  },
+  'assign-mods.skip-pick': {
+    label: 'Student checkbox in the Skip students menu',
+    panel: true,
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-mods-skip',
+  },
+  'assign-mods.skip-group': {
+    label: 'Class group button in the Skip students menu',
+    panel: true,
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-mods-skip-groups',
+  },
+  'assign-mods.skip-clear': {
+    label: 'Clear button in the Skip students menu',
+    panel: true,
+  },
+  'assign-mods.skip-done': {
+    label: 'Done button that closes the Skip students menu',
+    panel: true,
+  },
   'assign-mods.questions': {
     label:
       'Questions button that opens the question picker for a modification group',
@@ -23220,6 +23254,14 @@ export const TOUR_ANCHORS = {
   },
   'quiz-reopen-students.search': {
     label: 'Search box in the reopen for selected students dialog',
+    panel: true,
+  },
+  'quiz-reopen-students.closes-date': {
+    label: 'Closes date in the reopen for selected students dialog',
+    panel: true,
+  },
+  'quiz-reopen-students.closes-time': {
+    label: 'Closes time in the reopen for selected students dialog',
     panel: true,
   },
   'quiz-reopen-students.select-group': {

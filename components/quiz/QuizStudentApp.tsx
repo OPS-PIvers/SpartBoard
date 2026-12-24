@@ -66,7 +66,11 @@ import {
 } from './QuizItemParts';
 import { isSelectFull, selectLimit } from '@/utils/quizSelectCount';
 import { answerForReference, partAOf } from '@/utils/quizPartReference';
-import { partGateShown, partLetters } from '@/utils/quizPartGroups';
+import {
+  gatedPartLetter,
+  partGateShown,
+  partLetters,
+} from '@/utils/quizPartGroups';
 import {
   SupportsButton,
   SupportsDivider,
@@ -3974,6 +3978,7 @@ export const ActiveQuiz: React.FC<{
     currentQuestion.id
   );
   const partA = partAOf(currentQuestion, orderedPublicQuestions);
+  const gatedLetter = gatedPartLetter(currentQuestion, orderedPublicQuestions);
   const partAIndex = partA ? orderedPublicQuestions.indexOf(partA) : -1;
   const canReturnToPartA =
     isStudentPaced &&
@@ -4541,6 +4546,12 @@ export const ActiveQuiz: React.FC<{
                 />
               </div>
             )}
+
+            <PartGateLine
+              show={!!gatedLetter}
+              letter={gatedLetter}
+              className="-mt-3 mb-6 text-sm text-slate-600"
+            />
 
             {/* Answer area */}
             {!isStudentPaced && !sectionLocked && saveError && (
@@ -6211,7 +6222,7 @@ export const PublishedScoreReview: React.FC<{
   const { attempts: myAttempts, finalScore } = useMyQuizAttempts(
     session.id,
     liveResponse._responseKey,
-    liveAttemptN >= 2
+    liveAttemptN >= 1
       ? `${liveAttemptN}:${visibility}:${liveResponse.score ?? ''}:${Object.keys(liveResponse.grading ?? {}).length}`
       : null
   );
@@ -6574,11 +6585,13 @@ export const PublishedScoreReview: React.FC<{
                 score: finalScore.score,
               })}
             </p>
-            <p className={`text-sm ${subtleText}`}>
-              {finalScore.policy === 'highest'
-                ? t('quizStudent.results.finalHighest')
-                : t('quizStudent.results.finalAverage')}
-            </p>
+            {finalScore.policy !== 'override' && (
+              <p className={`text-sm ${subtleText}`}>
+                {finalScore.policy === 'highest'
+                  ? t('quizStudent.results.finalHighest')
+                  : t('quizStudent.results.finalAverage')}
+              </p>
+            )}
           </div>
         )}
 

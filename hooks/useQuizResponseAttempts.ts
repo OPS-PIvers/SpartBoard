@@ -258,7 +258,7 @@ export interface MyQuizAttempt {
 }
 
 export interface MyQuizFinalScore {
-  policy: 'highest' | 'average';
+  policy: 'highest' | 'average' | 'override';
   score: number;
 }
 

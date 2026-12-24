@@ -9098,6 +9098,50 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-mods.skip",
+    "label": "Skip students menu in the Quiz Assign dialog",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "assign-mods.skip-search",
+    "label": "Search box in the Skip students menu",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "assign-mods.skip-pick",
+    "label": "Student checkbox in the Skip students menu",
+    "scope": "field",
+    "panel": true,
+    "key_pattern": "assign#row-[1-9]\\d*",
+    "key_hint": "assign#row-1 for the first row",
+    "row_wildcard": true,
+    "row_list": "assign-mods-skip"
+  },
+  {
+    "id": "assign-mods.skip-group",
+    "label": "Class group button in the Skip students menu",
+    "scope": "field",
+    "panel": true,
+    "key_pattern": "assign#row-[1-9]\\d*",
+    "key_hint": "assign#row-1 for the first row",
+    "row_wildcard": true,
+    "row_list": "assign-mods-skip-groups"
+  },
+  {
+    "id": "assign-mods.skip-clear",
+    "label": "Clear button in the Skip students menu",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "assign-mods.skip-done",
+    "label": "Done button that closes the Skip students menu",
+    "scope": "board",
+    "panel": true
+  },
+  {
     "id": "assign-mods.questions",
     "label": "Questions button that opens the question picker for a modification group",
     "scope": "board",
@@ -98121,6 +98165,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       }
     ]
+  },
+  {
+    "id": "quiz-reopen-students.closes-date",
+    "label": "Closes date in the reopen for selected students dialog",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "quiz-reopen-students.closes-time",
+    "label": "Closes time in the reopen for selected students dialog",
+    "scope": "board",
+    "panel": true
   },
   {
     "id": "quiz-reopen-students.select-group",

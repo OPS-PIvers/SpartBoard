@@ -195,10 +195,11 @@ export const QuizMonitorScreen: React.FC<{
                   runEnded
                     ? deactivateAssignment(reopenPickFor.assignmentId)
                     : Promise.resolve(),
-                onConfirm: (uids) =>
+                onConfirm: (uids, until) =>
                   reopenForStudents(reopenPickFor.assignmentId, {
                     uids,
                     letInUids: uids,
+                    until,
                     rosters,
                   }),
               }

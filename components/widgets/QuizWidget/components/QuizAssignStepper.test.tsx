@@ -269,19 +269,27 @@ const PresetHarness: React.FC<{
   onTargeting: (next: AssignTargetingValue) => void;
   onSubmit?: (extra: unknown) => void;
   rosters?: ClassRoster[];
-}> = ({ onTargeting, onSubmit = vi.fn(), rosters = PRESET_ROSTERS }) => {
+  features?: string[];
+  studentsByClass?: AssignClassesValue['studentsByClass'];
+}> = ({
+  onTargeting,
+  onSubmit = vi.fn(),
+  rosters = PRESET_ROSTERS,
+  features = ['quiz-read-aloud'],
+  studentsByClass = {},
+}) => {
   const [targeting, setTargeting] = useState<AssignTargetingValue>(
     EMPTY_ASSIGN_TARGETING_VALUE
   );
   const auth = {
-    canAccessFeature: (id: string) => id === 'quiz-read-aloud',
+    canAccessFeature: (id: string) => features.includes(id),
   } as unknown as React.ContextType<typeof AuthContext>;
   return (
     <AuthContext.Provider value={auth}>
       <QuizAssignStepper
         title="Unit 1 checkpoint"
         rosters={rosters}
-        classes={{ classIds: ['c1'], studentsByClass: {} }}
+        classes={{ classIds: ['c1'], studentsByClass }}
         onClassesChange={vi.fn()}
         when={defaultWhenValue({
           activity: 'quiz',
@@ -341,6 +349,67 @@ describe('QuizAssignStepper class presets', () => {
       { readAloud: true, timeMultiplier: 1.5 },
       { readAloud: true, timeMultiplier: 1.5 },
     ]);
+  });
+});
+
+describe('QuizAssignStepper skip students', () => {
+  const open = () =>
+    fireEvent.click(screen.getByRole('button', { name: /^\dModifications/ }));
+  const rowOf = (studentId: string) => {
+    const row = classStudentRows({
+      rosters: SAMPLE_ROSTERS,
+      selectedRosterIds: ['c1'],
+    }).find((r) => r.studentId === studentId);
+    if (!row) throw new Error('no row');
+    return row;
+  };
+  const openMenu = () => {
+    const button = document.querySelector('[data-tour="assign-mods.skip"]');
+    if (!button) throw new Error('no menu');
+    fireEvent.click(button);
+  };
+
+  it('stays hidden while the preview is off', () => {
+    render(<PresetHarness onTargeting={vi.fn()} />);
+    open();
+    expect(screen.queryByText('Skip students')).toBeNull();
+  });
+
+  it('skips a student and says how many are skipped', () => {
+    const onTargeting = vi.fn();
+    render(
+      <PresetHarness
+        onTargeting={onTargeting}
+        rosters={SAMPLE_ROSTERS}
+        features={['quiz-skip-students']}
+      />
+    );
+    open();
+    openMenu();
+    fireEvent.click(screen.getByRole('checkbox', { name: rowOf('a').name }));
+    const last = onTargeting.mock.calls.at(-1)?.[0] as AssignTargetingValue;
+    expect(last.excludedStudents).toEqual([rowOf('a').ref]);
+    fireEvent.click(screen.getByRole('checkbox', { name: rowOf('a').name }));
+    const cleared = onTargeting.mock.calls.at(-1)?.[0] as AssignTargetingValue;
+    expect(cleared.excludedStudents).toEqual([]);
+    fireEvent.click(screen.getByRole('checkbox', { name: rowOf('a').name }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(
+      screen.getByRole('button', { name: /^\dModifications.*1 skipped/ })
+    ).toBeInTheDocument();
+  });
+
+  it('is not offered for students picked one by one', () => {
+    render(
+      <PresetHarness
+        onTargeting={vi.fn()}
+        rosters={SAMPLE_ROSTERS}
+        features={['quiz-skip-students']}
+        studentsByClass={{ c1: [rowOf('a').ref] }}
+      />
+    );
+    open();
+    expect(screen.queryByText('Skip students')).toBeNull();
   });
 });
 
