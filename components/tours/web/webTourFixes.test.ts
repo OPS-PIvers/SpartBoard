@@ -14,6 +14,7 @@ import {
   sharedCheckSuggestion,
   suggestionFor,
   withCheckPicture,
+  withStoredPicture,
 } from './webTourFixes';
 import {
   checkPasses,
@@ -293,7 +294,7 @@ describe('suggestionFor, applyFix and dismissFix', () => {
     ).not.toHaveProperty('picture');
   });
 
-  it('keeps a hand-blurred or marked-up picture when the fix is used, so a new capture never undoes the blur', () => {
+  it('keeps any picture not known to be unblurred when the fix is used, so a new capture never undoes a blur', () => {
     const fresh = { path: 'web_tour_pictures/t1/new.jpg', w: 400, h: 200 };
     const shown = {
       locator: { ...fix, name: 'Post' },
@@ -334,7 +335,42 @@ describe('suggestionFor, applyFix and dismissFix', () => {
     );
     expect(
       applyFix(withPicture({}), 'b', shown).steps[1].web?.picture?.path
+    ).toBe('web_tour_pictures/t1/old.jpg');
+    const unblurredMarked = withPicture({
+      handBlurred: false,
+      markup: [{ id: 'm', kind: 'box', x: 0, y: 0, w: 0.5, h: 0.5 }],
+    });
+    expect(
+      applyFix(unblurredMarked, 'b', shown).steps[1].web?.picture?.path
+    ).toBe('web_tour_pictures/t1/old.jpg');
+    expect(
+      applyFix(withPicture({ handBlurred: false }), 'b', shown).steps[1].web
+        ?.picture?.path
     ).toBe('web_tour_pictures/t1/new.jpg');
+  });
+
+  it("keeps a stored fix's picture when the same fix comes again without one", () => {
+    const picture = { path: 'web_tour_pictures/t1/new.jpg', w: 1, h: 1 };
+    const stored = {
+      locator: { ...fix, name: 'Post' },
+      source: 'check' as const,
+      count: 1,
+      at: 1,
+      base: 'x',
+      picture,
+    };
+    const { picture: _none, ...replayed } = { ...stored, at: 2 };
+    expect(withStoredPicture(stored, replayed)).toEqual({
+      ...replayed,
+      picture,
+    });
+    const other = { ...replayed, locator: { ...fix, name: 'Other' } };
+    expect(withStoredPicture(stored, other)).toBe(other);
+    const moved = { ...replayed, base: 'y' };
+    expect(withStoredPicture(stored, moved)).toBe(moved);
+    const fresh = { ...replayed, picture: { ...picture, path: 'p/2.jpg' } };
+    expect(withStoredPicture(stored, fresh)).toBe(fresh);
+    expect(withStoredPicture(undefined, replayed)).toBe(replayed);
   });
 
   it("never attaches a picture to a teacher run's fix", () => {

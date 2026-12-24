@@ -36,12 +36,15 @@ describe('recropPicture', () => {
     expect(out.path).toBe('p/new.jpg');
   });
 
-  it('keeps the hand-blur marker through a crop, and adds none to a picture without it', () => {
+  it('keeps the hand-blur marker, true or false, through a crop, and adds none to a picture without it', () => {
     const next = { x: 0, y: 0, w: 1, h: 1 };
     const file = { path: 'p/new.jpg', w: 1600, h: 800 };
     expect(
       recropPicture({ ...picture, handBlurred: true }, next, file).handBlurred
     ).toBe(true);
+    expect(
+      recropPicture({ ...picture, handBlurred: false }, next, file).handBlurred
+    ).toBe(false);
     expect(recropPicture(picture, next, file)).not.toHaveProperty(
       'handBlurred'
     );

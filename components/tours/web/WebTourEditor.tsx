@@ -102,6 +102,7 @@ import {
   sharedCheckSuggestion,
   suggestionFor,
   withCheckPicture,
+  withStoredPicture,
 } from './webTourFixes';
 import {
   acceptWeakMatch,
@@ -328,14 +329,15 @@ const WebTourEditorBody: React.FC<{
     own: WebTourSuggestion | null,
     shared: WebTourSuggestion | null
   ) => {
-    const picture = await uploadCapturedPicture(
+    const uploaded = await uploadCapturedPicture(
       captured,
       latest.current.id
     ).catch((err: unknown) => {
       logError('web tour fix picture', err, { setId: latest.current.id });
       return undefined;
     });
-    if (!picture || draft.deleted.current) return;
+    if (!uploaded || draft.deleted.current) return;
+    const picture: WebTourPicture = { ...uploaded, handBlurred: false };
     if (shared) {
       const key = fixKey(shared.locator);
       saveFixes((s) => withCheckPicture(s, stepId, key, picture));
@@ -368,7 +370,11 @@ const WebTourEditorBody: React.FC<{
         at,
         matcher
       );
-      if (own) setOwnFixes((cur) => ({ ...cur, [stepId]: own }));
+      if (own)
+        setOwnFixes((cur) => ({
+          ...cur,
+          [stepId]: withStoredPicture(cur[stepId], own),
+        }));
       const shared = sharedCheckSuggestion(
         latest.current,
         sig,
