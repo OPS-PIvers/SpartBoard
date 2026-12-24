@@ -3,6 +3,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { safeErr } from './safeLog';
 import {
   SUB_SHARE_CLEANUPS,
   clearHostMarkerIfDone,
@@ -91,7 +92,10 @@ export async function handleSubShareCleanups(
   });
   if (cleared) {
     await clearHostMarkerIfDone(db, caller.uid).catch((err: unknown) => {
-      console.warn('[subShareCleanupsV1] cleanup marker check failed:', err);
+      console.warn(
+        '[subShareCleanupsV1] cleanup marker check failed:',
+        safeErr(err)
+      );
     });
   }
   return { cleared };
