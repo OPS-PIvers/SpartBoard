@@ -538,7 +538,10 @@ export async function handleUpdateWritingSession(
     const window = (d.window ?? {}) as Data;
     for (const k of WINDOW_KEYS)
       if (k in window) shared[k] = optTime(window[k]);
-    if ('dueAt' in shared) {
+    if ('dueAtByClassId' in window)
+      shared.dueAtByClassId =
+        numberMap(window.dueAtByClassId) ?? FieldValue.delete();
+    else if ('dueAt' in shared) {
       const dues = movedDues(session, shared.dueAt);
       if (dues) shared.dueAtByClassId = dues;
     }

@@ -12,6 +12,7 @@ import { useActivityWallAssignments } from '@/hooks/useActivityWallAssignments';
 import type {
   AssignmentKind,
   ClassRoster,
+  AccessMode,
   PeriodAccess,
   QuizData,
   QuizAssignment,
@@ -52,6 +53,8 @@ export interface UnifiedAssignmentRow {
   syncGroupId?: string;
   flashcardKind?: 'check' | 'study';
   periodAccess?: Record<string, PeriodAccess>;
+  accessMode?: AccessMode;
+  dueAtByClassId?: Record<string, number>;
 }
 
 export interface UnifiedAssignmentSources {
@@ -153,6 +156,8 @@ export function writingAssignmentRow(
     overridesBySourcedId: a.overridesBySourcedId,
     removedStudentRefs: a.removedStudentRefs,
     ...(a.periodAccess ? { periodAccess: a.periodAccess } : {}),
+    ...(a.accessMode ? { accessMode: a.accessMode } : {}),
+    ...(a.dueAtByClassId ? { dueAtByClassId: a.dueAtByClassId } : {}),
   };
 }
 

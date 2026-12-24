@@ -73,7 +73,8 @@ export interface UseAssignmentDetailActionsResult {
     next: AssignTargetingValue,
     classContext?: ClassTargetingContext,
     mixed?: MixedTargetingEdit,
-    rowEdits?: PeriodAccessWindowEdits
+    rowEdits?: PeriodAccessWindowEdits,
+    classDues?: Record<string, number> | null
   ) => Promise<SaveAssignmentEditResult>;
   closeNow: (
     row: UnifiedAssignmentRow,
@@ -157,7 +158,8 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
       next: AssignTargetingValue,
       classContext?: ClassTargetingContext,
       mixed?: MixedTargetingEdit,
-      rowEdits?: PeriodAccessWindowEdits
+      rowEdits?: PeriodAccessWindowEdits,
+      classDues?: Record<string, number> | null
     ): Promise<SaveAssignmentEditResult> => {
       if (row.kind === 'activity-wall')
         throw new Error('Activity Walls change classes through Assign.');
@@ -183,7 +185,14 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
         targetStudents: previous.targetStudents,
         excludedTargets: previous.excludedStudents,
       });
-      const callCf = payloadRequiresCall(payload, hasExistingPointers);
+      const pointerWindow =
+        classDues === undefined
+          ? payload.window
+          : { ...payload.window, dueAt: null };
+      const callCf = payloadRequiresCall(
+        { ...payload, window: pointerWindow },
+        hasExistingPointers
+      );
 
       let skipped: SaveAssignmentEditResult['skipped'] = [];
       let skippedExclusions: SaveAssignmentEditResult['skipped'] = [];
@@ -202,7 +211,7 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
           ...(payload.studentTargetClassIds
             ? { studentTargetClassIds: payload.studentTargetClassIds }
             : {}),
-          window: payload.window,
+          window: pointerWindow,
         });
         skipped = result.skipped;
         skippedExclusions = result.skippedExclusions ?? [];
@@ -226,6 +235,7 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
         if ('closeAt' in payload.window)
           window.closeAt = effective.closeAt ?? null;
         if ('dueAt' in payload.window) window.dueAt = effective.dueAt ?? null;
+        if (classDues !== undefined) window.dueAtByClassId = classDues;
         const overrides: Record<string, StudentOverride | null> = {};
         for (const key of new Set([
           ...Object.keys(previous.overridesByKey),

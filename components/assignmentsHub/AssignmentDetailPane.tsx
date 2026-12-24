@@ -36,7 +36,18 @@ import {
   windowRowEdits,
   storedWhenAvailability,
   closesBeforeOpens,
+  type AssignAvailability,
 } from '@/utils/assignAvailability';
+import {
+  windowBackwards,
+  type WindowBaseline,
+} from '@/utils/assignmentWindowEdit';
+import {
+  writingClassTimesBaseline,
+  writingClassTimesEdit,
+  writingHasClassTimes,
+} from '@/utils/writingClassTimes';
+import { AssignWhenStep } from '@/components/common/library/assignStepper/AssignWhenStep';
 import { AssignmentStatusChip } from './AssignmentStatusChip';
 import { tourAttr } from '@/config/tourAnchors';
 import { StudentStepProgress } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
@@ -187,6 +198,10 @@ export const AssignmentDetailPane: React.FC<{
   const [prevRowId, setPrevRowId] = useState(row.id);
   const [editing, setEditing] = useState(onEditDone !== undefined);
   const [draft, setDraft] = useState<AssignTargetingValue>(() => toDraft(row));
+  const [classTimes, setClassTimes] = useState<{
+    baseline: WindowBaseline;
+    value: AssignAvailability;
+  } | null>(null);
   const [savingRowIds, setSavingRowIds] = useState<ReadonlySet<string>>(
     () => new Set()
   );
@@ -215,6 +230,7 @@ export const AssignmentDetailPane: React.FC<{
     setPrevRowId(row.id);
     setEditing(false);
     setDraft(toDraft(row));
+    setClassTimes(null);
     setSaveError(null);
     setSharePlcRowId(null);
   }
@@ -228,19 +244,34 @@ export const AssignmentDetailPane: React.FC<{
     markSaving(rowId, true);
     setSaveError(null);
     try {
-      const next = applyWindowEdit(
+      const shared = applyWindowEdit(
         draft,
         row,
         row.kind === 'quiz' || row.kind === 'writing' || row.dueAt != null,
         rowWorkKind(row)
       );
+      const times =
+        perClassTimes && classTimes
+          ? writingClassTimesEdit({
+              stored: row,
+              baseline: classTimes.baseline,
+              availability: classTimes.value,
+              rosters: timedRosters,
+              orgId,
+            })
+          : null;
+      const next = { ...shared };
+      for (const field of ['openAt', 'closeAt', 'dueAt'] as const)
+        if (times && field in times.window)
+          next[field] = times.window[field] ?? undefined;
       const result = await saveEdit(
         row,
         user.uid,
         next,
         classContext,
         undefined,
-        windowRowEdits(draft, row, rowWorkKind(row))
+        times ? times.rows : windowRowEdits(draft, row, rowWorkKind(row)),
+        times?.classDues
       );
       if (result.skipped.length > 0) {
         const base = t('assignmentsHub.detail.editSkipped', {
@@ -257,6 +288,7 @@ export const AssignmentDetailPane: React.FC<{
         if (isSameEdit()) setSaveError(message);
         else addToast(message, 'error');
       } else if (isSameEdit()) {
+        setClassTimes(null);
         setEditing(false);
         onEditDone?.();
       }
@@ -365,6 +397,18 @@ export const AssignmentDetailPane: React.FC<{
         : undefined,
     [matchedRosters, rostersFullyResolved]
   );
+
+  const timedRosters = rosters.filter((r) =>
+    (effectiveRosterIds ?? []).includes(r.id)
+  );
+  const perClassTimes =
+    row.kind === 'writing' &&
+    !!classContext &&
+    writingHasClassTimes(row, timedRosters);
+  const storedClassTimes = perClassTimes
+    ? (classTimes?.baseline ?? writingClassTimesBaseline(row, timedRosters))
+    : null;
+  const classTimesValue = classTimes?.value ?? storedClassTimes?.value;
 
   const pseudonyms = useAssignmentPseudonymsMulti(
     row.sessionId,
@@ -537,6 +581,20 @@ export const AssignmentDetailPane: React.FC<{
 
   const editor = row.kind !== 'activity-wall' && (
     <>
+      {storedClassTimes && classTimesValue && (
+        <AssignWhenStep
+          value={{ mode: 'scheduled', availability: classTimesValue }}
+          onChange={(next) =>
+            setClassTimes({
+              baseline: storedClassTimes,
+              value: next.availability,
+            })
+          }
+          variant="when"
+          rosters={timedRosters}
+          perClass
+        />
+      )}
       <AssignTargetingSection
         rosters={matchedRosters}
         selectedRosterIds={classContext?.selectedRosterIds ?? []}
@@ -550,6 +608,7 @@ export const AssignmentDetailPane: React.FC<{
           rowWorkKind(row) ? { default: 'resource', locked: true } : undefined
         }
         availabilityEachClass={false}
+        scheduleHidden={perClassTimes}
         noTopRule
         readAloudAvailable={readAloudAvailable}
         speechToTextAvailable={canAccessFeature('speech-to-text')}
@@ -587,6 +646,7 @@ export const AssignmentDetailPane: React.FC<{
             editTokenRef.current += 1;
             setEditing(false);
             setDraft(toDraft(row));
+            setClassTimes(null);
             setSaveError(null);
             onEditDone?.();
           }}
@@ -602,8 +662,10 @@ export const AssignmentDetailPane: React.FC<{
           {...tourAttr('assignments-hub.save')}
           disabled={
             saving ||
-            (!!draft.availability &&
-              closesBeforeOpens(draft.availability.all, [], undefined))
+            (classTimesValue
+              ? windowBackwards(classTimesValue, timedRosters)
+              : !!draft.availability &&
+                closesBeforeOpens(draft.availability.all, [], undefined))
           }
           textCase="sentence"
           size="sm"

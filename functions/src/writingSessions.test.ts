@@ -441,6 +441,27 @@ describe('Manual assign and updateWritingSessionV1', () => {
     });
   });
 
+  it('takes the class dues it is sent over moving them itself', async () => {
+    store.delete(SESSION);
+    store.delete(RECORD);
+    await assign({
+      classIds: ['c1', 'c2'],
+      dueAt: 9_000_000,
+      dueAtByClassId: { c1: 9_000_000, c2: 9_000_000 },
+    });
+    await update({
+      window: {
+        dueAt: 12_000_000,
+        dueAtByClassId: { c1: 9_000_000, c2: 12_000_000 },
+      },
+    });
+    for (const path of [SESSION, RECORD])
+      expect(store.get(path).dueAtByClassId).toEqual({
+        c1: 9_000_000,
+        c2: 12_000_000,
+      });
+  });
+
   it('lets a student in on the session only', async () => {
     await update({ studentAccess: { stu1: 50_000, 'a/b': 1 } });
     expect(store.get(SESSION).studentAccess).toEqual({ stu1: 50_000 });

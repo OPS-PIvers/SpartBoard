@@ -1,0 +1,131 @@
+import type { AccessMode, ClassRoster, PeriodAccess } from '@/types';
+import type {
+  AssignAvailability,
+  PeriodAccessWindowEdits,
+} from '@/utils/assignAvailability';
+import {
+  assignmentWindowEdit,
+  windowBaselineFor,
+  type WindowBaseline,
+} from '@/utils/assignmentWindowEdit';
+import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
+
+export interface WritingStoredWindow {
+  openAt?: number | null;
+  closeAt?: number | null;
+  dueAt?: number | null;
+  dueAtByClassId?: Record<string, number>;
+  createdAt: number;
+  accessMode?: AccessMode;
+  periodAccess?: Record<string, PeriodAccess>;
+}
+
+export interface WritingClassTimesEdit {
+  window: {
+    openAt?: number | null;
+    closeAt?: number | null;
+    dueAt?: number | null;
+  };
+  rows?: PeriodAccessWindowEdits;
+  classDues?: Record<string, number> | null;
+}
+
+export function writingHasClassTimes(
+  stored: WritingStoredWindow,
+  rosters: readonly ClassRoster[]
+): boolean {
+  const rows = Object.values(stored.periodAccess ?? {});
+  return (
+    stored.accessMode === 'assignment' &&
+    rosters.length > 1 &&
+    rosters.every((r) => rows.some((row) => row.rosterId === r.id))
+  );
+}
+
+function duesByRosterId(
+  dueAtByClassId: Record<string, number> | undefined,
+  rosters: readonly ClassRoster[]
+): Record<string, number> | undefined {
+  const entries = rosters.flatMap((r) => {
+    const due = [r.classlinkClassId, r.testClassId]
+      .map((id) => (id ? dueAtByClassId?.[id] : undefined))
+      .find((at) => at != null);
+    return due == null ? [] : [[r.id, due] as const];
+  });
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+export function writingClassTimesBaseline(
+  stored: WritingStoredWindow,
+  rosters: readonly ClassRoster[]
+): WindowBaseline {
+  return windowBaselineFor(
+    {
+      ...stored,
+      dueAtByRosterId: duesByRosterId(stored.dueAtByClassId, rosters),
+    },
+    rosters
+  );
+}
+
+function sessionTime(
+  stored: WritingStoredWindow,
+  rows: PeriodAccessWindowEdits,
+  field: 'openAt' | 'closeAt'
+): number | null | undefined {
+  if (stored[field] == null) return undefined;
+  const times = Object.entries(stored.periodAccess ?? {}).map(([key, row]) => {
+    const edit = rows[key];
+    return edit && field in edit ? edit[field] : row[field];
+  });
+  const set = times.filter((at): at is number => at != null);
+  if (field === 'closeAt' && set.length < times.length) return null;
+  if (set.length === 0) return null;
+  return field === 'openAt' ? Math.min(...set) : Math.max(...set);
+}
+
+export function writingClassTimesEdit({
+  stored,
+  baseline,
+  availability,
+  rosters,
+  orgId,
+}: {
+  stored: WritingStoredWindow;
+  baseline: WindowBaseline;
+  availability: AssignAvailability;
+  rosters: readonly ClassRoster[];
+  orgId?: string | null;
+}): WritingClassTimesEdit {
+  const edit = assignmentWindowEdit({
+    periodAccess: stored.periodAccess,
+    perPeriod: true,
+    baseline,
+    availability,
+    rosters,
+    orgId,
+  });
+  const out: WritingClassTimesEdit = { window: {} };
+  const rows = edit.periodAccessEdits;
+  if (rows) {
+    out.rows = rows;
+    for (const field of ['openAt', 'closeAt'] as const) {
+      const next = sessionTime(stored, rows, field);
+      if (next !== undefined && next !== stored[field])
+        out.window[field] = next;
+    }
+  }
+  if (!edit.due) return out;
+  const { perClass } = edit.due;
+  const dueAt = perClass
+    ? Math.max(...Object.values(perClass))
+    : edit.due.dueAt;
+  if (dueAt !== (stored.dueAt ?? null)) out.window.dueAt = dueAt;
+  out.classDues = perClass
+    ? {
+        ...stored.dueAtByClassId,
+        ...dueAtByClassIdFromRosters(perClass, rosters),
+      }
+    : null;
+  return out;
+}
