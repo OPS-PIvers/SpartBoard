@@ -25,13 +25,19 @@ const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 async function writtenBy(
   action: 'reopenStudentAttempt' | 'unlockStudentAttempt',
   teacherUid = 'teacher-1',
-  extra: Record<string, unknown> = {}
+  extra: Record<string, unknown> = {},
+  sessionExtra: Record<string, unknown> = {}
 ): Promise<Record<string, unknown>> {
   const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
   act(() => {
     listeners[0]({
       exists: () => true,
-      data: () => ({ teacherUid, status: 'active', publicQuestions: [] }),
+      data: () => ({
+        teacherUid,
+        status: 'active',
+        publicQuestions: [],
+        ...sessionExtra,
+      }),
     });
     listeners[1]({
       docs: [
@@ -124,6 +130,55 @@ describe('useQuizSessionTeacher results setting on reopen', () => {
     });
     expect(patch).not.toHaveProperty('attemptStartedAt');
     expect(patch).not.toHaveProperty('timeUp');
+  });
+
+  const timed = { assignmentId: 'sess-1', timeLimitMinutes: 30 };
+  const startedMinutesAgo = (minutes: number) => ({
+    attemptStartedAt: Date.now() - minutes * 60_000,
+  });
+  const assignmentWith = (timeMultiplier: unknown) => {
+    mocked(firestore.getDoc).mockResolvedValue({
+      exists: () => true,
+      data: () => ({ overridesByStudentUid: { s1: { timeMultiplier } } }),
+    });
+  };
+
+  it.each([
+    [undefined, 35, true],
+    [1.5, 35, false],
+    [1.5, 46, true],
+    [2, 59, false],
+    [2, 61, true],
+    ['unlimited', 600, false],
+  ] as const)(
+    'with %s time at minute %i of 30, restarting the clock is %s',
+    async (multiplier, minutes, restarts) => {
+      assignmentWith(multiplier);
+      const patch = await writtenBy(
+        'reopenStudentAttempt',
+        'teacher-1',
+        startedMinutesAgo(minutes),
+        timed
+      );
+      expect('attemptStartedAt' in patch).toBe(restarts);
+      expect(firestore.doc).toHaveBeenCalledWith(
+        expect.anything(),
+        'users',
+        'teacher-1',
+        'quiz_assignments',
+        'sess-1'
+      );
+    }
+  );
+
+  it('does not count a pause that is still open', async () => {
+    const patch = await writtenBy(
+      'reopenStudentAttempt',
+      'teacher-1',
+      startedMinutesAgo(40),
+      { ...timed, status: 'paused', pausedAt: Date.now() - 30 * 60_000 }
+    );
+    expect(patch).not.toHaveProperty('attemptStartedAt');
   });
 
   it("keeps the setting on another teacher's session, which the rules protect", async () => {

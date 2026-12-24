@@ -124,7 +124,10 @@ import { getServerNow, retryWithFreshClock } from '@/utils/serverTime';
 import { quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
 import { deleteLiveLog, deleteLiveState } from '@/utils/quizLiveViewStore';
 import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
-import { reopenRestartsClock } from '@/hooks/quizSession/reopenClock';
+import {
+  readReopenTimeMultiplier,
+  reopenRestartsClock,
+} from '@/hooks/quizSession/reopenClock';
 import { withNotChosen } from '@/utils/quizSections';
 import { restorePassedAnswers } from '@/utils/quizCountedChoices';
 import {
@@ -588,15 +591,13 @@ export const useQuizSessionTeacher = (
         : null;
       const restartClock = reopenRestartsClock(
         target,
-        {
-          timeLimitMinutes: rawSession?.timeLimitMinutes,
-          pauseSpans: rawSession?.pauseSpans,
-          pausedAt: rawSession?.pausedAt,
-          periodAccess: rawSession?.periodAccess,
-          studentAccess: rawSession?.studentAccess,
-          studentAccessFrom: rawSession?.studentAccessFrom,
-        },
-        getServerNow()
+        rawSession ?? {},
+        getServerNow(),
+        await readReopenTimeMultiplier(
+          rawSession,
+          auth.currentUser?.uid,
+          target.studentUid
+        )
       );
       const currentAttempts = target.completedAttempts ?? 0;
       const refundedAttempts = Math.max(0, currentAttempts - 1);
@@ -648,17 +649,7 @@ export const useQuizSessionTeacher = (
       }
       await batch.commit();
     },
-    [
-      sessionId,
-      responses,
-      rawSession?.timeLimitMinutes,
-      rawSession?.pauseSpans,
-      rawSession?.pausedAt,
-      rawSession?.periodAccess,
-      rawSession?.studentAccess,
-      rawSession?.studentAccessFrom,
-      rawSession?.teacherUid,
-    ]
+    [sessionId, responses, rawSession]
   );
   const unlockStudentAttempt = useCallback(
     (responseKey: string, opts?: UnlockOpts) =>
