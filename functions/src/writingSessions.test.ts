@@ -407,6 +407,40 @@ describe('Manual assign and updateWritingSessionV1', () => {
       });
   });
 
+  it('moves the class dues that shared the old due time', async () => {
+    store.delete(SESSION);
+    store.delete(RECORD);
+    await assign({
+      classIds: ['c1', 'c2', 'c3'],
+      dueAt: 9_000_000,
+      dueAtByClassId: { c1: 9_000_000, c2: 9_000_000, c3: 5_000_000 },
+    });
+    await update({ window: { dueAt: 12_000_000 } });
+    for (const path of [SESSION, RECORD])
+      expect(store.get(path)).toMatchObject({
+        dueAt: 12_000_000,
+        dueAtByClassId: { c1: 12_000_000, c2: 12_000_000, c3: 5_000_000 },
+      });
+    await update({ window: { dueAt: null } });
+    expect(store.get(SESSION).dueAtByClassId).toEqual({ c3: 5_000_000 });
+  });
+
+  it('moves every class due when each class had its own', async () => {
+    store.delete(SESSION);
+    store.delete(RECORD);
+    await assign({
+      classIds: ['c1', 'c2', 'c3'],
+      dueAt: 9_000_000,
+      dueAtByClassId: { c1: 5_000_000, c2: 7_000_000, c3: 9_000_000 },
+    });
+    await update({ window: { dueAt: 12_000_000 } });
+    expect(store.get(SESSION).dueAtByClassId).toEqual({
+      c1: 12_000_000,
+      c2: 12_000_000,
+      c3: 12_000_000,
+    });
+  });
+
   it('lets a student in on the session only', async () => {
     await update({ studentAccess: { stu1: 50_000, 'a/b': 1 } });
     expect(store.get(SESSION).studentAccess).toEqual({ stu1: 50_000 });

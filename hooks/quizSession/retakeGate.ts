@@ -51,19 +51,30 @@ function doorOpen(
   );
 }
 
-function canRetakeNow(
+export function canRetakeNow(
   session: QuizSession,
   response: Pick<QuizResponse, 'classId' | 'supportRun'>,
-  uid: string,
-  own: OwnWindow
+  uid: string | null,
+  own: OwnWindow,
+  now = getServerNow()
 ): boolean {
   return doorOpen(session, {
     uid,
     classKeys: response.classId ? [response.classId] : [],
     own,
     attempt: { pausedAt: response.supportRun?.pausedAt },
-    now: getServerNow(),
+    now,
   });
+}
+
+export function canRetakeVideoNow(
+  session: VideoActivitySession,
+  classKeys: readonly string[],
+  uid: string | null,
+  own: OwnWindow,
+  now = getServerNow()
+): boolean {
+  return doorOpen(session, { uid, classKeys, own, now });
 }
 
 export async function videoRetakeCheck(
@@ -77,8 +88,7 @@ export async function videoRetakeCheck(
     const own = isAnonymous
       ? null
       : await readOwnWindow(uid, sessionId, teacherUid, 'video-activity');
-    return (session) =>
-      doorOpen(session, { uid, classKeys, own, now: getServerNow() });
+    return (session) => canRetakeVideoNow(session, classKeys, uid, own);
   } catch {
     return () => false;
   }

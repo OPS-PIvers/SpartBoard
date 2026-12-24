@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ClassRoster, HeldPass, PassHold } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -11,7 +11,12 @@ import {
   type PassDocs,
 } from '@/utils/heldStudentTime';
 import { MakeUpDialog } from './MakeUpDialog';
-import { useMakeUpStudents, type MakeUpTarget } from './useMakeUpStudents';
+import {
+  useMakeUpStudents,
+  type MakeUpClass,
+  type MakeUpTarget,
+  type NobodyReason,
+} from './useMakeUpStudents';
 
 const HOUR = 3_600_000;
 
@@ -23,11 +28,23 @@ function fallbackTime(nowMs: number): { from: number; until: number } {
   return { from: d.getTime(), until: d.getTime() + HOUR };
 }
 
+const nobodyMessage = (reason: NobodyReason, classLabel: string): string => {
+  switch (reason) {
+    case 'submitted':
+      return 'Every student submitted.';
+    case 'no-sign-in':
+      return 'Only students who sign in can be scheduled.';
+    case 'unavailable':
+      return `Could not load the students in ${classLabel}. Try again.`;
+  }
+};
+
 export interface AssignmentMakeUpProps {
   title: string;
   classLabel: string;
   accent?: string;
   target: MakeUpTarget & { rosterId: string };
+  classes?: readonly MakeUpClass[];
   docs: PassDocs;
   hold?: PassHold | null;
   rosters: ClassRoster[];
@@ -35,7 +52,6 @@ export interface AssignmentMakeUpProps {
   scheduleOnly?: boolean;
   beforeSchedule?: () => Promise<void>;
   afterSchedule?: () => Promise<(() => Promise<void>) | void>;
-  onNobody?: () => void;
   close: () => Promise<void>;
   onDone: (closed: boolean) => void;
 }
@@ -45,6 +61,7 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   classLabel,
   accent,
   target,
+  classes,
   docs,
   hold,
   rosters,
@@ -52,7 +69,6 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   scheduleOnly = false,
   beforeSchedule,
   afterSchedule,
-  onNobody,
   close,
   onDone,
 }) => {
@@ -63,16 +79,21 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   const { featurePermissions } = useAuth();
   const { addToast } = useDashboard();
   const [nowMs] = useState(() => Date.now());
-  const students = useMakeUpStudents(target, rosters);
-  const meeting = nextMeeting(
-    target.rosterId,
+  const { students, nobody, groups } = useMakeUpStudents(
+    target,
     rosters,
-    featurePermissions,
-    nowMs
+    classes
   );
-  const defaultTime = meeting
-    ? { from: meeting.openAt, until: meeting.closeAt }
-    : fallbackTime(nowMs);
+  const meetings = (classes?.map((c) => c.rosterId) ?? [target.rosterId])
+    .map((id) => nextMeeting(id, rosters, featurePermissions, nowMs))
+    .filter((m) => m != null);
+  const defaultTime =
+    meetings.length > 0
+      ? {
+          from: Math.min(...meetings.map((m) => m.openAt)),
+          until: Math.max(...meetings.map((m) => m.closeAt)),
+        }
+      : fallbackTime(nowMs);
 
   const finish = async (fn: () => Promise<void>) => {
     try {
@@ -84,32 +105,59 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   };
 
   const started = useRef(false);
-  const empty = students != null && students.length === 0;
-  useEffect(() => {
-    if (!empty || started.current) return;
-    started.current = true;
-    if (onNobody) {
-      onNobody();
+  const passBy = useEffectEvent(async (reason: NobodyReason) => {
+    if (scheduleOnly) {
+      addToast(
+        nobodyMessage(reason, classLabel),
+        reason === 'unavailable' ? 'error' : 'info'
+      );
+      onDone(reason !== 'unavailable');
       return;
     }
-    void close().then(
-      () => onDone(true),
-      () => onDone(false)
-    );
-  }, [empty, close, onDone, onNobody]);
-  if (empty) return null;
+    try {
+      await close();
+    } catch {
+      onDone(false);
+      return;
+    }
+    if (reason === 'unavailable')
+      addToast(
+        classes
+          ? `${title} is closed for all classes. Could not load the students.`
+          : `${classLabel} is closed. Could not load its students.`,
+        'error'
+      );
+    onDone(true);
+  });
+  useEffect(() => {
+    if (!nobody || started.current) return;
+    started.current = true;
+    void passBy(nobody);
+  }, [nobody]);
+  if (nobody) return null;
 
   return (
     <MakeUpDialog
       title={title}
       classLabel={classLabel}
       students={students}
+      groups={groups?.map((g) => ({
+        label: g.label,
+        students: g.students,
+        note: g.nobody ? nobodyMessage(g.nobody, g.label) : null,
+      }))}
       defaultTime={defaultTime}
       step={step}
       accent={accent}
       nowMs={nowMs}
       onSkip={() => finish(close)}
-      heading={scheduleOnly ? `Schedule for ${classLabel}` : undefined}
+      heading={
+        scheduleOnly
+          ? `Schedule for ${classLabel}`
+          : classes
+            ? 'Close all classes'
+            : undefined
+      }
       onSchedule={async (times) => {
         const uids = Object.keys(times);
         if (prior === null) {

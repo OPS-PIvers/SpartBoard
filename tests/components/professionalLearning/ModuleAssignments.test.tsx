@@ -53,7 +53,7 @@ const config = { positions: [], tags: [] };
 
 const addPat = () => {
   const box = screen.getByLabelText('Add a person by email');
-  fireEvent.change(box, { target: { value: 'pat@x.org' } });
+  fireEvent.change(box, { target: { value: 'Pat@orono.k12.mn.us' } });
   fireEvent.keyDown(box, { key: 'Enter' });
 };
 
@@ -82,10 +82,29 @@ describe('ModuleAssignments repeats', () => {
     await waitFor(() => expect(mocks.add).toHaveBeenCalled());
     expect(mocks.add).toHaveBeenCalledWith(
       expect.objectContaining({
-        emails: ['pat@x.org'],
+        emails: ['pat@orono.k12.mn.us'],
         repeat: { kind: 'yearly', month: 8, day: 15 },
       })
     );
+  });
+
+  it('refuses an email outside the district, added or left typed', () => {
+    mocks.add.mockClear();
+    render(
+      <ModuleAssignments module={module} config={config} onClose={vi.fn()} />
+    );
+    const box = screen.getByLabelText('Add a person by email');
+    fireEvent.change(box, { target: { value: 'pat@gmail.com' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Enter an orono.k12.mn.us email address.'
+    );
+    expect(screen.queryByText('pat@gmail.com')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Enter an orono.k12.mn.us email address.'
+    );
+    expect(mocks.add).not.toHaveBeenCalled();
   });
 
   it('has no repeat for a path', () => {

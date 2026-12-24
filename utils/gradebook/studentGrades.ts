@@ -2,9 +2,9 @@ import { formatScore } from '@/utils/formatScore';
 import {
   buildStudentGradeEntry,
   buildStudentStandards,
+  showsUnopened,
   type GradeIndexRow,
   type GradebookColumnConfig,
-  type GradebookKind,
   type GradebookMark,
   type GradebookSettingsBody,
   type ProficiencyScale,
@@ -12,17 +12,6 @@ import {
   type ProficiencyLevel,
   type StudentStandardEntry,
 } from './gradebookCore';
-
-export const STUDENT_GRADE_KIND_LABELS: Record<GradebookKind, string> = {
-  quiz: 'Quiz',
-  'video-activity': 'Video',
-  'guided-learning': 'Guided',
-  flashcards: 'Flashcards',
-  projects: 'Project',
-  'mini-app': 'Mini-app',
-  'activity-wall': 'Wall',
-  writing: 'Writing',
-};
 
 export interface StudentGradesData {
   entries: Record<string, StudentGradeEntry & { updatedAt?: number }>;
@@ -135,15 +124,19 @@ export function buildStudentGradesPreview(
   input: PreviewInputs
 ): StudentGradesData {
   const entries: StudentGradesData['entries'] = {};
-  const standardInputs = input.rows.map((row) => {
-    const mark = input.marksBySession[row.sessionId];
-    const column = input.columnsBySession[row.sessionId];
-    return {
-      row,
-      mark: mark?.ownerUid === row.ownerUid ? mark : null,
-      column: column?.ownerUid === row.ownerUid ? column : null,
-    };
-  });
+  const standardInputs = input.rows
+    .map((row) => {
+      const mark = input.marksBySession[row.sessionId];
+      const column = input.columnsBySession[row.sessionId];
+      return {
+        row,
+        mark: mark?.ownerUid === row.ownerUid ? mark : null,
+        column: column?.ownerUid === row.ownerUid ? column : null,
+      };
+    })
+    .filter(
+      ({ row, mark }) => !row.unopened || showsUnopened(row, mark, input.now)
+    );
   for (const { row, mark, column } of standardInputs) {
     const entry = buildStudentGradeEntry(
       row,

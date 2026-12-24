@@ -159,6 +159,27 @@ describe('ModuleReport', () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    [{ sent: 0, open: 1 }, /^1 of \d+ people got a reminder today\./],
+    [
+      { sent: 0, open: 0 },
+      /^The people who haven’t finished can’t get reminder emails yet\.$/,
+    ],
+  ])('says who a repeat reminder could not reach: %j', async (result, text) => {
+    mocks.load.mockResolvedValue(REPORT);
+    render(
+      <ModuleReport
+        module={{ id: 'm1', title: 'Circles' }}
+        onClose={vi.fn()}
+        remind={() => Promise.resolve(result)}
+      />
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Email a reminder' })
+    );
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
   it('hides reminders when every assigned person has finished', async () => {
     mocks.load.mockResolvedValue({
       ...REPORT,

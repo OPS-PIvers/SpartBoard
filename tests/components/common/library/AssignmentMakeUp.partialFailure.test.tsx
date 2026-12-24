@@ -16,7 +16,7 @@ vi.mock('@/context/useDashboard', () => ({
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 vi.mock('@/hooks/usePeriodAccess', () => ({ nextMeeting: () => null }));
 vi.mock('@/components/common/library/assigned/useMakeUpStudents', () => ({
-  useMakeUpStudents: () => [{ uid: 's1' }],
+  useMakeUpStudents: () => ({ students: [{ uid: 's1' }], nobody: null }),
 }));
 vi.mock('@/components/common/library/assigned/MakeUpDialog', () => ({
   MakeUpDialog: (p: {

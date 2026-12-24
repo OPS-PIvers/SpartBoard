@@ -17,6 +17,7 @@ import {
 } from '@/utils/studentTargetRef';
 import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
 import { isSandboxId } from '@/utils/tourSandbox';
+import { audienceSessionFields } from '@/utils/staffAudience';
 import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 import type { MiniAppResultsChoice } from '@/utils/miniAppResults';
 import type {
@@ -99,6 +100,7 @@ export async function assignMiniApp(
       assignmentName: input.assignmentName,
       rosterIds: derived.rosterIds,
       mode: input.mode,
+      ...audienceSessionFields(input.audience),
       ...(results ? { resultsVersion: 2 as const } : {}),
       targetMode: expandedTargeting.targetMode,
       targetGroupIds: expandedTargeting.targetGroupIds,

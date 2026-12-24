@@ -33,6 +33,16 @@
     "error": "Error",
     "clearAll": "Borrar Todo"
   },
+  "counts": {
+    "boards_one": "{{count}} tablero",
+    "boards_other": "{{count}} tableros",
+    "folders_one": "{{count}} carpeta",
+    "folders_other": "{{count}} carpetas",
+    "groups_one": "{{count}} grupo",
+    "groups_other": "{{count}} grupos",
+    "widgets_one": "{{count}} widget",
+    "widgets_other": "{{count}} widgets"
+  },
   "boardNav": {
     "previous": "Tablero anterior",
     "next": "Tablero siguiente",
@@ -1212,6 +1222,7 @@
       "neverComputed": "Todavía no",
       "questionsHeading": "Preguntas",
       "noQuestions": "Aún no hay resultados.",
+      "tooFewStudents": "Los resultados de cada pregunta aparecen cuando entregan 5 estudiantes.",
       "correctPercent": "{{percent}} % correctas",
       "averagePointsPercent": "{{percent}} % de los puntos",
       "notScored": "Sin calificar",
@@ -1422,6 +1433,7 @@
       "noClassesBody": "Primero añade una clase en Clases.",
       "emptyCustomTitle": "Aún no hay nombres",
       "emptyCustomBody": "Añade nombres en la configuración de este widget.",
+      "noClassSelected": "Ninguna clase seleccionada",
       "emptyClassTitle": "Esta clase no tiene estudiantes",
       "menuUnavailable": "Menú no disponible",
       "left_one": "Falta {{count}}",
@@ -1710,7 +1722,8 @@
   },
   "miniAppNotices": {
     "tooLargeToShare": "Algunas mini apps son demasiado grandes para compartirlas. Aparecerán vacías para los demás.",
-    "deletedFromLibrary": "Esta app se eliminó de tu biblioteca."
+    "deletedFromLibrary": "Esta app se eliminó de tu biblioteca.",
+    "unavailable": "Esta app no se puede mostrar aquí."
   },
   "shareCollection": {
     "title": "Compartir carpeta",
@@ -2456,6 +2469,8 @@
       "finalHighest": "Cuenta tu intento más alto.",
       "finalAverage": "Cuenta el promedio de tus intentos.",
       "fullyCorrect": "{{correct}} de {{total}} totalmente correctas",
+      "includesSubmitPoints_one": "Incluye {{count}} punto por entregar.",
+      "includesSubmitPoints_other": "Incluye {{count}} puntos por entregar.",
       "pointsOf": "{{earned}} de {{possible}} puntos",
       "writtenPending": "Tu respuesta escrita aún se está calificando. Vuelve a mirar pronto.",
       "yourAnswers": "Tus respuestas",
@@ -2519,7 +2534,8 @@
       "position": "posición {{n}}",
       "emptySlot": "Zona vacía para soltar, {{position}}",
       "moveUp": "Mover {{position}} hacia arriba",
-      "moveDown": "Mover {{position}} hacia abajo"
+      "moveDown": "Mover {{position}} hacia abajo",
+      "keepOrder": "Mantener este orden"
     },
     "allItemsPlaced": "Todos los elementos colocados."
   },
@@ -4266,6 +4282,8 @@
     }
   },
   "studentAssignment": {
+    "deadLinkTitle": "Este enlace de clase ya no funciona.",
+    "deadLinkBody": "Selecciona tu clase de la lista.",
     "excludedTitle": "Esta tarea no es para ti",
     "excludedBody": "Tu docente no te asignó esta tarea. Consúltale si crees que es un error.",
     "attemptsLeft_one": "Te queda {{count}} intento.",
@@ -4521,7 +4539,8 @@
     "keepWidgetsTitle_one": "¿Conservar el widget de este recorrido?",
     "keepWidgetsTitle_other": "¿Conservar los {{count}} widgets de este recorrido?",
     "putBoardBack": "Dejar mi tablero como estaba",
-    "keepWidgets": "Conservarlos",
+    "keepWidgets_one": "Conservarlo",
+    "keepWidgets_other": "Conservarlos",
     "stepFallbackTitle": "Siguiente paso",
     "exit": "Salir del recorrido",
     "anchorMissing": "No se encontró en tu pantalla. Inténtalo de nuevo u omite este paso.",
@@ -4872,7 +4891,6 @@
       "body": "Mantén esta pestaña abierta. La actividad aparecerá aquí en cuanto tu maestro la abra.",
       "bodyOwn": "Mantén esta pestaña abierta. La actividad aparecerá aquí en cuanto se abra.",
       "paused": "En pausa",
-      "closed": "Cerrada",
       "opens": "Se abre {{day}} {{time}}"
     },
     "closed": {
@@ -4881,7 +4899,8 @@
     "pausedOverlay": {
       "title": "En pausa para tu clase",
       "aloneTitle": "Parado por ahora",
-      "body": "Mantén esta pestaña abierta para conservar tus respuestas."
+      "body": "Mantén esta pestaña abierta para conservar tus respuestas.",
+      "writingBody": "Mantén esta pestaña abierta para conservar tu texto."
     }
   },
   "glResults": {
@@ -5203,7 +5222,8 @@
     "tidyKeep": "Dejar el mío",
     "tidyUndo": "Deshacer",
     "tidyDone": "Ordenado.",
-    "tidyNoChange": "No hay nada que ordenar."
+    "tidyNoChange": "No hay nada que ordenar.",
+    "tidyFailed": "No se pudo ordenar. Inténtalo de nuevo."
   },
   "quizQuestionAudio": {
     "play": "Reproducir audio",
@@ -5290,7 +5310,8 @@
     "quizStudent": {
       "common": {
         "responseSubmitted": "Respuesta entregada.",
-        "drawRefused": "Ya no tienes acceso a este cuestionario."
+        "drawRefused": "Ya no tienes acceso a este cuestionario.",
+        "backToAssignments": "Volver a Professional Learning"
       },
       "closed": {
         "submitFailed": "No se pudo entregar. Revisa tu conexión e inténtalo de nuevo."
@@ -5330,6 +5351,7 @@
         "readyFlashcards": "Todas las tarjetas alcanzaron la meta. Entrega para terminar esta parte."
       },
       "assignment": {
+        "back": "Volver a Professional Learning",
         "unavailableBody": "Revisa el enlace e inténtalo de nuevo.",
         "closedBanner": "Esta parte se cerró el {{date}}. Puedes seguir estudiando. Tu progreso ya no cuenta.",
         "endedBanner": "Esta parte terminó. Puedes seguir estudiando. Tu progreso ya no cuenta.",

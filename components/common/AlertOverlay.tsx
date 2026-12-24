@@ -1,7 +1,9 @@
 import React, { useId, useRef } from 'react';
+import { useInertBehind } from '@/hooks/useInertBehind';
 import { useDialogFocus } from './useDialogFocus';
 
 interface AlertOverlayProps {
+  layer: 'page' | 'panel';
   className: string;
   icon: React.ReactNode;
   title: React.ReactNode;
@@ -12,6 +14,7 @@ interface AlertOverlayProps {
 }
 
 export const AlertOverlay: React.FC<AlertOverlayProps> = ({
+  layer,
   className,
   icon,
   title,
@@ -22,6 +25,8 @@ export const AlertOverlay: React.FC<AlertOverlayProps> = ({
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const id = useId();
+  const within = layer === 'page' ? 'page' : 'parent';
+  useInertBehind(rootRef, takesFocus ? within : 'nothing');
   useDialogFocus({ open: takesFocus, rootRef });
   return (
     <div
@@ -30,7 +35,9 @@ export const AlertOverlay: React.FC<AlertOverlayProps> = ({
       aria-modal="true"
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-body`}
-      className={`inset-0 flex flex-col items-center justify-center p-6 text-center backdrop-blur-xs ${className}`}
+      className={`${
+        layer === 'page' ? 'fixed z-quiz-lock' : 'absolute z-overlay'
+      } inset-0 flex flex-col items-center justify-center p-6 text-center backdrop-blur-xs ${className}`}
     >
       {icon}
       <h2 id={`${id}-title`} className="mb-4 text-4xl font-black text-white">

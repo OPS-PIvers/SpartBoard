@@ -145,7 +145,13 @@ export function AssignedSplit<T extends SplitItem>({
     );
   if (items.length === 0)
     return (
-      <ScaledEmptyState icon={Inbox} title={emptyTitle} subtitle={emptySub} />
+      <ScaledEmptyState
+        icon={Inbox}
+        title={emptyTitle}
+        subtitle={emptySub}
+        titleClassName="text-slate-700"
+        subtitleClassName="text-slate-500"
+      />
     );
 
   const itemButton = (i: T, index: number) => {
@@ -308,17 +314,22 @@ export function AssignedSplit<T extends SplitItem>({
     ) : cls ? (
       renderClass(cls)
     ) : (
-      <ScaledEmptyState icon={Inbox} title="No classes yet" subtitle="" />
+      <ScaledEmptyState
+        icon={Inbox}
+        title="No classes yet"
+        subtitle=""
+        titleClassName="text-slate-700"
+      />
     );
 
   return (
     <div
       data-assigned-split=""
-      className="flex min-h-0 flex-1 [@container(max-width:640px)]:flex-col"
+      className="flex min-h-0 flex-1 [@container(max-width:640px)]:flex-col [@container(max-width:640px)]:overflow-y-auto"
     >
-      <aside className="flex w-[min(280px,34cqw)] shrink-0 flex-col border-r border-slate-200 [@container(max-width:640px)]:max-h-[50%] [@container(max-width:640px)]:w-auto [@container(max-width:640px)]:overflow-y-auto [@container(max-width:640px)]:border-b [@container(max-width:640px)]:border-r-0">
+      <aside className="flex w-[min(280px,34cqw)] shrink-0 flex-col border-r border-slate-200 [@container(max-width:640px)]:w-auto [@container(max-width:640px)]:border-b [@container(max-width:640px)]:border-r-0">
         <div
-          className="flex shrink-0 flex-col"
+          className="flex shrink-0 flex-col [@container(min-width:421px)_and_(max-width:640px)]:grid [@container(min-width:421px)_and_(max-width:640px)]:grid-cols-2 [@container(min-width:421px)_and_(max-width:640px)]:items-center"
           style={{
             gap: 'min(6px, 1.4cqmin)',
             padding: 'min(10px, 2.2cqmin)',
@@ -372,7 +383,7 @@ export function AssignedSplit<T extends SplitItem>({
         </div>
       </aside>
       <section
-        className="min-w-0 flex-1 overflow-y-auto"
+        className="min-w-0 flex-1 overflow-y-auto [@container(max-width:640px)]:flex-none [@container(max-width:640px)]:overflow-visible"
         style={{
           padding: 'min(12px, 2.6cqmin) min(16px, 3.4cqmin) 16px',
         }}

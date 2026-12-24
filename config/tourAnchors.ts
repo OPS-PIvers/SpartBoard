@@ -2138,6 +2138,10 @@ export const TOUR_ANCHORS = {
     label: 'Speech to text switch for a modification group',
     panel: true,
   },
+  'assign-mods.any-browser': {
+    label: 'Allow any browser switch for a modification group',
+    panel: true,
+  },
   'assign-mods.printed': {
     label: 'Printed version switch for a modification group',
     panel: true,
@@ -7954,6 +7958,11 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'library-shell.assigned-menu-settings': {
+    label: 'Settings, in an Assigned row menu',
+    persists: true,
+    panel: true,
+  },
   'library-shell.assigned-move-to-done': {
     label: 'Move to Finished, in an Assigned row menu',
     persists: true,
@@ -8053,7 +8062,7 @@ export const TOUR_ANCHORS = {
     rows: true,
   },
   'library-shell.assigned-settings': {
-    label: 'Settings card under an assignment title on the Assigned tab',
+    label: 'Details card under an assignment title on the Assigned tab',
   },
   'library-shell.assigned-rail-select': {
     label: 'Quiz or class picker on a narrow Assigned tab',
@@ -15691,6 +15700,11 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'mini-app.results-class-picker': {
+    label: 'Class picker select in Mini App results',
+    perWidgetType: true,
+    panel: true,
+  },
   'mini-app.results-hide-names': {
     label: 'Hide student names button in the Mini App results view',
     perWidgetType: true,
@@ -19815,6 +19829,9 @@ export const TOUR_ANCHORS = {
   'video-activity.results-back': {
     label: 'Back button in video activity results',
   },
+  'video-activity.results-class-picker': {
+    label: 'Class picker select in video activity results',
+  },
   'video-activity.results-push-classroom': {
     label: 'Push Grades button in video activity results',
     persists: true,
@@ -21367,10 +21384,6 @@ export const TOUR_ANCHORS = {
     label: 'Learning target row on the student Grades page',
     perField: true,
   },
-  'gradebook.student-view.grade-row': {
-    label: 'Graded assignment row on the student Grades page',
-    perField: true,
-  },
   'gradebook.student-view.done-row': {
     label: 'Done assignment row on the student home page',
     perField: true,
@@ -21877,6 +21890,10 @@ export const TOUR_ANCHORS = {
   },
   'writing-results.back': {
     label: 'Back button in Writing results',
+    perWidgetType: true,
+  },
+  'writing-results.class-picker': {
+    label: 'Class picker select in Writing results',
     perWidgetType: true,
   },
   'writing-results.grade': {
@@ -22602,6 +22619,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.ordering-move-down': {
     label: 'Move down arrow on an ordering item',
+  },
+  'student.quiz.ordering-keep': {
+    label: 'Keep this order button under an ordering list',
   },
   'student.quiz.ordering-reset': {
     label: 'Reset or Undo in an ordering word bank',

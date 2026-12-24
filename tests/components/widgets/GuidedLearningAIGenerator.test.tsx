@@ -127,6 +127,32 @@ describe('GuidedLearningAIGenerator — generate', () => {
   });
 });
 
+describe('GuidedLearningAIGenerator — failed draft', () => {
+  it('shows the error outside the scroll area, next to the button', async () => {
+    vi.clearAllMocks();
+    generateGuidedLearningMock.mockRejectedValue(
+      new Error("AI couldn't draft these steps. Try again in a few minutes.")
+    );
+    const { container } = render(
+      <GuidedLearningAIGenerator
+        mediaHome="drive"
+        onClose={vi.fn()}
+        onGenerated={vi.fn()}
+      />
+    );
+    await seedOneImage();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /draft with ai/i }));
+    });
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      "AI couldn't draft these steps. Try again in a few minutes."
+    );
+    expect(container.querySelector('.overflow-y-auto')).not.toBeNull();
+    expect(alert.closest('.overflow-y-auto')).toBeNull();
+  });
+});
+
 describe('GuidedLearningAIGenerator — media home', () => {
   beforeEach(() => {
     vi.clearAllMocks();

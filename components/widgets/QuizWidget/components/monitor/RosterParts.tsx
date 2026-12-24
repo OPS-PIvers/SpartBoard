@@ -535,10 +535,13 @@ const SUPPORT_MARK_WHEN = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
+const supportName = ({ byName = '' }: SupportRunMark): string =>
+  byName === '' ? 'Support staff' : byName;
+
 const RosterSupportNote: React.FC<{ mark: SupportRunMark }> = ({ mark }) => (
   <div className="mt-1 border-t border-slate-100 px-3 pb-1 pt-2 text-xs">
     <p className="font-medium text-slate-700">
-      {SUPPORT_ACTION_WORDS[mark.action]} by {mark.byName || 'Support staff'}
+      {SUPPORT_ACTION_WORDS[mark.action]} by {supportName(mark)}
     </p>
     <p className="text-slate-500">{SUPPORT_MARK_WHEN.format(mark.at)}</p>
   </div>
@@ -559,7 +562,7 @@ export const RosterSupportChip: React.FC<{
       }}
     >
       <HandHeart aria-hidden style={rosterIconSize} />
-      {word} by {mark.byName || 'Support staff'}
+      {word} by {supportName(mark)}
     </span>
   );
 };

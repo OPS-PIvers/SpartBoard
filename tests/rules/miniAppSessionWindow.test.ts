@@ -104,6 +104,7 @@ describe('mini_app_sessions window edits', () => {
         openAt: Date.now(),
         closeAt: later,
         dueAt: later,
+        dueAtByClassId: { [CLASS_A]: later },
       })
     );
     await assertSucceeds(

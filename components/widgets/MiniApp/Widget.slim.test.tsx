@@ -148,4 +148,25 @@ describe('MiniAppWidget slim activeApp', () => {
     render(<MiniAppWidget widget={widget()} />);
     await waitFor(() => expect(screen.getByText('Assign')).toBeTruthy());
   });
+
+  it.each([
+    ['teacher-1', 'This app was deleted from your library.'],
+    ['teacher-2', "This app can't be shown here."],
+  ])(
+    'says so and offers no Assign when the library app of %s is gone',
+    async (libraryOwnerUid, message) => {
+      vi.mocked(getDoc).mockResolvedValue({ exists: () => false } as never);
+      const shared = widget();
+      render(
+        <MiniAppWidget
+          widget={{
+            ...shared,
+            config: { activeApp: { ...slim, libraryOwnerUid } },
+          }}
+        />
+      );
+      expect(await screen.findByText(message)).toBeTruthy();
+      expect(screen.queryByText('Assign')).toBeNull();
+    }
+  );
 });

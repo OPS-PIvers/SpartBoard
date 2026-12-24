@@ -16,7 +16,7 @@ const STATE_LABEL: Record<EffectivePeriodState, string> = {
   paused: 'Paused',
   closed: 'Closed',
   scheduled: 'Scheduled',
-  ended: 'Ended',
+  ended: 'Closed',
 };
 
 const formatClock = (ms: number): string =>
@@ -135,6 +135,7 @@ export const ClassPicker: React.FC<{
   toggleAnchor?: TourAnchorAttrs;
   selectAnchor?: TourAnchorAttrs;
   labelFor?: (name: string) => string;
+  periodAccess?: Record<string, PeriodAccess>;
 }> = ({
   names,
   selected,
@@ -144,6 +145,7 @@ export const ClassPicker: React.FC<{
   toggleAnchor,
   selectAnchor = tourTypeAttr('quiz-monitor.period-class-picker', 'quiz'),
   labelFor = (name) => name,
+  periodAccess,
 }) => {
   const [busy, setBusy] = useState(false);
   const paused = status === 'paused';
@@ -152,8 +154,22 @@ export const ClassPicker: React.FC<{
     : status === 'waiting'
       ? 'Not started'
       : status === 'ended'
-        ? 'Ended'
+        ? 'Closed'
         : 'Live';
+  const rows = useEntries(periodAccess ?? {}, null);
+  const stateOf = (name: string): string => {
+    const row =
+      status === 'ended'
+        ? undefined
+        : (rows.find((r) => r.key === name) ??
+          rows.find((r) => r.access.label === name));
+    return row ? STATE_LABEL[row.state] : state;
+  };
+  const states = names.map(stateOf);
+  const liveCount = states.filter((s) => s === 'Live').length;
+  const allState = states.every((s) => s === states[0])
+    ? (states[0] ?? state)
+    : `${liveCount} of ${names.length} live`;
   const text = {
     fontSize: 'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
   };
@@ -186,7 +202,7 @@ export const ClassPicker: React.FC<{
           <option value="">All classes</option>
           {names.map((name) => (
             <option key={name} value={name}>
-              {labelFor(name)} · {state}
+              {labelFor(name)} · {stateOf(name)}
             </option>
           ))}
         </select>
@@ -195,7 +211,7 @@ export const ClassPicker: React.FC<{
             className="whitespace-nowrap font-sans font-bold text-brand-blue-dark"
             style={text}
           >
-            {state}
+            {allState}
           </span>
         )}
       </div>

@@ -1,0 +1,1 @@
+- **AB-706 Submitted students still counted as let in** (S, behind `assignment-page`). From the December 24 2026 test of the hidden features. Flashcards and Writing rows keep counting a student under "let in" after they submit. Quiz drops them. Feed the submitted ids to `heldStudentsData.ts` for both kinds. Done when a test shows the count fall after a submission.

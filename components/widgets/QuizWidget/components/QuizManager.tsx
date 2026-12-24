@@ -172,6 +172,7 @@ import { PersonalLearningTargetsModal } from './PersonalLearningTargetsModal';
 import { countItemsByFolder } from '@/components/common/library/folderFilters';
 import { useFolders } from '@/hooks/useFolders';
 import { useSessionViewCount } from '@/hooks/useSessionViewCount';
+import { PanelEmptyState } from '@/components/common/PanelEmptyState';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useAuth } from '@/context/useAuth';
 import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
@@ -475,6 +476,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     onPreview,
     onStudentView,
     onLoadQuizData,
+    assignedLoaders,
     onResults,
     onDelete,
     onDuplicate,
@@ -2678,7 +2680,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           assignments={assignments}
           loading={assignmentsLoading}
           quizzes={quizzes}
-          loadQuizData={onLoadQuizData}
+          quizLoaders={assignedLoaders}
           rosters={rosters}
           lifecycle={classLifecycle}
           pinnedId={config.activeAssignmentId ?? null}
@@ -2699,13 +2701,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
               ? 'Share a quiz from the Library.'
               : 'Assign a quiz from the Library.'
           }
-          onMonitor={(a) => void (onArchiveMonitor ?? noop)(a)}
-          onResults={(a) => void (onArchiveResults ?? noop)(a)}
-          onPublish={
-            onArchivePublishScores
-              ? (a) => void onArchivePublishScores(a)
-              : undefined
-          }
+          onMonitor={onArchiveMonitor ?? noop}
+          onResults={onArchiveResults ?? noop}
+          onReopenStudents={onArchiveReopenStudents}
+          onPublish={onArchivePublishScores}
           legacyPrimary={(a) => {
             const { primary } = buildArchiveActions(a, 'active');
             return primary
@@ -3243,7 +3242,7 @@ const AssignmentsList: React.FC<{
   }
   if (assignments.length === 0) {
     return (
-      <ScaledEmptyState icon={Inbox} title={emptyTitle} subtitle={emptySub} />
+      <PanelEmptyState icon={Inbox} title={emptyTitle} subtitle={emptySub} />
     );
   }
 

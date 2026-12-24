@@ -103,3 +103,42 @@ describe('ToolDockItem — restore popover Escape dismissal', () => {
     }
   });
 });
+
+describe('ToolDockItem restore list names', () => {
+  const show = (customLabel?: string, customTitle?: string) => {
+    render(
+      <ToolDockItem
+        tool={{ ...tool, type: 'lunchCount', label: 'Lunch' }}
+        customLabel={customLabel}
+        minimizedWidgets={[
+          {
+            ...makeMinimizedWidget('w1'),
+            type: 'lunchCount',
+            customTitle,
+          },
+        ]}
+        onAdd={vi.fn()}
+        onRestore={vi.fn()}
+        onDelete={vi.fn()}
+        onDeleteAll={vi.fn()}
+        onRemoveFromDock={vi.fn()}
+        isEditMode={false}
+        onLongPress={vi.fn()}
+        globalStyle={globalStyle}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(customLabel ?? 'Lunch') })
+    );
+    return document.querySelector('[data-tour^="dock.minimized-restore"]')
+      ?.textContent;
+  };
+
+  it('uses the Dock name, then the admin name, then the teacher title', () => {
+    expect(show()).toBe('Lunch');
+    cleanup();
+    expect(show('Cafeteria')).toBe('Cafeteria');
+    cleanup();
+    expect(show('Cafeteria', 'Our lunch')).toBe('Our lunch');
+  });
+});

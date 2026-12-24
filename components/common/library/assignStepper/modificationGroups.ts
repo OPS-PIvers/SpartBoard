@@ -34,6 +34,7 @@ export interface ModificationGroup {
   modificationLevel?: 2;
   questionIds?: string[];
   printed?: boolean;
+  anyBrowser?: boolean;
   carried?: CarriedRules;
 }
 
@@ -43,7 +44,6 @@ const CARRIED_FIELDS = [
   'tabAwayLimit',
   'rubricOverrideByQuestion',
   'spellingHelp',
-  'skipSchoolProfile',
 ] as const satisfies readonly (keyof StudentOverride)[];
 
 export type CarriedRules = Pick<
@@ -95,6 +95,7 @@ export function groupFromStanding(
     ...(standing.questionIds?.length
       ? { questionIds: [...standing.questionIds] }
       : {}),
+    ...(standing.skipSchoolProfile === true ? { anyBrowser: true } : {}),
     ...(Object.keys(carried).length > 0 ? { carried } : {}),
   };
 }
@@ -141,6 +142,7 @@ export const isBlankGroup = (g: ModificationGroup): boolean =>
   !g.modifiedQuestions &&
   !g.questionIds?.length &&
   !g.printed &&
+  !g.anyBrowser &&
   !g.carried;
 
 export function withStandingGroups(
@@ -338,6 +340,7 @@ export function overrideForGroup(
   Object.assign(next, modificationLevelFields(modificationLevelOf(group)));
   if (group.questionIds?.length) next.questionIds = [...group.questionIds];
   if (group.printed) next.onPaper = true;
+  if (group.anyBrowser) next.skipSchoolProfile = true;
   if (group.carried) Object.assign(next, group.carried);
   return next;
 }
@@ -424,6 +427,7 @@ export function groupRuleLabels(
   if (supports > 0)
     parts.push(supports === 1 ? '1 support' : `${supports} supports`);
   if (group.printed) parts.push('printed version');
+  if (group.anyBrowser) parts.push('any browser');
   return parts;
 }
 
@@ -453,7 +457,6 @@ export function formatModificationGroupsValue(
 const KEPT_ON_EDIT = [
   'rubricOverrideByQuestion',
   'spellingHelp',
-  'skipSchoolProfile',
   'openAt',
   'closeAt',
   'onPaper',

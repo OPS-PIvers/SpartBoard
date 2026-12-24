@@ -26,6 +26,8 @@ import {
   type AssignedResponse,
 } from '@/utils/assignedStatus';
 
+import { miniAppRowResponses } from '@/components/widgets/MiniApp/utils/miniAppAssignedResponses';
+
 const NOW = 1_000_000;
 
 const row = (over: Partial<PeriodAccess> = {}): PeriodAccess => ({
@@ -386,5 +388,26 @@ describe('class averages', () => {
     );
     expect(input.classes[0].avgPct).toBe(75);
     expect(input.classes[0].toGrade).toBeNull();
+  });
+});
+
+describe('an older staff assignment whose record has no audience', () => {
+  const staffRow = { staffEmail: 'pat@orono.k12.mn.us', staffName: 'Pat' };
+
+  it('reads Staff from the video responses the row already loads', () => {
+    const input = videoActivityAssignedInput(
+      va({ className: 'Volcanoes - Dec 1' }),
+      loaded([videoActivityAssignedResponse({ completedAt: 5, ...staffRow })])
+    );
+    expect(input.classes[0].label).toBe('Staff');
+  });
+
+  it('reads Staff from the mini app submissions the row already loads', () => {
+    const app = { ...base, appTitle: 'App', status: 'active' } as never;
+    const label = (docs: object[]) =>
+      miniAppAssignedInput(app, loaded(miniAppRowResponses({}, docs)))
+        .classes[0].label;
+    expect(label([staffRow])).toBe('Staff');
+    expect(label([{ best: null }])).toBe('');
   });
 });

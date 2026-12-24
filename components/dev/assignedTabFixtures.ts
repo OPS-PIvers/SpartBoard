@@ -415,6 +415,8 @@ export const loadAssignedQuiz = (meta: QuizMetadata): Promise<QuizData> =>
     ],
   } as unknown as QuizData);
 
+export const ASSIGNED_LOADERS = { loadQuizFile: loadAssignedQuiz };
+
 export const VA_ASSIGNED_FIXTURES: VideoActivityAssignment[] = [
   ...ASSIGNED_FIXTURES.filter((a) => !a.paper).map(
     (a): VideoActivityAssignment => ({

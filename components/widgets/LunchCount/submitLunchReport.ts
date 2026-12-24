@@ -27,6 +27,7 @@ const SHOWN_CODES = new Set([
   'functions/permission-denied',
   'functions/invalid-argument',
   'functions/unauthenticated',
+  'functions/resource-exhausted',
 ]);
 
 export function submitErrorMessage(err: unknown): string {

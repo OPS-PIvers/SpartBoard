@@ -411,7 +411,7 @@ describe('runConversion', () => {
         key: 'import-ai-flashcards',
         limit: 20,
         message:
-          'Flashcards with AI limit reached (20 per day). Try again tomorrow.',
+          'Flashcards import AI limit reached (20 per day). Try again tomorrow.',
       },
       'universal-import'
     );

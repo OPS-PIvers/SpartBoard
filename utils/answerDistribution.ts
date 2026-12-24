@@ -1,7 +1,7 @@
 import type { PaperTranscriptState, QuizQuestion } from '@/types';
 import { groupAnswersByOption } from '@/utils/quizQuestionDrilldown';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
-import { displayFibAnswer } from '@/utils/quizFibBlanks';
+import { formatQuizAnswerText } from '@/utils/assignmentExportShared';
 import { gradingPaperTranscript } from '@/utils/paperWritten';
 
 export interface AnswerDistributionRow {
@@ -25,13 +25,18 @@ export function distributionFromAnswers<Q extends DistributionQuestion>(
   answers: readonly string[],
   gradeAnswer: (q: Q, answer: string) => { isCorrect: boolean }
 ): AnswerDistribution {
-  const entries = answers.map((answer) => ({ answer, item: null }));
+  const entries = answers.map((answer) => ({ answer, item: answer }));
   return {
     totalAnswered: entries.length,
     rows: groupAnswersByOption(question, entries).map((g) => ({
-      label: displayFibAnswer(g.label),
+      label:
+        question.type === 'MA'
+          ? g.label
+          : formatQuizAnswerText(question, { answer: g.label }),
       count: g.items.length,
-      isCorrect: g.isKey ?? gradeAnswer(question, g.label).isCorrect,
+      isCorrect:
+        g.isKey ??
+        [g.label, ...g.items].some((a) => gradeAnswer(question, a).isCorrect),
     })),
   };
 }

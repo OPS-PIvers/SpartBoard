@@ -10,14 +10,22 @@ export interface ReopenPick extends ReopenStudentOption {
 export function buildReopenOptions(
   names: readonly { key: string; name: string; response: QuizResponse }[],
   notJoined: readonly NotJoinedStudent[],
-  session: Pick<QuizSession, 'classPeriodByClassId'>
+  session: Pick<QuizSession, 'classPeriodByClassId' | 'periodAccess'>,
+  classKey?: string | null
 ): ReopenPick[] {
+  const className = classKey
+    ? (session.classPeriodByClassId?.[classKey] ??
+      session.periodAccess?.[classKey]?.label)
+    : undefined;
+  const inClass = (classId: string | undefined, period: string | undefined) =>
+    !classKey || (classId ? classId === classKey : period === className);
   const out: ReopenPick[] = [];
   const seen = new Set<string>();
   for (const { key, name, response: r } of names) {
     if (!r.studentUid || key !== r.studentUid || seen.has(r.studentUid))
       continue;
     seen.add(r.studentUid);
+    if (!inClass(r.classId, r.classPeriod)) continue;
     const done = r.status === 'completed';
     out.push({
       key,
@@ -36,6 +44,7 @@ export function buildReopenOptions(
   }
   for (const s of notJoined) {
     if (!s.studentUid || seen.has(s.studentUid)) continue;
+    if (s.periodKey !== classKey && !inClass(undefined, s.period)) continue;
     seen.add(s.studentUid);
     out.push({
       key: `roster:${s.key}`,

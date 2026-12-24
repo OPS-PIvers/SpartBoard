@@ -3,6 +3,7 @@ import type {
   QuizCountedChoices,
   QuizData,
   QuizOrderEntry,
+  QuizQuestion,
   QuizResponseAnswer,
   QuizSection,
   QuizSessionBankSlot,
@@ -28,6 +29,11 @@ export function sessionSectionsFor(
   const records = new Map((quiz.sections ?? []).map((s) => [s.id, s]));
   if (records.size === 0) return [];
   const questionIds = new Set(quiz.questions.map((q) => q.id));
+  const groupOf = new Map(
+    quiz.questions.flatMap((q) =>
+      q.partGroup ? [[q.id, q.partGroup] as const] : []
+    )
+  );
   const pools = new Map(sessionSlots.map((s) => [s.id, s.poolQuestionIds]));
   const out: QuizSessionSection[] = [];
   const claimed = new Set<string>();
@@ -48,7 +54,64 @@ export function sessionSectionsFor(
       for (const id of pools.get(entry.id) ?? []) claim(id);
     }
   }
-  return out.filter((s) => s.questionIds.length > 0);
+  return out
+    .filter((s) => s.questionIds.length > 0)
+    .map((s) => withCountInQuestions(withPartGroups(s, groupOf)));
+}
+
+export function countInWholeQuestions(
+  count: number | undefined,
+  questions: number,
+  parts: number
+): number | undefined {
+  if (count === undefined || questions < 2) return count;
+  if (count < questions || count >= parts) return count;
+  const whole = Math.round((count * questions) / parts);
+  return Math.min(Math.max(whole, 1), questions - 1);
+}
+
+function withCountInQuestions(section: QuizSessionSection): QuizSessionSection {
+  const chooseCount = countInWholeQuestions(
+    section.chooseCount,
+    sectionChoices(section).length,
+    section.questionIds.length
+  );
+  return chooseCount === section.chooseCount
+    ? section
+    : { ...section, chooseCount };
+}
+
+export function withCurrentParts(
+  section: QuizSessionSection,
+  questions: readonly Pick<QuizQuestion, 'id' | 'partGroup'>[]
+): QuizSessionSection {
+  const { partGroups, ...rest } = section;
+  const groupOf = new Map(Object.entries(partGroups ?? {}));
+  for (const q of questions) {
+    if (q.partGroup) groupOf.set(q.id, q.partGroup);
+    else groupOf.delete(q.id);
+  }
+  return withCountInQuestions(withPartGroups(rest, groupOf));
+}
+
+function withPartGroups(
+  section: QuizSessionSection,
+  groupOf: ReadonlyMap<string, string>
+): QuizSessionSection {
+  const sizes = new Map<string, number>();
+  for (const id of section.questionIds) {
+    const group = groupOf.get(id);
+    if (group) sizes.set(group, (sizes.get(group) ?? 0) + 1);
+  }
+  const partGroups = Object.fromEntries(
+    section.questionIds.flatMap((id) => {
+      const group = groupOf.get(id);
+      return group && (sizes.get(group) ?? 0) > 1 ? [[id, group]] : [];
+    })
+  );
+  return Object.keys(partGroups).length > 0
+    ? { ...section, partGroups }
+    : section;
 }
 
 function cleanSection(section: QuizSection): QuizSection {
@@ -79,7 +142,7 @@ export function sectionOfQuestion(
 }
 
 export function servedSectionQuestionIds(
-  section: QuizSessionSection,
+  section: Pick<QuizSessionSection, 'questionIds'>,
   servedIds?: readonly string[]
 ): string[] {
   if (!servedIds || servedIds.length === 0) return [...section.questionIds];
@@ -87,11 +150,31 @@ export function servedSectionQuestionIds(
   return section.questionIds.filter((id) => served.has(id));
 }
 
+export function sectionChoices(
+  section: Pick<QuizSessionSection, 'questionIds' | 'partGroups'>,
+  servedIds?: readonly string[]
+): string[][] {
+  const choices: string[][] = [];
+  const byGroup = new Map<string, string[]>();
+  for (const id of servedSectionQuestionIds(section, servedIds)) {
+    const group = section.partGroups?.[id];
+    const choice = group ? byGroup.get(group) : undefined;
+    if (choice) {
+      choice.push(id);
+      continue;
+    }
+    const started = [id];
+    if (group) byGroup.set(group, started);
+    choices.push(started);
+  }
+  return choices;
+}
+
 export function effectiveChooseCount(
   section: QuizSessionSection,
   servedIds?: readonly string[]
 ): number | undefined {
-  const total = servedSectionQuestionIds(section, servedIds).length;
+  const total = sectionChoices(section, servedIds).length;
   const count = section.chooseCount;
   return count !== undefined && count < total ? count : undefined;
 }
@@ -124,6 +207,15 @@ export function isSectionAnswered(
   return answers.some((a) => a.questionId === questionId && hasContent(a));
 }
 
+function answeredChoices(
+  choices: readonly string[][],
+  answers: readonly SectionAnswer[]
+): string[][] {
+  return choices.filter((ids) =>
+    ids.some((id) => isSectionAnswered(answers, id))
+  );
+}
+
 export function chosenQuestionIds(
   section: QuizSessionSection,
   answers: readonly SectionAnswer[],
@@ -133,23 +225,22 @@ export function chosenQuestionIds(
   const served = servedSectionQuestionIds(section, servedIds);
   const count = effectiveChooseCount(section, servedIds);
   if (count === undefined) return served;
-  const chosen = new Set<string>();
-  const add = (ids: readonly string[]) => {
-    for (const id of ids) {
+  const choices = sectionChoices(section, servedIds);
+  const chosen = new Set<string[]>();
+  const add = (list: readonly string[][]) => {
+    for (const choice of list) {
       if (chosen.size >= count) return;
-      chosen.add(id);
+      chosen.add(choice);
     }
   };
+  const answered = answeredChoices(choices, answers);
   if (picked) {
-    add(
-      served.filter(
-        (id) => picked.includes(id) && isSectionAnswered(answers, id)
-      )
-    );
+    add(answered.filter((ids) => ids.some((id) => picked.includes(id))));
   }
-  add(served.filter((id) => isSectionAnswered(answers, id)));
-  add(served);
-  return served.filter((id) => chosen.has(id));
+  add(answered);
+  add(choices);
+  const kept = new Set([...chosen].flat());
+  return served.filter((id) => kept.has(id));
 }
 
 export function pickedForSection(
@@ -178,25 +269,37 @@ export function overAnsweredResponseSections(
     status?: string;
   },
   sections: readonly QuizSessionSection[] | undefined
-): { section: QuizSessionSection; count: number; answeredIds: string[] }[] {
+): {
+  section: QuizSessionSection;
+  count: number;
+  answeredIds: string[];
+  answeredPartIds: string[];
+}[] {
   if (response.status !== 'completed') return [];
   const answers = response.answers ?? [];
   return (sections ?? []).flatMap((section) => {
     if (section.notScored) return [];
     const count = effectiveChooseCount(section, response.servedQuestionIds);
     if (count === undefined) return [];
-    const answeredIds = servedSectionQuestionIds(
-      section,
-      response.servedQuestionIds
-    ).filter((id) =>
-      answers.some(
-        (a) =>
-          a.questionId === id &&
-          (!a.unresponded || a.unresponded === 'passed') &&
-          hasContent({ ...a, unresponded: undefined })
-      )
+    const choices = sectionChoices(section, response.servedQuestionIds).filter(
+      (ids) =>
+        answers.some(
+          (a) =>
+            ids.includes(a.questionId) &&
+            (!a.unresponded || a.unresponded === 'passed') &&
+            hasContent({ ...a, unresponded: undefined })
+        )
     );
-    return answeredIds.length > count ? [{ section, count, answeredIds }] : [];
+    return choices.length > count
+      ? [
+          {
+            section,
+            count,
+            answeredIds: choices.map(([first]) => first),
+            answeredPartIds: choices.flat(),
+          },
+        ]
+      : [];
   });
 }
 
@@ -219,8 +322,9 @@ export function notChosenQuestionIds(
     if (
       response.status !== 'completed' &&
       count !== undefined &&
-      servedSectionQuestionIds(section, response.servedQuestionIds).filter(
-        (id) => isSectionAnswered(answers, id)
+      answeredChoices(
+        sectionChoices(section, response.servedQuestionIds),
+        answers
       ).length < count
     ) {
       return [];
@@ -312,7 +416,7 @@ export function sectionAwareMaxPoints(
   const pts = (q: { points?: number }) => q.points ?? 1;
   const inCounted = new Map<string, QuizSessionSection>();
   for (const s of sections ?? []) {
-    if (s.chooseCount && s.chooseCount < s.questionIds.length) {
+    if (effectiveChooseCount(s) !== undefined) {
       for (const id of s.questionIds) inCounted.set(id, s);
     }
   }
@@ -320,7 +424,7 @@ export function sectionAwareMaxPoints(
   const unscored = new Set(
     (sections ?? []).flatMap((s) => (s.notScored ? s.questionIds : []))
   );
-  const bySection = new Map<string, number[]>();
+  const bySection = new Map<QuizSessionSection, Map<string, number>>();
   for (const q of questions) {
     if (unscored.has(q.id)) continue;
     const section = inCounted.get(q.id);
@@ -328,14 +432,17 @@ export function sectionAwareMaxPoints(
       total += pts(q);
       continue;
     }
-    bySection.set(section.id, [...(bySection.get(section.id) ?? []), pts(q)]);
+    const choices = bySection.get(section) ?? new Map<string, number>();
+    const [choice] = sectionChoices(section).find((ids) =>
+      ids.includes(q.id)
+    ) ?? [q.id];
+    choices.set(choice, (choices.get(choice) ?? 0) + pts(q));
+    bySection.set(section, choices);
   }
-  for (const [id, values] of bySection) {
-    const count =
-      (sections ?? []).find((s) => s.id === id)?.chooseCount ?? values.length;
-    total += [...values]
+  for (const [section, choices] of bySection) {
+    total += [...choices.values()]
       .sort((a, b) => b - a)
-      .slice(0, count)
+      .slice(0, section.chooseCount)
       .reduce((a, b) => a + b, 0);
   }
   return total;
@@ -353,12 +460,16 @@ export function sectionProgress(
   answers: readonly SectionAnswer[],
   servedIds?: readonly string[]
 ): SectionProgress {
-  const served = servedSectionQuestionIds(section, servedIds);
+  const required = effectiveChooseCount(section, servedIds);
+  const items =
+    required === undefined
+      ? servedSectionQuestionIds(section, servedIds).map((id) => [id])
+      : sectionChoices(section, servedIds);
   return {
     section,
-    total: served.length,
-    required: effectiveChooseCount(section, servedIds) ?? served.length,
-    answered: served.filter((id) => isSectionAnswered(answers, id)).length,
+    total: items.length,
+    required: required ?? items.length,
+    answered: answeredChoices(items, answers).length,
   };
 }
 
@@ -374,10 +485,11 @@ export function isLockedByChooseCount(
   if (count === undefined || isSectionAnswered(answers, questionId)) {
     return false;
   }
-  const answered = servedSectionQuestionIds(section, servedIds).filter((id) =>
-    isSectionAnswered(answers, id)
-  ).length;
-  return answered >= count;
+  const answered = answeredChoices(sectionChoices(section, servedIds), answers);
+  return (
+    answered.length >= count &&
+    !answered.some((ids) => ids.includes(questionId))
+  );
 }
 
 export function overAnsweredSections(
@@ -387,8 +499,8 @@ export function overAnsweredSections(
   return (sections ?? []).flatMap((section) => {
     const count = effectiveChooseCount(section);
     if (count === undefined) return [];
-    const answered = section.questionIds.filter((id) =>
-      answeredIds.has(id)
+    const answered = sectionChoices(section).filter((ids) =>
+      ids.some((id) => answeredIds.has(id))
     ).length;
     return answered > count ? [{ section, answered }] : [];
   });
@@ -399,7 +511,7 @@ export function chooseLineFor(
   servedIds?: readonly string[]
 ): string | null {
   const count = effectiveChooseCount(section, servedIds);
-  const total = servedSectionQuestionIds(section, servedIds).length;
+  const total = sectionChoices(section, servedIds).length;
   return count === undefined
     ? null
     : `Answer any ${count} of these ${total} questions.`;
@@ -428,15 +540,22 @@ export function shuffleWithinSections<T extends { id: string }>(
 
 export function sectionQuestionCounts(
   order: readonly { kind: string; id: string }[],
-  slotCounts: ReadonlyMap<string, number>
+  slotCounts: ReadonlyMap<string, number>,
+  partGroupOf?: ReadonlyMap<string, string | undefined>
 ): Map<string, number> {
   const counts = new Map<string, number>();
   let current: string | null = null;
+  let seen = new Set<string>();
   for (const entry of order) {
     if (entry.kind === 'section') {
       current = entry.id;
       counts.set(current, 0);
+      seen = new Set();
     } else if (current) {
+      const group =
+        entry.kind === 'question' ? partGroupOf?.get(entry.id) : undefined;
+      if (group && seen.has(group)) continue;
+      if (group) seen.add(group);
       const add = entry.kind === 'slot' ? (slotCounts.get(entry.id) ?? 0) : 1;
       counts.set(current, (counts.get(current) ?? 0) + add);
     }

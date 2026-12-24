@@ -77,6 +77,15 @@ describe('WorkRow', () => {
     expect(row?.className).toContain('opacity-60');
   });
 
+  it('says Closed for a class the teacher closed', () => {
+    const assignment = manual('closed');
+    const row = assignment.periodGate?.periodAccess?.c1;
+    if (row) row.closedAt = NOW - 1;
+    renderRow({ assignment, state: 'open' });
+    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.queryByText('Upcoming')).toBeNull();
+  });
+
   it('says Paused for a paused class and keeps the row listed (D22)', () => {
     renderRow({ assignment: manual('paused'), state: 'open' });
     expect(screen.getByText('Paused')).toBeInTheDocument();
@@ -276,6 +285,24 @@ describe('WorkRow', () => {
     expect(screen.getByText('Missing · still open')).toBeInTheDocument();
     expect(screen.getByText(/was due/)).toBeInTheDocument();
   });
+
+  it.each(['closed', 'paused'] as const)(
+    'drops still open and the closing date on a %s missing row',
+    (state) => {
+      renderRow({
+        assignment: {
+          ...manual(state),
+          dueAt: NOW - 86_400_000,
+          closeAt: NOW + 86_400_000,
+        },
+        state: 'missing-open',
+      });
+      expect(screen.getByText('Missing')).toBeInTheDocument();
+      expect(screen.queryByText(/still open/)).toBeNull();
+      expect(screen.getByText(/^was due/)).toBeInTheDocument();
+      expect(screen.queryByText(/closes/)).toBeNull();
+    }
+  );
 });
 
 describe('WorkRow school Chrome profile', () => {

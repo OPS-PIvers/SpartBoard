@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -30,10 +30,14 @@ export const TidyUpPreview: React.FC<TidyUpPreviewProps> = ({
   light = false,
 }) => {
   const { t } = useTranslation();
+  const bringIntoView = useCallback((panel: HTMLElement | null) => {
+    panel?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
   return (
     <section
+      ref={bringIntoView}
       aria-label={t('dictate.tidyUp', 'Tidy up')}
-      className={`space-y-3 rounded-2xl border-2 p-4 text-base ${panelTone(light)}`}
+      className={`scroll-my-4 space-y-3 rounded-2xl border-2 p-4 text-base ${panelTone(light)}`}
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <div>

@@ -167,6 +167,38 @@ describe('RunAssignedTab', () => {
     ]);
   });
 
+  it.each(['onMonitor', 'onResults'] as const)(
+    'Monitor on a class row carries that class through %s',
+    async (via) => {
+      const open = vi.fn();
+      renderTab(
+        [
+          ma({
+            periodAccess: {
+              p1: row('P1', { state: 'open' }),
+              p2: row('P2', { state: 'open' }),
+            },
+          }),
+        ],
+        {},
+        undefined,
+        undefined,
+        {
+          split: { kindLabel: 'App', searchPlaceholder: 'Search' },
+          onMonitor: undefined,
+          [via]: open,
+        }
+      );
+      await userEvent.click(
+        screen.getAllByRole('button', { name: /^Monitor/ })[1]
+      );
+      expect(open).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'a1' }),
+        'p2'
+      );
+    }
+  );
+
   it('a not yet opened row keeps links and settings', () => {
     renderTab([ma({ periodAccess: { p2: row('P2') } })]);
     expect(menuItems()).toEqual([

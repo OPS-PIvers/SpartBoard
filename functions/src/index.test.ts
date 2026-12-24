@@ -3827,7 +3827,7 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
     });
 
     await expect(handler(VALID_DATA, { auth: NON_ADMIN_AUTH })).rejects.toThrow(
-      'Gemini functions are currently restricted to administrators.'
+      'Only administrators can use AI.'
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -3842,7 +3842,7 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
       }),
     });
     await expect(handler(VALID_DATA, { auth: NON_ADMIN_AUTH })).rejects.toThrow(
-      'You do not have access to Gemini functions.'
+      "Your account doesn't have access to AI."
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -3858,7 +3858,7 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
     });
 
     await expect(handler(VALID_DATA, { auth: NON_ADMIN_AUTH })).rejects.toThrow(
-      'You do not have access to Gemini beta functions.'
+      "Your account doesn't have access to AI."
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -3917,9 +3917,7 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
 
     await expect(
       handler(VALID_DATA, { auth: UNVERIFIED_ADMIN_AUTH })
-    ).rejects.toThrow(
-      'Gemini functions are currently restricted to administrators.'
-    );
+    ).rejects.toThrow('Only administrators can use AI.');
     expect(generateContentMock).not.toHaveBeenCalled();
   });
 });
@@ -4013,7 +4011,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
 
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow('mini-app-ai is currently disabled by an administrator.');
+    ).rejects.toThrow('Mini App AI is turned off by an administrator.');
   });
 
   it('throws permission-denied for a non-admin when mini-app-ai is admin-only', async () => {
@@ -4025,7 +4023,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
 
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow('mini-app-ai is currently restricted to administrators.');
+    ).rejects.toThrow('Only administrators can use Mini App AI.');
   });
 
   it('throws permission-denied for a non-beta user when mini-app-ai is beta-restricted', async () => {
@@ -4041,9 +4039,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
 
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow(
-      'You do not have access to the mini-app-ai beta feature.'
-    );
+    ).rejects.toThrow("Your account doesn't have access to Mini App AI.");
   });
 
   it('does not throw permission-denied for a beta user included in mini-app-ai betaUsers', async () => {
@@ -4080,7 +4076,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     );
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow('You do not have access to mini-app-ai.');
+    ).rejects.toThrow("Your account doesn't have access to Mini App AI.");
   });
 
   it('lets a teacher through when one of their buildings matches, including a legacy id', async () => {
@@ -4115,7 +4111,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     );
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow('You do not have access to Gemini functions.');
+    ).rejects.toThrow("Your account doesn't have access to AI.");
   });
 
   it('lets an internal-domain teacher through a minTier internal doc', async () => {
@@ -4158,9 +4154,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
 
     await expect(
       handler(MINI_APP_DATA, { auth: UNVERIFIED_BETA_AUTH })
-    ).rejects.toThrow(
-      'You do not have access to the mini-app-ai beta feature.'
-    );
+    ).rejects.toThrow("Your account doesn't have access to Mini App AI.");
   });
 
   it('lets a non-admin use Edit with AI', async () => {
@@ -4249,7 +4243,7 @@ describe('transcribeVideoWithGemini', () => {
 
   it('throws permission-denied when the permission doc does not exist', async () => {
     await expect(handler(VALID_DATA, { auth: NON_ADMIN_AUTH })).rejects.toThrow(
-      'Gemini audio transcription is not enabled. An administrator must enable it in Feature Permissions.'
+      'Video Activity AI is turned off by an administrator.'
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -4265,7 +4259,7 @@ describe('transcribeVideoWithGemini', () => {
       data: () => ({ enabled: false }),
     });
     await expect(handler(VALID_DATA, { auth: ADMIN_AUTH })).rejects.toThrow(
-      'Gemini functions are currently disabled by an administrator.'
+      'AI is turned off by an administrator.'
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -4280,7 +4274,7 @@ describe('transcribeVideoWithGemini', () => {
       }),
     });
     await expect(handler(VALID_DATA, { auth: NON_ADMIN_AUTH })).rejects.toThrow(
-      'You do not have access to Gemini audio transcription.'
+      "Your account doesn't have access to Video Activity AI."
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -4311,7 +4305,7 @@ describe('transcribeVideoWithGemini', () => {
     });
 
     await expect(handler(VALID_DATA, { auth: NON_ADMIN_AUTH })).rejects.toThrow(
-      'Gemini audio transcription is currently disabled.'
+      'Video Activity AI is turned off by an administrator.'
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -4327,7 +4321,7 @@ describe('transcribeVideoWithGemini', () => {
     });
 
     await expect(handler(VALID_DATA, { auth: NON_ADMIN_AUTH })).rejects.toThrow(
-      'Gemini audio transcription is restricted to administrators.'
+      'Only administrators can use Video Activity AI.'
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -4343,7 +4337,7 @@ describe('transcribeVideoWithGemini', () => {
     });
 
     await expect(handler(VALID_DATA, { auth: NON_ADMIN_AUTH })).rejects.toThrow(
-      'You do not have access to Gemini audio transcription.'
+      "Your account doesn't have access to Video Activity AI."
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -4410,9 +4404,7 @@ describe('transcribeVideoWithGemini', () => {
 
     await expect(
       handler(VALID_DATA, { auth: UNVERIFIED_ADMIN_AUTH })
-    ).rejects.toThrow(
-      'Gemini audio transcription is restricted to administrators.'
-    );
+    ).rejects.toThrow('Only administrators can use Video Activity AI.');
     expect(generateContentMock).not.toHaveBeenCalled();
   });
 });
@@ -4470,7 +4462,7 @@ describe('generateGuidedLearning', () => {
   it('throws permission-denied for a non-admin caller', async () => {
     await expect(
       handler({ images: [VALID_IMAGE] }, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow('Admin access required to use AI generation.');
+    ).rejects.toThrow('Only administrators can use Guided Learning AI.');
     expect(generateContentMock).not.toHaveBeenCalled();
   });
 
@@ -4479,7 +4471,7 @@ describe('generateGuidedLearning', () => {
 
     await expect(
       handler({ images: [VALID_IMAGE] }, { auth: UNVERIFIED_ADMIN_AUTH })
-    ).rejects.toThrow('Admin access required to use AI generation.');
+    ).rejects.toThrow('Only administrators can use Guided Learning AI.');
     expect(generateContentMock).not.toHaveBeenCalled();
   });
 
@@ -4567,7 +4559,7 @@ describe('generateGuidedLearning', () => {
     try {
       await expect(
         handler({ images: [VALID_IMAGE] }, { auth: NON_ADMIN_AUTH })
-      ).rejects.toThrow('guided-learning-ai is currently restricted');
+      ).rejects.toThrow('Only administrators can use Guided Learning AI.');
       expect(generateContentMock).not.toHaveBeenCalled();
     } finally {
       mockFirestoreState.docs.delete(key);
@@ -4617,7 +4609,7 @@ describe('draftGuidedLearningStepTextV1', () => {
           },
         }
       )
-    ).rejects.toThrow('Admin access required to use AI generation.');
+    ).rejects.toThrow('Only administrators can use Guided Learning AI.');
     expect(generateContentMock).not.toHaveBeenCalled();
   });
 
@@ -4715,7 +4707,7 @@ describe('per-widget AI switches', () => {
       betaUsers: [],
     });
     await expect(video(VIDEO_DATA, { auth: TEACHER })).rejects.toThrow(
-      'video-activity-ai is currently restricted to administrators.'
+      'Only administrators can use Video Activity AI.'
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -4727,7 +4719,7 @@ describe('per-widget AI switches', () => {
       betaUsers: [],
     });
     await expect(video(VIDEO_DATA, { auth: TEACHER })).rejects.toThrow(
-      'video-activity-ai is currently disabled by an administrator.'
+      'Video Activity AI is turned off by an administrator.'
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });
@@ -4747,7 +4739,7 @@ describe('per-widget AI switches', () => {
       .mockReturnValueOnce(usedFive as never)
       .mockReturnValueOnce(usedFive as never);
     await expect(video(VIDEO_DATA, { auth: TEACHER })).rejects.toThrow(
-      'Daily limit for video-activity-ai reached (5 per day).'
+      'Video Activity AI limit reached (5 per day). Try again tomorrow.'
     );
     expect(transactionSet).not.toHaveBeenCalled();
     expect(generateContentMock).not.toHaveBeenCalled();

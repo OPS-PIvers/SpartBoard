@@ -17,7 +17,19 @@ export const SUPPORT_RUN_MAX_MINUTES = 120;
 export interface SupportRunMark {
   action: SupportRunAction;
   at: number;
-  byName: string;
+  byName?: string;
+}
+
+export type SupportActors = Record<string, { at: number; name: string }>;
+
+export function namedSupportMark<T extends SupportRunMark>(
+  mark: T | null | undefined,
+  actor: SupportActors[string] | undefined
+): T | null {
+  if (!mark) return null;
+  return !mark.byName && actor?.at === mark.at
+    ? { ...mark, byName: actor.name }
+    : mark;
 }
 
 export interface SupportRunState {

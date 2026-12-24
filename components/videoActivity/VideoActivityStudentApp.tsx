@@ -27,6 +27,7 @@ import {
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
 import { usePeriodGate } from '@/hooks/usePeriodGate';
+import { canRetakeVideoNow } from '@/hooks/quizSession/retakeGate';
 import { auth, db } from '@/config/firebase';
 import { useStudentAuthBootstrap } from '@/hooks/useStudentAuthBootstrap';
 import { logError } from '@/utils/logError';
@@ -772,9 +773,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     isStudentRole &&
     !isViewOnly &&
     !isLive &&
-    session?.status !== 'ended' &&
-    !(windowGated && studentWindow.state === 'closed') &&
-    !(gated && !canEnter) &&
+    session != null &&
+    session.status !== 'ended' &&
+    canRetakeVideoNow(session, periodKeys, authedUid, pointer) &&
     myResponse != null &&
     isVaResponseCompleted(myResponse)
       ? remainingAttempts(
@@ -1050,7 +1051,8 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
           anything. */}
       {showResumeModal && (
         <AlertOverlay
-          className="absolute z-overlay bg-emerald-900/95"
+          layer="panel"
+          className="bg-emerald-900/95"
           icon={<UnlockIcon className="w-20 h-20 text-emerald-300 mb-6" />}
           title="Attempt Unlocked"
           body={

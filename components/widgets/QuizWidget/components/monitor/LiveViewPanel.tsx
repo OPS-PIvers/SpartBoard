@@ -47,6 +47,7 @@ import {
 import {
   LIVE_VIEW_RENEW_MS,
   liveViewClock,
+  localFileStamp,
   liveViewResponse,
   liveViewPlace,
   liveViewSession,
@@ -72,6 +73,7 @@ import { noticeDrawingForSession } from '@/utils/quizWhiteboardSession';
 import { getServerNow } from '@/utils/serverTime';
 import { formatAwayDuration } from '@/utils/tabAwayLimit';
 import type { MonitorStudent } from './useMonitorData';
+import { useWatchedStudent } from './useWatchedStudent';
 import { LiveLogList } from './LiveLogList';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
@@ -328,10 +330,12 @@ const LiveViewStatsList: React.FC<{
           {formatAwayDuration(now - stats.lastActivityAt)} ago
         </LiveViewStat>
       )}
-      <LiveViewStat label="Tab exits">
-        {stats.tabExits}
-        {stats.tabExits > 0 && `, ${formatAwayDuration(stats.awayMs)} away`}
-      </LiveViewStat>
+      {stats.tabExits !== null && (
+        <LiveViewStat label="Tab exits">
+          {stats.tabExits}
+          {stats.tabExits > 0 && `, ${formatAwayDuration(stats.awayMs)} away`}
+        </LiveViewStat>
+      )}
       {stats.input ? (
         <>
           <LiveViewStat label="Keys typed">{stats.input.keys}</LiveViewStat>
@@ -377,8 +381,7 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
   const canScreenshot =
     auth?.canAccessFeature?.(LIVE_VIEW_SCREENSHOT_FEATURE) === true;
 
-  const index = students.findIndex((s) => s.key === studentKey);
-  const student = index >= 0 ? students[index] : undefined;
+  const { student, name, prev, next } = useWatchedStudent(students, studentKey);
   const sessionId = session.id;
   const teacherUid = session.teacherUid;
   const assignmentId = session.assignmentId || session.id;
@@ -560,7 +563,7 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
       if (!blob) throw new Error('Empty screenshot');
       const file = await uploadDriveAsset(driveService, {
         blob,
-        name: `Live view - ${student.name} - ${new Date(at).toISOString().slice(0, 19).replace('T', ' ')}.png`,
+        name: `Live view - ${student.name} - ${localFileStamp(at)}.png`,
         folder: SCREENSHOT_FOLDER,
         audience: 'private',
       });
@@ -586,9 +589,6 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
         : null,
     [watched, response, override]
   );
-  const prev = index > 0 ? students[index - 1] : undefined;
-  const next =
-    index >= 0 && index < students.length - 1 ? students[index + 1] : undefined;
   const placedPart = questionId
     ? questionPartLabels(session.publicQuestions ?? []).get(questionId)
     : undefined;
@@ -596,7 +596,7 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
 
   return (
     <LiveViewFrame
-      name={student?.name ?? 'Student'}
+      name={name}
       onPrevious={prev ? () => onSelect(prev.key) : undefined}
       onNext={next ? () => onSelect(next.key) : undefined}
       onClose={onClose}

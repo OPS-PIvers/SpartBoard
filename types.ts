@@ -6,6 +6,7 @@ import type {
 import type { FocusSite } from '@/utils/focus/contract';
 import type {
   StudentVersionServed,
+  SupportActors,
   SupportRunMark,
   SupportRunState,
 } from '@/utils/supportStaff/contract';
@@ -3597,6 +3598,7 @@ export interface QuizPartsOpen {
 
 export interface QuizSessionSection extends QuizSection {
   questionIds: string[];
+  partGroups?: Record<string, string>;
 }
 
 export interface QuizCountedChoices {
@@ -5101,6 +5103,7 @@ export interface QuizAssignment
   overridesBySourcedId?: Record<string, StudentOverride>;
   excludedTargets?: StudentTargetRef[];
   overridesByStudentUid?: Record<string, StudentOverride>;
+  supportActors?: SupportActors;
   servedLanguageByStudentUid?: Record<string, string>;
   openAt?: number | null;
   closeAt?: number | null;
@@ -7229,6 +7232,7 @@ export interface WritingAssignmentRecord {
   targetGroupIds?: string[];
   overridesBySourcedId?: Record<string, StudentOverride>;
   excludedTargets?: StudentTargetRef[];
+  supportActors?: SupportActors;
   overridesByStudentUid?: Record<string, StudentOverride>;
   targetSkippedCount?: number;
   removedStudentRefs?: StudentTargetRef[];
@@ -8748,7 +8752,8 @@ export interface VideoActivityAssignment
   extends
     VideoActivityAssignmentSettings,
     SubLaunchedSessionFields,
-    PeriodAccessSessionFields {
+    PeriodAccessSessionFields,
+    AudienceSessionFields {
   id: string;
   activityId: string;
   activityTitle: string;
@@ -8779,7 +8784,8 @@ export interface VideoActivityAssignment
   removedStudentRefs?: StudentTargetRef[];
 }
 
-export interface MiniAppAssignment extends PeriodAccessSessionFields {
+export interface MiniAppAssignment
+  extends PeriodAccessSessionFields, AudienceSessionFields {
   id: string;
   sessionId: string;
   appId: string;

@@ -1,9 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PageProtectionGuards,
   ResultsPageGuards,
 } from '@/components/common/PageProtectionGuards';
+import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
 import { RESULTS_PROTECTION_DEFAULTS } from '@/types';
 import {
   getHandOffState,
@@ -493,5 +500,61 @@ describe('ResultsPageGuards', () => {
     render(<ResultsPageGuards protection={undefined} schoolProfile />);
     await act(() => Promise.resolve());
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('a full cover shuts off the page behind it', () => {
+  const Page = ({
+    needsProfile,
+    paused = false,
+    late = false,
+  }: {
+    needsProfile: boolean;
+    paused?: boolean;
+    late?: boolean;
+  }) => (
+    <main>
+      <div>
+        <button>Answer A</button>
+      </div>
+      {late && <button>Next question</button>}
+      {paused && <StudentPeriodPausedOverlay />}
+      <PageProtectionGuards
+        protections={{ ...OFF, schoolProfile: needsProfile }}
+      />
+    </main>
+  );
+  const shutOff = (name: string) =>
+    screen.getByText(name).closest('[inert]') !== null;
+
+  it('keeps answers out of reach under the school profile cover, then gives them back', async () => {
+    profile.check.mockResolvedValue('wrong-profile');
+    const { rerender } = render(<Page needsProfile />);
+    const cover = await screen.findByRole('dialog', { name: /./ });
+    expect(shutOff('Answer A')).toBe(true);
+    expect(cover.closest('[inert]')).toBeNull();
+
+    rerender(<Page needsProfile late />);
+    await waitFor(() => expect(shutOff('Next question')).toBe(true));
+
+    rerender(<Page needsProfile={false} late />);
+    expect(shutOff('Answer A')).toBe(false);
+    expect(shutOff('Next question')).toBe(false);
+  });
+
+  it('does the same under the pause cover', () => {
+    const { rerender } = render(<Page needsProfile={false} paused />);
+    expect(shutOff('Answer A')).toBe(true);
+    rerender(<Page needsProfile={false} />);
+    expect(shutOff('Answer A')).toBe(false);
+  });
+
+  it('keeps the school profile cover usable over a paused page', async () => {
+    profile.check.mockResolvedValue('wrong-profile');
+    const { rerender } = render(<Page needsProfile paused />);
+    const cover = await screen.findByRole('dialog', { name: /./ });
+    expect(cover.closest('[inert]')).toBeNull();
+    rerender(<Page needsProfile />);
+    expect(shutOff('Answer A')).toBe(true);
   });
 });

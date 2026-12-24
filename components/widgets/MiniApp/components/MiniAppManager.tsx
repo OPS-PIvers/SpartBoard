@@ -151,8 +151,14 @@ export interface MiniAppManagerProps {
     assignments: MiniAppAssignment[]
   ) => void | Promise<boolean>;
   onArchiveOpenApp?: (assignment: MiniAppAssignment) => void;
-  onArchiveMonitor?: (assignment: MiniAppAssignment) => void;
-  onArchiveResults?: (assignment: MiniAppAssignment) => void;
+  onArchiveMonitor?: (
+    assignment: MiniAppAssignment,
+    classKey?: string | null
+  ) => void;
+  onArchiveResults?: (
+    assignment: MiniAppAssignment,
+    classKey?: string | null
+  ) => void;
   assignmentClassNames?: (assignment: MiniAppAssignment) => string[];
   classLifecycle?: AssignmentLifecycle | null;
   rosters?: readonly ClassRoster[];
@@ -1002,7 +1008,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       icon={Box}
       title="No apps saved yet"
       subtitle="Import a file or create your first mini-app."
-      titleClassName="text-slate-500"
+      titleClassName="text-slate-700"
       subtitleClassName="text-slate-500"
     />
   );
@@ -1012,7 +1018,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       icon={Globe}
       title="No shared apps yet"
       subtitle="Your admin has not published any apps yet."
-      titleClassName="text-slate-500"
+      titleClassName="text-slate-700"
       subtitleClassName="text-slate-500"
     />
   );

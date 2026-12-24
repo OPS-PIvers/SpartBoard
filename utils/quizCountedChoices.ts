@@ -1,15 +1,19 @@
 import type {
   QuizCountedChoices,
   QuizData,
+  QuizQuestion,
   QuizResponse,
   QuizResponseAnswer,
   QuizSection,
   QuizSessionSection,
 } from '@/types';
+import { stableStringify } from '@/utils/stableStringify';
 import { sectionAward } from '@/utils/quizSectionScoring';
 import {
   notChosenQuestionIds,
   overAnsweredResponseSections,
+  sectionChoices,
+  withCurrentParts,
 } from '@/utils/quizSections';
 
 export function restorePassedAnswers(
@@ -63,7 +67,11 @@ export function countedChoicesPatch(
     }
   }
   const inSection = new Set(over.section.questionIds);
-  const pickedSet = new Set(ids);
+  const pickedSet = new Set(
+    sectionChoices(over.section, response.servedQuestionIds)
+      .filter((choice) => choice.some((id) => ids.includes(id)))
+      .flat()
+  );
   const revived = new Set(current?.revived ?? []);
   const answers = (response.answers ?? []).map((a) => {
     if (!inSection.has(a.questionId)) return a;
@@ -180,7 +188,8 @@ export function changesSectionScoring(changes: SectionRuleChanges): boolean {
 
 export function sectionsWithRules(
   sections: readonly QuizSessionSection[] | undefined,
-  changes: SectionRuleChanges
+  changes: SectionRuleChanges,
+  questions: readonly Pick<QuizQuestion, 'id' | 'partGroup'>[]
 ): QuizSessionSection[] | null {
   let changed = false;
   const next = (sections ?? []).map((s) => {
@@ -194,19 +203,25 @@ export function sectionsWithRules(
         ? want
         : undefined;
     const award = sectionAward(wanted);
-    if (
-      count === chooseCount &&
-      (wanted.notScored === true) === (notScored === true) &&
-      award === sectionAward(s)
-    )
-      return s;
-    changed = true;
-    return {
+    const updated: QuizSessionSection = {
       ...rest,
       ...(count === undefined ? {} : { chooseCount: count }),
       ...(wanted.notScored === true ? { notScored: true } : {}),
       ...(award > 0 ? { awardPoints: award } : {}),
     };
+    const ruled =
+      'chooseCount' in change && count !== undefined
+        ? withCurrentParts(updated, questions)
+        : updated;
+    if (
+      ruled.chooseCount === chooseCount &&
+      stableStringify(ruled.partGroups) === stableStringify(s.partGroups) &&
+      (wanted.notScored === true) === (notScored === true) &&
+      award === sectionAward(s)
+    )
+      return s;
+    changed = true;
+    return ruled;
   });
   return changed ? next : null;
 }

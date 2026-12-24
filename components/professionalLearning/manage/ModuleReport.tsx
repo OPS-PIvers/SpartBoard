@@ -158,11 +158,17 @@ const AttemptsCard: React.FC<{
   );
 };
 
-const remindText = (r: { sent: number; open: number }): string => {
+const remindText = (
+  r: { sent: number; open: number },
+  notFinished: number
+): string => {
   if (r.sent > 0)
     return `Reminder sent to ${r.sent} ${r.sent === 1 ? 'person' : 'people'}.`;
-  if (r.open > 0) return 'Everyone who hasn’t finished got a reminder today.';
-  return 'Nobody has this module left to finish.';
+  if (r.open === 0)
+    return 'The people who haven’t finished can’t get reminder emails yet.';
+  if (r.open < notFinished)
+    return `${r.open} of ${notFinished} people got a reminder today. The rest can’t get reminder emails yet.`;
+  return 'Everyone who hasn’t finished got a reminder today.';
 };
 
 const RemindCard: React.FC<{
@@ -176,7 +182,7 @@ const RemindCard: React.FC<{
     setBusy(true);
     setNote(null);
     try {
-      setNote({ text: remindText(await remind(moduleId)), ok: true });
+      setNote({ text: remindText(await remind(moduleId), open), ok: true });
     } catch (err) {
       logError('ProfessionalLearning remind', err, { moduleId });
       setNote({ text: "Reminders couldn't be sent. Try again.", ok: false });

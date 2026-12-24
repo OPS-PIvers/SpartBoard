@@ -7,6 +7,10 @@ import {
 } from '@/components/common/library/assigned/AssignmentPageViews';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
+import {
+  resultsClassName,
+  useResultsClass,
+} from '@/components/common/library/assigned/resultsClass';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import React, {
   useState,
@@ -564,9 +568,12 @@ const TeacherVideoActivityWidget: React.FC<{
     [plcs, handleShareWithPlc]
   );
 
+  const { classOf, setClass } = useResultsClass();
   const openArchiveResults = async (
-    assignment: VideoActivityAssignment
+    assignment: VideoActivityAssignment,
+    classKey: string | null = null
   ): Promise<void> => {
+    setClass(assignment.id, classKey);
     subscribeToSession(assignment.id);
     try {
       const snap = await getDoc(
@@ -620,8 +627,10 @@ const TeacherVideoActivityWidget: React.FC<{
   };
 
   const openArchiveMonitor = async (
-    assignment: VideoActivityAssignment
+    assignment: VideoActivityAssignment,
+    classKey: string | null = null
   ): Promise<void> => {
+    setClass(assignment.id, classKey);
     const myAttempt = ++sessionLoadAttemptRef.current;
     let sessionDoc: VideoActivitySession;
     try {
@@ -819,6 +828,11 @@ const TeacherVideoActivityWidget: React.FC<{
         }
         responses={responses}
         plc={resultsAssignment?.plc}
+        initialClass={resultsClassName(
+          classOf(selectedSession.id),
+          selectedSession
+        )}
+        onClassChange={(name) => setClass(selectedSession.id, name || null)}
         onBack={exitResults}
         pageViews={pageViews('results')}
         onAssignMakeUp={(targetStudents) => {
@@ -905,6 +919,10 @@ const TeacherVideoActivityWidget: React.FC<{
       <>
         <VideoActivityLiveMonitor
           session={sessionForMonitor}
+          initialClass={resultsClassName(
+            classOf(selectedSession.id),
+            sessionForMonitor
+          )}
           pageViews={pageViews('students')}
           onEditSettings={
             monitorAssignment &&
@@ -914,6 +932,18 @@ const TeacherVideoActivityWidget: React.FC<{
               : undefined
           }
           responses={responses}
+          makeUp={
+            monitorAssignment &&
+            canAccessFeature('assignment-page') &&
+            monitorAssignment.mode !== 'view-only' &&
+            Object.keys(monitorAssignment.periodAccess ?? {}).length > 0
+              ? {
+                  run: monitorAssignment,
+                  lifecycle: assignedTabLifecycle,
+                  onClosed: exitToManager,
+                }
+              : undefined
+          }
           onEnd={async () => {
             try {
               await endFromMonitor(selectedSession.id);

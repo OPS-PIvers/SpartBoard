@@ -60,6 +60,7 @@ export const QuizMonitorScreen: React.FC<{
     reopenWithCurrentKey,
     reopenPickFor,
     setReopenPickFor,
+    resultsClass,
     quizDropsScoreboard,
     gradeFlow,
   } = controller.live;
@@ -166,12 +167,15 @@ export const QuizMonitorScreen: React.FC<{
       </div>
     );
   }
+  const runEnded = liveSession.status === 'ended';
   return (
     <>
       <QuizLiveMonitor
         reopenPicker={
-          reopenPickFor && reopenPickFor === config.activeAssignmentId
+          reopenPickFor?.assignmentId === config.activeAssignmentId &&
+          reopenPickFor
             ? {
+                classKey: reopenPickFor.classKey,
                 onClose: () => {
                   setReopenPickFor(null);
                   updateWidget(widget.id, {
@@ -183,10 +187,16 @@ export const QuizMonitorScreen: React.FC<{
                   });
                 },
                 onDone: () => setReopenPickFor(null),
-                onStart: () => reopenAssignment(reopenPickFor),
-                onAbort: () => deactivateAssignment(reopenPickFor),
+                onStart: () =>
+                  runEnded
+                    ? reopenAssignment(reopenPickFor.assignmentId)
+                    : Promise.resolve(),
+                onAbort: () =>
+                  runEnded
+                    ? deactivateAssignment(reopenPickFor.assignmentId)
+                    : Promise.resolve(),
                 onConfirm: (uids) =>
-                  reopenForStudents(reopenPickFor, {
+                  reopenForStudents(reopenPickFor.assignmentId, {
                     uids,
                     letInUids: uids,
                     rosters,
@@ -194,6 +204,7 @@ export const QuizMonitorScreen: React.FC<{
               }
             : null
         }
+        initialClass={resultsClass.classOf(config.activeAssignmentId)}
         widgetId={widget.id}
         session={liveSession}
         responses={responses}
@@ -281,6 +292,7 @@ export const QuizMonitorScreen: React.FC<{
         overridesBySourcedId={
           monitorActiveAssignment?.overridesBySourcedId ?? null
         }
+        supportActors={monitorActiveAssignment?.supportActors ?? null}
         overridesByStudentUid={
           monitorActiveAssignment?.overridesByStudentUid ?? null
         }

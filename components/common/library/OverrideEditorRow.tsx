@@ -143,6 +143,7 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
     authContext?.canAccessFeature?.('tab-away-timer') === true;
   const pageProtectionsOn =
     pageProtectionsAvailable &&
+    !writingMode &&
     authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
   const schoolProfileOn =
     pageProtectionsAvailable &&

@@ -72,6 +72,7 @@ export const AssignedSection: React.FC<{
               rosters={rosters}
               selectedId={null}
               onSelect={(id) => setOpenId(id)}
+              opensPages
               kindLabel={(kind) =>
                 t(KIND_META[kind].labelKey, {
                   defaultValue: KIND_META[kind].fallback,

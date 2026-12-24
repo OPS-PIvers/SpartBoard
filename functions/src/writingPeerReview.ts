@@ -27,7 +27,6 @@ import {
   writingCallerFrom,
   type WritingCaller,
 } from './writingResponses';
-import { lastFirst } from './studentName.gen';
 import { stripTagsOnce } from './writingResponseState';
 
 type Data = Record<string, unknown>;
@@ -126,7 +125,8 @@ const recordRef = (db: Firestore, teacherUid: string, sid: string) =>
     .collection('writing_assignment_records')
     .doc(sid);
 
-export const displayName = (n: PeerName | undefined): string => lastFirst(n);
+export const displayName = (n: PeerName | undefined): string =>
+  n ? `${n.givenName} ${n.familyName}`.trim() : '';
 
 export function peerEdges(
   groups: readonly string[][]

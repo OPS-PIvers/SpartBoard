@@ -3684,5 +3684,321 @@
       "flags": [],
       "counts": false
     }
+  },
+  {
+    "name": "unopened work not due yet",
+    "fn": "showsUnopened",
+    "args": [
+      {
+        "kind": "quiz",
+        "sessionId": "s1",
+        "studentUid": "u1",
+        "ownerUid": "t1",
+        "editorUids": [],
+        "rosterIds": ["r1"],
+        "classIds": ["c1"],
+        "title": "Quiz 1",
+        "rawPct": null,
+        "points": null,
+        "max": 10,
+        "state": "not-attempted",
+        "submittedAt": null,
+        "dueAt": 1000000,
+        "openAt": 0,
+        "closeAt": null,
+        "createdAt": 0,
+        "attempts": [],
+        "targetEvidence": [],
+        "published": true,
+        "assigned": true,
+        "updatedAt": 1000,
+        "unopened": true
+      },
+      null,
+      1000000
+    ],
+    "expected": false
+  },
+  {
+    "name": "unopened work after the on-time cushion",
+    "fn": "showsUnopened",
+    "args": [
+      {
+        "kind": "quiz",
+        "sessionId": "s1",
+        "studentUid": "u1",
+        "ownerUid": "t1",
+        "editorUids": [],
+        "rosterIds": ["r1"],
+        "classIds": ["c1"],
+        "title": "Quiz 1",
+        "rawPct": null,
+        "points": null,
+        "max": 10,
+        "state": "not-attempted",
+        "submittedAt": null,
+        "dueAt": 1000000,
+        "openAt": 0,
+        "closeAt": null,
+        "createdAt": 0,
+        "attempts": [],
+        "targetEvidence": [],
+        "published": true,
+        "assigned": true,
+        "updatedAt": 1000,
+        "unopened": true
+      },
+      null,
+      4600000
+    ],
+    "expected": true
+  },
+  {
+    "name": "unopened work the teacher marked",
+    "fn": "showsUnopened",
+    "args": [
+      {
+        "kind": "quiz",
+        "sessionId": "s1",
+        "studentUid": "u1",
+        "ownerUid": "t1",
+        "editorUids": [],
+        "rosterIds": ["r1"],
+        "classIds": ["c1"],
+        "title": "Quiz 1",
+        "rawPct": null,
+        "points": null,
+        "max": 10,
+        "state": "not-attempted",
+        "submittedAt": null,
+        "dueAt": 1000000,
+        "openAt": 0,
+        "closeAt": null,
+        "createdAt": 0,
+        "attempts": [],
+        "targetEvidence": [],
+        "published": true,
+        "assigned": true,
+        "updatedAt": 1000,
+        "unopened": true
+      },
+      {
+        "kind": "quiz",
+        "sessionId": "s1",
+        "studentUid": "u1",
+        "ownerUid": "t1",
+        "editorUids": [],
+        "rosterIds": ["r1"],
+        "override": null,
+        "comment": {
+          "text": "Nice",
+          "shared": true,
+          "at": 1
+        },
+        "flags": [],
+        "suppressedAuto": [],
+        "publishOverride": null,
+        "updatedAt": 1
+      },
+      0
+    ],
+    "expected": true
+  },
+  {
+    "name": "unopened work with no dates",
+    "fn": "showsUnopened",
+    "args": [
+      {
+        "kind": "quiz",
+        "sessionId": "s1",
+        "studentUid": "u1",
+        "ownerUid": "t1",
+        "editorUids": [],
+        "rosterIds": ["r1"],
+        "classIds": ["c1"],
+        "title": "Quiz 1",
+        "rawPct": null,
+        "points": null,
+        "max": 10,
+        "state": "not-attempted",
+        "submittedAt": null,
+        "dueAt": null,
+        "openAt": 0,
+        "closeAt": null,
+        "createdAt": 0,
+        "attempts": [],
+        "targetEvidence": [],
+        "published": true,
+        "assigned": true,
+        "updatedAt": 1000,
+        "unopened": true
+      },
+      null,
+      1000000000000
+    ],
+    "expected": false
+  },
+  {
+    "name": "no row",
+    "fn": "showsUnopened",
+    "args": [
+      null,
+      {
+        "kind": "quiz",
+        "sessionId": "s1",
+        "studentUid": "u1",
+        "ownerUid": "t1",
+        "editorUids": [],
+        "rosterIds": ["r1"],
+        "override": null,
+        "comment": {
+          "text": "Nice",
+          "shared": true,
+          "at": 1
+        },
+        "flags": [],
+        "suppressedAuto": [],
+        "publishOverride": null,
+        "updatedAt": 1
+      },
+      1000000000000
+    ],
+    "expected": false
+  },
+  {
+    "name": "the student sees the material's own title",
+    "fn": "buildStudentGradeEntry",
+    "args": [
+      {
+        "kind": "quiz",
+        "sessionId": "s1",
+        "studentUid": "u1",
+        "ownerUid": "t1",
+        "editorUids": [],
+        "rosterIds": ["r1"],
+        "classIds": ["c1"],
+        "title": "Quiz 1 - Dec 24, 7:14 AM",
+        "rawPct": 80,
+        "points": 8,
+        "max": 10,
+        "state": "scored",
+        "submittedAt": 1000,
+        "dueAt": 2000,
+        "openAt": 0,
+        "closeAt": null,
+        "createdAt": 0,
+        "attempts": [],
+        "targetEvidence": [],
+        "published": true,
+        "assigned": true,
+        "updatedAt": 1000,
+        "studentTitle": "Quiz 1"
+      },
+      {
+        "kind": "quiz",
+        "sessionId": "s1",
+        "studentUid": "u1",
+        "ownerUid": "t1",
+        "editorUids": [],
+        "rosterIds": ["r1"],
+        "override": null,
+        "comment": {
+          "text": "Nice",
+          "shared": true,
+          "at": 1
+        },
+        "flags": [],
+        "suppressedAuto": [],
+        "publishOverride": null,
+        "updatedAt": 1
+      },
+      null,
+      {
+        "name": "My settings",
+        "flags": [
+          {
+            "id": "missing",
+            "name": "Missing",
+            "key": "M",
+            "color": "rose",
+            "value": 0,
+            "visibility": "students",
+            "builtIn": true
+          },
+          {
+            "id": "excused",
+            "name": "Excused",
+            "key": "X",
+            "color": "slate",
+            "value": "excluded",
+            "visibility": "students",
+            "builtIn": true
+          },
+          {
+            "id": "late",
+            "name": "Late",
+            "key": "L",
+            "color": "amber",
+            "value": null,
+            "visibility": "teacher",
+            "builtIn": true
+          },
+          {
+            "id": "incomplete",
+            "name": "Incomplete",
+            "key": "I",
+            "color": "orange",
+            "value": 50,
+            "visibility": "teacher",
+            "builtIn": false
+          },
+          {
+            "id": "absent",
+            "name": "Absent",
+            "key": "A",
+            "color": "sky",
+            "value": null,
+            "visibility": "off",
+            "builtIn": false
+          }
+        ],
+        "categoriesEnabled": false,
+        "categories": [
+          {
+            "id": "a",
+            "name": "A",
+            "weight": 60
+          },
+          {
+            "id": "b",
+            "name": "B",
+            "weight": 40
+          }
+        ],
+        "scale": {
+          "source": "district"
+        },
+        "method": "decaying",
+        "studentVisibility": {
+          "scores": true,
+          "flags": true,
+          "comments": true,
+          "standards": false
+        },
+        "autoFlags": true
+      },
+      5000
+    ],
+    "expected": {
+      "kind": "quiz",
+      "title": "Quiz 1",
+      "dueAt": 2000,
+      "status": "scored",
+      "points": 8,
+      "max": 10,
+      "pct": 80,
+      "flags": [],
+      "comment": "Nice"
+    }
   }
 ]

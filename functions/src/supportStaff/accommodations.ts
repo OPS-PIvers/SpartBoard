@@ -4,7 +4,7 @@ import {
   type CallableRequest,
 } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions';
-import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
+import type { DocumentSnapshot, Firestore } from 'firebase-admin/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
 import { ALLOWED_ORIGINS } from '../classlinkShared';
@@ -378,18 +378,16 @@ export async function refanSupportAccommodations(
             deps.quizChoices?.(teacherUid, sessionId) ?? Promise.resolve(null)
         )
       : next;
-  const showTeacher = (
-    assignmentRef: DocumentReference,
+  const showTeacher = async (
+    assignment: DocumentSnapshot,
     override: ReturnType<typeof sanitizeOverride>
-  ) =>
-    assignmentRef.set(
-      {
-        overridesBySourcedId: {
-          [key]: override ?? admin.firestore.FieldValue.delete(),
-        },
-      },
-      { mergeFields: [new admin.firestore.FieldPath(OVERRIDES_FIELD, key)] }
+  ) => {
+    if (!assignment.exists) return;
+    await assignment.ref.update(
+      new admin.firestore.FieldPath(OVERRIDES_FIELD, key),
+      override ?? admin.firestore.FieldValue.delete()
     );
+  };
 
   const work = pointers.docs.filter((d) => {
     const p = d.data();
@@ -458,7 +456,7 @@ export async function refanSupportAccommodations(
       (sessionId, locales) =>
         readAloudAfter(p.teacherUid as string, sessionId, locales)
     );
-    await showTeacher(assignmentRef, sanitized);
+    await showTeacher(assignment, sanitized);
     result.updated += 1;
   };
 
@@ -573,7 +571,7 @@ export async function refanSupportAccommodations(
       (sessionId, locales) => readAloudAfter(g.teacherUid, sessionId, locales)
     );
     if (res.skipped.length > 0) return;
-    await showTeacher(assignmentRef, sanitized);
+    await showTeacher(assignment, sanitized);
     result.updated += 1;
   };
 

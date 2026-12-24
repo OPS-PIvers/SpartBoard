@@ -123,9 +123,12 @@ export const copyLogFits = (
   serverLogChunk: number
 ): boolean => copy.logChunk === serverLogChunk;
 
+export type UnsentReason = 'closed' | 'moved' | 'submitted' | 'time-up';
+
 export interface UnsentWriting {
   html: string;
   savedAt: number;
+  reason?: UnsentReason;
 }
 
 const UNSENT_PREFIX = 'spartboard:writing-unsent';

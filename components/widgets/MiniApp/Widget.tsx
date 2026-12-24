@@ -29,7 +29,6 @@ import { logError } from '@/utils/logError';
 import { WidgetLayout } from '../WidgetLayout';
 import { useAuth } from '@/context/useAuth';
 import { useTranslation } from 'react-i18next';
-import { useMiniAppSlimCopies } from '@/hooks/useMiniAppSlimCopies';
 import { appToRun } from '@/utils/miniAppSlimCopy';
 import { followConnection, followerIds } from '@/utils/connectionEngine';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
@@ -114,11 +113,15 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     loading: activeAppLoading,
     error: activeAppError,
     deleted: activeAppDeleted,
+    unavailable: activeAppUnavailable,
     retry: retryActiveApp,
   } = useActiveAppHtml(config.activeApp ?? null, user?.uid);
   const driveHtml = useMiniAppHtml(activeApp);
   const activeAppPending =
-    activeAppLoading || activeAppError || activeAppDeleted;
+    activeAppLoading ||
+    activeAppError ||
+    activeAppDeleted ||
+    activeAppUnavailable;
   const activeHtml: MiniAppHtmlState = activeAppLoading
     ? { status: 'loading' }
     : activeAppError
@@ -189,6 +192,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const [monitoring, setMonitoring] = useState<{
     assignment: MiniAppAssignment;
     view: 'monitor' | 'results';
+    initialClass?: string | null;
   } | null>(null);
   const [publishingScores, setPublishingScores] =
     useState<MiniAppAssignment | null>(null);
@@ -357,7 +361,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     widget.id,
   ]);
 
-  const slimCopiesOn = useMiniAppSlimCopies();
+  const { slimCopiesOn } = miniApps;
   const handleRun = (app: MiniAppItem) => {
     updateWidget(widget.id, {
       config: {
@@ -633,13 +637,20 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
           <div className="w-full h-full flex flex-col relative overflow-hidden">
             {runningBar}
             <div className="flex-1 min-h-0 w-full flex flex-col bg-white">
-              {activeAppDeleted ? (
+              {activeAppDeleted || activeAppUnavailable ? (
                 <ScaledEmptyState
                   icon={LayoutGrid}
                   titleClassName="text-slate-500"
-                  title={t('miniAppNotices.deletedFromLibrary', {
-                    defaultValue: 'This app was deleted from your library.',
-                  })}
+                  title={
+                    activeAppDeleted
+                      ? t('miniAppNotices.deletedFromLibrary', {
+                          defaultValue:
+                            'This app was deleted from your library.',
+                        })
+                      : t('miniAppNotices.unavailable', {
+                          defaultValue: "This app can't be shown here.",
+                        })
+                  }
                 />
               ) : (
                 <MiniAppHtmlGate state={activeHtml}>
@@ -862,11 +873,11 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               onArchiveEditClasses={setEditingClasses}
               onArchivePublishScores={setPublishingScores}
               onArchivePublishMany={bulkPublish.request}
-              onArchiveMonitor={(assignment) =>
-                setMonitoring({ assignment, view: 'monitor' })
+              onArchiveMonitor={(assignment, initialClass) =>
+                setMonitoring({ assignment, view: 'monitor', initialClass })
               }
-              onArchiveResults={(assignment) =>
-                setMonitoring({ assignment, view: 'results' })
+              onArchiveResults={(assignment, initialClass) =>
+                setMonitoring({ assignment, view: 'results', initialClass })
               }
               assignmentClassNames={(assignment) =>
                 rosters
@@ -884,14 +895,11 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 key={monitoring.assignment.id}
                 assignment={monitoring.assignment}
                 view={monitoring.view}
+                initialClass={monitoring.initialClass}
                 onClose={() => setMonitoring(null)}
                 onView={
                   canAccessFeature('assignment-page')
-                    ? (view) =>
-                        setMonitoring({
-                          assignment: monitoring.assignment,
-                          view,
-                        })
+                    ? (view) => setMonitoring({ ...monitoring, view })
                     : undefined
                 }
                 onMissing={() => {

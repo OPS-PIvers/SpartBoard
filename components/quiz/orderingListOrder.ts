@@ -1,11 +1,4 @@
-function shuffle<T>(arr: T[]): T[] {
-  const out = [...arr];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
+import { seededPermutation } from '@/utils/quizShuffle';
 
 export function orderFromSaved(
   items: readonly string[],
@@ -27,11 +20,12 @@ export function orderFromSaved(
 
 export function startingOrder(
   items: readonly string[],
-  saved: string | null
+  saved: string | null,
+  seed: string
 ): number[] {
   const fromSaved = orderFromSaved(items, saved);
   if (fromSaved) return fromSaved;
-  const order = shuffle(items.map((_, i) => i));
+  const order = seededPermutation(items.length, `${seed}:list`);
   const solved = order.every((v, i) => items[v] === items[i]);
   return solved && order.length > 1 ? [...order.slice(1), order[0]] : order;
 }

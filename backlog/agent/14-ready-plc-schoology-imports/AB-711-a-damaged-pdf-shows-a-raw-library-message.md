@@ -1,0 +1,1 @@
+- **AB-711 A damaged PDF shows a raw library message** (S). From the December 24 2026 test of the hidden features. Importing a broken PDF shows "Invalid PDF structure." from the PDF library. Map PDF open errors to one plain message in the shared import error helper. Wording needs Paul's OK.

@@ -838,3 +838,33 @@ describe('QuizStudentApp — per-student results override', () => {
     expect(screen.queryByText(/Correct answer:/)).not.toBeInTheDocument();
   });
 });
+
+describe('QuizStudentApp — a read-aloud item the teacher scores', () => {
+  it('says the score is on its way, not that writing is being graded', async () => {
+    hookState.session = buildSession({
+      scoreVisibility: 'score-only',
+      publicQuestions: [
+        {
+          id: 'read',
+          type: 'free-response',
+          text: 'Read to your teacher',
+          timeLimit: 0,
+          teacherScored: true,
+        },
+      ],
+      totalQuestions: 1,
+    });
+    hookState.myResponse = buildResponse({
+      status: 'completed',
+      answers: [],
+      score: undefined,
+    });
+
+    render(<QuizStudentApp />);
+
+    expect(
+      await screen.findByText('Your score is being prepared. Check back soon.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/still being graded/)).toBeNull();
+  });
+});

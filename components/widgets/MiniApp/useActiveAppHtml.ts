@@ -21,6 +21,7 @@ export interface ActiveAppHtml {
   loading: boolean;
   error: boolean;
   deleted: boolean;
+  unavailable: boolean;
   retry: () => void;
 }
 
@@ -73,7 +74,7 @@ export function useActiveAppHtml(
     setAttempt((n) => n + 1);
   }, []);
 
-  const base = { retry, deleted: false };
+  const base = { retry, deleted: false, unavailable: false };
   if (!key || !activeApp)
     return { ...base, app: activeApp, loading: false, error: false };
   if (fetched?.key !== key)
@@ -88,9 +89,11 @@ export function useActiveAppHtml(
     ...rest
   } = activeApp;
   const kept = fields ? rest : activeApp;
+  const isOwn = activeApp.libraryOwnerUid === uid;
   return {
     ...base,
-    deleted: !fields && activeApp.libraryOwnerUid === uid,
+    deleted: !fields && isOwn,
+    unavailable: !fields && !isOwn,
     app: {
       ...kept,
       html,

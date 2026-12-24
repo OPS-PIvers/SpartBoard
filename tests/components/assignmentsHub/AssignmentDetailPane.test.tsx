@@ -146,6 +146,25 @@ describe('AssignmentDetailPane — D3 edit-in-place', () => {
     expect(mockSaveEdit).not.toHaveBeenCalled();
   });
 
+  it('opens on the editor alone when another page hosts it, and reports when done', async () => {
+    const onEditDone = vi.fn();
+    render(
+      <AssignmentDetailPane
+        row={makeRow({ kind: 'writing' })}
+        onEditDone={onEditDone}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Close now' })).toBeNull();
+    expect(
+      screen.getByText('Availability & Due Date').closest('.space-y-2\\.5')
+    ).not.toHaveClass('border-t');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onEditDone).toHaveBeenCalledTimes(1));
+    expect(mockSaveEdit).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onEditDone).toHaveBeenCalledTimes(2);
+  });
+
   it('closes the assignment early via Close now', async () => {
     render(<AssignmentDetailPane row={makeRow()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Close now' }));

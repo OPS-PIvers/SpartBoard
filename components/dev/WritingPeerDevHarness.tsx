@@ -140,7 +140,7 @@ export const StudentView: React.FC<{ start: WritingPeerTab }> = ({ start }) => {
         onTab: setTab,
         feedbackCount: notes.filter((n) => n.status === 'open').length,
         showFeedback: true,
-        partnerName: 'Lee, Bo',
+        partnerName: 'Bo Lee',
         panel:
           tab === 'partner' ? (
             <PartnerReviewPanel

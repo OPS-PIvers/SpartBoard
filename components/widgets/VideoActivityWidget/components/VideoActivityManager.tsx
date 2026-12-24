@@ -183,11 +183,15 @@ export interface VideoActivityManagerProps {
   onArchivePublishMany?: (
     assignments: VideoActivityAssignment[]
   ) => void | Promise<boolean>;
-  onArchiveResults?: (assignment: VideoActivityAssignment) => void;
+  onArchiveResults?: (
+    assignment: VideoActivityAssignment,
+    classKey?: string | null
+  ) => void;
   onArchiveShare?: (assignment: VideoActivityAssignment) => Promise<void>;
   onArchiveAssignToClassroom?: (assignment: VideoActivityAssignment) => void;
   onArchiveMonitor?: (
-    assignment: VideoActivityAssignment
+    assignment: VideoActivityAssignment,
+    classKey?: string | null
   ) => void | Promise<void>;
   onArchivePublishScores?: (assignment: VideoActivityAssignment) => void;
   onArchiveUnpublishScores?: (
@@ -285,9 +289,13 @@ interface VideoActivityArchiveRowProps {
   secondaryActions: LibraryMenuAction[];
   onArchiveCopyUrl?: (assignment: VideoActivityAssignment) => void;
   onArchiveMonitor?: (
-    assignment: VideoActivityAssignment
+    assignment: VideoActivityAssignment,
+    classKey?: string | null
   ) => void | Promise<void>;
-  onArchiveResults?: (assignment: VideoActivityAssignment) => void;
+  onArchiveResults?: (
+    assignment: VideoActivityAssignment,
+    classKey?: string | null
+  ) => void;
   rosters: readonly ClassRoster[];
   tourIndex?: number;
 }
@@ -802,6 +810,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     <ScaledEmptyState
       icon={PlayCircle}
       title="No Activities"
+      titleClassName="text-slate-700"
+      subtitleClassName="text-slate-500"
       subtitle="Create your first interactive video activity to get started."
       action={
         <Button
@@ -1016,6 +1026,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
               ? 'Assign an activity from the Library tab to see it here.'
               : 'Ended assignments will show up here for review.'
           }
+          titleClassName="text-slate-700"
+          subtitleClassName="text-slate-500"
         />
       );
     }
@@ -1373,8 +1385,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
               ? 'Share a video activity from the Library.'
               : 'Assign a video activity from the Library.'
           }
-          onMonitor={(a) => void onArchiveMonitor?.(a)}
-          onResults={(a) => onArchiveResults?.(a)}
+          onMonitor={(a, key) => void onArchiveMonitor?.(a, key)}
+          onResults={(a, key) => onArchiveResults?.(a, key)}
           onPublish={onArchivePublishScores}
           onCopyLink={onArchiveCopyUrl}
           menu={(a) =>

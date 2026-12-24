@@ -176,6 +176,7 @@ export const MiniAppResultsView: React.FC<{
   onBack: () => void;
   onExport?: () => Promise<string>;
   periodControls?: React.ReactNode;
+  classControls?: React.ReactNode;
   pageViews?: React.ReactNode;
   uid?: string;
   studentResults?: MiniAppStudentResults;
@@ -188,6 +189,7 @@ export const MiniAppResultsView: React.FC<{
   onBack,
   onExport,
   periodControls,
+  classControls,
   pageViews,
   uid,
   studentResults,
@@ -397,6 +399,15 @@ export const MiniAppResultsView: React.FC<{
           style={{ padding: 'min(6px, 1.6cqmin) min(12px, 3cqmin)' }}
         >
           {periodControls}
+        </div>
+      )}
+
+      {screen === 'home' && classControls && (
+        <div
+          className="shrink-0"
+          style={{ padding: 'min(12px, 3cqmin) min(12px, 3cqmin) 0' }}
+        >
+          {classControls}
         </div>
       )}
 

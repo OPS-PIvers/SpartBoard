@@ -43,6 +43,16 @@ export function CourseClassList<R extends CourseRoster>({
           const rowKey = `row-${(indexOf.get(group.rosters[0].id) ?? 0) + 1}`;
           const courseId = linked ? (group.course?.id ?? null) : null;
           const editing = courseId !== null && editingId === courseId;
+          const setup = (
+            <>
+              <AgendaSetup
+                group={group}
+                courses={courses}
+                saveCourse={saveCourse}
+              />
+              <FamilyLinkSetup group={group} saveCourse={saveCourse} />
+            </>
+          );
           return (
             <li
               key={group.course?.id ?? `roster-${group.rosters[0].id}`}
@@ -69,7 +79,9 @@ export function CourseClassList<R extends CourseRoster>({
                         )}
                       />
                     }
-                  />
+                  >
+                    {setup}
+                  </CourseRow>
                   {editing && (
                     <CourseEditor
                       key={group.course.id}
@@ -89,12 +101,7 @@ export function CourseClassList<R extends CourseRoster>({
                   ))}
                 </ul>
               )}
-              <AgendaSetup
-                group={group}
-                courses={courses}
-                saveCourse={saveCourse}
-              />
-              <FamilyLinkSetup group={group} saveCourse={saveCourse} />
+              {!linked && setup}
             </li>
           );
         })}

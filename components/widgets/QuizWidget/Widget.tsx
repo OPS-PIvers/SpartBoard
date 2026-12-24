@@ -201,7 +201,11 @@ const TeacherQuizWidget: React.FC<{
     pendingAssignmentSetupId,
     clearPendingAssignmentSetup,
   } = controller.settings;
-  const { session: liveSession, setReopenPickFor } = controller.live;
+  const {
+    session: liveSession,
+    setReopenPickFor,
+    resultsClass,
+  } = controller.live;
   const { hasConnectionTabHere, handleUpdateQuizConfig } =
     controller.scoreboard;
   const { bulkPublish, requestPublishScores, onUnpublishScores } =
@@ -379,6 +383,7 @@ const TeacherQuizWidget: React.FC<{
           error: quizzesError ?? dataError,
           onReorderQuizzes: user?.uid ? handleReorderQuizzes : undefined,
           onLoadQuizData: loadQuizQuietly,
+          assignedLoaders: controller.assignedLoaders,
           onNew: () => {
             const now = Date.now();
             setEditingQuiz({
@@ -491,12 +496,14 @@ const TeacherQuizWidget: React.FC<{
               addToast(`Student link: ${url}`, 'info');
             }
           },
-          onArchiveMonitor: async (a) => {
+          onArchiveMonitor: async (a, classKey = null) => {
+            resultsClass.setClass(a.id, classKey);
             await openArchiveMonitor(a);
           },
-          onArchiveReopenStudents: (a) => {
+          onArchiveReopenStudents: (a, classKey = null) => {
+            resultsClass.setClass(a.id, null);
             void openArchiveMonitor(a).then((ok) => {
-              if (ok) setReopenPickFor(a.id);
+              if (ok) setReopenPickFor({ assignmentId: a.id, classKey });
             });
           },
           onArchiveStudentView: canAccessFeature('quiz-student-view')
@@ -521,7 +528,8 @@ const TeacherQuizWidget: React.FC<{
               }
             : undefined,
           onArchiveStart: archiveActions.startAssignment,
-          onArchiveResults: async (a) => {
+          onArchiveResults: async (a, classKey = null) => {
+            resultsClass.setClass(a.id, classKey);
             await openArchiveResults(a);
           },
           onArchiveEditSettings: isReview

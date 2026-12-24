@@ -4,7 +4,11 @@ import {
   type AssembledSheet,
   type SheetAnswer,
 } from './paperImportAssemble';
-import { effectiveChooseCount, sectionOfQuestion } from './quizSections';
+import {
+  effectiveChooseCount,
+  sectionChoices,
+  sectionOfQuestion,
+} from './quizSections';
 
 export type RowCheck = 'multiple' | 'unclear' | 'blank';
 
@@ -28,7 +32,9 @@ function chooseNDone(
   for (const section of sections ?? []) {
     const count = effectiveChooseCount(section);
     if (count === undefined) continue;
-    const n = section.questionIds.filter((id) => answered.has(id)).length;
+    const n = sectionChoices(section).filter((ids) =>
+      ids.some((id) => answered.has(id))
+    ).length;
     if (n >= count) section.questionIds.forEach((id) => done.add(id));
   }
   return done;

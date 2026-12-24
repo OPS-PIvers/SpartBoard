@@ -96,7 +96,7 @@ export const QuizLibraryScreen: React.FC<{
   } = controller.district;
   const { loading: assignmentsLoading } = controller.assignmentsApi;
   const { setEditingAssignment } = controller.settings;
-  const { setReopenPickFor } = controller.live;
+  const { setReopenPickFor, resultsClass } = controller.live;
   const { hasConnectionTabHere, handleUpdateQuizConfig } =
     controller.scoreboard;
   const { bulkPublish, requestPublishScores, onUnpublishScores } =
@@ -165,6 +165,7 @@ export const QuizLibraryScreen: React.FC<{
           error: quizzesError ?? dataError,
           onReorderQuizzes: user?.uid ? handleReorderQuizzes : undefined,
           onLoadQuizData: loadQuizQuietly,
+          assignedLoaders: controller.assignedLoaders,
           onNew: () => {
             const now = Date.now();
             setEditingQuiz({
@@ -277,12 +278,14 @@ export const QuizLibraryScreen: React.FC<{
               addToast(`Student link: ${url}`, 'info');
             }
           },
-          onArchiveMonitor: async (a) => {
+          onArchiveMonitor: async (a, classKey = null) => {
+            resultsClass.setClass(a.id, classKey);
             await openArchiveMonitor(a);
           },
-          onArchiveReopenStudents: (a) => {
+          onArchiveReopenStudents: (a, classKey = null) => {
+            resultsClass.setClass(a.id, null);
             void openArchiveMonitor(a).then((ok) => {
-              if (ok) setReopenPickFor(a.id);
+              if (ok) setReopenPickFor({ assignmentId: a.id, classKey });
             });
           },
           onArchiveStudentView: canAccessFeature('quiz-student-view')
@@ -307,7 +310,8 @@ export const QuizLibraryScreen: React.FC<{
               }
             : undefined,
           onArchiveStart: archiveActions.startAssignment,
-          onArchiveResults: async (a) => {
+          onArchiveResults: async (a, classKey = null) => {
+            resultsClass.setClass(a.id, classKey);
             await openArchiveResults(a);
           },
           onArchiveEditSettings: isReview

@@ -49,6 +49,9 @@ vi.mock('firebase/firestore', () => ({
   writeBatch: vi.fn(),
   FieldPath: vi.fn(),
   onSnapshot: vi.fn(() => () => undefined),
+  getCountFromServer: vi.fn(() =>
+    Promise.resolve({ data: () => ({ count: 0 }) })
+  ),
 }));
 vi.mock('@/hooks/useQuizClassActions', () => ({
   useQuizClassActions: () => classActions,
@@ -400,6 +403,47 @@ describe('QuizAssignedTab join code', () => {
     expect(
       within(dialog).queryByRole('radio', { name: 'Selected students only' })
     ).toBeNull();
+  });
+});
+
+describe('Quiz Assigned class row', () => {
+  it('opens the monitor on the class of the row it was selected on', () => {
+    const onMonitor = vi.fn();
+    render(
+      <AssignedResponsesFixture.Provider value={{ a1: [] }}>
+        <QuizAssignedTab
+          assignments={[
+            quiz({
+              periodAccess: {
+                p1: pa('P1', { state: 'open' }),
+                p2: pa('P2', { state: 'open' }),
+              },
+            }),
+          ]}
+          loading={false}
+          quizzes={[]}
+          rosters={[]}
+          lifecycle={{
+            pauseAssignment: vi.fn(),
+            resumeAssignment: vi.fn(),
+            deactivateAssignment: vi.fn(),
+            reopenAssignment: vi.fn(),
+          }}
+          emptyTitle="Nothing active"
+          emptySub="Assign a quiz from the Library."
+          onMonitor={onMonitor}
+          onResults={vi.fn()}
+          legacyPrimary={() => null}
+          menu={() => []}
+          page
+        />
+      </AssignedResponsesFixture.Provider>
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: /^Monitor/ })[1]);
+    expect(onMonitor).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a1' }),
+      'p2'
+    );
   });
 });
 

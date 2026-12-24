@@ -1,12 +1,17 @@
 import { questionForResponse } from '@/utils/quizCalcResponse';
 import {
   isFreeResponseType,
+  type ArtifactSlot,
   type GradeResult,
   type QuizQuestion,
   type QuizResponse,
 } from '@/types';
 import { NOT_CHOSEN } from '@/types';
-import { gradeAnswer, paperAnswerFor } from '@/hooks/useQuizSession';
+import {
+  gradeAnswer,
+  isWrittenAnswerAwaitingGrade,
+  paperAnswerFor,
+} from '@/hooks/useQuizSession';
 import { gradingPaperTranscript } from '@/utils/paperWritten';
 import {
   fibAnswersForResponse,
@@ -68,6 +73,15 @@ export function makeQuestionGradeFn(
     gradeQuestionForResponse(question, studentAnswer, response, fibGrading);
 }
 
+function isFullyGraded(
+  question: QuizQuestion,
+  response: QuizResponse,
+  slot?: ArtifactSlot
+): boolean {
+  const grade = readSlotGrade(response.grading, question.id, slot);
+  return !!grade && !isWrittenAnswerAwaitingGrade(question, '', grade);
+}
+
 function emptyStat(): QuestionStat {
   return {
     answered: 0,
@@ -114,14 +128,14 @@ export function computeQuestionStats(
 
       if (manualPrimary) {
         qStats.manualTotal++;
-        if (readSlotGrade(r.grading, q.id)) qStats.graded++;
+        if (isFullyGraded(q, r)) qStats.graded++;
       } else {
         qStats.autoTotal++;
         if (grade.isCorrect) qStats.correct++;
       }
       if (slots.some((s) => s.slot === 'addendum')) {
         qStats.manualTotal++;
-        if (readSlotGrade(r.grading, q.id, 'addendum')) qStats.graded++;
+        if (isFullyGraded(q, r, 'addendum')) qStats.graded++;
       }
 
       if (grade.excused || grade.state === 'awaiting-grade') return;

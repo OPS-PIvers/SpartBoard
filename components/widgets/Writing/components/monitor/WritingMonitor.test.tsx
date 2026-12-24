@@ -80,6 +80,25 @@ describe('WritingMonitor peer review control', () => {
   });
 });
 
+describe('WritingMonitor class', () => {
+  it('opens on the class it was given', () => {
+    state.session = {
+      ...session(),
+      classIds: ['c1', 'c2'],
+      periodNames: ['P1', 'P2'],
+    };
+    render(
+      <WritingMonitor
+        sessionId="s1"
+        record={undefined}
+        onBack={vi.fn()}
+        initialClass="c2"
+      />
+    );
+    expect(screen.getByRole('combobox', { name: 'Class' })).toHaveValue('c2');
+  });
+});
+
 describe('WritingMonitorView row actions', () => {
   const view = (
     over: Partial<WritingAssignmentSession>,
@@ -212,7 +231,6 @@ describe('WritingMonitorView support note', () => {
               saveCount: 1,
               supportAction: {
                 action: 'reopen',
-                byName: 'Kim Lee',
                 at: 1_700_000_000_000,
               },
             },
@@ -232,6 +250,7 @@ describe('WritingMonitorView support note', () => {
           ])
         }
         rosterUids={['u1', 'u2']}
+        supportActors={{ u1: { at: 1_700_000_000_000, name: 'Kim Lee' } }}
         loading={false}
         missing={false}
         classId=""

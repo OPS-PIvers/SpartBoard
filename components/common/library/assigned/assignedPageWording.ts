@@ -106,6 +106,14 @@ export function rowSentence(s: AssignedStatus, nowMs: number): RowSentence {
       detail: ['View only'],
     };
   }
+  if (s.onPaper) {
+    const n = s.classes.reduce((t, c) => t + c.submitted, 0);
+    return {
+      word: null,
+      lead: 'On paper',
+      detail: s.countsKnown && n > 0 ? [`${n} submitted`] : [],
+    };
+  }
   if (open.length > 0 || paused.length > 0) {
     const live = open.length > 0 ? open : paused;
     const word: PageStatusWord = open.length > 0 ? 'Open' : 'Paused';

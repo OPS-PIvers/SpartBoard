@@ -20,6 +20,7 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { safeErr } from './safeLog';
+import { aiAccessMessages, aiLimitMessage } from './aiMessages';
 
 export const MAX_STORED_CHARS = 50_000;
 export const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
@@ -372,12 +373,12 @@ export async function chargeOcrQuota(
     if (gemini.data()?.enabled === false)
       throw new HttpsError(
         'permission-denied',
-        'Gemini functions are currently disabled by an administrator.'
+        aiAccessMessages('gemini-functions').disabled
       );
     if (isExcludedFrom(gemini.data(), email))
       throw new HttpsError(
         'permission-denied',
-        'You do not have access to Gemini functions.'
+        aiAccessMessages('gemini-functions').noAccess
       );
     const used = specific.exists ? Number(specific.data()?.count ?? 0) : 0;
     const config = (perm.data()?.config ?? {}) as {
@@ -391,7 +392,7 @@ export async function chargeOcrQuota(
     if (!isAdmin && config.dailyLimitEnabled !== false && used >= limit)
       throw new HttpsError(
         'resource-exhausted',
-        `Daily limit for ${OCR_FEATURE_ID} reached (${limit} per day). Please try again tomorrow.`
+        aiLimitMessage(OCR_FEATURE_ID, limit)
       );
     const inc = (n: number) => admin.firestore.FieldValue.increment(n);
     const stamp = admin.firestore.FieldValue.serverTimestamp();

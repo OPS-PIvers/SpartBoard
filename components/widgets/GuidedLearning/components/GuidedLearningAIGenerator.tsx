@@ -521,29 +521,30 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
             resize="none"
           />
         </div>
-
-        {error && (
-          <div
-            className="bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-xl flex items-start text-brand-red-dark font-bold"
-            style={{
-              padding: 'min(12px, 3cqmin)',
-              gap: 'min(8px, 2cqmin)',
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            <AlertTriangle
-              className="shrink-0"
-              style={{
-                width: 'min(16px, 4.5cqmin)',
-                height: 'min(16px, 4.5cqmin)',
-                marginTop: 'min(2px, 0.5cqmin)',
-              }}
-            />
-            <span className="whitespace-pre-wrap">{error}</span>
-          </div>
-        )}
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="shrink-0 bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-xl flex items-start text-brand-red-dark font-bold"
+          style={{
+            marginTop: 'min(12px, 3cqmin)',
+            padding: 'min(12px, 3cqmin)',
+            gap: 'min(8px, 2cqmin)',
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
+          <AlertTriangle
+            className="shrink-0"
+            style={{
+              width: 'min(16px, 4.5cqmin)',
+              height: 'min(16px, 4.5cqmin)',
+              marginTop: 'min(2px, 0.5cqmin)',
+            }}
+          />
+          <span className="whitespace-pre-wrap">{error}</span>
+        </div>
+      )}
 
       <div
         className="flex justify-center"

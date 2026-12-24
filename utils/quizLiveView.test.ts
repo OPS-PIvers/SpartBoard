@@ -1,10 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { QuizResponse, QuizSession } from '@/types';
 import {
   LIVE_VIEW_SESSION_ID,
   liveViewResponse,
   liveViewSession,
   liveViewStats,
+  localFileStamp,
   liveViewSupported,
   newestAnswerQuestionId,
   studentQuestionOrder,
@@ -162,6 +163,18 @@ describe('liveViewStats', () => {
     expect(stats.questionNumber).toBeNull();
   });
 
+  it('says nothing about input when Focus mode is off, unless some was saved', () => {
+    const off = { ...SESSION, tabWarningsEnabled: false };
+    const input = (response: QuizResponse) =>
+      liveViewStats(off, response, 'q1', 10_000).input;
+    expect(input({ ...RESPONSE, inputSignals: undefined })).toBeNull();
+    expect(input(RESPONSE)?.keys).toBe(4);
+    const exits = (response: QuizResponse) =>
+      liveViewStats(off, response, 'q1', 10_000).tabExits;
+    expect(exits({ ...RESPONSE, tabExits: undefined })).toBeNull();
+    expect(exits(RESPONSE)).toBe(1);
+  });
+
   it('takes the newer of the student’s report and the response write for Last activity, capped at now', () => {
     const stamped = {
       ...RESPONSE,
@@ -177,5 +190,15 @@ describe('liveViewStats', () => {
     expect(at(6_000)).toBe(9_000);
     expect(at(9_500)).toBe(9_500);
     expect(at(99_000)).toBe(10_000);
+  });
+});
+
+describe('localFileStamp', () => {
+  it('names a file with the time on the teacher’s clock', () => {
+    const at = new Date(2026, 2, 4, 19, 5, 9);
+    const offset = vi.spyOn(Date.prototype, 'toISOString');
+    expect(localFileStamp(at.getTime())).toBe('2026-03-04 19:05:09');
+    expect(offset).not.toHaveBeenCalled();
+    offset.mockRestore();
   });
 });

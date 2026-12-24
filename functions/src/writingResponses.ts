@@ -648,7 +648,8 @@ export async function staffRunWriting(
   action:
     { type: 'end' } | { type: 'reopen' } | { type: 'add-time'; ms: number },
   mark: Data,
-  now: number
+  now: number,
+  record: (tx: Transaction) => Promise<() => void>
 ): Promise<WritingStatusResult> {
   const ref = responseRef(db, sid, studentUid);
   const refuse = (reason: string) =>
@@ -665,10 +666,12 @@ export async function staffRunWriting(
         ? { latestDraftId: r.latestDraftId }
         : {}),
     };
+    const saveRecord = await record(tx);
     if (action.type === 'end') {
       if (status !== 'draft' && status !== 'revising') throw refuse('locked');
       const result = await freezeWith(tx, ref, r, null, 'teacher', now);
       tx.update(ref, { supportAction: mark });
+      saveRecord();
       return result;
     }
     if (action.type === 'add-time') {
@@ -678,12 +681,14 @@ export async function staffRunWriting(
         supportAction: mark,
         updatedAt: now,
       });
+      saveRecord();
       return same;
     }
     if (status !== 'turned-in' && status !== 'returned')
       throw refuse('not-submitted');
     if (isNum(r.deadlineAt) && r.deadlineAt <= now) throw refuse('time-up');
     tx.update(ref, { status: 'revising', supportAction: mark, updatedAt: now });
+    saveRecord();
     return { ...same, status: 'revising' };
   });
 }

@@ -20,7 +20,7 @@ const STATE_TEXT: Record<
   paused: { mark: '❚❚', label: 'Paused' },
   closed: { mark: '○', label: 'Closed' },
   scheduled: { mark: '◷', label: 'Scheduled' },
-  ended: { mark: '○', label: 'Ended' },
+  ended: { mark: '○', label: 'Closed' },
 };
 
 const formatLeft = (ms: number): string => {

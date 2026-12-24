@@ -98,9 +98,9 @@ export const ReferenceEmbedStep: React.FC<ReferenceEmbedStepProps> = ({
       </h3>
       <p className="max-w-sm text-sm leading-relaxed text-slate-600">
         {verdict.cause === 'blocked' &&
-          `${hostOf(url)} blocks other sites from showing its pages, so an Embed would stay blank.`}
+          `${hostOf(url)} blocks other sites from showing its pages. An Embed would stay blank.`}
         {verdict.cause === 'insecure' &&
-          'This page uses an older, unsecured address, so browsers won’t show it inside SpartBoard.'}
+          'This page uses an older, unsecured address. Browsers won’t show it inside SpartBoard.'}
         {verdict.cause === 'invalid' && 'This doesn’t look like a web address.'}
         {verdict.cause === 'policy' &&
           'Your building has turned off showing web pages in an Embed.'}

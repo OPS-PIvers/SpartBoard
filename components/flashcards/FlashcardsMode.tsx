@@ -1,3 +1,4 @@
+import { isPageCovered } from '@/utils/pageCovers';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -124,6 +125,7 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
+      if (isPageCovered()) return;
       const target = event.target;
       if (
         target instanceof HTMLElement &&

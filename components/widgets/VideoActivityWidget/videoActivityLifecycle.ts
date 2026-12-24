@@ -14,6 +14,11 @@ export const VIDEO_ACTIVITY_RUN_COLLECTIONS = {
   assignmentCollection: 'video_activity_assignments',
 } as const;
 
+export const VIDEO_ACTIVITY_CLASS_COLLECTIONS = {
+  ...VIDEO_ACTIVITY_RUN_COLLECTIONS,
+  refreshIdle: false,
+};
+
 export interface VideoActivityLifecycle {
   pause: (assignmentId: string) => Promise<void>;
   resume: (assignmentId: string) => Promise<void>;

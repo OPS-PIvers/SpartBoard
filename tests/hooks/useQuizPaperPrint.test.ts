@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useQuizPaperPrint } from '@/hooks/useQuizPaperPrint';
 import {
+  getPaperBatch,
   listPaperBatchesForQuiz,
   savePrintedCopyBatch,
 } from '@/utils/paperBatchStore';
@@ -15,6 +16,7 @@ import type {
 
 vi.mock('@/config/firebase', () => ({ db: {} }));
 vi.mock('@/utils/paperBatchStore', () => ({
+  getPaperBatch: vi.fn(() => Promise.resolve(null)),
   listPaperBatchesForQuiz: vi.fn(),
   savePrintedCopyBatch: vi.fn(() => Promise.resolve()),
 }));
@@ -95,6 +97,31 @@ describe('useQuizPaperPrint (paper copies and reprints)', () => {
         printedGroup: expect.objectContaining({ blank: true }) as unknown,
       })
     );
+  });
+
+  it('lists the students of a paper assignment that saved no classes', async () => {
+    const everyone = [
+      { rosterId: 'r1', studentId: 's1' },
+      { rosterId: 'r1', studentId: 's2' },
+    ];
+    const paper = assignment({
+      rosterIds: undefined,
+      paperBatchId: 'b1',
+      periodNames: ['Hour 1'],
+    });
+    vi.mocked(getPaperBatch).mockResolvedValueOnce({
+      ...batch('b1'),
+      rosterIds: ['r1'],
+    });
+    const result = render([paper]);
+    await act(() =>
+      result.current.printPaperCopies({ ...paper, periodNames: ['Renamed'] })
+    );
+    expect(result.current.printedQueue?.groups[0].pickable).toEqual(everyone);
+
+    vi.mocked(getPaperBatch).mockResolvedValueOnce(null);
+    await act(() => result.current.printPaperCopies(paper));
+    expect(result.current.printedQueue?.groups[0].pickable).toEqual(everyone);
   });
 
   it('names one student’s copy and keeps the questions it serves', async () => {

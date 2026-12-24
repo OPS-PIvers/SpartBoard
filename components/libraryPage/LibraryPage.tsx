@@ -116,6 +116,12 @@ const sectionFromUrl = (
   return sections.find((s) => s.id === asked)?.id ?? 'rubrics';
 };
 
+const rememberSection = (id: LibrarySection): void => {
+  const url = new URL(window.location.href);
+  url.searchParams.set('section', id);
+  window.history.replaceState(window.history.state, '', url);
+};
+
 export const LibraryPage: React.FC<{
   onClose: () => void;
   rubricsSource?: UseRubricsResult;
@@ -149,9 +155,13 @@ export const LibraryPage: React.FC<{
   assignmentPageFixture,
 }) => {
   const sections = SECTIONS;
-  const [section, setSection] = useState<LibrarySection>(
+  const [section, showSection] = useState<LibrarySection>(
     () => initialSection ?? sectionFromUrl(sections)
   );
+  const setSection = useCallback((id: LibrarySection) => {
+    rememberSection(id);
+    showSection(id);
+  }, []);
   const [navFolderSlot, setFolderSlot] = useState<HTMLElement | null>(null);
   const [phoneFolderSlot, setPhoneFolderSlot] = useState<HTMLElement | null>(
     null
@@ -164,10 +174,13 @@ export const LibraryPage: React.FC<{
   const sectionLabel =
     sections.find((entry) => entry.id === section)?.label ?? 'Library';
   const [assignmentToOpen, setAssignmentToOpen] = useState<string | null>(null);
-  const openAssignment = useCallback((assignmentId: string) => {
-    setAssignmentToOpen(assignmentId);
-    setSection('assigned');
-  }, []);
+  const openAssignment = useCallback(
+    (assignmentId: string) => {
+      setAssignmentToOpen(assignmentId);
+      setSection('assigned');
+    },
+    [setSection]
+  );
   const chrome = useMemo<LibraryPageChrome>(
     () => ({ title: sectionLabel, folderSlot, setRootHandler, openAssignment }),
     [sectionLabel, folderSlot, setRootHandler, openAssignment]
@@ -185,7 +198,7 @@ export const LibraryPage: React.FC<{
   const quizTab = QUIZ_TAB[section];
   const showQuizTab = useCallback(
     (tab: QuizLibraryTab) => setSection(tab === 'banks' ? 'banks' : 'quizzes'),
-    []
+    [setSection]
   );
   return (
     <FullPageDialog

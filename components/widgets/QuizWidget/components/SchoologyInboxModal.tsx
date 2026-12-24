@@ -19,7 +19,7 @@ import type {
   ExtractedImage,
   ExtractedQuestion,
 } from '@/utils/quizDocumentImport/types';
-import { displayFibAnswer } from '@/utils/quizFibBlanks';
+import { formatQuizAnswerText } from '@/utils/assignmentExportShared';
 import { ensureFolderPath, runPool } from '@/utils/cartridgeBankImport';
 import {
   behaviorFromSettings,
@@ -630,7 +630,7 @@ const QuestionList: React.FC<{ questions: readonly ExtractedQuestion[] }> = ({
           {TYPE_LABEL[q.type] ?? q.type}
           {q.points !== undefined ? ` · ${plural(q.points, 'point')}` : ''}
           {q.correctAnswer && q.type !== 'free-response'
-            ? ` · Answer: ${displayFibAnswer(q.correctAnswer)}`
+            ? ` · Answer: ${formatQuizAnswerText(q, { answer: q.correctAnswer })}`
             : ''}
         </p>
         {q.warnings.map((w) => (

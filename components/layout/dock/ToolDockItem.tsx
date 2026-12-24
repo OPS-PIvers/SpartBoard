@@ -11,7 +11,7 @@ import { GlassCard } from '@/components/common/GlassCard';
 import { useTourFrameHold } from '@/components/tours/tourFrame';
 import { DockIcon } from './DockIcon';
 import { DockLabel } from './DockLabel';
-import { getTitle } from '@/utils/widgetHelpers';
+import { connectionWidgetTitle } from '@/utils/connectionEditorModel';
 import { Z_INDEX } from '@/config/zIndex';
 import { ToolMetadata, WidgetData, GlobalStyle, DockPosition } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
@@ -197,7 +197,7 @@ export const ToolDockItem = React.memo(
                       className="flex-1 text-left flex items-center gap-2 min-w-0"
                     >
                       <span className="truncate text-xs text-slate-800 font-medium">
-                        {getTitle(widget)}
+                        {connectionWidgetTitle(widget, customLabel)}
                       </span>
                       <RefreshCcw className="w-3 h-3 text-brand-blue-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                     </button>

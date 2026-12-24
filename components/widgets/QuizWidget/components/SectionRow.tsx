@@ -3,6 +3,7 @@ import React from 'react';
 import { GripVertical, Heading, Trash2 } from 'lucide-react';
 import { DraftNumberInput } from './DraftNumberInput';
 import { MAX_SECTION_AWARD } from '@/utils/quizSectionScoring';
+import { countInWholeQuestions } from '@/utils/quizSections';
 import type { QuizSection } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
@@ -11,6 +12,7 @@ import { IconButton } from '@/components/common/IconButton';
 interface SectionRowProps {
   section: QuizSection;
   questionCount: number;
+  partCount?: number;
   canStop?: boolean;
   scoringOn?: boolean;
   onUpdate: (id: string, patch: Partial<QuizSection>) => void;
@@ -22,6 +24,7 @@ interface SectionRowProps {
 export const SectionRow: React.FC<SectionRowProps> = ({
   section,
   questionCount,
+  partCount = questionCount,
   canStop = false,
   scoringOn = false,
   onUpdate,
@@ -29,7 +32,11 @@ export const SectionRow: React.FC<SectionRowProps> = ({
   dragHandleAttributes,
   dragHandleListeners,
 }) => {
-  const count = section.chooseCount;
+  const count = countInWholeQuestions(
+    section.chooseCount,
+    questionCount,
+    partCount
+  );
   const notScored = section.notScored === true;
   const choices = Array.from(
     { length: Math.max(0, questionCount - 1) },

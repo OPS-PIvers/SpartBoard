@@ -1,8 +1,10 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import {
+  FieldPath,
   FieldValue,
   type DocumentReference,
   type Firestore,
+  type Transaction,
 } from 'firebase-admin/firestore';
 import {
   SUPPORT_RUN_ACTIONS,
@@ -15,6 +17,8 @@ import {
   type StudentVersionDoc,
   type SupportRunAction,
   type SupportRunKind,
+  namedSupportMark,
+  type SupportActors,
   type SupportRunMark,
   type SupportStaffLogAction,
 } from './shared.gen';
@@ -66,6 +70,7 @@ import {
 import { checkStaffBatch, isDoc } from './paperCopyBatch';
 import { teacherIssuerOrgs } from '../issuerClassId';
 import { quizGradeRef } from '../quizGradeDocs';
+import { ASSIGNMENT_COLLECTION_BY_KIND } from '../studentAssignmentTargets';
 
 type Doc = Record<string, unknown>;
 
@@ -204,38 +209,95 @@ export async function resolveRunTarget(
   };
 }
 
-const markOf = (
-  action: SupportRunAction,
+const ACTORS_FIELD = 'supportActors';
+
+const teacherRecordRef = (db: Firestore, target: RunTarget) => {
+  const own = target.session.assignmentId;
+  const { kind, sessionId, teacherUid } = target.input;
+  return db
+    .collection('users')
+    .doc(teacherUid)
+    .collection(ASSIGNMENT_COLLECTION_BY_KIND[kind])
+    .doc(kind === 'quiz' && typeof own === 'string' && own ? own : sessionId);
+};
+
+type RunRecord = (tx: Transaction) => Promise<() => void>;
+
+function runRecord(
+  db: Firestore,
   caller: RunCaller,
-  now: number
-): SupportRunMark => ({ action, at: now, byName: caller.name });
+  target: RunTarget,
+  mark: SupportRunMark,
+  minutes: number
+): RunRecord {
+  const teacherRef = teacherRecordRef(db, target);
+  const logRef = db.collection(SUPPORT_STAFF_LOG_COLLECTION).doc();
+  return async (tx) => {
+    const named = (await tx.get(teacherRef)).exists;
+    return () => {
+      if (named)
+        tx.set(
+          teacherRef,
+          {
+            [ACTORS_FIELD]: {
+              [target.uid]: { at: mark.at, name: caller.name },
+            },
+          },
+          { mergeFields: [new FieldPath(ACTORS_FIELD, target.uid)] }
+        );
+      tx.set(
+        logRef,
+        logEntry(
+          caller,
+          target,
+          `run-${mark.action}`,
+          mark.at,
+          mark.action === 'add-time' ? { minutes } : {}
+        )
+      );
+    };
+  };
+}
+
+const readActor = async (db: Firestore, target: RunTarget) =>
+  (
+    (await teacherRecordRef(db, target).get()).get(ACTORS_FIELD) as
+      SupportActors | undefined
+  )?.[target.uid];
+
+const logEntry = (
+  caller: RunCaller,
+  target: RunTarget,
+  action: SupportStaffLogAction,
+  now: number,
+  extra: Record<string, number> = {}
+): Doc => ({
+  action,
+  actorEmail: caller.email,
+  at: now,
+  staffEmail: caller.email,
+  teacherUid: target.input.teacherUid,
+  classlinkClassId: target.classlinkClassId,
+  studentSourcedId: target.input.studentSourcedId,
+  detail: {
+    kind: target.input.kind,
+    sessionId: target.input.sessionId,
+    ...extra,
+  },
+  schoolYear: schoolYearOf(now),
+});
 
 async function writeLog(
   db: Firestore,
   caller: RunCaller,
   target: RunTarget,
   action: SupportStaffLogAction,
-  now: number,
-  extra: Record<string, number> = {}
+  now: number
 ): Promise<void> {
   await db
     .collection(SUPPORT_STAFF_LOG_COLLECTION)
     .doc()
-    .set({
-      action,
-      actorEmail: caller.email,
-      at: now,
-      staffEmail: caller.email,
-      teacherUid: target.input.teacherUid,
-      classlinkClassId: target.classlinkClassId,
-      studentSourcedId: target.input.studentSourcedId,
-      detail: {
-        kind: target.input.kind,
-        sessionId: target.input.sessionId,
-        ...extra,
-      },
-      schoolYear: schoolYearOf(now),
-    });
+    .set(logEntry(caller, target, action, now));
 }
 
 async function letInIfHeld(
@@ -278,6 +340,7 @@ async function reopenQuiz(
   db: Firestore,
   target: RunTarget,
   mark: SupportRunMark,
+  record: RunRecord,
   deps: RunDeps,
   reopen: boolean
 ): Promise<void> {
@@ -299,6 +362,7 @@ async function reopenQuiz(
     const r = (await tx.get(ref)).data();
     if (!r || r.status !== 'completed') throw refuse('not-submitted');
     const ledger = await tx.get(ledgerRef);
+    const saveRecord = await record(tx);
     const deadline = quizAttemptDeadline(
       target.session,
       r,
@@ -373,6 +437,7 @@ async function reopenQuiz(
         completedAttempts: Math.max(0, (typeof n === 'number' ? n : 0) - 1),
       });
     }
+    saveRecord();
   });
   await letInIfHeld(target, found.data.classId, deps.now);
 }
@@ -400,12 +465,13 @@ async function runQuiz(
   target: RunTarget,
   action: SupportRunAction,
   mark: SupportRunMark,
+  record: RunRecord,
   minutes: number,
   deps: RunDeps
 ): Promise<void> {
   const now = deps.now;
   if (action === 'reopen' || action === 'unlock')
-    return reopenQuiz(db, target, mark, deps, action === 'reopen');
+    return reopenQuiz(db, target, mark, record, deps, action === 'reopen');
   if (action === 'start') {
     await recordStart(
       db,
@@ -422,6 +488,7 @@ async function runQuiz(
   await db.runTransaction(async (tx) => {
     const r = (await tx.get(ref)).data();
     if (!r || r.status === 'completed') throw refuse('submitted');
+    const saveRecord = await record(tx);
     const run = (r.supportRun ?? {}) as Doc;
     const heldAt = typeof run.pausedAt === 'number' ? run.pausedAt : null;
     const extraMs = typeof run.extraMs === 'number' ? run.extraMs : 0;
@@ -431,6 +498,7 @@ async function runQuiz(
         supportRun: { extraMs, pausedAt: now },
         supportAction: mark,
       });
+      saveRecord();
       return;
     }
     if (action === 'resume') {
@@ -440,6 +508,7 @@ async function runQuiz(
         supportAction: mark,
         lastWriteAt: FieldValue.serverTimestamp(),
       });
+      saveRecord();
       return;
     }
     if (action === 'add-time') {
@@ -455,6 +524,7 @@ async function runQuiz(
         },
         supportAction: mark,
       });
+      saveRecord();
       return;
     }
     const update = buildQuizFinalizeUpdate(
@@ -474,6 +544,7 @@ async function runQuiz(
       supportRun: FieldValue.delete(),
       supportAction: mark,
     });
+    saveRecord();
   });
 }
 
@@ -482,6 +553,7 @@ async function runWriting(
   target: RunTarget,
   action: SupportRunAction,
   mark: SupportRunMark,
+  record: RunRecord,
   minutes: number,
   deps: RunDeps
 ): Promise<void> {
@@ -510,7 +582,8 @@ async function runWriting(
       ? { type: 'add-time', ms: minutes * 60_000 }
       : { type: action },
     { ...mark },
-    now
+    now,
+    record
   );
   if (action === 'reopen') {
     const r = (
@@ -532,18 +605,13 @@ export async function handleRunAction(
   const input = parseRunInput(raw);
   const minutes = action === 'add-time' ? parseRunMinutes(raw) : 0;
   const target = await resolveRunTarget(db, caller, input, deps);
-  const mark = markOf(action, caller, deps.now);
+  const mark: SupportRunMark = { action, at: deps.now };
+  const record = runRecord(db, caller, target, mark, minutes);
   if (input.kind === 'quiz')
-    await runQuiz(db, target, action, mark, minutes, deps);
-  else await runWriting(db, target, action, mark, minutes, deps);
-  await writeLog(
-    db,
-    caller,
-    target,
-    `run-${action}`,
-    deps.now,
-    action === 'add-time' ? { minutes } : {}
-  );
+    await runQuiz(db, target, action, mark, record, minutes, deps);
+  else await runWriting(db, target, action, mark, record, minutes, deps);
+  if (action === 'start')
+    await writeLog(db, caller, target, 'run-start', deps.now);
   return { ok: true };
 }
 
@@ -606,7 +674,12 @@ export async function handleRunLive(
     found,
     found ? await deps.scorer(input.kind, input.sessionId) : null
   );
-  const r = found?.data ?? {};
+  const r: Doc = { ...(found?.data ?? {}) };
+  if (r.supportAction)
+    r.supportAction = namedSupportMark(
+      r.supportAction as SupportRunMark,
+      await readActor(db, target)
+    );
   const state = await runLiveState(
     db,
     input.kind,

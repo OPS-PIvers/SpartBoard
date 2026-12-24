@@ -115,7 +115,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
           scaled
             ? {
                 paddingLeft: 'min(36px, 9cqmin)',
-                paddingRight: 'min(32px, 8cqmin)',
+                paddingRight: value ? 'min(32px, 8cqmin)' : 'min(12px, 3cqmin)',
                 paddingBlock: 'min(6px, 1.5cqmin)',
                 fontSize:
                   'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',

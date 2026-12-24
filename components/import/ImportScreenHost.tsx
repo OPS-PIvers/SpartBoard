@@ -331,7 +331,7 @@ const OpenImportScreen: React.FC<
       if (refuseReadOnly()) return;
       const addedId = crypto.randomUUID();
       widgetId = addedId;
-      onCancelled = () => removeWidget(addedId);
+      onCancelled = () => removeWidget(addedId, { forget: true });
       const defaults = WIDGET_DEFAULTS[widgetType];
       addWidget(widgetType, {
         id: widgetId,

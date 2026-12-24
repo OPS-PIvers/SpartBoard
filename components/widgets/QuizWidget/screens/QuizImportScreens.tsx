@@ -247,7 +247,7 @@ const BankImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
     bulkSource: {
       title: 'From Schoology',
       description:
-        'Choose a Schoology export (.imscc). Every question bank in it comes in as its own bank.',
+        'Select a Schoology export (.imscc). Every question bank in it comes in as its own bank.',
       accept: '.imscc',
       guide: (
         <SchoologyExportGuide kind="banks" canSend={canImportFromSchoology} />
@@ -326,7 +326,7 @@ const QuizImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
     bulkSource: {
       title: 'From Schoology',
       description:
-        'Choose a Schoology export (.imscc). Every quiz and test in it comes in as its own quiz.',
+        'Select a Schoology export (.imscc). Every quiz and test in it comes in as its own quiz.',
       accept: '.imscc',
       guide: (
         <SchoologyExportGuide kind="quizzes" canSend={canImportFromSchoology} />

@@ -22,6 +22,7 @@ import {
 } from 'vitest';
 import { DraggableWindow } from './DraggableWindow';
 import { useWidgetPageAnnotation } from './widgetPageAnnotation';
+import { openSelectMenu } from '@/utils/selectMenu';
 import { setTourRunning } from '@/components/tours/tourState';
 import { WidgetData, GlobalStyle } from '@/types';
 import {
@@ -48,6 +49,10 @@ vi.mock('@/hooks/useScreenshot', () => ({
       isCapturing: false,
     };
   },
+}));
+
+vi.mock('@/utils/selectMenu', () => ({
+  openSelectMenu: vi.fn(() => true),
 }));
 
 vi.mock('@/hooks/useClickOutside', () => ({
@@ -1246,6 +1251,182 @@ describe('DraggableWindow', () => {
       expect(elementsFromPointMock).not.toHaveBeenCalled();
 
       fireEvent.pointerUp(seHandle, { pointerId: 1 });
+    });
+  });
+
+  it('hands a tap on the inner edge strip to the button under it, once', () => {
+    const onTap = vi.fn();
+    renderComponent({}, <button onClick={onTap}>More</button>, 'test-widget');
+    const button = screen.getByRole('button', { name: 'More' });
+    const strip = document.querySelector('[data-inner-edge-strip="top"]');
+    if (!strip) throw new Error('no inner edge strip');
+    const original = Object.getOwnPropertyDescriptor(
+      document,
+      'elementsFromPoint'
+    );
+    Object.defineProperty(document, 'elementsFromPoint', {
+      configurable: true,
+      value: () => [strip, button],
+    });
+    try {
+      fireEvent.pointerDown(strip, { clientX: 50, clientY: 5, pointerId: 1 });
+      expect(document.body.classList.contains('is-dragging-widget')).toBe(
+        false
+      );
+      fireEvent.pointerUp(strip, { clientX: 50, clientY: 5, pointerId: 1 });
+      fireEvent.click(strip, { clientX: 50, clientY: 5 });
+      expect(onTap).toHaveBeenCalledTimes(1);
+    } finally {
+      if (original)
+        Object.defineProperty(document, 'elementsFromPoint', original);
+      else Reflect.deleteProperty(document, 'elementsFromPoint');
+    }
+  });
+
+  describe('what a press on the inner edge strip reaches', () => {
+    const point = { clientX: 50, clientY: 5, pointerId: 1 };
+    let stack: (strip: Element) => Element[] = (strip) => [strip];
+    let original: PropertyDescriptor | undefined;
+    let strays: HTMLElement[] = [];
+
+    const strip = (): Element => {
+      const el = document.querySelector('[data-inner-edge-strip="top"]');
+      if (!el) throw new Error('no inner edge strip');
+      return el;
+    };
+    const outside = (html: string): HTMLElement => {
+      const host = document.createElement('div');
+      host.innerHTML = html;
+      document.body.appendChild(host);
+      strays.push(host);
+      return host;
+    };
+    const press = (pointerType: string) => {
+      const el = strip();
+      fireEvent.pointerDown(el, { ...point, pointerType, isPrimary: true });
+      const dragging = document.body.classList.contains('is-dragging-widget');
+      fireEvent.pointerUp(el, { ...point, pointerType, isPrimary: true });
+      fireEvent.click(el, point);
+      return dragging;
+    };
+
+    beforeEach(() => {
+      original = Object.getOwnPropertyDescriptor(document, 'elementsFromPoint');
+      Object.defineProperty(document, 'elementsFromPoint', {
+        configurable: true,
+        value: () => stack(strip()),
+      });
+    });
+    afterEach(() => {
+      strays.forEach((el) => el.remove());
+      strays = [];
+      if (original)
+        Object.defineProperty(document, 'elementsFromPoint', original);
+      else Reflect.deleteProperty(document, 'elementsFromPoint');
+      document.body.classList.remove('is-dragging-widget');
+    });
+
+    it.each(['mouse', 'pen', 'touch'])(
+      'never clicks a control in the widget behind, and still drags and selects, with %s',
+      (pointerType) => {
+        const behind = vi.fn();
+        const other = outside('<button>Task 2</button>');
+        other.addEventListener('click', behind);
+        renderComponent({}, <p>10:42</p>);
+        const text = screen.getByText('10:42');
+        const task = other.querySelector('button');
+        if (!task) throw new Error('no task');
+        stack = (s) => [
+          s,
+          text,
+          screen.getByTestId('draggable-window'),
+          task,
+          other,
+        ];
+        expect(press(pointerType)).toBe(true);
+        expect(behind).not.toHaveBeenCalled();
+        expect(mockSetSelectedWidgetId).toHaveBeenCalledWith('test-widget');
+      }
+    );
+
+    it('stops at the first thing under the strip when that is not a control', () => {
+      const onTap = vi.fn();
+      renderComponent(
+        {},
+        <>
+          <button onClick={onTap}>Covered</button>
+          <p>On top</p>
+        </>
+      );
+      stack = (s) => [
+        s,
+        screen.getByText('On top'),
+        screen.getByText('Covered'),
+      ];
+      expect(press('touch')).toBe(true);
+      expect(onTap).not.toHaveBeenCalled();
+    });
+
+    it('leaves a button alone when the press began beside it', () => {
+      const onTap = vi.fn();
+      renderComponent({}, <button onClick={onTap}>More</button>);
+      const el = strip();
+      stack = (s) => [s];
+      fireEvent.pointerDown(el, point);
+      fireEvent.pointerUp(el, point);
+      stack = (s) => [s, screen.getByText('More')];
+      fireEvent.click(el, point);
+      expect(onTap).not.toHaveBeenCalled();
+    });
+
+    it('does nothing on a disabled button, and does not drag', () => {
+      const onTap = vi.fn();
+      renderComponent(
+        {},
+        <button disabled onClick={onTap}>
+          Off
+        </button>
+      );
+      stack = (s) => [s, screen.getByText('Off')];
+      expect(press('touch')).toBe(false);
+      expect(onTap).not.toHaveBeenCalled();
+      expect(mockSetSelectedWidgetId).not.toHaveBeenCalled();
+    });
+
+    it('focuses a text field, follows a link and opens a select', () => {
+      activeElementSpy.mockRestore();
+      const onLink = vi.fn((e: React.MouseEvent) => e.preventDefault());
+      renderComponent(
+        {},
+        <>
+          <input aria-label="Name" />
+          <a href="#go" onClick={onLink}>
+            <span>Go</span>
+          </a>
+          <select aria-label="Class">
+            <option>Period 1</option>
+            <option>Period 2</option>
+          </select>
+        </>
+      );
+      stack = (s) => [s, screen.getByLabelText('Name')];
+      press('touch');
+      expect(screen.getByLabelText('Name')).toHaveFocus();
+      stack = (s) => [s, screen.getByText('Go')];
+      press('touch');
+      expect(onLink).toHaveBeenCalledTimes(1);
+      stack = (s) => [s, screen.getByLabelText('Class')];
+      press('touch');
+      expect(screen.getByLabelText('Class')).toHaveFocus();
+      expect(openSelectMenu).toHaveBeenCalledWith(
+        screen.getByLabelText('Class')
+      );
+    });
+
+    it('drags from the strip over a draggable item, as it did before', () => {
+      renderComponent({}, <div draggable>Card</div>);
+      stack = (s) => [s, screen.getByText('Card')];
+      expect(press('mouse')).toBe(true);
     });
   });
 

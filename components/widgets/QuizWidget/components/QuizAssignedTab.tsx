@@ -1,13 +1,18 @@
-import {
-  notScoredSectionsOf,
-  sessionSectionsFor,
-  withNotChosen,
-} from '@/utils/quizSections';
+import { ShareViewCount } from '@/components/common/library/ShareViewCount';
+import { notScoredSectionsOf, withNotChosen } from '@/utils/quizSections';
 import type { QuizSessionSection } from '@/types';
 import { scoresShown } from '@/utils/assignedStatus';
 import { subscribeQuizGrades } from '@/hooks/useQuizGradedResponses';
 import { applyQuizGrades } from '@/utils/applyQuizGrades';
 import { stableStringify } from '@/utils/stableStringify';
+import {
+  gradingKeyOf,
+  gradingSourceOf,
+  useGradingQuizzes,
+  type AssignedQuizLoaders,
+  type GradingQuiz,
+  type GradingSource,
+} from './assignedGradingQuiz';
 import { bringBackEndedRun } from '@/utils/bringBackEndedRun';
 import {
   assignedClassSizes,
@@ -39,9 +44,7 @@ import type {
   ClassRoster,
   PassHold,
   QuizAssignment,
-  QuizData,
   QuizMetadata,
-  QuizQuestion,
   QuizResponse,
   QuizSession,
 } from '@/types';
@@ -66,7 +69,7 @@ import {
   useHeldPeople,
   type HeldPerson,
 } from '@/components/common/library/assigned/heldStudentsData';
-import type { HeldStudent } from '@/utils/assignedStatus';
+import type { HeldStudent, SubmittedTimes } from '@/utils/assignedStatus';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
@@ -106,8 +109,9 @@ import { QuizMergeDialog } from './QuizMergeDialog';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 
 export interface QuizAssignedHandlers {
-  onMonitor: (a: QuizAssignment) => void;
-  onResults: (a: QuizAssignment) => void;
+  onMonitor: (a: QuizAssignment, classKey?: string | null) => void;
+  onResults: (a: QuizAssignment, classKey?: string | null) => void;
+  onReopenStudents?: (a: QuizAssignment, classKey: string | null) => void;
   onPublish?: (a: QuizAssignment) => void;
   legacyPrimary: (
     a: QuizAssignment
@@ -120,7 +124,7 @@ interface QuizAssignedTabProps extends QuizAssignedHandlers {
   assignments: QuizAssignment[];
   loading: boolean;
   quizzes: QuizMetadata[];
-  loadQuizData?: (quiz: QuizMetadata) => Promise<QuizData | null>;
+  quizLoaders?: AssignedQuizLoaders;
   rosters: ClassRoster[];
   lifecycle: QuizLifecycle;
   pinnedId?: string | null;
@@ -256,62 +260,11 @@ function useSessionSections(ids: readonly string[]) {
   return byId;
 }
 
-interface GradingQuiz {
-  questions: QuizQuestion[];
-  unscored: QuizSessionSection[];
-  hasSections: boolean;
-}
-
 const readsSessionSections = (
   quiz: GradingQuiz | null | undefined,
   sectionScoring: boolean
 ): boolean =>
   !!quiz && (quiz.unscored.length > 0 || (sectionScoring && quiz.hasSections));
-
-const questionCache = new Map<string, Promise<GradingQuiz | null>>();
-
-function useQuestionsByQuizId(
-  metas: readonly QuizMetadata[],
-  load: ((quiz: QuizMetadata) => Promise<QuizData | null>) | undefined
-) {
-  const [byId, setById] = useState<Record<string, GradingQuiz | null>>({});
-  const key = metas.map((m) => `${m.id}:${m.updatedAt ?? 0}`).join('|');
-  useEffect(() => {
-    if (!load || !key) return undefined;
-    let cancelled = false;
-    for (const meta of metas) {
-      const cacheKey = `${meta.id}:${meta.updatedAt ?? 0}`;
-      let pending = questionCache.get(cacheKey);
-      if (!pending) {
-        pending = load(meta)
-          .then((d) => {
-            if (!d) return null;
-            const sections = sessionSectionsFor(d);
-            return {
-              questions: d.questions,
-              unscored: notScoredSectionsOf(sections),
-              hasSections: sections.length > 0,
-            };
-          })
-          .catch(() => null)
-          .then((qs) => {
-            if (!qs) questionCache.delete(cacheKey);
-            return qs;
-          });
-        questionCache.set(cacheKey, pending);
-      }
-      void pending.then((qs) => {
-        if (!cancelled) setById((prev) => ({ ...prev, [meta.id]: qs }));
-      });
-    }
-    return () => {
-      cancelled = true;
-    };
-    // `key` names every meta's id and version.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, load]);
-  return byId;
-}
 
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
@@ -334,13 +287,14 @@ export interface QuizAssignedRowModel {
   responseCount: number | null;
   picked: PickedStudents | null;
   closes: string | null;
+  submittedAt?: SubmittedTimes;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- kept beside the tab so parallel slices touch one file
 export function useQuizAssignedRows(
   assignments: QuizAssignment[],
   quizzes: QuizMetadata[],
-  loadQuizData: ((quiz: QuizMetadata) => Promise<QuizData | null>) | undefined,
+  quizLoaders: AssignedQuizLoaders | undefined,
   rosters: ClassRoster[]
 ): {
   rows: QuizAssignedRowModel[];
@@ -362,30 +316,37 @@ export function useQuizAssignedRows(
   );
   const responsesById = useResponsesById(loadedIds);
 
-  const gradingMetas = useMemo(() => {
-    const wanted = new Set(
-      assignments
-        .filter(
-          (a) =>
-            wantsLiveData(a) &&
-            (responsesById[a.id] ?? []).some((r) => r.status === 'completed')
-        )
-        .map((a) => a.quizId)
-    );
-    return quizzes.filter((q) => wanted.has(q.id));
-  }, [assignments, responsesById, quizzes]);
-  const questionsByQuizId = useQuestionsByQuizId(gradingMetas, loadQuizData);
+  const gradingSources = useMemo(() => {
+    const sources = new Map<string, GradingSource>();
+    for (const a of assignments) {
+      const key = gradingKeyOf(a);
+      if (
+        sources.has(key) ||
+        !loadedIds.includes(a.id) ||
+        !(responsesById[a.id] ?? []).some((r) => r.status === 'completed')
+      )
+        continue;
+      const meta = quizzes.find((q) => q.id === a.quizId);
+      if (!meta) continue;
+      sources.set(key, gradingSourceOf(a, meta));
+    }
+    return [...sources.values()];
+  }, [assignments, loadedIds, responsesById, quizzes]);
+  const gradingQuizzes = useGradingQuizzes(gradingSources, quizLoaders);
   const gradedIds = useMemo(
     () =>
       assignments
         .filter(
           (a) =>
-            readsSessionSections(questionsByQuizId[a.quizId], sectionScoring) &&
+            readsSessionSections(
+              gradingQuizzes[gradingKeyOf(a)],
+              sectionScoring
+            ) &&
             loadedIds.includes(a.id) &&
             (responsesById[a.id] ?? []).some((r) => r.status === 'completed')
         )
         .map((a) => a.id),
-    [assignments, questionsByQuizId, loadedIds, responsesById, sectionScoring]
+    [assignments, gradingQuizzes, loadedIds, responsesById, sectionScoring]
   );
   const sectionsById = useSessionSections(gradedIds);
 
@@ -395,7 +356,7 @@ export function useQuizAssignedRows(
         const live = wantsLiveData(a);
         const loaded =
           live || asked.has(a.id) ? (responsesById[a.id] ?? null) : null;
-        const quiz = questionsByQuizId[a.quizId];
+        const quiz = gradingQuizzes[gradingKeyOf(a)];
         const qs = quiz?.questions;
         const own = sectionsById[a.id];
         const unscored = own ? notScoredSectionsOf(own) : quiz?.unscored;
@@ -420,29 +381,27 @@ export function useQuizAssignedRows(
         }
         const picked = pickedStudents(a, rosters);
         const scoring = { paperWrittenQuestionIds: a.paperWrittenQuestionIds };
-        const status = deriveAssignedStatus(
-          quizAssignedInput(a, {
-            responses,
-            needsGrading,
-            gradeOf: qs
-              ? (r) => ({
-                  needsGrade: isResponseAwaitingGrade(
-                    r,
-                    qs,
-                    a.paperWrittenQuestionIds
-                  ),
-                  scorePct: getResponseScoreBreakdown(r, qs, scoring).percent,
-                })
-              : undefined,
-            countsKnown: loaded != null || (!live && a.mode === 'view-only'),
-            classSizes: assignedClassSizes(a, rosters),
-            bellFor: (access) => bellFor({ rosterId: access.rosterId }),
-          }),
-          now
-        );
+        const statusInput = quizAssignedInput(a, {
+          responses,
+          needsGrading,
+          gradeOf: qs
+            ? (r) => ({
+                needsGrade: isResponseAwaitingGrade(
+                  r,
+                  qs,
+                  a.paperWrittenQuestionIds
+                ),
+                scorePct: getResponseScoreBreakdown(r, qs, scoring).percent,
+              })
+            : undefined,
+          countsKnown: loaded != null || (!live && a.mode === 'view-only'),
+          classSizes: assignedClassSizes(a, rosters),
+          bellFor: (access) => bellFor({ rosterId: access.rosterId }),
+        });
         return {
           id: a.id,
-          status,
+          status: deriveAssignedStatus(statusInput, now),
+          submittedAt: statusInput.submittedAt,
           assignment: a,
           needsGrading,
           bells,
@@ -467,7 +426,7 @@ export function useQuizAssignedRows(
     [
       assignments,
       responsesById,
-      questionsByQuizId,
+      gradingQuizzes,
       sectionsById,
       rosters,
       featurePermissions,
@@ -487,7 +446,7 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   assignments,
   loading,
   quizzes,
-  loadQuizData,
+  quizLoaders,
   rosters,
   lifecycle,
   pinnedId,
@@ -502,7 +461,7 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   const { rows, now, askCounts } = useQuizAssignedRows(
     assignments,
     quizzes,
-    loadQuizData,
+    quizLoaders,
     rosters
   );
   const [merging, setMerging] = useState<{
@@ -700,7 +659,7 @@ const QuizLeftOpenHost: React.FC<{
   const [busy, setBusy] = useState(false);
   const single = row.status.singleLine;
   const liveHold = a.passHold ?? held?.hold ?? null;
-  const heldList = held ? heldStudents(liveHold, held.at) : [];
+  const heldList = held ? heldStudents(liveHold, held.at, row.submittedAt) : [];
   return (
     <>
       {held && heldList.length > 0 && (
@@ -711,7 +670,10 @@ const QuizLeftOpenHost: React.FC<{
             targetMode: a.targetMode,
             targetStudents: a.targetStudents,
           }}
+          classKey={single ? null : cls.key}
           classLabel={single ? null : cls.label}
+          periodAccess={a.periodAccess}
+          rosters={rosters}
           students={heldList}
           accent={LIBRARY_HEADER_ACCENTS.quiz}
           edit={
@@ -802,6 +764,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   lifecycle,
   onMonitor,
   onResults,
+  onReopenStudents,
   onPublish,
   legacyPrimary,
   menu,
@@ -822,6 +785,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   const ruleGates = useQuizRuleGates();
   const { addToast } = useDashboard();
   const [heldNotice, setHeldNotice] = useState<{
+    classKey: string | null;
     classLabel: string | null;
     hold: PassHold;
   } | null>(null);
@@ -830,6 +794,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
     (hold: PassHold, key: string | null) => {
       if (heldStudents(hold, Date.now()).length === 0) return;
       setHeldNotice({
+        classKey: key,
         classLabel: key ? (periodLabels?.[key]?.label ?? null) : null,
         hold,
       });
@@ -838,7 +803,11 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   );
   const actions = useQuizClassActions(a, lifecycle, rosters, onHeld);
   const liveHold = a.passHold ?? heldNotice?.hold ?? null;
-  const noticeStudents = heldNotice ? heldStudents(liveHold, now) : [];
+  const noticeStudents = heldNotice
+    ? heldStudents(liveHold, now, row.submittedAt).filter(
+        (s) => s.uid in heldNotice.hold.students
+      )
+    : [];
   const heldEdit = (fallback: PassHold | null) =>
     user?.uid === a.teacherUid
       ? {
@@ -881,7 +850,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       case 'reopen':
         return void exec(() => actions.reopenClass(key));
       case 'monitor':
-        return onMonitor(a);
+        return onMonitor(a, key);
     }
   };
 
@@ -901,10 +870,6 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       : status.classes[0];
   const schedulingLabel =
     [schedulingClass?.label, a.quizTitle].find((l) => !!l) ?? '';
-  const nobodyToSchedule = useCallback(() => {
-    addToast('Every student submitted.', 'info');
-    setScheduling(null);
-  }, [addToast]);
   const makeUpKey = makeUp?.key;
   const closeForMakeUp = useCallback(async () => {
     try {
@@ -1048,6 +1013,15 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           : 'On paper'
         : undefined;
 
+  const rowMeta = viewOnly ? (
+    <>
+      <ShareViewCount collection="quiz_sessions" sessionId={a.id} />
+      {meta}
+    </>
+  ) : (
+    meta
+  );
+
   const footer = [
     ...(row.closes ? [row.closes] : []),
     `Assigned ${new Date(a.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
@@ -1066,7 +1040,10 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
             targetMode: a.targetMode,
             targetStudents: a.targetStudents,
           }}
+          classKey={heldNotice.classKey}
           classLabel={heldNotice.classLabel}
+          periodAccess={a.periodAccess}
+          rosters={rosters}
           students={noticeStudents}
           accent={LIBRARY_HEADER_ACCENTS.quiz}
           edit={heldEdit(heldNotice.hold)}
@@ -1098,7 +1075,6 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           rosters={rosters}
           scheduleOnly
           afterSchedule={bringBack}
-          onNobody={nobodyToSchedule}
           close={noClose}
           onDone={endScheduling}
         />
@@ -1107,7 +1083,13 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         <AssignedReopenDialog
           title={a.quizTitle}
           status={status}
-          onPickStudents={pickStudents?.onClick}
+          onPickStudents={
+            pickStudents &&
+            ((key) =>
+              onReopenStudents
+                ? onReopenStudents(a, key)
+                : pickStudents.onClick())
+          }
           onReopen={(key) => exec(() => actions.reopenClass(key))}
           onClose={() => setReopening(false)}
         />
@@ -1167,8 +1149,8 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           override={legacy}
           noClassControls={onPaper}
           canPause
-          onMonitor={() => onMonitor(a)}
-          onResults={() => onResults(a)}
+          onMonitor={(key) => onMonitor(a, key)}
+          onResults={(key) => onResults(a, key)}
           gradeCount={needsGrading}
           onClassAction={onClassAction}
           detail={paper && detail ? detail : undefined}
@@ -1179,7 +1161,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           }
           menuActions={menuActions}
           onEditClasses={menuActions.find((m) => m.id === 'settings')?.onClick}
-          meta={meta}
+          meta={rowMeta}
           held={
             heldNow.length > 0
               ? {
@@ -1213,6 +1195,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         mainBadgeCount={badge?.count}
         mainBadgeAriaLabel={badge?.label}
         detail={detail}
+        classCounts={!viewOnly}
         onResults={viewOnly ? undefined : () => onResults(a)}
         canPause={!viewOnly}
         onClassAction={onClassAction}
@@ -1224,7 +1207,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         busy={busy}
         tourIndex={index}
         tourWidgetType={tourWidgetType}
-        meta={meta}
+        meta={rowMeta}
         selected={selected}
         onSelect={onSelect}
         selectAnchor={selectAnchor}

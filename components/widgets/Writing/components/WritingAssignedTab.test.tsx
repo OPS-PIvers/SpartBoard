@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WritingAssignmentRecord } from '@/types';
+import type { ClassRoster, WritingAssignmentRecord } from '@/types';
 import { WritingAssignedTab } from './WritingAssignedTab';
 
 type Filter = { field: string; value: unknown };
@@ -54,6 +54,16 @@ vi.mock('@/hooks/useSetAssignmentTargets', () => ({
   useSetAssignmentTargets: () => ({ setAssignmentTargets: vi.fn() }),
 }));
 
+vi.mock('@/components/assignmentsHub/AssignmentDetailPane', () => ({
+  AssignmentDetailPane: ({
+    row,
+    onEditDone,
+  }: {
+    row: { id: string; kind: string; className: string };
+    onEditDone: () => void;
+  }) => <button onClick={onEditDone}>{`editing ${row.kind} ${row.id}`}</button>,
+}));
+
 const row = (label: string) => ({
   state: 'open' as const,
   openAt: null,
@@ -100,5 +110,66 @@ describe('WritingAssignedTab counts', () => {
     expect(await screen.findByText('2 working')).toBeInTheDocument();
     expect(screen.getByText('1 working')).toBeInTheDocument();
     expect(screen.getByText('1 submitted')).toBeInTheDocument();
+  });
+});
+
+describe('WritingAssignedTab search', () => {
+  it('uses a hint that fits its column, and gives it the clear button room', () => {
+    renderTab();
+    const box = screen.getByRole('searchbox');
+    expect(box).toHaveAttribute('placeholder', 'Search writing or students');
+    const empty = box.style.paddingRight;
+    fireEvent.change(box, { target: { value: 'es' } });
+    expect(box.style.paddingRight).not.toBe(empty);
+  });
+});
+
+describe('WritingAssignedTab monitor', () => {
+  it('opens the monitor on the class of the row it was selected on', () => {
+    const onMonitor = vi.fn();
+    renderTab({ onMonitor });
+    fireEvent.click(screen.getAllByRole('button', { name: /Monitor/ })[1]);
+    expect(onMonitor).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 's1' }),
+      'c2'
+    );
+  });
+});
+
+describe('WritingAssignedTab skipped students', () => {
+  it('leaves a skipped student out of the not started count', async () => {
+    const access = { ...row('Period 5'), rosterId: 'p5' };
+    const student = (id: string) => ({
+      id,
+      firstName: id,
+      lastName: 'Test',
+      pin: '01',
+      classLinkSourcedId: id,
+    });
+    const rosters = [
+      { id: 'p5', name: 'Period 5', students: ['a', 'b', 'c'].map(student) },
+    ] as unknown as ClassRoster[];
+    const skipping = {
+      ...record,
+      id: 's5',
+      classIds: ['c5'],
+      rosterIds: ['p5'],
+      periodAccess: { c5: access },
+      excludedTargets: [{ kind: 'classlink', sourcedId: 'c' }],
+    } as unknown as WritingAssignmentRecord;
+    renderTab({ records: [skipping], rosters });
+    expect(await screen.findByText('2 not started')).toBeInTheDocument();
+  });
+});
+
+describe('WritingAssignedTab settings', () => {
+  it('opens the shared assignment editor from the menu', async () => {
+    renderTab();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /more|options/i })
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }));
+    fireEvent.click(await screen.findByText('editing writing s1'));
+    expect(screen.queryByText('editing writing s1')).toBeNull();
   });
 });

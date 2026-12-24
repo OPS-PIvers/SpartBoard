@@ -16,6 +16,7 @@ import {
 } from './quizTranslationHash';
 import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { aiAccessMessages } from './aiMessages';
 import { generateAi } from './aiRouter';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { safeErr } from './safeLog';
@@ -371,7 +372,7 @@ export async function assertGeminiEnabled(
   if (snap.data()?.enabled === false || isExcludedFrom(snap.data(), email))
     throw new HttpsError(
       'permission-denied',
-      'Gemini functions are currently disabled by an administrator.'
+      aiAccessMessages('gemini-functions').disabled
     );
 }
 

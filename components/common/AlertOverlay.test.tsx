@@ -15,7 +15,8 @@ describe('AlertOverlay', () => {
         <button type="button">Submit</button>
         {shown && (
           <AlertOverlay
-            className="fixed"
+            layer="page"
+            className=""
             icon={null}
             title="Stop"
             body={<p>You left.</p>}

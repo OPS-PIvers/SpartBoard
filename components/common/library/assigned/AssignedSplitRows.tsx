@@ -52,8 +52,8 @@ export interface AssignedSplitRowsProps {
   noClassControls?: boolean;
   canPause: boolean;
   canReopen?: boolean;
-  onMonitor?: () => void;
-  onResults?: () => void;
+  onMonitor?: (classKey: string | null) => void;
+  onResults?: (classKey: string | null) => void;
   gradeCount?: number | null;
   onClassAction: (kind: ClassActionKind, key: string | null) => void;
   detail?: string;
@@ -101,15 +101,23 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   const skipped = useExcludedStudentCount(assignment);
   const skippedNote =
     skipped > 0 ? <ExcludedStudentCount assignment={assignment} /> : null;
-  useCountsWhenShown(status.id, classCounts, status.countsKnown);
-  const [settingsOpen, toggleSettings] = useAssignmentSettingsOpen();
-  const counts = classCounts && status.countsKnown;
+  const wantsCounts = classCounts && !viewOnly;
+  useCountsWhenShown(status.id, wantsCounts, status.countsKnown);
+  const {
+    cardId,
+    open: settingsOpen,
+    openedHere,
+    toggle: toggleSettings,
+  } = useAssignmentSettingsOpen();
+  const counts = wantsCounts && status.countsKnown;
   const one = classKey != null;
   const shown = one
     ? status.classes.filter((c) => c.key === classKey)
     : status.classes;
   const keyOf = (c: AssignedClass) => (status.singleLine ? null : c.key);
-  const monitor = onMonitor ?? onResults;
+
+  const resultsOf = (c: AssignedClass) =>
+    onResults ? () => onResults(keyOf(c)) : undefined;
 
   const actionFor = (
     c: AssignedClass,
@@ -120,16 +128,17 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
       onClick ? { kind: m.kind, label: m.label, onClick } : null;
     switch (m.kind) {
       case 'monitor':
-        return act(monitor);
+        return act(onMonitor ? () => onMonitor(keyOf(c)) : resultsOf(c));
       case 'results':
-        return act(onResults);
+        return act(resultsOf(c));
       case 'grade': {
-        const n = c.toGrade ?? gradeCount ?? 0;
-        return onResults
+        const n = c.toGrade ?? (status.singleLine ? gradeCount : null);
+        const onClick = resultsOf(c);
+        return onClick
           ? {
               kind: 'grade',
               label: n ? `Grade (${n})` : 'Grade',
-              onClick: onResults,
+              onClick,
             }
           : null;
       }
@@ -170,7 +179,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
       <AssignedClassRow
         key={c.key}
         title={one ? title : c.label || 'All students'}
-        pill={pillOf(c)}
+        pill={status.onPaper ? null : pillOf(c)}
         progress={
           detail != null
             ? { kind: 'text', text: detail }
@@ -203,7 +212,14 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   const headerMenu: LibraryMenuAction[] = [
     ...(viewOnly || !onResults || menuActions.some((m) => m.id === 'results')
       ? []
-      : [{ id: 'results', label: 'Results', icon: Eye, onClick: onResults }]),
+      : [
+          {
+            id: 'results',
+            label: 'Results',
+            icon: Eye,
+            onClick: () => onResults(null),
+          },
+        ]),
     ...(onEditClasses && !menuActions.some((m) => m.id === 'edit-classes')
       ? [
           {
@@ -263,6 +279,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
           >
             {hasSettings && (
               <AssignmentSettingsToggle
+                cardId={cardId}
                 open={settingsOpen}
                 onToggle={toggleSettings}
                 tourWidgetType={tourWidgetType}
@@ -284,26 +301,32 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
           </div>
         )}
       </div>
-      {settings && hasSettings && settingsOpen && (
-        <AssignmentSettingsCard items={settings} />
-      )}
-      <div
-        className="border-t border-slate-200"
-        style={{ marginTop: 'min(10px, 2.2cqmin)' }}
-      >
-        {named && (
-          <h4
-            className="font-semibold text-slate-500"
-            style={{
-              fontSize:
-                'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
-              paddingTop: 'min(10px, 2.2cqmin)',
-            }}
-          >
-            Classes
-          </h4>
+      <div className="flex flex-col">
+        {settings && hasSettings && settingsOpen && (
+          <AssignmentSettingsCard
+            id={cardId}
+            items={settings}
+            reveal={openedHere}
+          />
         )}
-        {rowsFor(0)}
+        <div
+          className="border-t border-slate-200"
+          style={{ marginTop: 'min(10px, 2.2cqmin)' }}
+        >
+          {named && (
+            <h4
+              className="font-semibold text-slate-500"
+              style={{
+                fontSize:
+                  'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
+                paddingTop: 'min(10px, 2.2cqmin)',
+              }}
+            >
+              Classes
+            </h4>
+          )}
+          {rowsFor(0)}
+        </div>
       </div>
     </>
   );

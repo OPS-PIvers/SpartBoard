@@ -1,5 +1,12 @@
+import { logError } from '@/utils/logError';
 import { Button } from '@/components/common/Button';
-import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import React, {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Bold,
   GripHorizontal,
@@ -102,6 +109,7 @@ type TidyState =
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'same' }
+  | { kind: 'failed' }
   | { kind: 'preview'; run: DictatedPassage[]; before: string; after: string }
   | { kind: 'done'; passage: DictatedPassage; original: string };
 
@@ -110,6 +118,7 @@ const TIDY_IDLE: TidyState = { kind: 'idle' };
 const ESSAY_MIN_HEIGHT_PX = 352;
 const MAX_HEIGHT_PX_CAP = 900;
 const KEYBOARD_RESIZE_STEP_PX = 32;
+const INTERIM_ROOM_PX = 48;
 
 const WrittenResponseEditorInner: React.FC<
   Omit<WrittenResponseEditorProps, 'questionKey'>
@@ -435,6 +444,13 @@ const WrittenResponseEditorInner: React.FC<
     paid: dictation?.paid,
   });
   const dictationInterim = dictation ? dictationController.interim : '';
+  const hearingWords = dictationInterim !== '';
+  useLayoutEffect(() => {
+    const el = editorRef.current;
+    if (!hearingWords || !el) return;
+    const below = el.scrollHeight - el.clientHeight - el.scrollTop;
+    if (below > 0 && below <= INTERIM_ROOM_PX) el.scrollTop = el.scrollHeight;
+  }, [hearingWords]);
   const paidSettings = useSpeechToTextSettings(
     disabled ? undefined : dictation?.paid?.assignmentId
   );
@@ -466,17 +482,25 @@ const WrittenResponseEditorInner: React.FC<
         text: spoken,
         language: dictationController.language,
       });
-      if ('fallback' in response) throw new Error(response.fallback);
+      if ('fallback' in response) {
+        if (response.fallback === 'error') {
+          setTidy({ kind: 'failed' });
+          return;
+        }
+        markTidyUpOff();
+        setTidyOff(true);
+        setTidy(TIDY_IDLE);
+        return;
+      }
       const tidied = response.text.trim();
       setTidy(
         !tidied || tidied === spoken
           ? { kind: 'same' }
           : { kind: 'preview', run, before: spoken, after: lead + tidied }
       );
-    } catch {
-      markTidyUpOff();
-      setTidyOff(true);
-      setTidy(TIDY_IDLE);
+    } catch (err) {
+      logError('WrittenResponseEditor.tidyUp', err);
+      setTidy({ kind: 'failed' });
     }
   };
 
@@ -611,7 +635,7 @@ const WrittenResponseEditorInner: React.FC<
   return (
     <div className="flex flex-col gap-2 w-full" ref={containerRef}>
       <div
-        className={`flex items-center gap-1 px-2 py-1.5 border rounded-t-2xl ${
+        className={`flex flex-wrap items-center gap-1 px-2 py-1.5 border rounded-t-2xl ${
           light
             ? 'bg-slate-50 border-slate-200'
             : 'bg-slate-800 border-slate-700'
@@ -701,9 +725,8 @@ const WrittenResponseEditorInner: React.FC<
             )}
           </>
         )}
-        <div className="flex-1" />
         <span
-          className={`text-xs font-mono px-2 py-0.5 rounded ${
+          className={`ml-auto text-xs font-mono px-2 py-0.5 rounded ${
             outsideRange
               ? light
                 ? 'bg-amber-100 text-amber-700'
@@ -770,6 +793,35 @@ const WrittenResponseEditorInner: React.FC<
         </div>
       )}
 
+      {tidyOffered && tidy.kind === 'preview' && (
+        <TidyUpPreview
+          before={tidy.before}
+          after={tidy.after.trim()}
+          onUse={acceptTidied}
+          onKeep={() => setTidy(TIDY_IDLE)}
+          light={light}
+        />
+      )}
+      {tidyOffered && tidy.kind === 'done' && (
+        <TidyUpNotice
+          message={t('dictate.tidyDone', 'Tidied up.')}
+          onUndo={undoTidied}
+          light={light}
+        />
+      )}
+      {tidyOffered && tidy.kind === 'same' && (
+        <TidyUpNotice
+          message={t('dictate.tidyNoChange', 'Nothing to tidy up.')}
+          light={light}
+        />
+      )}
+      {tidyOffered && tidy.kind === 'failed' && (
+        <TidyUpNotice
+          message={t('dictate.tidyFailed', "Couldn't tidy up. Try again.")}
+          light={light}
+        />
+      )}
+
       <div className="relative">
         <div
           {...tourAttr('student.quiz.written-answer')}
@@ -823,6 +875,7 @@ const WrittenResponseEditorInner: React.FC<
             wordBreak: 'break-word',
             height: `${heightPx}px`,
             minHeight: `${minHeight}px`,
+            paddingBottom: hearingWords ? INTERIM_ROOM_PX : undefined,
           }}
         />
         {isEmpty && placeholder && (
@@ -831,6 +884,17 @@ const WrittenResponseEditorInner: React.FC<
             aria-hidden
           >
             {placeholder}
+          </div>
+        )}
+        {hearingWords && (
+          <div className="pointer-events-none absolute inset-x-0.5 bottom-0.5 top-0 flex flex-col justify-end">
+            <p
+              data-testid="dictation-interim"
+              aria-live="polite"
+              className={`sticky bottom-0 rounded-b-[14px] py-3 pl-5 pr-12 text-sm italic ${light ? 'bg-white text-slate-600' : 'bg-slate-800 text-slate-300'}`}
+            >
+              {dictationInterim}
+            </p>
           </div>
         )}
         {!disabled && (
@@ -854,37 +918,6 @@ const WrittenResponseEditorInner: React.FC<
           </button>
         )}
       </div>
-      {dictationInterim && (
-        <p
-          data-testid="dictation-interim"
-          aria-live="polite"
-          className={`px-2 text-sm italic ${light ? 'text-slate-500' : 'text-slate-300'}`}
-        >
-          {dictationInterim}
-        </p>
-      )}
-      {tidyOffered && tidy.kind === 'preview' && (
-        <TidyUpPreview
-          before={tidy.before}
-          after={tidy.after.trim()}
-          onUse={acceptTidied}
-          onKeep={() => setTidy(TIDY_IDLE)}
-          light={light}
-        />
-      )}
-      {tidyOffered && tidy.kind === 'done' && (
-        <TidyUpNotice
-          message={t('dictate.tidyDone', 'Tidied up.')}
-          onUndo={undoTidied}
-          light={light}
-        />
-      )}
-      {tidyOffered && tidy.kind === 'same' && (
-        <TidyUpNotice
-          message={t('dictate.tidyNoChange', 'Nothing to tidy up.')}
-          light={light}
-        />
-      )}
     </div>
   );
 };

@@ -282,6 +282,16 @@ describe('ActivityWallWidget', () => {
     expect(payload).toMatchObject({ layout: 'wall', acceptingResponses: true });
   });
 
+  it('keeps the header buttons clear of the resize corner', async () => {
+    renderWidget();
+    const open = await screen.findByRole('button', { name: 'Open' });
+    const header = open.closest<HTMLElement>('.border-b');
+    expect(parseFloat(header?.style.paddingRight ?? '')).toBeGreaterThanOrEqual(
+      24
+    );
+    expect(header?.style.paddingRight).toMatch(/px$/);
+  });
+
   it('toggling Open/Closed writes both the library entry and the session doc', async () => {
     renderWidget();
     mockSetDoc.mockClear();
@@ -348,6 +358,17 @@ describe('ActivityWallWidget', () => {
     expect(
       await screen.findByRole('menuitem', { name: /open wall library/i })
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a white window', { backgroundColor: 'bg-white' }, 'text-slate-800'],
+    ['a mostly solid window', { transparency: 0.8 }, 'text-slate-800'],
+    ['a charcoal window', { backgroundColor: '#1e293b' }, 'text-slate-200'],
+    ['a see-through window', { transparency: 0.2 }, 'text-slate-200'],
+  ])('keeps No posts yet readable on %s', async (_name, look, color) => {
+    snapshotDocs = [];
+    render(<ActivityWallWidget widget={{ ...baseWidget, ...look }} />);
+    expect(await screen.findByText('No posts yet')).toHaveClass(color);
   });
 
   it('duplicates a wall from the library with a new id and no posts', async () => {

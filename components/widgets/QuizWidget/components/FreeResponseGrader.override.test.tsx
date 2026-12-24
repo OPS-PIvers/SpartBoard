@@ -225,6 +225,43 @@ describe('FreeResponseGrader auto score', () => {
   });
 });
 
+describe('FreeResponseGrader answers to auto-scored questions', () => {
+  it.each([
+    ['Categorize', 'oak:Plants|dog:Animals', 'Plants: oak; Animals: dog'],
+    ['MA', 'smiled|laughed', 'smiled; laughed'],
+    ['MC', 'x < 5', 'x < 5'],
+  ])('shows a %s answer the way Results does', async (type, answer, shown) => {
+    const one = {
+      id: 'quiz-4',
+      title: 'One',
+      questions: [
+        {
+          id: 'q9',
+          text: 'Sort.',
+          type,
+          correctAnswer: answer,
+          incorrectAnswers: [],
+          timeLimit: 0,
+          points: 2,
+        },
+      ],
+    } as unknown as QuizData;
+    renderGrader({
+      quiz: one,
+      responses: [
+        {
+          _responseKey: 'ada',
+          studentUid: 'u-ada',
+          status: 'completed',
+          answers: [{ questionId: 'q9', answer, answeredAt: 1 }],
+        } as unknown as QuizResponse,
+      ],
+      overrideAutoScores: true,
+    });
+    expect(await screen.findByText(shown)).toBeInTheDocument();
+  });
+});
+
 describe('FreeResponseGrader score out of range', () => {
   it('names the highest score allowed', async () => {
     renderGrader({ responses: [response()] });

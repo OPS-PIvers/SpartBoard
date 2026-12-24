@@ -17,7 +17,13 @@ import {
 export function heldTimeText(s: Pick<HeldStudent, 'from' | 'until'>): string {
   if (s.from != null)
     return formatStudentTime({ from: s.from, until: s.until });
-  const until = new Date(s.until).toLocaleTimeString(undefined, {
+  const now = new Date();
+  const end = new Date(s.until);
+  const until = end.toLocaleString(undefined, {
+    ...(end.toDateString() === now.toDateString()
+      ? {}
+      : { weekday: 'short', month: 'short', day: 'numeric' }),
+    ...(end.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
     hour: 'numeric',
     minute: '2-digit',
   });
@@ -38,7 +44,17 @@ export function heldRows(
     }));
 }
 
-export const heldCountLabel = (n: number): string => `${n} scheduled for later`;
+export function heldCountLabel(
+  students: readonly Pick<HeldStudent, 'from'>[],
+  nowMs: number
+): string {
+  const later = students.filter((s) => s.from != null && s.from > nowMs).length;
+  const letIn = students.length - later;
+  return [
+    ...(letIn > 0 ? [`${letIn} let in`] : []),
+    ...(later > 0 ? [`${later} scheduled for later`] : []),
+  ].join(' · ');
+}
 
 export const HeldNamesFixture = createContext<ReadonlyMap<
   string,
@@ -106,11 +122,17 @@ export function useHeldPeople(
   const { people, merged } = useMemo(() => {
     const out = new Map(names ?? []);
     if (names == null) return { people: null, merged: out };
+    const keyOfRoster = (rosterId: string): string | null => {
+      for (const [key, id] of Object.entries(classRosters))
+        if ((id ?? key) === rosterId) return key;
+      return null;
+    };
+    const inRun = rosters.filter((r) => keyOfRoster(r.id) != null);
     const byRef = new Map<
       string,
       { rosterId: string; name: StudentName; label: string }
     >();
-    for (const r of rosters)
+    for (const r of [...inRun, ...rosters])
       for (const s of r.students) {
         const ref = resolveStudentTargetRef(s, r);
         if (!ref) continue;
@@ -122,11 +144,6 @@ export function useHeldPeople(
             label: lastFirst(s),
           });
       }
-    const keyOfRoster = (rosterId: string): string | null => {
-      for (const [key, id] of Object.entries(classRosters))
-        if ((id ?? key) === rosterId) return key;
-      return null;
-    };
     const keys = Object.keys(classRosters);
     const list = students
       .map((s) => {

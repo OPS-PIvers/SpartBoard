@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ClassRoster, Student } from '@/types';
@@ -23,6 +24,28 @@ vi.mock('@/context/useAuth', () => ({
     canAccessWidget: () => true,
   }),
 }));
+
+vi.mock('./popovers/GradebookPushScoresButton', () => ({
+  GradebookPushScoresButton: () => null,
+}));
+vi.mock('./targets/ColumnStandardsSelect', () => ({
+  ColumnStandardsSelect: () => null,
+}));
+vi.mock('./GradebookResultsModal', () => ({
+  GradebookResultsModal: ({
+    title,
+    gradeStudentUid,
+  }: {
+    title: string;
+    gradeStudentUid?: string;
+  }) => (
+    <div role="dialog" aria-label={`${title} results`}>
+      Grading {gradeStudentUid ?? 'nobody'}
+    </div>
+  ),
+}));
+
+Element.prototype.scrollIntoView = vi.fn();
 
 const NOW = new Date(2026, 9, 1).getTime();
 const students: Student[] = [
@@ -63,13 +86,37 @@ const row = (uid: string, points: number | null): GradeIndexRow => ({
   updatedAt: 1,
 });
 
-function setup(withSubBar = false) {
+const sessionRow = (students: string[]): GradeIndexRow => ({
+  ...row('', null),
+  assigned: false,
+  missedAt: NOW - 1,
+  assignees: {
+    individual: false,
+    limitedClassIds: [],
+    complete: true,
+    paper: false,
+    classes: {
+      c1: { rosterId: 'r1', dueAt: NOW - 200_000, closeAt: null, students },
+    },
+    students: {},
+  },
+});
+
+const spareCellsPerRow = () =>
+  screen
+    .getAllByRole('row')
+    .map((tr) => [
+      tr.children.length,
+      tr.lastElementChild?.hasAttribute('data-gb-spare'),
+    ]);
+
+function setup(withSubBar = false, rows = [row('u1', 8), row('u2', null)]) {
   const saveMarks = vi.fn<GradebookSource['saveMarks']>(() =>
     Promise.resolve()
   );
   const source: GradebookSource = {
     status: 'ready',
-    rows: [row('u1', 8), row('u2', null)],
+    rows,
     marks: [],
     columnConfigs: [],
     classState: null,
@@ -104,6 +151,43 @@ function setup(withSubBar = false) {
 }
 
 describe('GradebookGrid', () => {
+  it('ends every row with one spare cell, so the few columns stay together', () => {
+    setup();
+    expect(spareCellsPerRow()).toEqual(
+      ['header', 'Ben', 'Ana', 'average'].map(() => [4, true])
+    );
+  });
+
+  it('stripes a not-assigned cell in a color that shows on a gray row', () => {
+    setup(false, [row('u1', 8), { ...row('u2', null), assigned: false }]);
+    const cell = screen.getByTitle('Not assigned');
+    expect(cell.className).toContain('repeating-linear-gradient');
+    expect(cell.className).not.toContain('slate-100');
+  });
+
+  it('shows a video title without the time it was assigned', () => {
+    setup(false, [
+      {
+        ...row('u1', 8),
+        kind: 'video-activity',
+        title: 'Phase Changes - Dec 24, 7:14 AM',
+      },
+    ]);
+    const header = screen.getByRole('columnheader', { name: /Phase Changes/ });
+    expect(within(header).getByText('Phase Changes')).toBeTruthy();
+    expect(header).not.toHaveTextContent('7:14');
+  });
+
+  it('lines Class average up with the student names and never clips a long word', () => {
+    setup();
+    const pad = (name: RegExp) =>
+      /(?:^|\s)(px-\S+)/.exec(
+        screen.getByRole('rowheader', { name }).className
+      )?.[1];
+    expect(pad(/Class average/)).toBe(pad(/Ruiz, Ana/));
+    expect(screen.getByText('Unit quiz')).toHaveClass('break-words');
+  });
+
   it('sorts by last name, shows auto Missing as a zero and counts it', () => {
     setup();
     const names = screen.getAllByRole('rowheader').map((th) => th.textContent);
@@ -112,6 +196,17 @@ describe('GradebookGrid', () => {
     expect(names[1]).toContain('Ruiz, Ana');
     expect(screen.getByLabelText('Adams, Ben, Unit quiz: 0%')).toBeTruthy();
     expect(screen.getByLabelText('Ruiz, Ana, Unit quiz: 80%')).toBeTruthy();
+  });
+
+  it('shows Missing for a student who never opened the work', () => {
+    setup(false, [row('u1', 8), sessionRow(['u1', 'u2'])]);
+    expect(screen.getByLabelText('Adams, Ben, Unit quiz: 0%')).toBeTruthy();
+    expect(screen.getByLabelText('Ruiz, Ana, Unit quiz: 80%')).toBeTruthy();
+  });
+
+  it('shows Not assigned for a student who joined after it was assigned', () => {
+    setup(false, [row('u1', 8), sessionRow(['u1'])]);
+    expect(screen.getByTitle('Not assigned')).toBeTruthy();
   });
 
   it('keeps sorting by last name when names switch to First Last', () => {
@@ -123,6 +218,33 @@ describe('GradebookGrid', () => {
     const names = screen.getAllByRole('rowheader').map((th) => th.textContent);
     expect(names[0]).toContain('Ben Adams');
     expect(names[1]).toContain('Ana Ruiz');
+  });
+
+  it('opens Results from the column header', async () => {
+    setup();
+    fireEvent.click(
+      within(screen.getByRole('columnheader', { name: /Unit quiz/ })).getByRole(
+        'button'
+      )
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Results' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Unit quiz results' })
+    ).toHaveTextContent('Grading nobody');
+  });
+
+  it('opens the grader at the student from Needs grading', async () => {
+    setup(false, [
+      row('u1', 8),
+      { ...row('u2', null), state: 'awaiting-grade', submittedAt: NOW - 1 },
+    ]);
+    fireEvent.click(screen.getByLabelText(/^Adams, Ben, Unit quiz/));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Needs grading' })
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Unit quiz results' })
+    ).toHaveTextContent('Grading u2');
   });
 
   it('toggles a flag from the keyboard with history, then undoes it', async () => {

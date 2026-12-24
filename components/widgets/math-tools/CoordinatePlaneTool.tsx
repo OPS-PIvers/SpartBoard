@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useId } from 'react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
 interface PlottedPoint {
@@ -34,6 +34,7 @@ const POINT_COLORS = [
 ];
 
 export const CoordinatePlaneTool: React.FC = () => {
+  const markerId = useId();
   const [points, setPoints] = useState<PlottedPoint[]>([]);
   const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(
     null
@@ -196,7 +197,7 @@ export const CoordinatePlaneTool: React.FC = () => {
           {/* Axes */}
           <defs>
             <marker
-              id="axArrow"
+              id={`${markerId}-axArrow`}
               markerWidth="6"
               markerHeight="6"
               refX="6"
@@ -214,7 +215,7 @@ export const CoordinatePlaneTool: React.FC = () => {
             y2={originY}
             stroke="#475569"
             strokeWidth={1.5}
-            markerEnd="url(#axArrow)"
+            markerEnd={`url(#${markerId}-axArrow)`}
           />
           {/* Y axis */}
           <line
@@ -224,7 +225,7 @@ export const CoordinatePlaneTool: React.FC = () => {
             y2={PAD - 4}
             stroke="#475569"
             strokeWidth={1.5}
-            markerEnd="url(#axArrow)"
+            markerEnd={`url(#${markerId}-axArrow)`}
           />
           {/* Axis labels */}
           <text

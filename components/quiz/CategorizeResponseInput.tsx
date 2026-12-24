@@ -282,8 +282,14 @@ export const CategorizeResponseInput: React.FC<
 
   const tapCard = (card: number) => {
     if (disabled) return;
-    if (selected !== card) setSelected(card);
-    else if ((placements[card] ?? null) !== null) returnToBank(card);
+    const column = placements[card] ?? null;
+    const holdsAnother =
+      selected !== null &&
+      column !== null &&
+      (placements[selected] ?? null) !== column;
+    if (holdsAnother) place(selected, column);
+    else if (selected !== card) setSelected(card);
+    else if (column !== null) returnToBank(card);
     else setSelected(null);
   };
 

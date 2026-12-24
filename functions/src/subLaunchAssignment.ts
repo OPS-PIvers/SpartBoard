@@ -1,4 +1,4 @@
-import { sectionAward } from './quizSectionsChosen';
+import { parsePartGroups, sectionAward } from './quizSectionsChosen';
 import { parseCalcSpec } from './quizCalculated';
 import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
 import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
@@ -674,6 +674,7 @@ export function sessionSectionsFromKey(
       ...(s.keepOrder === true ? { keepOrder: true } : {}),
       ...(s.notScored === true ? { notScored: true } : {}),
       ...(award > 0 ? { awardPoints: award } : {}),
+      ...parsePartGroups(s.partGroups, unique),
       questionIds: unique,
     });
   }

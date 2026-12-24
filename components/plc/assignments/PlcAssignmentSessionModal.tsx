@@ -22,7 +22,6 @@ export const PlcAssignmentSessionModal: React.FC<
       isOpen
       onClose={onClose}
       variant="bare"
-      zIndex="z-modal-nested"
       maxWidth="max-w-6xl"
       ariaLabel={
         view === 'monitor'

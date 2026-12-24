@@ -35,6 +35,8 @@ describe('SchoologyExportGuide', () => {
     );
     expect(screen.queryByText('From a course')).not.toBeInTheDocument();
     expect(screen.getByText('From Resources')).toBeInTheDocument();
+    expect(screen.getByText(/then select it here\.$/)).toBeInTheDocument();
+    expect(screen.queryByText(/choose/i)).not.toBeInTheDocument();
   });
 
   it('points to the Send button when the staff extension is installed', async () => {

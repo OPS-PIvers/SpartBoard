@@ -244,6 +244,27 @@ describe('VideoActivityManager assign stepper — make-up prefill', () => {
   });
 });
 
+describe('VideoActivityManager with nothing in it', () => {
+  it('shows the empty message in dark text', () => {
+    render(
+      <VideoActivityManager
+        activities={[]}
+        loading={false}
+        error={null}
+        onNew={vi.fn()}
+        onImport={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onAssign={vi.fn()}
+        rosters={[]}
+        assignments={[]}
+        assignmentsLoading={false}
+      />
+    );
+    expect(screen.getByText('No Activities')).toHaveClass('text-slate-700');
+  });
+});
+
 describe('VideoActivityManager — delete in progress assignment', () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -85,6 +85,10 @@ import { peerStudentList, type PeerGroup } from '@/utils/writingPeerReview';
 import { PeerPairingModal } from '../peerReview/PeerPairingModal';
 import { markPreviewUsed } from '@/utils/previewUsage';
 import { Spinner } from '@/components/common/Spinner';
+import {
+  namedSupportMark,
+  type SupportActors,
+} from '@/utils/supportStaff/contract';
 
 const WatchPanel = lazy(() =>
   import('./WritingLiveViewPanel').then((m) => ({
@@ -122,6 +126,7 @@ export const WritingMonitor: React.FC<{
   onShowWordCounts?: (on: boolean) => void;
   onBack: () => void;
   pageViews?: React.ReactNode;
+  initialClass?: string | null;
 }> = ({
   sessionId,
   record,
@@ -129,11 +134,12 @@ export const WritingMonitor: React.FC<{
   onShowWordCounts,
   onBack,
   pageViews,
+  initialClass,
 }) => {
   const { orgId } = useAuth();
   const { session, responses, loading, missing, seenAt } =
     useWritingMonitor(sessionId);
-  const [classId, setClassId] = useState('');
+  const [classId, setClassId] = useState(initialClass ?? '');
   const classIds = useMemo(
     () => session?.classIds ?? record?.classIds ?? [],
     [session?.classIds, record?.classIds]
@@ -357,6 +363,7 @@ export const WritingMonitor: React.FC<{
         periodNames: record?.periodNames ?? [],
       }}
       responses={responses}
+      supportActors={record?.supportActors}
       names={all.byStudentUid}
       rosterUids={rosterUids}
       seenAt={seenAt}
@@ -389,6 +396,7 @@ export const WritingMonitorView: React.FC<{
   fallbackTitle?: string;
   fallbackClasses: { classIds: string[]; periodNames: string[] };
   responses: WritingResponse[];
+  supportActors?: SupportActors;
   names: Map<string, StudentName>;
   rosterUids: string[];
   seenAt?: Record<string, number>;
@@ -411,6 +419,7 @@ export const WritingMonitorView: React.FC<{
   fallbackTitle,
   fallbackClasses,
   responses,
+  supportActors,
   names,
   rosterUids,
   seenAt,
@@ -554,6 +563,7 @@ export const WritingMonitorView: React.FC<{
           {openBucket && (
             <WritingRosterList
               session={session}
+              supportActors={supportActors}
               onPause={onPause}
               onRowAction={onRowAction}
               actionFor={(row) =>
@@ -609,6 +619,7 @@ export const WritingMonitorView: React.FC<{
 const WritingRosterList: React.FC<{
   session: WritingAssignmentSession | null;
   rows: WritingMonitorRow[];
+  supportActors?: SupportActors;
   watchable: WritingMonitorRow[];
   onLiveView?: (key: string) => void;
   onPause?: (row: WritingMonitorRow, paused: boolean) => void;
@@ -621,6 +632,7 @@ const WritingRosterList: React.FC<{
 }> = ({
   session,
   rows,
+  supportActors,
   watchable,
   onLiveView,
   onPause,
@@ -744,7 +756,10 @@ const WritingRosterList: React.FC<{
                   `row-${index + 1}`
                 )
               )}
-              supportMark={row.response?.supportAction}
+              supportMark={namedSupportMark(
+                row.response?.supportAction,
+                supportActors?.[row.key]
+              )}
             />
           </RosterRow>
         );

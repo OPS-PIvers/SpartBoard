@@ -88,6 +88,50 @@ describe('computeQuestionStats', () => {
     expect(stats.answered).toBe(3);
   });
 
+  it('counts an answer with a blank rubric category as ungraded', () => {
+    const level = (id: string) => [{ id, label: 'Meets', points: 5 }];
+    const rubric = {
+      id: 'r',
+      title: 'Rubric',
+      createdAt: 0,
+      updatedAt: 0,
+      criteria: [
+        { id: 'c1', name: 'Claim', levels: level('l1') },
+        { id: 'c2', name: 'Evidence', levels: level('l2') },
+      ],
+    };
+    const score = (criterionId: string, levelId: string) => ({
+      criterionId,
+      levelId,
+      points: 5,
+    });
+    const stats = statFor(
+      computeQuestionStats(
+        [{ ...frq('q1'), rubricId: 'r', rubricSnapshot: rubric }],
+        [
+          response('a', [answer('q1')], {
+            q1: {
+              pointsAwarded: 10,
+              gradedBy: 't',
+              gradedAt: 1,
+              rubricScores: [score('c1', 'l1'), score('c2', 'l2')],
+            },
+          }),
+          response('b', [answer('q1')], {
+            q1: {
+              pointsAwarded: 5,
+              gradedBy: 't',
+              gradedAt: 1,
+              rubricScores: [score('c1', 'l1')],
+            },
+          }),
+        ]
+      ),
+      'q1'
+    );
+    expect(stats).toMatchObject({ graded: 1, manualTotal: 2, averagePct: 100 });
+  });
+
   it('reports null when nothing is graded yet', () => {
     const stats = statFor(
       computeQuestionStats(

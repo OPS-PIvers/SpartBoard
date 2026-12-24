@@ -145,6 +145,50 @@ describe('CourseImportScreen', () => {
     );
   });
 
+  it('names only the kinds of item that went into the course folder', async () => {
+    render(
+      <CourseImportScreen file={file} api={makeApi()} onClose={vi.fn()} />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Import 3/ }));
+    expect(
+      await screen.findByText(
+        '2 items saved. Quizzes are in the “Biology” folder.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('names no folder when nothing went into it', async () => {
+    readCourse.mockResolvedValueOnce({ ...course, tests: [] });
+    render(
+      <CourseImportScreen file={file} api={makeApi()} onClose={vi.fn()} />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Import 2/ }));
+    expect(await screen.findByText('1 item saved.')).toBeInTheDocument();
+  });
+
+  it('adds flashcards to the folder line once an AI page is saved', async () => {
+    render(
+      <CourseImportScreen file={file} api={makeApi()} onClose={vi.fn()} />
+    );
+    fireEvent.change(await screen.findByLabelText('Import Reading as'), {
+      target: { value: 'flashcards' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Import 4 items/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Review pages' })
+    );
+    await screen.findByText('AI preview');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Save to library/ })
+    );
+    expect(
+      await screen.findByText(
+        '3 items saved. Quizzes and flashcards are in the “Biology” folder.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('starts a duplicate on Skip', async () => {
     render(
       <CourseImportScreen

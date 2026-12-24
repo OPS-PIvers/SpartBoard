@@ -50,6 +50,7 @@ import {
   chosenQuestionIds,
   effectiveChooseCount,
   sectionOfQuestion,
+  sectionChoices,
   servedSectionQuestionIds,
   shuffleWithinSections,
 } from '@/utils/quizSections';
@@ -571,8 +572,8 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
       <SectionDivider
         title={divider.title}
         directions={divider.directions}
-        questions={servedSectionQuestionIds(divider, servedIds)
-          .map((id) => byId.get(id))
+        questions={sectionChoices(divider, servedIds)
+          .map(([first]) => byId.get(first))
           .filter((q): q is QuizPublicQuestion => !!q)}
         chooseCount={
           picks[divider.id]
@@ -581,7 +582,10 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
         }
         onContinue={(picked) => {
           if (picked) {
-            const next = { ...picks, [divider.id]: picked };
+            const ids = sectionChoices(divider, servedIds)
+              .filter(([first]) => picked.includes(first))
+              .flat();
+            const next = { ...picks, [divider.id]: ids };
             setPicks(next);
             saveGamePicks(session.id, myResponse.studentUid, next);
           }

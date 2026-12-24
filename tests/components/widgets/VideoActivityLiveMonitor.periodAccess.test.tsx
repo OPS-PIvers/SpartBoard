@@ -44,7 +44,10 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
-  useAssignmentPseudonymsMulti: () => ({ byStudentUid: new Map() }),
+  useAssignmentPseudonymsMulti: () => ({
+    byStudentUid: new Map(),
+    targetRefKeyByStudentUid: new Map(),
+  }),
   formatStudentName: () => undefined,
 }));
 vi.mock('@/hooks/useLtiSessionNames', () => ({
@@ -84,12 +87,14 @@ const session = (over: Partial<VideoActivitySession> = {}) =>
 
 const renderMonitor = (
   s: VideoActivitySession,
-  responses: VideoActivityResponse[] = []
+  responses: VideoActivityResponse[] = [],
+  initialClass?: string
 ) =>
   render(
     <VideoActivityLiveMonitor
       session={s}
       responses={responses}
+      initialClass={initialClass}
       onEnd={vi.fn()}
       onPause={vi.fn()}
       onResume={vi.fn()}
@@ -98,6 +103,15 @@ const renderMonitor = (
 
 describe('VideoActivityLiveMonitor — per-period access', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('opens on the class it was given, and on the first class without one', () => {
+    const both = { periodNames: ['P1', 'P3'] };
+    const { unmount } = renderMonitor(session(both), [], '');
+    expect(screen.getByLabelText('Class')).toHaveValue('cl-1');
+    unmount();
+    renderMonitor(session(both), [], 'P3');
+    expect(screen.getByLabelText('Class')).toHaveValue('cl-3');
+  });
 
   it('keeps the single Pause button on a legacy session', () => {
     renderMonitor(session({ periodAccess: undefined, accessMode: undefined }));

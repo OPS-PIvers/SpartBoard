@@ -63,6 +63,7 @@ export interface WritingResultsViewProps {
   sheet?: ResultsSheetExport;
   canExport?: boolean;
   pageViews?: React.ReactNode;
+  classControls?: React.ReactNode;
   resultsActions?: StudentResultsActions;
   onReturn?: (studentUid: string, revise: boolean) => Promise<void>;
   addToast?: (message: string, type?: Toast['type']) => void;
@@ -145,6 +146,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   sheet,
   canExport = false,
   pageViews,
+  classControls,
   resultsActions,
   onReturn,
   addToast = noToast,
@@ -338,6 +340,14 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
         )}
       </div>
       {screen === 'home' && pageViews}
+      {screen === 'home' && classControls && (
+        <div
+          className="shrink-0"
+          style={{ padding: 'min(12px, 3cqmin) min(12px, 3cqmin) 0' }}
+        >
+          {classControls}
+        </div>
+      )}
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center text-yellow-800">

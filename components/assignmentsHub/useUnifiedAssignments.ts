@@ -18,6 +18,7 @@ import type {
   QuizMetadata,
   StudentOverride,
   StudentTargetRef,
+  WritingAssignmentRecord,
 } from '@/types';
 
 export type { AssignmentKind };
@@ -122,6 +123,39 @@ export function quizAssignmentRow(
   };
 }
 
+export function writingAssignmentRow(
+  a: WritingAssignmentRecord,
+  rosterNamesById: Map<string, string>
+): UnifiedAssignmentRow {
+  return {
+    id: a.id,
+    kind: 'writing',
+    title: a.title,
+    className:
+      (a.rosterIds ?? []).some((id) => rosterNamesById.has(id)) ||
+      !a.periodNames?.length
+        ? resolveClassName(undefined, a.rosterIds, rosterNamesById)
+        : a.periodNames.join(', '),
+    status: a.status === 'ended' ? 'inactive' : 'active',
+    targetMode: a.targetMode === 'students' ? 'students' : 'class',
+    targetSkippedCount: a.targetSkippedCount ?? 0,
+    openAt: a.openAt,
+    closeAt: a.closeAt,
+    dueAt: a.dueAt,
+    ...(a.dueLocks ? { dueLocks: true } : {}),
+    createdAt: a.createdAt,
+    sessionId: a.sessionId,
+    rosterIds: a.rosterIds,
+    periodNames: a.periodNames,
+    classIds: a.classIds,
+    targetStudents: a.targetStudents,
+    excludedTargets: a.excludedTargets,
+    overridesBySourcedId: a.overridesBySourcedId,
+    removedStudentRefs: a.removedStudentRefs,
+    ...(a.periodAccess ? { periodAccess: a.periodAccess } : {}),
+  };
+}
+
 export const useUnifiedAssignments = (
   userId: string | undefined,
   rosters: ClassRoster[],
@@ -173,6 +207,7 @@ export const useUnifiedAssignments = (
       targetSkippedCount: a.targetSkippedCount ?? 0,
       openAt: a.openAt,
       closeAt: a.closeAt,
+      ...(a.dueAt != null ? { dueAt: a.dueAt } : {}),
       createdAt: a.createdAt,
       sessionId: a.id,
       rosterIds: a.rosterIds,
@@ -196,6 +231,7 @@ export const useUnifiedAssignments = (
       targetSkippedCount: a.targetSkippedCount ?? 0,
       openAt: a.openAt,
       closeAt: a.closeAt,
+      ...(a.dueAt != null ? { dueAt: a.dueAt } : {}),
       createdAt: a.createdAt,
       sessionId: a.sessionId,
       rosterIds: a.rosterIds,
@@ -217,6 +253,7 @@ export const useUnifiedAssignments = (
         targetSkippedCount: a.targetSkippedCount ?? 0,
         openAt: a.openAt,
         closeAt: a.closeAt,
+        ...(a.dueAt != null ? { dueAt: a.dueAt } : {}),
         createdAt: a.createdAt,
         sessionId: a.sessionId,
         rosterIds: a.rosterIds,
@@ -243,6 +280,7 @@ export const useUnifiedAssignments = (
         targetSkippedCount: a.targetSkippedCount ?? 0,
         openAt: a.openAt,
         closeAt: a.closeAt,
+        ...(a.dueAt != null ? { dueAt: a.dueAt } : {}),
         createdAt: a.createdAt,
         sessionId: a.sessionId,
         rosterIds: a.rosterIds,
@@ -257,33 +295,9 @@ export const useUnifiedAssignments = (
       })
     );
 
-    const writingRows: UnifiedAssignmentRow[] = writing.records.map((a) => ({
-      id: a.id,
-      kind: 'writing',
-      title: a.title,
-      className:
-        (a.rosterIds ?? []).some((id) => rosterNamesById.has(id)) ||
-        !a.periodNames?.length
-          ? resolveClassName(undefined, a.rosterIds, rosterNamesById)
-          : a.periodNames.join(', '),
-      status: a.status === 'ended' ? 'inactive' : 'active',
-      targetMode: a.targetMode === 'students' ? 'students' : 'class',
-      targetSkippedCount: a.targetSkippedCount ?? 0,
-      openAt: a.openAt,
-      closeAt: a.closeAt,
-      dueAt: a.dueAt,
-      ...(a.dueLocks ? { dueLocks: true } : {}),
-      createdAt: a.createdAt,
-      sessionId: a.sessionId,
-      rosterIds: a.rosterIds,
-      periodNames: a.periodNames,
-      classIds: a.classIds,
-      targetStudents: a.targetStudents,
-      excludedTargets: a.excludedTargets,
-      overridesBySourcedId: a.overridesBySourcedId,
-      removedStudentRefs: a.removedStudentRefs,
-      ...(a.periodAccess ? { periodAccess: a.periodAccess } : {}),
-    }));
+    const writingRows = writing.records.map((a) =>
+      writingAssignmentRow(a, rosterNamesById)
+    );
 
     const wallRows: UnifiedAssignmentRow[] = activityWall.assignments.map(
       (a) => ({

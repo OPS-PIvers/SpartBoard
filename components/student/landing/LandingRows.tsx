@@ -23,6 +23,7 @@ import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import {
   effectivePeriodState,
   nextScheduledOpen,
+  studentClassesClosed,
   studentSetTime,
 } from '@/utils/periodAccess';
 import {
@@ -75,11 +76,23 @@ const fmtDay = (ms: number): string =>
     day: 'numeric',
   });
 
-const kindLabel = (a: AssignmentSummary): string => {
+const kindLabel = (
+  a: Pick<AssignmentSummary, 'kind' | 'flashcardKind'>
+): string => {
   const base = KIND_CONFIG[a.kind].label;
   if (a.kind !== 'flashcards' || !a.flashcardKind) return base;
   return `${base} · ${a.flashcardKind === 'check' ? 'Check' : 'Study'}`;
 };
+
+const GRADED_FLASHCARD_KIND = 'check';
+
+const doneKindLabel = (item: DoneItem): string =>
+  kindLabel(
+    item.row?.assignment ?? {
+      kind: item.kind,
+      flashcardKind: GRADED_FLASHCARD_KIND,
+    }
+  );
 
 const ROW_CLASS =
   'group flex w-full min-w-0 items-center gap-3 px-1 py-3 text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary';
@@ -217,19 +230,20 @@ const ClassMark: React.FC<{ cls: LandingClass }> = ({ cls }) => (
 function dueLine(
   row: LandingRow,
   nowMs: number,
-  lockShowsOpen: boolean
+  lockShowsOpen: boolean,
+  shut: boolean
 ): React.ReactNode {
   const a = row.assignment;
   if (row.state === 'missing-open') {
     const was = a.dueAt !== undefined ? `was due ${fmtDay(a.dueAt)}` : '';
     const closes =
-      a.closeAt !== undefined
+      a.closeAt !== undefined && !shut
         ? `${was ? ', ' : ''}closes ${fmtDay(a.closeAt)}`
         : '';
     return (
       <>
         <span className="font-semibold text-rose-700">
-          Missing · still open
+          {shut ? 'Missing' : 'Missing · still open'}
         </span>
         {(was || closes) && (
           <>
@@ -278,13 +292,9 @@ function periodLockLine(
   if (paused) return 'Paused';
   const opensAt = nextScheduledOpen(gate, gate.periodKeys, nowMs);
   if (opensAt != null) return formatOpensLabel(opensAt);
-  const ended =
-    gate.periodKeys.length > 0 &&
-    gate.periodKeys.every((k) => {
-      const access = gate.periodAccess?.[k];
-      return !!access && effectivePeriodState(access, nowMs) === 'ended';
-    });
-  return ended ? 'Closed' : 'Upcoming';
+  return studentClassesClosed(gate, gate.periodKeys, uid, nowMs)
+    ? 'Closed'
+    : 'Upcoming';
 }
 
 interface WorkRowProps {
@@ -350,7 +360,12 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           {row.state === 'retake' ? (
             <RetakeLine left={row.attemptsLeft} />
           ) : (
-            dueLine(row, nowMs, periodLocked && !a.outsideClasses && !a.held)
+            dueLine(
+              row,
+              nowMs,
+              periodLocked && !a.outsideClasses && !a.held,
+              periodLocked || a.held !== undefined
+            )
           )}
           {row.state === 'in-progress' && (
             <>
@@ -507,18 +522,19 @@ interface DoneRowProps {
   isNew?: boolean;
   teachers: string;
   onLockedClick: (a: AssignmentSummary) => void;
-  onOpenGradeOnly: (item: DoneItem) => void;
+  onOpenGradeOnly?: (item: DoneItem) => void;
   /** Overview rows name their class. */
   cls?: LandingClass;
 }
 
-const GradeScore: React.FC<{ grade: StudentGradeRow | undefined }> = ({
-  grade,
-}) => {
+const GradeScore: React.FC<{
+  grade: StudentGradeRow | undefined;
+  muted?: boolean;
+}> = ({ grade, muted = false }) => {
   const cls = 'w-14 text-right text-sm font-semibold tabular-nums';
   if (grade?.status === 'scored' && grade.points !== null && grade.max !== null)
     return (
-      <span className={`${cls} text-slate-800`}>
+      <span className={`${cls} ${muted ? 'text-slate-500' : 'text-slate-800'}`}>
         {formatPoints(grade.points)}/{formatPoints(grade.max)}
       </span>
     );
@@ -548,9 +564,7 @@ function gradebookRight(item: DoneItem, isNew: boolean): React.ReactNode {
       <>
         <NotSubmitted />
         {item.grade?.status === 'scored' && (
-          <span className="w-14 text-right text-sm font-semibold tabular-nums text-slate-500">
-            {formatPoints(item.grade.points ?? 0)}
-          </span>
+          <GradeScore grade={item.grade} muted />
         )}
       </>
     );
@@ -655,7 +669,7 @@ export const DoneRow: React.FC<DoneRowProps> = ({
           <span className="mt-0.5 flex flex-col items-start gap-y-0.5 text-xs text-slate-500 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1.5">
             <ClassMark cls={cls} />
             <RowDot />
-            <span>{a ? kindLabel(a) : KIND_CONFIG[item.kind].label}</span>
+            <span>{doneKindLabel(item)}</span>
             {item.when !== undefined && (
               <>
                 <RowDot />
@@ -667,7 +681,7 @@ export const DoneRow: React.FC<DoneRowProps> = ({
           </span>
         ) : (
           <span className="mt-0.5 block truncate text-xs text-slate-500">
-            {a ? kindLabel(a) : KIND_CONFIG[item.kind].label}
+            {doneKindLabel(item)}
             {item.when !== undefined &&
               ` · ${item.missing ? 'closed' : 'due'} ${fmtDay(item.when)}`}
           </span>
@@ -728,6 +742,7 @@ export const DoneRow: React.FC<DoneRowProps> = ({
     );
   }
   if (!a) {
+    if (!onOpenGradeOnly) return <div className={ROW_CLASS}>{body}</div>;
     return (
       <button
         type="button"

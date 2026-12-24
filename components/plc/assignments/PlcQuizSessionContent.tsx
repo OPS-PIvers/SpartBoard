@@ -19,10 +19,14 @@ import {
 import { QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/QuizLiveMonitor';
 import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResults';
 import { Spinner } from '@/components/common/Spinner';
+import type { ResultsClass } from '@/utils/gradebook/resultsView';
+import { firstUngradedAnswer } from '@/utils/gradebook/firstUngradedAnswer';
 
 interface PlcQuizSessionContentProps {
   assignmentId: string;
   view: 'monitor' | 'results';
+  gradeStudentUid?: string;
+  initialClass?: ResultsClass | null;
   onClose: () => void;
 }
 
@@ -48,6 +52,8 @@ const noBanks = () => Promise.resolve(new Map<string, BankContent>());
 export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
   assignmentId,
   view,
+  gradeStudentUid,
+  initialClass,
   onClose,
 }) => {
   const { t } = useTranslation();
@@ -224,7 +230,12 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
   }, [assignment, resumeAssignment, addToast, t]);
 
   const notFound = !assignmentsLoading && !assignment;
-  const isLoading = !notFound && (!assignment || !config || !quizData);
+  const isLoading =
+    !notFound &&
+    (!assignment ||
+      !config ||
+      !quizData ||
+      (!!gradeStudentUid && !responsesLoaded));
 
   if (notFound) {
     return (
@@ -312,8 +323,29 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     );
   }
 
+  const className = initialClass
+    ? (session?.classPeriodByClassId?.[initialClass.key] ??
+      assignment.periodAccess?.[initialClass.key]?.label ??
+      initialClass.name)
+    : undefined;
+  const gradedElsewhere =
+    !!gradeStudentUid &&
+    responses.find((r) => r.studentUid === gradeStudentUid)?.classPeriod !==
+      className;
+
   return (
     <QuizResults
+      initialPeriod={gradedElsewhere ? undefined : className}
+      openGraderOnEnter={
+        gradeStudentUid
+          ? firstUngradedAnswer(
+              quizData,
+              responses,
+              gradeStudentUid,
+              session?.paperWrittenQuestionIds
+            )
+          : undefined
+      }
       quiz={quizData}
       responses={responses}
       config={config}

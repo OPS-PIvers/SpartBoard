@@ -69,6 +69,7 @@ describe('useActiveAppHtml', () => {
     const { result } = renderHook(() => useActiveAppHtml(slimApp, 'u1'));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.deleted).toBe(deleted);
+    expect(result.current.unavailable).toBe(!deleted);
   });
 
   it('leaves an inline activeApp alone and reads nothing', () => {

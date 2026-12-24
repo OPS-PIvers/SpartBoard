@@ -1,5 +1,5 @@
 import { heldOf } from '@/utils/assignedStatus';
-import React, { useCallback, useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { collection, onSnapshot, type DocumentData } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
@@ -32,6 +32,8 @@ import {
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import { runClassIds } from '@/utils/resolveAssignmentTargets';
+import { isViewTracked } from '@/hooks/useSessionViewCount';
+import { ShareViewCount } from '../ShareViewCount';
 import type { LibraryMenuAction } from '../types';
 import { AssignedList } from './AssignedList';
 import { AssignedSplitTab } from './AssignedSplitTab';
@@ -39,7 +41,7 @@ import { AssignedSplitRows } from './AssignedSplitRows';
 import { AssignedLeftOpenFlag } from './AssignedLeftOpenFlag';
 import { AssignedRow } from './AssignedRow';
 import { AssignedReopenDialog } from './AssignedReopenDialog';
-import { AssignmentMakeUp } from './AssignmentMakeUp';
+import { RunMakeUp } from './RunMakeUp';
 import { AssignedHeldStudents } from './HeldStudents';
 import { assignedMenu } from './assignedMenu';
 import { useAssignedBulkOps } from './assignedBulkContext';
@@ -80,8 +82,8 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   responsesPath: (a: A) => string;
   toResponses: (a: A, docs: DocumentData[]) => AssignedResponse[];
   classCounts?: (a: A) => boolean;
-  onMonitor?: (a: A) => void;
-  onResults?: (a: A) => void;
+  onMonitor?: (a: A, classKey?: string | null) => void;
+  onResults?: (a: A, classKey?: string | null) => void;
   onPublish?: (a: A) => void;
   fallbackPrimary: (a: A) => { label: string; onClick: () => void } | null;
   menu: (a: A) => LibraryMenuAction[];
@@ -474,55 +476,22 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'reopen':
         return void exec(() => actions.reopenClass(key));
       case 'monitor':
-        return monitor?.(a);
+        return monitor?.(a, key);
     }
   };
 
   const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
-  const makeUpKey = makeUp?.key;
-  const closeForMakeUp = useCallback(async () => {
-    try {
-      await (makeUpKey == null
-        ? actions.closeAll()
-        : actions.closeClass(makeUpKey));
-    } catch (err) {
-      logError('RunAssignedTab.makeUpClose', err);
-      addToast('Could not close the class. Try again.', 'error');
-      throw err;
-    }
-  }, [makeUpKey, actions, addToast]);
-  const endMakeUp = useCallback(() => setMakeUp(null), []);
-  const makeUpKey0 =
-    makeUp && (makeUp.key ?? Object.keys(a.periodAccess ?? {})[0] ?? '');
   const makeUpDialog = makeUp && makeUpKind && user && (
-    <AssignmentMakeUp
+    <RunMakeUp
+      kind={makeUpKind.kind}
+      run={a}
       title={title}
-      classLabel={
-        (makeUp.key != null
-          ? status.classes.find((c) => c.key === makeUp.key)?.label
-          : status.classes[0]?.label) ?? title
-      }
       accent={makeUpKind.accent}
-      target={{
-        kind: makeUpKind.kind,
-        sessionId: a.sessionId ?? a.id,
-        classIds: a.classIds,
-        rosterId:
-          a.periodAccess?.[makeUpKey0 ?? '']?.rosterId ?? makeUpKey0 ?? '',
-        targetMode: a.targetMode,
-        targetStudents: a.targetStudents,
-        excludedTargets: a.excludedTargets,
-      }}
-      docs={{
-        sessionCollection: collections.sessionCollection,
-        sessionId: a.sessionId ?? a.id,
-        assignmentCollection: collections.assignmentCollection,
-        assignmentId: a.id,
-        teacherUid: a.teacherUid,
-      }}
-      rosters={[...rosters]}
-      close={closeForMakeUp}
-      onDone={endMakeUp}
+      classKey={makeUp.key}
+      collections={collections}
+      lifecycle={lifecycle}
+      rosters={rosters}
+      onDone={() => setMakeUp(null)}
     />
   );
 
@@ -612,7 +581,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
   const onMain = derived ?? (() => fallback?.onClick());
 
   const turnsIn = submits ? submits(a) : true;
-  const counts = turnsIn && (classCounts ? classCounts(a) : true);
+  const counts = !viewOnly && turnsIn && (classCounts ? classCounts(a) : true);
   const submitted = status.classes.reduce((n, c) => n + c.submitted, 0);
   const detail: string | undefined =
     status.bucket === 'done' && scoresShown(a.scoreVisibility) && !viewOnly
@@ -629,6 +598,13 @@ function RunAssignedRowHost<A extends RunAssignment>({
             .filter(Boolean)
             .join(' · ')
         : undefined;
+
+  const views = viewOnly && isViewTracked(collections.sessionCollection) && (
+    <ShareViewCount
+      collection={collections.sessionCollection}
+      sessionId={a.sessionId ?? a.id}
+    />
+  );
 
   const lead = footerLead?.(a);
   const footer = [
@@ -664,11 +640,12 @@ function RunAssignedRowHost<A extends RunAssignment>({
           override={viewOnly && !allClosed ? fallback : null}
           fallback={viewOnly ? null : fallback}
           canPause={!viewOnly && !!lifecycle.pause}
-          onMonitor={monitor ? () => monitor(a) : undefined}
-          onResults={onResults ? () => onResults(a) : undefined}
+          onMonitor={monitor ? (key) => monitor(a, key) : undefined}
+          onResults={onResults ? (key) => onResults(a, key) : undefined}
           onClassAction={onClassAction}
           classCounts={counts}
           summary={detail}
+          meta={views || undefined}
           settings={
             splitKey == null
               ? (settingsOf?.(a) ?? commonSettings(a))
@@ -742,6 +719,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
         tourWidgetType={tourWidgetType}
         picked={row.picked}
         periodAccess={a.periodAccess}
+        meta={views || undefined}
       />
     </>
   );

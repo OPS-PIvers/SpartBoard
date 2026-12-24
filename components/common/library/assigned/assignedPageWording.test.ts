@@ -67,6 +67,28 @@ const derive = (
   );
 
 describe('rowSentence', () => {
+  it('says On paper for a paper quiz until every class is closed', () => {
+    const paper = { batchId: 'b1' } as unknown as QuizAssignment['paper'];
+    const periodAccess = {
+      p1: row('Period 1', { state: 'paused' }),
+      p2: row('Period 2', { state: 'paused' }),
+    };
+    const waiting = derive({ paper, status: 'paused', periodAccess });
+    expect(rowSentence(waiting, NOW)).toMatchObject({
+      word: null,
+      lead: 'On paper',
+      detail: [],
+    });
+    expect(libraryLinkText(waiting, NOW)).toBe('On paper');
+    const scanned = derive(
+      { paper, status: 'paused', periodAccess },
+      { responses: [done('p1')] }
+    );
+    expect(rowSentence(scanned, NOW).detail).toEqual(['1 submitted']);
+    const over = derive({ paper, status: 'inactive', periodAccess });
+    expect(rowSentence(over, NOW).lead).toBe('Closed');
+  });
+
   it('names the open class with its count and what happens next for the rest', () => {
     const s = derive(
       {
