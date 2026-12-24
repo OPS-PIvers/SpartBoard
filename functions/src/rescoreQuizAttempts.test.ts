@@ -106,11 +106,41 @@ function seed(extra: Record<string, StubData> = {}) {
   });
 }
 
+type Drive = Parameters<typeof handleRescoreQuizAttempts>[3];
+
+const KEYED_QUESTIONS = [
+  { id: 'q1', type: 'FIB', text: 'a', correctAnswer: 'color', points: 2 },
+];
+
+const unreadable = vi.fn(() => Promise.reject(new Error('no access')));
+
 const call = (
   stub: ReturnType<typeof seed>,
   caller: RescoreAttemptsCaller | null = teacher,
-  data: unknown = { sessionId: 'qs1', questionId: 'q1' }
-) => handleRescoreQuizAttempts(stub.db as unknown as Db, caller, data);
+  data: unknown = { sessionId: 'qs1', questionId: 'q1' },
+  downloadDriveFile: Drive['downloadDriveFile'] = unreadable
+) =>
+  handleRescoreQuizAttempts(stub.db as unknown as Db, caller, data, {
+    db: stub.db as unknown as Drive['db'],
+    getAccessToken: () => Promise.resolve('token'),
+    downloadDriveFile,
+  });
+
+function seedDriveQuiz(stub: ReturnType<typeof seed>) {
+  stub.store.delete('users/t1/quiz_assignments/qs1/key/answers');
+  stub.store.set('users/t1/quiz_assignments/qs1', {
+    quizId: 'quiz1',
+    localizedFibAnswers: { q1: { '*': ['colour'] } },
+  });
+  stub.store.set('users/t1/quizzes/quiz1', { driveFileId: 'file1' });
+}
+
+const driveFile = (questions: unknown[] = KEYED_QUESTIONS) =>
+  vi.fn((_token: string, fileId: string) =>
+    fileId === 'file1'
+      ? Promise.resolve(Buffer.from(JSON.stringify({ questions })))
+      : Promise.reject(new Error('wrong file'))
+  );
 
 beforeEach(() => {
   __resetGradeIndexEnabledCache();
@@ -139,6 +169,51 @@ describe('handleRescoreQuizAttempts', () => {
       score: 0,
       answers: [{ isCorrect: false }],
     });
+  });
+
+  it('scores earlier attempts from the quiz file when no key is stored', async () => {
+    const stub = seed();
+    seedDriveQuiz(stub);
+    const download = driveFile();
+    await expect(call(stub, teacher, undefined, download)).resolves.toEqual({
+      attempts: 1,
+      failures: 0,
+    });
+    expect(download).toHaveBeenCalledWith('token', 'file1');
+    expect(stub.get(COPY(1))).toMatchObject({
+      score: 100,
+      answers: [{ isCorrect: true, earnedPoints: 2, possiblePoints: 2 }],
+    });
+    expect(stub.get(SCORES)?.attempts).toMatchObject([
+      { n: 1, points: 2, max: 2 },
+    ]);
+  });
+
+  it('keeps earlier scores when the quiz file cannot be read', async () => {
+    const stub = seed();
+    seedDriveQuiz(stub);
+    await expect(call(stub)).resolves.toEqual({ attempts: 0, failures: 1 });
+    expect(stub.get(COPY(1))).toMatchObject({
+      score: 0,
+      answers: [{ isCorrect: false }],
+    });
+    expect(stub.get(SCORES)?.attempts).toMatchObject([{ n: 1, points: 0 }]);
+  });
+
+  it('skips the quiz file when the assignment uses a different copy', async () => {
+    const stub = seed();
+    seedDriveQuiz(stub);
+    stub.store.set('users/t1/quiz_assignments/qs1', {
+      quizId: 'quiz1',
+      frozenDriveFileId: 'older',
+      localizedFibAnswers: { q1: { '*': ['colour'] } },
+    });
+    const download = driveFile();
+    await expect(call(stub, teacher, undefined, download)).resolves.toEqual({
+      attempts: 0,
+      failures: 1,
+    });
+    expect(download).not.toHaveBeenCalled();
   });
 
   it('marks the PLC aggregate dirty even with no earlier attempts', async () => {
