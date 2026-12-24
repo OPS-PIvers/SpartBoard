@@ -777,7 +777,10 @@ describe('earlier submissions outside a reopen', () => {
     await apply(stub, write(undefined, first));
     const retake = reset({ status: 'in-progress', unlockedAt: T + 300 });
     await apply(stub, write(first, retake, T + 100));
-    const open = { ...stub.get(`${RESPONSE}/attempts/1`), eventAt: T + 500 };
+    const open: Record<string, unknown> = {
+      ...stub.get(`${RESPONSE}/attempts/1`),
+      eventAt: T + 500,
+    };
     delete open.closed;
     stub.store.set(`${RESPONSE}/attempts/1`, open);
     const restored = {
