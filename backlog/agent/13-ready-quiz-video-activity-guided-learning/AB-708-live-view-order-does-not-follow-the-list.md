@@ -1,0 +1,1 @@
+- **AB-708 Live view order does not follow the list** (S, behind `quiz-live-view`). From the December 24 2026 test of the hidden features. Prev and Next in Live view step through students in a different order from the In progress list. Use the list's own order in `useWatchedStudent.ts`. Done when a test sorts the list and Next follows it.
