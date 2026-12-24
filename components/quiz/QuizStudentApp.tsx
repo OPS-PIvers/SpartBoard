@@ -439,7 +439,7 @@ import {
 } from './paper/StudentPaperCrop';
 import type { GetPaperWrittenCropCall } from '@/utils/paperCropFetch';
 import {
-  countAnsweredQuestions,
+  countStudentAnswered,
   listOpenQuestions,
 } from '@/utils/quizCompleteness';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
@@ -980,7 +980,7 @@ const QuizJoinFlow: React.FC<{
     () => servedPublicQuestions.map((q) => q.id),
     [servedPublicQuestions]
   );
-  const myAnsweredCount = countAnsweredQuestions(
+  const myAnsweredCount = countStudentAnswered(
     myResponse?.answers ?? [],
     servedQuestionIdList,
     answeredElsewhereIds(session)

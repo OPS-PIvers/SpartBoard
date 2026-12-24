@@ -54,3 +54,20 @@ export function countAnsweredQuestions(
       isQuestionAnswered(answers, id)
   ).length;
 }
+
+export function countStudentAnswered(
+  answers: CompletenessAnswer[],
+  loadedQuestionIds: string[],
+  paperWrittenQuestionIds?: readonly string[]
+): number {
+  const ids =
+    loadedQuestionIds.length > 0
+      ? loadedQuestionIds
+      : [
+          ...new Set([
+            ...answers.map((a) => a.questionId),
+            ...(paperWrittenQuestionIds ?? []),
+          ]),
+        ];
+  return countAnsweredQuestions(answers, ids, paperWrittenQuestionIds);
+}
