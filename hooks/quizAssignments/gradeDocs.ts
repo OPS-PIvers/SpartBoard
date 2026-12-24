@@ -137,9 +137,7 @@ export async function writeQuizGrading(opts: {
   const gradingPath = new FieldPath('grading', opts.gradingKey);
   const response = opts.response;
   if (!response || !gradeShowsResponses(response, opts.classVisibility, now)) {
-    const published = opts.grade
-      ? null
-      : await getDoc(gradeRef).catch(() => null);
+    const published = opts.grade ? null : await getDoc(gradeRef);
     const publishedGrading = published?.data()
       ?.grading as QuizGradeDoc['grading'];
     const batch = writeBatch(db);

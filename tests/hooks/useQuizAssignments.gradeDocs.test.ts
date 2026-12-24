@@ -685,6 +685,21 @@ describe('writeQuizGrading', () => {
     expect(path.segments).toEqual(['grading', 'q1']);
     expect(value).toBe(DELETE_FIELD_SENTINEL);
   });
+
+  it('fails a clear whose grade doc read fails and writes neither doc', async () => {
+    (getDoc as Mock).mockRejectedValueOnce(new Error('unavailable'));
+    await expect(
+      writeQuizGrading({
+        sessionId: ASSIGNMENT_ID,
+        responseKey: 'k1',
+        gradingKey: 'q1',
+        grade: null,
+        response: completed() as QuizResponse,
+        classVisibility: 'none',
+      })
+    ).rejects.toThrow('unavailable');
+    expect(writes).toHaveLength(0);
+  });
 });
 
 describe('commitResponsePatches', () => {
