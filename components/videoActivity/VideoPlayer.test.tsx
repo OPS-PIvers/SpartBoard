@@ -524,6 +524,7 @@ describe('VideoPlayer', () => {
       withCaptions({}, [{ languageCode: 'ar' }, track]);
       render(<VideoPlayer {...defaultProps} />);
       apiChange();
+      vi.mocked(player.setOption)?.mockClear();
       fireEvent.click(screen.getByRole('button', { name: 'Captions' }));
       expect(player.setOption).toHaveBeenCalledTimes(1);
       expect(player.setOption).toHaveBeenLastCalledWith(
