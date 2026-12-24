@@ -7,6 +7,7 @@ import React, {
   useLayoutEffect,
 } from 'react';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
+import { prefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
 import { useDashboardCanvasStateGetter } from '@/context/dashboardCanvasStore';
@@ -1269,7 +1270,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
         setRotation(targetRotation);
 
-        const duration = 4000;
+        const duration = prefersReducedMotion() ? 0 : 4000;
         const startTime = Date.now();
 
         const tickSequence = (count: number) => {
