@@ -49,7 +49,7 @@ export interface AssignedRowProps {
   classCounts?: boolean;
   canPause?: boolean;
   onClassAction: (kind: ClassActionKind, classKey: string | null) => void;
-  onResults?: () => void;
+  onResults?: (classKey?: string | null) => void;
   bellLabel?: (c: AssignedClass) => string | null;
   footer?: string[];
   meta?: React.ReactNode;
@@ -663,7 +663,7 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
               {onResults && !mainIsResults && (
                 <button
                   type="button"
-                  onClick={onResults}
+                  onClick={() => onResults(focus?.key ?? null)}
                   {...tourFieldAttr(
                     'library-shell.assigned-results',
                     tourWidgetType,

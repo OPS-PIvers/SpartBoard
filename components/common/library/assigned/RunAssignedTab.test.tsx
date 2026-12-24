@@ -167,6 +167,43 @@ describe('RunAssignedTab', () => {
     ]);
   });
 
+  it.each([
+    ['', undefined],
+    ['Period 2', 'p2'],
+  ])(
+    'Results in an expanded row follows the class filter "%s"',
+    async (label, classKey) => {
+      const onResults = vi.fn();
+      renderTab(
+        [
+          ma({
+            periodAccess: {
+              p1: row('Period 1', { state: 'open' }),
+              p2: row('Period 2', { state: 'open' }),
+            },
+          }),
+        ],
+        {},
+        undefined,
+        undefined,
+        { onResults }
+      );
+      if (label)
+        await userEvent.selectOptions(
+          screen.getByRole('combobox', { name: /class/i }),
+          label
+        );
+      await userEvent.click(
+        screen.getByRole('button', { name: /Details for/ })
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Results' }));
+      expect(onResults).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'a1' }),
+        classKey
+      );
+    }
+  );
+
   it.each(['onMonitor', 'onResults'] as const)(
     'Monitor on a list row for several classes carries the current class through %s',
     async (via) => {

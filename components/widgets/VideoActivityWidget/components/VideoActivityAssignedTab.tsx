@@ -689,7 +689,9 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         detail={detail}
         classCounts={!viewOnly}
         meta={views}
-        onResults={viewOnly ? undefined : () => onResults(a)}
+        onResults={
+          viewOnly ? undefined : (key) => onResults(a, key ?? undefined)
+        }
         canPause={!viewOnly}
         onClassAction={onClassAction}
         mainTone={copyMain ? 'monitor' : undefined}

@@ -706,7 +706,11 @@ function RunAssignedRowHost<A extends RunAssignment>({
         mainLabel={mainLabel}
         onMain={onMain}
         detail={detail}
-        onResults={onResults && !viewOnly ? () => onResults(a) : undefined}
+        onResults={
+          onResults && !viewOnly
+            ? (key) => onResults(a, key ?? undefined)
+            : undefined
+        }
         canPause={!viewOnly && !!lifecycle.pause}
         onClassAction={onClassAction}
         classCounts={counts}
