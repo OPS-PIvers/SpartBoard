@@ -18,7 +18,7 @@ describe('createFlashcardImportAdapter cards', () => {
         leftOut: { audio: 2 },
       },
     });
-    expect(read.note).toBe('Left out: 2 audio recordings.');
+    expect(read.note).toBe('Skipped: 2 audio recordings.');
     expect(read.data).toMatchObject({
       termLanguage: 'es-US',
       definitionLanguage: 'en-US',

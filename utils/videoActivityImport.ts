@@ -62,7 +62,7 @@ function listedSentence(counts: LeftOutCounts): string | null {
     parts.length === 1
       ? parts[0]
       : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
-  return `Left out: ${list}.`;
+  return `Skipped: ${list}.`;
 }
 
 export function leftOutSummary(counts: LeftOutCounts): string | null {
