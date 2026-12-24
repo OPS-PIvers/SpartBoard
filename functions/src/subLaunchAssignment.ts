@@ -32,8 +32,9 @@ import { refusedClassTargets } from './verifiedClassList';
 import { parseBankSlots, type BankSlot } from './quizBankDraw';
 import { quizJoinCodeOwner } from './quizJoinCodeOwner';
 import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
+import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloudFeature';
+import { CLASS_LIVE_SECRETS, classLive } from './supportStaff/classLive';
 import {
-  QUIZ_READ_ALOUD_FEATURE,
   carryQuizSupports,
   savedReadAloudAll,
   stimulusReadAloudText,
@@ -1027,27 +1028,37 @@ async function liveHostAllowsAnonymousJoin(
   }
 }
 
+export const SUB_LAUNCH_READ_ALOUD_DEADLINE_MS = 15_000;
+
 async function liveCarryQuizSupports(
   db: admin.firestore.Firestore,
   args: CarryQuizSupportsArgs
 ): Promise<void> {
-  const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
-  if (!hmacSecret) return;
-  const { handleSetAssignmentTargets, sanitizeOverride } =
-    await import('./studentAssignmentTargets');
-  const { prepareReadAloudAfterTargets } = await import('./quizReadAloud');
-  await carryQuizSupports(db, args, {
-    hmacSecret,
-    setTargets: handleSetAssignmentTargets,
-    sanitize: sanitizeOverride,
-    prepareReadAloud: (sessionId, hostUid, locales) =>
-      prepareReadAloudAfterTargets(sessionId, hostUid, locales, 20_000),
-  }).catch((err: unknown) => {
+  try {
+    const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
+    if (!hmacSecret) return;
+    const [{ handleSetAssignmentTargets }, readAloud] = await Promise.all([
+      import('./studentAssignmentTargets'),
+      import('./quizReadAloud'),
+    ]);
+    await carryQuizSupports(db, args, {
+      hmacSecret,
+      setTargets: handleSetAssignmentTargets,
+      isLive: classLive(db),
+      prepareReadAloud: (sessionId, hostUid) =>
+        readAloud.prepareReadAloudAfterTargets(
+          sessionId,
+          hostUid,
+          [],
+          SUB_LAUNCH_READ_ALOUD_DEADLINE_MS
+        ),
+    });
+  } catch (err: unknown) {
     console.error('[subLaunch] supports were not carried', {
       sessionId: args.sessionId,
       error: err instanceof Error ? err.message : String(err),
     });
-  });
+  }
 }
 
 export const liveSubLaunchDeps: SubLaunchDeps = {
@@ -1573,7 +1584,7 @@ export async function handleLaunchSubAssignment(
   const readAloudOn = await deps.hostHasFeature(
     db,
     hostUid,
-    QUIZ_READ_ALOUD_FEATURE
+    QUIZ_READ_ALOUD_FEATURE_ID
   );
   const readAloudAll = readAloudOn && savedReadAloudAll(quizSnap.data());
   const readAloudText = stimulusReadAloudText(
@@ -1696,7 +1707,7 @@ export const launchSubAssignmentV1 = onCall(
     memory: '512MiB',
     timeoutSeconds: 120,
     cors: ALLOWED_ORIGINS,
-    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET],
+    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET, ...CLASS_LIVE_SECRETS],
     invoker: 'public',
   },
   async (request) => {

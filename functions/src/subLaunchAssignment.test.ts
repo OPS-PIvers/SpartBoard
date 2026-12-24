@@ -17,6 +17,15 @@ vi.mock('./featureGrant', async (importActual) => ({
     .loadTeacherBuildings,
 }));
 
+const { prepareReadAloudAfterTargets } = vi.hoisted(() => ({
+  prepareReadAloudAfterTargets: vi.fn(() => Promise.resolve()),
+}));
+vi.mock('./quizReadAloud', () => ({ prepareReadAloudAfterTargets }));
+vi.mock('./secrets', async (importActual) => ({
+  ...(await importActual<typeof import('./secrets')>()),
+  STUDENT_PSEUDONYM_HMAC_SECRET: { value: () => 'hmac' },
+}));
+
 vi.mock('firebase-functions/v2/https', () => ({
   onCall: (_opts: unknown, handler: unknown) => handler,
   HttpsError: class HttpsError extends Error {
@@ -36,6 +45,7 @@ import {
   glSessionPresentation,
   handleLaunchSubAssignment,
   liveSubLaunchDeps,
+  SUB_LAUNCH_READ_ALOUD_DEADLINE_MS,
   publicQuestionFromKey,
   publicQuestionsFromKey,
   sessionSectionsFromKey,
@@ -2619,5 +2629,52 @@ describe('read-aloud and student supports on a sub launch', () => {
       carryQuizSupports: carry,
     });
     expect(order).toEqual(['carry after 4 writes']);
+  });
+
+  it('warms English audio within a short fixed cap so the sub’s call returns in time', async () => {
+    const db = {
+      collection: () => ({
+        where: () => ({ get: () => Promise.resolve({ docs: [] }) }),
+      }),
+    };
+    await liveSubLaunchDeps.carryQuizSupports?.(db as never, {
+      hostUid: HOST,
+      sessionId: 'new-session-id',
+      classIds: ['class-A'],
+      rosterIds: [ROSTER],
+      readAloudAll: true,
+      readAloudOn: true,
+      now: NOW,
+    });
+
+    expect(SUB_LAUNCH_READ_ALOUD_DEADLINE_MS).toBe(15_000);
+    expect(prepareReadAloudAfterTargets).toHaveBeenCalledWith(
+      'new-session-id',
+      HOST,
+      [],
+      15_000
+    );
+  });
+
+  it('never fails the launch when carrying supports throws', async () => {
+    const db = {
+      collection: () => ({
+        where: () => ({ get: () => Promise.reject(new Error('offline')) }),
+      }),
+    };
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(
+      liveSubLaunchDeps.carryQuizSupports?.(db as never, {
+        hostUid: HOST,
+        sessionId: 'new-session-id',
+        classIds: ['class-A'],
+        rosterIds: [ROSTER],
+        readAloudAll: true,
+        readAloudOn: true,
+        now: NOW,
+      })
+    ).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
   });
 });

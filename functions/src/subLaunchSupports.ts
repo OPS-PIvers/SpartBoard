@@ -6,11 +6,12 @@ import {
   schoolYearOf,
   supportAccommodationsId,
   type SupportAccommodationsDoc,
+  type SupportStaffGrant,
 } from './supportStaff/shared.gen';
 import { liveGrant } from './supportStaff/grants';
+import type { ClassLive } from './supportStaff/classLive';
 import type { StudentTargetRef } from './studentTargetDirectory';
-
-export const QUIZ_READ_ALOUD_FEATURE = 'quiz-read-aloud';
+import type { handleSetAssignmentTargets } from './studentAssignmentTargets';
 
 const CARRIED_SUPPORT_KEYS = ['readAloud', 'language'] as const;
 
@@ -74,28 +75,6 @@ export interface CarriedSupport {
   override: { readAloud?: true; language?: string };
 }
 
-export function studentRefFor(studentSourcedId: string): StudentTargetRef {
-  return studentSourcedId.startsWith('test:')
-    ? { kind: 'test', email: studentSourcedId.slice(5) }
-    : { kind: 'classlink', sourcedId: studentSourcedId };
-}
-
-function currentSet(
-  data: unknown,
-  now: number
-): Pick<SupportAccommodationsDoc, 'override' | 'cleared' | 'changes'> | null {
-  if (!data || typeof data !== 'object') return null;
-  const d = data as Partial<SupportAccommodationsDoc>;
-  if (d.schoolYear !== schoolYearOf(now)) return null;
-  const override =
-    d.override && typeof d.override === 'object' ? d.override : {};
-  return {
-    override,
-    cleared: Array.isArray(d.cleared) ? d.cleared : [],
-    changes: d.changes && typeof d.changes === 'object' ? d.changes : {},
-  };
-}
-
 export function carriedOverride(
   merged: Record<string, unknown>,
   readAloudOn: boolean
@@ -122,7 +101,8 @@ export async function loadCarriedSupports(
   classIds: readonly string[],
   rosterIds: readonly string[],
   now: number,
-  readAloudOn: boolean
+  readAloudOn: boolean,
+  isLive: ClassLive
 ): Promise<CarriedSupport[]> {
   const classes = new Set(classIds);
   const rosters = new Set(rosterIds);
@@ -130,11 +110,18 @@ export async function loadCarriedSupports(
     .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
     .where('teacherUid', '==', hostUid)
     .get();
-  const pairs = new Map<string, { sid: string; classId: string }>();
+  const inLaunch: SupportStaffGrant[] = [];
   for (const d of snap.docs) {
     const g = liveGrant(d.data(), now);
     if (!g || g.teacherUid !== hostUid) continue;
     if (!classes.has(g.classlinkClassId) || !rosters.has(g.rosterId)) continue;
+    inLaunch.push(g);
+  }
+  if (inLaunch.length === 0) return [];
+  const { liveOnly, readAccommodationsDoc, refForStudentKey } =
+    await import('./supportStaff/accommodations');
+  const pairs = new Map<string, { sid: string; classId: string }>();
+  for (const g of await liveOnly(inLaunch, isLive)) {
     const pair = `${g.studentSourcedId}\u0000${g.classlinkClassId}`;
     if (!pairs.has(pair))
       pairs.set(pair, { sid: g.studentSourcedId, classId: g.classlinkClassId });
@@ -150,11 +137,15 @@ export async function loadCarriedSupports(
       ])
     ),
   ];
-  const sets = new Map<string, ReturnType<typeof currentSet>>();
+  const sets = new Map<string, SupportAccommodationsDoc | null>();
+  const year = schoolYearOf(now);
   for (let i = 0; i < ids.length; i += 100) {
     const chunk = ids.slice(i, i + 100);
     const snaps = await db.getAll(...chunk.map((id) => col.doc(id)));
-    snaps.forEach((s, j) => sets.set(chunk[j], currentSet(s.data(), now)));
+    snaps.forEach((s, j) => {
+      const doc = readAccommodationsDoc(s.data());
+      sets.set(chunk[j], doc && doc.schoolYear === year ? doc : null);
+    });
   }
   const seen = new Set<string>();
   const out: CarriedSupport[] = [];
@@ -167,23 +158,9 @@ export async function loadCarriedSupports(
     const override = carriedOverride(merged, readAloudOn);
     if (!override) continue;
     seen.add(p.sid);
-    out.push({ ref: studentRefFor(p.sid), classId: p.classId, override });
+    out.push({ ref: refForStudentKey(p.sid), classId: p.classId, override });
   }
   return out;
-}
-
-export function readAloudLocalesFor(
-  supports: readonly CarriedSupport[],
-  readAloudAll: boolean
-): string[] {
-  return [
-    ...new Set(
-      supports
-        .filter((s) => readAloudAll || s.override.readAloud === true)
-        .map((s) => s.override.language)
-        .filter((l): l is string => !!l)
-    ),
-  ];
 }
 
 export interface CarryQuizSupportsArgs {
@@ -198,13 +175,9 @@ export interface CarryQuizSupportsArgs {
 
 export interface CarryQuizSupportsDeps {
   hmacSecret: string;
-  setTargets: typeof import('./studentAssignmentTargets').handleSetAssignmentTargets;
-  sanitize: typeof import('./studentAssignmentTargets').sanitizeOverride;
-  prepareReadAloud: (
-    sessionId: string,
-    hostUid: string,
-    locales: string[]
-  ) => Promise<void>;
+  setTargets: typeof handleSetAssignmentTargets;
+  isLive: ClassLive;
+  prepareReadAloud: (sessionId: string, hostUid: string) => Promise<void>;
 }
 
 export async function carryQuizSupports(
@@ -218,62 +191,47 @@ export async function carryQuizSupports(
     args.classIds,
     args.rosterIds,
     args.now,
-    args.readAloudOn
+    args.readAloudOn,
+    deps.isLive
   );
   let carried = 0;
   if (supports.length > 0) {
-    const overridesBySourcedId: Record<
-      string,
-      ReturnType<CarryQuizSupportsDeps['sanitize']>
-    > = {};
-    const classIdBySourcedId = new Map<string, string>();
-    const classIdByTestEmail = new Map<string, string>();
-    const add: StudentTargetRef[] = [];
-    const { refKey } = await import('./studentTargetDirectory');
+    const { fanStandingOverride } =
+      await import('./supportStaff/accommodations');
+    const assignment = await db
+      .collection('users')
+      .doc(args.hostUid)
+      .collection('quiz_assignments')
+      .doc(args.sessionId)
+      .get();
     for (const s of supports) {
-      const override = deps.sanitize(s.override);
-      if (!override) continue;
-      overridesBySourcedId[refKey(s.ref)] = override;
-      if (s.ref.kind === 'classlink')
-        classIdBySourcedId.set(s.ref.sourcedId, s.classId);
-      else if (s.ref.kind === 'test')
-        classIdByTestEmail.set(s.ref.email, s.classId);
-      add.push(s.ref);
-    }
-    if (add.length > 0) {
-      const res = await deps.setTargets(
+      const fanned = await fanStandingOverride(
         db,
-        args.hostUid,
-        deps.hmacSecret,
+        { hmacSecret: deps.hmacSecret, setTargets: deps.setTargets },
         {
-          assignmentId: args.sessionId,
+          teacherUid: args.hostUid,
           kind: 'quiz',
+          assignmentId: args.sessionId,
           sessionId: args.sessionId,
-          add,
-          remove: [],
-          overridesBySourcedId,
-          window: {},
+          assignment,
+          ref: s.ref,
+          addInClassId: s.classId,
           targetMode: 'class',
-        },
-        () =>
-          Promise.resolve({
-            classIdBySourcedId,
-            classIdByTestEmail,
-            testClassAuthorized: classIdByTestEmail.size > 0,
-          })
-      );
-      carried = add.length - res.skipped.length;
+          override: s.override,
+        }
+      ).catch((err: unknown) => {
+        console.error('[subLaunch] one student’s supports were not carried', {
+          sessionId: args.sessionId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        return false;
+      });
+      if (fanned) carried += 1;
     }
   }
   const wantsReadAloud =
     args.readAloudOn &&
     (args.readAloudAll || supports.some((s) => s.override.readAloud === true));
-  if (wantsReadAloud) {
-    await deps.prepareReadAloud(
-      args.sessionId,
-      args.hostUid,
-      readAloudLocalesFor(supports, args.readAloudAll)
-    );
-  }
+  if (wantsReadAloud) await deps.prepareReadAloud(args.sessionId, args.hostUid);
   return { carried };
 }

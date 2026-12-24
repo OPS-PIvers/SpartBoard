@@ -1,17 +1,27 @@
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('./firebaseAdmin', () => ({
-  apps: [{ name: '[DEFAULT]' }],
-  initializeApp: vi.fn(),
-  firestore: vi.fn(),
-  auth: vi.fn(),
-}));
+vi.mock('./firebaseAdmin', async () => {
+  const { STUB_FIELD_DELETE } = await import('./testing/stubFirestore');
+  return {
+    apps: [{ name: '[DEFAULT]' }],
+    initializeApp: vi.fn(),
+    firestore: Object.assign(vi.fn(), {
+      FieldValue: { delete: () => STUB_FIELD_DELETE },
+      FieldPath: class {
+        segments: string[];
+        constructor(...segments: string[]) {
+          this.segments = segments;
+        }
+      },
+    }),
+    auth: vi.fn(),
+  };
+});
 
 import {
   carriedOverride,
   carryQuizSupports,
   loadCarriedSupports,
-  readAloudLocalesFor,
   savedReadAloudAll,
   stimulusReadAloudText,
   type CarryQuizSupportsDeps,
@@ -20,7 +30,9 @@ import {
   schoolYearOf,
   supportAccommodationsId,
 } from './supportStaff/shared.gen';
-import { sanitizeOverride } from './studentAssignmentTargets';
+import { handleSetAssignmentTargets } from './studentAssignmentTargets';
+import { uidForRef } from './studentTargetDirectory';
+import { makeStubFirestore } from './testing/stubFirestore';
 
 const NOW = Date.UTC(2026, 11, 24, 15);
 const YEAR = schoolYearOf(NOW);
@@ -38,6 +50,8 @@ const grant = (over: Record<string, unknown> = {}) => ({
   schoolYear: YEAR,
   ...over,
 });
+
+const live = () => Promise.resolve(true);
 
 const set = (override: Record<string, unknown>, extra = {}) => ({
   studentSourcedId: 'x',
@@ -146,7 +160,8 @@ describe('loadCarriedSupports', () => {
       [CLASS],
       [ROSTER],
       NOW,
-      true
+      true,
+      live
     );
 
     expect(queried).toEqual([
@@ -179,8 +194,34 @@ describe('loadCarriedSupports', () => {
     );
 
     expect(
-      await loadCarriedSupports(db, HOST, [CLASS], [ROSTER], NOW, true)
+      await loadCarriedSupports(db, HOST, [CLASS], [ROSTER], NOW, true, live)
     ).toEqual([]);
+  });
+
+  it('skips a student who is no longer in the class', async () => {
+    const { db } = stubDb([grant(), grant({ studentSourcedId: 'stu-left' })], {
+      [supportAccommodationsId('stu-1', null)]: set({ readAloud: true }),
+      [supportAccommodationsId('stu-left', null)]: set({ readAloud: true }),
+    });
+    const checked: string[] = [];
+
+    const out = await loadCarriedSupports(
+      db,
+      HOST,
+      [CLASS],
+      [ROSTER],
+      NOW,
+      true,
+      (g) => {
+        checked.push(g.studentSourcedId);
+        return Promise.resolve(g.studentSourcedId !== 'stu-left');
+      }
+    );
+
+    expect(checked.sort()).toEqual(['stu-1', 'stu-left']);
+    expect(out.map((o) => o.ref)).toEqual([
+      { kind: 'classlink', sourcedId: 'stu-1' },
+    ]);
   });
 
   it('ignores supports saved in an earlier school year', async () => {
@@ -192,7 +233,7 @@ describe('loadCarriedSupports', () => {
     });
 
     expect(
-      await loadCarriedSupports(db, HOST, [CLASS], [ROSTER], NOW, true)
+      await loadCarriedSupports(db, HOST, [CLASS], [ROSTER], NOW, true, live)
     ).toEqual([]);
   });
 
@@ -209,121 +250,143 @@ describe('loadCarriedSupports', () => {
       [CLASS],
       [ROSTER],
       NOW,
-      true
+      true,
+      live
     );
 
     expect(out[0].ref).toEqual({ kind: 'test', email: 'kid@x.org' });
   });
 });
 
-describe('readAloudLocalesFor', () => {
-  it('voices the languages of students who hear questions read', () => {
-    const supports = [
-      {
-        ref: { kind: 'classlink' as const, sourcedId: 'a' },
-        classId: CLASS,
-        override: { readAloud: true as const, language: 'es' },
-      },
-      {
-        ref: { kind: 'classlink' as const, sourcedId: 'b' },
-        classId: CLASS,
-        override: { language: 'so' },
-      },
-    ];
-    expect(readAloudLocalesFor(supports, false)).toEqual(['es']);
-    expect(readAloudLocalesFor(supports, true)).toEqual(['es', 'so']);
-  });
-});
-
 describe('carryQuizSupports', () => {
+  const SESSION = 'sess-1';
+  const ASSIGNMENT_PATH = `users/${HOST}/quiz_assignments/${SESSION}`;
   const args = {
     hostUid: HOST,
-    sessionId: 'sess-1',
+    sessionId: SESSION,
     classIds: [CLASS],
     rosterIds: [ROSTER],
     readAloudAll: false,
     readAloudOn: true,
     now: NOW,
   };
-  const makeDeps = () => {
-    const setTargets = vi.fn(() =>
-      Promise.resolve({ written: 1, removed: 0, skipped: [] })
-    );
+  const seeded = (supports: Record<string, Record<string, unknown>>) =>
+    makeStubFirestore({
+      'support_staff_grants/g1': grant(),
+      [`quiz_sessions/${SESSION}`]: {
+        teacherUid: HOST,
+        classId: CLASS,
+        classIds: [CLASS],
+        status: 'waiting',
+      },
+      [ASSIGNMENT_PATH]: { id: SESSION, targetMode: 'class' },
+      ...Object.fromEntries(
+        Object.entries(supports).map(([id, data]) => [
+          `support_accommodations/${id}`,
+          data,
+        ])
+      ),
+    });
+  const makeDeps = (
+    over: Partial<CarryQuizSupportsDeps> = {}
+  ): CarryQuizSupportsDeps & {
+    prepareReadAloud: ReturnType<typeof vi.fn>;
+  } => {
     const prepareReadAloud = vi.fn(() => Promise.resolve());
-    const deps = {
+    return {
       hmacSecret: 'secret',
-      setTargets,
-      sanitize: sanitizeOverride,
+      setTargets: handleSetAssignmentTargets,
+      isLive: live,
       prepareReadAloud,
-    } as unknown as CarryQuizSupportsDeps;
-    return { deps, setTargets, prepareReadAloud };
+      ...over,
+    } as CarryQuizSupportsDeps & {
+      prepareReadAloud: ReturnType<typeof vi.fn>;
+    };
   };
 
-  it('gives each support student their supports as the host', async () => {
-    const { db } = stubDb([grant()], {
+  it('gives each support student their supports and shows them to the teacher', async () => {
+    const stub = seeded({
       [supportAccommodationsId('stu-1', null)]: set({
         readAloud: true,
         language: 'es',
+        timeMultiplier: 2,
       }),
     });
-    const { deps, setTargets, prepareReadAloud } = makeDeps();
+    const deps = makeDeps();
 
-    const res = await carryQuizSupports(db, args, deps);
+    const res = await carryQuizSupports(stub.db as never, args, deps);
 
     expect(res).toEqual({ carried: 1 });
-    expect(setTargets).toHaveBeenCalledTimes(1);
-    const call = setTargets.mock.calls[0] as unknown as unknown[];
-    expect(call[1]).toBe(HOST);
-    expect(call[2]).toBe('secret');
-    expect(call[3]).toEqual({
-      assignmentId: 'sess-1',
-      kind: 'quiz',
-      sessionId: 'sess-1',
-      add: [{ kind: 'classlink', sourcedId: 'stu-1' }],
-      remove: [],
-      overridesBySourcedId: {
-        'classlink:stu-1': { readAloud: true, language: 'es' },
-      },
-      window: {},
-      targetMode: 'class',
+    const uid = uidForRef({ kind: 'classlink', sourcedId: 'stu-1' }, 'secret');
+    const pointer = stub.get(`student_assignments/${uid}/items/${SESSION}`);
+    expect(pointer?.teacherUid).toBe(HOST);
+    expect(pointer?.classId).toBe(CLASS);
+    expect(pointer?.override).toEqual({ readAloud: true, language: 'es' });
+    const assignment = stub.get(ASSIGNMENT_PATH);
+    expect(assignment?.overridesByStudentUid).toEqual({
+      [uid]: { readAloud: true, language: 'es' },
     });
-    const ctx = await (call[4] as () => Promise<Record<string, unknown>>)();
-    expect(ctx.classIdBySourcedId).toEqual(new Map([['stu-1', CLASS]]));
-    expect(prepareReadAloud).toHaveBeenCalledWith('sess-1', HOST, ['es']);
+    expect(assignment?.overridesBySourcedId).toEqual({
+      'classlink:stu-1': { readAloud: true, language: 'es' },
+    });
+    expect(deps.prepareReadAloud).toHaveBeenCalledWith(SESSION, HOST);
+  });
+
+  it('carries nothing for a student who has left the class', async () => {
+    const stub = seeded({
+      [supportAccommodationsId('stu-1', null)]: set({ readAloud: true }),
+    });
+    const setTargets = vi.fn(handleSetAssignmentTargets);
+    const deps = makeDeps({
+      setTargets,
+      isLive: () => Promise.resolve(false),
+    });
+
+    const res = await carryQuizSupports(stub.db as never, args, deps);
+
+    expect(res).toEqual({ carried: 0 });
+    expect(setTargets).not.toHaveBeenCalled();
+    expect(stub.get(ASSIGNMENT_PATH)).not.toHaveProperty(
+      'overridesBySourcedId'
+    );
+    expect(deps.prepareReadAloud).not.toHaveBeenCalled();
   });
 
   it('prepares class read-aloud with no support students', async () => {
-    const { db } = stubDb([], {});
-    const { deps, setTargets, prepareReadAloud } = makeDeps();
+    const stub = makeStubFirestore({});
+    const deps = makeDeps();
 
-    await carryQuizSupports(db, { ...args, readAloudAll: true }, deps);
+    await carryQuizSupports(
+      stub.db as never,
+      { ...args, readAloudAll: true },
+      deps
+    );
 
-    expect(setTargets).not.toHaveBeenCalled();
-    expect(prepareReadAloud).toHaveBeenCalledWith('sess-1', HOST, []);
+    expect(deps.prepareReadAloud).toHaveBeenCalledWith(SESSION, HOST);
   });
 
   it('prepares nothing when nobody hears questions read', async () => {
-    const { db } = stubDb([grant()], {
+    const stub = seeded({
       [supportAccommodationsId('stu-1', null)]: set({ language: 'es' }),
     });
-    const { deps, setTargets, prepareReadAloud } = makeDeps();
+    const deps = makeDeps();
 
-    await carryQuizSupports(db, args, deps);
+    const res = await carryQuizSupports(stub.db as never, args, deps);
 
-    expect(setTargets).toHaveBeenCalledTimes(1);
-    expect(prepareReadAloud).not.toHaveBeenCalled();
+    expect(res).toEqual({ carried: 1 });
+    expect(deps.prepareReadAloud).not.toHaveBeenCalled();
   });
 
   it('prepares nothing without the host’s read-aloud flag', async () => {
-    const { db } = stubDb([], {});
-    const { deps, prepareReadAloud } = makeDeps();
+    const stub = makeStubFirestore({});
+    const deps = makeDeps();
 
     await carryQuizSupports(
-      db,
+      stub.db as never,
       { ...args, readAloudAll: true, readAloudOn: false },
       deps
     );
 
-    expect(prepareReadAloud).not.toHaveBeenCalled();
+    expect(deps.prepareReadAloud).not.toHaveBeenCalled();
   });
 });
