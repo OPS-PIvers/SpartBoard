@@ -1,6 +1,6 @@
 import type { NrpsMember } from './nrps';
-import { deriveRole } from './jwt';
 import { isActiveInstructor } from './courseLinkStore';
+import { matchLearners } from './memberMatching';
 import {
   isLinkedSectionLineItem,
   isSchoologySectionId,
@@ -8,7 +8,6 @@ import {
   schoologySectionUrls,
   type LineItem,
 } from './lineItems';
-import { safeErr } from '../safeLog';
 
 export const UNLAUNCHED_SCORES_FEATURE = 'schoology-unopened-scores';
 
@@ -36,10 +35,6 @@ export interface UnlaunchedTarget {
   lineitemUrl: string;
   subByUid: Map<string, string>;
 }
-
-const isActiveLearner = (m: NrpsMember): boolean =>
-  (!m.status || m.status.toLowerCase() === 'active') &&
-  deriveRole(m.roles) === 'student';
 
 export function isSectionLineItem(
   contextId: string,
@@ -77,54 +72,22 @@ async function findLineItem(
   return isSectionLineItem(contextId, matches[0].id) ? matches[0].id : null;
 }
 
-function addKey(
-  out: Map<string, string>,
-  ambiguous: Set<string>,
-  key: string | undefined,
-  sub: string
-): void {
-  if (!key || ambiguous.has(key)) return;
-  const seen = out.get(key);
-  if (seen === undefined) {
-    out.set(key, sub);
-  } else if (seen !== sub) {
-    out.delete(key);
-    ambiguous.add(key);
-  }
-}
-
-async function matchLearners(
+async function subsByUid(
   deps: UnlaunchedDeps,
   section: UnlaunchedSection,
   members: NrpsMember[]
 ): Promise<Map<string, string>> {
-  const learners = members.filter(isActiveLearner);
-  const subUids = learners.map((m) => deps.subUid(m.userId));
-  const bridged = await deps
-    .bridgeUids(subUids)
-    .catch(() => new Map<string, string>());
-  let byEmail = new Map<string, string>();
-  if (section.classlinkClassId) {
-    try {
-      byEmail = await deps.oneRosterUids(section.classlinkClassId);
-    } catch (err) {
-      console.warn('[ltiUnlaunched] class roster lookup failed:', safeErr(err));
-    }
-  }
-  const emailCounts = new Map<string, number>();
-  for (const m of learners) {
-    if (m.email) emailCounts.set(m.email, (emailCounts.get(m.email) ?? 0) + 1);
-  }
-  const out = new Map<string, string>();
-  const ambiguous = new Set<string>();
-  learners.forEach((m, i) => {
-    addKey(out, ambiguous, subUids[i], m.userId);
-    addKey(out, ambiguous, bridged.get(subUids[i]), m.userId);
-    if (m.email && emailCounts.get(m.email) === 1) {
-      addKey(out, ambiguous, byEmail.get(m.email), m.userId);
-    }
-  });
-  return out;
+  const { classlinkClassId } = section;
+  const matched = await matchLearners(
+    deps,
+    members,
+    async () =>
+      classlinkClassId
+        ? deps.oneRosterUids(classlinkClassId)
+        : new Map<string, string>(),
+    'ltiUnlaunched'
+  );
+  return new Map([...matched].map(([uid, learner]) => [uid, learner.sub]));
 }
 
 export async function resolveUnlaunchedTarget(
@@ -143,7 +106,7 @@ export async function resolveUnlaunchedTarget(
   if (!lineitemUrl) return null;
   return {
     lineitemUrl,
-    subByUid: await matchLearners(deps, section, members),
+    subByUid: await subsByUid(deps, section, members),
   };
 }
 

@@ -364,6 +364,14 @@ describe('oneRosterUidsByUniqueEmail', () => {
     expect(map.has('bob@school.edu')).toBe(true);
   });
 
+  it('keeps an email whose row is repeated for the same student', async () => {
+    fetchSpy.mockResolvedValue([...ROSTER, ...ROSTER]);
+    const map = await oneRosterUidsByUniqueEmail(CREDS, 'class-7', HMAC);
+    expect(map.get('alice@school.edu')).toBe(
+      computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
+  });
+
   it('leaves the first-wins lookup unchanged for its other callers', async () => {
     fetchSpy.mockResolvedValue(TWINS);
     const map = await oneRosterUidsByEmail(CREDS, 'class-7', HMAC);

@@ -178,15 +178,15 @@ export async function oneRosterUidsByUniqueEmail(
   for (const s of students) {
     const email = (s.email ?? '').toLowerCase();
     if (!email || shared.has(email)) continue;
-    if (out.has(email) || !s.sourcedId) {
+    const uid = s.sourcedId
+      ? computeStudentUid(s.sourcedId, hmacSecret, DEFAULT_CLASSLINK_ORG_ID)
+      : null;
+    if (uid === null || (out.has(email) && out.get(email) !== uid)) {
       out.delete(email);
       shared.add(email);
       continue;
     }
-    out.set(
-      email,
-      computeStudentUid(s.sourcedId, hmacSecret, DEFAULT_CLASSLINK_ORG_ID)
-    );
+    out.set(email, uid);
   }
   return out;
 }

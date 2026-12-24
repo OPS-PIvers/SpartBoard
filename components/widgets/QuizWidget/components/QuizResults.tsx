@@ -4910,7 +4910,8 @@ const StudentsScreen: React.FC<{
             scoreable &&
             r.status === 'completed' &&
             (session?.paperWrittenQuestionIds?.length ?? 0) > 0 &&
-            !r.paperWrittenBatchId;
+            !r.paperWrittenBatchId &&
+            !r.paperBatchId;
           const awaitingGrade =
             !paperNotScanned &&
             scoreable &&
