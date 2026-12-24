@@ -76,7 +76,9 @@ test('a student answers and submits a quiz and the teacher sees the score', asyn
       const status = widget.getByRole('group', { name: 'Student status' });
       await status.getByRole('button', { name: '1 Done' }).click();
       await widget.getByRole('button', { name: 'Scores', exact: true }).click();
-      await expect(widget.getByText(/100%/)).toBeVisible();
+      await expect(
+        widget.getByText('2/2 · 100%', { exact: true })
+      ).toBeVisible();
     });
   } finally {
     await studentContext.close();
