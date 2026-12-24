@@ -14,7 +14,11 @@ vi.mock('firebase-functions/v2/scheduler', () => ({
   onSchedule: (_opts: unknown, handler: () => Promise<void>) => handler,
 }));
 
-import { runExpireSubShares, SWEEP_PAGE_SIZE } from './expireSubShares';
+import {
+  runExpireSubShares,
+  runLogStuckSubShareCleanups,
+  SWEEP_PAGE_SIZE,
+} from './expireSubShares';
 
 const NOW = 1_700_000_000_000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -1451,5 +1455,101 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
 
       expect(pending.size).toBe(0);
     });
+  });
+});
+
+function makeCleanupLogDb(docs: StubDoc[]) {
+  const selected: string[] = [];
+  const query = (after: number, size: number) => ({
+    startAfter: (last: { id: string }) =>
+      query(docs.findIndex((d) => d.id === last.id) + 1, size),
+    get: () => {
+      const page = docs.slice(after, after + size);
+      return Promise.resolve({
+        size: page.length,
+        docs: page.map((d) => ({
+          id: d.id,
+          data: () =>
+            Object.fromEntries(
+              Object.entries(d.data).filter(([k]) => selected.includes(k))
+            ),
+        })),
+      });
+    },
+  });
+  return {
+    collection: () => ({
+      orderBy: () => ({
+        select: (...fields: string[]) => {
+          selected.push(...fields);
+          return { limit: (size: number) => query(0, size) };
+        },
+      }),
+    }),
+  } as unknown as FirebaseFirestore.Firestore;
+}
+
+describe('runLogStuckSubShareCleanups', () => {
+  const record = (id: string, movedAt: number): StubDoc => ({
+    id: `shared_boards-${id}`,
+    data: {
+      collection: 'shared_boards',
+      shareId: id,
+      hostUid: `host-${id}`,
+      movedAt,
+      driveGrants: [{ fileId: 'secret-file', permissionId: 'secret-perm' }],
+      namesFileId: 'secret-names',
+    },
+  });
+
+  async function capture(docs: StubDoc[]) {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const result = await runLogStuckSubShareCleanups(
+      makeCleanupLogDb(docs),
+      NOW
+    );
+    const warned = warn.mock.calls.map((c) => c.join(' '));
+    const lines = [...warned, ...log.mock.calls.map((c) => c.join(' '))];
+    log.mockRestore();
+    warn.mockRestore();
+    return { result, warned, lines };
+  }
+
+  it('warns with the count and oldest movedAt and lists each record, oldest first', async () => {
+    const { result, warned, lines } = await capture([
+      record('new', NOW - DAY),
+      record('old', NOW - 30 * DAY),
+    ]);
+    expect(result).toEqual({ total: 2, stuck: 1 });
+    expect(warned).toEqual([
+      `[logStuckSubShareCleanups] 2 cleanup records waiting, 1 older than 7 days, oldest movedAt ${new Date(NOW - 30 * DAY).toISOString()}`,
+    ]);
+    expect(lines.slice(1)).toEqual([
+      '[logStuckSubShareCleanups] collection=shared_boards shareId=old hostUid=host-old ageDays=30',
+      '[logStuckSubShareCleanups] collection=shared_boards shareId=new hostUid=host-new ageDays=1',
+    ]);
+    expect(lines.join('\n')).not.toContain('secret');
+  });
+
+  it('lists records past the first page', async () => {
+    const docs = Array.from({ length: SWEEP_PAGE_SIZE + 1 }, (_, i) =>
+      record(`s${i}`, NOW - 8 * DAY)
+    );
+    const { result, lines } = await capture(docs);
+    expect(result).toEqual({
+      total: SWEEP_PAGE_SIZE + 1,
+      stuck: SWEEP_PAGE_SIZE + 1,
+    });
+    expect(lines).toHaveLength(SWEEP_PAGE_SIZE + 2);
+  });
+
+  it('logs a zero count without warning when nothing is waiting', async () => {
+    const { result, warned, lines } = await capture([]);
+    expect(result).toEqual({ total: 0, stuck: 0 });
+    expect(warned).toEqual([]);
+    expect(lines).toEqual([
+      '[logStuckSubShareCleanups] 0 cleanup records waiting, 0 older than 7 days',
+    ]);
   });
 });

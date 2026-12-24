@@ -21,6 +21,7 @@
       "launchSubAssignmentV1",
       "listQuizMediaForOrgAdmin",
       "loadSubShareFilesV1",
+      "logStuckSubShareCleanups",
       "orgAdminV1",
       "organizationBuildingCounters",
       "organizationMemberCounters",
