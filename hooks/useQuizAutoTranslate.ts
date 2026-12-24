@@ -50,6 +50,27 @@ export const useQuizAutoTranslate = ({
       : googleAccessToken
         ? new QuizDriveService(googleAccessToken, refreshGoogleToken)
         : null;
+  const translatableTargetedLocales = (
+    data: QuizData,
+    overridesByKey: Record<string, StudentOverride>
+  ): string[] =>
+    !canAccessFeature(QUIZ_TRANSLATION_FEATURE) ||
+    isNonEnglishQuizSource(data.language) ||
+    quizHasBankSlots(data)
+      ? []
+      : Object.keys(targetedLocaleCounts(overridesByKey));
+  const warnLocalesMissingFromGroup = (
+    data: QuizData,
+    overridesByKey: Record<string, StudentOverride>,
+    index: QuizMetadata['translations']
+  ) => {
+    for (const locale of translatableTargetedLocales(data, overridesByKey))
+      if (!isLocaleCovered(locale, { index }))
+        addToast(
+          `Your PLC's ${languageDisplayLabel(locale)} translation isn't ready. Those students will see English.`,
+          'warning'
+        );
+  };
   const autoTranslateTargetedLocales = async (
     meta: QuizMetadata,
     data: QuizData,
@@ -58,14 +79,8 @@ export const useQuizAutoTranslate = ({
   ): Promise<QuizMetadata['translations']> => {
     const drive = translationLoader();
     const uid = user?.uid;
-    const locales = Object.keys(targetedLocaleCounts(overridesByKey));
-    if (
-      locales.length === 0 ||
-      !canAccessFeature(QUIZ_TRANSLATION_FEATURE) ||
-      isNonEnglishQuizSource(data.language) ||
-      quizHasBankSlots(data)
-    )
-      return meta.translations;
+    const locales = translatableTargetedLocales(data, overridesByKey);
+    if (locales.length === 0) return meta.translations;
     const warnMissing = (index: QuizMetadata['translations']) => {
       for (const locale of locales)
         if (!isLocaleCovered(locale, { index }))
@@ -134,5 +149,9 @@ export const useQuizAutoTranslate = ({
     }
   };
 
-  return { translationLoader, autoTranslateTargetedLocales };
+  return {
+    translationLoader,
+    autoTranslateTargetedLocales,
+    warnLocalesMissingFromGroup,
+  };
 };

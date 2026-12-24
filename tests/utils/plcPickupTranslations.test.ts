@@ -78,7 +78,8 @@ function makeDeps() {
         }
       )
   );
-  return { translate, saveTranslation, writeIndex, autoTranslate };
+  const warnMissing = vi.fn<PickupTranslationDeps['warnMissing']>();
+  return { translate, saveTranslation, writeIndex, autoTranslate, warnMissing };
 }
 
 describe('pickupTranslationIndex', () => {
@@ -119,6 +120,7 @@ describe('pickupTranslationIndex', () => {
     );
     expect(deps.autoTranslate).not.toHaveBeenCalled();
     expect(Object.keys(index ?? {})).toEqual(['es']);
+    expect(deps.warnMissing).toHaveBeenCalledWith(index);
   });
 
   it('translates a language the group lacks when the pickup is a copy', async () => {
@@ -148,6 +150,7 @@ describe('pickupTranslationIndex', () => {
     );
     expect(deps.translate).toHaveBeenCalledTimes(1);
     expect(deps.translate.mock.calls[0][0]).toBe('fr');
+    expect(deps.warnMissing).not.toHaveBeenCalled();
     expect(Object.keys(index ?? {}).sort()).toEqual(['es', 'fr']);
   });
 
