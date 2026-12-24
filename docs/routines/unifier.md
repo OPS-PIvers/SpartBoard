@@ -19,20 +19,6 @@ _Base branch: dev-paul_
 
 ---
 
-## Existing Dimension Journals
-
-These dimensions are already tracked by scheduled-tasks journals. The unifier does NOT re-audit them — read those files directly before touching related code.
-
-| Journal | Path | Cadence | Last Audited |
-| --------------------------------------------- | -------------------------------------------------- | ---------- | ------------ |
-| CSS Scaling (cqmin patterns) | `docs/scheduled-tasks/css-scaling.md` | Daily | 2026-05-24 |
-| UI Unification (appearance, hardcoded colors) | `docs/scheduled-tasks/ui-unification.md` | Weekly Wed | 2026-05-22 |
-| Widget Registry consistency | `docs/scheduled-tasks/widget-registry.md` | Daily | 2026-05-24 |
-| TypeScript & ESLint health | `docs/scheduled-tasks/typescript-eslint.md` | Daily | 2026-05-24 |
-| Admin Config & Settings alignment | `docs/scheduled-tasks/admin-settings-alignment.md` | Weekly Thu | 2026-05-24 |
-
----
-
 ## Unifier Dimensions
 
 Five dimensions not covered by the journals above.

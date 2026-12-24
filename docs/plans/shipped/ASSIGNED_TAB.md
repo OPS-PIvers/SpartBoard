@@ -1,6 +1,6 @@
 # Library + Assigned: one status per class, no overall status
 
-Approved by Paul 2026-11-18 (grilling session, cloud). Covers every assignment widget; the first build is Quiz only. Clickable prototype: `docs/plans/mockups/assigned-tab-prototype.html`. Decision record: `docs/adr/0011-an-assignment-has-no-status-of-its-own.md`.
+Approved by Paul 2026-11-18 (grilling session, cloud). Covers every assignment widget; the first build is Quiz only. Decision record: `docs/adr/0011-an-assignment-has-no-status-of-its-own.md`.
 
 **Layout and status decisions replaced 2026-12-03** by `docs/plans/ASSIGNED_LIST_AND_PAGE.md`, which lists the ones that still hold.
 

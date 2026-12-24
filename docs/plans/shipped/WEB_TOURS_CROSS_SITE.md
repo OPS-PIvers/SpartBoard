@@ -2,7 +2,7 @@
 
 Goal: one web tour can walk a teacher through more than one website, for example making a skill in gemini.google.com, downloading it, and uploading it to claude.ai. A tour can also say something without pointing at a control: an opening, a closing, or "Now we'll move over to Gemini".
 
-Settled in a design interview with Paul on 2026-11-12. It builds on [WEB_TOURS_HELP_PANEL.md](shipped/WEB_TOURS_HELP_PANEL.md) and [TOURS_10X.md](shipped/TOURS_10X.md), and **revises** WEB_TOURS_HELP_PANEL.md H3 (a started tour can now change tabs) and the [WEB_TOURS_CLAUDE.md](shipped/WEB_TOURS_CLAUDE.md) rule that Claude only rewrites words (see "What this overrides"). Terms: **Site switch** and **Message step** in [GLOSSARY.md](../../GLOSSARY.md). Claude's new structural edits are recorded in [ADR 0004](../adr/0004-claude-can-restructure-web-tours.md).
+Settled in a design interview with Paul on 2026-11-12. It builds on [WEB_TOURS_HELP_PANEL.md](WEB_TOURS_HELP_PANEL.md) and [TOURS_10X.md](TOURS_10X.md), and **revises** WEB_TOURS_HELP_PANEL.md H3 (a started tour can now change tabs) and the [WEB_TOURS_CLAUDE.md](WEB_TOURS_CLAUDE.md) rule that Claude only rewrites words (see "What this overrides"). Terms: **Site switch** and **Message step** in [GLOSSARY.md](../../../GLOSSARY.md). Claude's new structural edits are recorded in [ADR 0004](../../adr/0004-claude-can-restructure-web-tours.md).
 
 **Code references** were taken at `dev-paul` `9c9d259f3`. Symbol names are authoritative; line numbers are hints.
 

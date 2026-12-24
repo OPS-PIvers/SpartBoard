@@ -1,12 +1,12 @@
 # Quiz paper sheets: rubric pages that fill the digital rubric
 
-**Status:** S0 (contracts) in progress; S1 to S4 not started. Paul picked the layout on 2026-11-30 in the "Print rubrics" thread: mockup A2, a bubble in the bottom-right of each level cell (`/mnt/project-files/rubric-print/bubbles/A2-bubble-bottom-right.png`).
+**Status:** built, except the import summary lines (AB-731). Paul picked the layout on 2026-11-30 in the "Print rubrics" thread: mockup A2, a bubble in the bottom-right of each level cell (`/mnt/project-files/rubric-print/bubbles/A2-bubble-bottom-right.png`).
 
 **Flag:** `paper-rubric-pages`, a `GlobalFeature` with `stage: 'preview'`, `defaultAccessLevel: 'admin'`, `defaultEnabled: true`, `missingDocPublic: false`, `afterLaunch: 'keep'`, `requires: 'paper-handwritten-responses'`, in the quiz `questions` group beside `paper-score-bubbles`. Registered in `functions/src/featureMissingDoc.ts` and `functions/src/mcp/tourConditionList.ts`.
 
 ## Goal
 
-A teacher prints a paper test with rubric-graded written questions. Each student's sheet ends with a rubric page per such question: the rubric table with a bubble in each level cell. The teacher grades the stack by filling one bubble per category. Scanning the stack fills each student's digital rubric (`grading[questionId].rubricScores`) and score, and the teacher can still change any level in the grader. It parallels paper score bubbles (`docs/plans/QUIZ_PAPER_SCORE_BUBBLES.md`) and reuses the same print, page-code, reader and import pipeline.
+A teacher prints a paper test with rubric-graded written questions. Each student's sheet ends with a rubric page per such question: the rubric table with a bubble in each level cell. The teacher grades the stack by filling one bubble per category. Scanning the stack fills each student's digital rubric (`grading[questionId].rubricScores`) and score, and the teacher can still change any level in the grader. It parallels paper score bubbles (`docs/plans/shipped/QUIZ_PAPER_SCORE_BUBBLES.md`) and reuses the same print, page-code, reader and import pipeline.
 
 ## 1. Current-state facts (verified 2026-11-30 on `dev-paul` d5dda889)
 

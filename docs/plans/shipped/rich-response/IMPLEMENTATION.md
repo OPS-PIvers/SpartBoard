@@ -14,10 +14,10 @@
 > `uploadState`, excused as a terminal outcome incl. LMS pushes, sticky session
 > marker, timeline comments, `lost` playback state), #2755 (transit path keyed
 > by response key + matching Storage rule). Still open: #2750 (LTI origin during
-> rollout), #2751 (index wait script). Run conventions and glossary: `briefs/`.
+> rollout), #2751 (index wait script). Run conventions and glossary: `docs/rich-response/briefs/` (removed 2026-12-24, in git history).
 
 Execution plan for the locked spec in
-[`docs/rich-response-wayfinder.md`](../../../rich-response-wayfinder.md). Decided with
+[`docs/plans/shipped/rich-response/rich-response-wayfinder.md`](rich-response-wayfinder.md). Decided with
 Paul 2026-08-27. The map is the source of truth for every design decision; this
 doc only orders the build. One GitHub issue exists per slice, under the
 **Rich Response** milestone.

@@ -1,6 +1,6 @@
 # Assigned work: one list, one page, the bell does the reminding
 
-Approved by Paul 2026-12-03 (grill-with-docs session, cloud). Replaces the layout and status decisions of `docs/plans/ASSIGNED_TAB.md` (listed under "What changes from ASSIGNED_TAB" below); its model, compatibility and data decisions still hold. Decision record: `docs/adr/0018-assigned-work-is-one-list-in-date-order.md`. Mockups: https://claude.ai/artifact/U4z4YETjpbyhdhUogJi14j (boards R3 to R6 are the approved ones).
+Approved by Paul 2026-12-03 (grill-with-docs session, cloud). Replaces the layout and status decisions of `docs/plans/shipped/ASSIGNED_TAB.md` (listed under "What changes from ASSIGNED_TAB" below); its model, compatibility and data decisions still hold. Decision record: `docs/adr/0018-assigned-work-is-one-list-in-date-order.md`. Mockups: https://claude.ai/artifact/U4z4YETjpbyhdhUogJi14j (boards R3 to R6 are the approved ones).
 
 ## Problem
 
