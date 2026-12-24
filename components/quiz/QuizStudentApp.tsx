@@ -836,7 +836,7 @@ const QuizJoinFlow: React.FC<{
     let cancelled = false;
     void (async () => {
       try {
-        const info = await lookupSession(urlCode);
+        const info = await lookupSession(urlCode, urlTeacher);
         if (cancelled) return;
         if (info?.staffAudience) setStaffLink(true);
         else if (info?.viewOnly) return await openViewOnlyLink();
@@ -862,7 +862,7 @@ const QuizJoinFlow: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [ssoGate, isStudentRole, embedded, urlCode, lookupSession]);
+  }, [ssoGate, isStudentRole, embedded, urlCode, urlTeacher, lookupSession]);
 
   const isViewOnly = session?.mode === 'view-only';
 
