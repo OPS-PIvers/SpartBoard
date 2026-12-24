@@ -990,6 +990,7 @@ Status: accepted. 831 entries.
 
 - **poll-code-pointer**: Only mintPollCodeV1 starts a pointer, so a chosen code can't be taken or tested.
 - **poll-voter-salt**: A deleted or retired session can't be resumed, so its voter salt goes; a resumable one keeps it so a device keeps its voter id.
+- **poll-voter-salt**: A board copy can still bring back a deleted or retired session. When it comes back with no salt, its votes go before the code reopens, because their voter ids came from the lost salt and a rejoining student would count twice. Checking for the salt keeps a repeated event from wiping votes cast after the return, and doing it here covers every client, older open tabs too.
 - **poll-code-pointer**: Keeps poll_codes/{code} pointing at the session a join code should open, so clients never write pointers.
 
 ## `functions/src/pollCodeResolve.ts`

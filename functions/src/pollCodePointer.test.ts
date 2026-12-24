@@ -345,4 +345,105 @@ describe('pollCodePointer', () => {
       expect(await edit(live('t1'), live('t1'))).toBe(true);
     });
   });
+
+  describe('the votes of a resumed session', () => {
+    const SESSION = 'poll_sessions/t1_ABCDE';
+    const SALT = 'poll_voter_salts/t1_ABCDE';
+    const retired = live('t1', { active: false, questions: [] });
+    const stopped = live('t1', { active: false });
+
+    const resume = async (
+      before: StubData | undefined,
+      seed: Record<string, StubData>
+    ) => {
+      const stub = makeStubFirestore({
+        [SESSION]: live('t1'),
+        'poll_codes/ABCDE': { teacherUid: 't1', updatedAt: 1 },
+        ...seed,
+      });
+      await handlePollSessionWrite(stub.db as unknown as Db, 't1_ABCDE', {
+        before: { exists: !!before, data: () => before },
+        after: { exists: true, data: () => live('t1') },
+      });
+      return stub;
+    };
+
+    const votesOn = (
+      stub: ReturnType<typeof makeStubFirestore>,
+      questionIndex: number
+    ) =>
+      Array.from(stub.store.keys()).filter((p) =>
+        p.startsWith(`${SESSION}/votes/${questionIndex}_`)
+      );
+
+    it('counts a rejoining student once after a retired session is resumed', async () => {
+      const stub = await resume(retired, {
+        [`${SESSION}/votes/0_oldVoterOfAva`]: {
+          questionIndex: 0,
+          optionIndex: 1,
+        },
+        [`${SESSION}/votes/1_oldVoterOfAva`]: {
+          questionIndex: 1,
+          optionIndex: 0,
+        },
+      });
+      expect(votesOn(stub, 0)).toEqual([]);
+      expect(votesOn(stub, 1)).toEqual([]);
+      await stub.db
+        .collection('poll_sessions')
+        .doc('t1_ABCDE')
+        .collection('votes')
+        .doc('0_newVoterOfAva')
+        .set({ questionIndex: 0, optionIndex: 1 });
+      expect(votesOn(stub, 0)).toEqual([`${SESSION}/votes/0_newVoterOfAva`]);
+      expect(stub.store.get('poll_codes/ABCDE')).toMatchObject({
+        sessionId: 't1_ABCDE',
+      });
+    });
+
+    it('clears every page of votes', async () => {
+      const seed: Record<string, StubData> = {};
+      for (let i = 0; i < 450; i++)
+        seed[`${SESSION}/votes/0_voter${i}`] = {
+          questionIndex: 0,
+          optionIndex: 0,
+        };
+      const stub = await resume(undefined, seed);
+      expect(votesOn(stub, 0)).toEqual([]);
+    });
+
+    it('keeps the votes of a stopped session that is resumed', async () => {
+      const stub = await resume(stopped, {
+        [SALT]: { salt: 'x' },
+        [`${SESSION}/votes/0_voterOfAva`]: { questionIndex: 0, optionIndex: 1 },
+      });
+      expect(votesOn(stub, 0)).toEqual([`${SESSION}/votes/0_voterOfAva`]);
+    });
+
+    it('keeps the votes of a stopped session that never had a salt', async () => {
+      const stub = await resume(stopped, {
+        [`${SESSION}/votes/0_voterOfAva`]: { questionIndex: 0, optionIndex: 1 },
+      });
+      expect(votesOn(stub, 0)).toEqual([`${SESSION}/votes/0_voterOfAva`]);
+    });
+
+    it('keeps votes cast under the new salt when the resume event arrives again', async () => {
+      const stub = await resume(retired, {
+        [SALT]: { salt: 'new' },
+        [`${SESSION}/votes/0_newVoterOfAva`]: {
+          questionIndex: 0,
+          optionIndex: 1,
+        },
+      });
+      expect(votesOn(stub, 0)).toEqual([`${SESSION}/votes/0_newVoterOfAva`]);
+    });
+
+    it('leaves the votes alone while the session stays retired', async () => {
+      const stub = await resume(live('t1'), {
+        [SESSION]: retired,
+        [`${SESSION}/votes/0_voterOfAva`]: { questionIndex: 0, optionIndex: 1 },
+      });
+      expect(votesOn(stub, 0)).toEqual([`${SESSION}/votes/0_voterOfAva`]);
+    });
+  });
 });

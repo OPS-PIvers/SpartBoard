@@ -88,6 +88,30 @@ async function dropVoterSaltOfEndedSession(
   await db.collection('poll_voter_salts').doc(sessionId).delete();
 }
 
+const VOTE_PAGE = 400;
+
+async function clearVotesOfRevivedSession(
+  db: Firestore,
+  sessionId: string,
+  change: Change
+): Promise<void> {
+  if (change.before.exists && isJoinable(change.before.data())) return;
+  const sessionRef = db.collection('poll_sessions').doc(sessionId);
+  const now = await sessionRef.get();
+  if (!now.exists || !isJoinable(now.data())) return;
+  const salt = await db.collection('poll_voter_salts').doc(sessionId).get();
+  if (salt.exists) return;
+  const votes = sessionRef.collection('votes');
+  for (;;) {
+    const page = await votes.limit(VOTE_PAGE).get();
+    if (page.empty) return;
+    const batch = db.batch();
+    for (const vote of page.docs) batch.delete(vote.ref);
+    await batch.commit();
+    if (page.size < VOTE_PAGE) return;
+  }
+}
+
 export async function handlePollSessionWrite(
   db: Firestore,
   sessionId: string,
@@ -95,6 +119,7 @@ export async function handlePollSessionWrite(
 ): Promise<void> {
   if (!change) return;
   await dropVoterSaltOfEndedSession(db, sessionId, change);
+  await clearVotesOfRevivedSession(db, sessionId, change);
   const code = codeOfSessionId(sessionId);
   if (!code) return;
   const pointerRef = db.collection('poll_codes').doc(code);
