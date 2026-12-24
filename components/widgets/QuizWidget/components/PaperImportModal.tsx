@@ -2568,14 +2568,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         )}
         {renderKeptList(
           keptScores.length === 1
-            ? "Kept the grader's score"
-            : "Kept the grader's scores",
+            ? 'Manually graded score is kept'
+            : 'Manually graded scores are kept',
           keptScores.map((k) => ({ ...k, detail: `paper score ${k.score}` }))
         )}
         {renderKeptList(
           keptRubrics.length === 1
-            ? "Kept the grader's rubric"
-            : "Kept the grader's rubrics",
+            ? 'Manually graded rubric is kept'
+            : 'Manually graded rubrics are kept',
           keptRubrics
         )}
         {renderKeptList(

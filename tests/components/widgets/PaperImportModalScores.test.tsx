@@ -287,18 +287,20 @@ describe('PaperImportModal with score bubbles', () => {
 
     await importAll(onImport);
     expect(
-      await screen.findByText("Kept the grader's score")
+      await screen.findByText('Manually graded score is kept')
     ).toBeInTheDocument();
     expect(screen.getByText('Skipped rubric categories')).toBeInTheDocument();
     expect(screen.getByText(/2 removed categories/)).toBeInTheDocument();
-    expect(screen.queryByText(/Kept the grader's rubric/)).toBeNull();
+    expect(screen.queryByText(/Manually graded rubric/)).toBeNull();
 
     fireEvent.click(screen.getByLabelText('Replace seat 2'));
     fireEvent.click(screen.getByRole('button', { name: 'Replace selected' }));
     expect(
-      await screen.findByText("Kept the grader's scores")
+      await screen.findByText('Manually graded scores are kept')
     ).toBeInTheDocument();
-    expect(screen.getByText("Kept the grader's rubric")).toBeInTheDocument();
+    expect(
+      screen.getByText('Manually graded rubric is kept')
+    ).toBeInTheDocument();
     expect(screen.getByText(/paper score 3/)).toBeInTheDocument();
     expect(screen.getByText(/paper score 2/)).toBeInTheDocument();
     expect(screen.getByText('Skipped rubric categories')).toBeInTheDocument();
