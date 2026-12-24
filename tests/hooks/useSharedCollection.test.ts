@@ -795,6 +795,41 @@ describe('useSharedCollection', () => {
       ).toBeUndefined();
     });
 
+    it.each([
+      [
+        'only the ticked calendars',
+        ['teacher@school.org'],
+        ['teacher@school.org'],
+      ],
+      ['no calendar when none is ticked', [], []],
+      [
+        'every calendar while safeguards are off',
+        undefined,
+        ['teacher@school.org', 'family@school.org'],
+      ],
+    ])(
+      'names %s on the board copy building staff can read',
+      async (_what, ticked, kept) => {
+        if (kept.length > 0) ensureGoogleScopeMock.mockResolvedValueOnce(null);
+        const board = calendarBoard('b1');
+        board.widgets[0].config = {
+          events: [],
+          personalCalendarIds: ['teacher@school.org', 'family@school.org'],
+        };
+
+        const { shareId } = await shareWithDrawing([board], undefined, ticked);
+
+        const helpers = await getHelpers();
+        const copy = helpers.docs.get(
+          `shared_collections/${shareId}/boards/b1`
+        ) as { dashboard: Dashboard };
+        expect(copy.dashboard.widgets[0].config).toEqual({
+          events: [],
+          personalCalendarIds: kept,
+        });
+      }
+    );
+
     it('bundles every calendar a widget names when the teacher has no ticked list (safeguards off)', async () => {
       ensureGoogleScopeMock.mockClear();
       getEventsMock.mockClear();
