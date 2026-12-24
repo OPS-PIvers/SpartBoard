@@ -24,6 +24,7 @@ interface StationCardProps {
   widgetId?: string;
   widgetType?: string;
   stationNumber?: number;
+  pencil?: React.ReactNode;
 }
 
 export const StationCard: React.FC<StationCardProps> = ({
@@ -39,6 +40,7 @@ export const StationCard: React.FC<StationCardProps> = ({
   widgetId,
   widgetType,
   stationNumber,
+  pencil,
 }) => {
   const accent = station.color?.trim() ? station.color : '#10b981';
   const clampedOpacity = Math.max(0, Math.min(1, cardOpacity));
@@ -86,6 +88,9 @@ export const StationCard: React.FC<StationCardProps> = ({
           flexShrink: 1,
         }}
       >
+        {pencil && (
+          <div className="absolute top-0.5 left-0.5 z-20">{pencil}</div>
+        )}
         {hasImage ? (
           <img
             src={trimmedImageUrl}

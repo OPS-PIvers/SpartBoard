@@ -17,6 +17,7 @@ import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { hexToRgba } from '@/utils/styles';
 import { startFreshClock } from '@/utils/timeToolClock';
+import { useSpecialistFaceEdit } from './useSpecialistFaceEdit';
 import {
   parseTime,
   computeIsPast,
@@ -145,6 +146,15 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
       ),
     [currentDayNumber, cycleDays, isSchoolDay, recurringItems, dayOfWeek]
   );
+
+  const face = useSpecialistFaceEdit(widget, {
+    dayNumber: currentDayNumber,
+    dayLabel: currentDayLabel,
+    dayOfWeek,
+    nameDay: (dayNumber) =>
+      formatRotationDayLabel(dayNumber, customDayNames, dayLabel),
+    activities: buildingConfig.specialistOptions ?? [],
+  });
 
   const activeIndex = useMemo(() => {
     if (!currentItems.length) return -1;
@@ -441,6 +451,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                       />
                     </button>
                   )}
+                  {face.pencil(item, !!item.endTime, isActive)}
                 </div>
               );
             })}
@@ -449,15 +460,23 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
               <ScaledEmptyState
                 icon={Clock}
                 title="Empty Schedule"
+                action={face.addButton}
                 subtitle={
                   isSchoolDay
                     ? `No items added for ${currentDayLabel}.`
                     : 'Non-school day. Only recurring items would show here.'
                 }
-                className="opacity-40"
+                className={face.addButton ? '' : 'opacity-40'}
+                {...(face.addButton
+                  ? {
+                      titleClassName: 'text-slate-600',
+                      subtitleClassName: 'text-slate-500',
+                    }
+                  : {})}
               />
             )}
           </div>
+          {face.layer}
         </div>
       }
     />

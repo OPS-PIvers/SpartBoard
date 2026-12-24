@@ -14,6 +14,10 @@ import { useFeaturePermissions } from '@/hooks/useFeaturePermissions';
 import { WidgetData, ScheduleConfig, DEFAULT_GLOBAL_STYLE } from '@/types';
 
 vi.mock('@/context/useDashboard');
+vi.mock('@/context/dashboardCanvasStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/context/dashboardCanvasStore')>()),
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
+}));
 vi.mock('@/context/useAuth');
 vi.mock('@/hooks/useFeaturePermissions');
 

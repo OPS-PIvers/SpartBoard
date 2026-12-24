@@ -164,7 +164,6 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'rubric-score-scaling',
   'schoology-quiz-import',
   'schoology-unopened-scores',
-  'scoreboard-face-edit',
   'screen-recording',
   'share-content-safeguards',
   'share-link-tracking',

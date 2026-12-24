@@ -8112,7 +8112,6 @@ export type GlobalFeature =
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
   | 'dice-modes'
   /** Scoreboard: click a team name on the widget to rename it. */
-  | 'scoreboard-face-edit'
   | 'widget-face-edit'
   /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
   | 'assignment-passwords'

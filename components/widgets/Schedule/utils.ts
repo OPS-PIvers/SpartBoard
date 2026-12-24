@@ -197,6 +197,16 @@ export const resolveActiveSchedule = (
   return match ? { isLegacy: false, schedule: match } : null;
 };
 
+export const withItemIds = (schedule: DailySchedule): DailySchedule =>
+  schedule.items.every((item) => item.id)
+    ? schedule
+    : {
+        ...schedule,
+        items: schedule.items.map((item, index) =>
+          item.id ? item : { ...item, id: `${schedule.id}-item-${index + 1}` }
+        ),
+      };
+
 export interface ActiveScheduleResult {
   id: string;
   isLegacy: boolean;

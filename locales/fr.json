@@ -1363,7 +1363,8 @@
   "widgets": {
     "faceEdit": {
       "undo": "Annuler",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "shownOn": "Affiché : {{days}}"
     },
     "url": {
       "editLink": "Modifier le lien",
@@ -1591,7 +1592,12 @@
     },
     "schedule": {
       "startTimer": "Démarrer le minuteur",
-      "startTimerUntil": "Démarrer le compte à rebours jusqu'à {{time}}"
+      "startTimerUntil": "Démarrer le compte à rebours jusqu'à {{time}}",
+      "editEvent": "Modifier l'événement",
+      "eventName": "Nom de l'événement",
+      "eventNameMissing": "Saisissez un nom.",
+      "minutes": "Minutes",
+      "seconds": "Secondes"
     },
     "timeTool": {
       "mode": "Mode",
@@ -1644,6 +1650,33 @@
       "removePoints_other": "Retirer {{count}} points",
       "teamName": "Nom de l'équipe",
       "renameTeam": "Renommer l'équipe"
+    },
+    "stations": {
+      "editStation": "Modifier la station",
+      "title": "Titre",
+      "titleMissing": "Saisissez un titre.",
+      "description": "Description",
+      "maxStudents": "Nombre max. d'élèves",
+      "noLimit": "Aucune limite",
+      "stationDeleted": "Station supprimée"
+    },
+    "countdown": {
+      "edit": "Modifier le compte à rebours",
+      "editTitle": "Modifier le titre",
+      "dateMissing": "Saisissez une date."
+    },
+    "embed": {
+      "pasteLink": "Collez un lien"
+    },
+    "specialistSchedule": {
+      "itemDeleted": "Élément supprimé",
+      "everyWeekday": "Chaque {{day}}",
+      "activityMissing": "Saisissez une activité.",
+      "startMissing": "Saisissez une heure de début.",
+      "repeats": "Répétition"
+    },
+    "checklist": {
+      "taskDeleted": "Tâche supprimée"
     }
   },
   "boardBreadcrumb": {

@@ -45,7 +45,7 @@ import { useDialog } from '@/context/useDialog';
 import { useFeaturePermissions } from '@/hooks/useFeaturePermissions';
 import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
-import { getTodayStr } from './utils';
+import { getTodayStr, withItemIds } from './utils';
 import { SortableScheduleItem } from './components/SortableScheduleItem';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
@@ -94,16 +94,6 @@ const buildDefaultSchedule = (items: ScheduleItem[]): DailySchedule => ({
   items,
   days: [],
 });
-
-const withItemIds = (schedule: DailySchedule): DailySchedule =>
-  schedule.items.every((item) => item.id)
-    ? schedule
-    : {
-        ...schedule,
-        items: schedule.items.map((item, index) =>
-          item.id ? item : { ...item, id: `${schedule.id}-item-${index + 1}` }
-        ),
-      };
 
 const resolvedSchedules = (config: ScheduleConfig): DailySchedule[] => {
   const schedules = [...(config.schedules ?? [])];

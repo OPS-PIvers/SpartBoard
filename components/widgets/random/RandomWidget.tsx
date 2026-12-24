@@ -85,6 +85,10 @@ import { RandomSlots } from './RandomSlots';
 import { RandomFlash, RANDOM_FLASH_PLACEHOLDER } from './RandomFlash';
 
 const PLACEHOLDER_LENGTH = RANDOM_FLASH_PLACEHOLDER.length;
+import {
+  useFaceEditEnabled,
+  useWidgetFaceEdit,
+} from '@/components/widgets/faceEdit/useWidgetFaceEdit';
 import { RandomGroups } from './RandomGroups';
 import { buildNameFormatter, type NameParts } from './displayNames';
 import {
@@ -173,6 +177,13 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     setViewerRoster,
   } = useDashboard();
   const getCanvasState = useDashboardCanvasStateGetter();
+  const faceEditOn = useFaceEditEnabled();
+  const { editing: faceEditing } = useWidgetFaceEdit(widget);
+  const groupControls = !faceEditOn
+    ? 'always'
+    : faceEditing
+      ? 'selected'
+      : 'hidden';
   const rosterGroupsEnabled = useRosterGroupsGate();
   const config = widget.config as RandomConfig;
   const {
@@ -2035,6 +2046,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
+                      groupControls={groupControls}
                       formatName={formatName}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}
                     />
@@ -2070,6 +2082,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
+                      groupControls={groupControls}
                       groupLooks
                       formatName={formatName}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}

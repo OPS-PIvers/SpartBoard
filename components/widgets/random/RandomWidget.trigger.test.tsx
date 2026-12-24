@@ -7,6 +7,10 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { WidgetData, RandomConfig } from '@/types';
 
 vi.mock('@/context/useDashboard');
+vi.mock('@/context/dashboardCanvasStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/context/dashboardCanvasStore')>()),
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
+}));
 vi.mock('@/utils/boardTriggerClaim', () => ({ claimBoardTrigger: vi.fn() }));
 
 const canAccessFeatureMock = vi.fn<(id: string) => boolean>(() => false);

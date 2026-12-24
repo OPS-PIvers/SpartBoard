@@ -18570,6 +18570,189 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
   },
+  'stations.add-station': {
+    label: 'Add station button on the Stations widget',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'stations.edit-station': {
+    label: 'Edit pencil on a station in the Stations widget',
+    perField: true,
+  },
+  'stations.edit-title': {
+    label: 'Title box in the station editor on the Stations widget',
+    perWidget: true,
+    panel: true,
+  },
+  'stations.edit-description': {
+    label: 'Description box in the station editor on the Stations widget',
+    perWidget: true,
+    panel: true,
+  },
+  'stations.edit-max': {
+    label: 'Max students box in the station editor on the Stations widget',
+    perWidget: true,
+    panel: true,
+  },
+  'stations.edit-done': {
+    label: 'Done button in the station editor on the Stations widget',
+    perWidget: true,
+    panel: true,
+    closes: 'widgets.stations.station-editor',
+  },
+  'stations.edit-delete': {
+    label: 'Delete button in the station editor on the Stations widget',
+    perWidget: true,
+    panel: true,
+    destructive: true,
+  },
+  'schedule.add-event': {
+    label: 'Add event button on the Schedule widget',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'schedule.edit-event': {
+    label: 'Edit pencil on an event in the Schedule widget',
+    perField: true,
+  },
+  'schedule.edit-name': {
+    label: 'Event name box in the event editor on the Schedule widget',
+    perWidget: true,
+    panel: true,
+  },
+  'schedule.edit-start': {
+    label: 'Start time box in the event editor on the Schedule widget',
+    perWidget: true,
+    panel: true,
+  },
+  'schedule.edit-end': {
+    label: 'End time box in the event editor on the Schedule widget',
+    perWidget: true,
+    panel: true,
+  },
+  'schedule.edit-minutes': {
+    label: 'Minutes box in the event editor on the Schedule widget',
+    perWidget: true,
+    panel: true,
+  },
+  'schedule.edit-seconds': {
+    label: 'Seconds box in the event editor on the Schedule widget',
+    perWidget: true,
+    panel: true,
+  },
+  'schedule.edit-today-only': {
+    label: 'Today only checkbox in the event editor on the Schedule widget',
+    perWidget: true,
+    panel: true,
+  },
+  'schedule.edit-done': {
+    label: 'Done button in the event editor on the Schedule widget',
+    perWidget: true,
+    panel: true,
+    closes: 'widgets.schedule.event-editor',
+  },
+  'schedule.edit-delete': {
+    label: 'Delete button in the event editor on the Schedule widget',
+    perWidget: true,
+    panel: true,
+    destructive: true,
+  },
+  'specialist-schedule.add-item': {
+    label: 'Add item button on the Specialist Schedule widget',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'specialist-schedule.edit-item': {
+    label: 'Edit pencil on an item in the Specialist Schedule widget',
+    perField: true,
+  },
+  'specialist-schedule.edit-activity': {
+    label: 'Activity box in the item editor on the Specialist Schedule widget',
+    perWidget: true,
+    panel: true,
+  },
+  'specialist-schedule.edit-start': {
+    label:
+      'Start time box in the item editor on the Specialist Schedule widget',
+    perWidget: true,
+    panel: true,
+  },
+  'specialist-schedule.edit-end': {
+    label: 'End time box in the item editor on the Specialist Schedule widget',
+    perWidget: true,
+    panel: true,
+  },
+  'specialist-schedule.edit-repeats': {
+    label: 'Repeats menu in the item editor on the Specialist Schedule widget',
+    perWidget: true,
+    panel: true,
+  },
+  'specialist-schedule.edit-done': {
+    label: 'Done button in the item editor on the Specialist Schedule widget',
+    perWidget: true,
+    panel: true,
+    closes: 'widgets.specialist-schedule.item-editor',
+  },
+  'specialist-schedule.edit-delete': {
+    label: 'Delete button in the item editor on the Specialist Schedule widget',
+    perWidget: true,
+    panel: true,
+    destructive: true,
+  },
+  'countdown.title': {
+    label: 'Title on the Countdown widget',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'countdown.edit': {
+    label: 'Edit countdown button on the Countdown widget',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'countdown.edit-title': {
+    label: 'Title box in the countdown editor',
+    perWidget: true,
+    panel: true,
+  },
+  'countdown.edit-event-date': {
+    label: 'Event date box in the countdown editor',
+    perWidget: true,
+    panel: true,
+  },
+  'countdown.edit-start-date': {
+    label: 'Start date box in the countdown editor',
+    perWidget: true,
+    panel: true,
+  },
+  'countdown.edit-done': {
+    label: 'Done button in the countdown editor',
+    perWidget: true,
+    panel: true,
+    closes: 'widgets.countdown.editor',
+  },
+  'embed.paste-link': {
+    label: 'Paste a link box on an empty Embed widget',
+    perWidget: true,
+  },
+  'embed.add-link': {
+    label: 'Add link button on an empty Embed widget',
+    perWidget: true,
+  },
+  'embed.edit-link': {
+    label: 'Edit link pencil in the Embed toolbar',
+    perWidget: true,
+  },
+  'embed.edit-url': {
+    label: 'URL box in the link editor on the Embed widget',
+    perWidget: true,
+    panel: true,
+  },
+  'embed.edit-done': {
+    label: 'Done button in the link editor on the Embed widget',
+    perWidget: true,
+    panel: true,
+    closes: 'widgets.embed.link-editor',
+  },
   'url.shape': {
     label: 'Link shape button in the link picker',
     perField: true,

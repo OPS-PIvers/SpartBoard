@@ -5,7 +5,7 @@ import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 export const EditPencil: React.FC<{
   label: string;
-  onEdit: () => void;
+  onEdit: (button: HTMLElement) => void;
   anchor: TourAnchorAttrs;
   className?: string;
 }> = ({ label, onEdit, anchor, className = '' }) => (
@@ -18,7 +18,7 @@ export const EditPencil: React.FC<{
     size="sm"
     onClick={(e) => {
       e.stopPropagation();
-      onEdit();
+      onEdit(e.currentTarget);
     }}
     className={`z-20 bg-white shadow-md ${className}`}
   />

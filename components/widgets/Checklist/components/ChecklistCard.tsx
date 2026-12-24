@@ -20,6 +20,7 @@ interface ChecklistCardProps {
   first?: boolean;
   wrap?: boolean;
   onEdit?: (id: string) => void;
+  editHidden?: boolean;
   editing?: boolean;
   onCommit?: (id: string, text: string, viaKeyboard: boolean) => void;
   onCancel?: (id: string, viaKeyboard: boolean) => void;
@@ -237,6 +238,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
     first = false,
     wrap = false,
     onEdit,
+    editHidden = false,
     editing = false,
     onCommit,
     onCancel,
@@ -367,7 +369,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
                 onClick={() => onEdit(id)}
                 aria-label={`Edit ${label || 'task'}`}
                 title="Edit task"
-                className={actionClass}
+                className={`${actionClass} ${editHidden ? 'invisible' : ''}`}
                 style={{
                   ...actionStyle,
                   color: `color-mix(in srgb, ${fontColor} 45%, transparent)`,

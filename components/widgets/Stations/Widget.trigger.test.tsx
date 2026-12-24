@@ -6,6 +6,10 @@ import { claimBoardTrigger } from '@/utils/boardTriggerClaim';
 import { WidgetData, StationsConfig } from '@/types';
 
 vi.mock('@/context/useDashboard');
+vi.mock('@/context/dashboardCanvasStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/context/dashboardCanvasStore')>()),
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
+}));
 vi.mock('@/utils/boardTriggerClaim', () => ({
   claimBoardTrigger: vi.fn(),
 }));

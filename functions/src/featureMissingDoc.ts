@@ -53,7 +53,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'plc-goal-coach',
   'plc-video-results',
   'embed-reload',
-  'scoreboard-face-edit',
   'widget-face-edit',
   'mini-app-ai-graded',
   'quiz-stimulus-quotes',
