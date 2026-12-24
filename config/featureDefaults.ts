@@ -2019,6 +2019,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'widget-face-edit': {
+    label: 'Edit content on widgets',
+    icon: PenLine,
+    description:
+      'Teachers select a widget to add, edit and delete its content on the board. Links is the first widget.',
+    previewWidgets: ['url'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'dice-modes': {
     label: 'Dice modes',
     icon: Dices,

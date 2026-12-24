@@ -1361,6 +1361,15 @@
     "fr": "Français"
   },
   "widgets": {
+    "faceEdit": {
+      "undo": "Deshacer",
+      "delete": "Eliminar"
+    },
+    "url": {
+      "editLink": "Editar enlace",
+      "linkDeleted": "Enlace eliminado",
+      "invalidUrl": "Introduce una URL válida."
+    },
     "random": {
       "sendToScoreboard": "Enviar al Marcador",
       "scoreboardCreated": "¡Marcador creado con {{count}} equipos!",

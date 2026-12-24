@@ -18497,6 +18497,37 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'url-open-link',
   },
+  'url.add-link': {
+    label: 'Add link button on the Links widget',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'url.edit-link': {
+    label: 'Edit pencil on a link in the Links widget',
+    perField: true,
+  },
+  'url.edit-title': {
+    label: 'Title box in the link editor on the Links widget',
+    perWidget: true,
+    panel: true,
+  },
+  'url.edit-url': {
+    label: 'URL box in the link editor on the Links widget',
+    perWidget: true,
+    panel: true,
+  },
+  'url.edit-done': {
+    label: 'Done button in the link editor on the Links widget',
+    perWidget: true,
+    panel: true,
+    closes: 'widgets.url.link-editor',
+  },
+  'url.edit-delete': {
+    label: 'Delete button in the link editor on the Links widget',
+    perWidget: true,
+    panel: true,
+    destructive: true,
+  },
   'url.shape': {
     label: 'Link shape button in the link picker',
     perField: true,

@@ -2622,6 +2622,15 @@
     "fr": "Français"
   },
   "widgets": {
+    "faceEdit": {
+      "undo": "Undo",
+      "delete": "Delete"
+    },
+    "url": {
+      "editLink": "Edit link",
+      "linkDeleted": "Link deleted",
+      "invalidUrl": "Enter a valid URL."
+    },
     "lunchCount": {
       "syncSuccess": "Menu synced from Nutrislice",
       "syncError": "Failed to sync menu",

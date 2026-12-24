@@ -1361,6 +1361,15 @@
     "fr": "Français"
   },
   "widgets": {
+    "faceEdit": {
+      "undo": "Annuler",
+      "delete": "Supprimer"
+    },
+    "url": {
+      "editLink": "Modifier le lien",
+      "linkDeleted": "Lien supprimé",
+      "invalidUrl": "Saisissez une URL valide."
+    },
     "random": {
       "sendToScoreboard": "Envoyer au Tableau des Scores",
       "scoreboardCreated": "Tableau des scores créé avec {{count}} équipes !",
