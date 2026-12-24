@@ -1,1 +1,1 @@
-| `docs/plans/PROFESSIONAL_LEARNING.md` | Phase 1 built; pilot waits on PT-471. Phase 2 (paths) built (PRs 6 to 9); Phase 3 next | |
+| `docs/plans/PROFESSIONAL_LEARNING.md` | PRs 1-20 built (modules, paths, reports, reminders); a few decided pieces left | AB-729, AB-730, AB-740, PT-471 |
