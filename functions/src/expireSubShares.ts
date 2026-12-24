@@ -100,6 +100,7 @@ export interface GrantRevoker {
     fileId: string,
     permissionId: string
   ) => Promise<void>;
+  fileIsReadable: (token: string, fileId: string) => Promise<boolean>;
   getFileName: (token: string, fileId: string) => Promise<string | null>;
   trashFile: (token: string, fileId: string) => Promise<void>;
   notifyHost: (
@@ -113,6 +114,7 @@ const NO_REVOKER: GrantRevoker = {
   getAccessToken: () => Promise.resolve(null),
   getPermission: () => Promise.resolve(null),
   deletePermission: () => Promise.resolve(),
+  fileIsReadable: () => Promise.resolve(false),
   getFileName: () => Promise.resolve(null),
   trashFile: () => Promise.resolve(),
   notifyHost: () => Promise.resolve(false),
@@ -203,7 +205,15 @@ async function revokeShareGrants(
         g.fileId,
         g.permissionId
       );
-      if (!perm || perm.type !== 'user' || perm.role !== 'reader') continue;
+      if (!perm) {
+        if (!(await ctx.revoker.fileIsReadable(token, g.fileId))) {
+          throw new Error(
+            `permission ${g.permissionId} not found and file ${g.fileId} is not readable with the host's token`
+          );
+        }
+        continue;
+      }
+      if (perm.type !== 'user' || perm.role !== 'reader') continue;
       await ctx.revoker.deletePermission(token, g.fileId, g.permissionId);
     }
     if (namesFileId) {
@@ -387,6 +397,7 @@ async function retryCleanupRecords(
   ctx: RevokeContext,
   now: number
 ): Promise<{ cleared: number; kept: number }> {
+  ctx.live.clear();
   const records = await db
     .collection(SUB_SHARE_CLEANUPS)
     .orderBy('triedAt', 'asc')
@@ -826,6 +837,18 @@ function driveGrantRevoker(): GrantRevoker {
         });
       } catch (err) {
         if (!is404(err)) throw err;
+      }
+    },
+    fileIsReadable: async (token, fileId) => {
+      try {
+        await axios.get(`${DRIVE_FILES}/${encodeURIComponent(fileId)}`, {
+          ...auth(token),
+          params: { fields: 'id', supportsAllDrives: true },
+        });
+        return true;
+      } catch (err) {
+        if (is404(err)) return false;
+        throw err;
       }
     },
     getFileName: async (token, fileId) => {

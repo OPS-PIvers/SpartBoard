@@ -479,6 +479,96 @@ describe('useReconcileExpiredSubShares', () => {
     expect(cleanupCalls.handler).not.toHaveBeenCalled();
   });
 
+  it('keeps an expired share whose permission is missing when the file is not readable', async () => {
+    const now = Date.now();
+    const share = makeShareSnap({
+      id: 'unseen',
+      expiresAt: now - 1000,
+      driveGrants: [{ email: 's@x', fileId: 'file-9', permissionId: 'perm-9' }],
+    });
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([share])
+      .mockResolvedValueOnce([]);
+    const { driveService, getPermission, getFileNameIfExists } =
+      makeDriveService();
+    getPermission.mockResolvedValue(null);
+    getFileNameIfExists.mockResolvedValue(null);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(
+      reconcileExpiredSubShares('teacher-1', driveService)
+    ).rejects.toThrow('partial failure');
+    error.mockRestore();
+    warn.mockRestore();
+
+    expect(getFileNameIfExists).toHaveBeenCalledWith('file-9');
+    expect(firestore.deleteDoc).not.toHaveBeenCalled();
+  });
+
+  it('deletes an expired share whose permission is missing when the file is readable', async () => {
+    const now = Date.now();
+    const share = makeShareSnap({
+      id: 'gone',
+      expiresAt: now - 1000,
+      driveGrants: [{ email: 's@x', fileId: 'file-9', permissionId: 'perm-9' }],
+    });
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([share])
+      .mockResolvedValueOnce([]);
+    const { driveService, getPermission, deletePermission } =
+      makeDriveService();
+    getPermission.mockResolvedValue(null);
+
+    await reconcileExpiredSubShares('teacher-1', driveService);
+
+    expect(deletePermission).not.toHaveBeenCalled();
+    expect(firestore.deleteDoc).toHaveBeenCalledWith(share.ref);
+  });
+
+  it('keeps a cleanup record whose permission is missing when the file is not readable', async () => {
+    setCleanupMarker(true);
+    (
+      paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValue([]);
+    cleanupCalls.handler.mockImplementation((req: unknown) =>
+      Promise.resolve({
+        data:
+          (req as { op: string }).op === 'list'
+            ? {
+                records: [
+                  {
+                    id: 'shared_boards-b-2',
+                    shareId: 'b-2',
+                    driveGrants: [{ fileId: 'file-5', permissionId: 'perm-5' }],
+                  },
+                ],
+              }
+            : { cleared: true },
+      })
+    );
+    const { driveService, getPermission, getFileNameIfExists } =
+      makeDriveService();
+    getPermission.mockResolvedValue(null);
+    getFileNameIfExists.mockResolvedValue(null);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(
+      reconcileExpiredSubShares('teacher-1', driveService)
+    ).rejects.toThrow('partial failure');
+    error.mockRestore();
+    warn.mockRestore();
+
+    expect(cleanupCalls.handler).not.toHaveBeenCalledWith(
+      expect.objectContaining({ op: 'clear' })
+    );
+  });
+
   it('revokes from the host cleanup records, skips a live grant and clears each record', async () => {
     setCleanupMarker(true);
     const now = Date.now();

@@ -142,7 +142,14 @@ async function revokeGrantsAndNamesFile(
     if (stillReferenced.has(`${g.fileId}:${g.permissionId}`)) continue;
     try {
       const perm = await driveService.getPermission(g.fileId, g.permissionId);
-      if (!perm) continue;
+      if (!perm) {
+        if ((await driveService.getFileNameIfExists(g.fileId)) === null) {
+          throw new Error(
+            `permission ${g.permissionId} not found and file ${g.fileId} is not readable with this Google account`
+          );
+        }
+        continue;
+      }
       if (perm.type !== 'user' || perm.role !== 'reader') {
         console.warn(
           `[reconcileExpiredSubShares] skipping permission ${g.permissionId} on ${g.fileId}: not a user reader grant`

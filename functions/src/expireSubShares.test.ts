@@ -597,6 +597,7 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
         deleted.push(`${f}:${p}`);
         return Promise.resolve();
       }),
+      fileIsReadable: vi.fn(() => Promise.resolve(true)),
       getFileName: vi.fn(() => Promise.resolve('col-1-names.json')),
       trashFile: vi.fn((_t: string, f: string) => {
         trashed.push(f);
@@ -1299,6 +1300,143 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
 
       expect(result.cleanups).toEqual({ cleared: 0, kept: 1 });
       expect(cleanups.get('shared_boards-old')?.triedAt).toBe(NOW);
+    });
+
+    it('counts a missing permission as revoked when the host token can read the file', async () => {
+      const { db, stores } = makeStubDb({
+        shared_boards: [{ id: 'recent', data: stuck(1) }],
+      });
+      const { revoker, deleted } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+      });
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+
+      expect(revoker.fileIsReadable).toHaveBeenCalledWith('tok-host-1', 'f1');
+      expect(deleted).toEqual([]);
+      expect(result.boards.deleted).toBe(1);
+      expect(stores.shared_boards.has('recent')).toBe(false);
+    });
+
+    it('keeps a share whose permission is missing when the host token cannot read the file', async () => {
+      const { db, stores, cleanups } = makeStubDb({
+        shared_boards: [{ id: 'recent', data: stuck(1) }],
+      });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+        fileIsReadable: vi.fn(() => Promise.resolve(false)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(result.boards).toEqual({
+        deleted: 0,
+        inGrace: 1,
+        orphanedGrants: 0,
+      });
+      expect(stores.shared_boards.has('recent')).toBe(true);
+      expect(cleanups.size).toBe(0);
+    });
+
+    it('moves a past-grace share to a cleanup record when its permission is missing and the file is not readable', async () => {
+      const { db, stores, cleanups } = makeStubDb({
+        shared_boards: [{ id: 'old', data: stuck(30) }],
+      });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+        fileIsReadable: vi.fn(() => Promise.resolve(false)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(stores.shared_boards.has('old')).toBe(false);
+      expect(cleanups.get('shared_boards-old')?.driveGrants).toEqual([
+        { fileId: 'f1', permissionId: 'p1' },
+      ]);
+    });
+
+    it('keeps a cleanup record whose permission is missing when the host token cannot read the file', async () => {
+      const { db, cleanups } = makeStubDb({
+        cleanups: [
+          {
+            id: 'shared_boards-old',
+            data: {
+              collection: 'shared_boards',
+              shareId: 'old',
+              hostUid: 'host-1',
+              expiresAt: NOW - 30 * DAY,
+              movedAt: NOW - 20 * DAY,
+              triedAt: NOW - 20 * DAY,
+              driveGrants: [{ fileId: 'f1', permissionId: 'p1' }],
+            },
+          },
+        ],
+      });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.resolve(null)),
+        fileIsReadable: vi.fn(() => Promise.resolve(false)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(result.cleanups).toEqual({ cleared: 0, kept: 1 });
+      expect(cleanups.get('shared_boards-old')?.triedAt).toBe(NOW);
+    });
+
+    it('keeps a cleanup record grant that a share made during the run uses again', async () => {
+      const { db, stores, cleanups } = makeStubDb({
+        shared_boards: [
+          {
+            id: 'expired',
+            data: { ...stuck(1), driveGrants: [grant('f9', 'p9')] },
+          },
+        ],
+        cleanups: [
+          {
+            id: 'shared_boards-old',
+            data: {
+              collection: 'shared_boards',
+              shareId: 'old',
+              hostUid: 'host-1',
+              expiresAt: NOW - 30 * DAY,
+              movedAt: NOW - 20 * DAY,
+              triedAt: NOW - 20 * DAY,
+              driveGrants: [{ fileId: 'f1', permissionId: 'p1' }],
+            },
+          },
+        ],
+      });
+      const { revoker, deleted } = fakeRevoker({
+        deletePermission: vi.fn((_t: string, f: string, p: string) => {
+          deleted.push(`${f}:${p}`);
+          stores.shared_boards.set('again', {
+            intendedMode: 'substitute',
+            originalAuthor: 'host-1',
+            expiresAt: NOW + DAY,
+            driveGrants: [grant('f1', 'p1')],
+          });
+          return Promise.resolve();
+        }),
+      });
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+
+      expect(deleted).toEqual(['f9:p9']);
+      expect(result.cleanups).toEqual({ cleared: 1, kept: 0 });
+      expect(cleanups.size).toBe(0);
+      expect(stores.shared_boards.has('again')).toBe(true);
     });
 
     it('retries the least recently tried cleanup records first', async () => {
