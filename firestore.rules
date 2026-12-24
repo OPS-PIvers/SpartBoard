@@ -4646,6 +4646,10 @@ service cloud.firestore {
         function nearServerNow(t) {
           return t is number && t > request.time.toMillis() - 120000 && t < request.time.toMillis() + 120000;
         }
+        // Clearing a submitted attempt gets no grace after the close, and waits for the open time.
+        function vaRetakeTimeOk(s, u) {
+          return (afterOpen(s) && (s.get('closeAt', null) == null || nowMs() < s.closeAt)) || studentLetInU(s, u);
+        }
         // The doc's period is one the session names (its periodAccess label, else a periodNames entry), so a made-up period can't dodge a retired PIN.
         function vaPeriodOk(s, d) {
           let pa = s.get('periodAccess', null);
@@ -4717,28 +4721,30 @@ service cloud.firestore {
         // session owner, so a student falls through to the student branch.
         allow update: if signedIn() && vrUpdateOk(pinUid());
         function vrUpdateOk(u) {
+          // Every path reads the session first (vaOwner); one binding keeps a PIN student's retake under the 1,000-expression limit.
+          let s = vaS();
           return (
           // Teacher branch; the student identity the gradebook keys on stays as the student wrote it, and the archive fields are server-written.
           // staffEmail/staffName are the joiner's own (staffJoinOk); PL records trust them.
-          (vaOwner(vaS(), u) && !changed(['studentUid', 'classId', 'hasStuckArchive', 'artifactArchive', 'staffEmail', 'staffName'])) ||
+          (vaOwner(s, u) && !changed(['studentUid', 'classId', 'hasStuckArchive', 'artifactArchive', 'staffEmail', 'staffName'])) ||
           // Student results-view counters; allowed after close like quiz's.
-          (existing().studentUid == u && vaGate() && resultsGuardWrite()) ||
+          (existing().studentUid == u && passesStudentClassGateList(s.get('classIds', []), s) && resultsGuardWrite()) ||
           // Student branch — same invariants as before PR3.
           (
             existing().studentUid == u &&
-            vaGate() &&
+            passesStudentClassGateList(s.get('classIds', []), s) &&
             // Student writes stop at the session close time (M17) or the run's end,
             // except finishing (a live run's students finish after it ends); the
             // teacher branch above is unaffected. A teacher-granted extension
             // (`unlocked: true`) is exempt so the resumed attempt can finish.
-            ((beforeClose(vaS()) &&
-              (runOpen(vaS()) ||
+            ((beforeClose(s) &&
+              (runOpen(s) ||
                (existing().get('completedAt', null) == null &&
                 changedOnly(['completedAt', 'completedAttempts', 'unlocked'])))) ||
-             existing().get('unlocked', false) == true || runPassOpen(vaS(), u)) &&
+             existing().get('unlocked', false) == true || runPassOpen(s, u)) &&
             // A closed or paused period freezes answering and finishing.
             (!changed(['answers', 'completedAt', 'completedAttempts']) ||
-             mayWork(vaS(), u, existing().get('classId', null))) &&
+             mayWork(s, u, existing().get('classId', null))) &&
             unchanged('studentUid') &&
             incoming().get('pin', null) == existing().get('pin', null) &&
             incoming().get('name', null) == existing().get('name', null) &&
@@ -4772,7 +4778,7 @@ service cloud.firestore {
                incoming().answers[0:existing().answers.size()] == existing().answers))) &&
             // One appended answer per write; a live run's answers go only through the check callable.
             (incoming().answers.size() <= existing().answers.size() ||
-             (vaS().get('sessionMode', 'student') != 'teacher' &&
+             (s.get('sessionMode', 'student') != 'teacher' &&
               incoming().answers.size() == existing().answers.size() + 1 &&
               vaNewAnswerOk(incoming().answers[existing().answers.size()]))) &&
             notDecreased('tabSwitchWarnings') &&
@@ -4780,8 +4786,8 @@ service cloud.firestore {
             (!changed(['completedAttempts']) || (changed(['completedAt']) && existing().get('completedAt', null) == null)) &&
             // Attempt-cap enforcement — last line of defense behind the
             // client-side join + completeActivity transactions.
-            (vaS().get('sessionOptions', {}).get('attemptLimit', null) == null ||
-             incoming().get('completedAttempts', 0) <= vaS().sessionOptions.attemptLimit) &&
+            (s.get('sessionOptions', {}).get('attemptLimit', null) == null ||
+             incoming().get('completedAttempts', 0) <= s.sessionOptions.attemptLimit) &&
             // completedAt gate: blocks non-null → non-null (race/bug). Completion
             // is null → non-null and counts exactly one attempt; reopening needs the
             // teacher's unlock, or a retake (answers cleared) under the cap.
@@ -4792,10 +4798,10 @@ service cloud.firestore {
               incoming().get('completedAttempts', 0) == existing().get('completedAttempts', 0) + 1) ||
              (incoming().get('completedAt', null) == null &&
               (existing().get('unlocked', false) == true ||
-               (incoming().answers.size() == 0 &&
-                (vaS().get('sessionOptions', {}).get('attemptLimit', null) == null ||
-                 (existing().get('completedAttempts', 0) < vaS().sessionOptions.attemptLimit &&
-                  vaS().sessionOptions.attemptLimit > 1))))))
+               (incoming().answers.size() == 0 && vaRetakeTimeOk(s, u) &&
+                (s.get('sessionOptions', {}).get('attemptLimit', null) == null ||
+                 (existing().get('completedAttempts', 0) < s.sessionOptions.attemptLimit &&
+                  s.sessionOptions.attemptLimit > 1))))))
           )
           );
         }
