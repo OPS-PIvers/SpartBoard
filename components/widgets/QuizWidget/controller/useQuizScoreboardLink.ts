@@ -106,12 +106,11 @@ export const useQuizScoreboardLink = ({
     !liveAssessmentOnly;
 
   const configRef = useRef(config);
+  const widgetsRef = useRef(activeDashboard?.widgets);
   useLayoutEffect(() => {
     configRef.current = config;
+    widgetsRef.current = activeDashboard?.widgets;
   });
-  const widgetsRef = useRef(activeDashboard?.widgets);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in effects
-  widgetsRef.current = activeDashboard?.widgets;
 
   const liveClassIds =
     liveSession?.classIds && liveSession.classIds.length > 0
