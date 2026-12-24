@@ -59,6 +59,7 @@ export const FolderPickerPopover: React.FC<FolderPickerPopoverProps> = ({
           onSelect(id);
           onClose();
         }}
+        aria-pressed={selected}
         className={`flex w-full items-center gap-2 rounded-md text-left transition-colors ${
           selected
             ? 'bg-brand-blue-primary/10 text-brand-blue-primary'

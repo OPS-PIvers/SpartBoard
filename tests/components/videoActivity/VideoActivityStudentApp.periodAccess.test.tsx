@@ -160,6 +160,9 @@ describe('VideoActivityStudentApp — per-period access', () => {
     expect(await screen.findByText('Not open yet')).toBeInTheDocument();
     expect(screen.getByText('Closed')).toBeInTheDocument();
     expect(screen.queryByTestId('va-player')).toBeNull();
+    await waitFor(() =>
+      expect(document.title).toBe('Mitosis clip · SpartBoard')
+    );
   });
 
   it('names the scheduled open time', async () => {

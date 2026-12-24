@@ -35,7 +35,6 @@ const makeCtx = (
       if (leaf === 'classroom') return 'Classroom';
       return leaf;
     },
-    surface: 'drawer',
     updateConfig,
     id: 'recess-field',
     labelId: 'recess-field-label',

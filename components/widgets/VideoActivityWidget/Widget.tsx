@@ -77,8 +77,10 @@ import {
   type SharedBoardVideoActivityPayload,
 } from '@/utils/sharedBoardItems';
 import { useAuth } from '@/context/useAuth';
+import { useVideoActivityPlcSync } from '@/hooks/useVideoActivityPlcSync';
 import { useVideoActivity } from '@/hooks/useVideoActivity';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
+import { useVideoActivityGradedResponses } from '@/hooks/useVideoActivityGradedResponses';
 import {
   PartialSettingsSaveError,
   useVideoActivityAssignments,
@@ -194,6 +196,10 @@ const TeacherVideoActivityWidget: React.FC<{
     isDriveConnected,
     reorderActivities,
   } = useVideoActivity(user?.uid);
+  const plcSync = useVideoActivityPlcSync({
+    attachSyncLinkage,
+    detachSyncLinkage,
+  });
   const boardActivity =
     !local && videoActivityItemView(config)
       ? activities.find((a) => a.id === config.selectedActivityId)
@@ -218,12 +224,16 @@ const TeacherVideoActivityWidget: React.FC<{
 
   const {
     createSession,
-    responses,
+    responses: rawResponses,
     liveSession,
     subscribeToSession,
     unsubscribeFromSession,
     unlockStudentAttempt,
   } = useVideoActivitySessionTeacher();
+  const responses = useVideoActivityGradedResponses(
+    liveSession?.id,
+    rawResponses
+  );
 
   const {
     assignments,
@@ -341,7 +351,7 @@ const TeacherVideoActivityWidget: React.FC<{
       uid && !editingActivity && syncedVisibility && syncedVisibility !== 'none'
         ? syncedAssignment?.id
         : undefined,
-    responses,
+    responses: rawResponses,
     loadSource: async () => {
       if (!uid || !syncedAssignment) return null;
       const data = await loadActivityData(syncedAssignment.activityDriveFileId);
@@ -802,7 +812,9 @@ const TeacherVideoActivityWidget: React.FC<{
     };
     return (
       <Results
-        session={selectedSession}
+        session={
+          liveSession?.id === selectedSession.id ? liveSession : selectedSession
+        }
         responses={responses}
         plc={resultsAssignment?.plc}
         onBack={exitResults}
@@ -1089,6 +1101,7 @@ const TeacherVideoActivityWidget: React.FC<{
               vaAssignmentMode,
               defaultSessionSettings,
               addToast,
+              plcSync,
             },
             meta,
             rosterIds,

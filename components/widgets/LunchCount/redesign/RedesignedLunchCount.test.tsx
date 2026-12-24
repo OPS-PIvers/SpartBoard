@@ -370,7 +370,7 @@ describe('LunchCountRedesign — class group pool', () => {
     gate.enabled = true;
     render(<LunchCountWidget widget={pooledWidget('g1', { s1: 'hot' })} />);
     expect(
-      screen.getByRole('button', { name: /1 outside this group/i })
+      screen.getByRole('button', { name: /\(1 in other groups\)/i })
     ).toBeDisabled();
     expect(screen.getByText(/Unassigned \(0\)/)).toHaveTextContent(
       /1 outside this group/i

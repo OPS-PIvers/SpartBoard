@@ -16,6 +16,7 @@ import { GradebookAnalysis } from './analysis/GradebookAnalysis';
 import { GradebookAnalyzeModal } from './analysis/GradebookAnalyzeModal';
 import { GradebookStudentView } from './student/GradebookStudentView';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const isTyping = (el: EventTarget | null): boolean =>
   el instanceof HTMLElement &&
@@ -30,10 +31,8 @@ export const GradebookShell: React.FC<{
   children: React.ReactNode;
 }> = ({ tab, rosterId, onClose, onKeyDown, children }) => {
   return (
-    <div
+    <FullPageDialog
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="gradebook-title"
       onKeyDown={onKeyDown}
     >
@@ -80,7 +79,7 @@ export const GradebookShell: React.FC<{
         <span className="flex-1" />
       </header>
       {children}
-    </div>
+    </FullPageDialog>
   );
 };
 

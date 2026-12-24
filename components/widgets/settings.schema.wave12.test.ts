@@ -11,11 +11,7 @@ import carRiderProSchema from './CarRiderPro/settings.schema';
 import customWidgetSchema from './CustomWidget/settings.schema';
 import first5Schema from './First5/settings.schema';
 import musicSchema from './MusicWidget/settings.schema';
-import {
-  WIDGET_APPEARANCE_COMPONENTS,
-  WIDGET_SETTINGS_COMPONENTS,
-  WIDGET_SETTINGS_SCHEMAS,
-} from './WidgetRegistry';
+import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   music: musicSchema,
@@ -41,8 +37,6 @@ describe('wave 12 settings-drawer widget migrations', () => {
     (type) => {
       const widgetType = type as WidgetType;
       expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
-      expect(WIDGET_SETTINGS_COMPONENTS[widgetType]).toBeUndefined();
-      expect(WIDGET_APPEARANCE_COMPONENTS[widgetType]).toBeUndefined();
     }
   );
 

@@ -128,6 +128,19 @@ describe('web tour picture paths', () => {
     ]);
   });
 
+  it("keeps a suggested fix's fresh picture so the sweep leaves it", () => {
+    const paths = webTourPicturePaths('w1', {
+      steps: [],
+      webSuggestions: {
+        a: { picture: { path: 'web_tour_pictures/w1/fix.jpg' } },
+        b: { picture: { path: 'web_tour_pictures/w2/other.jpg' } },
+        c: null,
+        d: {},
+      },
+    });
+    expect([...paths]).toEqual(['web_tour_pictures/w1/fix.jpg']);
+  });
+
   it('collects step pictures and ignores other sets and odd shapes', () => {
     const paths = webTourPicturePaths('w1', {
       steps: [pic('a.png'), pic('b.png', 'w2'), { web: {} }, null, {}],
@@ -153,7 +166,8 @@ describe('web tour picture paths', () => {
 
 describe('publishWebTour', () => {
   it('writes the snapshot with a top-level web surface', async () => {
-    h.docs.set('building_web_tours/w1', draft([pic('a.png')]));
+    const hosted = { web: { urlPattern: 'https://App.example.com/home' } };
+    h.docs.set('building_web_tours/w1', draft([hosted, pic('a.png')]));
     await publishWebTour('w1', 'admin-uid');
     const write = h.writes.find(
       (w) => w.path === 'building_guided_learning_tours/w1'
@@ -161,6 +175,12 @@ describe('publishWebTour', () => {
     expect(write?.data.surface).toBe('web');
     expect(write?.data.publishedBy).toBe('admin-uid');
     expect((write?.data.set as { surface?: string }).surface).toBe('web');
+    expect(write?.data.listing).toEqual({
+      at: write?.data.publishedAt,
+      host: 'app.example.com',
+      steps: 2,
+      crossSite: false,
+    });
   });
 
   it('deletes only pictures the previous snapshot used that the draft dropped', async () => {
@@ -405,6 +425,24 @@ describe('duplicateWebTourDraft', () => {
     expect(isWebTourPicturePath(copy.id, path)).toBe(true);
     expect(h.writes.map((w) => w.path)).toEqual([
       `building_web_tours/${copy.id}`,
+    ]);
+  });
+
+  it("keeps each picture's hand-blur marker, true or false, in the copy", async () => {
+    vi.mocked(getBytes).mockResolvedValue(new ArrayBuffer(4));
+    const marked = (name: string, handBlurred: boolean) => {
+      const { web } = pic(name);
+      return { web: { picture: { ...web.picture, handBlurred } } };
+    };
+    const copy = await duplicateWebTourDraft(
+      draft([
+        { id: 's1', ...marked('a.png', false) },
+        { id: 's2', ...marked('b.png', true) },
+      ]) as never
+    );
+    expect(copy.steps.map((s) => s.web?.picture?.handBlurred)).toEqual([
+      false,
+      true,
     ]);
   });
 

@@ -5,6 +5,15 @@ import type {
   UnifiedAssignmentRow,
   UnifiedAssignmentSources,
 } from '@/components/assignmentsHub/useUnifiedAssignments';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
+import {
+  DashboardContext,
+  type DashboardContextValue,
+} from '@/context/DashboardContextValue';
+import {
+  skippedRefs,
+  skippedRosters,
+} from '@/components/common/library/__fixtures__/excludedStudentCount';
 
 const openClass = vi.fn(() => Promise.resolve([]));
 const classActions = {
@@ -309,5 +318,47 @@ describe('HubAssignedList', () => {
     ).not.toBeNull();
     fireEvent.click(screen.getByText('Volcano Video'));
     expect(onSelect).toHaveBeenLastCalledWith('v1');
+  });
+});
+
+describe('HubAssignedList skipped students', () => {
+  it('shows the count on a row that is not a quiz', () => {
+    const skipped = {
+      ...sources,
+      videoActivity: {
+        ...sources.videoActivity,
+        assignments: [
+          {
+            ...va,
+            rosterIds: ['p3'],
+            excludedTargets: [skippedRefs.ada, skippedRefs.cy],
+          },
+        ],
+      },
+    } as unknown as UnifiedAssignmentSources;
+    render(
+      <AuthContext.Provider
+        value={{ canAccessFeature: () => true } as unknown as AuthContextType}
+      >
+        <DashboardContext.Provider
+          value={
+            { rosters: skippedRosters } as unknown as DashboardContextValue
+          }
+        >
+          <HubAssignedList
+            rows={[row('v1', 'video-activity')]}
+            sources={skipped}
+            loading={false}
+            rosters={skippedRosters}
+            selectedId={null}
+            onSelect={vi.fn()}
+            kindLabel={kindLabel}
+          />
+        </DashboardContext.Provider>
+      </AuthContext.Provider>
+    );
+    expect(screen.getByTestId('excluded-student-count')).toHaveTextContent(
+      '1 student skipped'
+    );
   });
 });

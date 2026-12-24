@@ -490,7 +490,15 @@ const StudentRow: React.FC<{
         <Avatar size={28} occupant={{ ...student, photoUrl: url }} />
       )}
       <span
-        className={`flex-1 min-w-0 text-sm truncate ${seated ? 'text-slate-500' : 'font-semibold text-slate-800'}`}
+        role="button"
+        tabIndex={0}
+        aria-pressed={active}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) editor.setActiveStudentId(active ? null : student.id);
+        }}
+        className={`flex-1 min-w-0 rounded-sm text-sm truncate focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary ${seated ? 'text-slate-500' : 'font-semibold text-slate-800'}`}
       >
         {student.listName}
       </span>

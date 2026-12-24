@@ -102,6 +102,7 @@ const fakeDocSnap = (id: string, data: Record<string, unknown> | null) => ({
 
 let batchUpdate: Mock;
 let batchSet: Mock;
+let batchDelete: Mock;
 let batchCommit: Mock;
 
 const sessionWrite = (): unknown =>
@@ -123,10 +124,12 @@ beforeEach(() => {
   mockOnSnapshot.mockReturnValue(() => undefined);
   batchUpdate = vi.fn();
   batchSet = vi.fn();
+  batchDelete = vi.fn();
   batchCommit = vi.fn().mockResolvedValue(undefined);
   mockWriteBatch.mockReturnValue({
     update: batchUpdate,
     set: batchSet,
+    delete: batchDelete,
     commit: batchCommit,
   });
 });
@@ -933,6 +936,9 @@ describe('useVideoActivitySessionTeacher — unlockStudentAttempt', () => {
     });
 
     const responsePath = 'video_activity_sessions/sess-1/responses/rk';
+    expect(batchDelete).toHaveBeenCalledWith(
+      'video_activity_sessions/sess-1/grades/rk'
+    );
     expect(batchUpdate).toHaveBeenCalledWith(responsePath, {
       completedAt: null,
       score: null,

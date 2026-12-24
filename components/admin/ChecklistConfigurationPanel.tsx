@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -28,6 +28,7 @@ interface ChecklistConfigurationPanelProps {
 export const ChecklistConfigurationPanel: React.FC<
   ChecklistConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -114,6 +115,7 @@ export const ChecklistConfigurationPanel: React.FC<
             Default Text Scale ({scaleMultiplier.toFixed(1)}x)
           </label>
           <input
+            aria-label="Default Text Scale"
             type="range"
             {...tourFieldAttr(
               'admin.widget-config.field',
@@ -144,10 +146,14 @@ export const ChecklistConfigurationPanel: React.FC<
             Appearance Defaults
           </span>
           <div>
-            <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+            <label
+              htmlFor={`${fieldId}-default-font-family`}
+              className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+            >
               Default Font Family
             </label>
             <Select
+              id={`${fieldId}-default-font-family`}
               anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'checklist',
@@ -250,6 +256,7 @@ export const ChecklistConfigurationPanel: React.FC<
                   placeholder="Item text..."
                 />
                 <button
+                  aria-label={`Remove ${item.text || 'item'}`}
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'checklist',

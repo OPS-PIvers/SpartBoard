@@ -10,11 +10,7 @@ import countdownSchema from './Countdown/settings.schema';
 import needDoPutThenSchema from './NeedDoPutThen/settings.schema';
 import stationsSchema from './Stations/settings.schema';
 import workSymbolsSchema from './WorkSymbols/settings.schema';
-import {
-  WIDGET_APPEARANCE_COMPONENTS,
-  WIDGET_SETTINGS_COMPONENTS,
-  WIDGET_SETTINGS_SCHEMAS,
-} from './WidgetRegistry';
+import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   countdown: countdownSchema,
@@ -40,8 +36,6 @@ describe('wave 9 settings-drawer widget migrations', () => {
     (type) => {
       const widgetType = type as WidgetType;
       expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
-      expect(WIDGET_SETTINGS_COMPONENTS[widgetType]).toBeUndefined();
-      expect(WIDGET_APPEARANCE_COMPONENTS[widgetType]).toBeUndefined();
     }
   );
 

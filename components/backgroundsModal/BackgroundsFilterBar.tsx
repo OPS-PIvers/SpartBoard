@@ -65,6 +65,7 @@ export const BackgroundsFilterBar: React.FC<BackgroundsFilterBarProps> = ({
               {...tourFieldAttr('backgrounds.type-filter', 'backgrounds', tt)}
               type="button"
               onClick={() => onTypeChange(tt)}
+              aria-pressed={type === tt}
               className={`px-2.5 py-1 text-xxs font-bold uppercase tracking-wider rounded-full transition-colors ${
                 type === tt
                   ? 'bg-brand-blue-primary text-white'
@@ -87,6 +88,7 @@ export const BackgroundsFilterBar: React.FC<BackgroundsFilterBarProps> = ({
                 key={tag}
                 type="button"
                 onClick={() => onToggleTag(tag)}
+                aria-pressed={active}
                 className={`px-2.5 py-1 text-xxs font-bold rounded-full transition-colors ${
                   active
                     ? 'bg-amber-400 text-white'

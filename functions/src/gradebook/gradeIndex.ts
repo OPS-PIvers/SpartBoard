@@ -44,11 +44,8 @@ import type {
   SessionMeta,
 } from './types';
 import { isForeignPointer } from '../pointerOwnership';
-import {
-  quizGradeRef,
-  quizGradesOf,
-  readQuizGradeSnaps,
-} from '../quizGradeDocs';
+import { quizGradeRef, quizGradesOf } from '../quizGradeDocs';
+import { GRADE_READERS } from './gradeReaders';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -425,7 +422,8 @@ async function freshStudentDoc(
 ): Promise<Doc | undefined> {
   const sessionRef = db.collection(SESSION_COLLECTION[w.kind]).doc(w.sessionId);
   const ref = sessionRef.collection(STUDENT_SUBCOLLECTION[w.kind]).doc(w.docId);
-  if (w.kind !== 'quiz') {
+  const readGrade = GRADE_READERS[w.kind];
+  if (!readGrade) {
     const snap = await ref.get();
     return snap.exists ? (snap.data() ?? undefined) : undefined;
   }
@@ -434,7 +432,10 @@ async function freshStudentDoc(
     quizGradeRef(sessionRef, w.docId).get(),
   ]);
   if (!snap.exists) return undefined;
-  return readQuizGradeSnaps(snap, gradeSnap.exists ? gradeSnap : undefined);
+  return readGrade(
+    snap.data() ?? {},
+    gradeSnap.exists ? gradeSnap.data() : undefined
+  );
 }
 
 async function deleteRow(
@@ -751,9 +752,10 @@ export async function recomputeSession(
 
   if (ctx) {
     const sessionRef = db.collection(SESSION_COLLECTION[kind]).doc(sessionId);
-    const [docs, quizGrades] = await Promise.all([
+    const readGrade = GRADE_READERS[kind];
+    const [docs, grades] = await Promise.all([
       sessionRef.collection(STUDENT_SUBCOLLECTION[kind]).get(),
-      kind === 'quiz' ? quizGradesOf(sessionRef) : null,
+      readGrade ? quizGradesOf(sessionRef) : null,
     ]);
     const rows: IndexRow[] = [];
     if (kind === 'projects') {
@@ -780,8 +782,8 @@ export async function recomputeSession(
     } else {
       const wallFirst = new Map<string, number>();
       for (const d of docs.docs) {
-        const data = quizGrades
-          ? readQuizGradeSnaps(d, quizGrades.get(d.id))
+        const data = readGrade
+          ? readGrade(d.data(), grades?.get(d.id)?.data())
           : d.data();
         const uid = studentUidFor(kind, d.id, data);
         if (!uid) continue;

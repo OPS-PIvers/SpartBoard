@@ -54,6 +54,39 @@ describe('collectPictures', () => {
   });
 });
 
+describe('the signed-in page fetch', () => {
+  it("only reaches https links on the page's own Schoology host", async () => {
+    const asked: string[] = [];
+    const handedOn: string[] = [];
+    const urls = [
+      'http://orono.schoology.com/file_download/a',
+      'https://orono.schoology.com.evil.test/file_download/b',
+      'https://evil.test/file_download/c',
+      'https://orono.schoology.com:8443/file_download/d',
+      'javascript:alert(1)',
+      'file:///etc/passwd',
+      `${origin}/file_download/e`,
+    ];
+    await collectPictures(
+      urls,
+      (url) => {
+        asked.push(url);
+        return Promise.resolve(new Response(PNG));
+      },
+      origin,
+      {
+        elsewhere: (url) => {
+          handedOn.push(url);
+          return Promise.resolve(null);
+        },
+      }
+    );
+    expect(asked).toEqual([`${origin}/file_download/e`]);
+    expect(handedOn).not.toContain('javascript:alert(1)');
+    expect(handedOn).not.toContain('file:///etc/passwd');
+  });
+});
+
 describe('pictures from elsewhere', () => {
   const LEARNOSITY = 'https://assets.learnosity.com/organisations/1/a.png';
 

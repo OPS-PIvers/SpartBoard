@@ -183,6 +183,7 @@ const SortableLibraryTool = React.memo(
             onToggle(tool.type);
           }}
           {...tourTypeAttr('library.item', tool.type)}
+          aria-pressed={isActive}
           className={`w-full flex flex-col items-center gap-2 p-4 rounded-2xl transition-all group active:scale-95 border-2 ${
             isActive
               ? 'bg-white/80 border-brand-blue-primary shadow-md'

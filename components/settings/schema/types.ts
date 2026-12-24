@@ -21,7 +21,6 @@ export type FieldCtx = {
   toolLabel?: (type: WidgetType) => string;
   followLeader?: WidgetData | null;
   t: TranslateFn;
-  surface?: 'drawer';
 };
 
 export type UpdateConfig = (patch: Record<string, unknown>) => void;

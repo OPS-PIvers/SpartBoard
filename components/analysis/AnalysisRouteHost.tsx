@@ -46,6 +46,7 @@ import { useAnalysisKinds } from './analysisKinds';
 import { DevSampleDataButton } from '@/components/layout/sidebar/DevSampleDataButton';
 import { isDevProject } from '@/components/layout/sidebar/DevSyncFromProdButton';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const ALL = 'all';
 
@@ -53,11 +54,9 @@ export const AnalysisShell: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
 }> = ({ onClose, children }) => (
-  <div
+  <FullPageDialog
     className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50 print:static print:block print:bg-white"
     data-print-flow
-    role="dialog"
-    aria-modal="true"
     aria-labelledby="analysis-title"
   >
     <header className="flex h-14 shrink-0 items-center gap-3 bg-brand-blue-primary px-4 text-white shadow-xs md:h-16 print:h-auto print:bg-white print:px-0 print:pb-2 print:text-slate-900 print:shadow-none">
@@ -83,7 +82,7 @@ export const AnalysisShell: React.FC<{
       </span>
     </header>
     {children}
-  </div>
+  </FullPageDialog>
 );
 
 const Empty: React.FC<{

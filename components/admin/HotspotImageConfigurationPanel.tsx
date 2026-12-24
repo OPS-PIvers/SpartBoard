@@ -1,6 +1,6 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Card } from '@/components/common/Card';
-import React from 'react';
+import React, { useId } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -30,6 +30,7 @@ interface HotspotImageConfigurationPanelProps {
 export const HotspotImageConfigurationPanel: React.FC<
   HotspotImageConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -75,10 +76,17 @@ export const HotspotImageConfigurationPanel: React.FC<
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
         {/* Popover Theme Default */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block">
+          <span
+            id={`${fieldId}-default-popover-theme`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block"
+          >
             Default Popover Theme
-          </label>
-          <div className="flex gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-popover-theme`}
+            className="flex gap-2"
+          >
             {THEME_OPTIONS.map((theme) => (
               <button
                 key={theme.value}
@@ -91,6 +99,10 @@ export const HotspotImageConfigurationPanel: React.FC<
                   handleUpdateBuilding({
                     popoverTheme: theme.value,
                   })
+                }
+                aria-pressed={
+                  (currentBuildingConfig.popoverTheme ?? 'light') ===
+                  theme.value
                 }
                 className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors border ${
                   (currentBuildingConfig.popoverTheme ?? 'light') ===

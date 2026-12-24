@@ -172,6 +172,7 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
                 key={m}
                 {...tourFieldAttr('math-tool.number-line-mode', 'mathTool', m)}
                 onClick={() => onModeChange(m)}
+                aria-pressed={mode === m}
                 className={`px-2 py-0.5 rounded-full font-black uppercase tracking-wider transition-colors border ${
                   mode === m
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary'

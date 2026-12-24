@@ -33,6 +33,7 @@ import {
   schoolYearStart,
   sessionClassIdsIn,
   studentDoc,
+  gradedStudentDoc,
   titleOf,
   toMillis,
   workRow,
@@ -304,8 +305,14 @@ async function reopenQuiz(
       multiplier,
       deps.now
     );
-    const clockRanOut =
-      r.timeUp === true || (deadline !== null && deps.now >= deadline);
+    const run = (r.supportRun ?? {}) as Doc;
+    const heldTime =
+      (typeof run.extraMs === 'number' && run.extraMs > 0) ||
+      typeof run.pausedAt === 'number';
+    const restartClock =
+      heldTime ||
+      r.timeUp === true ||
+      (deadline !== null && deps.now >= deadline);
     const attempts =
       typeof r.completedAttempts === 'number' ? r.completedAttempts : 0;
     const counted = (r.countedChoices ?? null) as Doc | null;
@@ -349,13 +356,13 @@ async function reopenQuiz(
       unlocked: true,
       unlockedAt: deps.now,
       unlockKind: reopen ? 'reopen' : FieldValue.delete(),
-      ...(clockRanOut
+      ...(restartClock
         ? {
             timeUp: FieldValue.delete(),
             attemptStartedAt: FieldValue.serverTimestamp(),
-            supportRun: FieldValue.delete(),
           }
         : {}),
+      supportRun: FieldValue.delete(),
       lastWriteAt: FieldValue.serverTimestamp(),
       supportAction: mark,
     });
@@ -592,7 +599,7 @@ export async function handleRunLive(
   const input = parseRunInput(raw);
   const target = await resolveRunTarget(db, caller, input, deps);
   const { session, uid } = target;
-  const found = await studentDoc(db, input.kind, input.sessionId, uid);
+  const found = await gradedStudentDoc(db, input.kind, input.sessionId, uid);
   const row = workRow(
     input.studentSourcedId,
     uid,

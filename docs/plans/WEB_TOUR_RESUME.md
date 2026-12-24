@@ -12,7 +12,7 @@ Drafted from plan 032 on 2026-11-28; waiting on Paul's answers (end of file). It
 - **Playback can start anywhere.** `startNow` (`extension/src/playback/controller.ts`) arms the tour at `parsed.stepIndex`; `toPlayback` clamps it to the last step (`startMessage.ts`).
 - **Nothing outlives the tab.** `tabClosed` posts `web-tour/closed` with the step index and then `forget`s the tab record. Tab records and the extension's own run (`createRunRecorder`, key `wt:run:{setId}`) live in `chrome.storage.session`, which Chrome empties on restart. `chrome.storage.local` holds only the tour list (`wt:list`).
 - **The server keeps one run per person per tour.** `webTourRunV1` writes `building_guided_learning_tours/{setId}/runs/{uid}` as `StoredRun` (`v`, `startedAt`, `furthest`, `done`, `exit`, ...) in `functions/src/webTourExtension.ts`. A caller with no SpartBoard account has no `uid` and gets `{ recorded: false }`.
-- **The tour list reads every web tour once per call.** `webToursListV1` runs one query over `building_guided_learning_tours` where `set.surface == 'web'`, selecting `set.steps` (AB-56). The panel calls it each time it opens (`PanelShell`, `tours/list` with `refresh: true`) and on a 6-hour alarm (`TOUR_LIST_REFRESH_MINUTES`).
+- **The tour list reads every web tour once per call.** `webToursListV1` runs one query over `building_guided_learning_tours` where `set.surface == 'web'`, selecting the header fields plus `listing`. A doc whose `listing` is missing or stale has its steps read as a fallback, and the summary is then written back. The panel calls it each time it opens (`PanelShell`, `tours/list` with `refresh: true`) and on a 6-hour alarm (`TOUR_LIST_REFRESH_MINUTES`).
 - **A resumed run need not count twice.** `startTourRunLog` (`components/tours/tourRunLog.ts`) continues a `from` run of the same version and keeps its `startedAt`; `runCountDelta` (`functions/src/tourCounts.ts`) counts a play only for a new `startedAt`.
 - **Where a start lands.** `startNow` always navigates the tab to the tour's `startUrl`, even when `openPublished` reuses the current tab because it is on the tour's site. The armed tour leaves `armed` on that page (`leavesArm`), and `reducePlayback` (`progress.ts`) then sets step 9 to `seeking` if the page matches its `urlPattern`, else `wrong-page`: "This step is on another page. Open it to continue." (`tours.webOtherPage`) with step 9's picture. **Take me back** is not offered, because `takeBackFor` picks only from pages this run visited. If the teacher then opens step 9's page, or a page up to three steps ahead (`LOOKAHEAD_STEPS`), the tour catches up. Starting at a Message step shows it at once (X7); `targetedFrom` picks the first targeted step at or after the index, and a step on another site opens that site instead (X8).
 - **`isPlaying(tabId)` has no caller** outside tests.
@@ -67,7 +67,7 @@ Slice 2 before 3, so the page never sends a field an installed extension rejects
 - Cross-device resume through the server's run doc (Q1).
 - Playing now and Stop in the panel (R5).
 - The panel navigating a tab that is already on the start page (left out in plan 032's audit), apart from R3's resume case.
-- AB-56 (the list function reads every step) and AB-208 (the extension and the public link count steps differently). This design adds no reads to the list function, and both keep their own briefs.
+- AB-208 (the extension and the public link count steps differently), which keeps its own brief. This design adds no reads to the list function.
 
 ## Questions for Paul
 

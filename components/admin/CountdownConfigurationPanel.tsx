@@ -146,6 +146,7 @@ export const CountdownConfigurationPanel: React.FC<
               Start Date
             </SectionLabel>
             <input
+              aria-label="Start Date"
               type="date"
               {...tourFieldAttr(
                 'admin.widget-config.field',
@@ -167,6 +168,7 @@ export const CountdownConfigurationPanel: React.FC<
               Event Date
             </SectionLabel>
             <input
+              aria-label="Event Date"
               type="date"
               {...tourFieldAttr(
                 'admin.widget-config.field',
@@ -192,6 +194,10 @@ export const CountdownConfigurationPanel: React.FC<
                 'viewMode-number'
               )}
               onClick={() => handleUpdateBuilding({ viewMode: 'number' })}
+              aria-pressed={
+                currentBuildingConfig.viewMode === 'number' ||
+                !currentBuildingConfig.viewMode
+              }
               className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
                 currentBuildingConfig.viewMode === 'number' ||
                 !currentBuildingConfig.viewMode
@@ -208,6 +214,7 @@ export const CountdownConfigurationPanel: React.FC<
                 'viewMode-grid'
               )}
               onClick={() => handleUpdateBuilding({ viewMode: 'grid' })}
+              aria-pressed={currentBuildingConfig.viewMode === 'grid'}
               className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
                 currentBuildingConfig.viewMode === 'grid'
                   ? 'bg-brand-blue-primary text-white shadow-sm'

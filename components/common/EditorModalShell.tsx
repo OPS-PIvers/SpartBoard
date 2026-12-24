@@ -431,10 +431,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   if (asPage) {
     if (!isOpen) return null;
     return (
-      <div
-        className="flex min-h-0 flex-1 flex-col bg-white"
-        aria-labelledby="editor-modal-shell-title"
-      >
+      <div className="flex min-h-0 flex-1 flex-col bg-white">
         {customHeader}
         <div
           className={`min-h-0 flex-1 overflow-y-auto custom-scrollbar ${bodyClassName}`}

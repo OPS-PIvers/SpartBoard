@@ -186,6 +186,7 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
             key={s.id}
             {...tourFieldAttr('math-tools.tab', 'mathTools', s.id)}
             onClick={() => setActiveTab(s.id)}
+            aria-pressed={activeTab === s.id}
             className={`rounded-t-xl font-black transition-colors border-t border-x ${
               activeTab === s.id
                 ? 'bg-white text-brand-blue-dark border-slate-200'

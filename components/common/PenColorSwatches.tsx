@@ -145,6 +145,7 @@ export const PenColorSwatches: React.FC<PenColorSwatchesProps> = ({
         tabIndex={-1}
       />
       <input
+        aria-label={t('penColors.custom')}
         ref={editInputRef}
         type="color"
         value={editIndex !== null ? colors[editIndex] : colors[0]}

@@ -56541,6 +56541,38 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.conflict-reload",
+    "label": "Reload button on the changed sketch warning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.conflict-keep",
+    "label": "Keep mine button on the changed sketch warning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.add-frame",
     "label": "Add frame menu on the Playground page",
     "scope": "board",

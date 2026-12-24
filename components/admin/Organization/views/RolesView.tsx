@@ -157,6 +157,7 @@ export const RolesView: React.FC<Props> = ({
               key={role.id}
               type="button"
               onClick={() => setActiveRoleId(role.id)}
+              aria-pressed={activeRoleId === role.id}
               className={`w-full text-left rounded-xl border bg-white p-4 transition-colors ${
                 activeRoleId === role.id
                   ? 'border-brand-blue-primary ring-1 ring-brand-blue-primary/30'

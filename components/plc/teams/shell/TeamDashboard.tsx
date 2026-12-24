@@ -83,6 +83,7 @@ import {
   selectMemberRows,
 } from './teamShellData';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const OLDER_LIMIT = 10;
 
@@ -426,10 +427,8 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
   return (
     <TeamNavContext.Provider value={nav}>
       <TeamShellActionsContext.Provider value={shellActions}>
-        <div
+        <FullPageDialog
           className="fixed inset-0 z-modal flex flex-col overscroll-none bg-white"
-          role="dialog"
-          aria-modal="true"
           aria-labelledby="plc-dashboard-title"
         >
           <TeamShellView
@@ -523,7 +522,7 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
               onClose={() => setEditorOpen(false)}
             />
           )}
-        </div>
+        </FullPageDialog>
       </TeamShellActionsContext.Provider>
     </TeamNavContext.Provider>
   );

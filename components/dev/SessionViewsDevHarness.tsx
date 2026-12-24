@@ -213,7 +213,7 @@ const TranslatedFibResultsDev: React.FC = () => {
             [ANY_LOCALE]: [...(map[questionId]?.[ANY_LOCALE] ?? []), answer],
           },
         }));
-        return Promise.resolve();
+        return Promise.resolve(true);
       }}
     />
   );

@@ -99,6 +99,7 @@ const exits = Array.from({ length: 3 }, (_, i) => ({
 interface Case {
   pin: boolean;
   period: boolean;
+  letIn: boolean;
   timed: boolean;
   limit: boolean;
 }
@@ -112,7 +113,16 @@ const session = (c: Case) => ({
   classIds: [CLASS],
   assignmentId: 'asg-budget',
   paperWrittenQuestionIds: ['q501'],
-  ...(c.period ? { periodAccess: { [CLASS]: { state: 'open' } } } : {}),
+  ...(c.period
+    ? {
+        periodAccess: {
+          [CLASS]: c.letIn
+            ? { state: 'open', closeAt: now - 600_000 }
+            : { state: 'open' },
+        },
+      }
+    : {}),
+  ...(c.letIn ? { studentAccess: { [STUDENT]: now + 3_600_000 } } : {}),
   ...(c.timed ? { timeLimitMinutes: 30 } : {}),
   ...(c.limit ? { attemptLimit: 3 } : {}),
 });
@@ -193,6 +203,7 @@ const writes: Record<
       revealedRubrics: { q1: { rubric: { id: 'r1' } } },
       grading: { q1: { pointsAwarded: 1, gradedBy: 't', gradedAt: 1 } },
       countedChoices: { attempt: 1, bySection: { s1: ['q1'] } },
+      supportRun: { extraMs: 300_000 },
       ...(c.timed ? { timeUp: true } : {}),
     },
     {
@@ -210,6 +221,7 @@ const writes: Record<
       'resultsOverride.revealedRubrics': deleteField(),
       grading: deleteField(),
       countedChoices: deleteField(),
+      supportRun: deleteField(),
       ...(c.timed
         ? { attemptStartedAt: serverTimestamp(), timeUp: deleteField() }
         : {}),
@@ -301,7 +313,8 @@ for (const pin of [false, true])
   for (const period of [false, true])
     for (const timed of [false, true])
       for (const limit of [false, true])
-        cases.push({ pin, period, timed, limit });
+        for (const letIn of period ? [false, true] : [false])
+          cases.push({ pin, period, letIn, timed, limit });
 
 describe('quiz response student writes stay under the expression limit', () => {
   for (const [name, build] of Object.entries(writes)) {

@@ -624,7 +624,7 @@ export const Sidebar: React.FC = () => {
               >
                 {/* WORKSPACE Section */}
                 <div className="px-5 mb-1.5 mt-1">
-                  <span className="text-xxs font-bold text-slate-400 uppercase tracking-[0.15em]">
+                  <span className="text-xxs font-bold text-slate-500 uppercase tracking-[0.15em]">
                     {t('sidebar.nav.workspace')}
                   </span>
                 </div>
@@ -784,7 +784,7 @@ export const Sidebar: React.FC = () => {
 
                 {/* CUSTOMIZE Section */}
                 <div className="px-5 mb-1.5">
-                  <span className="text-xxs font-bold text-slate-400 uppercase tracking-[0.15em]">
+                  <span className="text-xxs font-bold text-slate-500 uppercase tracking-[0.15em]">
                     {t('sidebar.nav.configuration', {
                       defaultValue: 'Customize',
                     })}
@@ -824,7 +824,7 @@ export const Sidebar: React.FC = () => {
 
                 {/* ACCOUNT Section */}
                 <div className="px-5 mb-1.5">
-                  <span className="text-xxs font-bold text-slate-400 uppercase tracking-[0.15em]">
+                  <span className="text-xxs font-bold text-slate-500 uppercase tracking-[0.15em]">
                     {t('sidebar.nav.account', { defaultValue: 'Account' })}
                   </span>
                 </div>

@@ -1,1 +1,0 @@
-- **AB-138 Timer end triggers on synced shared boards** (S, bug fix). Trigger claims (`utils/boardTriggerClaim.ts`) live on each teacher's own board doc, so the host's and a co-teacher's copies can both pick, advance or rotate on one timer end. Paul picked (2026-12-22): only the host's copy acts (no rules change), so a timer end does nothing while the host is offline.

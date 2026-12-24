@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -19,6 +19,7 @@ interface RevealGridConfigurationPanelProps {
 export const RevealGridConfigurationPanel: React.FC<
   RevealGridConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [activeBuildingId, setActiveBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -70,10 +71,17 @@ export const RevealGridConfigurationPanel: React.FC<
 
         {/* Columns */}
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+          <span
+            id={`${fieldId}-columns`}
+            className="block text-xs font-bold text-slate-500 uppercase mb-2"
+          >
             Columns
-          </label>
-          <div className="flex bg-white p-1 rounded-xl border border-slate-200">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-columns`}
+            className="flex bg-white p-1 rounded-xl border border-slate-200"
+          >
             {([2, 3, 4, 5] as const).map((n) => (
               <button
                 key={n}
@@ -84,6 +92,9 @@ export const RevealGridConfigurationPanel: React.FC<
                 )}
                 type="button"
                 onClick={() => updateBuildingDefaults({ columns: n })}
+                aria-pressed={
+                  (currentDefaults.columns ?? DEFAULT_COLUMNS) === n
+                }
                 className={`flex-1 py-1.5 text-xs font-black rounded-lg transition-all ${
                   (currentDefaults.columns ?? DEFAULT_COLUMNS) === n
                     ? 'bg-brand-blue-primary shadow-xs text-white'
@@ -98,10 +109,17 @@ export const RevealGridConfigurationPanel: React.FC<
 
         {/* Reveal Mode */}
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+          <span
+            id={`${fieldId}-reveal-mode`}
+            className="block text-xs font-bold text-slate-500 uppercase mb-2"
+          >
             Reveal Mode
-          </label>
-          <div className="flex bg-white p-1 rounded-xl border border-slate-200">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-reveal-mode`}
+            className="flex bg-white p-1 rounded-xl border border-slate-200"
+          >
             {(['flip', 'fade'] as const).map((mode) => (
               <button
                 key={mode}
@@ -112,6 +130,9 @@ export const RevealGridConfigurationPanel: React.FC<
                 )}
                 type="button"
                 onClick={() => updateBuildingDefaults({ revealMode: mode })}
+                aria-pressed={
+                  (currentDefaults.revealMode ?? DEFAULT_REVEAL_MODE) === mode
+                }
                 className={`flex-1 py-1.5 text-xs font-black uppercase rounded-lg transition-all ${
                   (currentDefaults.revealMode ?? DEFAULT_REVEAL_MODE) === mode
                     ? 'bg-brand-blue-primary shadow-xs text-white'
@@ -126,10 +147,17 @@ export const RevealGridConfigurationPanel: React.FC<
 
         {/* Game Mode */}
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+          <span
+            id={`${fieldId}-game-mode`}
+            className="block text-xs font-bold text-slate-500 uppercase mb-2"
+          >
             Game Mode
-          </label>
-          <div className="flex bg-white p-1 rounded-xl border border-slate-200">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-game-mode`}
+            className="flex bg-white p-1 rounded-xl border border-slate-200"
+          >
             {(
               [
                 { value: false, label: 'Review' },
@@ -145,6 +173,7 @@ export const RevealGridConfigurationPanel: React.FC<
                 )}
                 type="button"
                 onClick={() => updateBuildingDefaults({ isMemoryMode: value })}
+                aria-pressed={(currentDefaults.isMemoryMode ?? false) === value}
                 className={`flex-1 py-1.5 text-xs font-black uppercase rounded-lg transition-all ${
                   (currentDefaults.isMemoryMode ?? false) === value
                     ? 'bg-brand-blue-primary shadow-xs text-white'
@@ -159,10 +188,14 @@ export const RevealGridConfigurationPanel: React.FC<
 
         {/* Font Family */}
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+          <label
+            htmlFor={`${fieldId}-font-family`}
+            className="block text-xs font-bold text-slate-500 uppercase mb-2"
+          >
             Font Family
           </label>
           <Select
+            id={`${fieldId}-font-family`}
             anchor={tourFieldAttr(
               'admin.widget-config.field',
               'reveal-grid',
@@ -192,7 +225,10 @@ export const RevealGridConfigurationPanel: React.FC<
 
         {/* Default Card Front Color */}
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+          <label
+            htmlFor={`${fieldId}-default-card-front-color`}
+            className="block text-xs font-bold text-slate-500 uppercase mb-2"
+          >
             Default Card Front Color
           </label>
           <div className="bg-white p-3 rounded-xl border border-slate-200">
@@ -205,6 +241,7 @@ export const RevealGridConfigurationPanel: React.FC<
               </span>
             </div>
             <input
+              id={`${fieldId}-default-card-front-color`}
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'reveal-grid',
@@ -222,7 +259,10 @@ export const RevealGridConfigurationPanel: React.FC<
 
         {/* Default Card Back Color */}
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+          <label
+            htmlFor={`${fieldId}-default-card-back-color`}
+            className="block text-xs font-bold text-slate-500 uppercase mb-2"
+          >
             Default Card Back Color
           </label>
           <div className="bg-white p-3 rounded-xl border border-slate-200">
@@ -236,6 +276,7 @@ export const RevealGridConfigurationPanel: React.FC<
               </span>
             </div>
             <input
+              id={`${fieldId}-default-card-back-color`}
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'reveal-grid',

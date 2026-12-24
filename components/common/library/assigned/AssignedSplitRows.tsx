@@ -9,6 +9,8 @@ import type { AssignedClass, AssignedStatus } from '@/utils/assignedStatus';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { LibraryMenuAction } from '../types';
 import { libraryMenuProps } from '../libraryMenuProps';
+import { ExcludedStudentCount } from '../ExcludedStudentCount';
+import { useExcludedStudentCount } from '../excludedStudentCount';
 import { EDIT_CLASSES_LABEL } from '../AssignmentClassesModal';
 import {
   AssignedClassRow,
@@ -61,6 +63,7 @@ export interface AssignedSplitRowsProps {
   menuActions: LibraryMenuAction[];
   onEditClasses?: () => void;
   meta?: React.ReactNode;
+  assignment?: unknown;
   held?: {
     count: number;
     list: (anchor: TourAnchorAttrs) => React.ReactNode;
@@ -91,9 +94,13 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   menuActions,
   onEditClasses,
   meta,
+  assignment,
   held,
   settings,
 }) => {
+  const skipped = useExcludedStudentCount(assignment);
+  const skippedNote =
+    skipped > 0 ? <ExcludedStudentCount assignment={assignment} /> : null;
   useCountsWhenShown(status.id, classCounts, status.countsKnown);
   const [settingsOpen, toggleSettings] = useAssignmentSettingsOpen();
   const counts = classCounts && status.countsKnown;
@@ -173,9 +180,13 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
         single={singleFor(c)}
         busy={busy}
         meta={
-          one && (meta != null || (c.status === 'closed' && heldToggle)) ? (
+          one &&
+          (meta != null ||
+            skipped > 0 ||
+            (c.status === 'closed' && heldToggle)) ? (
             <>
               {meta}
+              {skippedNote}
               {c.status === 'closed' && heldToggle}
             </>
           ) : undefined
@@ -228,7 +239,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
           >
             {title}
           </h3>
-          {(meta != null || heldCount > 0 || !!summary) && (
+          {(meta != null || skipped > 0 || heldCount > 0 || !!summary) && (
             <div
               className="flex flex-wrap items-center text-slate-500"
               style={{
@@ -241,6 +252,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
               {summary && <span>{summary}</span>}
               {heldToggle}
               {meta}
+              {skippedNote}
             </div>
           )}
         </div>

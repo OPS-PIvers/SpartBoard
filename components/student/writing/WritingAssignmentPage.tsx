@@ -31,6 +31,7 @@ import {
 import { StudentWritingRecordButton } from './StudentWritingRecord';
 import { WritingReturnedFeedback } from './WritingReturnedFeedback';
 import { PageLoader } from '@/components/common/PageLoader';
+import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
 
 const SESSIONS = 'writing_assignment_sessions';
 
@@ -288,6 +289,8 @@ export const WritingAssignmentPage: React.FC = () => {
       () => setView({ kind: 'missing' })
     );
   }, [sessionId]);
+
+  useStudentTabTitle(view.kind === 'ready' ? view.session.title : undefined);
 
   if (!sessionId || view.kind === 'missing')
     return (

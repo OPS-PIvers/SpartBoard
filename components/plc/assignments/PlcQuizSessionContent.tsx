@@ -9,6 +9,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useQuiz } from '@/hooks/useQuiz';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { useQuizSessionTeacher } from '@/hooks/useQuizSession';
+import { useQuizGradedResponses } from '@/hooks/useQuizGradedResponses';
 import { logError } from '@/utils/logError';
 import {
   assignmentFrozenFileId,
@@ -66,9 +67,14 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     hideResultsForStudents,
     clearResultsOverride,
   } = useQuizAssignments(user?.uid);
+  const assignment = useMemo(
+    () => assignments.find((a) => a.id === assignmentId) ?? null,
+    [assignments, assignmentId]
+  );
+
   const {
     session,
-    responses,
+    responses: ownResponses,
     responsesLoaded,
     advanceQuestion,
     endQuizSession,
@@ -80,12 +86,8 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     clearHandForStudent,
     revealAnswer,
     hideAnswer,
-  } = useQuizSessionTeacher(assignmentId);
-
-  const assignment = useMemo(
-    () => assignments.find((a) => a.id === assignmentId) ?? null,
-    [assignments, assignmentId]
-  );
+  } = useQuizSessionTeacher(assignmentId, assignment?.overridesByStudentUid);
+  const responses = useQuizGradedResponses(session?.id, ownResponses);
 
   const [quizData, setQuizData] = useState<QuizData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);

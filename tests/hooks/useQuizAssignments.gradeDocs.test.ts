@@ -64,6 +64,8 @@ vi.mock('@/hooks/useSyncedQuizGroups', () => ({
   SyncedQuizVersionConflictError: class extends Error {},
 }));
 
+const rescoreQuizAttempts = vi.hoisted(() => vi.fn());
+vi.mock('@/utils/rescoreQuizAttempts', () => ({ rescoreQuizAttempts }));
 vi.mock('@/config/firebase', () => ({
   db: {},
   auth: { currentUser: null },
@@ -388,6 +390,23 @@ describe('rescoring writers write the grade doc beside the response', () => {
     };
   });
 
+  it('asks the server to rescore earlier attempts after accepting', async () => {
+    const accept = () =>
+      acceptFibAnswer({
+        sessionId: ASSIGNMENT_ID,
+        questionId: 'q1',
+        answer: 'a',
+        quiz: quizData,
+      });
+    rescoreQuizAttempts.mockResolvedValueOnce({ failures: 0 });
+    await expect(accept()).resolves.toBe(true);
+    expect(rescoreQuizAttempts).toHaveBeenCalledWith(ASSIGNMENT_ID, 'q1');
+    rescoreQuizAttempts.mockResolvedValueOnce({ failures: 1 });
+    await expect(accept()).resolves.toBe(false);
+    rescoreQuizAttempts.mockRejectedValueOnce(new Error('offline'));
+    await expect(accept()).resolves.toBe(false);
+  });
+
   it('accepting a fill-in answer rescores both docs', async () => {
     docs[`${RESPONSES}/k1`] = completed({ score: 0 });
     await acceptFibAnswer({
@@ -403,6 +422,41 @@ describe('rescoring writers write the grade doc beside the response', () => {
       attempt: 2,
       updatedAt: expect.any(Number),
     });
+  });
+
+  it('accepting a fill-in answer scores a response a new scan cleared', async () => {
+    docs[`${RESPONSES}/k1`] = completed({
+      score: null,
+      scoreClearedBy: 'newScan',
+    });
+    await acceptFibAnswer({
+      sessionId: ASSIGNMENT_ID,
+      questionId: 'q1',
+      answer: 'a',
+      quiz: quizData,
+    });
+    const response = last('update', `${RESPONSES}/k1`);
+    expect(response).toMatchObject({
+      score: expect.any(Number),
+      scoreClearedBy: null,
+    });
+    expect(response?.answers).toContainEqual(
+      expect.objectContaining({ questionId: 'q0', isCorrect: true })
+    );
+    expect(last('set', `${GRADES}/k1`)).toMatchObject({
+      score: response?.score,
+    });
+  });
+
+  it('accepting a fill-in answer leaves an unmarked pending score alone', async () => {
+    docs[`${RESPONSES}/k1`] = completed({ score: null });
+    await acceptFibAnswer({
+      sessionId: ASSIGNMENT_ID,
+      questionId: 'q1',
+      answer: 'a',
+      quiz: quizData,
+    });
+    expect(last('update', `${RESPONSES}/k1`)).toBeUndefined();
   });
 
   it('a section count change rescores both docs', async () => {
@@ -630,6 +684,21 @@ describe('writeQuizGrading', () => {
     const [path, value] = writes[1].data as [{ segments: string[] }, unknown];
     expect(path.segments).toEqual(['grading', 'q1']);
     expect(value).toBe(DELETE_FIELD_SENTINEL);
+  });
+
+  it('fails a clear whose grade doc read fails and writes neither doc', async () => {
+    (getDoc as Mock).mockRejectedValueOnce(new Error('unavailable'));
+    await expect(
+      writeQuizGrading({
+        sessionId: ASSIGNMENT_ID,
+        responseKey: 'k1',
+        gradingKey: 'q1',
+        grade: null,
+        response: completed() as QuizResponse,
+        classVisibility: 'none',
+      })
+    ).rejects.toThrow('unavailable');
+    expect(writes).toHaveLength(0);
   });
 });
 

@@ -114,7 +114,7 @@ describe('ExpectationsWidget', () => {
   it('navigates back to main menu from sub-views', () => {
     render(<ExpectationsWidget widget={mockWidget} />);
     fireEvent.click(screen.getByText('Silence'));
-    const backButton = screen.getByRole('button', { name: '' });
+    const backButton = screen.getByRole('button', { name: 'Back' });
     fireEvent.click(backButton);
     expect(screen.queryByText('Volume Level')).not.toBeInTheDocument();
     expect(screen.getByText('Volume')).toBeInTheDocument();

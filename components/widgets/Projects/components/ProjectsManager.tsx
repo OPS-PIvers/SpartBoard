@@ -65,6 +65,7 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const formatDate = (ms: number): string =>
   new Date(ms).toLocaleDateString(undefined, {
@@ -938,14 +939,12 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
 
       {editingProject &&
         (libraryPage ? (
-          <div
+          <FullPageDialog
             className="fixed inset-0 z-modal flex flex-col bg-white"
-            role="dialog"
-            aria-modal="true"
             aria-label={editingProject.title}
           >
             {renderEditor(editingProject, { backLabel: 'Back to Projects' })}
-          </div>
+          </FullPageDialog>
         ) : (
           renderEditor(editingProject)
         ))}

@@ -1995,4 +1995,7 @@ export const SETTINGS_FIELD_LIST: Readonly<
       kind: 'custom',
     },
   ],
+  sticker: [],
+  onboarding: [],
+  'blooms-detail': [],
 };

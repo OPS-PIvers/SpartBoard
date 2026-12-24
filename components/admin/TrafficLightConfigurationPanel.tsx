@@ -1,6 +1,6 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Card } from '@/components/common/Card';
-import React from 'react';
+import React, { useId } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -63,6 +63,7 @@ const LIGHT_OPTIONS: {
 export const TrafficLightConfigurationPanel: React.FC<
   TrafficLightConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -116,10 +117,17 @@ export const TrafficLightConfigurationPanel: React.FC<
 
         {/* Default Active Light */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block">
+          <span
+            id={`${fieldId}-default-active-state-on`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block"
+          >
             Default Active State on Load
-          </label>
-          <div className="grid grid-cols-2 gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-active-state-on`}
+            className="grid grid-cols-2 gap-2"
+          >
             {LIGHT_OPTIONS.map((opt) => {
               const isSelected = currentBuildingConfig.active === opt.value;
               return (

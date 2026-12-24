@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { CardKeyTarget } from '@/components/common/CardKeyTarget';
 import React, { useState, useEffect, useId } from 'react';
 import {
   useGlobalStyle,
@@ -34,24 +35,6 @@ const fitFont = (
 const GAP = 'min(16px, 4cqmin)';
 
 const CARD_STYLE: React.CSSProperties = { containerType: 'size' };
-
-const CardKeyTarget: React.FC<{
-  label: string;
-  revealed: boolean;
-  describedBy?: string;
-}> = ({ label, revealed, describedBy }) => (
-  // no-tour-anchor: button for a generated card
-  <button
-    type="button"
-    aria-label={label}
-    aria-pressed={revealed}
-    aria-describedby={describedBy}
-    onKeyDown={(e) => {
-      if (e.repeat) e.preventDefault();
-    }}
-    className="absolute inset-0 z-20 cursor-pointer rounded-xl focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-brand-blue-primary"
-  />
-);
 
 export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   widget,

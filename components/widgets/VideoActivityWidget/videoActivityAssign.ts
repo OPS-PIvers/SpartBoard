@@ -31,6 +31,11 @@ import {
 } from '@/utils/assignTargets';
 import { buildPlcLinkage } from '@/utils/plcLinkage';
 import { videoActivityPlcLink } from '@/utils/plcVideoResults';
+import { mintVideoActivitySyncGroup } from '@/hooks/videoActivityPlcShare';
+import { callLeaveSyncedVideoActivityGroup } from '@/hooks/useSyncedVideoActivityGroups';
+import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
+import { rollbackMintedSyncGroup } from '@/utils/plcSyncRollback';
+import { logError } from '@/utils/logError';
 import { writePlcAssignmentIndexEntry } from '@/hooks/usePlcAssignmentIndex';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import { isSandboxId } from '@/utils/tourSandbox';
@@ -57,6 +62,10 @@ export interface VideoActivityAssignDeps {
   vaAssignmentMode: AssignmentMode;
   defaultSessionSettings: VideoActivitySessionSettings;
   addToast: AddToast;
+  plcSync?: Pick<
+    UseVideoActivityResult,
+    'attachSyncLinkage' | 'detachSyncLinkage'
+  >;
 }
 
 export const DEFAULT_VIDEO_PLAYER_SETTINGS: VideoActivitySessionSettings = {
@@ -83,6 +92,7 @@ export async function assignVideoActivity(
     vaAssignmentMode,
     defaultSessionSettings,
     addToast,
+    plcSync,
   } = deps;
   const isLive = sessionMode === 'teacher';
   const data = await loadActivityData(meta.driveFileId);
@@ -127,44 +137,77 @@ export async function assignVideoActivity(
     manualStart: extras?.manualStart,
   });
   const plcLinkage = buildPlcLinkage(extras?.plc ?? undefined);
+  let mintedGroupId: string | undefined;
+  if (plcSync && plcLinkage && !meta.sync?.groupId && !isSandboxId(meta.id)) {
+    try {
+      mintedGroupId = await mintVideoActivitySyncGroup({
+        uid: user.uid,
+        plcId: plcLinkage.id,
+        meta,
+        data,
+        attachSyncLinkage: plcSync.attachSyncLinkage,
+        logScope: 'assignVideoActivity',
+      });
+    } catch (err) {
+      logError('assignVideoActivity.promoteSync', err, {
+        plcId: plcLinkage.id,
+        activityId: meta.id,
+      });
+    }
+  }
   const plcLink = videoActivityPlcLink({
     plcId: plcLinkage?.id,
-    syncGroupId: meta.sync?.groupId,
+    syncGroupId: meta.sync?.groupId ?? mintedGroupId,
     activityId: data.id,
     now: Date.now(),
   });
   const sessionDueAt = dueAt ?? targeting.dueAt ?? null;
-  const sessionId = await createSession(
-    data,
-    user.uid,
-    [],
-    sessionSettings,
-    assignmentName,
-    derived.classIds,
-    derived.periodNames,
-    derived.rosterIds,
-    vaAssignmentMode,
-    derived.classPeriodByClassId,
-    sessionOptions,
-    periodGate,
-    sessionMode,
-    extras?.audience,
-    {
-      openAt: targeting.openAt,
-      closeAt: targeting.closeAt,
-      dueAt: sessionDueAt,
-      ...(extras?.dueAtByRosterId
-        ? {
-            dueAtByClassId: dueAtByClassIdFromRosters(
-              extras.dueAtByRosterId,
-              selectedRosters
-            ),
-          }
-        : {}),
-      workKind: targeting.workKind,
-    },
-    plcLink
-  );
+  let sessionId: string;
+  try {
+    sessionId = await createSession(
+      data,
+      user.uid,
+      [],
+      sessionSettings,
+      assignmentName,
+      derived.classIds,
+      derived.periodNames,
+      derived.rosterIds,
+      vaAssignmentMode,
+      derived.classPeriodByClassId,
+      sessionOptions,
+      periodGate,
+      sessionMode,
+      extras?.audience,
+      {
+        openAt: targeting.openAt,
+        closeAt: targeting.closeAt,
+        dueAt: sessionDueAt,
+        ...(extras?.dueAtByRosterId
+          ? {
+              dueAtByClassId: dueAtByClassIdFromRosters(
+                extras.dueAtByRosterId,
+                selectedRosters
+              ),
+            }
+          : {}),
+        workKind: targeting.workKind,
+      },
+      plcLink
+    );
+  } catch (err) {
+    if (mintedGroupId && plcSync) {
+      await rollbackMintedSyncGroup({
+        itemId: meta.id,
+        groupId: mintedGroupId,
+        detachSyncLinkage: plcSync.detachSyncLinkage,
+        leaveGroup: callLeaveSyncedVideoActivityGroup,
+        logScope: 'assignVideoActivity',
+        context: { plcId: plcLinkage?.id },
+      });
+    }
+    throw err;
+  }
   const sandboxed = isSandboxId(sessionId);
   const nowTs = Date.now();
   const assignmentDoc: VideoActivityAssignment = {

@@ -81,7 +81,9 @@ describe('RosterList — hand vs idle flags', () => {
     const handRow = screen.getByTestId('hand-row');
     expect(handRow).toHaveTextContent('Hand Kid');
     expect(handRow).toHaveTextContent('Raised hand 2 min ago · Q3');
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Clear raised hand for / })
+    );
     expect(onClearHand).toHaveBeenCalledWith('k-Hand Kid');
 
     expect(screen.getByLabelText('Idle 4 min')).toBeInTheDocument();

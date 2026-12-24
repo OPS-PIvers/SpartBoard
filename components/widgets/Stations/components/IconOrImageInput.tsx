@@ -100,6 +100,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
             fieldKey
           )}
           data-tour-widget={widgetId}
+          aria-pressed={tab === 'icon'}
           className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xxs font-black uppercase tracking-widest transition-all border-2 ${
             tab === 'icon'
               ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
@@ -118,6 +119,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
             fieldKey
           )}
           data-tour-widget={widgetId}
+          aria-pressed={tab === 'image'}
           className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xxs font-black uppercase tracking-widest transition-all border-2 ${
             tab === 'image'
               ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
@@ -155,6 +157,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
                   type="button"
                   onClick={() => void handlePickIcon(name)}
                   title={name}
+                  aria-pressed={isActive}
                   className={`p-1.5 rounded-md transition-all flex items-center justify-center ${
                     isActive
                       ? 'bg-brand-blue-primary text-white shadow-md scale-110'

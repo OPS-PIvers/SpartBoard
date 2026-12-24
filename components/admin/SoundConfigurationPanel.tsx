@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -33,6 +33,7 @@ const VISUAL_OPTIONS: {
 export const SoundConfigurationPanel: React.FC<
   SoundConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -78,10 +79,17 @@ export const SoundConfigurationPanel: React.FC<
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
         {/* Default Visual Style */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block">
+          <span
+            id={`${fieldId}-default-visual-style`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block"
+          >
             Default Visual Style
-          </label>
-          <div className="grid grid-cols-2 gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-visual-style`}
+            className="grid grid-cols-2 gap-2"
+          >
             {VISUAL_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
@@ -91,6 +99,9 @@ export const SoundConfigurationPanel: React.FC<
                   `visual-${opt.value}`
                 )}
                 onClick={() => handleUpdateBuilding({ visual: opt.value })}
+                aria-pressed={
+                  (currentBuildingConfig.visual ?? 'thermometer') === opt.value
+                }
                 className={`p-2 rounded-lg border text-left transition-colors ${
                   (currentBuildingConfig.visual ?? 'thermometer') === opt.value
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
@@ -122,6 +133,7 @@ export const SoundConfigurationPanel: React.FC<
             Higher picks up quieter sounds.
           </p>
           <input
+            aria-label="Default Sensitivity"
             {...tourFieldAttr(
               'admin.widget-config.field',
               'sound',

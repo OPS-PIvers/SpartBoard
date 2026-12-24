@@ -60,6 +60,7 @@ import {
   type SharedQuizContent,
 } from '@/utils/quizShareContent';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
+import { markDriveSnapshotChanged } from '@/utils/driveSnapshotRevision';
 import { logError } from '@/utils/logError';
 import {
   buildTranslationIndexEntry,
@@ -504,7 +505,9 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
       const drive = getDriveService();
       const now = Date.now();
       if (existingDriveFileId) {
+        markDriveSnapshotChanged(existingDriveFileId);
         await drive.patchQuiz({ ...quiz, updatedAt: now }, existingDriveFileId);
+        markDriveSnapshotChanged(existingDriveFileId);
         return existingDriveFileId;
       }
       return drive.saveQuiz(assignSnapshotOf(quiz, now));

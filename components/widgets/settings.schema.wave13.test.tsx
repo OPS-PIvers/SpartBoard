@@ -15,11 +15,7 @@ import noSettingsSchema from '@/components/settings/schema/noSettingsSchema';
 import catalystSchema from './Catalyst/settings.schema';
 import miniAppSchema from './MiniApp/settings.schema';
 import smartNotebookSchema from './SmartNotebook/settings.schema';
-import {
-  WIDGET_APPEARANCE_COMPONENTS,
-  WIDGET_SETTINGS_COMPONENTS,
-  WIDGET_SETTINGS_SCHEMAS,
-} from './WidgetRegistry';
+import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 vi.mock('@/context/dashboardCanvasStore');
 vi.mock('@/hooks/useHelpResources', () => ({
@@ -110,8 +106,6 @@ describe('wave 13 settings-drawer widget migrations', () => {
       await expect(loader?.()).resolves.toBe(
         migratedSchemas[type as keyof typeof migratedSchemas]
       );
-      expect(WIDGET_SETTINGS_COMPONENTS[widgetType]).toBeUndefined();
-      expect(WIDGET_APPEARANCE_COMPONENTS[widgetType]).toBeUndefined();
     }
   );
 

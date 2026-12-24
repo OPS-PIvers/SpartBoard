@@ -31,6 +31,7 @@ import {
 import { StudentLandingV2 } from './landing/StudentLandingV2';
 import type { LandingTab } from './landing/types';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
 
 const REFOCUS_RESELECT_MS = 10 * 60 * 1000;
 
@@ -174,6 +175,8 @@ const MyAssignmentsPage: React.FC = () => {
   const handleDone = useCallback(() => {
     void signOut();
   }, [signOut]);
+
+  useStudentTabTitle('Assignments');
 
   if (!loaded) {
     return (

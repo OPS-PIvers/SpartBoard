@@ -2,6 +2,7 @@ import React from 'react';
 
 import type { VideoActivityData, VideoActivityMetadata } from '@/types';
 import { useAuth } from '@/context/useAuth';
+import { useVideoActivityPlcSync } from '@/hooks/useVideoActivityPlcSync';
 import { useDashboard } from '@/context/useDashboard';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
@@ -28,6 +29,7 @@ import {
 } from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
 import { useLibraryPageItem } from './useLibraryPageItem';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const BACK_LABEL = 'Back to Video Activities';
 
@@ -59,6 +61,7 @@ export const VideoActivitiesSection: React.FC<{
   const uid = source ? undefined : user?.uid;
   const live = useVideoActivity(uid);
   const library = source ?? live;
+  const plcSync = useVideoActivityPlcSync(live);
   const { activities, loading, error, saveActivity, loadActivityData } =
     library;
   const {
@@ -100,10 +103,8 @@ export const VideoActivitiesSection: React.FC<{
 
   if (open?.kind === 'import') {
     return (
-      <div
+      <FullPageDialog
         className="fixed inset-0 z-modal flex flex-col bg-white"
-        role="dialog"
-        aria-modal="true"
         aria-label="New Video Activity"
         style={{ containerType: 'size' }}
       >
@@ -129,14 +130,17 @@ export const VideoActivitiesSection: React.FC<{
             }
           }}
         />
-      </div>
+      </FullPageDialog>
     );
   }
 
   if (open) {
     const meta = open.kind === 'edit' ? open.meta : null;
     return (
-      <div className="fixed inset-0 z-modal flex flex-col bg-white">
+      <FullPageDialog
+        className="fixed inset-0 z-modal flex flex-col bg-white"
+        aria-labelledby="editor-modal-shell-title"
+      >
         <VideoActivityEditorModal
           isOpen
           activity={open.activity}
@@ -175,7 +179,7 @@ export const VideoActivitiesSection: React.FC<{
               addToast('Update published to your PLC.', 'success');
           }}
         />
-      </div>
+      </FullPageDialog>
     );
   }
 
@@ -230,6 +234,7 @@ export const VideoActivitiesSection: React.FC<{
                     vaAssignmentMode: mode,
                     defaultSessionSettings: DEFAULT_VIDEO_PLAYER_SETTINGS,
                     addToast,
+                    plcSync: source ? undefined : plcSync,
                   },
                   meta,
                   rosterIds,

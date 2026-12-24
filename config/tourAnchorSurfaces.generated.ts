@@ -3027,6 +3027,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'playground.title': ['board.playground-page'],
     'playground.undo': ['board.playground-page'],
     'playground.redo': ['board.playground-page'],
+    'playground.conflict-reload': ['board.playground-page'],
+    'playground.conflict-keep': ['board.playground-page'],
     'playground.add-frame': ['board.playground-page'],
     'playground.tell-claude': ['board.playground-page'],
     'playground.snap': ['board.playground-page'],

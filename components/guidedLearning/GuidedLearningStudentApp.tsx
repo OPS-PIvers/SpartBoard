@@ -30,6 +30,7 @@ import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import { useDialog } from '@/context/useDialog';
 import { useGuidedLearningSessionStudent } from '@/hooks/useGuidedLearningSession';
 import { useGuidedLearningProgress } from '@/hooks/useGuidedLearningProgress';
+import { useMyGradedGuidedLearningResponse } from '@/hooks/useMyGradedGuidedLearningResponse';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import { useStaffAudienceGate } from '@/components/student/useStaffAudienceGate';
@@ -63,6 +64,15 @@ import {
   loadedResponse,
   responseLoadReducer,
 } from './glStudentViewState';
+import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
+
+const GL_TITLED_SCREENS = new Set([
+  'start',
+  'periodLocked',
+  'playing',
+  'completed',
+  'returningSubmitted',
+]);
 
 const GL_SESSIONS_COLLECTION = 'guided_learning_sessions';
 
@@ -165,7 +175,10 @@ const StudentExperience: React.FC<{
   if ((responseLoad.kind !== 'off') !== shouldSubscribeResponse) {
     dispatchResponse({ type: 'subscribed', on: shouldSubscribeResponse });
   }
-  const myResponse = loadedResponse(responseLoad);
+  const myResponse = useMyGradedGuidedLearningResponse(
+    session,
+    loadedResponse(responseLoad)
+  );
   useEffect(() => {
     if (!shouldSubscribeResponse) return;
     const unsub = onSnapshot(
@@ -420,6 +433,12 @@ const StudentExperience: React.FC<{
     canEnter,
   });
 
+  useStudentTabTitle(
+    !staffGate.screen && GL_TITLED_SCREENS.has(screen.kind)
+      ? session?.title
+      : undefined
+  );
+
   if (screen.kind === 'loading') return <FullPageLoader />;
   if (screen.kind === 'loadError') {
     return <ErrorScreen message={screen.message} />;
@@ -437,7 +456,7 @@ const StudentExperience: React.FC<{
     case 'awaitingResponse':
       return <FullPageLoader />;
     case 'returningSubmitted': {
-      const submitted = screen.response;
+      const submitted = myResponse ?? screen.response;
       const { visibility, revealedAnswers, protection, publishedAt } =
         resolveResultsVisibility(session, submitted);
       if (visibility !== 'none') {

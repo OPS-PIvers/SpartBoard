@@ -548,6 +548,7 @@ export const CalendarConfigurationModal: React.FC<
                     className="flex items-center gap-2 bg-white border border-red-200 px-2 py-1.5 rounded-xl shadow-xs group animate-in zoom-in-95"
                   >
                     <input
+                      aria-label="Blocked date"
                       type="date"
                       {...tourFieldAttr(
                         'admin.widget-config.field',
@@ -563,6 +564,7 @@ export const CalendarConfigurationModal: React.FC<
                       className="text-xs font-black text-red-700 outline-hidden bg-transparent"
                     />
                     <button
+                      aria-label={`Remove ${date}`}
                       {...tourFieldAttr(
                         'admin.widget-config.field',
                         'calendar',
@@ -648,6 +650,7 @@ export const CalendarConfigurationModal: React.FC<
                         <div className="flex-1 grid grid-cols-12 gap-3">
                           <div className="col-span-4">
                             <input
+                              aria-label="Event date"
                               type="date"
                               {...tourFieldAttr(
                                 'admin.widget-config.field',
@@ -689,6 +692,7 @@ export const CalendarConfigurationModal: React.FC<
                           </div>
                         </div>
                         <button
+                          aria-label={`Remove ${event.title || 'event'}`}
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'calendar',
@@ -807,6 +811,7 @@ export const CalendarConfigurationModal: React.FC<
                               <ExternalLink className="w-4 h-4" />
                             </a>
                             <button
+                              aria-label={`Remove ${id || 'calendar'}`}
                               {...tourFieldAttr(
                                 'admin.widget-config.field',
                                 'calendar',

@@ -13,9 +13,6 @@ vi.mock('@/hooks/useHelpResources', () => ({
 vi.mock('@/components/common/WidgetBuildingToggle', () => ({
   WidgetBuildingToggle: () => null,
 }));
-vi.mock('@/components/settings/legacy/LegacySettingsSlot', () => ({
-  LegacySettingsSlot: () => <div data-testid="legacy-slot" />,
-}));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     canAccessFeature: () => true,

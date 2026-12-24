@@ -299,10 +299,10 @@ describe('QuizLiveMonitor roster rows', () => {
     ).toHaveTextContent('1');
     openBucket(/Not started/);
     expect(
-      screen.getByRole('button', { name: 'Absent', pressed: true })
+      screen.getByRole('button', { name: /^Absent: /, pressed: true })
     ).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(
-      screen.getByRole('button', { name: 'Absent', pressed: false })
+      screen.getByRole('button', { name: /^Absent: /, pressed: false })
     );
     expect(setAbsentStudents).toHaveBeenCalledWith(roster.id, ['s2', 's1']);
   });
@@ -436,7 +436,9 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     expect(screen.getByText(/Raised hand/)).toBeInTheDocument();
     expect(screen.getByLabelText('Idle 5 min')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Clear raised hand for / })
+    );
     await act(async () => {
       await Promise.resolve();
     });

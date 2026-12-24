@@ -1,5 +1,5 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
-import React from 'react';
+import React, { useId } from 'react';
 import { LunchCountGlobalConfig } from '@/types';
 
 interface LunchCountConfigurationPanelProps {
@@ -10,6 +10,7 @@ interface LunchCountConfigurationPanelProps {
 export const LunchCountConfigurationPanel: React.FC<
   LunchCountConfigurationPanelProps
 > = ({ config: rawConfig, onChange }) => {
+  const fieldId = useId();
   const config = rawConfig as LunchCountGlobalConfig;
 
   const isSchumannIdMalformed =
@@ -30,10 +31,14 @@ export const LunchCountConfigurationPanel: React.FC<
 
       <div className="space-y-3">
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <label
+            htmlFor={`${fieldId}-schumann-elementary-sheet-id`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Schumann Elementary — Sheet ID
           </label>
           <input
+            id={`${fieldId}-schumann-elementary-sheet-id`}
             type="text"
             value={config.schumannSheetId ?? ''}
             onChange={(e) =>
@@ -62,10 +67,14 @@ export const LunchCountConfigurationPanel: React.FC<
         </div>
 
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <label
+            htmlFor={`${fieldId}-intermediate-school-sheet-id`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Intermediate School — Sheet ID
           </label>
           <input
+            id={`${fieldId}-intermediate-school-sheet-id`}
             type="text"
             value={config.intermediateSheetId ?? ''}
             onChange={(e) =>
@@ -94,10 +103,14 @@ export const LunchCountConfigurationPanel: React.FC<
         </div>
 
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <label
+            htmlFor={`${fieldId}-submission-url-apps-script`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Submission URL (Apps Script)
           </label>
           <input
+            id={`${fieldId}-submission-url-apps-script`}
             type="text"
             value={config.submissionUrl ?? ''}
             onChange={(e) =>

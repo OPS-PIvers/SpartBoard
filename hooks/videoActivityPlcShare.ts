@@ -8,6 +8,49 @@ import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { rollbackMintedSyncGroup } from '@/utils/plcSyncRollback';
 import { logError } from '@/utils/logError';
 
+export async function mintVideoActivitySyncGroup({
+  uid,
+  plcId,
+  meta,
+  data,
+  attachSyncLinkage,
+  logScope,
+}: {
+  uid: string;
+  plcId: string;
+  meta: VideoActivityMetadata;
+  data: VideoActivityData;
+  attachSyncLinkage: UseVideoActivityResult['attachSyncLinkage'];
+  logScope: string;
+}): Promise<string> {
+  const groupId = crypto.randomUUID();
+  await createSyncedVideoActivityGroup({
+    groupId,
+    uid,
+    title: data.title,
+    youtubeUrl: data.youtubeUrl,
+    questions: data.questions,
+    plcId,
+    behavior: meta.behavior,
+    clip: data.clip,
+    notes: data.notes,
+  });
+  try {
+    await attachSyncLinkage(meta.id, { groupId, lastSyncedVersion: 1 });
+  } catch (linkageErr) {
+    try {
+      await callLeaveSyncedVideoActivityGroup(groupId);
+    } catch (leaveErr) {
+      logError(`${logScope}.rollbackLeave`, leaveErr, {
+        plcId,
+        syncGroupId: groupId,
+      });
+    }
+    throw linkageErr;
+  }
+  return groupId;
+}
+
 export async function shareVideoActivityWithPlc({
   uid,
   plcId,
@@ -34,34 +77,14 @@ export async function shareVideoActivityWithPlc({
   if (meta.sync) {
     syncGroupId = meta.sync.groupId;
   } else {
-    syncGroupId = crypto.randomUUID();
-    await createSyncedVideoActivityGroup({
-      groupId: syncGroupId,
+    syncGroupId = await mintVideoActivitySyncGroup({
       uid,
-      title: data.title,
-      youtubeUrl: data.youtubeUrl,
-      questions: data.questions,
       plcId,
-      behavior: meta.behavior,
-      clip: data.clip,
-      notes: data.notes,
+      meta,
+      data,
+      attachSyncLinkage,
+      logScope,
     });
-    try {
-      await attachSyncLinkage(meta.id, {
-        groupId: syncGroupId,
-        lastSyncedVersion: 1,
-      });
-    } catch (linkageErr) {
-      try {
-        await callLeaveSyncedVideoActivityGroup(syncGroupId);
-      } catch (leaveErr) {
-        logError(`${logScope}.rollbackLeave`, leaveErr, {
-          plcId,
-          syncGroupId,
-        });
-      }
-      throw linkageErr;
-    }
     minted = true;
   }
 

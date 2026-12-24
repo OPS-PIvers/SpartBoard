@@ -27,6 +27,7 @@ import { GuidedLearningManager } from '@/components/widgets/GuidedLearning/compo
 import { useGuidedLearningLibrary } from '@/components/widgets/GuidedLearning/useGuidedLearningLibrary';
 import { useLibraryPageItem } from './useLibraryPageItem';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const GuidedLearningStudio = lazy(() =>
   import('@/components/widgets/GuidedLearning/components/studio/GuidedLearningStudio').then(
@@ -166,10 +167,8 @@ const SectionBody: React.FC<
 
   if (open?.kind === 'play') {
     return (
-      <div
+      <FullPageDialog
         className="fixed inset-0 z-modal flex flex-col bg-slate-900"
-        role="dialog"
-        aria-modal="true"
         aria-label={open.set.title || 'Untitled set'}
       >
         <header className="flex h-12 shrink-0 items-center border-b border-slate-200 bg-white px-2">
@@ -204,7 +203,7 @@ const SectionBody: React.FC<
             <GuidedLearningPlayer set={open.set} revealAnswers />
           </Suspense>
         </div>
-      </div>
+      </FullPageDialog>
     );
   }
 

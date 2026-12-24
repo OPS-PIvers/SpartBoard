@@ -1,17 +1,17 @@
 import React from 'react';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 export const LibraryPageFrame: React.FC<{
   on: boolean;
   children: React.ReactNode;
 }> = ({ on, children }) =>
   on ? (
-    <div
+    <FullPageDialog
       className="fixed inset-0 z-modal flex flex-col bg-white"
-      role="dialog"
-      aria-modal="true"
+      aria-labelledby="editor-modal-shell-title"
     >
       {children}
-    </div>
+    </FullPageDialog>
   ) : (
     <>{children}</>
   );

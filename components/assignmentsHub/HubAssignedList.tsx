@@ -546,6 +546,7 @@ const OtherRowHost: React.FC<OtherRowHostProps> = ({
         />
       )}
       <AssignedRow
+        assignment={run}
         title={title}
         status={status}
         nowMs={now}

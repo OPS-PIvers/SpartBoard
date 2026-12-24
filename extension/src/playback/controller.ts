@@ -14,8 +14,10 @@ import {
 } from './progress';
 import {
   parseWebTourLocator,
+  type SuggestPicture,
   type WebTourPictureBytes,
   type WebTourPortPost,
+  type WebTourSuggestPost,
 } from '@/components/tours/web/extensionProtocol';
 import type {
   TourMarkupShape,
@@ -79,6 +81,11 @@ export interface PlaybackHost {
   save(entries: Record<string, unknown>): Promise<void>;
   remove(keys: string[]): Promise<void>;
   post(setId: string, msg: ProgressPost): void;
+  shootFix?: (
+    tabId: number,
+    box: NonNullable<WebTourLocator['box']>
+  ) => Promise<SuggestPicture | null>;
+  readsFixPictures?: (setId: string) => boolean;
   setTimer(ms: number, cb: () => void): void;
   backstop(): void;
   now(): number;
@@ -126,6 +133,7 @@ interface TabRecord {
 }
 
 export const FALLBACK_MS = WEB_WAITING_AFTER_MS;
+export const SHOT_DEADLINE_MS = 4000;
 export const CONDITION_WAIT_MS = FALLBACK_MS;
 const waitFor = (step: PlaybackStep | undefined) =>
   step && skipsWhenMissing(step) ? CONDITION_WAIT_MS : FALLBACK_MS;
@@ -210,6 +218,7 @@ export function framesForStep(
 
 export function createPlaybackController(host: PlaybackHost) {
   const queues = new Map<number, Promise<unknown>>();
+  const shots = new Map<string, Promise<void>>();
   const serial = <T>(tabId: number, fn: () => Promise<T>): Promise<T> => {
     const run = (queues.get(tabId) ?? Promise.resolve()).then(fn, fn);
     const tail = run.catch(() => undefined);
@@ -653,10 +662,45 @@ export function createPlaybackController(host: PlaybackHost) {
     if (had && fixKey(had) === fixKey(fix)) return;
     rec.fixes = { ...rec.fixes, [step.id]: fix };
     const post = suggestPost(rec, index);
-    if (post) host.post(rec.state.tour.id, post);
+    if (!post) return;
+    const setId = rec.state.tour.id;
+    const shoot = host.shootFix;
+    const reads = host.readsFixPictures?.(setId) ?? true;
+    if (!rec.check || !shoot || !fix.box || !reads) {
+      host.post(setId, post);
+      return;
+    }
+    const key = shotKey(rec);
+    const { tabId } = rec;
+    const box = fix.box;
+    const deadline = () =>
+      new Promise<null>((resolve) =>
+        host.setTimer(SHOT_DEADLINE_MS, () => resolve(null))
+      );
+    const run = (shots.get(key) ?? Promise.resolve())
+      .then(() => Promise.race([shoot(tabId, box), deadline()]))
+      .catch(() => null)
+      .then((picture) => {
+        host.post(setId, picture ? { ...post, picture } : post);
+      });
+    shots.set(key, run);
+    void run.then(() => {
+      if (shots.get(key) === run) shots.delete(key);
+    });
   }
 
-  function suggestPost(rec: TabRecord, index: number): ProgressPost | null {
+  const shotKey = (rec: TabRecord) => `${rec.state.tour.id}:${rec.runId ?? ''}`;
+
+  function afterShots(rec: TabRecord, fn: () => void) {
+    const pending = shots.get(shotKey(rec));
+    if (pending) void pending.then(fn);
+    else fn();
+  }
+
+  function suggestPost(
+    rec: TabRecord,
+    index: number
+  ): WebTourSuggestPost | null {
     const setId = rec.state.tour.id;
     const step = rec.state.tour.steps[index];
     const fix = step ? rec.fixes?.[step.id] : undefined;
@@ -748,14 +792,15 @@ export function createPlaybackController(host: PlaybackHost) {
         stepIndex,
         done: kind === 'done',
       };
-      host.post(setId, end);
-      rememberCheck(setId, rec.runId ?? '', [
-        ...checkResultPosts(rec),
-        ...suggestPosts(rec),
-        end,
-      ]);
-      if (refocus && rec.editorTabId !== undefined)
-        void host.focusTab(rec.editorTabId).catch(() => false);
+      const posts = [...checkResultPosts(rec), ...suggestPosts(rec), end];
+      const runId = rec.runId ?? '';
+      const editorTabId = refocus ? rec.editorTabId : undefined;
+      afterShots(rec, () => {
+        host.post(setId, end);
+        rememberCheck(setId, runId, posts);
+        if (editorTabId !== undefined)
+          void host.focusTab(editorTabId).catch(() => false);
+      });
     } else if (kind === 'done') {
       host.post(setId, { type: 'web-tour/done', setId });
     } else if (kind === 'exit') {

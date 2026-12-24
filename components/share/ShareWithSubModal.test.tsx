@@ -67,6 +67,9 @@ const grant = vi.hoisted(() => ({
   missing: false,
   capture: vi.fn(() => Promise.resolve(true)),
 }));
+const calendarScope = vi.hoisted(() =>
+  vi.fn((): Promise<string | null> => Promise.resolve(null))
+);
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     offlineGrantMissing: grant.missing,
@@ -74,6 +77,7 @@ vi.mock('@/context/useAuth', () => ({
     selectedBuildings: ['high'],
     hasOrg: true,
     canAccessFeature: (id: string) => flags.has(id),
+    ensureGoogleScope: calendarScope,
   }),
 }));
 afterEach(() => flags.clear());
@@ -92,6 +96,7 @@ vi.mock('@/hooks/usePresetSubEmails', () => ({
 
 import { ShareWithSubModal } from '@/components/share/ShareWithSubModal';
 import type { Dashboard, SharedCollection } from '@/types';
+import { rememberCalendarName } from '@/utils/calendarNames';
 
 const board: Dashboard = {
   id: 'dash-1',
@@ -336,6 +341,78 @@ describe('ShareWithSubModal — an existing share', () => {
       unknown
     >;
     expect('calendarIds' in input).toBe(false);
+  });
+
+  it('labels each calendar with its name once known', () => {
+    flags.add('share-content-safeguards');
+    rememberCalendarName('cal-named', 'Homeroom');
+    const named = calendarBoard();
+    named.widgets[0].config = {
+      personalCalendarIds: ['cal-named', 'cal-b'],
+    };
+    render(
+      <ShareWithSubModal
+        isOpen
+        target={{ kind: 'board', dashboard: named }}
+        existingShares={[]}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText('Homeroom')).toBeTruthy();
+    expect(screen.getByLabelText('cal-b')).toBeTruthy();
+  });
+
+  it('reads missing calendar names without a sign-in prompt', async () => {
+    flags.add('share-content-safeguards');
+    calendarScope.mockClear();
+    calendarScope.mockResolvedValueOnce('token');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ summary: 'Field trips', items: [] }),
+        })
+      )
+    );
+    const unfetched = calendarBoard();
+    unfetched.widgets[0].config = {
+      personalCalendarIds: ['cal-unfetched'],
+    };
+    render(
+      <ShareWithSubModal
+        isOpen
+        target={{ kind: 'board', dashboard: unfetched }}
+        existingShares={[]}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByLabelText('Field trips')).toBeTruthy();
+    expect(calendarScope.mock.calls).toEqual([['calendar.readonly']]);
+    vi.unstubAllGlobals();
+  });
+
+  it('asks for a sub only while calendars are ticked and nobody is named', () => {
+    flags.add('share-content-safeguards');
+    usePresetSubEmailsMock.mockReturnValue({ emails: [], loading: false });
+    render(
+      <ShareWithSubModal
+        isOpen
+        target={{ kind: 'board', dashboard: calendarBoard() }}
+        existingShares={[]}
+        onClose={vi.fn()}
+      />
+    );
+    const warning = 'Add a sub to share these calendars.';
+    expect(screen.queryByText(warning)).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('cal-b'));
+    expect(screen.getByText(warning)).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('cal-b'));
+    expect(screen.queryByText(warning)).toBeNull();
   });
 
   it('re-ticks the calendars the live share already carries', async () => {

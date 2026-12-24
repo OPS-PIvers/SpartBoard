@@ -287,6 +287,7 @@ const Keypad: React.FC<{
           <button
             {...tourAttr('time-tool.field-minutes', widget.id, widget.type)}
             onClick={() => setActiveField('min')}
+            aria-pressed={activeField === 'min'}
             className={`border-2 transition-all ${
               activeField === 'min'
                 ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary scale-105 shadow-md'
@@ -306,6 +307,7 @@ const Keypad: React.FC<{
           <button
             {...tourAttr('time-tool.field-seconds', widget.id, widget.type)}
             onClick={() => setActiveField('sec')}
+            aria-pressed={activeField === 'sec'}
             className={`border-2 transition-all ${
               activeField === 'sec'
                 ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary scale-105 shadow-md'

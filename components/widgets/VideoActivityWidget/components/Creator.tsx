@@ -603,6 +603,7 @@ export const Creator: React.FC<CreatorProps> = ({
                     <span>{questionCount}</span>
                   </SectionLabel>
                   <input
+                    aria-label="Questions"
                     {...tourAttr('video-activity.creator-ai-count')}
                     type="range"
                     min={3}

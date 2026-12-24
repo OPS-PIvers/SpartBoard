@@ -58,6 +58,9 @@ export const BackgroundsCustomColorPicker: React.FC<
       </SectionLabel>
       <div className="flex items-center gap-3">
         <input
+          aria-label={t('backgrounds.customColor', {
+            defaultValue: 'Custom Color',
+          })}
           {...tourAttr('backgrounds.custom-color')}
           type="color"
           value={customColor}

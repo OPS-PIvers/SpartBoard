@@ -142,6 +142,7 @@ export const StudentPeriodPicker: React.FC<StudentPeriodPickerProps> = ({
               disabled={busy}
               aria-busy={picked}
               onClick={() => onPick(period)}
+              aria-pressed={picked}
               className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-base font-semibold transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary disabled:cursor-default ${
                 picked
                   ? 'border-brand-blue-dark bg-brand-blue-dark text-white'

@@ -10,11 +10,7 @@ import mathToolSchema from './MathToolInstance/settings.schema';
 import mathToolsSchema from './MathTools/settings.schema';
 import nextUpSchema from './NextUp/settings.schema';
 import quizSchema from './QuizWidget/settings.schema';
-import {
-  WIDGET_APPEARANCE_COMPONENTS,
-  WIDGET_SETTINGS_COMPONENTS,
-  WIDGET_SETTINGS_SCHEMAS,
-} from './WidgetRegistry';
+import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   quiz: quizSchema,
@@ -40,8 +36,6 @@ describe('wave 11 settings-drawer widget migrations', () => {
     (type) => {
       const widgetType = type as WidgetType;
       expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
-      expect(WIDGET_SETTINGS_COMPONENTS[widgetType]).toBeUndefined();
-      expect(WIDGET_APPEARANCE_COMPONENTS[widgetType]).toBeUndefined();
     }
   );
 

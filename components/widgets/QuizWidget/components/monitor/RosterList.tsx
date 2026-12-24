@@ -519,6 +519,7 @@ export const RosterList: React.FC<RosterListProps> = ({
                 'quiz',
                 `row-${rowIndex + 1}`
               )}
+              aria-label={`Clear raised hand for ${s.name}`}
               className="shrink-0 rounded-md border border-brand-blue-primary text-brand-blue-primary hover:bg-brand-blue-primary hover:text-white font-sans font-medium transition-colors"
               style={fieldStyle}
             >
@@ -683,6 +684,7 @@ export const RosterList: React.FC<RosterListProps> = ({
             )}
             {Object.keys(r.stimulusErrors ?? {}).length > 0 && (
               <ImageOff
+                role="img"
                 className="text-amber-600"
                 aria-label="Stimulus failed to load for this student"
                 style={{
@@ -769,6 +771,7 @@ export const RosterList: React.FC<RosterListProps> = ({
             </InputSignalsBadge>
             {locked && (
               <Lock
+                role="img"
                 className="text-brand-gray-primary"
                 aria-label="Locked"
                 style={{
@@ -779,6 +782,7 @@ export const RosterList: React.FC<RosterListProps> = ({
             )}
             {r.unlocked && r.status !== 'completed' && (
               <Unlock
+                role="img"
                 className="text-emerald-600"
                 aria-label="Resumed after unlock"
                 style={{
@@ -974,6 +978,7 @@ export const RosterList: React.FC<RosterListProps> = ({
             {canMark ? (
               <ToggleChip
                 label="Absent"
+                ariaLabel={`Absent: ${s.name}`}
                 on={s.absent}
                 onToggle={() => onSetAbsent?.(s, !s.absent)}
                 anchor={tourFieldAttr(

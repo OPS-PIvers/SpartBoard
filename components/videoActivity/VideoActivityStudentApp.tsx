@@ -32,6 +32,7 @@ import {
   studentPreviewBlocksWrite,
 } from '@/utils/viewAsTab';
 import { useVideoActivitySessionStudent } from '@/hooks/useVideoActivitySession';
+import { useMyGradedVideoActivityResponse } from '@/hooks/useVideoActivityGradedResponses';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import {
@@ -60,6 +61,7 @@ import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
 import { ResultsProtectionGate } from '@/components/student/ResultsProtectionGate';
 import { isQuestionClosedError } from '@/utils/videoActivityLiveStudent';
 import { useStaffAudienceGate } from '@/components/student/useStaffAudienceGate';
+import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
 import { isStaffAudience } from '@/utils/staffAudience';
 import { usePreviewMode } from '@/hooks/usePreviewMode';
 import {
@@ -214,7 +216,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
 
   const {
     session,
-    myResponse,
+    myResponse: ownResponse,
     joinStatus,
     error,
     lookupSession,
@@ -230,6 +232,11 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     retakePending,
     responseDocId,
   } = useVideoActivitySessionStudent();
+  const myResponse = useMyGradedVideoActivityResponse(
+    session,
+    ownResponse,
+    responseDocId
+  );
 
   const isViewOnly = session?.mode === 'view-only';
 
@@ -658,6 +665,16 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     ).fullscreen,
   });
   const tabWarningThreshold = tabPolicy.rules.threshold;
+
+  useStudentTabTitle(
+    !sessionId || sessionId.includes('/') || pointer?.excluded
+      ? undefined
+      : joinStatus === 'joined'
+        ? session?.activityTitle
+        : periodStep
+          ? periodTitle
+          : t('studentJoin.title')
+  );
 
   if (!sessionId || sessionId.includes('/')) {
     return (

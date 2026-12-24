@@ -253,6 +253,7 @@ export { scoreQuizOnSubmitV1 } from './quizScoreOnSubmit';
 export { getMyQuizAttemptsV1 } from './getMyQuizAttempts';
 export { getMyPreviousAnswersV1 } from './getMyPreviousAnswers';
 export { deleteQuizAttemptV1 } from './deleteQuizAttempt';
+export { rescoreQuizAttemptsV1 } from './rescoreQuizAttempts';
 export { mergeQuizAssignmentsV1 } from './mergeQuizAssignments';
 
 export { checkQuizGameAnswerV1 } from './checkQuizGameAnswer';
@@ -311,6 +312,7 @@ export {
   markPlcAssessmentDirtyOnSession,
   markPlcAssessmentDirtyOnResponse,
   markPlcAssessmentDirtyOnQuizGrade,
+  markPlcAssessmentDirtyOnVideoGrade,
   markPlcAssessmentDirtyOnVideoSession,
   markPlcAssessmentDirtyOnVideoResponse,
   markPlcAssessmentDirtyOnFlashcardSession,
@@ -331,7 +333,9 @@ export { guidedLearningLateRevealKey } from './guidedLearningRevealKey';
 export {
   gradeIndexQuizResponse,
   gradeIndexQuizGrade,
+  gradeIndexGuidedLearningGrade,
   gradeIndexVideoResponse,
+  gradeIndexVideoGrade,
   gradeIndexGuidedLearningResponse,
   gradeIndexFlashcardProgress,
   gradeIndexProjectGrade,
@@ -441,7 +445,8 @@ export {
 export { devSyncExportV1 } from './devSyncExport';
 export { gradebookDemoV1 } from './devGradebookDemo';
 export { recomputeAdminAnalytics } from './adminAnalyticsSnapshot';
-export { expireSubShares } from './expireSubShares';
+export { expireSubShares, logStuckSubShareCleanups } from './expireSubShares';
+export { subShareCleanupsV1 } from './subShareCleanups';
 export { launchSubAssignmentV1 } from './subLaunchAssignment';
 export { controlSubAssignmentV1 } from './subControlAssignment';
 export { loadSubShareFilesV1 } from './subShareFiles';

@@ -1,4 +1,5 @@
 import { warningTakeBack, type UnlockOpts } from '@/utils/unlockWarning';
+import { vaGradeRef } from '@/utils/videoActivityGradeDocs';
 import {
   PLC_VIDEO_RESULTS_FEATURE,
   type VideoActivityPlcLink,
@@ -429,6 +430,7 @@ export const useVideoActivitySessionTeacher =
         const ledgerSnap = ledgerRef ? await getDoc(ledgerRef) : null;
 
         const batch = writeBatch(db);
+        batch.delete(vaGradeRef(sessionId, responseKey));
         batch.update(responseRef, {
           ...unlockPatch(existing, Date.now()),
           ...warningTakeBack(existing, opts?.takeBackWarning),

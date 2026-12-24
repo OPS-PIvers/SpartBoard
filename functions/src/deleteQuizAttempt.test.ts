@@ -125,6 +125,7 @@ describe('handleDeleteQuizAttempt', () => {
       answers: [{ questionId: 'q1', answer: 'C' }],
       submittedAt: null,
       tabSwitchWarnings: 2,
+      supportRun: { extraMs: 300_000 },
     });
     await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
     const live = stub.store.get(RESPONSE);
@@ -136,6 +137,7 @@ describe('handleDeleteQuizAttempt', () => {
       submittedAt: T,
       grading: { q1: { points: 2 } },
       tabSwitchWarnings: 2,
+      supportRun: DELETE,
     });
     expect(stub.store.get(COPY(1))?.closed).toBe(DELETE);
     expect(

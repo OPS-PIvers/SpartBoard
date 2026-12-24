@@ -24,6 +24,7 @@ import { useDialog } from '@/context/useDialog';
 import { useQuiz } from '@/hooks/useQuiz';
 import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
 import { useQuizSessionTeacher } from '@/hooks/useQuizSession';
+import { useQuizGradedResponses } from '@/hooks/useQuizGradedResponses';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { useQuizReorder } from '@/hooks/useQuizReorder';
 import { useQuizDelete } from '@/hooks/useQuizDelete';
@@ -220,7 +221,12 @@ export const useQuizWidgetController = ({
     !local &&
     !!activeDashboard?.widgets.some((w) => w.id === widget.id);
 
-  const liveSessionApi = useQuizSessionTeacher(config.activeAssignmentId);
+  const assignmentsApi = useQuizAssignments(user?.uid);
+  const liveSessionApi = useQuizSessionTeacher(
+    config.activeAssignmentId,
+    assignmentsApi.assignments.find((a) => a.id === config.activeAssignmentId)
+      ?.overridesByStudentUid
+  );
   const {
     session: liveSession,
     loading: liveSessionLoading,
@@ -229,13 +235,13 @@ export const useQuizWidgetController = ({
     reopenStudentAttempt,
     revealAnswer,
   } = liveSessionApi;
+  const gradedResponses = useQuizGradedResponses(liveSession?.id, responses);
 
   const activeAssignmentLockedCount = useMemo(
     () => responses.filter((r) => r.resultsLockedOut === true).length,
     [responses]
   );
 
-  const assignmentsApi = useQuizAssignments(user?.uid);
   const {
     assignments,
     loading: assignmentsLoading,
@@ -617,7 +623,7 @@ export const useQuizWidgetController = ({
     assignments,
     liveSession,
     liveSessionLoading,
-    responses,
+    responses: gradedResponses,
     liveQuizData,
     updateWidget,
     addWidget,
@@ -641,6 +647,7 @@ export const useQuizWidgetController = ({
     user,
     quizzes,
     addToast,
+    orgId,
     canAssignToClassroom,
     paperSheets,
     updateAppSettings,
@@ -807,8 +814,10 @@ export const useQuizWidgetController = ({
     );
     const sameAsLive =
       !!liveMeta &&
-      loadedQuizData?.id === liveMeta.id &&
-      (!frozenId || frozenId === liveMeta.driveFileId);
+      !!loadedQuizData &&
+      (frozenId && frozenId !== liveMeta.driveFileId
+        ? loadedQuizFileId === frozenId
+        : loadedQuizData.id === liveMeta.id);
     if (!sameAsLive) {
       setLoadedQuizData(null);
       setLoadedQuizFileId(null);
@@ -909,6 +918,7 @@ export const useQuizWidgetController = ({
     },
     live: {
       ...liveSessionApi,
+      responses: gradedResponses,
       reopenWithCurrentKey,
       reopenPickFor,
       setReopenPickFor,

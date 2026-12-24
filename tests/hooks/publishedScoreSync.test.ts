@@ -409,6 +409,13 @@ describe('videoActivityPublishedSource', () => {
           { score?: number } | undefined
       )?.score
     ).toBe(50);
+    expect(store.get(`video_activity_sessions/${A}/grades/s1`)).toEqual(
+      expect.objectContaining({
+        score: 50,
+        attempt: 0,
+        updatedAt: expect.any(Number) as number,
+      })
+    );
   });
 });
 

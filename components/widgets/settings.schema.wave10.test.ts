@@ -10,11 +10,7 @@ import pdfSchema from './PdfWidget/settings.schema';
 import recessGearSchema from './RecessGear/settings.schema';
 import scheduleSchema from './Schedule/settings.schema';
 import seatingChartSchema from './SeatingChart/settings.schema';
-import {
-  WIDGET_APPEARANCE_COMPONENTS,
-  WIDGET_SETTINGS_COMPONENTS,
-  WIDGET_SETTINGS_SCHEMAS,
-} from './WidgetRegistry';
+import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   materials: materialsSchema,
@@ -40,8 +36,6 @@ describe('wave 10 settings-drawer widget migrations', () => {
     (type) => {
       const widgetType = type as WidgetType;
       expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
-      expect(WIDGET_SETTINGS_COMPONENTS[widgetType]).toBeUndefined();
-      expect(WIDGET_APPEARANCE_COMPONENTS[widgetType]).toBeUndefined();
     }
   );
 

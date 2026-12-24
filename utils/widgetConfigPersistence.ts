@@ -1,11 +1,11 @@
 import type { WidgetConfig, WidgetType } from '@/types';
 
 export const APPEARANCE_CONFIG_KEY_LIST = [
-  'fontFamily', // shared TypographySettings
-  'fontColor', // shared TypographySettings
-  'cardColor', // shared SurfaceColorSettings
-  'cardOpacity', // shared SurfaceColorSettings
-  'textSizePreset', // shared TextSizePresetSettings
+  'fontFamily',
+  'fontColor',
+  'cardColor',
+  'cardOpacity',
+  'textSizePreset',
   'bgColor', // TextConfig — sticky-note color
   'fontSize', // TextConfig
   'textColor', // MusicConfig

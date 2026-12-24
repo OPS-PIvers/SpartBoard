@@ -61,6 +61,7 @@ const ColorRow: React.FC<ColorRowProps> = ({
       </div>
       <div className="flex items-center gap-3 bg-white p-2 rounded-lg border border-slate-100">
         <input
+          aria-label={title}
           type="color"
           value={hex}
           {...anchor}
@@ -151,6 +152,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                     setField('fontFamily', f.id);
                     setIsFontMenuOpen(false);
                   }}
+                  aria-pressed={currentStyle.fontFamily === f.id}
                   className={`w-full flex items-center justify-between p-2.5 rounded-md transition-all ${
                     currentStyle.fontFamily === f.id
                       ? 'bg-brand-blue-primary text-white shadow-xs'
@@ -181,6 +183,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
           </span>
         </div>
         <input
+          aria-label={t('style.transparency', { defaultValue: 'Transparency' })}
           type="range"
           min="0"
           max="1"
@@ -229,6 +232,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                   r.id as GlobalStyle['windowBorderRadius']
                 )
               }
+              aria-pressed={currentStyle.windowBorderRadius === r.id}
               className={`flex-1 py-1.5 rounded-md text-xxs font-bold uppercase transition-all ${
                 currentStyle.windowBorderRadius === r.id
                   ? 'bg-white shadow-xs text-brand-blue-primary'

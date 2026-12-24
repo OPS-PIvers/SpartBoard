@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { FieldRenderer } from '../FieldRenderer';
 import type { FontFamilyField } from '@/components/settings/schema/types';
 import { makeCtx, widget } from './testUtils';
@@ -11,7 +11,7 @@ const field: FontFamilyField<string> = {
 };
 
 describe('FontFamily field', () => {
-  it('renders a radiogroup with the current font selected', () => {
+  it('shows the current font on the dropdown', () => {
     const ctx = makeCtx({ fontFamily: 'font-serif' });
     render(
       <FieldRenderer
@@ -21,8 +21,9 @@ describe('FontFamily field', () => {
         updateConfig={vi.fn()}
       />
     );
-    const serif = screen.getByRole('radio', { name: /^Serif$/i });
-    expect(serif).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('button', { expanded: false })).toHaveTextContent(
+      'Serif'
+    );
   });
 
   it('calls updateConfig with the field key on selection', () => {
@@ -36,11 +37,12 @@ describe('FontFamily field', () => {
         updateConfig={updateConfig}
       />
     );
-    screen.getByRole('radio', { name: /^Serif$/i }).click();
+    fireEvent.click(screen.getByRole('button', { expanded: false }));
+    fireEvent.click(screen.getByRole('option', { name: 'Serif' }));
     expect(updateConfig).toHaveBeenCalledWith({ fontFamily: 'font-serif' });
   });
 
-  it('clears back to undefined when the inherit option is chosen', () => {
+  it('clears back to undefined when Default is chosen', () => {
     const ctx = makeCtx({ fontFamily: 'font-serif' });
     const updateConfig = vi.fn();
     render(
@@ -51,7 +53,8 @@ describe('FontFamily field', () => {
         updateConfig={updateConfig}
       />
     );
-    screen.getByRole('radio', { name: /Inherit/i }).click();
+    fireEvent.click(screen.getByRole('button', { expanded: false }));
+    fireEvent.click(screen.getByRole('option', { name: 'Default' }));
     expect(updateConfig).toHaveBeenCalledWith({ fontFamily: undefined });
   });
 
@@ -69,6 +72,6 @@ describe('FontFamily field', () => {
         updateConfig={vi.fn()}
       />
     );
-    expect(screen.getByRole('radio', { name: /^Serif$/i })).toBeDisabled();
+    expect(screen.getByRole('button', { expanded: false })).toBeDisabled();
   });
 });

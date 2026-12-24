@@ -176,6 +176,7 @@ export const WorkSymbolsConfigurationModal: React.FC<
           <h2 className="text-lg font-bold text-slate-900">Work Symbols</h2>
         </div>
         <button
+          aria-label="Close"
           onClick={handleClose}
           {...tourTypeAttr('admin.widget-config.close', 'work-symbols')}
           className="p-2 hover:bg-slate-100 rounded-lg transition-colors"

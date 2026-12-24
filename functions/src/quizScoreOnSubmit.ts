@@ -11,6 +11,7 @@ import {
   fibExtrasFor,
   parseSyncedQuestion,
   type GroupQuestion,
+  type ManualGrade,
   type RawAnswer,
 } from './plcAssessmentMath';
 import { fibExtrasParts, type FibExtras } from './quizFibMatch';
@@ -61,6 +62,8 @@ export interface ScoreContext {
   paperWrittenQuestionIds?: string[];
   answerPoints?: boolean;
   extraPickScoring?: boolean;
+  paperAttested?: boolean;
+  manualGrades?: Record<string, ManualGrade>;
 }
 
 const isId = (value: unknown): value is string =>
@@ -149,6 +152,8 @@ export function scoreAttempt(
     paperWrittenQuestionIds: ctx.paperWrittenQuestionIds,
     calcKey: responseKey ? calcAttemptKey(responseKey, response) : undefined,
     modificationLevel: ctx.modificationLevel ?? 0,
+    paperAttested: ctx.paperAttested,
+    manualGrades: ctx.manualGrades,
   });
   if (
     total.unknownServed.length > 0 ||
@@ -160,7 +165,10 @@ export function scoreAttempt(
   const manual = new Set(
     ctx.questions.filter((q) => q.manual).map((q) => q.id)
   );
-  if (total.questions.some((t) => t.counted && manual.has(t.question.id)))
+  if (
+    !ctx.manualGrades &&
+    total.questions.some((t) => t.counted && manual.has(t.question.id))
+  )
     return null;
 
   const unscored = notScoredIds(ctx.sections);
@@ -335,6 +343,7 @@ export async function handleScoreQuizOnSubmit(
         ? result.answers
         : withoutVerdicts(result.answers),
       scoredOnSubmitAttempt: attempt,
+      ...(data.scoreClearedBy ? { scoreClearedBy: null } : {}),
     };
     tx.update(responseRef, patch);
     tx.set(

@@ -10,6 +10,7 @@ import {
   AnswerKeyboardLinks,
 } from './AnswerKeyboardControls';
 import React, {
+  useId,
   useCallback,
   useLayoutEffect,
   useMemo,
@@ -787,7 +788,7 @@ const QuestionRow = React.memo(function QuestionRow({
         variant="danger-hover"
         size="xs"
         shape="tight"
-        className="opacity-0 group-hover:opacity-100"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         onClick={(e) => {
           e.stopPropagation();
           onDelete(question.id);
@@ -816,6 +817,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   bankApi,
   allowSections = true,
 }: PaneProps) {
+  const fieldId = useId();
   const {
     selectedQuestion,
     selectedSlot,
@@ -1531,8 +1533,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
             {!timeLimitLockedByRecording && !teacherScored && (
               <>
                 <div>
-                  <label className={labelClass}>Placeholder (optional)</label>
+                  <label
+                    htmlFor={`${fieldId}-placeholder-optional`}
+                    className={labelClass}
+                  >
+                    Placeholder (optional)
+                  </label>
                   <TextField
+                    id={`${fieldId}-placeholder-optional`}
                     value={q.placeholder ?? ''}
                     onChange={(v) =>
                       updateQuestion(q.id, { placeholder: v || undefined })

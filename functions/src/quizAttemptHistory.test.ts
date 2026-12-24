@@ -657,6 +657,7 @@ describe('blank retakes', () => {
       score: null,
       autoSubmitted: DELETE,
       unlocked: false,
+      supportRun: DELETE,
     });
     expect(stub.get(RESPONSE)?.discardedAttempts ?? 0).toBe(0);
     expect(stub.get(`${RESPONSE}/attempts/1`)).toMatchObject({

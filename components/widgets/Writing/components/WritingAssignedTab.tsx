@@ -717,6 +717,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
         {reopenDialog}
         {makeUpDialog}
         <AssignedSplitRows
+          assignment={r}
           title={title}
           status={status}
           now={now}
@@ -771,6 +772,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
     <>
       {reopenDialog}
       <AssignedRow
+        assignment={r}
         title={title}
         status={status}
         nowMs={now}

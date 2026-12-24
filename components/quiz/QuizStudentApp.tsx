@@ -1,5 +1,6 @@
 import { QuizPasswordRequiredError } from '@/utils/quizPasswords';
 import { QuizPasswordScreen } from './QuizPasswordScreen';
+import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
 import { servedLevelOf } from '@/utils/quizModificationLevels';
 import { districtOf } from '@/utils/sessionDistrict';
 import { Button } from '@/components/common/Button';
@@ -418,6 +419,7 @@ import {
   resolveResultsVisibility,
 } from '@/utils/quizResultsVisibility';
 import { useQuizScoreOnSubmit } from '@/hooks/useQuizScoreOnSubmit';
+import { useMyGradedQuizResponse } from '@/hooks/useQuizGradedResponses';
 import { useMyPreviousAnswers } from '@/hooks/useMyPreviousAnswers';
 import { PreviousAnswerPanel } from './PreviousAnswerPanel';
 import {
@@ -624,7 +626,7 @@ const QuizJoinFlow: React.FC<{
 
   const {
     session: loadedSession,
-    myResponse,
+    myResponse: ownResponse,
     loading,
     error,
     lookupSession,
@@ -661,7 +663,8 @@ const QuizJoinFlow: React.FC<{
     [loadedSession]
   );
   usePreloadWhiteboardCapture(session);
-  useQuizScoreOnSubmit(session, myResponse);
+  useQuizScoreOnSubmit(session, ownResponse);
+  const myResponse = useMyGradedQuizResponse(session, ownResponse);
   const [responseSeenFor, setResponseSeenFor] = useState<string | null>(null);
   if (myResponse && session && responseSeenFor !== session.id) {
     setResponseSeenFor(session.id);
@@ -875,6 +878,13 @@ const QuizJoinFlow: React.FC<{
     [pointerOverride, studentVersions.versions]
   );
   useEphemeralAppLanguage(myOverride?.language);
+  useStudentTabTitle(
+    flow.step.kind === 'excluded' || myPointer?.excluded
+      ? undefined
+      : joined && session
+        ? localizedQuizTitle(session, myOverride?.language)
+        : t('quizStudent.join.title')
+  );
   const myEffectiveWindow = resolveEffectiveWindow(session, myPointer);
   const bankSlots =
     session?.bankSlots && session.bankSlots.length > 0
@@ -4290,7 +4300,7 @@ export const ActiveQuiz: React.FC<{
                 )}
               </div>
               {timeLocked && (
-                <div className="flex items-center gap-1.5 text-sm font-bold text-red-500">
+                <div className="flex items-center gap-1.5 text-sm font-bold text-red-600">
                   <Timer className="w-4 h-4" aria-hidden="true" />
                   {t('quizStudent.timer.timeUp')}
                 </div>
@@ -4302,7 +4312,7 @@ export const ActiveQuiz: React.FC<{
                     count: timeLeft,
                   })}
                   className={`flex items-center gap-1.5 text-sm font-bold ${
-                    timeLeft <= 5 ? 'text-red-500' : 'text-amber-600'
+                    timeLeft <= 5 ? 'text-red-600' : 'text-amber-700'
                   }`}
                 >
                   <Timer className="w-4 h-4" aria-hidden="true" />

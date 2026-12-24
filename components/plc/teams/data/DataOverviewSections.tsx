@@ -204,7 +204,7 @@ export const AssessmentHeroView: React.FC<AssessmentHeroViewProps> = ({
             value={
               <>
                 {p.scoredStudents}{' '}
-                <span className="text-lg font-semibold text-slate-400">
+                <span className="text-lg font-semibold text-slate-500">
                   {t('plcDataOverview.ofTotal', {
                     total: p.totalStudents,
                     defaultValue: 'of {{total}}',

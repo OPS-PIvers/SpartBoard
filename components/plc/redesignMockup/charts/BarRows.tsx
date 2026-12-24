@@ -41,7 +41,6 @@ const BarCell: React.FC<{
         <svg
           width={width}
           height={ROW_H}
-          role="img"
           aria-label={row.ariaLabel}
           {...bind(row.tip)}
         >

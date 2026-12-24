@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -29,6 +29,7 @@ const VISUAL_STYLE_OPTIONS: {
 export const RandomConfigurationPanel: React.FC<
   RandomConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -72,10 +73,17 @@ export const RandomConfigurationPanel: React.FC<
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
         {/* Default Visual Style */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block">
+          <span
+            id={`${fieldId}-default-visual-style`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block"
+          >
             Default Visual Style
-          </label>
-          <div className="flex gap-1.5">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-visual-style`}
+            className="flex gap-1.5"
+          >
             {VISUAL_STYLE_OPTIONS.map((opt) => {
               const isSelected =
                 (currentBuildingConfig.visualStyle ?? 'flash') === opt.value;
@@ -90,6 +98,7 @@ export const RandomConfigurationPanel: React.FC<
                   onClick={() =>
                     handleUpdateBuilding({ visualStyle: opt.value })
                   }
+                  aria-pressed={isSelected}
                   className={`flex-1 p-2 rounded-lg border text-left transition-colors ${
                     isSelected
                       ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'

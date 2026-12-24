@@ -320,7 +320,7 @@ export default defineSettings<YourWidgetConfig>({
 - The field kit and its rules are in `docs/plans/shipped/WIDGET_SETTINGS_DRAWER.md`
   §4.2–4.3.
 
-Register the finished schema in `WIDGET_SETTINGS_SCHEMAS` (Step 4).
+Register the finished schema in `WIDGET_SETTINGS_SCHEMAS` (Step 4). That map is a full `Record<WidgetType, …>`, so every widget needs an entry; a widget with no settings registers `noSettingsSchema`.
 
 ---
 
@@ -349,10 +349,6 @@ Add entries to these three exports:
 },
 ```
 
-Never add to `WIDGET_SETTINGS_COMPONENTS` or `WIDGET_APPEARANCE_COMPONENTS`.
-Both are empty legacy maps kept only for the old panel slot; a widget in
-`WIDGET_SETTINGS_SCHEMAS` must not appear in either.
-
 **`canSpread` guidance:**
 
 - `true` — widget content fills the full container naturally (most widgets)
@@ -363,9 +359,9 @@ omit it are `drawing` (canvas coordinates) and `sticker` (rendered by its own
 component). All new widgets use container queries.
 
 > **`WIDGET_SCALING_CONFIG` is exhaustive — omitting an entry is a compile error,
-> not a silent runtime fallback.** Unlike `WIDGET_COMPONENTS` and
-> `WIDGET_SETTINGS_SCHEMAS` (both typed `Partial<Record<WidgetType, …>>`, so a
-> missing entry only surfaces at runtime), `WIDGET_SCALING_CONFIG` is a full
+> not a silent runtime fallback.** Unlike `WIDGET_COMPONENTS` (typed
+> `Partial<Record<WidgetType, …>>`, so a missing entry only surfaces at
+> runtime), `WIDGET_SCALING_CONFIG` is a full
 > `Record<WidgetType, ScalingConfig>`. Adding a new `WidgetType` to `types.ts`
 > without a matching entry here fails `pnpm type-check` and blocks CI.
 > `WIDGET_DEFAULTS` and `WIDGET_GRADE_LEVELS` are exhaustive in the same way.
@@ -722,27 +718,27 @@ import { WidgetData } from '../../types';
 
 ## Common Mistakes That Break Things
 
-| Mistake                                                                  | Consequence                                                                                                                    | Fix                                                                                                                |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Skipping `WIDGET_SCALING_CONFIG` entry                                   | `pnpm type-check` fails and CI blocks the PR — the map is an exhaustive `Record<WidgetType, …>`, NOT a silent runtime fallback | Add entry with `skipScaling: true`                                                                                 |
-| Using `text-sm` in Widget.tsx                                            | Content doesn't scale; looks broken at small sizes                                                                             | Use `style={{ fontSize: 'min(14px, 5.5cqmin)' }}`                                                                  |
-| Using `size={24}` on icons                                               | Icon stays 24px regardless of widget size                                                                                      | Use `style={{ width/height }}`                                                                                     |
-| `lazyNamed` export name mismatch                                         | Silent runtime crash, widget shows loading spinner forever                                                                     | Match export name exactly                                                                                          |
-| Writing a `Settings.tsx` panel or adding to `WIDGET_SETTINGS_COMPONENTS` | Nothing renders it: the legacy maps are empty and the drawer reads schemas                                                     | Declare the settings in `settings.schema.ts` and register it in `WIDGET_SETTINGS_SCHEMAS`                          |
-| Forgetting `WIDGET_GRADE_LEVELS` entry                                   | TypeScript error, widget may not appear in filtered dock                                                                       | Add entry to map                                                                                                   |
-| Using `as YourWidgetConfig` on defaults                                  | Mismatched fields silently accepted                                                                                            | Use `satisfies YourWidgetConfig`                                                                                   |
-| Relative imports                                                         | Module resolution fails in some build contexts                                                                                 | Always use `@/`                                                                                                    |
-| Forgetting `ConfigForWidget` branch                                      | TypeScript narrows to `never` for your type                                                                                    | Add ternary branch                                                                                                 |
-| Hand-rolling empty states                                                | Inconsistent design across widgets                                                                                             | Use `ScaledEmptyState`                                                                                             |
-| Mixing `cqw`/`cqh` instead of `cqmin`                                    | Scaling breaks when widget is non-square                                                                                       | Always use `cqmin`                                                                                                 |
-| `skipScaling: false` on new widgets                                      | Widget uses legacy CSS-transform, scales inconsistently                                                                        | Set `skipScaling: true`                                                                                            |
-| Full-widget root background in `Widget.tsx`                              | Masks the glass shell; global/per-widget Transparency slider looks broken.                                                     | Keep the root transparent. Apply `hexToRgba(cardColor, cardOpacity)` only to internal surfaces (rows/cells/cards). |
-| Opaque `contentClassName` on `WidgetLayout`                              | Reintroduces a full-widget shell even if content is otherwise correct                                                          | Keep `contentClassName` structurally neutral; put backgrounds on smaller child surfaces                            |
-| Loading/empty/error state uses full-bleed opaque fill                    | Transparency works in the default view but breaks in edge states                                                               | Apply the same transparent-root rule to all widget states                                                          |
-| Lifecycle tracked with booleans (`isRunning`, `submitted`, `ended`)      | Impossible combinations (`isRunning` with no start time) reach the screen                                                      | One union + reducer (Step 9)                                                                                       |
-| `status === 'ended'` checks spread across files                          | Two screens disagree about the same session                                                                                    | Check `kind` on the derived state in one place                                                                     |
-| `useEffect` that sets state from other state                             | Extra renders, stale or looping state                                                                                          | Derive during render, or dispatch from the subscription                                                            |
-| Teacher-only action hidden in the UI but not in rules                    | A scripted student can end, reveal or reopen                                                                                   | Mirror it in `firestore.rules` with a rules test                                                                   |
+| Mistake                                                             | Consequence                                                                                                                    | Fix                                                                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Skipping `WIDGET_SCALING_CONFIG` entry                              | `pnpm type-check` fails and CI blocks the PR — the map is an exhaustive `Record<WidgetType, …>`, NOT a silent runtime fallback | Add entry with `skipScaling: true`                                                                                 |
+| Using `text-sm` in Widget.tsx                                       | Content doesn't scale; looks broken at small sizes                                                                             | Use `style={{ fontSize: 'min(14px, 5.5cqmin)' }}`                                                                  |
+| Using `size={24}` on icons                                          | Icon stays 24px regardless of widget size                                                                                      | Use `style={{ width/height }}`                                                                                     |
+| `lazyNamed` export name mismatch                                    | Silent runtime crash, widget shows loading spinner forever                                                                     | Match export name exactly                                                                                          |
+| Writing a `Settings.tsx` panel                                      | Nothing renders it: the drawer reads schemas                                                                                   | Declare the settings in `settings.schema.ts` and register it in `WIDGET_SETTINGS_SCHEMAS`                          |
+| Forgetting `WIDGET_GRADE_LEVELS` entry                              | TypeScript error, widget may not appear in filtered dock                                                                       | Add entry to map                                                                                                   |
+| Using `as YourWidgetConfig` on defaults                             | Mismatched fields silently accepted                                                                                            | Use `satisfies YourWidgetConfig`                                                                                   |
+| Relative imports                                                    | Module resolution fails in some build contexts                                                                                 | Always use `@/`                                                                                                    |
+| Forgetting `ConfigForWidget` branch                                 | TypeScript narrows to `never` for your type                                                                                    | Add ternary branch                                                                                                 |
+| Hand-rolling empty states                                           | Inconsistent design across widgets                                                                                             | Use `ScaledEmptyState`                                                                                             |
+| Mixing `cqw`/`cqh` instead of `cqmin`                               | Scaling breaks when widget is non-square                                                                                       | Always use `cqmin`                                                                                                 |
+| `skipScaling: false` on new widgets                                 | Widget uses legacy CSS-transform, scales inconsistently                                                                        | Set `skipScaling: true`                                                                                            |
+| Full-widget root background in `Widget.tsx`                         | Masks the glass shell; global/per-widget Transparency slider looks broken.                                                     | Keep the root transparent. Apply `hexToRgba(cardColor, cardOpacity)` only to internal surfaces (rows/cells/cards). |
+| Opaque `contentClassName` on `WidgetLayout`                         | Reintroduces a full-widget shell even if content is otherwise correct                                                          | Keep `contentClassName` structurally neutral; put backgrounds on smaller child surfaces                            |
+| Loading/empty/error state uses full-bleed opaque fill               | Transparency works in the default view but breaks in edge states                                                               | Apply the same transparent-root rule to all widget states                                                          |
+| Lifecycle tracked with booleans (`isRunning`, `submitted`, `ended`) | Impossible combinations (`isRunning` with no start time) reach the screen                                                      | One union + reducer (Step 9)                                                                                       |
+| `status === 'ended'` checks spread across files                     | Two screens disagree about the same session                                                                                    | Check `kind` on the derived state in one place                                                                     |
+| `useEffect` that sets state from other state                        | Extra renders, stale or looping state                                                                                          | Derive during render, or dispatch from the subscription                                                            |
+| Teacher-only action hidden in the UI but not in rules               | A scripted student can end, reveal or reopen                                                                                   | Mirror it in `firestore.rules` with a rules test                                                                   |
 
 ---
 

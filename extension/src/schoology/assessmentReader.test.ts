@@ -8,7 +8,7 @@ import { SchoologyReadError } from './readResult';
 
 const origin = 'https://orono.schoology.com';
 
-const single = (definition: object, points = 1) => ({
+const single = (definition: object, points: unknown = 1) => ({
   assessment: { data: { commonAssessment: { title: 'T' } } },
   components: {
     data: {
@@ -274,6 +274,19 @@ describe('Learnosity types beyond the fixture', () => {
       text: 'Click the heart',
       points: 4,
     });
+  });
+
+  it('leaves points unset when Schoology has none, instead of 0', () => {
+    const definition = { type: 'longtextV2', stimulus: 'Explain' };
+    for (const points of [null, '', '  ', 'n/a']) {
+      const question = readAssessment(single(definition, points)).quiz
+        .questions[0];
+      expect(question.points).toBeUndefined();
+      expect(toQuizQuestion(question).points).toBeUndefined();
+    }
+    expect(readAssessment(single(definition, 0)).quiz.questions[0].points).toBe(
+      0
+    );
   });
 
   it('collects pictures with the page origin', () => {

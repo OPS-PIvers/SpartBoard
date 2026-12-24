@@ -56,6 +56,7 @@ import {
 } from '@/utils/quizStudentViewSession';
 import { ActiveQuiz, QuizSubmittedWaitScreen } from './QuizStudentApp';
 import { Select } from '@/components/common/Select';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 interface LibraryStudentViewProps {
   quiz: QuizData;
@@ -187,9 +188,7 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
     : version?.override;
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-label="Student view"
       className="fixed inset-0 flex flex-col bg-white"
       style={{ zIndex: Z_INDEX.modalDeep }}
@@ -219,7 +218,7 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
           override={override}
         />
       </div>
-    </div>,
+    </FullPageDialog>,
     document.body
   );
 };

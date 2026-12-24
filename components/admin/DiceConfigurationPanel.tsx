@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -21,6 +21,7 @@ export const DiceConfigurationPanel: React.FC<DiceConfigurationPanelProps> = ({
   config,
   onChange,
 }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -66,10 +67,17 @@ export const DiceConfigurationPanel: React.FC<DiceConfigurationPanelProps> = ({
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
         {/* Default Dice Count */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block">
+          <span
+            id={`${fieldId}-default-number-of-dice`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block"
+          >
             Default Number of Dice
-          </label>
-          <div className="flex gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-number-of-dice`}
+            className="flex gap-2"
+          >
             {DICE_COUNTS.map((count) => (
               <button
                 key={count}
@@ -79,6 +87,7 @@ export const DiceConfigurationPanel: React.FC<DiceConfigurationPanelProps> = ({
                   `count-${count}`
                 )}
                 onClick={() => handleUpdateBuilding({ count })}
+                aria-pressed={currentCount === count}
                 className={`flex-1 py-2 rounded-lg border-2 text-sm font-black transition-all ${
                   currentCount === count
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'

@@ -41,6 +41,11 @@ import {
 } from '@/utils/plcVideoResults';
 import { vaClassPublishPatcher } from '@/utils/studentResultsPublish';
 import {
+  vaGradeDoc,
+  vaGradeRef,
+  type VaGradeDoc,
+} from '@/utils/videoActivityGradeDocs';
+import {
   isLiveVideoActivitySession,
   scoredVideoActivityQuestions,
 } from '@/utils/videoActivityLive';
@@ -551,12 +556,13 @@ export const useVideoActivityAssignments = (
           RESPONSES_COLLECTION
         )
       );
-      const BATCH_LIMIT = 500;
+      const BATCH_LIMIT = 250;
       for (let i = 0; i < responseDocs.length; i += BATCH_LIMIT) {
         const batch = writeBatch(db);
-        responseDocs
-          .slice(i, i + BATCH_LIMIT)
-          .forEach((d) => batch.delete(d.ref));
+        responseDocs.slice(i, i + BATCH_LIMIT).forEach((d) => {
+          batch.delete(d.ref);
+          batch.delete(vaGradeRef(assignmentId, d.id));
+        });
         await batch.commit();
       }
 
@@ -1106,17 +1112,23 @@ export const useVideoActivityAssignments = (
       interface ResponseUpdate {
         ref: ReturnType<typeof doc>;
         patch: Record<string, unknown>;
+        gradeRef: ReturnType<typeof doc>;
+        grade: VaGradeDoc;
       }
       const updates: ResponseUpdate[] = [];
       for (const d of responseDocs) {
         const data = d.data() as VideoActivityResponse;
+        const patch = publishPatch(data, d.id);
         updates.push({
           ref: d.ref,
-          patch: publishPatch(data, d.id),
+          patch,
+          gradeRef: vaGradeRef(assignmentId, d.id),
+          grade: vaGradeDoc(data, patch, visibility, now),
         });
       }
 
       const MAX_BATCH_WRITES = 400;
+      const RESPONSES_PER_BATCH = MAX_BATCH_WRITES / 2;
       const firstBatch = writeBatch(db);
       firstBatch.update(assignmentRef, {
         scoreVisibility: visibility,
@@ -1130,9 +1142,10 @@ export const useVideoActivityAssignments = (
       };
       firstBatch.update(sessionRef, sessionPatch);
 
-      const firstChunkSize = Math.min(updates.length, MAX_BATCH_WRITES - 2);
+      const firstChunkSize = Math.min(updates.length, RESPONSES_PER_BATCH - 1);
       for (let i = 0; i < firstChunkSize; i++) {
         firstBatch.update(updates[i].ref, updates[i].patch);
+        firstBatch.set(updates[i].gradeRef, updates[i].grade);
       }
       await firstBatch.commit();
       let responsesCommitted = firstChunkSize;
@@ -1141,12 +1154,13 @@ export const useVideoActivityAssignments = (
         for (
           let cursor = firstChunkSize;
           cursor < updates.length;
-          cursor += MAX_BATCH_WRITES
+          cursor += RESPONSES_PER_BATCH
         ) {
-          const chunk = updates.slice(cursor, cursor + MAX_BATCH_WRITES);
+          const chunk = updates.slice(cursor, cursor + RESPONSES_PER_BATCH);
           const chunkBatch = writeBatch(db);
           for (const u of chunk) {
             chunkBatch.update(u.ref, u.patch);
+            chunkBatch.set(u.gradeRef, u.grade);
           }
           await chunkBatch.commit();
           responsesCommitted += chunk.length;

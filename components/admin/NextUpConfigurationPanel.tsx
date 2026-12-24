@@ -1,5 +1,5 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
-import React from 'react';
+import React, { useId } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -20,6 +20,7 @@ interface NextUpConfigurationPanelProps {
 export const NextUpConfigurationPanel: React.FC<
   NextUpConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -89,6 +90,7 @@ export const NextUpConfigurationPanel: React.FC<
             </span>
           </div>
           <input
+            aria-label="Default Display Count"
             type="range"
             {...tourFieldAttr(
               'admin.widget-config.field',
@@ -108,10 +110,17 @@ export const NextUpConfigurationPanel: React.FC<
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4 border-t border-slate-200/60">
           {/* Theme Color */}
           <div className="space-y-4">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-2">
+            <span
+              id={`${fieldId}-default-theme-color`}
+              className="text-xs font-bold text-slate-700 flex items-center gap-2"
+            >
               <Palette className="w-4 h-4 text-slate-400" /> Default Theme Color
-            </label>
-            <div className="flex flex-wrap gap-2">
+            </span>
+            <div
+              role="group"
+              aria-labelledby={`${fieldId}-default-theme-color`}
+              className="flex flex-wrap gap-2"
+            >
               {[
                 '#2d3f89',
                 '#ad2122',
@@ -121,6 +130,8 @@ export const NextUpConfigurationPanel: React.FC<
                 '#db2777',
               ].map((c) => (
                 <button
+                  aria-label={c}
+                  aria-pressed={currentBuildingConfig.themeColor === c}
                   key={c}
                   {...tourFieldAttr(
                     'admin.widget-config.field',
@@ -141,10 +152,14 @@ export const NextUpConfigurationPanel: React.FC<
 
           {/* Typeface */}
           <div className="space-y-4">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-2">
+            <label
+              htmlFor={`${fieldId}-default-typeface`}
+              className="text-xs font-bold text-slate-700 flex items-center gap-2"
+            >
               <Type className="w-4 h-4 text-slate-400" /> Default Typeface
             </label>
             <Select
+              id={`${fieldId}-default-typeface`}
               value={currentBuildingConfig.fontFamily}
               anchor={tourFieldAttr(
                 'admin.widget-config.field',

@@ -411,6 +411,7 @@ export const MusicManager: React.FC = () => {
                             key={building.id}
                             type="button"
                             onClick={() => toggleBuildingInForm(building.id)}
+                            aria-pressed={checked}
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all ${
                               checked
                                 ? 'bg-indigo-50 border-indigo-400 text-indigo-700'

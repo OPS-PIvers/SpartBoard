@@ -87,6 +87,7 @@ import { resolveStimuli } from '@/utils/quizStimuli';
 import { PresentSession } from '@/components/widgets/QuizWidget/components/present/PresentSession';
 import { boardRankRows, rankOrdinal } from '@/utils/reviewLaunch';
 import { useMonitorData } from './useMonitorData';
+import { closeMenuOnEscape } from './closeMenuOnEscape';
 import { absentUntilChanges, endOfLocalDay } from './absentBlock';
 import type { MonitorRosterTargets, NotJoinedStudent } from './rosterNotJoined';
 import {
@@ -2082,7 +2083,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
             />
           </div>
           {menuItems.length > 0 && (
-            <div ref={menuRef} className="relative">
+            <div
+              ref={menuRef}
+              className="relative"
+              onKeyDown={closeMenuOnEscape(menuOpen, () => setMenuOpen(false))}
+            >
               <button
                 onClick={() => setMenuOpen((v) => !v)}
                 aria-label="More actions"

@@ -2,6 +2,7 @@ import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import * as firestore from 'firebase/firestore';
 import { useQuiz } from '@/hooks/useQuiz';
+import { driveSnapshotRevision } from '@/utils/driveSnapshotRevision';
 import type { QuizBehaviorSettings, QuizData, QuizMetadata } from '@/types';
 
 vi.mock('firebase/firestore');
@@ -420,5 +421,20 @@ describe('detachSyncLinkage — clears only the matching local linkage', () => {
     const { result } = renderHook(() => useQuiz(UID));
     await act(() => result.current.detachSyncLinkage('quiz-1', 'g1'));
     expect(firestore.updateDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('saveDriveSnapshot — rewriting a frozen file', () => {
+  it('marks the file changed so a kept copy is read again', async () => {
+    const { result } = renderHook(() => useQuiz(UID));
+    let fileId = '';
+    await act(async () => {
+      fileId = await result.current.saveDriveSnapshot(QUIZ_DATA);
+    });
+    const before = driveSnapshotRevision(fileId);
+    await act(async () => {
+      await result.current.saveDriveSnapshot(QUIZ_DATA, fileId);
+    });
+    expect(driveSnapshotRevision(fileId)).toBeGreaterThan(before);
   });
 });

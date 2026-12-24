@@ -3,6 +3,7 @@ import { ToggleRow } from '@/components/common/ToggleRow';
 import { TextField } from '@/components/common/TextField';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
+  useId,
   useState,
   useEffect,
   useCallback,
@@ -175,10 +176,14 @@ const QRConfigEditor: React.FC<{
   onChange: (config: Record<string, unknown>) => void;
 }> = ({ config, onChange }) => (
   <div>
-    <label className="block text-xs font-semibold text-slate-700 mb-1">
+    <label
+      htmlFor="announcement-qr-url"
+      className="block text-xs font-semibold text-slate-700 mb-1"
+    >
       URL for QR Code
     </label>
     <TextField
+      id="announcement-qr-url"
       type="url"
       anchor={tourAttr('admin.announcements.qr-url')}
       value={(config.url as string) ?? ''}
@@ -192,6 +197,7 @@ const ExpectationsConfigEditor: React.FC<{
   config: Record<string, unknown>;
   onChange: (config: Record<string, unknown>) => void;
 }> = ({ config, onChange }) => {
+  const fieldId = useId();
   const voiceLevel = (config.voiceLevel as number | null) ?? null;
   const workMode = (config.workMode as string | null) ?? null;
   const interactionMode = (config.interactionMode as string | null) ?? null;
@@ -199,10 +205,17 @@ const ExpectationsConfigEditor: React.FC<{
   return (
     <div className="space-y-3">
       <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">
+        <span
+          id={`${fieldId}-voice-level`}
+          className="block text-xs font-semibold text-slate-700 mb-1"
+        >
           Voice Level
-        </label>
-        <div className="flex gap-2">
+        </span>
+        <div
+          role="group"
+          aria-labelledby={`${fieldId}-voice-level`}
+          className="flex gap-2"
+        >
           {[null, 0, 1, 2, 3, 4].map((level) => (
             <button
               key={String(level)}
@@ -212,6 +225,7 @@ const ExpectationsConfigEditor: React.FC<{
                 String(level)
               )}
               onClick={() => onChange({ ...config, voiceLevel: level })}
+              aria-pressed={voiceLevel === level}
               className={`flex-1 py-1.5 text-xs rounded-md border transition-colors ${
                 voiceLevel === level
                   ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
@@ -224,10 +238,14 @@ const ExpectationsConfigEditor: React.FC<{
         </div>
       </div>
       <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">
+        <label
+          htmlFor={`${fieldId}-work-mode`}
+          className="block text-xs font-semibold text-slate-700 mb-1"
+        >
           Work Mode
         </label>
         <Select
+          id={`${fieldId}-work-mode`}
           anchor={tourAttr('admin.announcements.work-mode')}
           value={workMode ?? ''}
           onChange={(next) => onChange({ ...config, workMode: next || null })}
@@ -239,10 +257,14 @@ const ExpectationsConfigEditor: React.FC<{
         </Select>
       </div>
       <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">
+        <label
+          htmlFor={`${fieldId}-interaction-mode`}
+          className="block text-xs font-semibold text-slate-700 mb-1"
+        >
           Interaction Mode
         </label>
         <Select
+          id={`${fieldId}-interaction-mode`}
           anchor={tourAttr('admin.announcements.interaction-mode')}
           value={interactionMode ?? ''}
           onChange={(next) =>
@@ -287,7 +309,10 @@ const GenericConfigEditor: React.FC<{
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <label className="text-xs font-semibold text-slate-700">
+        <label
+          htmlFor="announcement-json"
+          className="text-xs font-semibold text-slate-700"
+        >
           Widget Config (JSON)
         </label>
         <button
@@ -304,6 +329,7 @@ const GenericConfigEditor: React.FC<{
         </button>
       </div>
       <textarea
+        id="announcement-json"
         {...tourAttr('admin.announcements.json-config')}
         value={jsonStr}
         onChange={(e) => setJsonStr(e.target.value)}
@@ -626,6 +652,7 @@ export const PollResponsesPanel: React.FC<{
 };
 
 export const AnnouncementsManager: React.FC = () => {
+  const fieldId = useId();
   const { user, orgId, roleId } = useAuth();
   const isSuperAdmin = isSuperAdminActor(user?.email, roleId, orgId);
   const { addToast } = useDashboard();
@@ -1063,6 +1090,7 @@ export const AnnouncementsManager: React.FC = () => {
                           )
                         }
                         title="View poll results"
+                        aria-pressed={viewingResponsesId === a.id}
                         className={`p-2 rounded-lg transition-colors ${
                           viewingResponsesId === a.id
                             ? 'text-indigo-700 bg-indigo-100'
@@ -1200,10 +1228,14 @@ export const AnnouncementsManager: React.FC = () => {
           <div className="p-5 space-y-4">
             {/* Name */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label
+                htmlFor={`${fieldId}-announcement-name`}
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
                 Announcement Name <span className="text-red-500">*</span>
               </label>
               <TextField
+                id={`${fieldId}-announcement-name`}
                 anchor={tourAttr('admin.announcements.name')}
                 value={form.name}
                 onChange={(v) => setForm((f) => ({ ...f, name: v }))}
@@ -1214,10 +1246,14 @@ export const AnnouncementsManager: React.FC = () => {
             {/* Widget Type */}
             <FormSection title="Widget" icon={<Radio className="w-4 h-4" />}>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor={`${fieldId}-widget-type`}
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   Widget Type
                 </label>
                 <Select
+                  id={`${fieldId}-widget-type`}
                   anchor={tourAttr('admin.announcements.widget-type')}
                   value={form.widgetType}
                   onChange={(next) => handleWidgetTypeChange(next)}
@@ -1254,10 +1290,14 @@ export const AnnouncementsManager: React.FC = () => {
               {!form.maximized && (
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label
+                      htmlFor={`${fieldId}-width-px`}
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
                       Width (px)
                     </label>
                     <DraftNumberField
+                      id={`${fieldId}-width-px`}
                       {...tourAttr('admin.announcements.width')}
                       min={200}
                       max={1920}
@@ -1276,10 +1316,14 @@ export const AnnouncementsManager: React.FC = () => {
                     />
                   </div>
                   <div className="flex-1">
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label
+                      htmlFor={`${fieldId}-height-px`}
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
                       Height (px)
                     </label>
                     <DraftNumberField
+                      id={`${fieldId}-height-px`}
                       {...tourAttr('admin.announcements.height')}
                       min={100}
                       max={1080}
@@ -1349,10 +1393,14 @@ export const AnnouncementsManager: React.FC = () => {
                 <>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label
+                        htmlFor={`${fieldId}-start-date`}
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
                         Start Date
                       </label>
                       <input
+                        id={`${fieldId}-start-date`}
                         type="date"
                         {...tourAttr('admin.announcements.start-date')}
                         value={form.scheduledActivationDate}
@@ -1366,10 +1414,14 @@ export const AnnouncementsManager: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label
+                        htmlFor={`${fieldId}-start-time`}
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
                         Start Time
                       </label>
                       <input
+                        id={`${fieldId}-start-time`}
                         type="time"
                         {...tourAttr('admin.announcements.start-time')}
                         value={form.scheduledActivationTime}
@@ -1408,10 +1460,14 @@ export const AnnouncementsManager: React.FC = () => {
                 {form.autoDeactivateEnabled && (
                   <div className="grid grid-cols-2 gap-2 mt-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label
+                        htmlFor={`${fieldId}-end-date`}
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
                         End Date
                       </label>
                       <input
+                        id={`${fieldId}-end-date`}
                         type="date"
                         {...tourAttr('admin.announcements.end-date')}
                         value={form.scheduledEndDate}
@@ -1425,10 +1481,14 @@ export const AnnouncementsManager: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label
+                        htmlFor={`${fieldId}-end-time`}
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
                         End Time
                       </label>
                       <input
+                        id={`${fieldId}-end-time`}
                         type="time"
                         {...tourAttr('admin.announcements.end-time')}
                         value={form.scheduledEndTime}
@@ -1484,10 +1544,14 @@ export const AnnouncementsManager: React.FC = () => {
               </div>
               {form.dismissalType === 'scheduled' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor={`${fieldId}-dismissal-time`}
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     Dismissal Time
                   </label>
                   <input
+                    id={`${fieldId}-dismissal-time`}
                     type="time"
                     {...tourAttr('admin.announcements.dismissal-time')}
                     value={form.scheduledDismissalTime}
@@ -1503,11 +1567,15 @@ export const AnnouncementsManager: React.FC = () => {
               )}
               {form.dismissalType === 'duration' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor={`${fieldId}-duration`}
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     Duration
                   </label>
                   <div className="flex gap-2">
                     <DraftNumberField
+                      id={`${fieldId}-duration`}
                       {...tourAttr('admin.announcements.dismissal-duration')}
                       min={1}
                       max={maxDismissalDuration(form.dismissalDurationUnit)}
@@ -1530,6 +1598,7 @@ export const AnnouncementsManager: React.FC = () => {
                       className="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
                     />
                     <Select
+                      aria-label="Duration unit"
                       anchor={tourAttr('admin.announcements.dismissal-unit')}
                       value={form.dismissalDurationUnit}
                       onChange={(next) =>
@@ -1632,6 +1701,7 @@ export const AnnouncementsManager: React.FC = () => {
                     >
                       {email}
                       <button
+                        aria-label={`Remove ${email}`}
                         type="button"
                         {...tourFieldAttr(
                           'admin.announcements.target-remove',

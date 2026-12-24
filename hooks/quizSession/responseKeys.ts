@@ -57,12 +57,14 @@ export function retakeKeyStrip(
     | 'revealedExplanations'
     | 'revealedRubrics'
     | 'resultsOverride'
+    | 'supportRun'
   >
 ): Record<string, ReturnType<typeof deleteField>> {
   const patch: Record<string, ReturnType<typeof deleteField>> = {};
   const override = r.resultsOverride as Record<string, unknown> | undefined;
   if (r.grading != null) patch.grading = deleteField();
   if (r.countedChoices != null) patch.countedChoices = deleteField();
+  if (r.supportRun != null) patch.supportRun = deleteField();
   for (const f of [
     'revealedAnswers',
     'revealedRubricExamples',

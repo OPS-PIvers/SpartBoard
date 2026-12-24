@@ -1112,6 +1112,7 @@ const DEVICE_ATTEMPT_FIELDS = [
   'stimulusPlays',
   'stimulusErrors',
   'preSyncVersion',
+  'supportRun',
 ] as const;
 
 function hybridResponseFields(
@@ -1619,7 +1620,14 @@ async function importSeat(
           ? { servedQuestionIds: ctx.servedQuestionIds }
           : {}),
       };
-  tx.set(ctx.ref, responsePatch, { merge: true });
+  tx.set(
+    ctx.ref,
+    {
+      ...responsePatch,
+      scoreClearedBy: admin.firestore.FieldValue.delete(),
+    },
+    { merge: true }
+  );
   if (!ctx.hybrid || !existing || Object.keys(gradeFields).length > 0)
     tx.set(
       ctx.gradeRef,
@@ -1663,7 +1671,15 @@ export interface PublishPaperResultsResult {
   pointersWritten: number;
   unlinked: number;
   unplaced: number;
+  noPinRecord?: PaperNoPinRecord[];
   foreign?: number;
+}
+
+export interface PaperNoPinRecord {
+  studentUid: string;
+  classId: string;
+  pin: string;
+  classPeriod: string;
 }
 
 const PIN_INDEX_IN_LIMIT = 30;
@@ -1671,8 +1687,8 @@ const PIN_INDEX_IN_LIMIT = 30;
 async function knownPseudonymClasses(
   userRef: admin.firestore.DocumentReference,
   uids: string[]
-): Promise<Set<string>> {
-  const known = new Set<string>();
+): Promise<{ classes: Set<string>; students: Set<string> }> {
+  const known = { classes: new Set<string>(), students: new Set<string>() };
   if (uids.length === 0) return known;
   const rosters = await userRef.collection('rosters').select().get();
   const chunks: string[][] = [];
@@ -1690,8 +1706,10 @@ async function knownPseudonymClasses(
   for (const snap of snaps) {
     for (const d of snap.docs) {
       const e = d.data() ?? {};
-      if (typeof e.pseudonym === 'string' && typeof e.classId === 'string')
-        known.add(`${e.pseudonym}\u0000${e.classId}`);
+      if (typeof e.pseudonym !== 'string') continue;
+      known.students.add(e.pseudonym);
+      if (typeof e.classId === 'string')
+        known.classes.add(`${e.pseudonym}\u0000${e.classId}`);
     }
   }
   return known;
@@ -1734,7 +1752,7 @@ export async function handlePublishPaperResults(
     .collection('responses')
     .where('paperBatchId', '>', '')
     .get();
-  const linked: Array<{ uid: string; classId: string }> = [];
+  const linked: PaperNoPinRecord[] = [];
   let unlinked = 0;
   let unplaced = 0;
   for (const d of responses.docs) {
@@ -1749,15 +1767,22 @@ export async function handlePublishPaperResults(
       unplaced += 1;
       continue;
     }
-    linked.push({ uid, classId });
+    linked.push({
+      studentUid: uid,
+      classId,
+      pin: typeof r.pin === 'string' ? r.pin : '',
+      classPeriod: typeof r.classPeriod === 'string' ? r.classPeriod : '',
+    });
   }
 
   const known = await knownPseudonymClasses(userRef, [
-    ...new Set(linked.map((t) => t.uid)),
+    ...new Set(linked.map((t) => t.studentUid)),
   ]);
+  const noPinRecord: PaperNoPinRecord[] = [];
   const verified = linked.filter((t) => {
-    if (known.has(`${t.uid}\u0000${t.classId}`)) return true;
+    if (known.classes.has(`${t.studentUid}\u0000${t.classId}`)) return true;
     unplaced += 1;
+    if (!known.students.has(t.studentUid)) noPinRecord.push(t);
     return false;
   });
 
@@ -1768,7 +1793,7 @@ export async function handlePublishPaperResults(
       .collection('items')
       .doc(assignmentId);
   const existing = await mapLimited(verified, READ_CONCURRENCY, (t) =>
-    pointerRef(t.uid).get()
+    pointerRef(t.studentUid).get()
   );
 
   let writes = db.batch();
@@ -1795,7 +1820,7 @@ export async function handlePublishPaperResults(
   let pointersWritten = 0;
   let foreign = 0;
   for (let i = 0; i < verified.length; i += 1) {
-    const { uid, classId } = verified[i];
+    const { studentUid: uid, classId } = verified[i];
     const prior = existing[i].exists ? (existing[i].data() ?? {}) : null;
     if (prior && (prior.teacherUid !== caller.uid || prior.kind !== 'quiz')) {
       foreign += 1;
@@ -1828,6 +1853,7 @@ export async function handlePublishPaperResults(
     pointersWritten,
     unlinked,
     unplaced,
+    ...(noPinRecord.length > 0 ? { noPinRecord } : {}),
     ...(foreign > 0 ? { foreign } : {}),
   };
 }

@@ -100,6 +100,7 @@ export const UrlConfigurationPanel: React.FC<UrlConfigurationPanelProps> = ({
               `building-${b.id}`
             )}
             onClick={() => setActiveTab(b.id)}
+            aria-pressed={activeTab === b.id}
             className={`px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition-colors ${
               activeTab === b.id
                 ? 'border-brand-blue-primary text-brand-blue-primary bg-white'
@@ -170,6 +171,8 @@ export const UrlConfigurationPanel: React.FC<UrlConfigurationPanelProps> = ({
             <div className="flex flex-wrap gap-2">
               {URL_COLORS.map((c) => (
                 <button
+                  aria-label={c}
+                  aria-pressed={newColor === c}
                   key={c}
                   type="button"
                   onClick={() => setNewColor(c)}

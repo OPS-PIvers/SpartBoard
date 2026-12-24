@@ -222,6 +222,7 @@ const SwatchSection: React.FC<{
           key={s.hex}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onPick(s.hex)}
+          aria-pressed={selected === s.hex}
           className={`${SWATCH_CLASS} ${selected === s.hex ? 'border-blue-500 scale-110' : 'border-slate-200'}`}
           style={{ backgroundColor: s.hex }}
           title={s.name}
@@ -1109,6 +1110,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                         onVerticalAlignChange('top');
                         setShowAlignMenu(false);
                       }}
+                      aria-pressed={verticalAlign === 'top'}
                       className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'top' ? 'bg-blue-100 text-blue-600' : ''}`}
                       title="Align Top"
                       {...tourFieldAttr('text-toolbar.align', 'text', 'top')}
@@ -1121,6 +1123,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                         onVerticalAlignChange('center');
                         setShowAlignMenu(false);
                       }}
+                      aria-pressed={verticalAlign === 'center'}
                       className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'center' ? 'bg-blue-100 text-blue-600' : ''}`}
                       title="Align Middle"
                       {...tourFieldAttr('text-toolbar.align', 'text', 'middle')}
@@ -1133,6 +1136,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                         onVerticalAlignChange('bottom');
                         setShowAlignMenu(false);
                       }}
+                      aria-pressed={verticalAlign === 'bottom'}
                       className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'bottom' ? 'bg-blue-100 text-blue-600' : ''}`}
                       title="Align Bottom"
                       {...tourFieldAttr('text-toolbar.align', 'text', 'bottom')}
@@ -1414,6 +1418,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                           onVerticalAlignChange('top');
                           setShowOverflowMenu(false);
                         }}
+                        aria-pressed={verticalAlign === 'top'}
                         className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'top' ? 'bg-blue-100 text-blue-600' : ''}`}
                         title="Align Top"
                         {...tourFieldAttr(
@@ -1430,6 +1435,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                           onVerticalAlignChange('center');
                           setShowOverflowMenu(false);
                         }}
+                        aria-pressed={verticalAlign === 'center'}
                         className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'center' ? 'bg-blue-100 text-blue-600' : ''}`}
                         title="Align Middle"
                         {...tourFieldAttr(
@@ -1446,6 +1452,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                           onVerticalAlignChange('bottom');
                           setShowOverflowMenu(false);
                         }}
+                        aria-pressed={verticalAlign === 'bottom'}
                         className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'bottom' ? 'bg-blue-100 text-blue-600' : ''}`}
                         title="Align Bottom"
                         {...tourFieldAttr(

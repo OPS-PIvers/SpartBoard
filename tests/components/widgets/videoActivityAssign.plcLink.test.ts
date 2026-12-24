@@ -2,6 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { User } from 'firebase/auth';
 import { assignVideoActivity } from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
+import {
+  callLeaveSyncedVideoActivityGroup,
+  createSyncedVideoActivityGroup,
+} from '@/hooks/useSyncedVideoActivityGroups';
 import type { Plc, VideoActivityData, VideoActivityMetadata } from '@/types';
 
 vi.mock('@/config/firebase', () => ({
@@ -16,6 +20,15 @@ vi.mock('firebase/firestore', () => ({
 
 vi.mock('firebase/functions', () => ({
   httpsCallable: vi.fn(() => vi.fn(() => Promise.resolve({ data: {} }))),
+}));
+
+vi.mock('@/hooks/useSyncedVideoActivityGroups', () => ({
+  createSyncedVideoActivityGroup: vi.fn(() => Promise.resolve()),
+  callLeaveSyncedVideoActivityGroup: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock('@/hooks/usePlcVideoActivities', () => ({
+  writePlcVideoActivityEntry: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('@/hooks/usePlcAssignmentIndex', () => ({
@@ -73,6 +86,8 @@ function extras(withPlc: boolean) {
 
 beforeEach(() => {
   createSession.mockClear();
+  vi.mocked(createSyncedVideoActivityGroup).mockClear();
+  vi.mocked(callLeaveSyncedVideoActivityGroup).mockClear();
 });
 
 describe('assignVideoActivity PLC link', () => {
@@ -103,5 +118,64 @@ describe('assignVideoActivity PLC link', () => {
       extras(false)
     );
     expect(createSession.mock.calls[0][15]).toBeUndefined();
+  });
+});
+
+describe('assignVideoActivity to a group with an unsynced activity', () => {
+  const unsynced = { ...meta, sync: undefined } as VideoActivityMetadata;
+
+  function plcSync() {
+    return {
+      attachSyncLinkage: vi.fn(() => Promise.resolve()),
+      detachSyncLinkage: vi.fn(() => Promise.resolve()),
+    };
+  }
+
+  function assign(sync: ReturnType<typeof plcSync> | undefined) {
+    return assignVideoActivity(
+      { ...deps(), plcSync: sync },
+      unsynced,
+      [],
+      null,
+      EMPTY_ASSIGN_TARGETING_VALUE,
+      'student',
+      extras(true)
+    );
+  }
+
+  it('mints a synced group and links the session to it', async () => {
+    const sync = plcSync();
+    await assign(sync);
+    expect(createSyncedVideoActivityGroup).toHaveBeenCalledWith(
+      expect.objectContaining({ plcId: 'plc-1', uid: 't1' })
+    );
+    const groupId = vi.mocked(createSyncedVideoActivityGroup).mock.calls[0][0]
+      .groupId;
+    expect(sync.attachSyncLinkage).toHaveBeenCalledWith('act-1', {
+      groupId,
+      lastSyncedVersion: 1,
+    });
+    expect(createSession.mock.calls[0][15]).toMatchObject({
+      syncGroupId: groupId,
+    });
+  });
+
+  it('mints nothing when plcSync is absent', async () => {
+    await assign(undefined);
+    expect(createSyncedVideoActivityGroup).not.toHaveBeenCalled();
+    expect(createSession.mock.calls[0][15]).toMatchObject({
+      syncGroupId: 'act-1',
+    });
+  });
+
+  it('unlinks and leaves the new group when the session fails', async () => {
+    const sync = plcSync();
+    createSession.mockRejectedValueOnce(new Error('nope'));
+    await expect(assign(sync)).rejects.toThrow('nope');
+    expect(sync.detachSyncLinkage).toHaveBeenCalledWith(
+      'act-1',
+      expect.any(String)
+    );
+    expect(callLeaveSyncedVideoActivityGroup).toHaveBeenCalled();
   });
 });

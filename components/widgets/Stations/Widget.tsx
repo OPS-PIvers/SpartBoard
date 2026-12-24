@@ -635,11 +635,12 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                       as="span"
                       size="inherit"
                       weight="black"
-                      tone="faint"
+                      tone="inherit"
                       block={false}
                       style={{
                         fontSize:
                           'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                        color: fontColor ?? '#64748b',
                       }}
                     >
                       Unassigned ({grouped.unassigned.length})

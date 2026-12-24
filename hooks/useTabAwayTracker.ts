@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { TAB_EXITS_MAX, type TabExit, type TabExitOutcome } from '@/types';
+import { useKeepTabInPage } from '@/hooks/useKeepTabInPage';
 import { useFocusLossPoll } from '@/hooks/useFocusLossPoll';
 import {
   enterFullscreen,
@@ -214,6 +215,8 @@ export function useTabAwayTracker(args: UseTabAwayTrackerArgs) {
     enabled,
     onFocusLoss: () => void handleLeave(),
   });
+
+  useKeepTabInPage(enabled && args.sessionActive);
 
   const awayOpen = away !== null && away.outcome === null;
   useEffect(() => {

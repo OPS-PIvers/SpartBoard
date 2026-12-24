@@ -1,9 +1,0 @@
-- **AB-580 Quiz grade docs: client readers prefer the grade doc** (M). Slice of the D37 grade doc split (`docs/plans/shipped/GRADEBOOK.md` D37): move teacher-written grade data off student-readable response docs into `grades/{responseKey}`, expand then contract. Use AB-540's `readQuizGrade` in the teacher monitor and results (`components/widgets/QuizWidget/components/monitor/`, `results/`), the student results view in `components/quiz/QuizStudentApp.tsx` (grade doc read only once published, per AB-537) and `hooks/useQuizScoreOnSubmit.ts`, so the score-on-submit wait screen still gets a score after AB-547. Needs: AB-540 merged first. Done when: tests show the monitor, results and student view give the same score for old-shape and new-shape responses, the score-on-submit screen shows a score from the response on a `showScoreOnSubmit` session, the existing quiz results tests pass, and no behaviour change.
-
-Note from AB-538 (#7976): sessions published before #7976 can hold partial grade docs (a grader save or clear on a missing doc writes only `grading`/`attempt`/`updatedAt`, no `score`). Readers must fall back to the response field by field when a grade-doc key is missing, or AB-539 must backfill first.
-
-Notes from AB-540 (#8018):
-
-- **Pushes from the browser.** The Classroom grade push (`utils/classroomGradePush.ts`, `utils/runClassroomGradePush.ts`) and the LTI grades the client sends to `ltiPushGrades` come from the teacher's client results, not the server's gradebook recompute. They follow the grade doc only once this item switches the monitor and results views.
-
-Note from AB-617 (#8039): the client can apply the rule directly. `readQuizGrade(response, grade)` takes no write times now. A grade doc applies when its `updatedAt` (plus 15 s slack) is no earlier than the response's server turn-in stamp `turnIn.at`, or `submittedAt` when there is no stamp. Both are plain document fields, so the browser reads the same result as the functions.

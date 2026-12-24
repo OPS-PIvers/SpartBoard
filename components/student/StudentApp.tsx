@@ -11,6 +11,8 @@ import { getDefaultWidgetConfig } from '@/utils/widgetHelpers';
 import { usePreviewMode } from '@/hooks/usePreviewMode';
 import { deriveStudentView } from '@/utils/liveSessionState';
 import { joinErrorMessage } from './joinErrorMessage';
+import { useTranslation } from 'react-i18next';
+import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
 
 const noop = () => undefined;
 const asyncNoop = async () => {
@@ -38,6 +40,8 @@ const StudentPreviewLobby: React.FC = () => (
 );
 
 const StudentAppInner: React.FC = () => {
+  const { t } = useTranslation();
+  useStudentTabTitle(t('studentJoin.liveTitle'));
   const [joinedCode, setJoinedCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 

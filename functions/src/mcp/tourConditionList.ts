@@ -57,6 +57,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'document-camera-pro',
   'drawing-ai',
   'embed-reload',
+  'excluded-student-count',
   'flashcards-ai',
   'flashcards-speak',
   'focus-sessions',

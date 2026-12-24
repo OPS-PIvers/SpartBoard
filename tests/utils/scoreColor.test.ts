@@ -18,8 +18,8 @@ describe('scoreTone (unified 80/60 scale)', () => {
 
 describe('scoreColorClasses', () => {
   it('returns emerald / amber / red fragments by tone', () => {
-    expect(scoreColorClasses(90).text).toBe('text-emerald-600');
-    expect(scoreColorClasses(70).text).toBe('text-amber-600');
+    expect(scoreColorClasses(90).text).toBe('text-emerald-700');
+    expect(scoreColorClasses(70).text).toBe('text-amber-700');
     expect(scoreColorClasses(30).text).toBe('text-brand-red-primary');
     expect(scoreColorClasses(90).bar).toBe('bg-emerald-500');
     expect(scoreColorClasses(70).band).toBe('bg-amber-50 border-amber-200');

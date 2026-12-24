@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
-import { useState, useEffect } from 'react';
+import { useId, useState, useEffect } from 'react';
 import {
   collection,
   onSnapshot,
@@ -24,6 +24,7 @@ const appId =
   'spart-board';
 
 export const AdminStarterPackConfig = () => {
+  const fieldId = useId();
   const [packs, setPacks] = useState<StarterPack[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -146,8 +147,14 @@ export const AdminStarterPackConfig = () => {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="text-sm font-medium text-slate-700">Name</label>
+            <label
+              htmlFor={`${fieldId}-name`}
+              className="text-sm font-medium text-slate-700"
+            >
+              Name
+            </label>
             <TextField
+              id={`${fieldId}-name`}
               anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'starter-pack',
@@ -160,10 +167,14 @@ export const AdminStarterPackConfig = () => {
             />
           </div>
           <div>
-            <label className="text-sm font-medium text-slate-700">
+            <label
+              htmlFor={`${fieldId}-icon-lucide-name`}
+              className="text-sm font-medium text-slate-700"
+            >
               Icon (Lucide name)
             </label>
             <TextField
+              id={`${fieldId}-icon-lucide-name`}
               anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'starter-pack',
@@ -176,10 +187,14 @@ export const AdminStarterPackConfig = () => {
             />
           </div>
           <div className="col-span-2">
-            <label className="text-sm font-medium text-slate-700">
+            <label
+              htmlFor={`${fieldId}-description`}
+              className="text-sm font-medium text-slate-700"
+            >
               Description
             </label>
             <TextField
+              id={`${fieldId}-description`}
               anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'starter-pack',
@@ -192,10 +207,17 @@ export const AdminStarterPackConfig = () => {
             />
           </div>
           <div className="col-span-2">
-            <label className="text-sm font-medium text-slate-700">
+            <span
+              id={`${fieldId}-grade-levels`}
+              className="text-sm font-medium text-slate-700"
+            >
               Grade Levels
-            </label>
-            <div className="flex gap-2 mt-1 flex-wrap">
+            </span>
+            <div
+              role="group"
+              aria-labelledby={`${fieldId}-grade-levels`}
+              className="flex gap-2 mt-1 flex-wrap"
+            >
               {ALL_GRADE_LEVELS.map((level) => {
                 const isSelected = formData.gradeLevels?.includes(level);
                 return (
@@ -213,6 +235,7 @@ export const AdminStarterPackConfig = () => {
                         : [...current, level];
                       setFormData({ ...formData, gradeLevels: next });
                     }}
+                    aria-pressed={isSelected}
                     className={`px-3 py-1 text-sm font-medium rounded-full border transition-colors ${
                       isSelected
                         ? 'bg-brand-blue-primary text-white border-brand-blue-primary'

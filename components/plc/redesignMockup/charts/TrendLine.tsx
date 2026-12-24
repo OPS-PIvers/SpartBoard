@@ -27,6 +27,7 @@ export const TrendLine: React.FC<{
     .map((p, i) => `${i ? 'L' : 'M'}${sx(i)},${sy(p.teamAveragePercent)}`)
     .join('');
   const last = points[points.length - 1];
+  const shown = active ?? points.length - 1;
   const tipFor = (i: number): TipState => {
     const p = points[i];
     return {
@@ -63,7 +64,7 @@ export const TrendLine: React.FC<{
   return (
     <div ref={ref} data-chart className="relative h-[200px] min-w-0">
       {width > 0 && points.length > 0 && (
-        <svg width={width} height={H} role="img" aria-label={ariaLabel}>
+        <svg width={width} height={H} role="group" aria-label={ariaLabel}>
           {[0, 25, 50, 75, 100].map((t) => (
             <g key={t}>
               <line
@@ -136,6 +137,11 @@ export const TrendLine: React.FC<{
             className="fill-transparent focus:outline-hidden"
             tabIndex={0}
             aria-label={`${ariaLabel}. Use arrow keys for each assessment.`}
+            role="slider"
+            aria-valuemin={1}
+            aria-valuemax={points.length}
+            aria-valuenow={shown + 1}
+            aria-valuetext={`${points[shown].title}, ${points[shown].teamAveragePercent}%`}
             onPointerMove={(e) =>
               setActive(
                 nearest(

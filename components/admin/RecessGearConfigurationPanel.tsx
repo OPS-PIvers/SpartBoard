@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { TextField } from '@/components/common/TextField';
 import { Plus, Info, Trash2 } from 'lucide-react';
 import { RecessGearGlobalConfig, RecessGearTemperatureRange } from '@/types';
@@ -17,6 +17,7 @@ export interface RecessGearConfigurationPanelProps {
 export const RecessGearConfigurationPanel: React.FC<
   RecessGearConfigurationPanelProps
 > = ({ config: rawConfig, onChange, uploadWeatherImage }) => {
+  const fieldId = useId();
   const config = (rawConfig ?? {
     fetchingStrategy: 'client',
     updateFrequencyMinutes: 15,
@@ -61,10 +62,17 @@ export const RecessGearConfigurationPanel: React.FC<
   return (
     <div className="space-y-4">
       <div>
-        <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+        <span
+          id={`${fieldId}-weather-fetching-strategy`}
+          className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+        >
           Weather Fetching Strategy
-        </label>
-        <div className="flex bg-white rounded-lg border border-slate-200 p-1">
+        </span>
+        <div
+          role="group"
+          aria-labelledby={`${fieldId}-weather-fetching-strategy`}
+          className="flex bg-white rounded-lg border border-slate-200 p-1"
+        >
           <button
             {...tourFieldAttr(
               'admin.widget-config.field',
@@ -78,6 +86,9 @@ export const RecessGearConfigurationPanel: React.FC<
               })
             }
             title="Each teacher fetches weather directly. Uses more API calls."
+            aria-pressed={
+              config.fetchingStrategy === 'client' || !config.fetchingStrategy
+            }
             className={`flex-1 py-1.5 text-xxs font-bold rounded transition-colors ${
               config.fetchingStrategy === 'client' || !config.fetchingStrategy
                 ? 'bg-brand-blue-primary text-white shadow-xs'
@@ -99,6 +110,7 @@ export const RecessGearConfigurationPanel: React.FC<
               })
             }
             title="Fetched once for all teachers. Saves API calls."
+            aria-pressed={config.fetchingStrategy === 'admin_proxy'}
             className={`flex-1 py-1.5 text-xxs font-bold rounded transition-colors ${
               config.fetchingStrategy === 'admin_proxy'
                 ? 'bg-brand-blue-primary text-white shadow-xs'
@@ -113,10 +125,17 @@ export const RecessGearConfigurationPanel: React.FC<
       {config.fetchingStrategy === 'admin_proxy' && (
         <div className="space-y-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
           <div>
-            <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+            <span
+              id={`${fieldId}-weather-data-source`}
+              className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+            >
               Weather Data Source
-            </label>
-            <div className="flex bg-white rounded-lg border border-slate-200 p-1">
+            </span>
+            <div
+              role="group"
+              aria-labelledby={`${fieldId}-weather-data-source`}
+              className="flex bg-white rounded-lg border border-slate-200 p-1"
+            >
               <button
                 {...tourFieldAttr(
                   'admin.widget-config.field',
@@ -129,6 +148,7 @@ export const RecessGearConfigurationPanel: React.FC<
                     source: 'openweather',
                   })
                 }
+                aria-pressed={config.source === 'openweather' || !config.source}
                 className={`flex-1 py-1.5 text-xxs font-bold rounded transition-colors ${
                   config.source === 'openweather' || !config.source
                     ? 'bg-brand-blue-primary text-white shadow-xs'
@@ -149,6 +169,7 @@ export const RecessGearConfigurationPanel: React.FC<
                     source: 'earth_networks',
                   })
                 }
+                aria-pressed={config.source === 'earth_networks'}
                 className={`flex-1 py-1.5 text-xxs font-bold rounded transition-colors ${
                   config.source === 'earth_networks'
                     ? 'bg-brand-blue-primary text-white shadow-xs'
@@ -173,10 +194,14 @@ export const RecessGearConfigurationPanel: React.FC<
 
           {(config.source === 'openweather' || !config.source) && (
             <div>
-              <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+              <label
+                htmlFor={`${fieldId}-city-optional`}
+                className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+              >
                 City (Optional)
               </label>
               <TextField
+                id={`${fieldId}-city-optional`}
                 anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'recessGear',
@@ -191,10 +216,14 @@ export const RecessGearConfigurationPanel: React.FC<
           )}
 
           <div>
-            <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+            <label
+              htmlFor={`${fieldId}-update-frequency-minutes`}
+              className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+            >
               Update Frequency (Minutes)
             </label>
             <DraftNumberField
+              id={`${fieldId}-update-frequency-minutes`}
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'recessGear',
@@ -366,6 +395,7 @@ export const RecessGearConfigurationPanel: React.FC<
 
                 <div className="flex-1" />
                 <button
+                  aria-label="Remove range"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'recessGear',

@@ -137,7 +137,10 @@ export const EmbedConfigurationPanel: React.FC<
 
         {/* Whitelist Manager */}
         <div className="space-y-3">
-          <label className="text-xs font-bold text-slate-700 block">
+          <label
+            htmlFor="embed-allowed-domain"
+            className="text-xs font-bold text-slate-700 block"
+          >
             Whitelisted Domains
           </label>
           <p className="text-xxs text-slate-500 leading-tight">
@@ -146,6 +149,7 @@ export const EmbedConfigurationPanel: React.FC<
 
           <div className="flex gap-2">
             <TextField
+              id="embed-allowed-domain"
               anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'embed',

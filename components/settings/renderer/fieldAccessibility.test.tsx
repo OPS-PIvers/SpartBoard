@@ -26,6 +26,7 @@ type Case = {
   field: Field;
   role: string;
   config?: Record<string, unknown>;
+  accessibleName?: string;
 };
 
 const CASES: Case[] = [
@@ -90,12 +91,13 @@ const CASES: Case[] = [
   {
     name: 'fontFamily',
     field: { type: 'fontFamily', key: 'a', label: 'label' },
-    role: 'radiogroup',
+    role: 'button',
+    accessibleName: 'Label Default',
   },
   {
     name: 'textSizePreset',
     field: { type: 'textSizePreset', key: 'a', label: 'label' },
-    role: 'radiogroup',
+    role: 'slider',
   },
   {
     name: 'surfaceColor',
@@ -151,7 +153,7 @@ const CASES: Case[] = [
 describe('field accessible names', () => {
   it.each(CASES)(
     '$name resolves by role and label and links its help text',
-    ({ field, role, config }) => {
+    ({ field, role, config, accessibleName = 'Label' }) => {
       render(
         <FieldRenderer
           field={{ ...field, help: 'labelHelp' }}
@@ -160,7 +162,7 @@ describe('field accessible names', () => {
           updateConfig={vi.fn()}
         />
       );
-      const named = screen.getByRole(role, { name: 'Label' });
+      const named = screen.getByRole(role, { name: accessibleName });
       const help = screen.getByText('labelHelp');
       expect(named.getAttribute('aria-describedby')).toBe(help.id);
     }

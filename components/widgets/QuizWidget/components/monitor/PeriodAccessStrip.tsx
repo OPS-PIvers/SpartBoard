@@ -10,6 +10,7 @@ import {
   type EffectivePeriodState,
 } from '@/utils/periodAccess';
 import { Spinner } from '@/components/common/Spinner';
+import { closeMenuOnEscape } from './closeMenuOnEscape';
 
 const STATE_TEXT: Record<
   EffectivePeriodState,
@@ -75,6 +76,7 @@ const Chip: React.FC<{
   return (
     <div
       ref={menuRef}
+      onKeyDown={closeMenuOnEscape(menuOpen, () => setMenuOpen(false))}
       className={`relative inline-flex items-stretch rounded-full border font-sans ${
         live
           ? 'bg-brand-blue-primary border-brand-blue-primary text-white'

@@ -28,21 +28,22 @@ import {
   subscribeHandOff,
 } from '@/utils/attemptHandOff';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const COVER_CLASS =
   'fixed inset-0 flex flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center';
 
-export const HandedOffCover: React.FC = () => {
-  const state = useSyncExternalStore(
+const useHandedOff = (): boolean =>
+  useSyncExternalStore(
     subscribeHandOff,
     getHandOffState,
     () => 'active' as const
-  );
-  if (state !== 'handed-off') return null;
+  ) === 'handed-off';
+
+export const HandedOffCover: React.FC = () => {
+  if (!useHandedOff()) return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-labelledby="handed-off-cover-title"
       className={`${COVER_CLASS} z-quiz-lock-top`}
     >
@@ -56,19 +57,13 @@ export const HandedOffCover: React.FC = () => {
       <p className="max-w-sm text-sm text-slate-600">
         Finish your work in that tab.
       </p>
-    </div>
+    </FullPageDialog>
   );
 };
 
 const PopOutCover: React.FC = () => {
-  useEffect(() => {
-    markPopOutPending();
-    return clearPopOutPending;
-  }, []);
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-labelledby="pop-out-cover-title"
       className={`${COVER_CLASS} z-quiz-lock`}
     >
@@ -86,15 +81,16 @@ const PopOutCover: React.FC = () => {
       <p className="max-w-sm text-sm font-semibold text-slate-700">
         Use the pop out button on your class page.
       </p>
-    </div>
+    </FullPageDialog>
   );
 };
 
 let fullscreenHolds = 0;
 
-export const FullscreenCover: React.FC<{ required: boolean }> = ({
-  required,
-}) => {
+export const FullscreenCover: React.FC<{
+  required: boolean;
+  covered?: boolean;
+}> = ({ required, covered = false }) => {
   const isFullscreen = useSyncExternalStore(
     subscribeFullscreen,
     isFullscreenNow,
@@ -120,9 +116,17 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
     };
   }, [required]);
 
-  if (!required || isFullscreen) return null;
-  if (!fullscreenSupported())
-    return isSchoologyFrame() && !isAppleTouchDevice() ? <PopOutCover /> : null;
+  const waiting = required && !isFullscreen;
+  const supported = !waiting || fullscreenSupported();
+  const mustPopOut = !supported && isSchoologyFrame() && !isAppleTouchDevice();
+  useEffect(() => {
+    if (!mustPopOut) return;
+    markPopOutPending();
+    return clearPopOutPending;
+  }, [mustPopOut]);
+
+  if (!waiting || covered) return null;
+  if (!supported) return mustPopOut ? <PopOutCover /> : null;
 
   const enter = () => {
     setFailed(false);
@@ -130,9 +134,7 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-labelledby="fullscreen-cover-title"
       className="fixed inset-0 z-quiz-lock flex flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center"
     >
@@ -163,15 +165,21 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
       >
         {started ? 'Return to fullscreen' : 'Open'}
       </Button>
-    </div>
+    </FullPageDialog>
   );
 };
 
+type ProfileGate = ReturnType<typeof useSchoolProfileGate>;
+
+const isProfileCovering = ({ gate }: ProfileGate): boolean =>
+  gate !== 'off' && gate !== 'ok';
+
 export const SchoolProfileCover: React.FC<{
-  required: boolean;
+  profile: ProfileGate;
+  covered?: boolean;
   onBlockedChange?: (blocked: boolean) => void;
-}> = ({ required, onBlockedChange }) => {
-  const { gate, passedBefore, recheck } = useSchoolProfileGate(required);
+}> = ({ profile, covered = false, onBlockedChange }) => {
+  const { gate, passedBefore, recheck } = profile;
   const report = useEffectEvent((blocked: boolean) =>
     onBlockedChange?.(blocked)
   );
@@ -179,11 +187,9 @@ export const SchoolProfileCover: React.FC<{
     if (gate === 'off' || gate === 'checking') return;
     report(gate !== 'ok');
   }, [gate]);
-  if (gate === 'off' || gate === 'ok') return null;
+  if (covered || gate === 'off' || gate === 'ok') return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-labelledby={
         gate === 'checking' ? undefined : 'school-profile-cover-title'
       }
@@ -203,7 +209,7 @@ export const SchoolProfileCover: React.FC<{
           />
         )}
       </div>
-    </div>
+    </FullPageDialog>
   );
 };
 
@@ -214,11 +220,17 @@ export const PageProtectionGuards: React.FC<{
 }> = ({ protections, wholePage = false, onSchoolProfileBlocked }) => {
   useClipboardBlock(wholePage && protections.blockClipboard);
   usePrintBlock(protections.blockPrint);
+  const profile = useSchoolProfileGate(protections.schoolProfile === true);
+  const handedOff = useHandedOff();
   return (
     <>
-      <FullscreenCover required={protections.fullscreen} />
+      <FullscreenCover
+        required={protections.fullscreen}
+        covered={handedOff || isProfileCovering(profile)}
+      />
       <SchoolProfileCover
-        required={protections.schoolProfile === true}
+        profile={profile}
+        covered={handedOff}
         onBlockedChange={onSchoolProfileBlocked}
       />
       <HandedOffCover />
@@ -230,9 +242,15 @@ export const PageProtectionGuards: React.FC<{
 export const ResultsPageGuards: React.FC<{
   protection: ResultsProtection | undefined;
   schoolProfile: boolean;
-}> = ({ protection, schoolProfile }) => (
-  <>
-    <FullscreenCover required={protection?.fullscreenRequired === true} />
-    <SchoolProfileCover required={schoolProfile} />
-  </>
-);
+}> = ({ protection, schoolProfile }) => {
+  const profile = useSchoolProfileGate(schoolProfile);
+  return (
+    <>
+      <SchoolProfileCover profile={profile} />
+      <FullscreenCover
+        required={protection?.fullscreenRequired === true}
+        covered={isProfileCovering(profile)}
+      />
+    </>
+  );
+};

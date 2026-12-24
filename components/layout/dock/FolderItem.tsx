@@ -300,6 +300,7 @@ export const FolderItem = React.memo(
         >
           {isEditMode && (
             <button
+              aria-label={`Delete ${folder.name}`}
               {...tourFieldAttr('dock.folder-delete', 'folders', folder.id)}
               onClick={(e) => {
                 e.stopPropagation();

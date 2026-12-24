@@ -28,4 +28,21 @@ describe('bank slot row keyboard', () => {
     fireEvent.keyDown(row, { key: ' ' });
     expect(onSelect.mock.calls).toEqual([['s1'], ['s1']]);
   });
+
+  it('shows the remove button when it has keyboard focus', () => {
+    render(
+      <BankSlotRow
+        slot={slot}
+        eligibleCount={5}
+        isSelected={false}
+        onSelect={vi.fn()}
+        onRemove={vi.fn()}
+        dragHandleAttributes={{}}
+        dragHandleListeners={undefined}
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remove bank slot' })
+    ).toHaveClass('focus-visible:opacity-100');
+  });
 });

@@ -15,11 +15,7 @@ import activityWallSchema from './ActivityWall/settings.schema';
 import projectsSchema from './Projects/settings.schema';
 import stickersSchema from './stickers/settings.schema';
 import talkingToolSchema from './TalkingTool/settings.schema';
-import {
-  WIDGET_APPEARANCE_COMPONENTS,
-  WIDGET_SETTINGS_COMPONENTS,
-  WIDGET_SETTINGS_SCHEMAS,
-} from './WidgetRegistry';
+import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 vi.mock('@/context/dashboardCanvasStore');
 vi.mock('@/hooks/useHelpResources', () => ({
@@ -112,8 +108,6 @@ describe('notice-widget settings-drawer migrations', () => {
     (type) => {
       const widgetType = type as WidgetType;
       expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
-      expect(WIDGET_SETTINGS_COMPONENTS[widgetType]).toBeUndefined();
-      expect(WIDGET_APPEARANCE_COMPONENTS[widgetType]).toBeUndefined();
     }
   );
 

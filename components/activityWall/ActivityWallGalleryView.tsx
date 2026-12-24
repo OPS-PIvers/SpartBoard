@@ -17,6 +17,7 @@ import {
   normalizeActivityWallSession,
   normalizeActivityWallSubmission,
 } from '@/utils/activityWallNormalize';
+import { isPhotoWall } from '@/utils/activityWallTypes';
 import {
   LayoutRouter,
   WALL_IMAGE_SIZE_LABEL,
@@ -70,8 +71,9 @@ const isShareDoc = (raw: unknown): raw is SharedActivityWall => {
     typeof r.originalAuthor === 'string' &&
     typeof r.title === 'string' &&
     typeof r.prompt === 'string' &&
-    (r.mode === 'text' || r.mode === 'photo') &&
-    (r.identificationMode === 'anonymous' ||
+    (r.mode === undefined || r.mode === 'text' || r.mode === 'photo') &&
+    (r.identificationMode === undefined ||
+      r.identificationMode === 'anonymous' ||
       r.identificationMode === 'name' ||
       r.identificationMode === 'pin' ||
       r.identificationMode === 'name-pin') &&
@@ -223,19 +225,16 @@ export const ActivityWallGalleryView: React.FC = () => {
     { likes: flags.allowLikes, comments: flags.allowComments }
   );
 
+  const photoWall = !!session && isPhotoWall(session);
   const visibleSubmissions = useMemo(
     () =>
       prepareSubmissions(
         rawSubmissions.map((d) =>
-          normalizeActivityWallSubmission(
-            d.id,
-            d.data,
-            session?.mode === 'photo'
-          )
+          normalizeActivityWallSubmission(d.id, d.data, photoWall)
         ),
         'gallery'
       ),
-    [rawSubmissions, session?.mode]
+    [rawSubmissions, photoWall]
   );
 
   const driveVisibility = session?.driveVisibility;
@@ -302,7 +301,9 @@ export const ActivityWallGalleryView: React.FC = () => {
       engagement={engagement}
       flags={flags}
       identificationMode={
-        session?.identificationMode ?? state.share.identificationMode
+        session?.identificationMode ??
+        state.share.identificationMode ??
+        'anonymous'
       }
       driveSigninHint={driveSigninHint}
       onMediaError={handleMediaError}

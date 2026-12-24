@@ -14,6 +14,7 @@ import { useAuth } from '@/context/useAuth';
 import { markVideoRunClosed } from '@/components/widgets/VideoActivityWidget/videoActivityLifecycle';
 import { useDashboard } from '@/context/useDashboard';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
+import { useVideoActivityGradedResponses } from '@/hooks/useVideoActivityGradedResponses';
 import { useVideoActivityAssignments } from '@/hooks/useVideoActivityAssignments';
 import { logError } from '@/utils/logError';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
@@ -46,13 +47,17 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
     deactivateAssignment,
   } = useVideoActivityAssignments(user?.uid);
   const {
-    responses,
+    responses: ownResponses,
     liveSession,
     subscribeToSession,
     unsubscribeFromSession,
     unlockStudentAttempt,
     error: listenerError,
   } = useVideoActivitySessionTeacher();
+  const responses = useVideoActivityGradedResponses(
+    liveSession?.id,
+    ownResponses
+  );
 
   const assignment = useMemo(
     () => assignments.find((a) => a.id === assignmentId) ?? null,

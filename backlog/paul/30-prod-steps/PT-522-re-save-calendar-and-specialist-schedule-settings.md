@@ -1,0 +1,1 @@
+- [ ] **PT-522 You: save the Calendar and Specialist Schedule admin settings once on prod** (#8090, release #8102). Settings saved before this release may sit where the app can't find them. On prod, open Admin Settings > Access > Widgets, open each of the two widgets' settings, check the values, and press Save.

@@ -22,6 +22,7 @@ vi.mock('firebase/firestore', () => ({
   query: vi.fn(() => ({})),
   where: vi.fn(() => ({})),
   updateDoc: vi.fn(() => undefined),
+  onSnapshot: vi.fn(() => () => undefined),
   getDocs: vi.fn(() => ({ empty: false, docs: [{ id: 'sess-1' }] })),
 }));
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({

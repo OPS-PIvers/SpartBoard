@@ -376,6 +376,85 @@ describe('quiz run actions', () => {
     expect(session?.status).toBe('active');
   });
 
+  it.each([
+    ['reopen', 'added time', { extraMs: 5 * 60_000 }],
+    ['unlock', 'added time', { extraMs: 5 * 60_000 }],
+    ['reopen', 'a folded pause', { extraMs: 20 * 60_000 }],
+    ['unlock', 'a held pause', { extraMs: 0, pausedAt: NOW - 60_000 }],
+  ] as const)(
+    '%s clears %s and restarts the clock so no time is lost',
+    async (action, _kind, supportRun) => {
+      const stub = makeStubFirestore(
+        seed([
+          response('s1', {
+            status: 'completed',
+            completedAttempts: 1,
+            attemptStartedAt: NOW - 29 * 60_000,
+            supportRun,
+          }),
+        ])
+      );
+      await run(stub, action, quiz('s1'));
+      expect(stub.get(path)?.supportRun).toEqual(FieldValue.delete());
+      expect(stub.get(path)?.attemptStartedAt).toEqual(
+        FieldValue.serverTimestamp()
+      );
+      expect(stub.get(path)?.timeUp).toEqual(FieldValue.delete());
+    }
+  );
+
+  it.each(['reopen', 'unlock'] as const)(
+    '%s keeps the running clock when no time was held',
+    async (action) => {
+      const stub = makeStubFirestore(
+        seed([
+          response('s1', {
+            status: 'completed',
+            completedAttempts: 1,
+            attemptStartedAt: NOW - 10 * 60_000,
+            supportRun: { extraMs: 0 },
+          }),
+        ])
+      );
+      await run(stub, action, quiz('s1'));
+      expect(stub.get(path)?.supportRun).toEqual(FieldValue.delete());
+      expect(stub.get(path)?.attemptStartedAt).toBe(NOW - 10 * 60_000);
+    }
+  );
+
+  it.each([
+    [undefined, 35, true],
+    [1.5, 35, false],
+    [1.5, 46, true],
+    [2, 59, false],
+    [2, 61, true],
+    ['unlimited', 600, false],
+  ] as const)(
+    'with %s time at minute %i of 30, restarting the clock is %s',
+    async (multiplier, minutes, restarts) => {
+      const startedAt = NOW - minutes * 60_000;
+      const seeded = seed([
+        response('s1', {
+          status: 'completed',
+          completedAttempts: 1,
+          attemptStartedAt: startedAt,
+        }),
+      ]);
+      seeded['quiz_sessions/q1'].sessionMode = 'student';
+      seeded['quiz_sessions/q1'].timeLimitMinutes = 30;
+      const stub = makeStubFirestore(seeded);
+      await run(
+        stub,
+        'reopen',
+        quiz('s1'),
+        deps({ timeMultiplier: () => Promise.resolve(multiplier) })
+      );
+      expect(stub.get(path)?.attemptStartedAt).toEqual(
+        restarts ? FieldValue.serverTimestamp() : startedAt
+      );
+    }
+  );
+
   it('never reopens an ended quiz or an attempt still in progress', async () => {
     const ended = seed([response('s1', { status: 'completed' })]);
     ended['quiz_sessions/q1'].status = 'ended';

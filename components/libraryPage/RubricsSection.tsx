@@ -42,6 +42,7 @@ import {
   type RubricImportJob,
 } from '@/components/import/RubricImportFlow';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const plural = (n: number, one: string, other: string) =>
   `${n} ${n === 1 ? one : other}`;
@@ -149,10 +150,8 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
 
   if (open && 'rubric' in open) {
     return (
-      <div
+      <FullPageDialog
         className="fixed inset-0 z-modal flex flex-col bg-white"
-        role="dialog"
-        aria-modal="true"
         aria-label={open.rubric.title || 'New rubric'}
       >
         <RubricTableModal
@@ -167,7 +166,7 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
           editStructure
           asPage={{ backLabel: 'Back to Rubrics' }}
         />
-      </div>
+      </FullPageDialog>
     );
   }
 

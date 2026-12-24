@@ -25,6 +25,8 @@ import {
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
+import { PLC_VIDEO_RESULTS_FEATURE } from '@/utils/plcVideoResults';
+import { usePlcVideoActivities } from '@/hooks/usePlcVideoActivities';
 import { PlcNormingSection } from '@/components/plc/norming/PlcNormingSection';
 import { PlcCommentsThread } from '@/components/plc/comments/PlcCommentsThread';
 import { TargetChips } from '@/components/quiz/targets/TargetChips';
@@ -37,6 +39,7 @@ import {
 } from '@/utils/scoreColor';
 import {
   aggregateStatus,
+  earliestBySyncGroup,
   firstNonEmpty,
   formatShortDate,
   hasTeamAverage,
@@ -343,7 +346,10 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
   assessmentId,
 }) => {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const { user, canAccessFeature } = useAuth();
+  const { videoActivities } = usePlcVideoActivities(
+    canAccessFeature(PLC_VIDEO_RESULTS_FEATURE) ? plc.id : null
+  );
   const { addToast } = useDashboard();
   const { data: assessments, loading: assessmentsLoading } =
     usePlcAssessmentsData({ flashcards: true });
@@ -438,8 +444,12 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
     );
   }
 
+  const videoTitle =
+    assessment?.kind === 'video-activity'
+      ? earliestBySyncGroup(videoActivities).get(assessment.syncGroupId)?.title
+      : undefined;
   const title =
-    firstNonEmpty([assessment?.title, aggregate?.title]) ??
+    firstNonEmpty([assessment?.title, aggregate?.title, videoTitle]) ??
     t('plcDashboard.assessmentDetail.untitled', {
       defaultValue: 'Untitled assessment',
     });

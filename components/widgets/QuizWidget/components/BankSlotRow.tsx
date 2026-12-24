@@ -105,7 +105,7 @@ export const BankSlotRow = React.memo(function BankSlotRow({
         variant="danger-hover"
         size="xs"
         shape="tight"
-        className="opacity-0 group-hover:opacity-100"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         {...tourFieldAttr('quiz-banks.slot-remove-icon', 'quiz', slot.id)}
         onClick={(e) => {
           e.stopPropagation();

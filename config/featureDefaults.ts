@@ -1472,6 +1472,25 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'excluded-student-count': {
+    label: 'Skipped student count',
+    icon: UsersRound,
+    description:
+      'Assignment cards show how many students were skipped when assigned.',
+    previewWidgets: [
+      'quiz',
+      'video-activity',
+      'flashcards',
+      'guided-learning',
+      'miniApp',
+      'writing',
+    ],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'staff-audience': {
     label: 'Assign to staff',
     icon: UsersRound,

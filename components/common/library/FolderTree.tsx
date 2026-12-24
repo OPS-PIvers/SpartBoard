@@ -664,6 +664,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
           <li
             key={folder.id}
             role="treeitem"
+            aria-selected={isSelected}
             aria-expanded={hasChildren ? isExpanded : undefined}
           >
             <FolderRow

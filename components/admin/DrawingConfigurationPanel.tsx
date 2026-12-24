@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -20,6 +20,7 @@ interface DrawingConfigurationPanelProps {
 export const DrawingConfigurationPanel: React.FC<
   DrawingConfigurationPanelProps
 > = ({ config, onChange }) => {
+  const fieldId = useId();
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
@@ -84,11 +85,15 @@ export const DrawingConfigurationPanel: React.FC<
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-6">
         {/* Default Brush Thickness */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block flex items-center gap-1.5">
+          <label
+            htmlFor={`${fieldId}-default-brush-thickness`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block flex items-center gap-1.5"
+          >
             <Pencil className="w-3 h-3" /> Default Brush Thickness
           </label>
           <div className="flex items-center gap-4 px-2">
             <input
+              id={`${fieldId}-default-brush-thickness`}
               type="range"
               {...tourFieldAttr(
                 'admin.widget-config.field',

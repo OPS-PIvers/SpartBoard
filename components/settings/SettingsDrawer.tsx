@@ -64,8 +64,6 @@ export type SettingsDrawerProps = {
   updateConfig: UpdateConfig;
   globalStyle: GlobalStyle;
   schema?: WidgetSettingsSchema | null;
-  legacySettingsContent?: React.ReactNode;
-  legacyStyleContent?: React.ReactNode;
   readOnly?: boolean;
   isAdmin?: boolean;
   profileLoaded?: boolean;
@@ -114,8 +112,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
   updateConfig,
   globalStyle,
   schema,
-  legacySettingsContent,
-  legacyStyleContent,
   readOnly = false,
   isAdmin = false,
   profileLoaded = true,
@@ -199,7 +195,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       toolLabel,
       followLeader,
       t,
-      surface: 'drawer' as const,
     }),
     [
       config,
@@ -444,9 +439,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     ) : (
       <p className="text-sm text-slate-700">
         {t('widgetSettings.common.noMatches', { query })}
-        {schema === null
-          ? ` ${t('widgetSettings.common.legacyNotIndexed')}`
-          : ''}
       </p>
     );
   } else if (activeTab === 'settings') {
@@ -465,18 +457,7 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       );
     } else if (schema === null) {
       body = (
-        <>
-          {legacySettingsContent ?? (
-            <p className="text-sm text-slate-700">
-              {t('widgetSettings.common.empty')}
-            </p>
-          )}
-          <WidgetPreviewOptIns
-            widget={widget}
-            headingClass={sectionHeading}
-            className="mt-5"
-          />
-        </>
+        <WidgetPreviewOptIns widget={widget} headingClass={sectionHeading} />
       );
     } else {
       body = (
@@ -513,7 +494,7 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     const contentTier = styleSections.find((section) => section.id === 'style');
     body = (
       <div className="flex flex-col gap-5">
-        {schema ? (
+        {schema && (
           <>
             <SchemaRenderer
               schema={schema}
@@ -532,8 +513,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
               </section>
             )}
           </>
-        ) : (
-          <>{legacyStyleContent}</>
         )}
         <section data-filter-section="window">
           <div className={sectionHeading}>{resolve('style.windowTier')}</div>

@@ -151,7 +151,7 @@ export const BoardCard: React.FC<BoardCardProps> = ({
       {/* Reserve right-side runway for the absolute-positioned action row
           below. Without this padding the metadata + collection badge run
           under the Share/Duplicate/Pin icons on narrower cards. */}
-      <div className="text-xxs text-slate-400 mb-1 pr-24">
+      <div className="text-xxs text-slate-500 mb-1 pr-24">
         {widgetCount} widgets · edited {lastEdited}
       </div>
       {claudeBadge && (
@@ -290,7 +290,7 @@ export const BoardCardDragPreview: React.FC<{
       <div className="text-sm font-bold text-slate-800 truncate mb-1">
         {board.name}
       </div>
-      <div className="text-xxs text-slate-400 mb-1">{widgetCount} widgets</div>
+      <div className="text-xxs text-slate-500 mb-1">{widgetCount} widgets</div>
       {collectionBadge &&
         (collectionBadge.color ? (
           <div

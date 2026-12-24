@@ -141,6 +141,7 @@ export const TalkingToolCategoriesEditor: React.FC<Props> = ({
                 placeholder="Category Label"
               />
               <input
+                aria-label="Category color"
                 type="color"
                 {...tourFieldAttr(
                   'admin.widget-config.field',

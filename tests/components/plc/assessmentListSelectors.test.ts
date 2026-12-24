@@ -147,8 +147,45 @@ describe('buildAssessmentRows', () => {
       questionCount: null,
       sharedByName: null,
     });
-    expect(rows.some((r) => r.id === 'v1')).toBe(false);
     expect(rows.some((r) => r.id === 'library:g-lib')).toBe(true);
+  });
+
+  it('lists a video assessment with the video library question count', () => {
+    const rows = buildAssessmentRows({
+      assessments: [
+        makeAssessment({
+          id: 'v1',
+          kind: 'video-activity',
+          syncGroupId: 'g-vid',
+          title: '',
+        }),
+      ],
+      aggregates: [],
+      libraryEntries: [makeEntry({ syncGroupId: 'g-vid', questionCount: 99 })],
+      videoEntries: [
+        {
+          id: 'pv1',
+          title: 'Cell video',
+          youtubeUrl: '',
+          questionCount: 6,
+          syncGroupId: 'g-vid',
+          sharedBy: 'u1',
+          sharedByEmail: 'a@x.org',
+          sharedByName: 'Ada',
+          sharedAt: 1,
+          updatedAt: 1,
+        },
+      ],
+      memberUids: ['u1'],
+    });
+    expect(rows.find((r) => r.id === 'v1')).toMatchObject({
+      kind: 'video-activity',
+      title: 'Cell video',
+      questionCount: 6,
+      plcQuizId: null,
+      sharedByName: null,
+    });
+    expect(rows.some((r) => r.id === 'library:g-vid')).toBe(true);
   });
 
   it('joins assessments to aggregates and library entries', () => {
@@ -205,12 +242,9 @@ describe('buildAssessmentRows', () => {
     });
   });
 
-  it('skips deleted assessments, deleted entries and non-quiz kinds', () => {
+  it('skips deleted assessments and deleted entries', () => {
     const rows = buildAssessmentRows({
-      assessments: [
-        makeAssessment({ id: 'gone', deletedAt: 10 }),
-        makeAssessment({ id: 'va', kind: 'video-activity', syncGroupId: 'v' }),
-      ],
+      assessments: [makeAssessment({ id: 'gone', deletedAt: 10 })],
       aggregates: [],
       libraryEntries: [makeEntry({ deletedAt: 5 })],
       memberUids: ['u1'],

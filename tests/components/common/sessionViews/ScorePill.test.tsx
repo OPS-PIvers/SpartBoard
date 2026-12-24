@@ -7,7 +7,7 @@ describe('ScorePill', () => {
     render(<ScorePill score={90} display="percent" />);
     const pill = screen.getByTestId('score-pill');
     expect(pill).toHaveTextContent('90%');
-    expect(pill.className).toContain('text-emerald-600');
+    expect(pill.className).toContain('text-emerald-700');
   });
 
   it('renders count form as answered/total', () => {

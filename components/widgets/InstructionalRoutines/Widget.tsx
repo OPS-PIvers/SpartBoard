@@ -639,6 +639,7 @@ const InstructionalRoutinesBody: React.FC<{ widget: WidgetData }> = ({
             style={{ padding: '1em' }}
           >
             <button
+              aria-label="Back"
               onClick={() =>
                 updateWidget(widget.id, {
                   config: { ...config, selectedRoutineId: null },

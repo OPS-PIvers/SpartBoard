@@ -185,6 +185,7 @@ describe('MyAssignmentsPage bell period', () => {
     render(<MyAssignmentsPage />);
     expect(sidebarOrder()).toEqual(['Biology', 'Algebra', 'Art']);
     expect(heading()).toBe('Biology');
+    expect(document.title).toBe('Assignments · SpartBoard');
   });
 
   it('opens the Overview when no class is in session', () => {

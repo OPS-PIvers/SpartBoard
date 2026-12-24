@@ -33,7 +33,10 @@ import {
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { logError } from '@/utils/logError';
 import { sanitizeBoardForRecipient } from '@/utils/dashboardSanitize';
-import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
+import {
+  hydrateBoardListMiniApps,
+  hydrateBoardMiniApps,
+} from '@/utils/hydrateMiniAppHtml';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
@@ -56,11 +59,26 @@ const hydrateTarget = async (
   ownerUid: string | undefined,
   onTooLarge: () => void
 ): Promise<SaveTemplateTarget> => {
-  const fill = (board: Dashboard) =>
-    hydrateBoardMiniApps(board, ownerUid, undefined, onTooLarge);
-  return target.kind === 'board'
-    ? { kind: 'board', dashboard: await fill(target.dashboard) }
-    : { ...target, boards: await Promise.all(target.boards.map(fill)) };
+  if (target.kind === 'board') {
+    return {
+      kind: 'board',
+      dashboard: await hydrateBoardMiniApps(
+        target.dashboard,
+        ownerUid,
+        undefined,
+        onTooLarge
+      ),
+    };
+  }
+  return {
+    ...target,
+    boards: await hydrateBoardListMiniApps(
+      target.boards,
+      ownerUid,
+      undefined,
+      onTooLarge
+    ),
+  };
 };
 
 export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
@@ -483,6 +501,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                     )}
                     key={b.id}
                     onClick={() => toggleBuilding(b.id)}
+                    aria-pressed={newBuildings.includes(b.id)}
                     className={`px-3 py-1 rounded-full text-xs font-bold border transition-all ${
                       newBuildings.includes(b.id)
                         ? 'bg-brand-blue-primary text-white border-brand-blue-primary'

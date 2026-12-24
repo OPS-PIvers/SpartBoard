@@ -128,6 +128,7 @@ export const BackgroundsCustomGradientPicker: React.FC<
               type="button"
               onClick={() => setAngle(d.angle)}
               aria-label={t(d.labelKey)}
+              aria-pressed={active}
               className={`flex-1 p-2 rounded-md transition-colors ${
                 active
                   ? 'bg-brand-blue-primary text-white'

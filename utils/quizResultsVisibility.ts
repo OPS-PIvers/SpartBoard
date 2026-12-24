@@ -202,3 +202,13 @@ export function publishedScorePoints(
 export function formatScorePoints(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
+
+export function resultsPublishedToStudent(
+  session: Parameters<typeof resolveResultsVisibility>[0],
+  response: Parameters<typeof resolveResultsVisibility>[1]
+): boolean {
+  const published = resolveResultsVisibility(session, response);
+  return published.source === 'student'
+    ? published.visibility !== 'none'
+    : (session?.scoreVisibility ?? 'none') !== 'none';
+}

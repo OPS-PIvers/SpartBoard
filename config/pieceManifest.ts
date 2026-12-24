@@ -1260,6 +1260,8 @@ export const pieceHugs = (value: string): boolean => {
 export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AlertOverlay: 'Focus wrapper for full-page student alerts.',
   AIGeneratorOverlay: 'Full-screen AI progress overlay, not a layout part.',
+  FullPageDialog: 'Focus wrapper for a page that covers the board.',
+  CardKeyTarget: 'Invisible keyboard button laid over a caller card.',
   PageLoader: 'Fills the whole window while a page loads.',
   LoaderMark: 'The moving mark inside PageLoader.',
   PageSkeleton: 'Fills the page area under a header while it loads.',
@@ -1342,9 +1344,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   TabExitsPopover: 'Needs live student tab data.',
   TabStrikeWarning: 'Student page warning.',
   TabWarningModal: 'A whole dialog.',
-  TextSizePresetSettings: 'A settings drawer section bound to widget config.',
   ToastContainer: 'App-wide toast host.',
-  TypographySettings: 'A settings drawer section bound to widget config.',
   UniversalStyleSettings: 'A settings drawer section bound to widget config.',
   WidgetAccentScope: 'Context wrapper, renders no box.',
   WidgetAnnotateToolbar: 'Board annotation toolbar.',
@@ -1376,6 +1376,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
     'A whole Assign settings section bound to its assignment.',
   AssignmentArchiveCard: 'Needs a saved assignment.',
   AssignmentClassNames: 'Reads the teacher rosters.',
+  ExcludedStudentCount: 'Needs a saved assignment.',
   AssignedMergeDialog: 'A whole dialog.',
   AssignmentClassesModal: 'A whole dialog.',
   AttemptLimitRow:
