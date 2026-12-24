@@ -674,6 +674,9 @@ async function attachCartridgeImages(
 }
 
 const NOT_A_CARTRIDGE =
+  'That doesn’t look like an LMS export. Upload the .imscc file your LMS gave you.';
+
+const NOT_AN_LMS_EXPORT =
   'That doesn’t look like an LMS export. Upload the .imscc or .zip file your LMS gave you.';
 
 export async function readCartridge(
@@ -688,9 +691,9 @@ export async function readCartridge(
   try {
     zip = await new JSZip().loadAsync(file);
   } catch {
-    throw new Error(NOT_A_CARTRIDGE);
+    throw new Error(NOT_AN_LMS_EXPORT);
   }
-  if (!zip.file(MANIFEST)) throw new Error(NOT_A_CARTRIDGE);
+  if (!zip.file(MANIFEST)) throw new Error(NOT_AN_LMS_EXPORT);
 
   const found: Array<{ title: string; items: Element[] }> = [];
   for (const entry of zip.file(/\.xml$/i)) {

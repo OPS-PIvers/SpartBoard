@@ -22,6 +22,14 @@ import { useLiveSession } from '@/hooks/useLiveSession';
 import { Z_INDEX } from '@/config/zIndex';
 import { Dashboard } from '@/types';
 
+vi.mock('@/hooks/useQuizDocumentImportSettings', async () => {
+  const { DEFAULT_QUIZ_DOCUMENT_IMPORT_SETTINGS } =
+    await import('@/config/quizDocumentImport');
+  return {
+    useQuizDocumentImportSettings: () => DEFAULT_QUIZ_DOCUMENT_IMPORT_SETTINGS,
+  };
+});
+
 const legacyCtxValue = {
   activeDashboard: null,
   selectedWidgetId: null,

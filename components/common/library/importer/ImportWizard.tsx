@@ -229,7 +229,7 @@ export function ImportWizard<TData>({
     ? `${baseUploadHint} or ${namedExtra.hint}`
     : `${uploadHint}${adapter.bulkSource ? ` or ${adapter.bulkSource.accept}` : ''}`;
   const wrongFileHint = namedExtra
-    ? `Choose a ${baseUploadHint} file or ${namedExtra.noun}.`
+    ? `Select a ${baseUploadHint} file or ${namedExtra.noun}.`
     : `Choose a ${uploadHint === 'File' ? 'supported' : uploadHint} file${adapter.bulkSource ? ` or a ${adapter.bulkSource.accept} file` : ''}.`;
 
   const runParse = async (

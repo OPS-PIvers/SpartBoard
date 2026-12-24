@@ -118,7 +118,7 @@ describe('Question bank import — LMS export (.zip)', () => {
     });
     expect(
       await screen.findByText(
-        'That file can’t be imported here. Choose a CSV file or an LMS export (.zip or .imscc).'
+        'That file can’t be imported here. Select a CSV file or an LMS export (.zip or .imscc).'
       )
     ).toBeInTheDocument();
   });

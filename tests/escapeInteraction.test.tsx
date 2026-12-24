@@ -13,6 +13,14 @@ import {
 } from '@/context/DashboardContextValue';
 import { Dashboard, WidgetData, GlobalStyle } from '@/types';
 
+vi.mock('@/hooks/useQuizDocumentImportSettings', async () => {
+  const { DEFAULT_QUIZ_DOCUMENT_IMPORT_SETTINGS } =
+    await import('@/config/quizDocumentImport');
+  return {
+    useQuizDocumentImportSettings: () => DEFAULT_QUIZ_DOCUMENT_IMPORT_SETTINGS,
+  };
+});
+
 vi.mock('@/hooks/useImportConversionSettings', async () => {
   const { normalizeImportConversionSettings } =
     await import('@/config/importConversion');

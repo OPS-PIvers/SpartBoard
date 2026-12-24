@@ -314,6 +314,25 @@ const isGoogleSlides = (url: string | undefined): boolean => {
   }
 };
 
+const LMS_EXPORT_ZIP = /\.zip$/i;
+
+export interface BoardDropGates {
+  courseImport: boolean;
+  quizDocuments: boolean;
+}
+
+export function boardDropOffers(
+  file: File,
+  allowed: (target: ImportTarget, source: PendingSource) => boolean,
+  gates: BoardDropGates
+): boolean {
+  if (LMS_EXPORT_ZIP.test(file.name) && !gates.quizDocuments) return false;
+  return (
+    targetChoices({ file }, allowed).targets.length > 0 ||
+    (/\.imscc$/i.test(file.name) && gates.courseImport)
+  );
+}
+
 export function importSourceKind(source: PendingSource): ImportSourceKind {
   const file = source.file;
   if (file) {

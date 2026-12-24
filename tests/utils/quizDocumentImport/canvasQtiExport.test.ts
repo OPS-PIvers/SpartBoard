@@ -2,7 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import JSZip from 'jszip';
-import { readQuizDocument } from '@/utils/quizDocumentImport';
+import {
+  readCartridgeBanks,
+  readCourseMaterials,
+  readQuizDocument,
+} from '@/utils/quizDocumentImport';
 import { documentKind } from '@/utils/quizDocumentImport/fileKind';
 
 const FIXTURE = join(__dirname, 'fixtures', 'canvasQti');
@@ -79,5 +83,32 @@ describe('a Canvas QTI quiz export (.zip)', () => {
     await expect(
       readQuizDocument(new File(['plain text'], 'renamed.zip'))
     ).rejects.toThrow(/LMS export/);
+  });
+});
+
+describe('the not-an-LMS-export message', () => {
+  const noManifest = async (name: string): Promise<File> => {
+    const zip = new JSZip();
+    zip.file('notes.txt', 'hello');
+    return new File([await zip.generateAsync({ type: 'blob' })], name);
+  };
+
+  it('names .zip only on the flagged quiz and bank reader', async () => {
+    await expect(
+      readQuizDocument(await noManifest('notes.zip'))
+    ).rejects.toThrow(
+      'That doesn’t look like an LMS export. Upload the .imscc or .zip file your LMS gave you.'
+    );
+  });
+
+  it('names only .imscc on the Schoology export and whole course readers', async () => {
+    const imsccOnly =
+      'That doesn’t look like an LMS export. Upload the .imscc file your LMS gave you.';
+    await expect(
+      readCartridgeBanks(await noManifest('course.imscc'), 'x')
+    ).rejects.toThrow(imsccOnly);
+    await expect(
+      readCourseMaterials(await noManifest('course.imscc'), 'x')
+    ).rejects.toThrow(imsccOnly);
   });
 });
