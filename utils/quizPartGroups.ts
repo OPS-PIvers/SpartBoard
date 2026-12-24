@@ -98,6 +98,15 @@ export function positionMatches(
 export const partGateNote = (partLabel = 'Part B'): string =>
   `Part A must be correct in order to earn credit for ${partLabel}.`;
 
+export function gatedPartLetter(
+  question: GatedQuestion,
+  questions: readonly GatedQuestion[]
+): string | undefined {
+  return gatePartFor(question, questions)
+    ? partLetters(questions).get(question.id)
+    : undefined;
+}
+
 export function questionPartLabels(
   questions: readonly PartQuestion[]
 ): Map<string, string> {

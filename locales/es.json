@@ -2518,6 +2518,7 @@
     "cardBank": "Tarjetas",
     "inCardBank": "{{name}}, en las tarjetas",
     "inCategory": "{{name}}, en {{category}}",
+    "unusedCards": "Es posible que no se usen algunas tarjetas.",
     "putInCategory": "Poner la tarjeta en {{category}}",
     "returnToCards": "Devolver la tarjeta",
     "cardDrag": {

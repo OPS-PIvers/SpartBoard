@@ -2169,7 +2169,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       plcId?: string
     ): Promise<string> => {
       const dashboard = withoutTransient(withTourWidgets);
-      if (!plcId && !isAdmin && driveService) {
+      const staysLive =
+        intendedMode === 'synced' || intendedMode === 'view-only';
+      if (!plcId && !isAdmin && driveService && !staysLive) {
         try {
           const { driveFileId: _backupId, ...shareCopy } =
             scrubDashboardPII(dashboard);

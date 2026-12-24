@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { useDialog } from '@/context/useDialog';
 import { useStudentAuth } from '@/context/useStudentAuth';
 import { studentPeriodKeys } from '@/utils/periodAccess';
 import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
@@ -73,6 +74,7 @@ const WritingPiecePage: React.FC<{
   signedIn: boolean;
 }> = ({ session, studentUid, signedIn }) => {
   const now = useMinuteClock();
+  const { showConfirm } = useDialog();
   const pointer = useStudentAssignmentPointer(studentUid, session.id, true, {
     sessionId: session.id,
     teacherUid: session.teacherUid,
@@ -118,6 +120,18 @@ const WritingPiecePage: React.FC<{
   const flushBeforeLeave = piece.flushBeforeLeave;
   const onDone = () => {
     void flushBeforeLeave().finally(goBack);
+  };
+
+  const submit = async () => {
+    if (
+      view.submitIsFinal &&
+      !(await showConfirm("You can't change it after this.", {
+        title: 'Submit your writing?',
+        confirmLabel: 'Submit',
+      }))
+    )
+      return;
+    await piece.turnIn();
   };
 
   const protections = effectivePageProtections(session, override);
@@ -248,7 +262,7 @@ const WritingPiecePage: React.FC<{
                 : null,
           contextMenuOff: override?.spellingHelp !== true,
           onStart: () => void piece.start(),
-          onTurnIn: () => void piece.turnIn(),
+          onTurnIn: () => void submit(),
           onTakeBack: () => void piece.takeBack(),
           onContinueHere: () => void piece.start(),
           onDismissUnsent: piece.dismissUnsent,

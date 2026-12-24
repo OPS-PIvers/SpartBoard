@@ -75,6 +75,7 @@ export interface WritingPageView {
   turnInBlockedBy: 'empty' | 'too-short' | 'too-long' | 'offline' | null;
   wordGap: number;
   showTakeBack: boolean;
+  submitIsFinal: boolean;
   saveState: WritingSaveState | null;
 }
 
@@ -155,6 +156,7 @@ export function deriveWritingView(args: {
     turnInBlockedBy: null,
     wordGap: 0,
     showTakeBack: false,
+    submitIsFinal: false,
     saveState: null,
   };
   if (!session || response === undefined) return base;
@@ -162,15 +164,21 @@ export function deriveWritingView(args: {
   if (response === null)
     return { ...base, mode: closed ? 'closed' : 'not-started' };
   const status = deriveWritingStatus(response);
-  if (status === 'turned-in') {
-    const block = takeBackBlock(status, {
+  const takeBackBlocked =
+    takeBackBlock('turned-in', {
       now,
       dueAt: resolveWritingDueAt(session, response.classId, pointer?.dueAt),
       hasFeedback: false,
       timed: isNum(response.deadlineAt),
       closeAt: resolveWritingCloseAt(session, pointer?.closeAt),
-    });
-    return { ...base, mode: 'turned-in', status, showTakeBack: block === null };
+    }) !== null;
+  if (status === 'turned-in') {
+    return {
+      ...base,
+      mode: 'turned-in',
+      status,
+      showTakeBack: !takeBackBlocked,
+    };
   }
   if (status === 'returned') return { ...base, mode: 'returned', status };
   if (closed) return { ...base, mode: 'closed', status };
@@ -192,6 +200,7 @@ export function deriveWritingView(args: {
     status,
     editable: !tab.turningIn && !paused,
     showTurnIn: true,
+    submitIsFinal: takeBackBlocked,
     turnInBlockedBy:
       wordCount === 0
         ? 'empty'

@@ -8120,7 +8120,8 @@ export type GlobalFeature =
   | 'widget-links'
   | 'prompt-live-italic'
   | 'excluded-student-count'
-  | 'schoology-unopened-scores';
+  | 'schoology-unopened-scores'
+  | 'quiz-skip-students';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';
