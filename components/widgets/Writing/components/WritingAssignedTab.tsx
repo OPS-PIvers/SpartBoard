@@ -587,7 +587,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
       case 'resume':
         return onClassAction(kind, classKey);
       case 'monitor':
-        return onMonitor(r);
+        return onMonitor(r, classKey);
       default:
         return onResults(r);
     }

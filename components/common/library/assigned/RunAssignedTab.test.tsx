@@ -168,6 +168,32 @@ describe('RunAssignedTab', () => {
   });
 
   it.each(['onMonitor', 'onResults'] as const)(
+    'Monitor on a list row for several classes carries the current class through %s',
+    async (via) => {
+      const open = vi.fn();
+      renderTab(
+        [
+          ma({
+            periodAccess: {
+              p1: row('Period 1', { closedAt: NOW - 1000 }),
+              p2: row('Period 2', { state: 'open' }),
+            },
+          }),
+        ],
+        {},
+        undefined,
+        undefined,
+        { onMonitor: undefined, [via]: open }
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Monitor' }));
+      expect(open).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'a1' }),
+        'p2'
+      );
+    }
+  );
+
+  it.each(['onMonitor', 'onResults'] as const)(
     'Monitor on a class row carries that class through %s',
     async (via) => {
       const open = vi.fn();

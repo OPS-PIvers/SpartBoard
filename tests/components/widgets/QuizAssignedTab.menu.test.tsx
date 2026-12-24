@@ -491,3 +491,43 @@ describe('Quiz Assigned row skipped students', () => {
     );
   });
 });
+
+describe('Quiz Assigned old list row', () => {
+  it('opens the monitor on the current class from a row for several classes', () => {
+    const onMonitor = vi.fn();
+    render(
+      <AssignedResponsesFixture.Provider value={{ a1: [] }}>
+        <QuizAssignedTab
+          assignments={[
+            quiz({
+              periodAccess: {
+                p1: pa('Period 1', { closedAt: NOW - 1000 }),
+                p2: pa('Period 2', { state: 'open' }),
+              },
+            }),
+          ]}
+          loading={false}
+          quizzes={[]}
+          rosters={[]}
+          lifecycle={{
+            pauseAssignment: vi.fn(),
+            resumeAssignment: vi.fn(),
+            deactivateAssignment: vi.fn(),
+            reopenAssignment: vi.fn(),
+          }}
+          emptyTitle="Nothing active"
+          emptySub="Assign a quiz from the Library."
+          onMonitor={onMonitor}
+          onResults={vi.fn()}
+          legacyPrimary={() => null}
+          menu={() => []}
+        />
+      </AssignedResponsesFixture.Provider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Monitor' }));
+    expect(onMonitor).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a1' }),
+      'p2'
+    );
+  });
+});

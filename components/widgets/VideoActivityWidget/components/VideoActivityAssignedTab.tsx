@@ -569,7 +569,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
       case 'resume':
         return onClassAction(kind, classKey);
       case 'monitor':
-        return onMonitor(a);
+        return onMonitor(a, classKey);
       case 'publish':
         return (onPublish ?? onResults)(a);
       default:

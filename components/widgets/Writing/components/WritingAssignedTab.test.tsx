@@ -173,3 +173,27 @@ describe('WritingAssignedTab settings', () => {
     expect(screen.queryByText('editing writing s1')).toBeNull();
   });
 });
+
+describe('WritingAssignedTab old list monitor', () => {
+  it('opens the monitor on the current class from a row for several classes', () => {
+    const onMonitor = vi.fn();
+    renderTab({
+      split: false,
+      onMonitor,
+      records: [
+        {
+          ...record,
+          periodAccess: {
+            c1: { ...row('Period 1'), state: 'closed', closedAt: 1 },
+            c2: row('Period 2'),
+          },
+        } as unknown as WritingAssignmentRecord,
+      ],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Monitor' }));
+    expect(onMonitor).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 's1' }),
+      'c2'
+    );
+  });
+});

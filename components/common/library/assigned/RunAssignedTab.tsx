@@ -560,7 +560,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'resume':
         return () => onClassAction(kind, classKey);
       case 'monitor':
-        return monitor ? () => monitor(a) : null;
+        return monitor ? () => monitor(a, classKey) : null;
       case 'publish': {
         const publish = onPublish ?? onResults;
         return publish ? () => publish(a) : null;
