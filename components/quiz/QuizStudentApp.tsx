@@ -224,6 +224,7 @@ import {
 } from '@/types';
 import {
   learningReturnHref,
+  studentWorkHomeHref,
   tabWarningsOn,
 } from '@/config/professionalLearning';
 import { ReturnToAssignmentsButton } from './ReturnToAssignmentsButton';
@@ -6396,6 +6397,7 @@ export const PublishedScoreReview: React.FC<{
       : '',
   });
 
+  const homeHref = studentWorkHomeHref(session);
   useEffect(() => {
     if (!lockedOut || embedded) return;
     try {
@@ -6404,8 +6406,8 @@ export const PublishedScoreReview: React.FC<{
       // sessionStorage may be disabled (privacy mode); the page will just
       // open on its default filter, which is fine.
     }
-    window.location.assign('/my-assignments');
-  }, [lockedOut, embedded]);
+    window.location.assign(homeHref);
+  }, [lockedOut, embedded, homeHref]);
 
   if (lockedOut && embedded) {
     return (

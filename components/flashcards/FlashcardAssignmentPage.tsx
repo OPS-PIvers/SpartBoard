@@ -48,7 +48,10 @@ import {
   sanitizeFlashcardStudyState,
 } from './adapters';
 import { FlashcardCheckResults } from './FlashcardCheckResults';
-import { learningReturnHref } from '@/config/professionalLearning';
+import {
+  learningReturnHref,
+  studentWorkHomeHref,
+} from '@/config/professionalLearning';
 import { TabStrikeWarning } from '@/components/common/TabWarningModal';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
 import {
@@ -169,15 +172,23 @@ export const FlashcardAssignmentFrame: React.FC<{
   isCheck: boolean;
   banner: string | null;
   moduleHref?: string | null;
+  homeHref?: string;
   children: React.ReactNode;
-}> = ({ title, isCheck, banner, moduleHref, children }) => {
+}> = ({
+  title,
+  isCheck,
+  banner,
+  moduleHref,
+  homeHref = '/my-assignments',
+  children,
+}) => {
   const { t } = useTranslation();
   return (
     <div className="flex h-screen h-dvh flex-col overflow-hidden bg-slate-100">
       <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 shadow-xs sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <a
-            href={moduleHref ?? '/my-assignments'}
+            href={homeHref}
             aria-label={
               moduleHref
                 ? t('quizStudent.common.backToModule')
@@ -935,6 +946,7 @@ export const FlashcardAssignmentPage: React.FC<{
       isCheck={isCheck}
       banner={banner}
       moduleHref={learningReturnHref(session)}
+      homeHref={studentWorkHomeHref(session)}
     >
       {body}
     </FlashcardAssignmentFrame>

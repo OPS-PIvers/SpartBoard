@@ -36,6 +36,8 @@ interface MockClaims {
   studentRole?: unknown;
   orgId?: unknown;
   classIds?: unknown;
+  email?: string;
+  email_verified?: boolean;
 }
 
 function buildMockUser(uid: string, claims: MockClaims) {
@@ -75,6 +77,8 @@ function renderProvider() {
   );
 }
 
+const assign = vi.fn();
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(firebaseAuth.onIdTokenChanged).mockImplementation(() => vi.fn());
@@ -86,7 +90,7 @@ beforeEach(() => {
   Object.defineProperty(window, 'location', {
     configurable: true,
     writable: true,
-    value: { ...window.location, pathname: '/', assign: vi.fn() },
+    value: { ...window.location, pathname: '/', assign },
   });
 });
 
@@ -148,6 +152,31 @@ describe('StudentAuthContext — claim validation', () => {
     });
     expect(firebaseAuth.signOut).toHaveBeenCalledTimes(1);
     expect(firebaseAuth.signOut).toHaveBeenCalledWith(auth);
+  });
+
+  it('sends a signed-in staff member to the student sign-in without signing them out', async () => {
+    window.location.pathname = '/my-assignments';
+    renderProvider();
+    const listener = captureListener();
+    const user = buildMockUser('teacher-1', {
+      email: 'pat@orono.k12.mn.us',
+      email_verified: true,
+    });
+    Object.defineProperty(auth, 'currentUser', {
+      configurable: true,
+      writable: true,
+      value: user,
+    });
+
+    await act(async () => {
+      listener(user);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('status').textContent).toBe('unauthenticated');
+    });
+    expect(assign).toHaveBeenCalledWith('/student/login?reason=invalid-claims');
+    expect(firebaseAuth.signOut).not.toHaveBeenCalled();
   });
 
   it('rejects an empty classIds array and signs out', async () => {

@@ -6,6 +6,7 @@ import {
   positionByName,
   roleEntryOf,
   staffEmailOf,
+  studentWorkHomeHref,
   tabWarningsOn,
 } from '@/config/professionalLearning';
 
@@ -14,6 +15,24 @@ const positions = [
   { id: 'para', name: 'Para' },
   { id: 'office', name: 'Office Staff' },
 ];
+
+describe('studentWorkHomeHref', () => {
+  it('sends staff to Professional Learning and students to their assignments', () => {
+    const folded = { plModuleId: 'staff-quiz-s1', plPartId: 'activity' };
+    expect(studentWorkHomeHref({ audience: 'staff', ...folded })).toBe(
+      '/learning'
+    );
+    expect(studentWorkHomeHref({ audience: 'staff' })).toBe('/learning');
+    expect(
+      studentWorkHomeHref({
+        audience: 'staff',
+        plModuleId: 'm1',
+        plPartId: 'p1',
+      })
+    ).toBe('/learning?module=m1&part=p1');
+    expect(studentWorkHomeHref({})).toBe('/my-assignments');
+  });
+});
 
 describe('tabWarningsOn', () => {
   it('stays off in a module, and follows the setting everywhere else', () => {
