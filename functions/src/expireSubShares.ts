@@ -708,56 +708,49 @@ export const expireSubShares = onSchedule(
 );
 
 const STUCK_CLEANUP_DAYS = 7;
+const MAX_STUCK_LISTED = 50;
 const STUCK_LOG_TAG = '[logStuckSubShareCleanups]';
 
 export async function runLogStuckSubShareCleanups(
   db: FirebaseFirestore.Firestore,
   now: number = Date.now()
 ): Promise<{ total: number; stuck: number }> {
-  const records: Array<{
-    collection: string;
-    shareId: string;
-    hostUid: string;
-    movedAt: number;
-  }> = [];
-  let lastDoc: ExpiredDocSnap | undefined;
-  for (;;) {
-    let query = db
-      .collection(SUB_SHARE_CLEANUPS)
-      .orderBy(admin.firestore.FieldPath.documentId())
+  const records = db.collection(SUB_SHARE_CLEANUPS);
+  const [all, old, oldest] = await Promise.all([
+    records.count().get(),
+    records
+      .where('movedAt', '<', now - STUCK_CLEANUP_DAYS * DAY_MS)
+      .count()
+      .get(),
+    records
+      .orderBy('movedAt')
+      .limit(MAX_STUCK_LISTED)
       .select('collection', 'shareId', 'hostUid', 'movedAt')
-      .limit(SWEEP_PAGE_SIZE);
-    if (lastDoc) query = query.startAfter(lastDoc);
-    const page = await query.get();
-    for (const rec of page.docs) {
-      const data = rec.data() as Partial<SubShareCleanupRecord>;
-      records.push({
-        collection: data.collection ?? 'unknown',
-        shareId: data.shareId ?? rec.id,
-        hostUid: data.hostUid ?? 'none',
-        movedAt: typeof data.movedAt === 'number' ? data.movedAt : 0,
-      });
-    }
-    if (page.size < SWEEP_PAGE_SIZE) break;
-    lastDoc = page.docs[page.docs.length - 1];
-  }
-  records.sort((a, b) => a.movedAt - b.movedAt);
-  const ageMs = (movedAt: number) => now - movedAt;
-  const stuck = records.filter(
-    (r) => ageMs(r.movedAt) > STUCK_CLEANUP_DAYS * DAY_MS
-  ).length;
-  const oldest = records[0]
-    ? `, oldest movedAt ${new Date(records[0].movedAt).toISOString()}`
+      .get(),
+  ]);
+  const total = all.data().count;
+  const stuck = old.data().count;
+  const listed = oldest.docs.map((rec) => ({
+    id: rec.id,
+    data: rec.data() as SubShareCleanupRecord,
+  }));
+  const oldestMovedAt = listed[0]
+    ? `, oldest movedAt ${new Date(listed[0].data.movedAt).toISOString()}`
     : '';
-  const summary = `${STUCK_LOG_TAG} ${records.length} cleanup records waiting, ${stuck} older than ${STUCK_CLEANUP_DAYS} days${oldest}`;
+  const summary = `${STUCK_LOG_TAG} ${total} cleanup records waiting, ${stuck} older than ${STUCK_CLEANUP_DAYS} days${oldestMovedAt}`;
   if (stuck > 0) console.warn(summary);
   else console.log(summary);
-  for (const r of records) {
+  for (const { id, data } of listed) {
     console.log(
-      `${STUCK_LOG_TAG} collection=${r.collection} shareId=${r.shareId} hostUid=${r.hostUid} ageDays=${Math.floor(ageMs(r.movedAt) / DAY_MS)}`
+      `${STUCK_LOG_TAG} collection=${data.collection ?? 'unknown'} shareId=${data.shareId ?? id} hostUid=${data.hostUid ?? 'none'} ageDays=${Math.floor((now - data.movedAt) / DAY_MS)}`
     );
   }
-  return { total: records.length, stuck };
+  if (total > listed.length) {
+    console.log(
+      `${STUCK_LOG_TAG} ${total - listed.length} more records not listed`
+    );
+  }
+  return { total, stuck };
 }
 
 export const logStuckSubShareCleanups = onSchedule(
@@ -768,7 +761,12 @@ export const logStuckSubShareCleanups = onSchedule(
     timeoutSeconds: 120,
   },
   async () => {
-    await runLogStuckSubShareCleanups(admin.firestore());
+    try {
+      await runLogStuckSubShareCleanups(admin.firestore());
+    } catch (err) {
+      console.error(`${STUCK_LOG_TAG} failed:`, safeErr(err));
+      throw err;
+    }
   }
 );
 

@@ -14,7 +14,9 @@ vi.mock('firebase-functions/v2/scheduler', () => ({
   onSchedule: (_opts: unknown, handler: () => Promise<void>) => handler,
 }));
 
+import * as adminMock from './firebaseAdmin';
 import {
+  logStuckSubShareCleanups,
   runExpireSubShares,
   runLogStuckSubShareCleanups,
   SWEEP_PAGE_SIZE,
@@ -1459,32 +1461,39 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
 });
 
 function makeCleanupLogDb(docs: StubDoc[]) {
-  const selected: string[] = [];
-  const query = (after: number, size: number) => ({
-    startAfter: (last: { id: string }) =>
-      query(docs.findIndex((d) => d.id === last.id) + 1, size),
-    get: () => {
-      const page = docs.slice(after, after + size);
-      return Promise.resolve({
-        size: page.length,
-        docs: page.map((d) => ({
-          id: d.id,
-          data: () =>
-            Object.fromEntries(
-              Object.entries(d.data).filter(([k]) => selected.includes(k))
-            ),
-        })),
-      });
-    },
+  const movedAt = (d: StubDoc) => d.data.movedAt as number;
+  const counted = (matching: StubDoc[]) => ({
+    get: () => Promise.resolve({ data: () => ({ count: matching.length }) }),
   });
   return {
     collection: () => ({
-      orderBy: () => ({
-        select: (...fields: string[]) => {
-          selected.push(...fields);
-          return { limit: (size: number) => query(0, size) };
-        },
-      }),
+      count: () => counted(docs),
+      where: (field: string, op: string, value: number) => {
+        expect([field, op]).toEqual(['movedAt', '<']);
+        return { count: () => counted(docs.filter((d) => movedAt(d) < value)) };
+      },
+      orderBy: (field: string) => {
+        expect(field).toBe('movedAt');
+        const sorted = [...docs].sort((a, b) => movedAt(a) - movedAt(b));
+        return {
+          limit: (size: number) => ({
+            select: (...fields: string[]) => ({
+              get: () =>
+                Promise.resolve({
+                  docs: sorted.slice(0, size).map((d) => ({
+                    id: d.id,
+                    data: () =>
+                      Object.fromEntries(
+                        Object.entries(d.data).filter(([k]) =>
+                          fields.includes(k)
+                        )
+                      ),
+                  })),
+                }),
+            }),
+          }),
+        };
+      },
     }),
   } as unknown as FirebaseFirestore.Firestore;
 }
@@ -1532,16 +1541,45 @@ describe('runLogStuckSubShareCleanups', () => {
     expect(lines.join('\n')).not.toContain('secret');
   });
 
-  it('lists records past the first page', async () => {
-    const docs = Array.from({ length: SWEEP_PAGE_SIZE + 1 }, (_, i) =>
-      record(`s${i}`, NOW - 8 * DAY)
+  const numbered = (count: number) =>
+    Array.from({ length: count }, (_, i) =>
+      record(`s${i}`, NOW - (8 + i) * DAY)
     );
-    const { result, lines } = await capture(docs);
-    expect(result).toEqual({
-      total: SWEEP_PAGE_SIZE + 1,
-      stuck: SWEEP_PAGE_SIZE + 1,
-    });
-    expect(lines).toHaveLength(SWEEP_PAGE_SIZE + 2);
+
+  it('lists only the oldest 50 records', async () => {
+    const { result, lines } = await capture(numbered(50));
+    expect(result).toEqual({ total: 50, stuck: 50 });
+    expect(lines).toHaveLength(51);
+    expect(lines[1]).toContain('shareId=s49 ');
+    expect(lines.join('\n')).not.toContain('not listed');
+  });
+
+  it('says how many records were not listed', async () => {
+    const { result, lines } = await capture(numbered(53));
+    expect(result).toEqual({ total: 53, stuck: 53 });
+    expect(lines).toHaveLength(52);
+    expect(lines[1]).toContain('shareId=s52 ');
+    expect(lines.join('\n')).not.toContain('shareId=s2 ');
+    expect(lines.at(-1)).toBe(
+      '[logStuckSubShareCleanups] 3 more records not listed'
+    );
+  });
+
+  it('logs and rethrows when the read fails', async () => {
+    const failure = new Error('unavailable');
+    vi.mocked(adminMock.firestore).mockReturnValueOnce({
+      collection: () => {
+        throw failure;
+      },
+    } as unknown as FirebaseFirestore.Firestore);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const handler = logStuckSubShareCleanups as unknown as () => Promise<void>;
+    await expect(handler()).rejects.toBe(failure);
+    expect(error).toHaveBeenCalledWith(
+      '[logStuckSubShareCleanups] failed:',
+      failure
+    );
+    error.mockRestore();
   });
 
   it('logs a zero count without warning when nothing is waiting', async () => {
