@@ -624,6 +624,102 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
     expect(analysisRow[5]).toBe('0');
   });
 
+  it('counts a submitted blank as wrong in the quiz export', async () => {
+    const fetchSpy = queueFetchResponses([
+      {
+        json: () =>
+          Promise.resolve({
+            spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/abc',
+          }),
+      },
+    ]);
+
+    await service.exportResultsToSheet(
+      'Blank Test',
+      [
+        makeResponse({
+          pin: '01',
+          answers: [{ questionId: 'q1', answer: 'A', answeredAt: 0 }],
+        }),
+        makeResponse({
+          pin: '02',
+          answers: [
+            {
+              questionId: 'q1',
+              answer: '',
+              answeredAt: 0,
+              unresponded: 'passed',
+            },
+          ],
+        }),
+      ],
+      [makeQuestion('q1')],
+      { countBlanks: true }
+    );
+
+    const rows = extractAllRows(fetchSpy);
+    const header =
+      rows[rows.findIndex((r) => r[0] === 'Question Analysis') + 1];
+    expect(header.slice(4)).toEqual([
+      '# Correct',
+      '# Answered',
+      '# No answer',
+      '% Correct',
+      'Avg %',
+    ]);
+    expect(findAnalysisRow(rows, 'q1').slice(4)).toEqual([
+      '1',
+      '1',
+      '1',
+      '50%',
+      '50%',
+    ]);
+  });
+
+  it('leaves blanks out when the export does not ask to count them', async () => {
+    const fetchSpy = queueFetchResponses([
+      {
+        json: () =>
+          Promise.resolve({
+            spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/abc',
+          }),
+      },
+    ]);
+
+    await service.exportResultsToSheet(
+      'Other Kind',
+      [
+        makeResponse({
+          pin: '01',
+          answers: [{ questionId: 'q1', answer: 'A', answeredAt: 0 }],
+        }),
+        makeResponse({
+          pin: '02',
+          answers: [
+            {
+              questionId: 'q1',
+              answer: '',
+              answeredAt: 0,
+              unresponded: 'passed',
+            },
+          ],
+        }),
+      ],
+      [makeQuestion('q1')]
+    );
+
+    const rows = extractAllRows(fetchSpy);
+    const header =
+      rows[rows.findIndex((r) => r[0] === 'Question Analysis') + 1];
+    expect(header).not.toContain('# No answer');
+    expect(findAnalysisRow(rows, 'q1').slice(4)).toEqual([
+      '1',
+      '1',
+      '100%',
+      '100%',
+    ]);
+  });
+
   it('keeps the highest-takeIndex entry when duplicates share a questionId (owner note, paired with brief 1.2)', async () => {
     const fetchSpy = queueFetchResponses([
       {

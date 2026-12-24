@@ -17,7 +17,7 @@ import {
   currentShortAnswerGrading,
   gradeVideoActivityAnswer,
 } from '@/utils/videoActivityGrading';
-import { notScoredSectionsOf, withNotChosen } from '@/utils/quizSections';
+import { withNotChosen } from '@/utils/quizSections';
 import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { logError } from '@/utils/logError';
 import { readQuizGrade } from '@/utils/readQuizGrade';
@@ -201,7 +201,7 @@ export function useItemAnalysis(
               )
             )
             .filter((r) => inClass.has(r.studentUid)),
-          notScoredSectionsOf(sections)
+          sections
         );
         done(
           quizItemRows(

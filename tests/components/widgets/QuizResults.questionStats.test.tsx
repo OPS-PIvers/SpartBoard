@@ -204,7 +204,7 @@ describe('QuizResults — per-slot question stats', () => {
     expect(screen.getByText(/^1 Missed$/)).toBeTruthy();
   });
 
-  it('does not count an unresponded entry as answered-and-missed', () => {
+  it('counts a submitted blank as missed', () => {
     const unrespondedResponse = {
       studentUid: 'uid-3',
       _responseKey: 'uid-3',
@@ -232,7 +232,8 @@ describe('QuizResults — per-slot question stats', () => {
     );
     fireEvent.click(screen.getByText('Question results'));
     expect(screen.getByText(/^0 Correct$/)).toBeTruthy();
-    expect(screen.getByText(/^0 Missed$/)).toBeTruthy();
+    expect(screen.getByText(/^1 Missed$/)).toBeTruthy();
+    expect(screen.getByText('0%')).toBeTruthy();
   });
 });
 

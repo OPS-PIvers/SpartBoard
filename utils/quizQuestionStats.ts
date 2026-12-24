@@ -5,6 +5,7 @@ import {
   type GradeResult,
   type QuizQuestion,
   type QuizResponse,
+  type QuizResponseAnswer,
 } from '@/types';
 import { NOT_CHOSEN } from '@/types';
 import {
@@ -21,14 +22,17 @@ import { gradableAnswers } from '@/utils/quizTeacherScored';
 import {
   applyMediaSlots,
   collectMediaSlots,
+  isQuestionExcused,
   readSlotGrade,
   scoringGradeFor,
 } from '@/utils/mediaGrading';
+import { isNotScoredFor } from '@/utils/quizSectionScoring';
 
 export interface QuestionStat {
   answered: number;
   autoTotal: number;
   correct: number;
+  noAnswer: number;
   manualTotal: number;
   graded: number;
   scoredCount: number;
@@ -87,6 +91,7 @@ function emptyStat(): QuestionStat {
     answered: 0,
     autoTotal: 0,
     correct: 0,
+    noAnswer: 0,
     manualTotal: 0,
     graded: 0,
     scoredCount: 0,
@@ -95,10 +100,71 @@ function emptyStat(): QuestionStat {
   };
 }
 
+function openedQuiz(response: QuizResponse): boolean {
+  return response.answers.some((a) => a.unresponded !== 'abandoned');
+}
+
+function servedTo(response: QuizResponse, questionId: string): boolean {
+  const served = response.servedQuestionIds;
+  return !served?.length || served.includes(questionId);
+}
+
+export function blankCountsAsZero(
+  question: QuizQuestion,
+  response: QuizResponse,
+  entry: QuizResponseAnswer | undefined
+): boolean {
+  if (entry && !entry.unresponded) return false;
+  if (entry?.unresponded === 'paper-unclear') return false;
+  if (response.status !== 'completed' || !openedQuiz(response)) return false;
+  if (!servedTo(response, question.id)) return false;
+  if (response[NOT_CHOSEN]?.includes(question.id)) return false;
+  if (isNotScoredFor(response, question.id)) return false;
+  if (isQuestionExcused(question, response)) return false;
+  if (isFreeResponseType(question.type))
+    return isFullyGraded(question, response);
+  return true;
+}
+
+export function countBlankZeros(
+  question: QuizQuestion,
+  responses: readonly QuizResponse[]
+): number {
+  return responses.filter((r) =>
+    blankCountsAsZero(
+      question,
+      r,
+      gradableAnswers(r, [question]).get(question.id)
+    )
+  ).length;
+}
+
+function addBlankZero(
+  qStats: QuestionStat,
+  question: QuizQuestion,
+  response: QuizResponse,
+  gradeFn: QuestionGradeFn
+): void {
+  const grade = gradeFn(question, '', response);
+  qStats.noAnswer++;
+  if (isFreeResponseType(question.type)) {
+    qStats.manualTotal++;
+    qStats.graded++;
+  } else {
+    qStats.autoTotal++;
+    if (grade.isCorrect) qStats.correct++;
+  }
+  if (grade.excused || grade.state === 'awaiting-grade') return;
+  if (grade.pointsMax <= 0) return;
+  qStats.scoredCount++;
+  qStats.ratioSum += grade.pointsEarned / grade.pointsMax;
+}
+
 export function computeQuestionStats(
   questions: QuizQuestion[],
   responses: QuizResponse[],
-  gradeFn: QuestionGradeFn = gradeQuestionForResponse
+  gradeFn: QuestionGradeFn = gradeQuestionForResponse,
+  blanks: 'zero' | 'skip' = 'zero'
 ): Map<string, QuestionStat> {
   const stats = new Map<string, QuestionStat>();
   const questionsById = new Map<string, QuizQuestion>();
@@ -110,11 +176,15 @@ export function computeQuestionStats(
 
   for (const r of responses) {
     const representative = gradableAnswers(r, questionsById.values());
-    representative.forEach((entry, questionId) => {
+    questionsById.forEach((q, questionId) => {
       const qStats = stats.get(questionId);
-      const q = questionsById.get(questionId);
-      if (!qStats || !q) return;
-      if (entry.unresponded || r[NOT_CHOSEN]?.includes(questionId)) return;
+      if (!qStats || r[NOT_CHOSEN]?.includes(questionId)) return;
+      const entry = representative.get(questionId);
+      if (!entry || entry.unresponded) {
+        if (blanks === 'zero' && blankCountsAsZero(q, r, entry))
+          addBlankZero(qStats, q, r, gradeFn);
+        return;
+      }
       qStats.answered++;
 
       const slots = q.recording ? collectMediaSlots(q, r) : [];

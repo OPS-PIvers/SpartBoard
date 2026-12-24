@@ -36,10 +36,12 @@ const essay: QuizQuestion = {
   incorrectAnswers: [],
   points: 4,
 };
+const keyQuiz = vi.hoisted(() => ({ questions: [] as QuizQuestion[] }));
 vi.mock('@/utils/quizAssignBankDraw', () => ({
   assignmentFrozenFileId: () => 'file-1',
   keyFixOptionsFor: () => ({}),
-  loadAssignmentAnswerKeyQuiz: () => Promise.resolve({ questions: [essay] }),
+  loadAssignmentAnswerKeyQuiz: () =>
+    Promise.resolve({ questions: keyQuiz.questions }),
 }));
 
 const response = {
@@ -75,6 +77,7 @@ const rows = async () => {
 };
 
 beforeEach(() => {
+  keyQuiz.questions = [essay];
   vi.mocked(getDoc).mockResolvedValue({
     data: () => ({ quizDriveFileId: 'file-1' }),
   } as unknown as Awaited<ReturnType<typeof getDoc>>);
@@ -97,6 +100,51 @@ describe('useItemAnalysis with grade docs', () => {
   it('keeps the response rows when the grades read fails', async () => {
     serve(() => Promise.reject(new Error('permission-denied')));
     expect(await rows()).toEqual([expect.objectContaining({ pct: null })]);
+  });
+});
+
+describe('useItemAnalysis with a choose-N section', () => {
+  it('leaves a question the student did not choose out of the percent', async () => {
+    const mc = (id: string): QuizQuestion => ({
+      id,
+      text: `Pick ${id}`,
+      timeLimit: 0,
+      type: 'MC',
+      correctAnswer: 'a',
+      incorrectAnswers: ['b'],
+      points: 1,
+    });
+    keyQuiz.questions = [mc('m1'), mc('m2'), mc('m3')];
+    vi.mocked(getDoc).mockResolvedValue({
+      data: () => ({
+        quizDriveFileId: 'file-1',
+        sections: [
+          {
+            id: 's1',
+            title: 'Answer 2 of 3',
+            chooseCount: 2,
+            questionIds: ['m1', 'm2', 'm3'],
+          },
+        ],
+      }),
+    } as unknown as Awaited<ReturnType<typeof getDoc>>);
+    vi.mocked(getDocs).mockImplementation(((path: string) =>
+      path.endsWith('/grades')
+        ? Promise.resolve({ docs: [] })
+        : Promise.resolve(
+            docsOf({
+              ...response,
+              answers: [
+                { questionId: 'm1', answer: 'a', answeredAt: 1 },
+                { questionId: 'm2', answer: 'a', answeredAt: 1 },
+              ],
+            })
+          )) as unknown as typeof getDocs);
+    expect(await rows()).toEqual([
+      expect.objectContaining({ id: 'm1', pct: 100 }),
+      expect.objectContaining({ id: 'm2', pct: 100 }),
+      expect.objectContaining({ id: 'm3', pct: null }),
+    ]);
   });
 });
 
