@@ -5,6 +5,7 @@ vi.mock('./firebaseAdmin', () => ({
   initializeApp: vi.fn(),
   firestore: Object.assign(vi.fn(), {
     FieldPath: { documentId: vi.fn(() => '__name__') },
+    FieldValue: { delete: vi.fn(() => '__delete__') },
   }),
 }));
 
@@ -18,9 +19,21 @@ type Row = Record<string, unknown>;
 
 function makeDb(seed: Record<string, Row>) {
   const rows = new Map(Object.entries(seed));
+  const markers = new Map<string, unknown>([
+    ['host-1', true],
+    ['host-2', true],
+  ]);
   const queries: Array<[string, string, unknown]> = [];
   const docRef = (id: string) => ({ id });
   const db = {
+    doc: (path: string) => ({
+      update: (patch: Record<string, unknown>) => {
+        const uid = path.split('/')[1];
+        const value = patch.subShareCleanupsPending;
+        markers.set(uid, value === '__delete__' ? undefined : value);
+        return Promise.resolve();
+      },
+    }),
     collection: (name: string) => {
       expect(name).toBe('sub_share_cleanups');
       return {
@@ -33,7 +46,7 @@ function makeDb(seed: Record<string, Row>) {
                   .filter(([, r]) => op === '==' && r[field] === value)
                   .slice(0, n)
                   .map(([id, r]) => ({ id, data: () => r }));
-                return Promise.resolve({ docs });
+                return Promise.resolve({ empty: docs.length === 0, docs });
               },
             }),
           };
@@ -69,6 +82,7 @@ function makeDb(seed: Record<string, Row>) {
     db: db as unknown as Parameters<typeof handleSubShareCleanups>[0],
     rows,
     queries,
+    markers,
   };
 }
 
@@ -130,6 +144,38 @@ describe('handleSubShareCleanups', () => {
 
     expect(result).toEqual({ cleared: true });
     expect(rows.has('shared_boards-a')).toBe(false);
+  });
+
+  it('clears the host marker once their last record is cleared', async () => {
+    const { db, markers } = makeDb({
+      ...seed(),
+      'shared_boards-c': { ...seed()['shared_boards-a'], shareId: 'c' },
+    });
+
+    await handleSubShareCleanups(db, teacher('host-1'), {
+      op: 'clear',
+      id: 'shared_boards-a',
+    });
+    expect(markers.get('host-1')).toBe(true);
+
+    await handleSubShareCleanups(db, teacher('host-1'), {
+      op: 'clear',
+      id: 'shared_boards-c',
+    });
+    expect(markers.get('host-1')).toBeUndefined();
+    expect(markers.get('host-2')).toBe(true);
+  });
+
+  it('clears a stale marker when the host has no records', async () => {
+    const { db, markers } = makeDb(seed());
+
+    const result = await handleSubShareCleanups(db, teacher('host-3'), {
+      op: 'list',
+    });
+
+    expect(result).toEqual({ records: [] });
+    expect(markers.get('host-3')).toBeUndefined();
+    expect(markers.has('host-3')).toBe(true);
   });
 
   it('refuses to clear another host record', async () => {

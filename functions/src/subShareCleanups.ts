@@ -3,7 +3,11 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { SUB_SHARE_CLEANUPS } from './expireSubShares';
+import {
+  SUB_SHARE_CLEANUPS,
+  clearHostMarkerIfDone,
+  setHostCleanupMarker,
+} from './expireSubShares';
 
 const MAX_LISTED = 100;
 const RECORD_ID = /^(shared_boards|shared_collections)-[A-Za-z0-9_-]{1,128}$/;
@@ -72,6 +76,7 @@ export async function handleSubShareCleanups(
       .where('hostUid', '==', caller.uid)
       .limit(MAX_LISTED)
       .get();
+    if (snap.empty) await setHostCleanupMarker(db, caller.uid, false);
     return { records: snap.docs.map((d) => toHostRecord(d.id, d.data())) };
   }
   const ref = records.doc(request.id);
@@ -84,6 +89,11 @@ export async function handleSubShareCleanups(
     tx.delete(ref);
     return true;
   });
+  if (cleared) {
+    await clearHostMarkerIfDone(db, caller.uid).catch((err: unknown) => {
+      console.warn('[subShareCleanupsV1] cleanup marker check failed:', err);
+    });
+  }
   return { cleared };
 }
 

@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import {
   collection,
   deleteDoc,
+  doc,
+  getDoc,
   getDocs,
   query,
   where,
@@ -89,7 +91,27 @@ const callCleanups = (request: CleanupRequest) =>
     'subShareCleanupsV1'
   )(request);
 
-async function listHostCleanupRecords(): Promise<HostCleanupRecord[]> {
+const CLEANUP_PENDING_FIELD = 'subShareCleanupsPending';
+
+async function hostHasCleanupRecords(uid: string): Promise<boolean> {
+  try {
+    const profile = await getDoc(
+      doc(db, 'users', uid, 'userProfile', 'profile')
+    );
+    return profile.exists() && profile.get(CLEANUP_PENDING_FIELD) === true;
+  } catch (err) {
+    console.warn(
+      '[reconcileExpiredSubShares] could not read the cleanup marker:',
+      err
+    );
+    return false;
+  }
+}
+
+async function listHostCleanupRecords(
+  uid: string
+): Promise<HostCleanupRecord[]> {
+  if (!(await hostHasCleanupRecords(uid))) return [];
   try {
     const { data } = await callCleanups({ op: 'list' });
     return Array.isArray(data?.records) ? data.records : [];
@@ -178,7 +200,7 @@ export async function reconcileExpiredSubShares(
   const [boardDocs, collectionDocs, cleanupRecords] = await Promise.all([
     readAllDocsPaged(boardsQuery),
     readAllDocsPaged(collectionsQuery),
-    listHostCleanupRecords(),
+    listHostCleanupRecords(uid),
   ]);
   const allDocs = [...boardDocs, ...collectionDocs];
 

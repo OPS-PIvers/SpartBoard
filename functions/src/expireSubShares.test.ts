@@ -6,6 +6,7 @@ vi.mock('./firebaseAdmin', () => ({
   initializeApp: vi.fn(),
   firestore: Object.assign(vi.fn(), {
     FieldPath: { documentId: vi.fn(() => '__name__') },
+    FieldValue: { delete: vi.fn(() => '__delete__') },
   }),
 }));
 
@@ -28,11 +29,13 @@ function makeStubDb(seed: {
   shared_collections?: StubDoc[];
   subcollections?: Record<string, Record<string, string[]>>;
   cleanups?: StubDoc[];
+  profiles?: Record<string, unknown>;
 }) {
   const cleanups = new Map<string, Record<string, unknown>>(
     (seed.cleanups ?? []).map((d) => [d.id, d.data])
   );
   const cleanupWrites = { fail: false };
+  const markers = new Map<string, unknown>(Object.entries(seed.profiles ?? {}));
   const failPrecondition = new Set<string>();
   const failReap = new Set<string>();
   const reads = { count: 0 };
@@ -194,6 +197,19 @@ function makeStubDb(seed: {
   }
 
   const db = {
+    doc: (path: string) => ({
+      update: (patch: Record<string, unknown>) => {
+        const uid = /^users\/([^/]+)\/userProfile\/profile$/.exec(path)?.[1];
+        if (!uid || !markers.has(uid)) {
+          return Promise.reject(
+            Object.assign(new Error('NOT_FOUND'), { code: 5 })
+          );
+        }
+        const value = patch.subShareCleanupsPending;
+        markers.set(uid, value === '__delete__' ? undefined : value);
+        return Promise.resolve();
+      },
+    }),
     collection: (name: string) => {
       if (name === 'sub_share_cleanups') {
         const list = () =>
@@ -223,6 +239,16 @@ function makeStubDb(seed: {
               cleanups.set(id, data);
               return Promise.resolve();
             },
+          }),
+          where: (field: string, op: string, value: unknown) => ({
+            limit: (n: number) => ({
+              get: () => {
+                const docs = list()
+                  .filter((d) => op === '==' && d.data()[field] === value)
+                  .slice(0, n);
+                return Promise.resolve({ empty: docs.length === 0, docs });
+              },
+            }),
           }),
           orderBy: (field: string, direction: string) => {
             expect([field, direction]).toEqual(['triedAt', 'asc']);
@@ -315,6 +341,7 @@ function makeStubDb(seed: {
     pending,
     cleanups,
     cleanupWrites,
+    markers,
     failPrecondition,
     failReap,
     reads,
@@ -1116,6 +1143,85 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
       expect(outOfTime.cleanups.get('shared_boards-b')?.triedAt).toBe(
         NOW - 20 * DAY
       );
+    });
+
+    it('sets the host cleanup marker when it moves a share and clears it with the last record', async () => {
+      const { db, markers } = makeStubDb({
+        shared_boards: [{ id: 'old', data: stuck(9) }],
+        profiles: { 'host-1': undefined },
+      });
+      const noGrant = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.resolve(null)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, noGrant.revoker);
+      expect(markers.get('host-1')).toBe(true);
+
+      markers.set('host-1', undefined);
+      await runExpireSubShares(db, NOW + DAY, noGrant.revoker);
+      expect(markers.get('host-1')).toBe(true);
+
+      await runExpireSubShares(db, NOW + 2 * DAY, fakeRevoker().revoker);
+      warn.mockRestore();
+      expect(markers.get('host-1')).toBeUndefined();
+    });
+
+    it('keeps the marker while the host still has another record', async () => {
+      const record = (id: string) => ({
+        id: `shared_boards-${id}`,
+        data: {
+          collection: 'shared_boards',
+          shareId: id,
+          hostUid: 'host-1',
+          expiresAt: NOW - 30 * DAY,
+          movedAt: NOW - 20 * DAY,
+          triedAt: NOW - 20 * DAY,
+          driveGrants: [{ fileId: `f-${id}`, permissionId: `p-${id}` }],
+        },
+      });
+      const { db, markers, cleanups } = makeStubDb({
+        cleanups: [record('a'), record('b')],
+        profiles: { 'host-1': true },
+      });
+      const { revoker } = fakeRevoker({
+        deletePermission: vi.fn((_t: string, f: string) =>
+          f === 'f-b'
+            ? Promise.reject(new Error('Drive 500'))
+            : Promise.resolve()
+        ),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect([...cleanups.keys()]).toEqual(['shared_boards-b']);
+      expect(markers.get('host-1')).toBe(true);
+    });
+
+    it('does not create a profile for a host who has none', async () => {
+      const { db, markers, cleanups } = makeStubDb({
+        shared_boards: [{ id: 'old', data: stuck(9) }],
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(
+        db,
+        NOW,
+        fakeRevoker({ getAccessToken: vi.fn(() => Promise.resolve(null)) })
+          .revoker
+      );
+      warn.mockRestore();
+
+      expect(cleanups.has('shared_boards-old')).toBe(true);
+      expect(markers.has('host-1')).toBe(false);
     });
 
     it('skips a cleanup record grant that a live share of the host still uses', async () => {

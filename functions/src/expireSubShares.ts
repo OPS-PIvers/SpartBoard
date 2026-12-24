@@ -21,6 +21,39 @@ const PENDING_REAPS = 'sub_share_pending_reaps';
 
 export const SUB_SHARE_CLEANUPS = 'sub_share_cleanups';
 
+export const CLEANUP_PENDING_FIELD = 'subShareCleanupsPending';
+
+export async function setHostCleanupMarker(
+  db: FirebaseFirestore.Firestore,
+  hostUid: string,
+  pending: boolean
+): Promise<void> {
+  try {
+    await db.doc(`users/${hostUid}/userProfile/profile`).update({
+      [CLEANUP_PENDING_FIELD]: pending
+        ? true
+        : admin.firestore.FieldValue.delete(),
+    });
+  } catch (err) {
+    console.warn(
+      `[expireSubShares] cleanup marker for host ${hostUid} not saved:`,
+      safeErr(err)
+    );
+  }
+}
+
+export async function clearHostMarkerIfDone(
+  db: FirebaseFirestore.Firestore,
+  hostUid: string
+): Promise<void> {
+  const left = await db
+    .collection(SUB_SHARE_CLEANUPS)
+    .where('hostUid', '==', hostUid)
+    .limit(1)
+    .get();
+  if (left.empty) await setHostCleanupMarker(db, hostUid, false);
+}
+
 type ShareCollection = 'shared_boards' | 'shared_collections';
 
 export interface SubShareCleanupRecord {
@@ -337,6 +370,7 @@ async function moveToCleanupRecord(
   try {
     await db.collection(SUB_SHARE_CLEANUPS).doc(id).set(record);
     ctx.movedThisRun.add(id);
+    if (host) await setHostCleanupMarker(db, host, true);
     return true;
   } catch (err) {
     console.warn(
@@ -359,6 +393,8 @@ async function retryCleanupRecords(
     .get();
   let cleared = 0;
   let kept = 0;
+  const markedHosts = new Set<string>();
+  const clearedHosts = new Set<string>();
   for (const rec of records.docs) {
     if (ctx.movedThisRun.has(rec.id)) continue;
     const data = rec.data() as Partial<SubShareCleanupRecord>;
@@ -382,12 +418,20 @@ async function retryCleanupRecords(
             safeErr(err)
           );
         });
+        if (
+          typeof data.hostUid === 'string' &&
+          !markedHosts.has(data.hostUid)
+        ) {
+          markedHosts.add(data.hostUid);
+          await setHostCleanupMarker(db, data.hostUid, true);
+        }
       }
       continue;
     }
     try {
       await rec.ref.delete();
       cleared += 1;
+      if (typeof data.hostUid === 'string') clearedHosts.add(data.hostUid);
     } catch (err) {
       kept += 1;
       console.warn(
@@ -395,6 +439,15 @@ async function retryCleanupRecords(
         safeErr(err)
       );
     }
+  }
+  for (const host of clearedHosts) {
+    if (markedHosts.has(host)) continue;
+    await clearHostMarkerIfDone(db, host).catch((err) => {
+      console.warn(
+        `[expireSubShares] cleanup marker check for host ${host} failed:`,
+        safeErr(err)
+      );
+    });
   }
   if (records.size > 0) {
     console.log(

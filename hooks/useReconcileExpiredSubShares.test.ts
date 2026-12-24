@@ -85,12 +85,21 @@ function makeDriveService() {
   };
 }
 
+function setCleanupMarker(pending: boolean) {
+  (firestore.getDoc as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+    exists: () => true,
+    get: (field: string) =>
+      field === 'subShareCleanupsPending' && pending ? true : undefined,
+  });
+}
+
 describe('useReconcileExpiredSubShares', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     cleanupCalls.handler.mockImplementation(() =>
       Promise.resolve({ data: { records: [] } })
     );
+    setCleanupMarker(false);
     window.sessionStorage.clear();
     (
       firestore.collection as unknown as ReturnType<typeof vi.fn>
@@ -434,7 +443,44 @@ describe('useReconcileExpiredSubShares', () => {
     }
   });
 
+  it('does not call the cleanup callable when the profile has no marker', async () => {
+    const expired = makeShareSnap({
+      id: 'expired-1',
+      expiresAt: Date.now() - 1000,
+      driveGrants: [{ email: 's@x', fileId: 'file-1', permissionId: 'perm-1' }],
+    });
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([expired])
+      .mockResolvedValueOnce([]);
+    const { driveService, deletePermission } = makeDriveService();
+
+    await reconcileExpiredSubShares('teacher-1', driveService);
+
+    expect(firestore.getDoc).toHaveBeenCalledTimes(1);
+    expect(cleanupCalls.handler).not.toHaveBeenCalled();
+    expect(deletePermission).toHaveBeenCalledWith('file-1', 'perm-1');
+  });
+
+  it('skips the cleanup callable when the marker cannot be read', async () => {
+    (
+      paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValue([]);
+    (firestore.getDoc as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error('offline')
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await reconcileExpiredSubShares(
+      'teacher-1',
+      makeDriveService().driveService
+    );
+    warn.mockRestore();
+
+    expect(cleanupCalls.handler).not.toHaveBeenCalled();
+  });
+
   it('revokes from the host cleanup records, skips a live grant and clears each record', async () => {
+    setCleanupMarker(true);
     const now = Date.now();
     const live = makeShareSnap({
       id: 'live-1',
@@ -479,6 +525,7 @@ describe('useReconcileExpiredSubShares', () => {
   });
 
   it('keeps a cleanup record when its revoke fails', async () => {
+    setCleanupMarker(true);
     (
       paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>
     ).mockResolvedValue([]);
@@ -517,6 +564,7 @@ describe('useReconcileExpiredSubShares', () => {
   });
 
   it('still reconciles shares when the cleanup records cannot be loaded', async () => {
+    setCleanupMarker(true);
     const expired = makeShareSnap({
       id: 'expired-1',
       expiresAt: Date.now() - 1000,
