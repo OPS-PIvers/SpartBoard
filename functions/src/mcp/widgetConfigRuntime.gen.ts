@@ -1688,8 +1688,6 @@ var getAdminBuildingConfig = (type, featurePermissions, selectedBuildings) => {
         out.autoProgress = raw.autoProgress;
       if (typeof raw.autoScroll === 'boolean') out.autoScroll = raw.autoScroll;
       break;
-    case 'embed':
-      break;
     case 'qr':
       if (typeof raw.defaultUrl === 'string' && raw.defaultUrl.trim() !== '')
         out.url = raw.defaultUrl;
