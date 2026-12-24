@@ -101,6 +101,7 @@ import { usePlcs } from '@/hooks/usePlcs';
 import { shareVideoActivityWithPlc } from '@/hooks/videoActivityPlcShare';
 import { PlcShareTargetModal } from '@/components/plc/PlcShareTargetModal';
 import { logError } from '@/utils/logError';
+import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import {
   VideoActivityManager,
   type VideoActivityPendingAssign,
@@ -826,6 +827,7 @@ const TeacherVideoActivityWidget: React.FC<{
         session={
           liveSession?.id === selectedSession.id ? liveSession : selectedSession
         }
+        title={videoAssignmentTitles(assignments).get(selectedSession.id)}
         responses={responses}
         plc={resultsAssignment?.plc}
         initialClass={resultsClassName(
@@ -1384,7 +1386,8 @@ const TeacherVideoActivityWidget: React.FC<{
         <PublishScoresModal
           assignmentTitle={
             publishTargets.length === 1
-              ? (publishTargets[0].className ?? publishTargets[0].activityTitle)
+              ? (videoAssignmentTitles(assignments).get(publishTargets[0].id) ??
+                publishTargets[0].activityTitle)
               : `${publishTargets.length} assignments`
           }
           currentVisibility={sharedVisibility(publishTargets)}

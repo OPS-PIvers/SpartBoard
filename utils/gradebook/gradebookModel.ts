@@ -198,6 +198,22 @@ export function columnHeaderTitles(
   );
 }
 
+export const videoAssignmentTitles = (
+  assignments: readonly {
+    id: string;
+    className?: string;
+    activityTitle: string;
+  }[]
+): Map<string, string> =>
+  columnHeaderTitles(
+    assignments.map((a) => ({
+      sessionId: a.id,
+      kind: 'video-activity',
+      title: a.className ?? a.activityTitle,
+      dueAt: null,
+    }))
+  );
+
 export function localDateKey(ms: number): string {
   const d = new Date(ms);
   const m = String(d.getMonth() + 1).padStart(2, '0');

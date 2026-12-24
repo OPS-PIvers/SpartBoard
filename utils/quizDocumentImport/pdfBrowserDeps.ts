@@ -6,6 +6,7 @@ import {
 } from './pdfReader';
 import { inlineImagesOnPage, picturesOnPage } from './pdfPictures';
 import { TESSERACT_PATHS } from '@/utils/selfHostedAssets';
+import { openedPdf } from '@/utils/import/pdfOpenError';
 
 const OCR_SCALE = 200 / 72;
 
@@ -23,7 +24,7 @@ async function loadPdfDocument(file: Blob) {
     wasmUrl: '/pdfjs-wasm/',
     fontExtraProperties: true,
   });
-  const doc = await task.promise;
+  const doc = await openedPdf(task.promise);
   return { doc, task, ops: pdfjs.OPS };
 }
 

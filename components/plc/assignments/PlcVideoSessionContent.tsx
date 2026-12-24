@@ -17,6 +17,7 @@ import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession'
 import { useVideoActivityGradedResponses } from '@/hooks/useVideoActivityGradedResponses';
 import { useVideoActivityAssignments } from '@/hooks/useVideoActivityAssignments';
 import { logError } from '@/utils/logError';
+import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
 import { VideoActivityLiveMonitor } from '@/components/widgets/VideoActivityWidget/components/VideoActivityLiveMonitor';
 import { Results } from '@/components/widgets/VideoActivityWidget/components/Results';
@@ -276,6 +277,7 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
   return (
     <Results
       session={sessionForView}
+      title={videoAssignmentTitles(assignments).get(assignmentId)}
       responses={responses}
       plc={assignment?.plc}
       gradeStudentUid={gradeStudentUid}

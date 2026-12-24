@@ -140,6 +140,7 @@ const KEY_FAILED_TOAST =
 
 interface ResultsProps {
   session: VideoActivitySession;
+  title?: string;
   responses: VideoActivityResponse[];
   initialClass?: string;
   onClassChange?: (name: string) => void;
@@ -157,6 +158,7 @@ const MARK_ICON_STYLE = {
 
 export const Results: React.FC<ResultsProps> = ({
   session,
+  title,
   responses: allResponses,
   initialClass = '',
   onClassChange,
@@ -167,6 +169,7 @@ export const Results: React.FC<ResultsProps> = ({
   gradeStudentUid,
 }) => {
   const outward = useViewAsOutward();
+  const assignmentTitle = title ?? session.assignmentName;
   const {
     ensureGoogleScope,
     refreshGoogleToken,
@@ -463,7 +466,7 @@ export const Results: React.FC<ResultsProps> = ({
 
       type ExporterOptions = Parameters<typeof drive.exportResultsToSheet>[3];
       const url = await drive.exportResultsToSheet(
-        session.assignmentName,
+        assignmentTitle,
         quizResponses,
         questions as unknown as QuizQuestion[],
         {
@@ -670,7 +673,7 @@ export const Results: React.FC<ResultsProps> = ({
             ? 'Question results'
             : activeTab === 'students'
               ? 'Students'
-              : session.assignmentName
+              : assignmentTitle
         }
         status={session.status === 'ended' ? 'ended' : 'live'}
         label={session.status === 'ended' ? 'Results' : undefined}
@@ -1283,7 +1286,7 @@ export const Results: React.FC<ResultsProps> = ({
       )}
       {grading && graderReady && user?.uid && !outward.locked && (
         <VaGrader
-          session={session}
+          session={{ ...session, assignmentName: assignmentTitle }}
           questions={questions}
           responses={responses}
           nameFor={graderName}

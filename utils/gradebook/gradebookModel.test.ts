@@ -14,6 +14,7 @@ import {
   periodForDate,
   sortStudents,
   studentName,
+  videoAssignmentTitles,
 } from './gradebookModel';
 
 const row = (over: Partial<GradeIndexRow>): GradeIndexRow => ({
@@ -40,6 +41,31 @@ const row = (over: Partial<GradeIndexRow>): GradeIndexRow => ({
   assigned: true,
   updatedAt: 1,
   ...over,
+});
+
+describe('videoAssignmentTitles', () => {
+  const run = (id: string, className: string) => ({
+    id,
+    className,
+    activityTitle: 'Phase Changes',
+  });
+
+  it('drops the assigned time unless two assignments would read the same', () => {
+    expect(
+      videoAssignmentTitles([run('a', 'Phase Changes - Dec 24, 7:14 AM')]).get(
+        'a'
+      )
+    ).toBe('Phase Changes');
+    expect([
+      ...videoAssignmentTitles([
+        run('a', 'Phase Changes - Dec 24, 7:14 AM'),
+        run('b', 'Phase Changes - Dec 23, 1:02 PM'),
+      ]).values(),
+    ]).toEqual([
+      'Phase Changes - Dec 24, 7:14 AM',
+      'Phase Changes - Dec 23, 1:02 PM',
+    ]);
+  });
 });
 
 describe('columnHeaderTitles', () => {
