@@ -157,7 +157,7 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
   const unreadable = (zone: Zone): string =>
     zone === 'key'
       ? 'That answer key can’t be read. Use a PDF, a Word or OpenDocument file, a rich text file (.rtf), a Google Doc or photos of the pages.'
-      : `That file can’t be read. Use a PDF, a Word or OpenDocument file, a rich text file (.rtf), a Google Doc, an ExamView test (.tst)${allowCartridge ? ', an LMS export (.imscc)' : ''} or photos of the pages.`;
+      : `That file can’t be read. Use a PDF, a Word or OpenDocument file, a rich text file (.rtf), a Google Doc, an ExamView test (.tst)${allowCartridge ? ', an LMS export (.imscc or .zip)' : ''} or photos of the pages.`;
 
   const sniffKey = (file: Blob, name: string): Promise<boolean> =>
     file.size > MAX_DOCUMENT_BYTES
@@ -363,7 +363,7 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
                 : 'Test questions'
             }
             hint={`PDF, Word, .odt, .rtf, ExamView .tst${allowCartridge ? ', LMS export' : ''} or photos`}
-            accept={`${DOCUMENT_ACCEPT},.tst${allowCartridge ? ',.imscc' : ''},${PHOTO_ACCEPT}`}
+            accept={`${DOCUMENT_ACCEPT},.tst${allowCartridge ? ',.imscc,.zip' : ''},${PHOTO_ACCEPT}`}
             content={content.test}
             error={errors.test}
             working={working.test}

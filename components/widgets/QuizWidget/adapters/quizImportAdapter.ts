@@ -5,6 +5,7 @@ import { generateQuiz, type GeneratedQuestion } from '@/utils/ai';
 import {
   documentKind,
   extractedToQuizData,
+  readQuizDocument,
   reviewExtrasFor,
   readByLabel,
   type AiExtractFn,
@@ -48,6 +49,7 @@ export interface QuizImportAdapterDeps {
   pickSheet: () => Promise<{ url: string } | null>;
   pickDocument?: () => Promise<{ file: Blob; fileName: string } | null>;
   canImportDocuments?: boolean;
+  canImportLmsExport?: boolean;
   canUseAi?: boolean;
   loadStandardCodes?: () => Promise<ReadonlySet<string>>;
   attachDocumentImages?: (quiz: QuizData) => Promise<QuizData>;
@@ -65,6 +67,16 @@ const DRIVE_ACCESS_ERROR =
   'Google Drive access is required. Please sign in again and try again.';
 
 const PLACEHOLDER_TITLE = '__quiz_import__';
+
+const LMS_EXPORT_UPLOAD = {
+  accept: '.zip',
+  hint: 'LMS export (.zip)',
+  noun: 'an LMS export (.zip)',
+  withBulk: {
+    hint: 'LMS export (.zip or .imscc)',
+    noun: 'an LMS export (.zip or .imscc)',
+  },
+};
 
 const TEMPLATE_INSTRUCTIONS: React.ReactNode = React.createElement(
   'div',
@@ -287,6 +299,9 @@ export function createQuizImportAdapter(
     ...(deps.canImportDocuments && deps.pickDocument
       ? { pickDocument: deps.pickDocument }
       : {}),
+    ...(deps.canImportDocuments || deps.canImportLmsExport
+      ? { extraUpload: LMS_EXPORT_UPLOAD }
+      : {}),
     templateHelper: {
       createTemplate: async () => {
         const token = await deps.ensureDriveScope();
@@ -341,6 +356,23 @@ export function createQuizImportAdapter(
           source.form,
           deps.fetchRemoteImage ?? (() => Promise.resolve(null))
         );
+        deps.onDocumentImages?.(extracted.images);
+        return {
+          data: extractedToQuizData(extracted),
+          warnings: extracted.warnings,
+        };
+      }
+      if (
+        source.kind === 'file' &&
+        documentKind(source.file, source.file.name) === 'cartridge'
+      ) {
+        const extracted = await readQuizDocument(source.file, {
+          fileName: source.file.name,
+          multiAnswer: true,
+          ...(deps.fetchRemoteImage
+            ? { fetchRemoteImage: deps.fetchRemoteImage }
+            : {}),
+        });
         deps.onDocumentImages?.(extracted.images);
         return {
           data: extractedToQuizData(extracted),

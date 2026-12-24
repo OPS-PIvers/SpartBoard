@@ -3,7 +3,7 @@
 Status: planned 2026-10-29 (grill with Paul). Built (verified 2026-11-01): Wave 1 slices S1-S8, the
 Edpuzzle, YouTube, Quizlet and Google Forms readers, all behind `universal-import` and the per-type `import-*`
 flags. S8 PR2 (Schoology rubric and discussion Send, D40) built 2026-11-28 behind `import-rubric` and
-`import-activity-wall`. Not built: Wave 2 (Canvas/QTI files), Wave 3 readers. Terms are defined in `GLOSSARY.md`; the
+`import-activity-wall`. Canvas and QTI export `.zip` files (Wave 2 file route, AB-53) built 2026-12-23 in the Quiz and question bank imports, behind `quiz-document-import`. Not built: Wave 3 readers. Terms are defined in `GLOSSARY.md`; the
 extension-side reading decision is `docs/adr/0001-platform-readers-run-in-the-extension.md`.
 
 ## Goal

@@ -98,7 +98,10 @@ export const useQuizPickers = ({
   );
 
   const attachDocumentImages = useCallback(
-    async (quiz: QuizData): Promise<QuizData> => {
+    async (
+      quiz: QuizData,
+      createdNoun: 'quiz' | 'question bank' = 'quiz'
+    ): Promise<QuizData> => {
       const images = documentImagesRef.current;
       const uploader = stimulusUploader;
 
@@ -107,7 +110,7 @@ export const useQuizPickers = ({
 
       if (!driveService) {
         addToast(
-          'Connect Google Drive to bring in the pictures. The quiz was created without them.',
+          `Connect Google Drive to bring in the pictures. The ${createdNoun} was created without them.`,
           'warning'
         );
         return skip();

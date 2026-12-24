@@ -21,6 +21,7 @@ import { ownEntry, rasterTypeOf, verifiedRaster } from './rasterPicture';
 
 const MANIFEST = 'imsmanifest.xml';
 const FILE_BASE = /\$IMS-?CC-?FILEBASE\$\/?/gi;
+const WEB_RESOURCES = 'web_resources/';
 
 const IMAGE_TYPES: Record<string, string> = {
   png: 'image/png',
@@ -475,10 +476,13 @@ function decodePath(raw: string): string {
 
 function zipPathFor(src: string, zip: JSZip): string | null {
   const cleaned = decodePath(src.replace(FILE_BASE, ''))
+    .replace(FILE_BASE, '')
     .replace(/^\.{1,2}\//, '')
     .replace(/^\/+/, '')
     .split('?')[0];
   if (zip.file(cleaned)) return cleaned;
+  const inFileBase = `${WEB_RESOURCES}${cleaned}`;
+  if (zip.file(inFileBase)) return inFileBase;
   const tail = cleaned.split('/').pop() ?? cleaned;
   const match = zip
     .file(/.*/)
@@ -670,7 +674,10 @@ async function attachCartridgeImages(
 }
 
 const NOT_A_CARTRIDGE =
-  'That doesn’t look like an LMS export. Upload the .imscc file the LMS gave you, not a zip you made yourself.';
+  'That doesn’t look like an LMS export. Upload the .imscc file your LMS gave you.';
+
+const NOT_AN_LMS_EXPORT =
+  'That doesn’t look like an LMS export. Upload the .imscc or .zip file your LMS gave you.';
 
 export async function readCartridge(
   file: Blob,
@@ -680,8 +687,13 @@ export async function readCartridge(
 ): Promise<ExtractedQuiz> {
   const multi = options.multiAnswer === true;
   const budget: UnzipBudget = { remaining: maxUnzippedBytes };
-  const zip = await new JSZip().loadAsync(file);
-  if (!zip.file(MANIFEST)) throw new Error(NOT_A_CARTRIDGE);
+  let zip: JSZip;
+  try {
+    zip = await new JSZip().loadAsync(file);
+  } catch {
+    throw new Error(NOT_AN_LMS_EXPORT);
+  }
+  if (!zip.file(MANIFEST)) throw new Error(NOT_AN_LMS_EXPORT);
 
   const found: Array<{ title: string; items: Element[] }> = [];
   for (const entry of zip.file(/\.xml$/i)) {
