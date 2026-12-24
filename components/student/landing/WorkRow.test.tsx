@@ -205,6 +205,13 @@ describe('WorkRow', () => {
     expect(screen.getByText('Open')).toBeInTheDocument();
   });
 
+  it('says Reopened by your teacher on a row reopened for this student', () => {
+    renderRow({ assignment: base, state: 'in-progress', reopened: true });
+    expect(screen.getByText('Reopened by your teacher')).toBeInTheDocument();
+    expect(screen.queryByText('In progress')).toBeNull();
+    expect(screen.getByText('Open')).toBeInTheDocument();
+  });
+
   it('does not call a Let in now pass on a closed class Live', () => {
     renderRow({
       assignment: manual('closed', { studentAccess: { s1: NOW + 60_000 } }),

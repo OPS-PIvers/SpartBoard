@@ -48,6 +48,7 @@ export interface LandingRow {
   attemptsLeft?: number | 'unlimited';
   attemptOpen?: true;
   anyBrowser?: true;
+  reopened?: true;
 }
 
 export interface LandingPartition {
@@ -231,6 +232,11 @@ export function partitionLanding(
         : {}),
       ...(checks[assignment.compositeId]?.anyBrowser
         ? { anyBrowser: true }
+        : {}),
+      ...(state === 'in-progress' &&
+      checks[assignment.compositeId]?.reopened &&
+      isClosed(assignment, nowMs)
+        ? { reopened: true }
         : {}),
     };
     if (state === 'live') out.live.push(row);

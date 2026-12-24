@@ -4329,7 +4329,8 @@
     "newAttempt": "Neuer Versuch",
     "tryAgainFailed": "Ein neuer Versuch konnte nicht gestartet werden. Versuche es erneut.",
     "absentTitle": "Du bist heute als abwesend markiert",
-    "absentBody": "Deine Lehrkraft kann dich hereinlassen. Diese Seite öffnet sich von selbst."
+    "absentBody": "Deine Lehrkraft kann dich hereinlassen. Diese Seite öffnet sich von selbst.",
+    "reopened": "Von deiner Lehrkraft wieder geöffnet"
   },
   "widgetSettings": {
     "random": {

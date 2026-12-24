@@ -4331,7 +4331,8 @@
     "newAttempt": "Nuevo intento",
     "tryAgainFailed": "No se pudo comenzar un nuevo intento. Inténtalo de nuevo.",
     "absentTitle": "Hoy estás marcado como ausente",
-    "absentBody": "Tu maestro puede dejarte entrar. Esta página se abre sola."
+    "absentBody": "Tu maestro puede dejarte entrar. Esta página se abre sola.",
+    "reopened": "Reabierto por tu maestro"
   },
   "widgetSettings": {
     "random": {
