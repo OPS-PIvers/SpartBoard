@@ -77,13 +77,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (nextUnanswered) {
       return nextUnanswered.timestamp + SEEK_TOLERANCE_SECONDS;
     }
-    if (questions.length === 0) return Infinity;
-    const maxAnswered = Math.max(
-      ...questions
-        .filter((q) => answeredQuestionIds.has(q.id))
-        .map((q) => q.timestamp)
-    );
-    return maxAnswered + SEEK_TOLERANCE_SECONDS;
+    return Infinity;
   }, [answeredQuestionIds, questions]);
 
   const unansweredRef = useRef<VideoActivityPublicQuestion[]>([]);

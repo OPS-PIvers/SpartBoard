@@ -211,6 +211,55 @@ describe('ModuleView', () => {
     expect(completePart).toHaveBeenCalledWith('m1', 'quiz', undefined);
   });
 
+  it('opens the activity again after a Continue below the passing score', async () => {
+    completePart.mockRejectedValueOnce(
+      Object.assign(new Error('Your score was 33%. Take it again.'), {
+        code: 'functions/failed-precondition',
+      })
+    );
+    render(
+      <ModuleView
+        module={{
+          ...module,
+          parts: [
+            {
+              id: 'quiz',
+              kind: 'quiz' as const,
+              title: 'Privacy check',
+              itemId: 'q1',
+              requirement: { kind: 'score' as const, minPercent: 80 },
+            },
+          ],
+        }}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    pick(/Part 1: Privacy check/);
+    const frame = screen.getByTitle<HTMLIFrameElement>('Privacy check');
+    const post = (type: string, from: HTMLIFrameElement) =>
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: { type },
+            origin: window.location.origin,
+            source: from.contentWindow,
+          })
+        );
+      });
+    post(PL_CONTINUE_MESSAGE, frame);
+    await screen.findByText('Your score was 33%. Take it again.');
+    const reopened = screen.getByTitle<HTMLIFrameElement>('Privacy check');
+    expect(reopened).not.toBe(frame);
+    expect(reopened.getAttribute('src')).toBe(
+      `${window.location.origin}/quiz?code=ABC123`
+    );
+    post(PL_FRAME_READY_MESSAGE, reopened);
+    expect(reopened.className).not.toContain('invisible');
+  });
+
   it('says an activity Part is not ready when it has no session', () => {
     const videoModule = {
       ...module,

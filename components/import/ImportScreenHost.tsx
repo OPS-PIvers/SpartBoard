@@ -240,6 +240,7 @@ const OpenImportScreen: React.FC<
   const {
     activeDashboard,
     addWidget,
+    removeWidget,
     updateWidget,
     addToast,
     isActiveBoardReadOnly,
@@ -322,10 +323,13 @@ const OpenImportScreen: React.FC<
               !('activeNotebookId' in w.config && w.config.activeNotebookId)
           );
     let widgetId = existing?.id;
+    let onCancelled: (() => void) | undefined;
     if (existing?.minimized) updateWidget(existing.id, { minimized: false });
     if (!widgetId) {
       if (refuseReadOnly()) return;
-      widgetId = crypto.randomUUID();
+      const addedId = crypto.randomUUID();
+      widgetId = addedId;
+      onCancelled = () => removeWidget(addedId);
       const defaults = WIDGET_DEFAULTS[widgetType];
       addWidget(widgetType, {
         id: widgetId,
@@ -339,6 +343,7 @@ const OpenImportScreen: React.FC<
       target,
       source,
       ...(sentId ? { onSaved: () => removeSent(sentId) } : {}),
+      ...(onCancelled ? { onCancelled } : {}),
     });
   };
 

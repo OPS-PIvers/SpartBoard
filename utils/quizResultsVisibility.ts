@@ -53,10 +53,10 @@ export const isResultsOverrideExpired = (
 ): boolean =>
   typeof override.expiresAt === 'number' && override.expiresAt <= now;
 
-export const activeResultsOverride = (
-  override: QuizResultsOverride | undefined | null,
+export const activeResultsOverride = <T extends QuizResultsOverride>(
+  override: T | undefined | null,
   now: number
-): QuizResultsOverride | null =>
+): T | null =>
   override && !isResultsOverrideExpired(override, now) ? override : null;
 
 export const resultsOverrideState = (

@@ -276,12 +276,14 @@ export const getCaseloadNowV1 = onCall(
     const deps = depsFor(db, caller, false);
     if (!(await deps.featureOn(SUPPORT_STAFF_FEATURE_ID)))
       throw new HttpsError('permission-denied', 'Caseload is not on.');
-    const { buildCaseloadNow, parseNowInput } = await import('./now');
+    const { buildCaseloadNow, parseNowInput, wantsJustAssigned } =
+      await import('./now');
     return buildCaseloadNow(
       db,
       caller.email,
       deps,
-      parseNowInput(request.data)
+      parseNowInput(request.data),
+      wantsJustAssigned(request.data)
     );
   }
 );

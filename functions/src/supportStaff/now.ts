@@ -35,6 +35,7 @@ type Doc = Record<string, unknown>;
 
 const DAY = 86_400_000;
 const RECENT_MS = 30 * DAY;
+const JUST_ASSIGNED_MS = 10 * 60_000;
 export const NOW_MAX_ROWS = 300;
 
 export interface CaseloadNowRow extends RunLiveState {
@@ -82,6 +83,9 @@ export function parseNowInput(raw: unknown): NowSessionRef[] | null {
     return { teacherUid, kind, sessionId, createdAt };
   });
 }
+
+export const wantsJustAssigned = (raw: unknown): boolean =>
+  (raw as { justAssigned?: unknown } | null)?.justAssigned === true;
 
 export interface NowDeps {
   now: number;
@@ -135,7 +139,8 @@ export async function buildCaseloadNow(
   db: Firestore,
   staffEmail: string,
   deps: NowDeps,
-  only: NowSessionRef[] | null = null
+  only: NowSessionRef[] | null = null,
+  justAssigned = false
 ): Promise<{ rows: CaseloadNowRow[]; sessions: NowSessionRef[] }> {
   const none = { rows: [], sessions: [] };
   const grants = await loadStaffGrants(db, staffEmail, deps.now);
@@ -145,12 +150,9 @@ export async function buildCaseloadNow(
   const teachers = new Set(groups.map((g) => g.teacherUid));
   const start = schoolYearStart(deps.now);
 
-  let refs: NowSessionRef[];
-  if (only) {
-    refs = only.filter((r) => teachers.has(r.teacherUid));
-  } else {
-    const byTeacher = teacherSessions(db, groups, start);
-    refs = (
+  const openSince = async (since: number): Promise<NowSessionRef[]> => {
+    const byTeacher = teacherSessions(db, groups, since);
+    return (
       await Promise.all(
         [...byTeacher].map(async ([teacherUid, list]) =>
           (await list)
@@ -164,7 +166,19 @@ export async function buildCaseloadNow(
         )
       )
     ).flat();
-  }
+  };
+  const listed = only?.filter((r) => teachers.has(r.teacherUid));
+  const known = new Set(listed?.map((r) => `${r.kind}:${r.sessionId}`));
+  const refs = !listed
+    ? await openSince(start)
+    : justAssigned
+      ? [
+          ...listed,
+          ...(
+            await openSince(Math.max(start, deps.now - JUST_ASSIGNED_MS))
+          ).filter((r) => !known.has(`${r.kind}:${r.sessionId}`)),
+        ]
+      : listed;
   const docs =
     refs.length === 0
       ? []

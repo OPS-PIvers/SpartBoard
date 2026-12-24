@@ -17,6 +17,7 @@ export interface AssignmentPseudonymMaps {
   targetRefKeyByAssignmentPseudonym: Map<string, string>;
   studentUidByAssignmentPseudonym?: Map<string, string>;
   formerStudentUids?: ReadonlySet<string>;
+  classIdByStudentUid?: ReadonlyMap<string, string>;
 }
 
 export interface AssignmentPseudonymsResult extends AssignmentPseudonymMaps {
@@ -275,6 +276,7 @@ export function useAssignmentPseudonymsMulti(
         const targetRefKeyByAssignmentPseudonym = new Map<string, string>();
         const studentUidByAssignmentPseudonym = new Map<string, string>();
         const formerStudentUids = new Set<string>();
+        const classIdByStudentUid = new Map<string, string>();
         let error: Error | null = null;
         results.forEach((res, i) => {
           if (res.status === 'fulfilled') {
@@ -286,6 +288,8 @@ export function useAssignmentPseudonymsMulti(
               } else {
                 formerStudentUids.delete(k);
                 byStudentUid.set(k, v);
+                if (cleanedInEffect[i] && !classIdByStudentUid.has(k))
+                  classIdByStudentUid.set(k, cleanedInEffect[i]);
               }
             }
             for (const [k, v] of res.value.byAssignmentPseudonym)
@@ -314,6 +318,7 @@ export function useAssignmentPseudonymsMulti(
             targetRefKeyByAssignmentPseudonym,
             studentUidByAssignmentPseudonym,
             formerStudentUids,
+            classIdByStudentUid,
           },
           error,
         });

@@ -67,6 +67,7 @@ describe('quizSessionDoc', () => {
       status: 'active',
       sessionMode: 'student',
       mediaResponseEnabled: false,
+      tabWarningsEnabled: false,
     });
     expect(JSON.stringify(doc)).not.toContain('correctAnswer');
   });
@@ -101,6 +102,7 @@ describe('videoSessionDocs', () => {
       teacherUid: 'pl:m1',
       audience: 'staff',
       questions: [],
+      sessionOptions: { tabWarningsEnabled: false },
       status: 'active',
     });
     expect(JSON.stringify(session)).not.toContain('correctAnswer');

@@ -7,8 +7,8 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
-  pairAtRandom,
   pairWith,
+  pairWithinClasses,
   peerLinksFor,
   unpair,
   PEER_GROUP_MAX,
@@ -23,6 +23,7 @@ const TYPE = 'writing';
 export interface PeerStudent {
   uid: string;
   name: string;
+  classId?: string;
 }
 
 const S = PEER_PAIRING_STRINGS;
@@ -64,7 +65,6 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
     () => new Map(students.map((s) => [s.uid, s.name])),
     [students]
   );
-  const uids = useMemo(() => students.map((s) => s.uid), [students]);
   const paired = new Set(groups.flat());
   const left = students.filter((s) => !paired.has(s.uid)).length;
 
@@ -158,7 +158,7 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
               <Button
                 type="button"
                 {...tourTypeAttr('writing-peer.pair-all', TYPE)}
-                onClick={() => setGroups(pairAtRandom(uids))}
+                onClick={() => setGroups(pairWithinClasses(students))}
                 variant="quiet"
                 textCase="sentence"
                 className="min-h-[40px]"
@@ -170,7 +170,7 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
                 type="button"
                 {...tourTypeAttr('writing-peer.pair-rest', TYPE)}
                 disabled={left < 1 || groups.length === 0}
-                onClick={() => setGroups(pairAtRandom(uids, groups))}
+                onClick={() => setGroups(pairWithinClasses(students, groups))}
                 variant="quiet"
                 textCase="sentence"
                 className="min-h-[40px]"

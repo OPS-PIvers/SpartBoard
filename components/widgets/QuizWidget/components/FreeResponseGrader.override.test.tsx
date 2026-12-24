@@ -172,6 +172,46 @@ describe('FreeResponseGrader auto score', () => {
     ).toBe('2');
   });
 
+  it('gives Part B its points once Part A is overridden to correct', async () => {
+    const parts = {
+      id: 'quiz-3',
+      title: 'Parts',
+      questions: ['a', 'b'].map((id) => ({
+        id,
+        text: `Part ${id}`,
+        type: 'MC',
+        correctAnswer: 'Yes',
+        incorrectAnswers: ['No'],
+        timeLimit: 0,
+        points: 2,
+        partGroup: 'g1',
+        ...(id === 'b' ? { needsPartA: true } : {}),
+      })),
+    } as unknown as QuizData;
+    const student = {
+      _responseKey: 'ada',
+      studentUid: 'u-ada',
+      status: 'completed',
+      answers: [
+        { questionId: 'a', answer: 'No', answeredAt: 1 },
+        { questionId: 'b', answer: 'Yes', answeredAt: 2 },
+      ],
+      grading: {
+        a: { pointsAwarded: 2, override: true, gradedBy: 't', gradedAt: 1 },
+      },
+    } as unknown as QuizResponse;
+    renderGrader({
+      quiz: parts,
+      responses: [student],
+      overrideAutoScores: true,
+      initialTarget: { questionId: 'b', responseKey: 'ada' },
+      fibGrading: { questions: parts.questions },
+    });
+    expect(
+      (await screen.findByLabelText<HTMLInputElement>(/^Score$/)).placeholder
+    ).toBe('2');
+  });
+
   it('shows 0 for the same answer without the translated keys', async () => {
     renderGrader({
       quiz: fibQuiz,
@@ -182,6 +222,19 @@ describe('FreeResponseGrader auto score', () => {
     expect(
       (await screen.findByLabelText<HTMLInputElement>(/^Score$/)).placeholder
     ).toBe('0');
+  });
+});
+
+describe('FreeResponseGrader score out of range', () => {
+  it('names the highest score allowed', async () => {
+    renderGrader({ responses: [response()] });
+    const box = await screen.findByLabelText<HTMLInputElement>(/^Score$/);
+    fireEvent.change(box, { target: { value: '9' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(
+      screen.getAllByText('Score must be between 0 and 4.').length
+    ).toBeGreaterThan(1);
+    expect(screen.queryByText(/\{\{max\}\}/)).toBeNull();
   });
 });
 

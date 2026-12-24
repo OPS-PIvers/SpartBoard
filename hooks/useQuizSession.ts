@@ -200,6 +200,7 @@ export {
 } from '@/hooks/quizSession/responseKeys';
 export type { ResponseDocKey } from '@/hooks/quizSession/responseKeys';
 import { retakeGate, retakePatch } from '@/hooks/quizSession/retakeGate';
+import { donePartPatch } from '@/hooks/quizSession/partState';
 
 import {
   ARCHIVED_RESPONSES_COLLECTION,
@@ -2584,7 +2585,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   );
   const submitPart = useCallback(
     (part: number, held: boolean) =>
-      writePartState({ partsDone: part, partHeld: held ? true : null }),
+      writePartState(donePartPatch(part, held, myResponseRef.current?.status)),
     [writePartState]
   );
   const resumePart = useCallback(

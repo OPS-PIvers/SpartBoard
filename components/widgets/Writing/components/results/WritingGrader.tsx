@@ -139,10 +139,10 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
 
   const save = async (
     uid: string,
-    key: string,
+    draftId: string,
     grade: WrittenAnswerGrade | null
   ) => {
-    const draft = draftFor(uid, key);
+    const draft = draftsByStudent.get(uid)?.find((d) => d.id === draftId);
     if (!draft) throw new Error('This draft is gone.');
     try {
       await onSaveFeedback({
@@ -281,8 +281,9 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
       responses={responses}
       displayNameByResponseKey={names}
       teacherUid={teacherUid}
-      onSaveGrade={(uid, key, grade) => save(uid, key, grade)}
-      onClearGrade={(uid, key) => save(uid, key, null)}
+      onSaveGrade={save}
+      onClearGrade={(uid, draftId) => save(uid, draftId, null)}
+      workIdFor={(uid, questionId) => draftFor(uid, questionId)?.id}
       graderMode="student"
       initialTarget={initialTarget}
       title={session.title}

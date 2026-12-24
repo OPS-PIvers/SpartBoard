@@ -6,7 +6,7 @@ import React, {
   useState,
 } from 'react';
 import {
-  pickedClassSizes,
+  assignedClassSizes,
   pickedStudents,
   type PickedStudents,
 } from '@/utils/assignedStudents';
@@ -288,27 +288,12 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
           : null;
         if (counted && miniAppByClass(kind, run) && run.resultsVersion === 2)
           counted.needsGrading = docs && docs.length > 0 ? null : 0;
-        const sizeOf = (rosterId: string | undefined) => {
-          const r = rosters.find((x) => x.id === rosterId);
-          return r && r.students.length > 0 ? r.students.length : undefined;
-        };
-        const classSizes: Record<string, number> = {};
-        for (const [k, row] of Object.entries(run.periodAccess ?? {})) {
-          const n = sizeOf(row.rosterId ?? k);
-          if (n != null) classSizes[k] = n;
-        }
-        if (run.rosterIds?.length === 1) {
-          const n = sizeOf(run.rosterIds[0]);
-          if (n != null) classSizes[''] = n;
-        }
         const picked = pickedStudents(run, rosters);
         const extras: AssignedExtras = {
           responses: counted?.responses ?? null,
           needsGrading: live ? (counted?.needsGrading ?? null) : 0,
           countsKnown: loaded != null,
-          classSizes: picked
-            ? pickedClassSizes(picked, run.periodAccess, classSizes)
-            : classSizes,
+          classSizes: assignedClassSizes(run, rosters),
           bellFor: (access) =>
             todaysBell(access, rosters, featurePermissions, now),
         };

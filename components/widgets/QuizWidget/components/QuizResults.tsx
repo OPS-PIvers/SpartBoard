@@ -595,7 +595,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   const finalPctFor = useCallback(
     (r: QuizResponse): number | null => {
       if (!finalOverlay || !r.studentUid || isGame) return null;
-      if (!attemptPolicyApplies(finalOverlay, r.studentUid)) return null;
       const final = finalScoreFor(
         finalOverlay,
         r.studentUid,
@@ -607,11 +606,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         ),
         overlayNow
       );
-      return final.status === 'scored' &&
-        final.source === 'raw' &&
-        final.pct !== null
-        ? Math.round(final.pct)
-        : null;
+      const pct = finalPillPct(
+        final,
+        attemptPolicyApplies(finalOverlay, r.studentUid)
+      );
+      return pct === null ? null : Math.round(pct);
     },
     [finalOverlay, isGame, quiz.questions, fibGrading, session, overlayNow]
   );
@@ -3127,7 +3126,8 @@ const ScoreDistribution: React.FC<{
     return classStatResponses(
       completed.filter((r) => canScoreResponse(r, questions)),
       questions,
-      session
+      session,
+      finalPctFor
     ).map(
       (r) =>
         finalPctFor?.(r) ?? getResponseScore(r, questions, session, fibGrading)

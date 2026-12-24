@@ -62,8 +62,8 @@ import { useDialog } from '@/context/useDialog';
 import { useSavedWidgets } from '@/context/useSavedWidgets';
 import { ImportWizard } from '@/components/common/library/importer';
 import {
+  cancelImportHandoff,
   completeImportHandoff,
-  takeImportHandoff,
   useImportHandoff,
 } from '@/components/import/importHandoff';
 import { type MiniAppImportData } from './adapters/miniAppImportAdapter';
@@ -150,7 +150,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const miniAppHandoff =
     importHandoff?.target === 'miniApp' ? importHandoff : null;
   const closeImportWizard = () => {
-    if (miniAppHandoff) takeImportHandoff(widget.id);
+    if (miniAppHandoff) cancelImportHandoff(widget.id);
     setShowImportWizard(false);
   };
   const miniApps = useMiniAppLibrary({ library, realLibrary, addToast });

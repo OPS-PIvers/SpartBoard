@@ -6,6 +6,8 @@ import {
   positionByName,
   roleEntryOf,
   staffEmailOf,
+  studentWorkHomeHref,
+  tabWarningsOn,
 } from '@/config/professionalLearning';
 
 const positions = [
@@ -13,6 +15,40 @@ const positions = [
   { id: 'para', name: 'Para' },
   { id: 'office', name: 'Office Staff' },
 ];
+
+describe('studentWorkHomeHref', () => {
+  it('sends staff to Professional Learning and students to their assignments', () => {
+    const folded = { plModuleId: 'staff-quiz-s1', plPartId: 'activity' };
+    expect(studentWorkHomeHref({ audience: 'staff', ...folded })).toBe(
+      '/learning'
+    );
+    expect(studentWorkHomeHref({ audience: 'staff' })).toBe('/learning');
+    expect(
+      studentWorkHomeHref({
+        audience: 'staff',
+        plModuleId: 'm1',
+        plPartId: 'p1',
+      })
+    ).toBe('/learning?module=m1&part=p1');
+    expect(studentWorkHomeHref({})).toBe('/my-assignments');
+  });
+});
+
+describe('tabWarningsOn', () => {
+  it('stays off in a module, and follows the setting everywhere else', () => {
+    expect(tabWarningsOn({ plModuleId: 'm1', plPartId: 'p1' }, undefined)).toBe(
+      false
+    );
+    expect(tabWarningsOn({ plModuleId: 'm1', plPartId: 'p1' }, true)).toBe(
+      false
+    );
+    const folded = { plModuleId: 'staff-quiz-s1', plPartId: 'activity' };
+    expect(tabWarningsOn(folded, undefined)).toBe(true);
+    expect(tabWarningsOn(folded, false)).toBe(false);
+    expect(tabWarningsOn({}, undefined)).toBe(true);
+    expect(tabWarningsOn({}, false)).toBe(false);
+  });
+});
 
 describe('parseLearningConfig', () => {
   it('drops malformed and duplicate positions and blank tags', () => {

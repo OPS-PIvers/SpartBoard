@@ -485,4 +485,40 @@ describe('QuizDocumentReview with imported structure', () => {
     );
     expect(screen.queryByText('Check text')).not.toBeInTheDocument();
   });
+
+  it('never asks for an answer in a section that is not scored', () => {
+    const parsed = parseStructuredDocument(
+      `Section 1 | Reading
+1. What color is the sky?
+A. Blue
+B. Red
+Section 2 | Self-Reflection
+2. How sure are you about your answers?
+A. Very sure
+B. Not sure
+Answer Key
+Section 1 | Reading
+1. 2 POINTS
+Section 2 | Self-Reflection
+Award 2 points to all students.`
+        .split('\n')
+        .map((text) => ({ text })),
+      { structure: true, passages: true, multiAnswer: true }
+    );
+    const quiz = extractedToQuizData(
+      {
+        title: 'Quiz',
+        questions: parsed.questions,
+        images: [],
+        warnings: [],
+        structured: true,
+      },
+      { sections: true }
+    );
+    expect(quiz.sections?.[1]?.notScored).toBe(true);
+    render(<QuizDocumentReview data={quiz} onChange={vi.fn()} />);
+    expect(screen.getByText('1 still needs an answer')).toBeInTheDocument();
+    expect(screen.getAllByText('Needs answer')).toHaveLength(1);
+    expect(screen.getByText('Show only flagged rows (1)')).toBeInTheDocument();
+  });
 });
