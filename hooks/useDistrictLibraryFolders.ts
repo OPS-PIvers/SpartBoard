@@ -26,7 +26,6 @@ import {
   childFolders,
   folderAudienceFor,
   isInFolder,
-  itemsNeedingFolderAudience,
   NO_FOLDER_AUDIENCE,
   itemFolderId,
   nextFolderOrder,
@@ -218,6 +217,18 @@ async function writeItem(
   });
 }
 
+export class FolderAudienceError extends Error {
+  constructor(
+    readonly failedIds: readonly string[],
+    cause: unknown
+  ) {
+    super(
+      cause instanceof Error ? cause.message : 'Access could not be updated.'
+    );
+    this.name = 'FolderAudienceError';
+  }
+}
+
 async function applyFolderAudiences(
   items: readonly DistrictLibraryItem[],
   folders: FolderMap,
@@ -225,7 +236,7 @@ async function applyFolderAudiences(
   uid: string,
   rootId: string | null
 ): Promise<void> {
-  const failures: unknown[] = [];
+  const failures: { id: string; err: unknown }[] = [];
   for (const item of items) {
     if (item.ownTargeting) continue;
     const home = itemFolderId(folders, item);
@@ -239,11 +250,16 @@ async function applyFolderAudiences(
         await writeItem(item.id, { audience }, uid);
       } catch (err) {
         logError('applyFolderAudiences', err);
-        failures.push(err);
+        failures.push({ id: item.id, err });
       }
     }
   }
-  if (failures.length > 0) throw failures[0];
+  if (failures.length > 0) {
+    throw new FolderAudienceError(
+      failures.map((f) => f.id),
+      failures[0].err
+    );
+  }
 }
 
 export async function saveDistrictFolderAudience(
@@ -272,19 +288,18 @@ export async function saveDistrictFolderAudience(
   );
 }
 
-export async function repairDistrictFolderAudiences(ctx: {
-  folders: FolderMap;
-  audiences: DistrictLibraryFolderAudiences['folders'];
-  items: readonly DistrictLibraryItem[];
-  uid: string;
-}): Promise<void> {
-  const needing = itemsNeedingFolderAudience(
-    ctx.items,
-    ctx.folders,
-    ctx.audiences
-  ).map((n) => n.item);
+export async function repairDistrictFolderAudiences(
+  itemIds: readonly string[],
+  ctx: {
+    folders: FolderMap;
+    audiences: DistrictLibraryFolderAudiences['folders'];
+    items: readonly DistrictLibraryItem[];
+    uid: string;
+  }
+): Promise<void> {
+  const ids = new Set(itemIds);
   await applyFolderAudiences(
-    needing,
+    ctx.items.filter((i) => ids.has(i.id)),
     ctx.folders,
     ctx.audiences,
     ctx.uid,

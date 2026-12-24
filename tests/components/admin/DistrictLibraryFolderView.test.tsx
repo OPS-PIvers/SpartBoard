@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {
   DistrictLibraryFolderAudiences,
@@ -10,14 +10,23 @@ import type { FolderMap } from '@/utils/districtLibraryFolders';
 const moveDistrictItems = vi.fn<(...args: unknown[]) => Promise<void>>();
 const repairDistrictFolderAudiences =
   vi.fn<(...args: unknown[]) => Promise<void>>();
+const moveDistrictFolder = vi.fn<(...args: unknown[]) => Promise<void>>();
 const showConfirm = vi.fn<(...args: unknown[]) => Promise<boolean>>();
+const { FolderAudienceError } = vi.hoisted(() => ({
+  FolderAudienceError: class extends Error {
+    constructor(readonly failedIds: readonly string[]) {
+      super('failed');
+    }
+  },
+}));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm }),
 }));
 vi.mock('@/hooks/useDistrictLibraryFolders', () => ({
   createDistrictFolder: vi.fn(),
   deleteDistrictFolder: vi.fn(),
-  moveDistrictFolder: vi.fn(),
+  FolderAudienceError,
+  moveDistrictFolder: (...args: unknown[]) => moveDistrictFolder(...args),
   moveDistrictItems: (...args: unknown[]) => moveDistrictItems(...args),
   renameDistrictFolder: vi.fn(),
   repairDistrictFolderAudiences: (...args: unknown[]) =>
@@ -59,7 +68,8 @@ const folders: FolderMap = {
 const renderView = (
   items: DistrictLibraryItem[],
   f = folders,
-  audiences: DistrictLibraryFolderAudiences['folders'] = {}
+  audiences: DistrictLibraryFolderAudiences['folders'] = {},
+  place = 'all'
 ) =>
   render(
     <DistrictLibraryFolderView
@@ -69,7 +79,7 @@ const renderView = (
       audiences={audiences}
       buildings={[]}
       buildingName={(id) => id}
-      place="all"
+      place={place}
       onPlaceChange={vi.fn()}
       isBusy={() => false}
       replaceDisabled={false}
@@ -88,6 +98,7 @@ describe('DistrictLibraryFolderView top level', () => {
     moveDistrictItems.mockResolvedValue(undefined);
     repairDistrictFolderAudiences.mockReset();
     repairDistrictFolderAudiences.mockResolvedValue(undefined);
+    moveDistrictFolder.mockReset();
     showConfirm.mockReset();
     showConfirm.mockResolvedValue(true);
   });
@@ -177,9 +188,101 @@ describe('DistrictLibraryFolderView top level', () => {
     expect(moveDistrictItems).toHaveBeenCalled();
   });
 
-  it('offers to retry items whose folder access was not applied', async () => {
+  it('names the count when a move hides several items', async () => {
     const user = userEvent.setup();
-    renderView([item('a', 'sci'), item('b')], folders, {
+    showConfirm.mockResolvedValue(true);
+    renderView([item('a'), item('b'), item('c')]);
+    await moveAll(user);
+    expect(showConfirm).toHaveBeenCalledWith(
+      '"8th Grade Science" has no access set. Teachers will stop seeing 3 published items until you set the folder\'s access.',
+      expect.objectContaining({ confirmLabel: 'Move' })
+    );
+    expect(moveDistrictItems).toHaveBeenCalledWith(
+      ['a', 'b', 'c'],
+      'sci',
+      expect.anything()
+    );
+  });
+
+  it('asks before a dragged item lands in a folder with no access', async () => {
+    showConfirm.mockResolvedValue(false);
+    renderView([item('a')]);
+    const row = within(list()).getByText('Bank a').closest('li');
+    const target = within(list()).getByText('8th Grade Science').closest('li');
+    if (!row || !target) throw new Error('rows missing');
+    const dataTransfer = {
+      setData: vi.fn(),
+      effectAllowed: '',
+      dropEffect: '',
+    };
+    fireEvent.dragStart(row, { dataTransfer });
+    fireEvent.dragOver(target, { dataTransfer });
+    fireEvent.drop(target, { dataTransfer });
+    await vi.waitFor(() =>
+      expect(showConfirm).toHaveBeenCalledWith(
+        expect.stringContaining('"Bank a"'),
+        expect.objectContaining({ title: 'Hide from teachers' })
+      )
+    );
+    expect(moveDistrictItems).not.toHaveBeenCalled();
+  });
+
+  const failFolderMove = async (
+    user: ReturnType<typeof userEvent.setup>,
+    failedIds: string[]
+  ) => {
+    moveDistrictFolder.mockRejectedValue(new FolderAudienceError(failedIds));
+    await user.click(
+      screen.getAllByRole('button', { name: 'More actions' })[0]
+    );
+    await user.click(await screen.findByText('Move to folder'));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByText('Math'));
+    return screen.findByRole('alert');
+  };
+  const twoFolders: FolderMap = {
+    ...folders,
+    math: { name: 'Math', parentId: null, order: 1 },
+  };
+
+  it('lists the items a failed save left behind and retries only those', async () => {
+    const user = userEvent.setup();
+    renderView([item('a', 'math'), item('b', 'math')], twoFolders, {}, 'sci');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    const banner = await failFolderMove(user, ['a']);
+    expect(
+      within(banner).getByText("Access wasn't updated for 1 item.")
+    ).toBeInTheDocument();
+    expect(within(banner).getByText('Bank a')).toBeInTheDocument();
+    expect(within(banner).queryByText('Bank b')).not.toBeInTheDocument();
+    await user.click(within(banner).getByRole('button', { name: 'Try again' }));
+    expect(repairDistrictFolderAudiences).toHaveBeenCalledWith(
+      ['a'],
+      expect.objectContaining({ uid: 'admin' })
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows five failed items and folds the rest behind a count', async () => {
+    const user = userEvent.setup();
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    renderView(
+      ids.map((id) => item(id, 'math')),
+      twoFolders,
+      {},
+      'sci'
+    );
+    const banner = await failFolderMove(user, ids);
+    expect(within(banner).getAllByRole('listitem')).toHaveLength(5);
+    await user.click(within(banner).getByRole('button', { name: '2 more' }));
+    expect(within(banner).getAllByRole('listitem')).toHaveLength(7);
+    expect(
+      within(banner).getByRole('button', { name: 'Show less' })
+    ).toBeInTheDocument();
+  });
+
+  it('shows no access banner when items only differ from their folder', () => {
+    renderView([item('a', 'sci')], folders, {
       sci: {
         everyone: false,
         targetBuildings: [],
@@ -188,17 +291,6 @@ describe('DistrictLibraryFolderView top level', () => {
         gradeBuildings: [],
       },
     });
-    const banner = screen.getByRole('alert');
-    expect(
-      within(banner).getByText("Access wasn't updated for 1 item.")
-    ).toBeInTheDocument();
-    expect(within(banner).getByText('Bank a')).toBeInTheDocument();
-    await user.click(within(banner).getByRole('button', { name: 'Try again' }));
-    expect(repairDistrictFolderAudiences).toHaveBeenCalled();
-  });
-
-  it('shows no access banner when every item matches its folder', () => {
-    renderView([item('a', 'sci')]);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

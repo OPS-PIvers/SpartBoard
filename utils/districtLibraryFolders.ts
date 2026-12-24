@@ -1,3 +1,4 @@
+import { targetsNobody } from '@/utils/districtLibraryTargeting';
 import type {
   DistrictLibraryFolder,
   DistrictLibraryFolderAudiences,
@@ -132,16 +133,14 @@ export function itemsHiddenByMove(
   targetId: string | null
 ): DistrictLibraryItem[] {
   if (targetId === null) return [];
-  if (folderAudienceFor(folders, audiences, targetId)) return [];
+  const found = folderAudienceFor(folders, audiences, targetId);
+  if (found && !targetsNobody(found.audience)) return [];
   return items.filter(
     (i) =>
       itemIds.includes(i.id) &&
       i.status === 'published' &&
       !i.ownTargeting &&
-      (i.everyone ||
-        i.targetBuildings.length > 0 ||
-        i.targetGrades.length > 0 ||
-        i.targetEmails.length > 0)
+      !targetsNobody(i)
   );
 }
 

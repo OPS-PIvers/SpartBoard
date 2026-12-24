@@ -116,6 +116,31 @@ describe('district library folder tree', () => {
     expect(hidden(null)).toEqual([]);
   });
 
+  it('treats a saved folder access that reaches nobody as no access', () => {
+    const all = [item({ id: 'a', status: 'published', everyone: true })];
+    expect(
+      itemsHiddenByMove(all, ['a'], folders, { math: audience([]) }, 'math')
+    ).toHaveLength(1);
+    expect(
+      itemsHiddenByMove(
+        all,
+        ['a'],
+        folders,
+        { sci: audience(['a@x.org']), g8: audience([]) },
+        'g8'
+      )
+    ).toHaveLength(1);
+    expect(
+      itemsHiddenByMove(
+        all,
+        ['a'],
+        folders,
+        { sci: audience(['a@x.org']), g8: audience([]) },
+        'g5'
+      )
+    ).toHaveLength(0);
+  });
+
   it('shortens series titles only when a prefix exists', () => {
     expect(shortTitle('MCA IV Science Grade 8: Light Bulbs')).toBe(
       'Light Bulbs'

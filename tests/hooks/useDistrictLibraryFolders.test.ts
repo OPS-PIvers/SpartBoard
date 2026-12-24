@@ -29,6 +29,8 @@ const {
   moveDistrictFolder,
   deleteDistrictFolder,
   saveDistrictFolderAudience,
+  repairDistrictFolderAudiences,
+  FolderAudienceError,
 } = await import('@/hooks/useDistrictLibraryFolders');
 
 const everyone = {
@@ -117,5 +119,67 @@ describe('district folder writes', () => {
       })
     ).rejects.toThrow('no longer in the library');
     expect(h.txUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('repairs only the listed items that still differ from their folder', async () => {
+    const item = (id: string, over: Record<string, unknown> = {}) => ({
+      id,
+      kind: 'bank',
+      status: 'published',
+      folderId: 'f1',
+      everyone: false,
+      targetBuildings: [],
+      targetGrades: [],
+      targetEmails: [],
+      gradeBuildings: [],
+      ...over,
+    });
+    const folders = {
+      f1: { name: 'One', parentId: null, order: 0 },
+      f2: { name: 'Two', parentId: null, order: 1 },
+    };
+    await repairDistrictFolderAudiences(['stale', 'own', 'draft', 'other'], {
+      folders,
+      audiences: { f1: everyone },
+      items: [
+        item('stale'),
+        item('own', { ownTargeting: true }),
+        item('draft', { status: 'draft', everyone: true }),
+        item('other', { folderId: 'f2' }),
+        item('unlisted'),
+      ] as never,
+      uid: 'u',
+    });
+    const written = h.txUpdate.mock.calls.map((call: unknown[]) =>
+      String((call[0] as { path: string }).path)
+        .split('/')
+        .pop()
+    );
+    expect(written).toEqual(['stale']);
+  });
+
+  it('reports every item a folder access save could not update', async () => {
+    h.itemGone.add('i1');
+    h.itemGone.add('i3');
+    const item = (id: string) => ({
+      id,
+      kind: 'bank',
+      folderId: 'f1',
+      everyone: false,
+      targetBuildings: [],
+      targetGrades: [],
+      targetEmails: [],
+      gradeBuildings: [],
+    });
+    const err = await saveDistrictFolderAudience('f1', everyone, [], {
+      folders: { f1: { name: 'One', parentId: null, order: 0 } },
+      audiences: {},
+      items: [item('i1'), item('i2'), item('i3')] as never,
+      uid: 'u',
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(FolderAudienceError);
+    expect((err as InstanceType<typeof FolderAudienceError>).failedIds).toEqual(
+      ['i1', 'i3']
+    );
   });
 });

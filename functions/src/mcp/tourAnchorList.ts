@@ -56400,6 +56400,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.district-library.repair-access-more",
+    "label": "More or Show less toggle on the District library access banner",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.district-library",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#district-library"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.district-library.move",
     "label": "Move to folder in a District library row menu",
     "scope": "field",

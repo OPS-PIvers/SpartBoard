@@ -3020,6 +3020,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'admin.district-library.select-row': ['admin.district-library'],
     'admin.district-library.bulk-move': ['admin.district-library'],
     'admin.district-library.repair-access': ['admin.district-library'],
+    'admin.district-library.repair-access-more': ['admin.district-library'],
     'admin.district-library.move': ['admin.district-library'],
     'admin.district-library.move-target': ['admin.district-library'],
     'admin.district-library.same-as-folder': ['admin.district-library'],
