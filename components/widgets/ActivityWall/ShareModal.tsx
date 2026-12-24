@@ -88,13 +88,13 @@ const CopyableLink: React.FC<CopyableLinkProps> = ({
   copied,
   onCopy,
 }) => (
-  <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+  <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 has-[input:focus-visible]:border-brand-blue-primary has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand-blue-primary/40">
     <input
       type="text"
       readOnly
       value={url}
       onFocus={(e) => e.currentTarget.select()}
-      className="flex-1 bg-transparent text-xs text-slate-700 truncate rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+      className="flex-1 bg-transparent text-xs text-slate-700 truncate focus:outline-hidden"
       aria-label={label}
       {...tourTypeAttr('activity-wall-link.url', 'activity-wall')}
     />

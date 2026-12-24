@@ -338,14 +338,14 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
         </p>
       )}
       {shareUrl && (
-        <div className="flex items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+        <div className="flex items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg has-[input:focus-visible]:border-brand-blue-primary has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand-blue-primary/40">
           <input
             type="text"
             readOnly
             value={shareUrl}
             aria-label="Rubric share link"
             {...tourTypeAttr('quiz-rubric.share-link', 'quiz')}
-            className="flex-1 bg-transparent text-xs text-slate-700 rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+            className="flex-1 bg-transparent text-xs text-slate-700 focus:outline-hidden"
             onFocus={(e) => e.target.select()}
           />
           <button

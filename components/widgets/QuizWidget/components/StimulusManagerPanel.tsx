@@ -733,7 +733,7 @@ const StimulusCard: React.FC<{
           onChange={(e) => updateStimulus(s.id, { label: e.target.value })}
           placeholder="Label (only you see this)"
           {...tourFieldAttr('quiz-stimuli.card-label', tourType, String(index))}
-          className="flex-1 min-w-0 bg-transparent border-0 text-sm text-slate-800 placeholder:text-slate-400 rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+          className="flex-1 min-w-0 -mx-1 px-1 bg-transparent border-0 text-sm text-slate-800 placeholder:text-slate-400 rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
         />
         {attach && (
           <span className="shrink-0 text-xxs text-slate-500 tabular-nums">
