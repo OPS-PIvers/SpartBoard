@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { EditPencil } from '@/components/widgets/faceEdit/EditPencil';
+import { FloatingControls } from '@/components/widgets/faceEdit/FloatingControls';
 import { useListFaceEdit } from '@/components/widgets/faceEdit/useListFaceEdit';
 import { useWidgetFaceEdit } from '@/components/widgets/faceEdit/useWidgetFaceEdit';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -35,6 +36,12 @@ export const EditableLinks: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const openLink = links.find((link) => link.id === openId) ?? null;
   const open = canEdit && (openId === NEW_LINK || openLink !== null);
 
+  const showFloatingAdd =
+    canEdit &&
+    links.length > 0 &&
+    !widget.maximized &&
+    (editing || openId === NEW_LINK);
+
   const openFrom = (id: string, selector: string) => {
     anchorRef.current =
       rootRef.current?.querySelector<HTMLElement>(selector) ?? null;
@@ -47,13 +54,13 @@ export const EditableLinks: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       variant={links.length === 0 ? 'primary' : 'outline'}
       size="sm"
       textCase="sentence"
-      data-add-link=""
       {...tourAttr('url.add-link', widget.id, widget.type)}
       icon={<Plus aria-hidden="true" className="h-4 w-4" />}
       className="touch-target-expand shrink-0"
       onClick={(e) => {
         e.stopPropagation();
-        openFrom(NEW_LINK, '[data-add-link]');
+        anchorRef.current = e.currentTarget;
+        setOpenId(NEW_LINK);
       }}
     >
       {t('widgetSettings.url.addLink')}
@@ -65,13 +72,6 @@ export const EditableLinks: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       <LinksFace
         widget={widget}
         emptyAction={canEdit ? addButton : undefined}
-        footer={
-          canEdit && (editing || openId === NEW_LINK) ? (
-            <div className="flex shrink-0 justify-center py-1.5">
-              {addButton}
-            </div>
-          ) : undefined
-        }
         renderPencil={(link) =>
           canEdit && (editing || openId === link.id) ? (
             <span data-edit-link={link.id} className="flex">
@@ -89,6 +89,11 @@ export const EditableLinks: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           ) : undefined
         }
       />
+      {showFloatingAdd && (
+        <FloatingControls widgetId={widget.id} side="below" hug>
+          {addButton}
+        </FloatingControls>
+      )}
       {open && (
         <LinkEditPopover
           key={openId}
