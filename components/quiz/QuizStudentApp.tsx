@@ -823,6 +823,13 @@ const QuizJoinFlow: React.FC<{
     }
   }, [previewSessionId, previewKey, previewResponse]);
 
+  const openViewOnlyLink = useEffectEvent(() =>
+    joinOrAskPassword(async () => {
+      await joinQuizSession(urlCode, undefined, undefined, urlTeacher);
+      dispatchFlow({ type: 'joined' });
+    })
+  );
+
   useEffect(() => {
     if (ssoGate !== 'pending') return;
     if (isStudentRole) return;
@@ -832,6 +839,7 @@ const QuizJoinFlow: React.FC<{
         const info = await lookupSession(urlCode);
         if (cancelled) return;
         if (info?.staffAudience) setStaffLink(true);
+        else if (info?.viewOnly) return await openViewOnlyLink();
         const ssoOffered = shouldGateToSso({
           flagEnabled: QUIZ_SSO_REDIRECT_ENABLED,
           isStudentRole,

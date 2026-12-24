@@ -219,6 +219,58 @@ describe('QuizStudentApp — SSO studentRole auto-join', () => {
     expect(mockJoinQuizSession).not.toHaveBeenCalled();
   });
 
+  it('opens a view-only link for an anonymous visitor without asking for a PIN', async () => {
+    mockAuth.currentUser = mintUser({
+      uid: 'anon-uid-1',
+      isAnonymous: true,
+      studentRole: false,
+    });
+    mockLookupSession.mockResolvedValue({
+      periodNames: [],
+      classIds: [],
+      sessionId: 'session-1',
+      anonymousJoinBlocked: false,
+      staffAudience: false,
+      viewOnly: true,
+    });
+    setSearch('?code=ABC123');
+
+    render(<QuizStudentApp />);
+
+    await waitFor(() => {
+      expect(mockJoinQuizSession).toHaveBeenCalledWith(
+        'ABC123',
+        undefined,
+        undefined,
+        undefined
+      );
+    });
+    expect(mockJoinQuizSession).toHaveBeenCalledTimes(1);
+    expect(screen.queryByPlaceholderText(/PIN/i)).not.toBeInTheDocument();
+  });
+
+  it('still asks an anonymous visitor for a PIN on a graded quiz link', async () => {
+    mockAuth.currentUser = mintUser({
+      uid: 'anon-uid-1',
+      isAnonymous: true,
+      studentRole: false,
+    });
+    mockLookupSession.mockResolvedValue({
+      periodNames: [],
+      classIds: [],
+      sessionId: 'session-1',
+      anonymousJoinBlocked: false,
+      staffAudience: false,
+      viewOnly: false,
+    });
+    setSearch('?code=ABC123');
+
+    render(<QuizStudentApp />);
+
+    expect(await screen.findByPlaceholderText(/PIN/i)).toBeInTheDocument();
+    expect(mockJoinQuizSession).not.toHaveBeenCalled();
+  });
+
   it('does not auto-join when isStudentRole is false even if a code is in the URL', async () => {
     mockAuth.currentUser = mintUser({
       uid: 'teacher-uid-1',

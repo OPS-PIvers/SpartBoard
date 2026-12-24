@@ -1,1 +1,0 @@
-- **AB-704 View-only quiz links ask for a PIN** (S). From the December 24 2026 test of the hidden features. An anonymous visitor to a view-only quiz share must type a PIN, and any number works. Skip the PIN step for view-only sessions in the join screen. Nothing is stored for these visitors. Done when a view-only link opens on the first question and a graded quiz still asks.

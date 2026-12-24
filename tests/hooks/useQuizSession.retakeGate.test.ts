@@ -307,6 +307,7 @@ describe('opening a view-only link', () => {
   it.each([
     ['a signed-in student', false, undefined],
     ['an anonymous viewer', true, '1234'],
+    ['an anonymous viewer with no PIN', true, undefined],
   ])('opens for %s and never writes a response', async (_n, anon, pin) => {
     const refused = Object.assign(new Error('denied'), {
       code: 'permission-denied',
