@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "version": "2026.12.25.1",
+      "date": "2026-12-25",
+      "title": "Easier to watch, read and hear",
+      "overview": [
+        {
+          "type": "improvement",
+          "subtitle": "Accessibility",
+          "items": [
+            {
+              "text": "Students can play, pause and turn on captions in a Video Activity. Captions show only when the video has them."
+            },
+            {
+              "text": "You can turn on captions while you play a video for the class."
+            },
+            {
+              "text": "Add an image description to a quiz picture. Screen readers read it to students."
+            },
+            { "text": "Light gray text is darker and easier to read." }
+          ]
+        }
+      ],
+      "details": []
+    }
+  ]
+}
