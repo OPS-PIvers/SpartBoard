@@ -177,6 +177,7 @@
       "schoologyImportInboxCleanup",
       "importStatusV1",
       "importInboxV1",
+      "logLmsExportFailureV1",
       "importConvertV1",
       "fetchImportPageV1",
       "fetchImportImage",

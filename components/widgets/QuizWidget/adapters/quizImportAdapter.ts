@@ -383,29 +383,31 @@ export function createQuizImportAdapter(
         };
       }
       if (source.kind === 'document') {
-        const extracted = await readTestAndKey(
-          {
-            file: source.file,
-            fileName: source.fileName,
-            ...(source.pages ? { pages: source.pages } : {}),
-          },
-          {
-            aiExtract: deps.aiExtract,
-            ...(deps.aiExtractVersions
-              ? { aiExtractVersions: deps.aiExtractVersions }
-              : {}),
-            ...(deps.plainVersions ? { plainVersions: true } : {}),
-            key: source.keyFile,
-            ...(source.useAi === false ? { useAi: false } : {}),
-            multiAnswer: true,
-            passages: true,
-            ...(deps.importStructure ? { structure: true } : {}),
-            pdfMarks: true,
-            answerPictures: true,
-            ...(deps.fetchRemoteImage
-              ? { fetchRemoteImage: deps.fetchRemoteImage }
-              : {}),
-          }
+        const extracted = await reportingLmsExportFailure(
+          readTestAndKey(
+            {
+              file: source.file,
+              fileName: source.fileName,
+              ...(source.pages ? { pages: source.pages } : {}),
+            },
+            {
+              aiExtract: deps.aiExtract,
+              ...(deps.aiExtractVersions
+                ? { aiExtractVersions: deps.aiExtractVersions }
+                : {}),
+              ...(deps.plainVersions ? { plainVersions: true } : {}),
+              key: source.keyFile,
+              ...(source.useAi === false ? { useAi: false } : {}),
+              multiAnswer: true,
+              passages: true,
+              ...(deps.importStructure ? { structure: true } : {}),
+              pdfMarks: true,
+              answerPictures: true,
+              ...(deps.fetchRemoteImage
+                ? { fetchRemoteImage: deps.fetchRemoteImage }
+                : {}),
+            }
+          )
         );
         deps.onDocumentImages?.(extracted.images);
         if (extracted.testSet) {

@@ -637,7 +637,11 @@ export interface ImportStore {
     cap: number,
     now: number
   ) => Promise<boolean>;
-  logFailure: (doc: ReaderFailureLog, expireAt: number) => Promise<void>;
+  logFailure: (
+    doc: ReaderFailureLog,
+    expireAt: number,
+    idSuffix?: string
+  ) => Promise<void>;
 }
 
 export async function importStatus(
@@ -779,8 +783,11 @@ export function defaultStore(db: Firestore): ImportStore {
         });
         return true;
       }),
-    logFailure: async (doc, expireAt) => {
-      const id = `${doc.uid}_${doc.platform}_${Math.floor(doc.createdAt / 3_600_000)}`;
+    logFailure: async (doc, expireAt, idSuffix) => {
+      const hour = Math.floor(doc.createdAt / 3_600_000);
+      const id = [doc.uid, doc.platform, hour, idSuffix]
+        .filter((part) => part !== undefined)
+        .join('_');
       await db
         .collection(IMPORT_READER_FAILURES_COLLECTION)
         .doc(id)
@@ -845,12 +852,18 @@ export async function recordLmsExportFailure(
       url: '',
       createdAt: now,
     },
-    now + IMPORT_READER_FAILURE_TTL_MS
+    now + IMPORT_READER_FAILURE_TTL_MS,
+    reason
   );
 }
 
 export const logLmsExportFailureV1 = onCall(
-  { memory: '256MiB', timeoutSeconds: 30, cors: ALLOWED_ORIGINS },
+  {
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    maxInstances: 20,
+    cors: ALLOWED_ORIGINS,
+  },
   async (request) => {
     if (await assertViewAsAllowed(request, { read: true }))
       return { logged: false };

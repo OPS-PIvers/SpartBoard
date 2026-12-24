@@ -13,6 +13,15 @@ vi.mock('@/utils/quizDriveService', () => ({
   QuizDriveService: { getQuizTemplateTSV: vi.fn(() => '') },
 }));
 
+const logged = vi.fn();
+vi.mock('@/utils/import/logLmsExportFailure', () => ({
+  reportingLmsExportFailure: (read: Promise<unknown>) =>
+    read.catch((error: unknown) => {
+      logged(error);
+      throw error;
+    }),
+}));
+
 const readQuizDocument = vi.fn();
 vi.mock('@/utils/quizDocumentImport', async () => ({
   documentKind: (
@@ -442,6 +451,29 @@ describe('createQuizImportAdapter — LMS export (.zip)', () => {
     expect(result.warnings).toEqual([
       'A picture could not be taken out of the export.',
     ]);
+  });
+
+  it.each([
+    [
+      'file',
+      { kind: 'file' as const, file: new File(['PK'], 'quiz-export.zip') },
+    ],
+    [
+      'document',
+      {
+        kind: 'document' as const,
+        file: new File(['PK'], 'quiz-export.zip'),
+        fileName: 'quiz-export.zip',
+      },
+    ],
+  ])('reports a failed read on the %s route', async (_route, source) => {
+    const failure = new Error('No questions were found in that export.');
+    readQuizDocument.mockRejectedValueOnce(failure);
+    const adapter = createQuizImportAdapter(
+      makeDeps({ canImportDocuments: true })
+    );
+    await expect(adapter.parse(source)).rejects.toThrow(failure.message);
+    expect(logged).toHaveBeenCalledExactlyOnceWith(failure);
   });
 
   it('still refuses any other uploaded file', async () => {

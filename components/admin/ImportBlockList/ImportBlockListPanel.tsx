@@ -52,8 +52,8 @@ const ReaderProblems: React.FC = () => {
     <section className="mt-10">
       <h3 className="text-base font-bold text-slate-900">Reader problems</h3>
       <p className="mt-1 text-sm text-slate-600">
-        Pages and files where a reader couldn&apos;t find what it expected.
-        SpartBoard used the general page read for pages.
+        Pages and files where a reader couldn&apos;t find what it expected. For
+        pages, SpartBoard used the general page read instead.
       </p>
       {loading ? (
         <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
