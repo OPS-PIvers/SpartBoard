@@ -62,10 +62,6 @@ export const HandedOffCover: React.FC = () => {
 };
 
 const PopOutCover: React.FC = () => {
-  useEffect(() => {
-    markPopOutPending();
-    return clearPopOutPending;
-  }, []);
   return (
     <FullPageDialog
       aria-labelledby="pop-out-cover-title"
@@ -120,9 +116,17 @@ export const FullscreenCover: React.FC<{
     };
   }, [required]);
 
-  if (!required || isFullscreen || covered) return null;
-  if (!fullscreenSupported())
-    return isSchoologyFrame() && !isAppleTouchDevice() ? <PopOutCover /> : null;
+  const waiting = required && !isFullscreen;
+  const supported = !waiting || fullscreenSupported();
+  const mustPopOut = !supported && isSchoologyFrame() && !isAppleTouchDevice();
+  useEffect(() => {
+    if (!mustPopOut) return;
+    markPopOutPending();
+    return clearPopOutPending;
+  }, [mustPopOut]);
+
+  if (!waiting || covered) return null;
+  if (!supported) return mustPopOut ? <PopOutCover /> : null;
 
   const enter = () => {
     setFailed(false);
@@ -172,8 +176,9 @@ const isProfileCovering = ({ gate }: ProfileGate): boolean =>
 
 export const SchoolProfileCover: React.FC<{
   profile: ProfileGate;
+  covered?: boolean;
   onBlockedChange?: (blocked: boolean) => void;
-}> = ({ profile, onBlockedChange }) => {
+}> = ({ profile, covered = false, onBlockedChange }) => {
   const { gate, passedBefore, recheck } = profile;
   const report = useEffectEvent((blocked: boolean) =>
     onBlockedChange?.(blocked)
@@ -182,7 +187,7 @@ export const SchoolProfileCover: React.FC<{
     if (gate === 'off' || gate === 'checking') return;
     report(gate !== 'ok');
   }, [gate]);
-  if (gate === 'off' || gate === 'ok') return null;
+  if (covered || gate === 'off' || gate === 'ok') return null;
   return (
     <FullPageDialog
       aria-labelledby={
@@ -219,15 +224,16 @@ export const PageProtectionGuards: React.FC<{
   const handedOff = useHandedOff();
   return (
     <>
-      <HandedOffCover />
-      <SchoolProfileCover
-        profile={profile}
-        onBlockedChange={onSchoolProfileBlocked}
-      />
       <FullscreenCover
         required={protections.fullscreen}
         covered={handedOff || isProfileCovering(profile)}
       />
+      <SchoolProfileCover
+        profile={profile}
+        covered={handedOff}
+        onBlockedChange={onSchoolProfileBlocked}
+      />
+      <HandedOffCover />
     </>
   );
 };

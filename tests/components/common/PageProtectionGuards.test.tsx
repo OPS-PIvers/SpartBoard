@@ -348,6 +348,48 @@ describe('SchoolProfileCover', () => {
     ).toHaveFocus();
   });
 
+  it('gives way to the open in another tab cover', async () => {
+    profile.check.mockResolvedValue('wrong-profile');
+    markHandedOff();
+    const onBlocked = vi.fn();
+    render(
+      <PageProtectionGuards
+        protections={{ ...OFF, fullscreen: true, schoolProfile: true }}
+        onSchoolProfileBlocked={onBlocked}
+      />
+    );
+    await act(() => Promise.resolve());
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(
+      screen.getByRole('dialog', {
+        name: 'This activity is open in another tab',
+      })
+    ).toHaveFocus();
+    expect(onBlocked).toHaveBeenLastCalledWith(true);
+  });
+
+  it('stays inert in a Schoology frame while the profile cover is up', async () => {
+    Object.defineProperty(document, 'fullscreenEnabled', {
+      configurable: true,
+      get: () => false,
+    });
+    vi.spyOn(window, 'top', 'get').mockReturnValue({} as Window);
+    vi.spyOn(document, 'referrer', 'get').mockReturnValue(
+      'https://orono.schoology.com/'
+    );
+    profile.check.mockResolvedValue('wrong-profile');
+    const { unmount } = render(
+      <PageProtectionGuards
+        protections={{ ...OFF, fullscreen: true, schoolProfile: true }}
+      />
+    );
+    expect(getHandOffState()).toBe('pop-out-pending');
+    await act(() => Promise.resolve());
+    expect(getHandOffState()).toBe('pop-out-pending');
+    unmount();
+    expect(getHandOffState()).toBe('active');
+  });
+
   it('never checks when the assignment does not ask for it', async () => {
     profile.check.mockClear();
     render(<PageProtectionGuards protections={OFF} />);
