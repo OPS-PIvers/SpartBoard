@@ -21,6 +21,7 @@ import { getBytes, ref, uploadBytes } from 'firebase/storage';
 
 const PROJECT_ID = 'demo-spartboard-rules';
 const ADMIN_EMAIL = 'admin@orono.k12.mn.us';
+const ADMIN_ONLY_EMAIL = 'admin.only@orono.k12.mn.us';
 const TEACHER_EMAIL = 'teacher@orono.k12.mn.us';
 const STUDENT_EMAIL = 'student@orono.k12.mn.us';
 const INACTIVE_EMAIL = 'gone@orono.k12.mn.us';
@@ -53,6 +54,8 @@ const google = (email: string, extra: TokenOptions = {}): TokenOptions => ({
 
 const asAdmin = () =>
   testEnv.authenticatedContext('admin-uid', google(ADMIN_EMAIL));
+const asAdminWithoutMemberDoc = () =>
+  testEnv.authenticatedContext('admin-only-uid', google(ADMIN_ONLY_EMAIL));
 const asTeacher = () =>
   testEnv.authenticatedContext('teacher-uid', google(TEACHER_EMAIL));
 const asStudentSso = () =>
@@ -102,6 +105,7 @@ beforeAll(async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), {});
+    await setDoc(doc(db, `admins/${ADMIN_ONLY_EMAIL}`), {});
     const members: Array<[string, string, string]> = [
       [ADMIN_EMAIL, 'domain_admin', 'active'],
       [TEACHER_EMAIL, 'teacher', 'active'],
@@ -126,7 +130,7 @@ afterAll(async () => {
 
 describe('global_pdfs documents', () => {
   it('district staff and admins read and list them', async () => {
-    for (const ctx of [asTeacher, asAdmin]) {
+    for (const ctx of [asTeacher, asAdmin, asAdminWithoutMemberDoc]) {
       const db = ctx().firestore();
       await assertSucceeds(getDoc(doc(db, 'global_pdfs/pdf-1')));
       await assertSucceeds(getDocs(collection(db, 'global_pdfs')));
@@ -156,7 +160,7 @@ describe('global_pdfs documents', () => {
 
 describe('global_pdfs files', () => {
   it('district staff and admins read them', async () => {
-    for (const ctx of [asTeacher, asAdmin]) {
+    for (const ctx of [asTeacher, asAdmin, asAdminWithoutMemberDoc]) {
       await assertSucceeds(getBytes(ref(ctx().storage(), SEEDED_PDF)));
     }
   });
