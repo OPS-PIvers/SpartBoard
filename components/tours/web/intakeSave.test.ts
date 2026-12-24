@@ -157,7 +157,7 @@ describe('intake saving', () => {
     ).toBe(false);
   });
 
-  it('marks a fresh capture as not blurred by hand, so a suggested fix may replace it', async () => {
+  it('leaves a recorded capture unmarked, since it may carry blur picks, so a suggested fix never replaces it', async () => {
     const set = await intakeDraftFor({ kind: 'new', title: 'T' });
     if (!set) throw new Error('no draft');
     const after = await appendRecordedSteps(
@@ -165,7 +165,8 @@ describe('intake saving', () => {
       [step('a', true)],
       () => undefined
     );
-    expect(after.steps[0].web?.picture?.handBlurred).toBe(false);
+    expect(after.steps[0].web?.picture).toBeDefined();
+    expect(after.steps[0].web?.picture).not.toHaveProperty('handBlurred');
   });
 
   it('uploads the uncropped screen beside the picture, with where the picture sits in it', async () => {
