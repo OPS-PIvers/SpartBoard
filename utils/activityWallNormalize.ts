@@ -35,6 +35,10 @@ const showNamesFromLegacyIdentificationMode = (
   mode: ActivityWallIdentificationMode
 ): boolean => mode === 'name' || mode === 'name-pin';
 
+const identificationModeFromShowNames = (
+  showNames: boolean | undefined
+): ActivityWallIdentificationMode => (showNames ? 'name' : 'anonymous');
+
 const allowedTypesFromLegacyMode = (
   mode: ActivityWallMode
 ): ActivityWallAllowedTypes => ({
@@ -70,7 +74,7 @@ export function normalizeActivityWallLibraryEntry(
 
   const resolvedMode: ActivityWallMode = mode ?? 'text';
   const resolvedIdentificationMode: ActivityWallIdentificationMode =
-    identificationMode ?? 'anonymous';
+    identificationMode ?? identificationModeFromShowNames(showNames);
 
   const entry: ActivityWallLibraryEntry = {
     ...restData,
@@ -156,7 +160,7 @@ export function normalizeActivityWallSession(
 
   const resolvedMode: ActivityWallMode = mode ?? 'text';
   const resolvedIdentificationMode: ActivityWallIdentificationMode =
-    identificationMode ?? 'anonymous';
+    identificationMode ?? identificationModeFromShowNames(showNames);
   const resolvedAllowGuests =
     allowGuests ??
     allowGuestsFromLegacyIdentificationMode(resolvedIdentificationMode);

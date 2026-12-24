@@ -57,6 +57,41 @@ describe('wallPostsReader', () => {
     expect(posts.map((p) => p.id)).toEqual(['p1']);
   });
 
+  it.each([
+    ['only the old mode', { mode: 'photo' }, 'photo'],
+    ['only the layout', { layout: 'wall' }, 'photo'],
+    [
+      'a word cloud over a photo mode',
+      { layout: 'wordcloud', mode: 'photo' },
+      'text',
+    ],
+  ])(
+    'types an untyped link post on a wall with %s',
+    async (_c, saved, type) => {
+      mockGetDoc.mockResolvedValue({
+        exists: () => true,
+        id: 'wall-1',
+        data: () => saved,
+      });
+      mockGetDocs.mockResolvedValue(
+        submissions([
+          {
+            id: 'p1',
+            content: 'https://example.com/a.png',
+            submittedAt: 1,
+            status: 'approved',
+          },
+        ])
+      );
+
+      const posts = (await wallPostsReader('teacher-1')?.('wall-1')) as {
+        type: string;
+      }[];
+
+      expect(posts[0].type).toBe(type);
+    }
+  );
+
   it('swaps an upload’s Storage path for a download URL', async () => {
     mockGetDocs.mockResolvedValue(
       submissions([

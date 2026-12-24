@@ -274,6 +274,22 @@ describe('ActivityWallStudentApp', () => {
       }
     );
 
+    it('asks a guest for a name on a names-shown wall saved without the old field', async () => {
+      signIn({ uid: 'anon-1', isAnonymous: true });
+      wireSnapshots(
+        buildSession({
+          identificationMode: undefined,
+          allowGuests: true,
+          showNames: true,
+        })
+      );
+
+      render(<ActivityWallStudentApp />);
+
+      expect(await screen.findByLabelText(/your name/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/your pin/i)).not.toBeInTheDocument();
+    });
+
     it('skips the identity screen on a legacy PIN wall with names hidden', async () => {
       signIn({ uid: 'anon-1', isAnonymous: true });
       wireSnapshots(
