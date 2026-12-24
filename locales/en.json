@@ -228,6 +228,8 @@
       "actionsMenu": "Class actions",
       "linkedGoogleClassroom": "Linked to Google Classroom",
       "actionsMenuFor": "Class actions for {{name}}",
+      "actionsMenuForNotLinked": "Class actions for {{name}} (not linked to ClassLink)",
+      "actionsMenuNotLinked": "Class actions (not linked to ClassLink)",
       "changeGoogleClassroomLink": "Change Google Classroom link",
       "movedToSidebar": "Classes moved to the sidebar",
       "openSidebar": "Open sidebar"
@@ -1651,6 +1653,7 @@
       "stopToEdit": "Stop voting to add, remove, or edit questions.",
       "editQuestion": "Edit question {{count}}",
       "editQuestionShowing": "Edit question {{count}} (showing on the board)",
+      "questionShowing": "{{question}} (showing on the board)",
       "showingMarkerHelp": "The green dot marks the question on the board.",
       "questionNumber": "Question {{count}}",
       "addQuestion": "Add question",
