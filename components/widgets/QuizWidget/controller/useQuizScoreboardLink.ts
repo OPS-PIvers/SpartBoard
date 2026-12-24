@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { WidgetData, QuizConfig, QuizData, ScoreboardConfig } from '@/types';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
 import { useLiveScoreboardSync } from '../useLiveScoreboardSync';
@@ -106,8 +106,9 @@ export const useQuizScoreboardLink = ({
     !liveAssessmentOnly;
 
   const configRef = useRef(config);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in effects
-  configRef.current = config;
+  useLayoutEffect(() => {
+    configRef.current = config;
+  });
   const widgetsRef = useRef(activeDashboard?.widgets);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in effects
   widgetsRef.current = activeDashboard?.widgets;
