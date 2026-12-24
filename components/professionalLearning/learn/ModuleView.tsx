@@ -173,18 +173,23 @@ const PartPanel: React.FC<PartProps> = ({
   }, [needsFresh, moduleId, part.id, activityUrl]);
   const frameUrl = needsFresh && freshUrl !== activityUrl ? null : activityUrl;
 
-  const finish = async (reply?: { text?: string; code?: string }) => {
+  const finish = async (reply?: {
+    text?: string;
+    code?: string;
+  }): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
       await completePart(moduleId, part.id, reply);
       if (reply?.code) setCode('');
+      return true;
     } catch (err) {
       logError('ProfessionalLearning complete part', err, {
         moduleId,
         partId: part.id,
       });
       setError(failText(err));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -225,7 +230,9 @@ const PartPanel: React.FC<PartProps> = ({
     if (data.type !== PL_CONTINUE_MESSAGE) return;
     setReadyFrame(frameKey);
     if (state === 'open' && partNeedsWork(part) && !attempts?.stuck) {
-      void finish().then(() => setReplays((n) => n + 1));
+      void finish().then((passed) => {
+        if (!passed) setReplays((n) => n + 1);
+      });
     } else if (state === 'done') {
       onNext?.();
     }
