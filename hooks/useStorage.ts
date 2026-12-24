@@ -31,7 +31,13 @@ import {
   drivePreviewUrl,
   driveImageUrl,
   uploadDriveAsset,
+  type DriveAssetAudience,
 } from '@/utils/driveAssetUpload';
+import {
+  compressImageForUpload,
+  MAX_BACKGROUND_IMAGE_DIMENSION,
+  type ImageCompressionOptions,
+} from '@/utils/imageCompression';
 import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
 export const MAX_PDF_SIZE_BYTES = 50 * 1024 * 1024;
@@ -84,56 +90,64 @@ export const useStorage = () => {
     }
   };
 
-  const uploadBackgroundImage = async (
-    _userId: string,
-    file: File
+  const uploadImageFile = async (
+    pathFor: (fileName: string) => string,
+    file: File,
+    options?: ImageCompressionOptions
   ): Promise<string> => {
-    if (driveService) {
-      beginUpload();
-      try {
-        const driveFile = await uploadDriveAsset(driveService, {
-          blob: file,
-          name: `background-${Date.now()}-${file.name}`,
-          folder: 'Assets/Backgrounds',
-          audience: 'domain',
-          domain: userDomain,
-        });
-        return driveImageUrl(driveFile.id);
-      } finally {
-        endUpload();
-      }
+    beginUpload();
+    try {
+      const image = await compressImageForUpload(file, options);
+      return await uploadFile(pathFor(image.name), image);
+    } finally {
+      endUpload();
     }
-
-    throw driveRequired();
   };
+
+  const uploadImageToDrive = async (
+    file: File,
+    prefix: string,
+    target: DriveAssetAudience & { folder: string },
+    options?: ImageCompressionOptions
+  ): Promise<string> => {
+    if (!driveService) throw driveRequired();
+    beginUpload();
+    try {
+      const image = await compressImageForUpload(file, options);
+      const driveFile = await uploadDriveAsset(driveService, {
+        ...target,
+        blob: image,
+        name: `${prefix}-${Date.now()}-${image.name}`,
+      });
+      return driveImageUrl(driveFile.id);
+    } finally {
+      endUpload();
+    }
+  };
+
+  const uploadBackgroundImage = (_userId: string, file: File) =>
+    uploadImageToDrive(
+      file,
+      'background',
+      { folder: 'Assets/Backgrounds', audience: 'domain', domain: userDomain },
+      { maxDimension: MAX_BACKGROUND_IMAGE_DIMENSION }
+    );
 
   const uploadSticker = async (
     userId: string,
     file: File,
     opts: UploadOptions = {}
   ): Promise<string> => {
-    if (driveService) {
-      beginUpload();
-      try {
-        const driveFile = await uploadDriveAsset(driveService, {
-          blob: file,
-          name: `sticker-${Date.now()}-${file.name}`,
-          folder: 'Assets/Stickers',
-          audience: 'domain',
-          domain: userDomain,
-        });
-        return driveImageUrl(driveFile.id);
-      } finally {
-        endUpload();
-      }
-    }
-
-    if (!opts.districtAsset) throw driveRequired();
-    const timestamp = Date.now();
-    return uploadFile(
-      `users/${userId}/stickers/${timestamp}-${file.name}`,
-      file
-    );
+    if (!driveService && opts.districtAsset)
+      return uploadImageFile(
+        (name) => `users/${userId}/stickers/${Date.now()}-${name}`,
+        file
+      );
+    return uploadImageToDrive(file, 'sticker', {
+      folder: 'Assets/Stickers',
+      audience: 'domain',
+      domain: userDomain,
+    });
   };
 
   const uploadDisplayImage = async (
@@ -141,28 +155,16 @@ export const useStorage = () => {
     file: File,
     opts: UploadOptions = {}
   ): Promise<string> => {
-    if (driveService) {
-      beginUpload();
-      try {
-        const driveFile = await uploadDriveAsset(driveService, {
-          blob: file,
-          name: `display-${Date.now()}-${file.name}`,
-          folder: 'Assets/DisplayImages',
-          audience: 'domain',
-          domain: userDomain,
-        });
-        return driveImageUrl(driveFile.id);
-      } finally {
-        endUpload();
-      }
-    }
-
-    if (!opts.districtAsset) throw driveRequired();
-    const timestamp = Date.now();
-    return uploadFile(
-      `users/${userId}/display_images/${timestamp}-${file.name}`,
-      file
-    );
+    if (!driveService && opts.districtAsset)
+      return uploadImageFile(
+        (name) => `users/${userId}/display_images/${Date.now()}-${name}`,
+        file
+      );
+    return uploadImageToDrive(file, 'display', {
+      folder: 'Assets/DisplayImages',
+      audience: 'domain',
+      domain: userDomain,
+    });
   };
 
   const uploadFileWithProgress = async (
@@ -298,24 +300,11 @@ export const useStorage = () => {
   const uploadHotspotImage = async (
     _userId: string,
     file: File
-  ): Promise<string> => {
-    if (driveService) {
-      beginUpload();
-      try {
-        const driveFile = await uploadDriveAsset(driveService, {
-          blob: file,
-          name: `hotspot-${Date.now()}-${file.name}`,
-          folder: 'Assets/HotspotImages',
-          audience: 'anyone',
-        });
-        return driveImageUrl(driveFile.id);
-      } finally {
-        endUpload();
-      }
-    }
-
-    throw driveRequired();
-  };
+  ): Promise<string> =>
+    uploadImageToDrive(file, 'hotspot', {
+      folder: 'Assets/HotspotImages',
+      audience: 'anyone',
+    });
 
   const uploadScreenshot = async (
     _userId: string,
@@ -407,37 +396,30 @@ export const useStorage = () => {
   const uploadAdminBackground = async (
     backgroundId: string,
     file: File
-  ): Promise<string> => {
-    return uploadFile(`admin_backgrounds/${backgroundId}/${file.name}`, file);
-  };
+  ): Promise<string> =>
+    uploadImageFile(
+      (name) => `admin_backgrounds/${backgroundId}/${name}`,
+      file,
+      { maxDimension: MAX_BACKGROUND_IMAGE_DIMENSION }
+    );
 
   const uploadWeatherImage = async (
     rangeId: string,
     file: File
-  ): Promise<string> => {
-    const timestamp = Date.now();
-    const storageRef = ref(
-      storage,
-      `admin_weather/${rangeId}/${timestamp}-${file.name}`
+  ): Promise<string> =>
+    uploadImageFile(
+      (name) => `admin_weather/${rangeId}/${Date.now()}-${name}`,
+      file
     );
 
-    const snapshot = await uploadBytes(storageRef, file);
-    return getDownloadURL(snapshot.ref);
-  };
+  const uploadAdminSticker = async (file: File): Promise<string> =>
+    uploadImageFile((name) => `admin_stickers/${Date.now()}-${name}`, file);
 
-  const uploadAdminSticker = async (file: File): Promise<string> => {
-    const timestamp = Date.now();
-    return uploadFile(`admin_stickers/${timestamp}-${file.name}`, file);
-  };
+  const uploadAdminWorkSymbol = async (file: File): Promise<string> =>
+    uploadImageFile((name) => `admin_work_symbols/${Date.now()}-${name}`, file);
 
-  const uploadAdminWorkSymbol = async (file: File): Promise<string> => {
-    const timestamp = Date.now();
-    return uploadFile(`admin_work_symbols/${timestamp}-${file.name}`, file);
-  };
-
-  const uploadAdminLogo = async (file: File): Promise<string> => {
-    return uploadFile(`admin_logos/custom_logo`, file);
-  };
+  const uploadAdminLogo = async (file: File): Promise<string> =>
+    uploadImageFile(() => `admin_logos/custom_logo`, file);
 
   const deleteAdminLogo = async (): Promise<void> => {
     const logoRef = ref(storage, 'admin_logos/custom_logo');
@@ -459,13 +441,11 @@ export const useStorage = () => {
   const uploadCatalystImage = async (
     routineId: string,
     file: File
-  ): Promise<string> => {
-    const timestamp = Date.now();
-    return uploadFile(
-      `catalyst/images/${routineId}/${timestamp}-${file.name}`,
+  ): Promise<string> =>
+    uploadImageFile(
+      (name) => `catalyst/images/${routineId}/${Date.now()}-${name}`,
       file
     );
-  };
 
   const uploadPdf = async (
     _userId: string,

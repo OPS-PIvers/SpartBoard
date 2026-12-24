@@ -20,6 +20,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useFilesDrop } from '@/hooks/useFileDrop';
 import { extractGoogleFileId } from '@/utils/urlHelpers';
 import { copyDriveAsset, uploadDriveAsset } from '@/utils/driveAssetUpload';
+import { compressImageForUpload } from '@/utils/imageCompression';
 import {
   FileSourceButtons,
   UrlAddRow,
@@ -170,9 +171,10 @@ export const SupportsEditor: React.FC<{
           continue;
         }
         try {
+          const upload = await compressImageForUpload(f);
           const up = await uploadDriveAsset(driveService, {
-            blob: f,
-            name: `support-${Date.now()}-${safeName(f.name)}`,
+            blob: upload,
+            name: `support-${Date.now()}-${safeName(upload.name)}`,
             folder: 'Assets/QuizSupports',
             audience: 'anyone',
           });

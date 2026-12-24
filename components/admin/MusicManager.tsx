@@ -31,6 +31,7 @@ import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { Button } from '@/components/common/Button';
 import { useDialog } from '@/context/useDialog';
 import { extractYouTubeId } from '@/utils/youtube';
+import { compressImageForUpload } from '@/utils/imageCompression';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
@@ -90,9 +91,10 @@ const ThumbnailInput: React.FC<ThumbnailInputProps> = ({
       onUploadStart();
       try {
         const timestamp = Date.now();
-        const path = `admin_music_thumbnails/${user?.uid ?? 'anon'}/${timestamp}-${file.name}`;
+        const image = await compressImageForUpload(file);
+        const path = `admin_music_thumbnails/${user?.uid ?? 'anon'}/${timestamp}-${image.name}`;
         const sRef = storageRef(storage, path);
-        const snap = await uploadBytes(sRef, file);
+        const snap = await uploadBytes(sRef, image);
         return await getDownloadURL(snap.ref);
       } finally {
         onUploadEnd();

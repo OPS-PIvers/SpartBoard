@@ -6,6 +6,7 @@ import {
   uploadDriveAsset,
   type DriveAssetDrive,
 } from '../driveAssetUpload';
+import { compressImageForUpload } from '../imageCompression';
 
 export const STIMULUS_FOLDER = 'Assets/QuizStimuli';
 
@@ -26,9 +27,10 @@ export function driveStimulusUploader(
       const file = new File([verified.blob], safeName, {
         type: verified.contentType,
       });
+      const picture = await compressImageForUpload(file);
       const driveFile = await uploadDriveAsset(drive, {
-        blob: file,
-        name: `stimulus-${Date.now()}-${safeName}`,
+        blob: picture,
+        name: `stimulus-${Date.now()}-${picture.name}`,
         folder: STIMULUS_FOLDER,
         audience: 'anyone',
       });

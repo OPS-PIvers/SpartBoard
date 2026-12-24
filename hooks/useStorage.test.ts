@@ -34,6 +34,7 @@ describe('useStorage uploading flag', () => {
       p2 = result.current.uploadAdminSticker(file);
     });
     await act(async () => {
+      await vi.waitFor(() => expect(resolvers).toHaveLength(2));
       resolvers[0]();
       await p1;
     });

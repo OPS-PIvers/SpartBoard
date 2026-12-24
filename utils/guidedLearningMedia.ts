@@ -1,3 +1,7 @@
+import { canvasToBlob, loadImageFromFile } from './imageCompression';
+
+export { prepareImageForUpload } from './imageCompression';
+
 export type GuidedLearningMediaKind = 'image' | 'video';
 
 export const GL_MEDIA_ACCEPT =
@@ -5,9 +9,6 @@ export const GL_MEDIA_ACCEPT =
 
 export const GL_MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 export const GL_MAX_VIDEO_BYTES = 200 * 1024 * 1024;
-
-const MAX_IMAGE_DIMENSION = 2560;
-const REENCODE_THRESHOLD_BYTES = 600 * 1024;
 
 const VIDEO_MIME_PREFIX = /^video\//;
 
@@ -45,73 +46,6 @@ export function validateSlideFile(file: File): string | null {
     return `"${file.name}" is too large (max ${issue.maxMb}MB for video). Trim it or record a shorter clip.`;
   }
   return `"${file.name}" is too large (max ${issue.maxMb}MB for images).`;
-}
-
-function loadImageFromFile(file: File): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error(`Could not read "${file.name}" as an image.`));
-    };
-    img.src = url;
-  });
-}
-
-function canvasToBlob(
-  canvas: HTMLCanvasElement,
-  type: string,
-  quality: number
-): Promise<Blob | null> {
-  return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-}
-
-export async function prepareImageForUpload(file: File): Promise<File> {
-  const isGifOrSvgByExt = /\.(gif|svg)$/i.test(file.name);
-  if (
-    file.type === 'image/gif' ||
-    file.type === 'image/svg+xml' ||
-    isGifOrSvgByExt ||
-    typeof document === 'undefined'
-  ) {
-    return file;
-  }
-
-  let img: HTMLImageElement;
-  try {
-    img = await loadImageFromFile(file);
-  } catch {
-    return file;
-  }
-
-  const { naturalWidth: w, naturalHeight: h } = img;
-  if (w === 0 || h === 0) return file;
-
-  const needsResize = Math.max(w, h) > MAX_IMAGE_DIMENSION;
-  if (!needsResize && file.size <= REENCODE_THRESHOLD_BYTES) return file;
-
-  const scale = needsResize ? MAX_IMAGE_DIMENSION / Math.max(w, h) : 1;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(w * scale);
-  canvas.height = Math.round(h * scale);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return file;
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-  let blob = await canvasToBlob(canvas, 'image/webp', 0.85);
-  if (!blob || blob.type !== 'image/webp') {
-    blob = await canvasToBlob(canvas, 'image/jpeg', 0.85);
-  }
-  if (!blob || blob.size >= file.size) return file;
-
-  const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
-  const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
-  return new File([blob], `${baseName}.${ext}`, { type: blob.type });
 }
 
 export function pickThumbnailUrl(set: {

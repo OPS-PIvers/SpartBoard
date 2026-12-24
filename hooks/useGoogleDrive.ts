@@ -6,6 +6,10 @@ import {
   driveViewUrl,
   uploadDriveAsset,
 } from '@/utils/driveAssetUpload';
+import {
+  compressImageForUpload,
+  MAX_BACKGROUND_IMAGE_DIMENSION,
+} from '@/utils/imageCompression';
 import { isDriveAuthError, onDriveTokenChange } from '@/utils/driveAuthErrors';
 import { APP_NAME } from '@/config/constants';
 import { DRIVE_APP_FOLDER, IS_DEV_PROJECT } from '@/config/devProject';
@@ -60,9 +64,12 @@ export const useGoogleDrive = () => {
         throw new Error('Google Drive is not connected. Please sign in again.');
       }
 
+      const image = await compressImageForUpload(file, {
+        maxDimension: MAX_BACKGROUND_IMAGE_DIMENSION,
+      });
       const driveFile = await uploadDriveAsset(driveService, {
-        blob: file,
-        name: file.name,
+        blob: image,
+        name: image.name,
         folder: BACKGROUNDS_FOLDER,
         audience: 'anyone',
       });

@@ -63,6 +63,7 @@ import {
   driveViewUrl,
   uploadDriveAsset,
 } from '@/utils/driveAssetUpload';
+import { compressImageForUpload } from '@/utils/imageCompression';
 import { PICKER_ADD, initialPickerSelection } from './stimulusPickerSelection';
 import {
   StimulusTourTypeContext,
@@ -177,9 +178,10 @@ function useStimulusIntake(state: StimulusListState) {
       }
       setBusy(true);
       try {
+        const upload = await compressImageForUpload(file);
         const driveFile = await uploadDriveAsset(driveService, {
-          blob: file,
-          name: `stimulus-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`,
+          blob: upload,
+          name: `stimulus-${Date.now()}-${upload.name.replace(/[^\w.-]+/g, '_')}`,
           folder: 'Assets/QuizStimuli',
           audience: 'anyone',
         });
