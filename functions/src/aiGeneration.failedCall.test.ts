@@ -224,12 +224,14 @@ describe('what the teacher reads when AI cannot help', () => {
 
 describe('a daily use is spent when the model answers', () => {
   it.each(calls)(
-    '%s, even with an unusable reply',
+    '%s with an unusable reply is given back only for Guided Learning',
     async (_name, call, data, featureId) => {
       allow(featureId);
       generateAi.mockResolvedValue({ text: 'not json' });
       await expect(run(call, data)).rejects.toBeTruthy();
-      expect(counts()).toEqual([1, 1]);
+      expect(counts()).toEqual(
+        featureId === 'guided-learning-ai' ? [0, 0] : [1, 1]
+      );
     }
   );
 });

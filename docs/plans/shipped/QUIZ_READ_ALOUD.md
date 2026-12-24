@@ -18,7 +18,7 @@ quiz. The Apps Script portal stays in service for scanned/paper assessments.
   (`en-US-Standard-H`), stores it in Drive, and plays it with highlighting.
 - SpartBoard quizzes are digital and structured, yet have **no** text-to-speech
   anywhere (`speechSynthesis`, `texttospeech`, `readAloud` have zero hits in the
-  app, `functions/`, and `locales/`). `docs/rich-response-wayfinder.md` (RR-11)
+  app, `functions/`, and `locales/`). `docs/plans/shipped/rich-response/rich-response-wayfinder.md` (RR-11)
   recorded this gap before per-student overrides existed.
 - The plumbing an accommodation needs already exists:
   - **Per-student accommodations**: `StudentOverride` (`types.ts:4663`) carries

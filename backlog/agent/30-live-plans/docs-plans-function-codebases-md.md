@@ -1,1 +1,1 @@
-| `docs/plans/FUNCTION_CODEBASES.md` | Mostly built (default, admin, content, gradebook, integrations codebases); check what's left, then move to `shipped/` | |
+| `docs/plans/FUNCTION_CODEBASES.md` | Built; stays here because the Morning promote task reads its release-window rule | |

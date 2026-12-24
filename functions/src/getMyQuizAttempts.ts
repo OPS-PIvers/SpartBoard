@@ -70,7 +70,7 @@ export interface MyAttempt {
 }
 
 export interface MyFinalScore {
-  policy: 'highest' | 'average';
+  policy: 'highest' | 'average' | 'override';
   score: number;
 }
 
@@ -157,10 +157,9 @@ export async function studentFinalScore(
     now: number;
   }
 ): Promise<MyFinalScore | null> {
-  const { column } = input;
-  if (!column || column.ownerUid !== input.teacherUid) return null;
-  const policy = column.attemptPolicy;
-  if (policy !== 'highest' && policy !== 'average') return null;
+  const column =
+    input.column?.ownerUid === input.teacherUid ? input.column : null;
+  const policy = column?.attemptPolicy;
   const id = legacyRowId(input.sessionId, input.studentUid);
   const [rowSnap, legacySnap, markSnap] = await Promise.all([
     db
@@ -174,18 +173,17 @@ export async function studentFinalScore(
   if (
     !row ||
     row.ownerUid !== input.teacherUid ||
-    row.studentUid !== input.studentUid ||
-    !Array.isArray(row.attempts)
+    row.studentUid !== input.studentUid
   )
     return null;
-  const scored = row.attempts.filter(
+  const attempts = Array.isArray(row.attempts) ? row.attempts : [];
+  const scored = attempts.filter(
     (a) => a.state === 'scored' && a.max !== null && a.max > 0
   );
-  const newest = row.attempts.reduce<number>(
+  const newest = attempts.reduce<number>(
     (m, a) => (typeof a.n === 'number' && a.n > m ? a.n : m),
     0
   );
-  if (scored.length < 2 || newest !== input.liveAttempt) return null;
   const parsedMark = parseMark(markSnap.data());
   const mark =
     parsedMark &&
@@ -193,6 +191,14 @@ export async function studentFinalScore(
     parsedMark.studentUid === input.studentUid
       ? parsedMark
       : null;
+  const counted =
+    (policy === 'highest' || policy === 'average') &&
+    scored.length >= 2 &&
+    newest === input.liveAttempt
+      ? policy
+      : null;
+  const shown = mark?.override ? 'override' : counted;
+  if (!shown) return null;
   const { settings } = await loadClassSettings(
     db,
     input.teacherUid,
@@ -203,9 +209,14 @@ export async function studentFinalScore(
     autoFlags: settings.autoFlags,
     now: input.now,
   });
-  if (final.status !== 'scored' || final.source !== 'raw' || final.pct === null)
+  const source = shown === 'override' ? 'override' : 'raw';
+  if (
+    final.status !== 'scored' ||
+    final.source !== source ||
+    final.pct === null
+  )
     return null;
-  return { policy, score: Math.round(final.pct) };
+  return { policy: shown, score: Math.round(final.pct) };
 }
 
 function copyCountedChoices(
@@ -290,7 +301,16 @@ export async function handleGetMyQuizAttempts(
         c.closed === true && num(c.n) !== null && c.studentUid === callerUid
     )
     .sort((a, b) => Number(a.n) - Number(b.n));
-  if (copies.length === 0) return none;
+  const finalScore = await studentFinalScore(deps.db, {
+    sessionId: data.sessionId,
+    teacherUid: session.teacherUid,
+    studentUid: callerUid,
+    liveAttempt,
+    column: parseColumn(columnSnap.data()),
+    now: deps.now(),
+  });
+  if (copies.length === 0)
+    return { ...none, ...(finalScore ? { finalScore } : {}) };
 
   const withResponses = visibilityIncludesResponses(visibility);
   const ctx = withResponses
@@ -301,20 +321,6 @@ export async function handleGetMyQuizAttempts(
   const level = ctx?.quiz?.modificationLevel?.(callerUid, response) ?? 0;
   const extraPicks = session.extraPickScoring === true;
   const list = listSnap.data();
-  const column = parseColumn(columnSnap.data());
-  const policyCounts =
-    column?.ownerUid === session.teacherUid &&
-    (column.attemptPolicy === 'highest' || column.attemptPolicy === 'average');
-  const finalScore = policyCounts
-    ? await studentFinalScore(deps.db, {
-        sessionId: data.sessionId,
-        teacherUid: session.teacherUid,
-        studentUid: callerUid,
-        liveAttempt,
-        column,
-        now: deps.now(),
-      })
-    : null;
 
   const attempts = copies.map((copy): MyAttempt => {
     const n = Number(copy.n);

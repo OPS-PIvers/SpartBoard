@@ -104,6 +104,7 @@ export interface UseQuizAssignmentsResult {
     picks: {
       uids: string[];
       letInUids: string[];
+      until: number;
       rosters?: readonly PeriodRoster[];
     }
   ) => Promise<void>;

@@ -186,10 +186,10 @@ const attemptsLoader: MyQuizAttemptsLoader = () =>
         }),
       },
     ],
-    ...(['highest', 'average'].includes(FINAL_PARAM ?? '')
+    ...(['highest', 'average', 'override'].includes(FINAL_PARAM ?? '')
       ? {
           finalScore: {
-            policy: FINAL_PARAM as 'highest' | 'average',
+            policy: FINAL_PARAM as 'highest' | 'average' | 'override',
             score: FINAL_PARAM === 'highest' ? 80 : 60,
           },
         }

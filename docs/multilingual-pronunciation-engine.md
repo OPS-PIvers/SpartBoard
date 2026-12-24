@@ -12,7 +12,7 @@
 
 **Scoring contracts:** `scripts/spikes/*/DECISIONS.md` (`alignment-engine` A1–A13, `stress-detection` S1–S5, `stress-reference` R1–R5, `token-runs` T1–T5). This doc wins where it says it does (§4 replaces the numeric pass marks).
 
-**Source spec:** [`multilingual-pronunciation-engine-spec.md`](multilingual-pronunciation-engine-spec.md), the original proposal, kept as written.
+**Source spec:** `multilingual-pronunciation-engine-spec.md`, the original proposal (removed 2026-12-24, in git history).
 
 A Flashcards study mode where the student **says** a card's term and gets the same kind of answer Write mode gives for typing: **Exact**, **Accepted** (close enough, with what was forgiven named), or **Not yet**, plus **Couldn't hear you** when the audio can't be judged.
 

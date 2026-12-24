@@ -469,6 +469,11 @@ export const CategorizeResponseInput: React.FC<
                 {undo ? t('quizSubmit.undo') : t('quizStudent.reset')}
               </button>
             </div>
+            <p
+              className={`mb-2 text-sm ${light ? 'text-slate-600' : 'text-slate-300'}`}
+            >
+              {t('quizStudent.unusedCards', 'Some cards might not be used.')}
+            </p>
             <div className="flex min-h-[48px] flex-wrap gap-2">
               {bankCards.length === 0 && (
                 <span className="px-2 py-1 text-xs italic text-slate-500">

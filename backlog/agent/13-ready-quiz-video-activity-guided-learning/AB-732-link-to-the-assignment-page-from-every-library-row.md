@@ -1,0 +1,1 @@
+- **AB-732 Link to the assignment page from every library row** (S). `LibraryRowSubtitle` takes an `assignedLink`, but only `QuizManager.tsx` passes it. Pass it from the Video Activity, Mini App, Guided Learning, Flashcards and Writing library rows too, behind the same gate (`docs/plans/ASSIGNED_LIST_AND_PAGE.md` L4).

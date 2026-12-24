@@ -1,0 +1,1 @@
+| PT-559 | Spoken quiz responses (`quiz-media-response`) | Off for admins too until you turn its row on. Decide PT-556 (how long recordings are kept) first. Then record an answer as a student, play it back in the grader, and check the file is in your Drive. | "Spoken quiz responses is Public: graduate `quiz-media-response` and add the changelog entry." |

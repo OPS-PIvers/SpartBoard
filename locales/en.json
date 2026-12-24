@@ -3819,6 +3819,7 @@
     "cardBank": "Cards",
     "inCardBank": "{{name}}, in card bank",
     "inCategory": "{{name}}, in {{category}}",
+    "unusedCards": "Some cards might not be used.",
     "putInCategory": "Put card in {{category}}",
     "returnToCards": "Move card back to Cards",
     "cardDrag": {

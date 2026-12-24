@@ -6617,6 +6617,7 @@ export interface FlashcardSet {
   importedFrom?: ImportAttribution;
   plcOrigin?: { plcId: string; setId: string };
   targets?: QuestionTargetTag[];
+  sourceKey?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -8075,7 +8076,7 @@ export type GlobalFeature =
   | 'import-straight-to-board'
   /** AI questions on a YouTube import (docs/plans/IMPORT.md D35). */
   | 'video-import-ai'
-  /** Library and Assigned tabs with a status per class (docs/plans/ASSIGNED_TAB.md D19). */
+  /** Library and Assigned tabs with a status per class (docs/plans/shipped/ASSIGNED_TAB.md D19). */
   | 'assigned-tab'
   /** One dated Assigned list and one page per assignment (docs/plans/ASSIGNED_LIST_AND_PAGE.md F1). */
   | 'assignment-page'
@@ -8096,11 +8097,11 @@ export type GlobalFeature =
   | 'student-live-tours'
   /** Student Overview shows published results, and Up next rows say View results. */
   | 'student-results-overview'
-  /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
+  /** Support staff attached to chosen students, and their Caseload page (docs/plans/shipped/SUPPORT_STAFF.md). */
   | 'support-staff'
-  /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */
+  /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/shipped/CASELOAD_REDESIGN.md C24). */
   | 'support-notes'
-  /** Support staff run an assignment for one of their students (docs/plans/CASELOAD_REDESIGN.md C7). */
+  /** Support staff run an assignment for one of their students (docs/plans/shipped/CASELOAD_REDESIGN.md C7). */
   | 'support-staff-run'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
   | 'library-page'
@@ -8121,7 +8122,8 @@ export type GlobalFeature =
   | 'widget-links'
   | 'prompt-live-italic'
   | 'excluded-student-count'
-  | 'schoology-unopened-scores';
+  | 'schoology-unopened-scores'
+  | 'quiz-skip-students';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';

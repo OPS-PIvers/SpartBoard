@@ -20,6 +20,17 @@ const column = (name: string) =>
   screen.getByRole('button', { name: `Put card in ${name}` });
 
 describe('CategorizeResponseInput', () => {
+  it('always says some cards might not be used', () => {
+    render(
+      <CategorizeResponseInput
+        question={question}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Some cards might not be used.')).toBeVisible();
+  });
+
   it('places cards by tap and reports only placed cards', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

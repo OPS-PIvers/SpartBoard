@@ -229,7 +229,7 @@ export interface QuizLiveMonitorProps {
     onDone: () => void;
     onStart: () => Promise<void>;
     onAbort: () => Promise<void>;
-    onConfirm: (uids: string[]) => Promise<void>;
+    onConfirm: (uids: string[], until: number) => Promise<void>;
   } | null;
 }
 
@@ -1158,7 +1158,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   const sessionEnded = session.status === 'ended';
   const handleReopenPicked = useCallback(
-    async (keys: string[]) => {
+    async (keys: string[], until: number) => {
       if (!reopenPicker) return;
       const wanted = new Set(keys);
       const picks = reopenOptions.filter((o) => wanted.has(o.key));
@@ -1180,7 +1180,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           (_, i) => outcomes[i].status === 'fulfilled'
         );
         if (reopened.length === 0) throw new Error('No student reopened');
-        await reopenPicker.onConfirm(reopened.map((p) => p.uid));
+        await reopenPicker.onConfirm(
+          reopened.map((p) => p.uid),
+          until
+        );
         if (failed.length > 0)
           addToast(
             `Could not reopen for ${failed.length} student${failed.length === 1 ? '' : 's'}.`,

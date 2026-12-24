@@ -2525,6 +2525,7 @@
     "cardBank": "Karten",
     "inCardBank": "{{name}}, bei den Karten",
     "inCategory": "{{name}}, in {{category}}",
+    "unusedCards": "Einige Karten werden vielleicht nicht verwendet.",
     "putInCategory": "Karte in {{category}} legen",
     "returnToCards": "Karte zurücklegen",
     "cardDrag": {
