@@ -6,10 +6,12 @@ import type {
   ExtractedOption,
   ExtractedQuestion,
   ExtractedQuiz,
+  ExtractedText,
 } from './types';
 import { multiAnswerKey, type ReaderOptions } from './types';
 import { importedDropdown, type ChoiceBlankFields } from './choiceBlanks';
 import type { QuizQuestionType } from '@/types';
+import type { LmsExportFailureReason } from '@/utils/import/contract';
 import { DocumentTooLargeError, MAX_CARTRIDGE_UNZIPPED_BYTES } from './limits';
 import { readableText } from './cartridgeHtml';
 import {
@@ -301,6 +303,63 @@ function fillInMultipleBlanks(
   return { text, answers, lists, warnings };
 }
 
+function stemOf(item: Element): { text: string; imageSrcs: string[] } {
+  const presentation = firstDescendant(item, 'presentation');
+  const holders = presentation ? childrenNamed(presentation, 'material') : [];
+  return holders
+    .map((holder) => materialText(holder, 'lines'))
+    .reduce<{ text: string; imageSrcs: string[] }>(
+      (all, part) => ({
+        text: [all.text, part.text].filter(Boolean).join('\n'),
+        imageSrcs: [...all.imageSrcs, ...part.imageSrcs],
+      }),
+      { text: '', imageSrcs: [] }
+    );
+}
+
+const isTextOnly = (item: Element): boolean =>
+  metadataField(item, 'question_type').toLowerCase() === 'text_only_question';
+
+function questionsIn(
+  items: readonly Element[],
+  multi: boolean
+): { questions: ExtractedQuestion[]; texts: ExtractedText[] } {
+  const questions: ExtractedQuestion[] = [];
+  const texts: ExtractedText[] = [];
+  let shared: {
+    holder: Element | null;
+    text: string;
+    imageSrcs: string[];
+    textId?: string;
+  } | null = null;
+  for (const item of items) {
+    if (isTextOnly(item)) {
+      shared = { holder: item.parentElement, ...stemOf(item) };
+      continue;
+    }
+    if (shared && !shared.holder?.contains(item)) shared = null;
+    const question = toQuestion(item, questions.length + 1, multi);
+    if (!shared) {
+      questions.push(question);
+      continue;
+    }
+    if (shared.text && !shared.textId) {
+      shared.textId = `text-${texts.length + 1}`;
+      texts.push({
+        id: shared.textId,
+        text: shared.text,
+        label: `Passage ${texts.length + 1}`,
+      });
+    }
+    questions.push({
+      ...question,
+      ...(shared.textId ? { sharedTextId: shared.textId } : {}),
+      imageIds: [...new Set([...shared.imageSrcs, ...question.imageIds])],
+    });
+  }
+  return { questions, texts };
+}
+
 function toQuestion(
   item: Element,
   number: number,
@@ -317,18 +376,7 @@ function toQuestion(
   const dropdown = declared.toLowerCase().includes('dropdown');
   let blankFields: ChoiceBlankFields = {};
 
-  const stemHolders = presentation
-    ? childrenNamed(presentation, 'material')
-    : [];
-  const stem = stemHolders
-    .map((holder) => materialText(holder, 'lines'))
-    .reduce<{ text: string; imageSrcs: string[] }>(
-      (all, part) => ({
-        text: [all.text, part.text].filter(Boolean).join('\n'),
-        imageSrcs: [...all.imageSrcs, ...part.imageSrcs],
-      }),
-      { text: '', imageSrcs: [] }
-    );
+  const stem = stemOf(item);
 
   const correct = correctIdents(item, multi);
   let options: ExtractedOption[] = [];
@@ -679,6 +727,18 @@ const NOT_A_CARTRIDGE =
 const NOT_AN_LMS_EXPORT =
   'That doesn’t look like an LMS export. Upload the .imscc or .zip file your LMS gave you.';
 
+export class CartridgeReadError extends Error {
+  constructor(
+    message: string,
+    readonly reason: LmsExportFailureReason
+  ) {
+    super(message);
+  }
+}
+
+const notAnExport = (message: string): CartridgeReadError =>
+  new CartridgeReadError(message, 'not-an-export');
+
 export async function readCartridge(
   file: Blob,
   fallbackTitle: string,
@@ -691,20 +751,21 @@ export async function readCartridge(
   try {
     zip = await new JSZip().loadAsync(file);
   } catch {
-    throw new Error(NOT_AN_LMS_EXPORT);
+    throw notAnExport(NOT_AN_LMS_EXPORT);
   }
-  if (!zip.file(MANIFEST)) throw new Error(NOT_AN_LMS_EXPORT);
+  if (!zip.file(MANIFEST)) throw notAnExport(NOT_AN_LMS_EXPORT);
 
   const found: Array<{ title: string; items: Element[] }> = [];
   for (const entry of zip.file(/\.xml$/i)) {
     if (entry.name.endsWith(MANIFEST)) continue;
     const parsed = itemsIn(await unzipText(entry, budget));
-    if (parsed) found.push(parsed);
+    if (parsed?.items.some((item) => !isTextOnly(item))) found.push(parsed);
   }
 
   if (found.length === 0) {
-    throw new Error(
-      'No questions were found in that export. Export the test on its own from your LMS and try again.'
+    throw new CartridgeReadError(
+      'No questions were found in that export. Export the test on its own from your LMS and try again.',
+      'no-questions'
     );
   }
 
@@ -716,9 +777,7 @@ export async function readCartridge(
     );
   }
 
-  const read = first.items.map((item, index) =>
-    toQuestion(item, index + 1, multi)
-  );
+  const { questions: read, texts } = questionsIn(first.items, multi);
   const find = pictureFinder(zip, budget, options.fetchRemoteImage);
   await prefetchRemote(
     read.flatMap((q) => q.imageIds),
@@ -730,6 +789,7 @@ export async function readCartridge(
     title: first.title || fallbackTitle,
     questions,
     images,
+    ...(texts.length > 0 ? { texts } : {}),
     warnings,
   };
 }
@@ -740,6 +800,7 @@ export interface CartridgeBank {
   folderPath: string[];
   questions: ExtractedQuestion[];
   images: ExtractedImage[];
+  texts?: ExtractedText[];
 }
 
 export interface CartridgeBankCollection {
@@ -817,16 +878,16 @@ export async function readCartridgeBanks(
   try {
     zip = await new JSZip().loadAsync(file);
   } catch {
-    throw new Error(NOT_A_CARTRIDGE);
+    throw notAnExport(NOT_A_CARTRIDGE);
   }
   const manifestEntry = zip.file(MANIFEST);
-  if (!manifestEntry) throw new Error(NOT_A_CARTRIDGE);
+  if (!manifestEntry) throw notAnExport(NOT_A_CARTRIDGE);
   const manifest = new DOMParser().parseFromString(
     defineHtmlEntities(await unzipText(manifestEntry, budget)),
     'application/xml'
   );
   if (manifest.getElementsByTagName('parsererror').length > 0) {
-    throw new Error(NOT_A_CARTRIDGE);
+    throw notAnExport(NOT_A_CARTRIDGE);
   }
 
   const resources = descendants(manifest, 'resource');
@@ -856,6 +917,7 @@ export async function readCartridgeBanks(
     ref: ManifestBankRef;
     fileTitle: string;
     questions: ExtractedQuestion[];
+    texts: ExtractedText[];
   }> = [];
   for (const ref of refs) {
     const resource = bankResources.get(ref.resourceId);
@@ -865,9 +927,7 @@ export async function readCartridgeBanks(
     read.push({
       ref,
       fileTitle: parsed?.title ?? '',
-      questions: (parsed?.items ?? []).map((item, index) =>
-        toQuestion(item, index + 1, multi)
-      ),
+      ...questionsIn(parsed?.items ?? [], multi),
     });
   }
 
@@ -878,7 +938,8 @@ export async function readCartridgeBanks(
   );
 
   const banks: CartridgeBank[] = [];
-  for (const [index, { ref, fileTitle, questions: raw }] of read.entries()) {
+  for (const [index, entry] of read.entries()) {
+    const { ref, fileTitle, questions: raw, texts } = entry;
     const { questions, images } = await attachCartridgeImages(raw, find);
     banks.push({
       id: ref.resourceId,
@@ -889,6 +950,7 @@ export async function readCartridgeBanks(
       folderPath: ref.folderPath,
       questions,
       images,
+      ...(texts.length > 0 ? { texts } : {}),
     });
   }
 
@@ -976,12 +1038,12 @@ async function loadManifest(
   try {
     zip = await new JSZip().loadAsync(file);
   } catch {
-    throw new Error(NOT_A_CARTRIDGE);
+    throw notAnExport(NOT_A_CARTRIDGE);
   }
   const entry = zip.file(MANIFEST);
-  if (!entry) throw new Error(NOT_A_CARTRIDGE);
+  if (!entry) throw notAnExport(NOT_A_CARTRIDGE);
   const manifest = parseXml(await unzipText(entry, budget));
-  if (!manifest) throw new Error(NOT_A_CARTRIDGE);
+  if (!manifest) throw notAnExport(NOT_A_CARTRIDGE);
   return { zip, manifest };
 }
 

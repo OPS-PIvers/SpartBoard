@@ -21,6 +21,7 @@ import {
   type ExtractedImage,
   type RemoteImageFetcher,
 } from '@/utils/quizDocumentImport';
+import { logLmsExportFailure } from '@/utils/import/logLmsExportFailure';
 import { titleFromFileName } from '@/utils/quizDocumentImport/fileKind';
 import { formatQuizAnswerText } from '@/utils/assignmentExportShared';
 import {
@@ -125,6 +126,7 @@ export const CartridgeBankImportModal: React.FC<
       })
       .catch((err: unknown) => {
         if (cancelled) return;
+        logLmsExportFailure(err);
         setRead({
           kind: 'error',
           message:
@@ -191,6 +193,7 @@ export const CartridgeBankImportModal: React.FC<
         questions: bank.questions,
         images: [],
         warnings: [],
+        ...(bank.texts ? { texts: bank.texts } : {}),
       },
       { title: bank.title }
     );

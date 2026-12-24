@@ -4,9 +4,13 @@ import {
 } from '@/utils/quizDocumentImport';
 import { titleFromFileName } from '@/utils/quizDocumentImport/fileKind';
 import { fetchImageThroughServer } from '@/utils/quizDocumentImport/remoteImageFetcher';
+import { reportingLmsExportFailure } from '@/utils/import/logLmsExportFailure';
 import type { ReadCourse } from './courseImportApi';
 
-export async function readCourseExport(file: File): Promise<ReadCourse> {
+export const readCourseExport = (file: File): Promise<ReadCourse> =>
+  reportingLmsExportFailure(readCourse(file));
+
+async function readCourse(file: File): Promise<ReadCourse> {
   const fallback = titleFromFileName(file.name);
   const options = {
     multiAnswer: true,

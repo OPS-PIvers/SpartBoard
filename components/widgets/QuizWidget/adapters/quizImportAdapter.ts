@@ -12,6 +12,7 @@ import {
   type ExtractedImage,
   type RemoteImageFetcher,
 } from '@/utils/quizDocumentImport';
+import { reportingLmsExportFailure } from '@/utils/import/logLmsExportFailure';
 import { readTestAndKey } from '@/utils/quizDocumentImport/readTestAndKey';
 import type { AiExtractVersionsFn } from '@/utils/quizDocumentImport/aiReader';
 import {
@@ -366,13 +367,15 @@ export function createQuizImportAdapter(
         source.kind === 'file' &&
         documentKind(source.file, source.file.name) === 'cartridge'
       ) {
-        const extracted = await readQuizDocument(source.file, {
-          fileName: source.file.name,
-          multiAnswer: true,
-          ...(deps.fetchRemoteImage
-            ? { fetchRemoteImage: deps.fetchRemoteImage }
-            : {}),
-        });
+        const extracted = await reportingLmsExportFailure(
+          readQuizDocument(source.file, {
+            fileName: source.file.name,
+            multiAnswer: true,
+            ...(deps.fetchRemoteImage
+              ? { fetchRemoteImage: deps.fetchRemoteImage }
+              : {}),
+          })
+        );
         deps.onDocumentImages?.(extracted.images);
         return {
           data: extractedToQuizData(extracted),
@@ -380,29 +383,31 @@ export function createQuizImportAdapter(
         };
       }
       if (source.kind === 'document') {
-        const extracted = await readTestAndKey(
-          {
-            file: source.file,
-            fileName: source.fileName,
-            ...(source.pages ? { pages: source.pages } : {}),
-          },
-          {
-            aiExtract: deps.aiExtract,
-            ...(deps.aiExtractVersions
-              ? { aiExtractVersions: deps.aiExtractVersions }
-              : {}),
-            ...(deps.plainVersions ? { plainVersions: true } : {}),
-            key: source.keyFile,
-            ...(source.useAi === false ? { useAi: false } : {}),
-            multiAnswer: true,
-            passages: true,
-            ...(deps.importStructure ? { structure: true } : {}),
-            pdfMarks: true,
-            answerPictures: true,
-            ...(deps.fetchRemoteImage
-              ? { fetchRemoteImage: deps.fetchRemoteImage }
-              : {}),
-          }
+        const extracted = await reportingLmsExportFailure(
+          readTestAndKey(
+            {
+              file: source.file,
+              fileName: source.fileName,
+              ...(source.pages ? { pages: source.pages } : {}),
+            },
+            {
+              aiExtract: deps.aiExtract,
+              ...(deps.aiExtractVersions
+                ? { aiExtractVersions: deps.aiExtractVersions }
+                : {}),
+              ...(deps.plainVersions ? { plainVersions: true } : {}),
+              key: source.keyFile,
+              ...(source.useAi === false ? { useAi: false } : {}),
+              multiAnswer: true,
+              passages: true,
+              ...(deps.importStructure ? { structure: true } : {}),
+              pdfMarks: true,
+              answerPictures: true,
+              ...(deps.fetchRemoteImage
+                ? { fetchRemoteImage: deps.fetchRemoteImage }
+                : {}),
+            }
+          )
         );
         deps.onDocumentImages?.(extracted.images);
         if (extracted.testSet) {

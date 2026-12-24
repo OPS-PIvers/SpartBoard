@@ -121,6 +121,21 @@ describe('ImportBlockListPanel', () => {
     ).not.toBeNull();
     expect(screen.getByText('javascript:alert(1)').closest('a')).toBeNull();
   });
+
+  it('names a failed export file and shows no address line', () => {
+    failures = [
+      {
+        id: 'f1',
+        platform: 'lms-export',
+        reason: 'No questions were found in the export.',
+        url: '',
+        createdAtMs: null,
+      },
+    ];
+    render(<ImportBlockListPanel />);
+    const row = screen.getByText('LMS export').closest('li');
+    expect(row?.children).toHaveLength(1);
+  });
 });
 
 describe('readBlockListDoc', () => {

@@ -432,7 +432,11 @@ export {
   schoologyImportInboxCleanup,
 } from './schoologyQuizImport';
 
-export { importStatusV1, importInboxV1 } from './importInbox';
+export {
+  importStatusV1,
+  importInboxV1,
+  logLmsExportFailureV1,
+} from './importInbox';
 
 export { focusStatusV1, focusReportV1 } from './focus/studentEndpoints';
 

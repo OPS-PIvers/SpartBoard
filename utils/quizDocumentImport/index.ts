@@ -67,6 +67,7 @@ export {
 } from './examViewTestReader';
 export { readRtf, parseRtf } from './rtfReader';
 export {
+  CartridgeReadError,
   readCartridge,
   readCartridgeBanks,
   collectionTitle,
