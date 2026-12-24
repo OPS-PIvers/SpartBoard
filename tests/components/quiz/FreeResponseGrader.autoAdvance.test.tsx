@@ -181,6 +181,36 @@ describe('FreeResponseGrader — auto-advance', () => {
     expect(screen.getByText('Student 1 of 2')).toBeTruthy();
   });
 
+  it('stays put once the teacher starts a highlight in the answer', async () => {
+    renderGrader(quizWith(false), [responseFor('a'), responseFor('b')]);
+    fireEvent.change(points(), { target: { value: '5' } });
+    fireEvent.keyDown(points(), { key: 'Enter' });
+    expect(isArmed()).toBe(true);
+    fireEvent.pointerDown(screen.getByText('hello world'));
+    expect(isArmed()).toBe(false);
+    tick(ADVANCE_DELAY_MS * 3);
+    await flush();
+    expect(screen.getByText('Student 1 of 2')).toBeTruthy();
+  });
+
+  it('does not arm when the score saves after the teacher moved to the answer', async () => {
+    const onSave = renderGrader(quizWith(false), [
+      responseFor('a'),
+      responseFor('b'),
+    ]);
+    fireEvent.change(points(), { target: { value: '5' } });
+    fireEvent.pointerDown(screen.getByText('hello world'));
+    tick(POINTS_IDLE_MS);
+    await flush();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(isArmed()).toBe(false);
+    tick(ADVANCE_DELAY_MS * 3);
+    expect(screen.getByText('Student 1 of 2')).toBeTruthy();
+    fireEvent.pointerDown(points());
+    fireEvent.keyDown(points(), { key: 'Enter' });
+    expect(isArmed()).toBe(true);
+  });
+
   it('arms on Enter in the points field', async () => {
     const onSave = renderGrader(quizWith(false), [
       responseFor('a'),

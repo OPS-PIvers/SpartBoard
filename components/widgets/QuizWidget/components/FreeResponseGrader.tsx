@@ -1938,8 +1938,9 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     }
   }, []);
 
+  const workingOnAnswerRef = useRef(false);
   const arm = useCallback(() => {
-    if (!autoAdvanceOn) return;
+    if (!autoAdvanceOn || workingOnAnswerRef.current) return;
     setAdvanceArmed(true);
   }, [autoAdvanceOn]);
 
@@ -1999,6 +2000,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const leaveTarget = useCallback(() => {
     cancelPendingWrite();
     setAdvanceArmed(false);
+    workingOnAnswerRef.current = false;
     if (writeInfoRef.current.isDirty) commitDraft(true);
   }, [cancelPendingWrite, commitDraft]);
 
@@ -2050,10 +2052,15 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const holdAdvance = useCallback(() => {
     if (advanceArmedRef.current) setAdvanceArmed(false);
   }, []);
+  const holdForAnswer = useCallback(() => {
+    workingOnAnswerRef.current = true;
+    holdAdvance();
+  }, [holdAdvance]);
   useEffect(() => {
     const rail = railRef.current;
     if (!rail) return;
     const onTouch = () => {
+      workingOnAnswerRef.current = false;
       if (advanceArmedRef.current) setAdvanceArmed(false);
     };
     rail.addEventListener('pointerdown', onTouch, true);
@@ -2946,7 +2953,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         )}
 
         {/* Center — the response itself. */}
-        <section className="overflow-y-auto bg-white">
+        <section
+          className="overflow-y-auto bg-white"
+          onPointerDownCapture={holdForAnswer}
+          onKeyDownCapture={holdForAnswer}
+        >
           <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-sm">
             <SectionLabel
               as="div"
@@ -3339,6 +3350,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                         type="button"
                         onClick={() => {
                           editSourceRef.current = 'adjudication';
+                          workingOnAnswerRef.current = false;
                           setAdjudication(choice);
                         }}
                         aria-pressed={adjudication === choice}
