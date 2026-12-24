@@ -53,10 +53,10 @@ const legCounts = (page: Page, leg: string) =>
 
 const EXPECTED: Record<string, Leg> = {
   'library → preview': { reads: 1, spinners: 1 },
-  'preview → library': { reads: 2, spinners: 1 },
-  'library → results': { reads: 2, spinners: 1 },
-  'results → library': { reads: 2, spinners: 1 },
-  'library → monitor': { reads: 2, spinners: 1 },
+  'preview → library': { reads: 0, spinners: 0 },
+  'library → results': { reads: 0, spinners: 0 },
+  'results → library': { reads: 0, spinners: 0 },
+  'library → monitor': { reads: 0, spinners: 0 },
   'monitor → library': { reads: 0, spinners: 0 },
   'library tabs': { reads: 0, spinners: 0 },
 };

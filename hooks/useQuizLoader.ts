@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { QuizAssignment, QuizData, QuizMetadata } from '@/types';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 import type { BankSource, UseBankSourcesResult } from '@/hooks/useBankSources';
 import type { UseQuizResult } from '@/hooks/useQuiz';
 import { logError } from '@/utils/logError';
+import { driveSnapshotRevision } from '@/utils/driveSnapshotRevision';
 import {
   BankSlotResolutionError,
   quizHasBankSlots,
@@ -11,6 +12,7 @@ import {
 } from '@/utils/questionBanks';
 import {
   assignmentFrozenFileId,
+  hasEveryCurrentAnswerKey,
   keyFixOptionsFor,
   loadAssignmentAnswerKeyQuiz,
   withCurrentAnswerKeys,
@@ -39,6 +41,7 @@ export const useQuizLoader = ({
   const [loadedQuizFileId, setLoadedQuizFileId] = useState<string | null>(null);
   const [loadingQuizData, setLoadingQuizData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
+  const keptFrozenCopy = useRef<{ stamp: string; data: QuizData } | null>(null);
 
   const previewBankSource = async (source: BankSource) => {
     setLoadingQuizData(true);
@@ -137,6 +140,21 @@ export const useQuizLoader = ({
       if (!frozenId || frozenId === meta.driveFileId) {
         return loadQuiz(meta, undefined, quiet);
       }
+      const stamp = assignment?.resolvedDriveFileId
+        ? null
+        : JSON.stringify([
+            frozenId,
+            driveSnapshotRevision(frozenId),
+            meta.driveFileId,
+            meta.updatedAt,
+          ]);
+      const kept = keptFrozenCopy.current;
+      if (kept && kept.stamp === stamp) {
+        if (!quiet) setDataError(null);
+        setLoadedQuizData(kept.data);
+        setLoadedQuizFileId(frozenId);
+        return Promise.resolve(kept.data);
+      }
       return loadQuiz(
         { ...meta, driveFileId: frozenId },
         (frozen) =>
@@ -147,7 +165,11 @@ export const useQuizLoader = ({
             keyFixOptionsFor(assignment)
           ),
         quiet
-      );
+      ).then((data) => {
+        if (data && stamp && hasEveryCurrentAnswerKey(data))
+          keptFrozenCopy.current = { stamp, data };
+        return data;
+      });
     },
     [loadQuiz, loadQuizData, loadBankContentsForQuiz]
   );

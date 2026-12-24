@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useQuizLoader } from '@/hooks/useQuizLoader';
+import { markDriveSnapshotChanged } from '@/utils/driveSnapshotRevision';
 import type { BankSource } from '@/hooks/useBankSources';
 import type { QuizData, QuizMetadata } from '@/types';
 
@@ -101,6 +102,93 @@ describe('useQuizLoader (the quiz shared by preview, results and monitor)', () =
     );
     expect(loadQuizData).toHaveBeenNthCalledWith(1, 'frozen-1');
     expect(result.current.loadedQuizFileId).toBe('frozen-1');
+  });
+
+  describe('keeps an assignment’s frozen copy loaded', () => {
+    const frozen = { frozenDriveFileId: 'frozen-kept' };
+    const renderWithMeta = () =>
+      renderHook(
+        (current: QuizMetadata) =>
+          useQuizLoader({
+            quizzes: [current],
+            loadQuizData,
+            saveDriveSnapshot,
+            loadBankContent,
+            loadBankContentsForQuiz,
+            setView,
+            addToast,
+          }),
+        { initialProps: meta }
+      );
+    const open = (
+      hook: ReturnType<typeof renderWithMeta>,
+      current = meta,
+      assignment: {
+        frozenDriveFileId?: string;
+        resolvedDriveFileId?: string;
+      } = frozen
+    ) =>
+      act(
+        async () =>
+          void (await hook.result.current.loadAnswerKeyQuiz(
+            current,
+            assignment
+          ))
+      );
+
+    beforeEach(() => {
+      loadBankContentsForQuiz.mockResolvedValue(new Map());
+    });
+
+    it('restores it after a preview without reading again', async () => {
+      const hook = renderWithMeta();
+      await open(hook);
+      await act(async () => void (await hook.result.current.loadQuiz(meta)));
+      loadQuizData.mockClear();
+      await open(hook);
+      expect(loadQuizData).not.toHaveBeenCalled();
+      expect(hook.result.current.loadedQuizFileId).toBe('frozen-kept');
+      expect(hook.result.current.loadedQuizData?.title).toBe('frozen-kept');
+    });
+
+    it('reads again once the library quiz is edited', async () => {
+      const hook = renderWithMeta();
+      await open(hook);
+      loadQuizData.mockClear();
+      await open(hook, { ...meta, updatedAt: 2 });
+      expect(loadQuizData).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads again once the frozen file is rewritten', async () => {
+      const hook = renderWithMeta();
+      await open(hook);
+      loadQuizData.mockClear();
+      markDriveSnapshotChanged('frozen-kept');
+      await open(hook);
+      expect(loadQuizData).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not keep a copy whose current keys failed to load', async () => {
+      loadQuizData.mockImplementation((id: string) =>
+        id === 'library-1'
+          ? Promise.reject(new Error('offline'))
+          : Promise.resolve(file(id))
+      );
+      const hook = renderWithMeta();
+      await open(hook);
+      loadQuizData.mockClear();
+      await open(hook);
+      expect(loadQuizData).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads bank draws again, since a bank key fix leaves the quiz unchanged', async () => {
+      const hook = renderWithMeta();
+      const drawn = { resolvedDriveFileId: 'drawn-1' };
+      await open(hook, meta, drawn);
+      loadQuizData.mockClear();
+      await open(hook, meta, drawn);
+      expect(loadQuizData).toHaveBeenCalledTimes(2);
+    });
   });
 
   it.each(['loadQuizQuietly', 'loadAnswerKeyQuizQuietly'] as const)(
