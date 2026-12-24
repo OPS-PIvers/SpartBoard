@@ -242,6 +242,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'plc-docs-toolbar': 'operator',
   'schoology-quiz-import': 'operator',
   'import-schoology-course': 'operator',
+  'schoology-unopened-scores': 'operator',
   'freshservice-sync': 'operator',
   'live-tour-freshservice': 'operator',
   'lunch-count-server-send': 'operator',

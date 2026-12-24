@@ -6,10 +6,20 @@ import * as admin from '../firebaseAdmin';
 import {
   getLtiPlatformConfig,
   TOOL_LAUNCH_URL,
+  AGS_SCOPE_LINEITEM,
   AGS_SCOPE_SCORE,
   NRPS_SCOPE,
 } from './config';
 import { ALLOWED_ORIGINS } from '../classlinkShared';
+import { listLineItems } from './lineItems';
+import { oneRosterUidsByEmail } from './classlinkBridge';
+import { readTeacherLink } from './courseLinkStore';
+import { isGlobalFeatureGranted } from '../featureGrant';
+import {
+  UNLAUNCHED_SCORES_FEATURE,
+  resolveUnlaunchedTarget,
+  type UnlaunchedDeps,
+} from './unlaunchedScores';
 import { signToolJwt } from './toolKey';
 import {
   buildQuizContentItem,
@@ -51,6 +61,9 @@ const LTI_TOOL_PRIVATE_KEY = defineSecret('LTI_TOOL_PRIVATE_KEY');
 const STUDENT_PSEUDONYM_HMAC_SECRET = defineSecret(
   'STUDENT_PSEUDONYM_HMAC_SECRET'
 );
+const CLASSLINK_CLIENT_ID = defineSecret('CLASSLINK_CLIENT_ID');
+const CLASSLINK_CLIENT_SECRET = defineSecret('CLASSLINK_CLIENT_SECRET');
+const CLASSLINK_TENANT_URL = defineSecret('CLASSLINK_TENANT_URL');
 
 export const ltiSignDeepLinkResponseV1 = onCall(
   {
@@ -145,12 +158,150 @@ interface GradeResult {
   isRedirect?: boolean;
 }
 
+const NEVER_LAUNCHED = 'student never launched';
+
+interface UnlaunchedEntry {
+  index: number;
+  pseudonymUid: string;
+  pointsEarned: number;
+}
+
+interface UnlaunchedPushInput {
+  db: admin.firestore.Firestore;
+  callerUid: string;
+  callerEmail: string;
+  contextId: string;
+  resourceLinkId: string;
+  knownLineitemUrl: string | null;
+  launchedSubs: Set<string>;
+  entries: UnlaunchedEntry[];
+  maxPoints: number;
+  timestamp: string;
+  postScore: typeof postOnce;
+  tokenUrl: string;
+  clientId: string;
+}
+
+function unlaunchedDeps(
+  db: admin.firestore.Firestore,
+  hmac: string
+): UnlaunchedDeps {
+  return {
+    nrpsMembers: fetchNrpsMembers,
+    listLineItems,
+    subUid: (sub) => ltiStudentUid(sub, hmac),
+    bridgeUids: async (subUids) => {
+      const out = new Map<string, string>();
+      if (subUids.length === 0) return out;
+      const snaps = await db.getAll(
+        ...subUids.map((u) => db.doc(`${LTI_IDENTITY_BRIDGE_COLLECTION}/${u}`))
+      );
+      snaps.forEach((snap, i) => {
+        const uid = snap.data()?.classlinkUid as unknown;
+        if (typeof uid === 'string' && uid) out.set(subUids[i], uid);
+      });
+      return out;
+    },
+    oneRosterUids: (classId) =>
+      oneRosterUidsByEmail(
+        {
+          tenantUrl: CLASSLINK_TENANT_URL.value(),
+          clientId: CLASSLINK_CLIENT_ID.value(),
+          clientSecret: CLASSLINK_CLIENT_SECRET.value(),
+        },
+        classId,
+        hmac
+      ),
+  };
+}
+
+async function pushUnlaunched(
+  input: UnlaunchedPushInput,
+  results: GradeResult[]
+): Promise<void> {
+  const { db, entries } = input;
+  if (entries.length === 0 || !input.callerEmail) return;
+  try {
+    if (
+      !(await isGlobalFeatureGranted(
+        db,
+        UNLAUNCHED_SCORES_FEATURE,
+        input.callerEmail,
+        input.callerUid
+      ))
+    )
+      return;
+    const hmac = STUDENT_PSEUDONYM_HMAC_SECRET.value();
+    if (!hmac) return;
+    const accessToken = await getAgsAccessToken({
+      clientId: input.clientId,
+      tokenUrl: input.tokenUrl,
+      privatePem: LTI_TOOL_PRIVATE_KEY.value(),
+      scopes: [AGS_SCOPE_LINEITEM, AGS_SCOPE_SCORE, NRPS_SCOPE],
+    });
+    const link = await readTeacherLink(db, input.contextId, input.callerUid);
+    const classlinkClassId =
+      typeof link?.classlinkClassId === 'string' && link.classlinkClassId
+        ? link.classlinkClassId
+        : null;
+    const target = await resolveUnlaunchedTarget(
+      unlaunchedDeps(db, hmac),
+      {
+        contextId: input.contextId,
+        resourceLinkId: input.resourceLinkId,
+        callerEmail: input.callerEmail,
+        classlinkClassId,
+        knownLineitemUrl: input.knownLineitemUrl,
+      },
+      accessToken
+    );
+    if (!target) return;
+    const claimed = new Set(input.launchedSubs);
+    await Promise.all(
+      entries.map(async (e) => {
+        const sub = e.pseudonymUid.startsWith('pin-')
+          ? undefined
+          : target.subByUid.get(e.pseudonymUid);
+        if (!sub || claimed.has(sub)) return;
+        claimed.add(sub);
+        const scoreGiven = Math.max(
+          0,
+          Math.min(input.maxPoints, e.pointsEarned)
+        );
+        const r = await input.postScore({
+          lineitemUrl: target.lineitemUrl,
+          accessToken,
+          score: { userId: sub, scoreGiven, scoreMaximum: input.maxPoints },
+          timestamp: input.timestamp,
+        });
+        results[e.index] = {
+          pseudonymUid: e.pseudonymUid,
+          ok: r.ok,
+          status: r.status,
+          isRedirect: r.isRedirect,
+        };
+      })
+    );
+  } catch (err) {
+    console.warn(
+      '[ltiPushGrades] never-launched scoring failed:',
+      safeErr(err)
+    );
+  }
+}
+
 export const ltiPushGradesForAssignmentV1 = onCall(
   {
     region: 'us-central1',
     invoker: 'public',
     cors: ALLOWED_ORIGINS,
-    secrets: [LTI_TOOL_PRIVATE_KEY],
+    secrets: [
+      LTI_TOOL_PRIVATE_KEY,
+      STUDENT_PSEUDONYM_HMAC_SECRET,
+      CLASSLINK_CLIENT_ID,
+      CLASSLINK_CLIENT_SECRET,
+      CLASSLINK_TENANT_URL,
+    ],
     timeoutSeconds: 180,
   },
   async (request) => {
@@ -263,8 +414,11 @@ export const ltiPushGradesForAssignmentV1 = onCall(
       post: postOnce,
     });
 
+    const unlaunched: UnlaunchedEntry[] = [];
+    const launchedSubs = new Set<string>();
+    let knownLineitemUrl: string | null = null;
     const results: GradeResult[] = await Promise.all(
-      rawGrades.map(async (g): Promise<GradeResult> => {
+      rawGrades.map(async (g, index): Promise<GradeResult> => {
         const entry = (g ?? {}) as {
           pseudonymUid?: unknown;
           pointsEarned?: unknown;
@@ -286,10 +440,11 @@ export const ltiPushGradesForAssignmentV1 = onCall(
           .doc(`lti_grade_links/${pseudonymUid}/resources/${resourceLinkId}`)
           .get();
         if (!snap.exists) {
+          unlaunched.push({ index, pseudonymUid, pointsEarned });
           return {
             pseudonymUid,
             ok: false,
-            reason: 'student never launched',
+            reason: NEVER_LAUNCHED,
             isRedirect: false,
           };
         }
@@ -319,6 +474,8 @@ export const ltiPushGradesForAssignmentV1 = onCall(
           };
         }
 
+        launchedSubs.add(link.sub);
+        knownLineitemUrl ??= lineitem;
         const scoreGiven = Math.max(0, Math.min(maxPoints, pointsEarned));
         const r = await postScore({
           lineitemUrl: lineitem,
@@ -334,6 +491,34 @@ export const ltiPushGradesForAssignmentV1 = onCall(
         };
       })
     );
+
+    const attachedContextId =
+      sess?.ltiAttachment && typeof sess.ltiAttachment === 'object'
+        ? (sess.ltiAttachment as { contextId?: unknown }).contextId
+        : null;
+    if (typeof attachedContextId === 'string' && attachedContextId) {
+      await pushUnlaunched(
+        {
+          db,
+          callerUid: request.auth.uid,
+          callerEmail:
+            typeof request.auth.token.email === 'string'
+              ? request.auth.token.email
+              : '',
+          contextId: attachedContextId,
+          resourceLinkId,
+          knownLineitemUrl,
+          launchedSubs,
+          entries: unlaunched,
+          maxPoints,
+          timestamp,
+          postScore,
+          tokenUrl: cfg.tokenUrl,
+          clientId: cfg.clientId,
+        },
+        results
+      );
+    }
 
     const pushed = results.filter((r) => r.ok).length;
     return {

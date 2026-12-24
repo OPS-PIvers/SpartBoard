@@ -241,6 +241,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'plc-docs-toolbar': 'operator',
   'schoology-quiz-import': 'operator',
   'import-schoology-course': 'operator',
+  'schoology-unopened-scores': 'operator',
   'freshservice-sync': 'operator',
   'live-tour-freshservice': 'operator',
   'lunch-count-server-send': 'operator',

@@ -162,10 +162,13 @@ function toLineItem(raw: unknown): LineItem | null {
 export async function listLineItems(
   lineitemsUrl: string,
   accessToken: string,
-  filter: { resourceId?: string; tag?: string } = {}
+  filter: { resourceId?: string; resourceLinkId?: string; tag?: string } = {}
 ): Promise<LineItem[]> {
   const url = new URL(lineitemsUrl);
   if (filter.resourceId) url.searchParams.set('resource_id', filter.resourceId);
+  if (filter.resourceLinkId) {
+    url.searchParams.set('resource_link_id', filter.resourceLinkId);
+  }
   if (filter.tag) url.searchParams.set('tag', filter.tag);
   const { json } = await agsFetch('GET', url.toString(), accessToken, {
     accept: LINEITEM_CONTAINER_TYPE,

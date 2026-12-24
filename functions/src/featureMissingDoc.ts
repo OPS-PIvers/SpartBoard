@@ -121,6 +121,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'student-let-in',
   'widget-links',
   'prompt-live-italic',
+  'schoology-unopened-scores',
 ];
 
 export const PUBLIC_MISSING_DOC_FEATURES: Readonly<

@@ -105,6 +105,14 @@ describe('listLineItems', () => {
     );
   });
 
+  it('filters by the resource link Schoology made the column for', async () => {
+    const fetchMock = stubFetch(json([]));
+    await listLineItems(lineitemsUrl, 'tok', { resourceLinkId: 'rl 1' });
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${lineitemsUrl}?resource_link_id=rl+1`
+    );
+  });
+
   it('never sends the token to a foreign host', async () => {
     const fetchMock = stubFetch();
     await expect(
