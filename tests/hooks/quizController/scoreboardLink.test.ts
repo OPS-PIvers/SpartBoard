@@ -97,6 +97,41 @@ describe('useQuizScoreboardLink', () => {
     ]);
   });
 
+  it('switches the setting off on top of the config from the same render', () => {
+    const view = render();
+    const newer = { ...config, managerTab: 'archive' } as QuizConfig;
+    view.rerender({ ...base, config: newer, liveSession: session('ended') });
+    expect(updateWidget).toHaveBeenLastCalledWith('w1', {
+      config: { ...newer, liveScoreboardEnabled: false },
+    });
+  });
+
+  it('lets go of the scoreboard as it is in the same render', () => {
+    const view = render();
+    const teams = [{ id: 't1', name: 'Red', score: 3 }];
+    const newerBoard = {
+      widgets: [
+        {
+          id: 'sb',
+          type: 'scoreboard',
+          config: { teams, liveQuizWidgetId: 'w1' },
+        },
+      ],
+    } as unknown as Args['activeDashboard'];
+    view.rerender({
+      ...base,
+      activeDashboard: newerBoard,
+      liveSession: session('paused'),
+    });
+    expect(updateWidget.mock.calls).toEqual([
+      [
+        'sb',
+        { config: { teams, liveQuizWidgetId: undefined } },
+        { skipHistory: false },
+      ],
+    ]);
+  });
+
   it('merges a config change into the newest config', () => {
     const view = render();
     const newer = { ...config, managerTab: 'archive' } as QuizConfig;

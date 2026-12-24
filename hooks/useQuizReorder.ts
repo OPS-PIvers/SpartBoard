@@ -9,14 +9,14 @@ const QUIZZES_COLLECTION = 'quizzes';
 export const useQuizReorder = (
   user: { uid: string } | null | undefined,
   addToast: DashboardContextValue['addToast']
-) =>
-  useCallback(
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps narrowed to user?.uid on purpose
+) => {
+  const uid = user?.uid;
+  return useCallback(
     async (orderedIds: string[]) => {
-      if (!user?.uid || isTourSandboxActive()) return;
+      if (!uid || isTourSandboxActive()) return;
       const batch = writeBatch(db);
       orderedIds.forEach((id, index) => {
-        batch.update(doc(db, 'users', user.uid, QUIZZES_COLLECTION, id), {
+        batch.update(doc(db, 'users', uid, QUIZZES_COLLECTION, id), {
           order: index,
         });
       });
@@ -28,5 +28,6 @@ export const useQuizReorder = (
         throw err;
       }
     },
-    [user?.uid, addToast]
+    [uid, addToast]
   );
+};
