@@ -23,9 +23,13 @@ describe('emailDomain', () => {
 describe('tallyMembers', () => {
   it('counts org total, per-building, and per-domain buckets', () => {
     const members = [
-      { email: 'a@orono.k12.mn.us', buildingIds: ['hs'] },
-      { email: 'b@orono.k12.mn.us', buildingIds: ['hs', 'ms'] },
-      { email: 'c@other.org', buildingIds: [] },
+      { email: 'a@orono.k12.mn.us', buildingIds: ['hs'], status: 'active' },
+      {
+        email: 'b@orono.k12.mn.us',
+        buildingIds: ['hs', 'ms'],
+        status: 'active',
+      },
+      { email: 'c@other.org', buildingIds: [], status: 'active' },
     ];
     const { orgTotal, byBuilding, byDomain } = tallyMembers(members, false);
     expect(orgTotal).toBe(3);
@@ -37,8 +41,8 @@ describe('tallyMembers', () => {
 
   it('buckets a whitespace-polluted email the same as a clean one', () => {
     const members = [
-      { email: 'a@orono.k12.mn.us', buildingIds: [] },
-      { email: 'b@ orono.k12.mn.us', buildingIds: [] },
+      { email: 'a@orono.k12.mn.us', buildingIds: [], status: 'active' },
+      { email: 'b@ orono.k12.mn.us', buildingIds: [], status: 'active' },
     ];
     const { byDomain } = tallyMembers(members, false);
     expect(byDomain.get('orono.k12.mn.us')).toBe(2);
@@ -47,13 +51,29 @@ describe('tallyMembers', () => {
 
   it('ignores non-string / empty building ids and members with no email', () => {
     const members = [
-      { buildingIds: ['', 42, null, 'hs'] },
-      { email: 42, buildingIds: [] },
+      { buildingIds: ['', 42, null, 'hs'], status: 'active' },
+      { email: 42, buildingIds: [], status: 'active' },
     ];
     const { orgTotal, byBuilding, byDomain } = tallyMembers(members, false);
     expect(orgTotal).toBe(2);
     expect(byBuilding.get('hs')).toBe(1);
     expect(byDomain.size).toBe(0);
+  });
+});
+
+describe('tallyMembers member status', () => {
+  it('counts only active members; invited, inactive and missing status are skipped', () => {
+    const members = [
+      { email: 'a@orono.k12.mn.us', buildingIds: ['hs'], status: 'active' },
+      { email: 'b@orono.k12.mn.us', buildingIds: ['hs'], status: 'invited' },
+      { email: 'c@orono.k12.mn.us', buildingIds: ['ms'], status: 'inactive' },
+      { email: 'd@orono.k12.mn.us', buildingIds: ['ms'] },
+    ];
+    const { orgTotal, byBuilding, byDomain } = tallyMembers(members, false);
+    expect(orgTotal).toBe(1);
+    expect(byBuilding.get('hs')).toBe(1);
+    expect(byBuilding.has('ms')).toBe(false);
+    expect(byDomain.get('orono.k12.mn.us')).toBe(1);
   });
 });
 
