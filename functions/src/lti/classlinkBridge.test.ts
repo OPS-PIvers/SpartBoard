@@ -8,7 +8,11 @@ import {
   DEFAULT_CLASSLINK_ORG_ID,
 } from '../classlinkShared';
 import { classroomAddonNet } from '../classroomAddonAuth';
-import { resolveClasslinkIdentity } from './classlinkBridge';
+import {
+  oneRosterUidsByEmail,
+  oneRosterUidsByUniqueEmail,
+  resolveClasslinkIdentity,
+} from './classlinkBridge';
 
 const HMAC = 'test-hmac-secret';
 const CREDS = {
@@ -327,6 +331,43 @@ describe('resolveClasslinkIdentity — never blocks the student', () => {
 
     const result = await resolveClasslinkIdentity(failingDb, input());
     expect(result?.uid).toBe(
+      computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
+  });
+});
+
+describe('oneRosterUidsByUniqueEmail', () => {
+  const TWINS = [
+    ...ROSTER,
+    {
+      sourcedId: 'sid-alice-2',
+      email: 'alice@SCHOOL.edu',
+      givenName: 'Alice',
+      familyName: 'Two',
+    },
+  ];
+
+  it('maps each email that one student holds', async () => {
+    const map = await oneRosterUidsByUniqueEmail(CREDS, 'class-7', HMAC);
+    expect(map.get('alice@school.edu')).toBe(
+      computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
+    expect(map.get('bob@school.edu')).toBe(
+      computeStudentUid('sid-bob', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
+  });
+
+  it('drops an email two ClassLink students share', async () => {
+    fetchSpy.mockResolvedValue(TWINS);
+    const map = await oneRosterUidsByUniqueEmail(CREDS, 'class-7', HMAC);
+    expect(map.has('alice@school.edu')).toBe(false);
+    expect(map.has('bob@school.edu')).toBe(true);
+  });
+
+  it('leaves the first-wins lookup unchanged for its other callers', async () => {
+    fetchSpy.mockResolvedValue(TWINS);
+    const map = await oneRosterUidsByEmail(CREDS, 'class-7', HMAC);
+    expect(map.get('alice@school.edu')).toBe(
       computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID)
     );
   });

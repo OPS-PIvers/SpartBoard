@@ -2063,6 +2063,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'schoology-unopened-scores': {
+    label: 'Schoology push: students who never opened it',
+    icon: Send,
+    description:
+      'Push to Schoology also scores students who never opened the assignment there.',
+    previewWidgets: ['quiz', 'video-activity'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'prompt-live-italic': {
     label: 'Italic while typing',
     icon: Italic,
