@@ -76,11 +76,13 @@ async function encode(
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    if (kind !== 'jpeg') return await canvasToBlob(canvas, 'image/png');
+    if (kind === 'png' || kind === 'bmp')
+      return await canvasToBlob(canvas, 'image/png');
     const webp = await canvasToBlob(canvas, 'image/webp', PHOTO_QUALITY);
-    return webp?.type === 'image/webp'
-      ? webp
-      : await canvasToBlob(canvas, 'image/jpeg', PHOTO_QUALITY);
+    if (webp?.type === 'image/webp') return webp;
+    return kind === 'jpeg'
+      ? await canvasToBlob(canvas, 'image/jpeg', PHOTO_QUALITY)
+      : await canvasToBlob(canvas, 'image/png');
   } finally {
     canvas.width = 0;
     canvas.height = 0;

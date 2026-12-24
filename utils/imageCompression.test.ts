@@ -94,7 +94,7 @@ describe('compressImageForUpload', () => {
     }
   );
 
-  it.each(['image/png', 'image/webp', 'image/x-ms-bmp'])(
+  it.each(['image/png', 'image/x-ms-bmp'])(
     'resizes a large %s without lossy encoding',
     async (type) => {
       const out = await compressImageForUpload(fileOf('art.img', type));
@@ -103,6 +103,19 @@ describe('compressImageForUpload', () => {
       expect(drawn[0]).toEqual({ width: 2560, height: 1280 });
     }
   );
+
+  it('resizes a large WebP as WebP', async () => {
+    const out = await compressImageForUpload(fileOf('a.webp', 'image/webp'));
+    expect(out.type).toBe('image/webp');
+    expect(out.size).toBe(1000);
+    expect(drawn[0]).toEqual({ width: 2560, height: 1280 });
+  });
+
+  it('keeps a resized WebP as PNG where WebP cannot be encoded', async () => {
+    webpSupported = false;
+    const out = await compressImageForUpload(fileOf('a.webp', 'image/webp'));
+    expect(out.type).toBe('image/png');
+  });
 
   it('allows a larger long side for backgrounds', async () => {
     await compressImageForUpload(fileOf('bg.jpg', 'image/jpeg'), {
