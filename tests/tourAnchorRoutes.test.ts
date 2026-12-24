@@ -288,6 +288,20 @@ describe('tour surfaces', () => {
 });
 
 describe('tourAnchorRoutes', () => {
+  it.each([
+    ['classes.sync-classlink', 'classes.row-actions:classes'],
+    ['classes.link-classroom', 'classes.row-actions:classes'],
+    ['classes.view-student-page', 'classes.row-actions:classes'],
+    ['classes.support-staff', 'classes.row-actions:classes'],
+    ['classes.delete-roster', 'classes.row-actions:classes'],
+    ['classes.course-sync-classlink', 'classes.course-actions:classes'],
+    ['classes.course-view-student-page', 'classes.course-actions:classes'],
+  ])('opens the class menu in My Classes before %s', (anchor, menu) => {
+    const [route] = tourAnchorRoutes(anchor);
+    expect(route.surface).toBe('board.sidebar-classes');
+    expect(route.path.slice(-2)).toEqual(['sidebar.classes', menu]);
+  });
+
   it('reaches the PDF viewer controls by opening a saved PDF first', () => {
     const [route] = tourAnchorRoutes('pdf.back-to-library');
     expect(route.surface).toBe('widgets.pdf.face');

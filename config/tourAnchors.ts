@@ -8608,6 +8608,8 @@ export const TOUR_ANCHORS = {
     label: 'Delete class button in My Classes',
     perField: true,
     panel: true,
+    rows: true,
+    rowList: 'classes',
     destructive: true,
   },
   'classes.row-actions': {
