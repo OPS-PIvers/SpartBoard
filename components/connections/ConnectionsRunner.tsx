@@ -304,15 +304,18 @@ export const ConnectionsRunner: React.FC = () => {
       ? 0
       : (runDevices.length > 0 ? OTHER_PAGE_JOIN_DELAY_MS : 0) +
         (document.visibilityState === 'hidden' ? HIDDEN_JOIN_DELAY_MS : 0);
-    const join = (timerIds: string[]) => {
+    const planJoin = (timerIds: string[]) => {
       const current = latest.current.activeDashboard;
-      if (current?.id !== board.id || !current.connections?.length) return;
+      if (current?.id !== board.id || !current.connections?.length) {
+        return null;
+      }
       const stillRunning = runningTimers(current, timerIds);
-      if (stillRunning.length === 0) return;
+      if (stillRunning.length === 0) return null;
       const { widgets, waiting } = engineView(current, latest.current.roster);
       const at = Date.now();
       const patches: WidgetPatches = {};
       const updated = new Map<string, WidgetConnection>();
+      const joiningTimers = new Set<string>();
       for (const c of current.connections) {
         if (c.kind !== 'sequence') continue;
         let seq: SequenceConnection = c;
@@ -330,24 +333,33 @@ export const ConnectionsRunner: React.FC = () => {
           seq = joined.sequence;
           updated.set(c.id, seq);
           Object.assign(patches, joined.patches);
+          joiningTimers.add(id);
         }
       }
-      if (updated.size > 0)
-        write(latest.current.applyConnectionChanges, current, patches, updated);
+      if (updated.size === 0) return null;
+      return { board: current, patches, updated, timerIds: [...joiningTimers] };
     };
+    type JoinPlan = NonNullable<ReturnType<typeof planJoin>>;
+    const writeJoin = (plan: JoinPlan) =>
+      write(
+        latest.current.applyConnectionChanges,
+        plan.board,
+        plan.patches,
+        plan.updated
+      );
     const wait = window.setTimeout(() => {
       joinWaits.current.delete(wait);
-      const current = latest.current.activeDashboard;
-      if (current?.id !== board.id) return;
-      const stillRunning = runningTimers(current, started);
-      if (stillRunning.length === 0) return;
+      const plan = planJoin(started);
+      if (!plan) return;
       if (carriesRun) {
-        join(stillRunning);
-        stillRunning.forEach((id) => void claimTimerStart(current, id));
+        writeJoin(plan);
+        plan.timerIds.forEach((id) => void claimTimerStart(plan.board, id));
         return;
       }
-      void claimTimerStarts(current, stillRunning).then((won) => {
-        if (won.length > 0 && !unmounted.current) join(won);
+      void claimTimerStarts(plan.board, plan.timerIds).then((won) => {
+        if (won.length === 0 || unmounted.current) return;
+        const claimed = planJoin(won);
+        if (claimed) writeJoin(claimed);
       });
     }, delay);
     joinWaits.current.add(wait);

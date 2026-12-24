@@ -14,9 +14,14 @@ type Page = {
 type ClaimStore = {
   claims: Record<string, number>;
   calls: { widgetId: string; value: number }[];
+  timesOut: boolean;
 };
 
-const store = vi.hoisted((): ClaimStore => ({ claims: {}, calls: [] }));
+const store = vi.hoisted((): ClaimStore => ({
+  claims: {},
+  calls: [],
+  timesOut: false,
+}));
 
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => useContext(PageContext),
@@ -46,6 +51,7 @@ vi.mock('@/utils/boardTriggerClaim', async (importOriginal) => {
       async (_boardId: string, widgetId: string, value: number) => {
         store.calls.push({ widgetId, value });
         await new Promise((resolve) => setTimeout(resolve, 300));
+        if (store.timesOut) return true;
         const next = actual.nextTriggerClaims(
           store.claims,
           new Set(['t1', 't2']),
@@ -61,7 +67,10 @@ vi.mock('@/utils/boardTriggerClaim', async (importOriginal) => {
 });
 
 import { ConnectionsRunner } from './ConnectionsRunner';
-import { reportHandAction } from '@/utils/connectionSignals';
+import {
+  CONNECTION_DEVICE_ID,
+  reportHandAction,
+} from '@/utils/connectionSignals';
 
 const PageContext = createContext<Page | null>(null);
 const Provider = PageContext.Provider;
@@ -96,13 +105,22 @@ const sequence: SequenceConnection = {
   run: null,
 };
 
-const board = (running: boolean, startTime: number | null): Dashboard =>
+const board = (
+  running: boolean,
+  startTime: number | null,
+  run: SequenceConnection['run'] = null,
+  loose = false
+): Dashboard =>
   ({
     id: 'board-1',
     name: 'Board',
     background: '',
-    widgets: [timer('t1', running, startTime), timer('t2', false, null)],
-    connections: [sequence],
+    widgets: [
+      timer('t1', running && !loose, startTime),
+      timer('t2', false, null),
+      timer('t3', running && loose, startTime),
+    ],
+    connections: [{ ...sequence, run }],
   }) as unknown as Dashboard;
 
 const makePage = (b: Dashboard): Page => ({
@@ -138,11 +156,15 @@ const joinsOf = (page: Page) =>
     (connections as SequenceConnection[]).some((c) => !!c.run)
   ).length;
 
+let testClock = 0;
+
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.setSystemTime(1_000_000);
+  testClock += 1_000_000;
+  vi.setSystemTime(testClock);
   store.claims = {};
   store.calls = [];
+  store.timesOut = false;
 });
 
 afterEach(() => {
@@ -209,5 +231,64 @@ describe('ConnectionsRunner remote Timer start', () => {
     });
 
     expect(joinsOf(otherPage)).toBe(0);
+  });
+
+  it('joins at once on the page carrying the Run and still claims the start', async () => {
+    const run = {
+      deviceId: CONNECTION_DEVICE_ID,
+      stepIndex: 1,
+      stepStartedAt: Date.now() - 1000,
+      loops: 0,
+    };
+    const page = makePage(board(false, null, run));
+    const view = renderPage(page);
+
+    const startTime = Date.now();
+    act(() => view.show(board(true, startTime, run)));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(joinsOf(page)).toBe(1);
+    expect(store.calls).toEqual([{ widgetId: 't1', value: startTime }]);
+  });
+
+  it('makes no claim for a Timer outside every Sequence', async () => {
+    const page = makePage(board(false, null, null, true));
+    const view = renderPage(page);
+
+    act(() => view.show(board(true, Date.now(), null, true)));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(store.calls).toEqual([]);
+    expect(joinsOf(page)).toBe(0);
+  });
+
+  it('skips a late join after a timed-out claim once a Run holds that step', async () => {
+    store.timesOut = true;
+    const page = makePage(board(false, null));
+    const view = renderPage(page);
+
+    const startTime = Date.now();
+    act(() => view.show(board(true, startTime)));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(store.calls).toHaveLength(1);
+
+    const otherRun = {
+      deviceId: 'other-page',
+      stepIndex: 0,
+      stepStartedAt: startTime,
+      loops: 0,
+    };
+    act(() => view.show(board(true, startTime, otherRun)));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    expect(joinsOf(page)).toBe(0);
   });
 });
