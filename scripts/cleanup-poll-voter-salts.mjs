@@ -5,8 +5,8 @@
  * or retired (stopped with its questions cleared). The pollCodePointer trigger
  * does this for sessions that end now; this covers the ones that ended before
  * it. A stopped session that can still be resumed keeps its salt.
- * scripts/cleanup-poll-voter-salts.test.ts keeps that rule equal to the
- * trigger's.
+ * scripts/cleanup-poll-voter-salts.test.ts checks this end-state rule against
+ * the trigger's.
  *
  * Usage:
  *   node scripts/cleanup-poll-voter-salts.mjs --project dev            # dry run
@@ -126,9 +126,15 @@ export function parseArgs(argv, env = {}) {
   const args = { apply: false, project: null, after: null, projectId: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    const value = () => {
+      const next = argv[++i];
+      if (!next || next.startsWith('--'))
+        throw new Error(`${a} needs a value.`);
+      return next;
+    };
     if (a === '--apply') args.apply = true;
-    else if (a === '--project') args.project = argv[++i] ?? null;
-    else if (a === '--after') args.after = argv[++i] ?? null;
+    else if (a === '--project') args.project = value();
+    else if (a === '--after') args.after = value();
     else throw new Error(`Unknown argument ${a}.`);
   }
   const fromFlag = args.project

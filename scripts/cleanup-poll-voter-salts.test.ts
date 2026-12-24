@@ -234,6 +234,12 @@ describe('parseArgs', () => {
     );
   });
 
+  it.each(['--project', '--after'])('refuses %s without a value', (flag) => {
+    const dev = ['--project', 'dev'];
+    expect(() => parseArgs([...dev, flag])).toThrow('needs a value');
+    expect(() => parseArgs([...dev, flag, '--apply'])).toThrow('needs a value');
+  });
+
   it('refuses an unknown argument', () => {
     expect(() => parseArgs(['--project', 'dev', '--force'])).toThrow('--force');
   });
