@@ -68,7 +68,7 @@ const PartsEditor: React.FC<PartsEditorProps> = ({
         <label className="text-xxs font-bold text-slate-500 uppercase block">
           {title}
         </label>
-        <span className="text-xxs text-slate-400">
+        <span className="text-xxs text-slate-500">
           {isCustom
             ? `${parts.length} of ${MAX_AGENDA_PARTS} boxes`
             : 'Using Launch, Learn, Land'}

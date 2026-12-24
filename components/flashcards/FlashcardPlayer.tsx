@@ -1767,7 +1767,7 @@ const ToggleSetting: React.FC<{
       </span>
       {description && (
         <span
-          className={cx('block', dark ? 'text-white/65' : 'text-slate-600')}
+          className={cx('block', dark ? 'text-white/85' : 'text-slate-600')}
           style={{
             marginTop: 'min(2px, .5cqmin)',
             fontSize: 'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',

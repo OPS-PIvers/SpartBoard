@@ -483,7 +483,7 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
                         className={`text-center font-bold tabular-nums ${
                           value?.band
                             ? BAND_CELL[value.band]
-                            : 'bg-slate-50 text-slate-400'
+                            : 'bg-slate-50 text-slate-500'
                         }`}
                         style={{ padding: cellPadding }}
                         aria-label={`${row.name}, ${displayTarget(column)}: ${value?.correctPercent ?? 'not scored'}`}

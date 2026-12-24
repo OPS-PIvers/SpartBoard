@@ -96,7 +96,7 @@ export const QuizMonitorScreen: React.FC<{
           View-only share
         </p>
         <p
-          className="text-slate-400 max-w-md"
+          className="text-slate-500 max-w-md"
           style={{
             fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
@@ -133,7 +133,7 @@ export const QuizMonitorScreen: React.FC<{
   if (!loadedQuizData) {
     return (
       <div
-        className="flex flex-col items-center justify-center h-full text-slate-400"
+        className="flex flex-col items-center justify-center h-full text-slate-500"
         style={{ gap: 'min(12px, 3cqmin)' }}
       >
         <Spinner

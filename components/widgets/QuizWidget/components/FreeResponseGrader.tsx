@@ -2876,6 +2876,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   size="micro"
                   tracking="wider"
                   space="none"
+                  tone="secondary"
                   className="min-w-0 flex-1 truncate"
                 >
                   <span title={gradedCountLabel}>
@@ -3561,7 +3562,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   <span className="block text-sm text-emerald-800">
                     {pointsInput || '0'}
                   </span>
-                  <span className="block text-slate-400">/{maxPoints}</span>
+                  <span className="block text-slate-500">/{maxPoints}</span>
                 </p>
               )}
             </div>
@@ -3991,7 +3992,7 @@ const AnnotationsList: React.FC<{
             ) : (
               !a.rubricCriteria?.length &&
               !a.bankComments?.length && (
-                <span className="mt-1 block italic text-slate-400">
+                <span className="mt-1 block italic text-slate-500">
                   {noCommentHint}
                 </span>
               )

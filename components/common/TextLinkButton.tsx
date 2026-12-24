@@ -10,8 +10,8 @@ const TONE_CLASS: Record<TextLinkTone, string> = {
   neutral: 'text-slate-600 hover:text-brand-blue-primary',
   brand: 'text-brand-blue-primary hover:text-brand-blue-dark',
   quiet: 'text-slate-500 hover:text-slate-800',
-  muted: 'text-slate-400 hover:text-slate-700',
-  'danger-hover': 'text-slate-400 hover:text-red-500',
+  muted: 'text-slate-500 hover:text-slate-700',
+  'danger-hover': 'text-slate-500 hover:text-red-500',
   active: 'text-brand-blue-primary',
 };
 const SIZE_CLASS: Record<TextLinkSize, string> = {

@@ -114,7 +114,7 @@ export const SoundConfigurationPanel: React.FC<
                     (currentBuildingConfig.visual ?? 'thermometer') ===
                     opt.value
                       ? 'text-blue-100'
-                      : 'text-slate-400'
+                      : 'text-slate-500'
                   }`}
                 >
                   {opt.description}
@@ -129,7 +129,7 @@ export const SoundConfigurationPanel: React.FC<
           <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
             Default Sensitivity ({sensitivity.toFixed(1)}x)
           </label>
-          <p className="text-xxs text-slate-400 mb-2 leading-tight">
+          <p className="text-xxs text-slate-500 mb-2 leading-tight">
             Higher picks up quieter sounds.
           </p>
           <input
@@ -151,7 +151,7 @@ export const SoundConfigurationPanel: React.FC<
             }
             className="w-full accent-brand-blue-primary"
           />
-          <div className="flex justify-between text-xxs text-slate-400 mt-0.5">
+          <div className="flex justify-between text-xxs text-slate-500 mt-0.5">
             <span>0.1x (Low)</span>
             <span>1.0x (Normal)</span>
             <span>3.0x (High)</span>

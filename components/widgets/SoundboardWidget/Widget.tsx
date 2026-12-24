@@ -408,7 +408,7 @@ export const SoundboardWidget: React.FC<{ widget: WidgetData }> = ({
                     className={`shrink-0 flex flex-col items-center justify-center rounded-xl border-2 transition-all relative ${
                       isActive
                         ? 'bg-white border-blue-500 shadow-xs'
-                        : 'bg-white/40 border-transparent text-slate-400'
+                        : 'bg-white/40 border-transparent text-slate-500'
                     }`}
                     style={{
                       width: 'max(54px, min(70px, 18cqmin))',

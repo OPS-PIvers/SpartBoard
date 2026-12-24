@@ -88,7 +88,7 @@ const CopyableLink: React.FC<CopyableLinkProps> = ({
   copied,
   onCopy,
 }) => (
-  <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+  <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 has-[input:focus-visible]:border-brand-blue-primary has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand-blue-primary/40">
     <input
       type="text"
       readOnly
@@ -434,7 +434,7 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
               </div>
               <div>
                 <h2 className="text-base font-bold text-white">Share wall</h2>
-                <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
+                <p className="text-xs text-white/95 mt-0.5 truncate max-w-[20rem]">
                   {entry?.title ?? 'Activity Wall'}
                 </p>
               </div>

@@ -154,7 +154,7 @@ export const HotspotImageWidget: React.FC<{ widget: WidgetData }> = ({
                             ? 'bg-blue-600 text-white scale-110 shadow-lg shadow-blue-500/50 z-20'
                             : spot.isViewed
                               ? 'bg-slate-700/80 text-slate-300 hover:bg-slate-600'
-                              : 'bg-emerald-500 text-white hover:bg-emerald-400 animate-pulse hover:animate-none shadow-md shadow-emerald-500/50'
+                              : 'bg-emerald-700 text-white hover:bg-emerald-800 animate-pulse hover:animate-none shadow-md shadow-emerald-500/50'
                         }
                       `}
                       style={{ padding: 'min(10px, 2.5cqmin)' }}

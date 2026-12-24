@@ -365,7 +365,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                 >
                   {isActive && (
                     <div
-                      className="absolute top-0 right-0 bg-teal-600 text-white font-black uppercase tracking-widest rounded-bl-xl z-20"
+                      className="absolute top-0 right-0 bg-teal-700 text-white font-black uppercase tracking-widest rounded-bl-xl z-20"
                       style={{
                         fontSize: `calc(min(${Math.round(10 * textScale)}px, ${(2.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                         paddingLeft: 'min(8px, 2cqmin)',
@@ -398,7 +398,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
                     <span
-                      className={`font-black leading-none ${isPast ? 'text-slate-400' : ''}`}
+                      className={`font-black leading-none ${isPast ? 'text-slate-500' : ''}`}
                       style={{
                         fontSize: `calc(min(${Math.round(14 * textScale)}px, ${(3.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                         color: isPast ? undefined : fontColor,
@@ -410,7 +410,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                         : ''}
                     </span>
                     <span
-                      className={`font-black leading-tight w-full wrap-anywhere ${isPast ? 'text-slate-400 line-through' : 'text-slate-700'}`}
+                      className={`font-black leading-tight w-full wrap-anywhere ${isPast ? 'text-slate-500 line-through' : 'text-slate-700'}`}
                       style={{
                         fontSize: `calc(min(${Math.round(20 * textScale)}px, ${(5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                       }}

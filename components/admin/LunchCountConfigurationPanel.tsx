@@ -25,7 +25,7 @@ export const LunchCountConfigurationPanel: React.FC<
       <h3 className="text-sm font-bold text-slate-800 mb-2 border-b pb-2">
         Lunch Count Configuration
       </h3>
-      <p className="text-xxs text-slate-400 leading-tight">
+      <p className="text-xxs text-slate-500 leading-tight">
         Found in the URL: docs.google.com/spreadsheets/d/<b>[ID]</b>/edit
       </p>
 

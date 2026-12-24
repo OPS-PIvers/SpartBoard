@@ -4922,6 +4922,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-stimuli.image-alt': {
+    label: 'Image description box on a stimulus in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
   'quiz-stimuli.tab-label': {
     label: 'Stimulus tab name input in the Quiz widget',
     perField: true,
@@ -15997,6 +16002,9 @@ export const TOUR_ANCHORS = {
   'video-activity.live-scrub': {
     label: 'Video position slider in the live video controls',
   },
+  'video-activity.live-captions': {
+    label: 'Captions button in the live video controls',
+  },
   'video-activity.live-list-toggle': {
     label: 'Question list toggle in the live video controls',
   },
@@ -23958,6 +23966,12 @@ export const TOUR_ANCHORS = {
   },
   'student.video-activity.error-retry': {
     label: 'Try again button on the student Video Activity error page',
+  },
+  'student.video-activity.play-toggle': {
+    label: 'Play and pause button under the student Video Activity video',
+  },
+  'student.video-activity.captions': {
+    label: 'Captions button under the student Video Activity video',
   },
   'student.video-activity.video-retry': {
     label: 'Try again button when the student Video Activity video fails',

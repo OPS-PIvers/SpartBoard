@@ -557,7 +557,7 @@ export const AssignmentsHubModal: React.FC<AssignmentsHubModalProps> = ({
               </div>
             ) : (
               <div className="flex flex-1 items-center justify-center p-8">
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-slate-500">
                   {t('assignmentsHub.selectPrompt', {
                     defaultValue: 'Select an assignment to view details.',
                   })}

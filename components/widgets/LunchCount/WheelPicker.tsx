@@ -101,7 +101,7 @@ export const WheelPicker: React.FC<WheelPickerProps> = ({
             aria-hidden="true"
             onClick={() => scrollToIndex(i)}
             className={`snap-center flex items-center justify-center font-black tabular-nums select-none cursor-pointer transition-colors ${
-              i === selectedIndex ? 'text-slate-800' : 'text-slate-400'
+              i === selectedIndex ? 'text-slate-800' : 'text-slate-500'
             }`}
             style={{ height: ITEM_HEIGHT, fontSize: 30 }}
           >

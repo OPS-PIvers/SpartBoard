@@ -1814,7 +1814,7 @@ export const DrawingWidget: React.FC<{
         {objects.length === 0 &&
           !isDrawing &&
           !(config.subcollectionMigrated && objectsLoading) && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none text-slate-400">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none text-slate-500">
               <Pencil className="w-8 h-8 opacity-20" aria-hidden />
               <span className="text-sm font-medium opacity-60 select-none">
                 Start drawing

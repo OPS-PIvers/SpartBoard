@@ -1044,7 +1044,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         {isViewOnly ? 'No active shares' : 'No active assignments'}
       </SectionLabel>
       <p
-        className="font-medium text-slate-400"
+        className="font-medium text-slate-500"
         style={{
           fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
         }}
@@ -1077,7 +1077,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         {isViewOnly ? 'No ended shares' : 'No completed assignments'}
       </SectionLabel>
       <p
-        className="font-medium text-slate-400"
+        className="font-medium text-slate-500"
         style={{
           fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
         }}

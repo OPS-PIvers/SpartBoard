@@ -31,7 +31,7 @@ export const StarterPackWidget = ({ isStudentView }: WidgetComponentProps) => {
 
   if (isStudentView) {
     return (
-      <div className="flex items-center justify-center h-full text-slate-400">
+      <div className="flex items-center justify-center h-full text-slate-500">
         Not available in student view
       </div>
     );

@@ -3283,6 +3283,7 @@ export interface QuizStimulus {
   calculator?: QuizCalculatorKind;
   calculatorSwitch?: boolean;
   tabLabel?: string;
+  alt?: string;
   wordBankColumns?: 1 | 2 | 3;
   placement?: QuizStimulusPlacement;
   paperPlacement?: QuizStimulusPaperPlacement;

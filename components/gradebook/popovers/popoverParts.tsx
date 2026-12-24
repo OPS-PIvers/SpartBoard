@@ -138,8 +138,8 @@ export const FlagMenuList: React.FC<{
           </span>
           <FlagChip flag={f} auto={on?.auto} />
           <span className="flex-1">{f.name}</span>
-          {on?.auto && <span className="text-[11px] text-slate-400">auto</span>}
-          <kbd className="rounded-sm border border-slate-200 px-[5px] font-sans text-[11px] leading-4 text-slate-400">
+          {on?.auto && <span className="text-[11px] text-slate-500">auto</span>}
+          <kbd className="rounded-sm border border-slate-200 px-[5px] font-sans text-[11px] leading-4 text-slate-500">
             {f.key}
           </kbd>
         </button>

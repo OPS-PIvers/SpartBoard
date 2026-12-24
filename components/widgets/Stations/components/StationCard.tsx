@@ -212,7 +212,7 @@ export const StationCard: React.FC<StationCardProps> = ({
         >
           {members.length === 0 ? (
             <div
-              className="w-full h-full flex items-center justify-center text-slate-400 italic text-center"
+              className="w-full h-full flex items-center justify-center text-slate-500 italic text-center"
               style={{
                 fontSize:
                   'calc(min(11px, 7cqmin) * var(--widget-text-scale, 1))',

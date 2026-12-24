@@ -112,7 +112,7 @@ export const PlcSharedBoardsBody: React.FC<PlcSharedBoardsBodyProps> = ({
             defaultValue: 'Shared Dashboards',
           })}
         </SectionLabel>
-        <span className="text-xxs text-slate-400">
+        <span className="text-xxs text-slate-500">
           {t('plcDashboard.sharedBoards.count', {
             count: boards.length,
             defaultValue: '{{count}} board',

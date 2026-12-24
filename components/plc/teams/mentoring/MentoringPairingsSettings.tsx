@@ -92,7 +92,7 @@ export const MentoringPairingsSettings: React.FC<{ plc: Plc }> = ({ plc }) => {
               <li key={ws.id} className="flex items-center gap-3 py-2">
                 <span className="min-w-0 flex-1 truncate text-sm text-slate-800">
                   <span className="font-semibold">{names.mentor}</span>{' '}
-                  <span className="text-slate-400">and</span>{' '}
+                  <span className="text-slate-500">and</span>{' '}
                   <span className="font-semibold">{names.mentee}</span>
                 </span>
                 <Button
@@ -136,7 +136,7 @@ export const MentoringPairingsSettings: React.FC<{ plc: Plc }> = ({ plc }) => {
               </option>
             ))}
           </Select>
-          <span className="text-sm text-slate-400">and</span>
+          <span className="text-sm text-slate-500">and</span>
           <Select
             aria-label="Mentee"
             anchor={tourAttr('teams.pairing.mentee-select')}

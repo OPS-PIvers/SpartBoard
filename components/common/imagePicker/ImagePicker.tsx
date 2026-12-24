@@ -410,7 +410,7 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
             aria-expanded={open}
             className={
               buttonClassName ??
-              'rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+              'rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700'
             }
             style={buttonStyle}
             {...src.dropProps}

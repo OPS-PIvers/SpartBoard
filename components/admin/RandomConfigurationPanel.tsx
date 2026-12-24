@@ -107,7 +107,7 @@ export const RandomConfigurationPanel: React.FC<
                 >
                   <div className="text-xs font-bold">{opt.label}</div>
                   <div
-                    className={`text-xxs mt-0.5 ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}
+                    className={`text-xxs mt-0.5 ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}
                   >
                     {opt.description}
                   </div>

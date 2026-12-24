@@ -52,7 +52,7 @@ export const CalendarBuildingSyncField: React.FC<{
               {ctx.t('widgetSettings.calendar.syncBuildingSchedule')}
             </span>
             {lastSyncAt && (
-              <span className="flex items-center gap-1 text-xxs font-bold uppercase tracking-tight text-slate-400">
+              <span className="flex items-center gap-1 text-xxs font-bold uppercase tracking-tight text-slate-500">
                 <RefreshCw className="h-2.5 w-2.5" />
                 {ctx.t('widgetSettings.calendar.syncedAt', {
                   time: new Date(lastSyncAt).toLocaleTimeString([], {

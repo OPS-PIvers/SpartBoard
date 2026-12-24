@@ -214,7 +214,7 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               </SectionLabel>
             </div>
             <p
-              className="font-bold text-slate-400 uppercase tracking-tighter"
+              className="font-bold text-slate-500 uppercase tracking-tighter"
               style={{
                 fontSize:
                   'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',

@@ -253,7 +253,7 @@ export const OverviewView: React.FC<Props> = ({
                     </p>
                     <div
                       className={`text-xs font-semibold mt-3 font-mono ${
-                        selected ? 'text-slate-700' : 'text-slate-400'
+                        selected ? 'text-slate-700' : 'text-slate-500'
                       }`}
                     >
                       {meta.widgets} widgets included

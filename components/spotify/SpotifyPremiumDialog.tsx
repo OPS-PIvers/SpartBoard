@@ -50,7 +50,7 @@ export const SpotifyPremiumDialog: React.FC<Props> = ({
         type="button"
         {...tourAttr('music.spotify-premium-continue')}
         onClick={handleContinue}
-        className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-green-600 hover:bg-green-700 transition"
+        className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-green-700 hover:bg-green-800 transition"
       >
         Got it, continue
       </button>

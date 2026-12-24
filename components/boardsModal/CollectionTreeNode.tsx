@@ -98,7 +98,7 @@ export const CollectionTreeNode: React.FC<CollectionTreeNodeProps> = ({
         />
         <span className="flex-1 truncate">{node.name}</span>
         {totalCount > 0 && (
-          <span className="text-xxs text-slate-400">{totalCount}</span>
+          <span className="text-xxs text-slate-500">{totalCount}</span>
         )}
       </div>
 

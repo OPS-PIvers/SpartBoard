@@ -42,7 +42,7 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
       <WidgetLayout
         padding="p-0"
         content={
-          <div className="flex items-center justify-center h-full text-slate-400">
+          <div className="flex items-center justify-center h-full text-slate-500">
             <span
               style={{
                 fontSize:
@@ -205,7 +205,7 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
                 </button>
               ))}
               {activeSet.routines.length === 0 && (
-                <div className="col-span-2 flex flex-col items-center justify-center text-slate-400 h-full min-h-[50cqmin]">
+                <div className="col-span-2 flex flex-col items-center justify-center text-slate-500 h-full min-h-[50cqmin]">
                   <span
                     style={{
                       fontSize:

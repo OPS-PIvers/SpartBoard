@@ -316,7 +316,7 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
                       defaultValue: 'No teams yet',
                     })}
                   </p>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     {pendingInvites.length > 0
                       ? t('sidebar.plcs.emptyHasInvites', {
                           defaultValue:

@@ -76,7 +76,7 @@ const TileGrid: React.FC<TileGridProps> = ({
         icon={Package}
         title="Flip to add items"
         iconClassName="text-slate-400 opacity-30"
-        titleClassName="text-slate-400"
+        titleClassName="text-slate-500"
         iconSize="min(36px, 18cqmin)"
       />
     );
@@ -148,7 +148,7 @@ const NumberedList: React.FC<NumberedListProps> = ({
 }) => {
   if (items.length === 0) {
     return (
-      <div className="h-full w-full flex items-center justify-center text-slate-400">
+      <div className="h-full w-full flex items-center justify-center text-slate-500">
         <span
           className="italic"
           style={{
@@ -271,7 +271,7 @@ const IconList: React.FC<IconListProps> = ({
 }) => {
   if (items.length === 0) {
     return (
-      <div className="h-full w-full flex items-center justify-center text-slate-400">
+      <div className="h-full w-full flex items-center justify-center text-slate-500">
         <span
           className="italic"
           style={{

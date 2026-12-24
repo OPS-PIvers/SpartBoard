@@ -501,7 +501,7 @@ export const CalendarConfigurationModal: React.FC<
                         </span>
                         {lastSync && (
                           <span
-                            className="text-xxxs font-bold text-slate-400 uppercase"
+                            className="text-xxxs font-bold text-slate-500 uppercase"
                             title={new Date(lastSync).toLocaleString()}
                           >
                             {new Date(lastSync).toLocaleTimeString([], {
@@ -711,7 +711,7 @@ export const CalendarConfigurationModal: React.FC<
                       </div>
                     ))}
                     {currentBuildingConfig.events.length === 0 && (
-                      <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs italic font-medium">
+                      <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl text-slate-500 text-xs italic font-medium">
                         No default events configured for this building.
                       </div>
                     )}
@@ -841,7 +841,7 @@ export const CalendarConfigurationModal: React.FC<
                     )}
                     {(currentBuildingConfig.googleCalendarIds ?? []).length ===
                       0 && (
-                      <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs italic font-medium">
+                      <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-2xl text-slate-500 text-xs italic font-medium">
                         No Google Calendars synced for this building.
                       </div>
                     )}

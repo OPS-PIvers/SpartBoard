@@ -368,7 +368,7 @@ export const AgendaSetup: React.FC<
                   ? 'text-amber-700'
                   : agenda
                     ? 'text-slate-500'
-                    : 'text-slate-400'
+                    : 'text-slate-500'
               }`
         }
       >

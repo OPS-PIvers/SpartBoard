@@ -90,7 +90,7 @@ export const MenuRowContent: React.FC<
       )}
     </span>
     {hint && (
-      <kbd className="shrink-0 font-sans text-xxs text-slate-400">{hint}</kbd>
+      <kbd className="shrink-0 font-sans text-xxs text-slate-500">{hint}</kbd>
     )}
     {checked && (
       <Check

@@ -142,7 +142,7 @@ export const CaseloadStudentItems: React.FC<{
     <ol className="divide-y divide-slate-200/70 rounded-xl border border-slate-200 bg-white">
       {items.map((item, i) => (
         <li key={i} className="flex items-start gap-3 px-4 py-2.5 text-[15px]">
-          <span className="w-6 shrink-0 text-right text-slate-400 tabular-nums">
+          <span className="w-6 shrink-0 text-right text-slate-500 tabular-nums">
             {i + 1}
           </span>
           <div className="min-w-0 flex-1">

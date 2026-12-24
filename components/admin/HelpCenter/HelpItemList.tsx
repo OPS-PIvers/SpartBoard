@@ -228,7 +228,7 @@ const Section: React.FC<{
         <span className="font-normal normal-case tracking-normal">{count}</span>
       </h3>
       {count === 0 ? (
-        <p className="px-2 py-2 text-sm text-slate-400">No items.</p>
+        <p className="px-2 py-2 text-sm text-slate-500">No items.</p>
       ) : (
         children
       )}

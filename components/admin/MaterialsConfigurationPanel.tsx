@@ -433,13 +433,13 @@ export const MaterialsConfigurationPanel: React.FC<
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <SectionLabel space="none">Admin-Created Materials</SectionLabel>
-              <span className="text-xxs text-slate-400">
+              <span className="text-xxs text-slate-500">
                 {customMaterials.length} custom
               </span>
             </div>
 
             {customMaterials.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-400">
+              <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">
                 No custom materials yet.
               </div>
             ) : (
@@ -470,7 +470,7 @@ export const MaterialsConfigurationPanel: React.FC<
                         <div className="truncate text-sm font-bold text-slate-700">
                           {material.label}
                         </div>
-                        <div className="truncate text-xxs text-slate-400">
+                        <div className="truncate text-xxs text-slate-500">
                           {material.icon}
                         </div>
                       </div>
@@ -582,7 +582,7 @@ export const MaterialsConfigurationPanel: React.FC<
                     {item.label}
                   </span>
                   {customMaterialIds.has(item.id) && (
-                    <span className="block text-xxs uppercase tracking-wide text-slate-400">
+                    <span className="block text-xxs uppercase tracking-wide text-slate-500">
                       Custom
                     </span>
                   )}
@@ -593,7 +593,7 @@ export const MaterialsConfigurationPanel: React.FC<
         </div>
 
         {selectedItems.size === 0 && (
-          <p className="text-xxs text-slate-400 italic text-center">
+          <p className="text-xxs text-slate-500 italic text-center">
             No materials selected. Teachers will see no assigned materials until
             this building is configured.
           </p>

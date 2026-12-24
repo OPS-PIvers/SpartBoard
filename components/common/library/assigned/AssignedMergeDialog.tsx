@@ -263,7 +263,7 @@ const MergeTable: React.FC<{
                   return (
                     <td
                       key={c.id}
-                      className="px-2 py-1.5 text-center text-slate-400"
+                      className="px-2 py-1.5 text-center text-slate-500"
                     >
                       <span className="sr-only">No result</span>
                       <span aria-hidden="true">–</span>

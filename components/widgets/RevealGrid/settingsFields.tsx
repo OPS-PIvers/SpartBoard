@@ -437,12 +437,12 @@ export const RevealGridCardsField: React.FC<{
             className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-xs"
           >
             <div className="flex items-center gap-2 px-3 py-2">
-              <span className="w-5 shrink-0 text-xxs font-bold text-slate-400">
+              <span className="w-5 shrink-0 text-xxs font-bold text-slate-500">
                 {index + 1}
               </span>
               <span className="min-w-0 flex-1 truncate text-xxs text-slate-700">
                 {card.frontContent || (
-                  <span className="italic text-slate-400">
+                  <span className="italic text-slate-500">
                     {t('emptyCard')}
                   </span>
                 )}
@@ -537,7 +537,7 @@ export const RevealGridCardsField: React.FC<{
         <button
           type="button"
           onClick={addCard}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-3 text-xxs font-bold uppercase text-slate-400 hover:border-blue-400 hover:text-blue-500"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-3 text-xxs font-bold uppercase text-slate-500 hover:border-blue-400 hover:text-blue-500"
           {...tourAttr(
             'widget-settings.reveal-grid.add-card',
             ctx.widget.id,

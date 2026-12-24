@@ -96,7 +96,7 @@ const DueDateText: React.FC<{
         : formatDue(dueAt);
   const tone =
     dueAt == null
-      ? 'text-slate-400'
+      ? 'text-slate-500'
       : overdue
         ? 'text-amber-700 font-semibold'
         : 'text-slate-600';
@@ -248,7 +248,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
               updateItem(item.id, { text: e.target.value.replace(/\n/g, ' ') })
             }
             className={`flex-1 min-w-0 p-0 bg-transparent border-0 resize-none field-sizing-content focus:ring-0 focus:outline-hidden text-sm leading-snug ${
-              item.done ? 'line-through text-slate-400' : 'text-slate-700'
+              item.done ? 'line-through text-slate-500' : 'text-slate-700'
             }`}
           />
         ) : (
@@ -262,7 +262,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
             readOnly={!canEdit}
             onChange={(e) => updateItem(item.id, { text: e.target.value })}
             className={`flex-1 min-w-0 bg-transparent border-0 focus:ring-0 focus:outline-hidden text-sm ${
-              item.done ? 'line-through text-slate-400' : 'text-slate-700'
+              item.done ? 'line-through text-slate-500' : 'text-slate-700'
             }`}
           />
         )}
@@ -298,7 +298,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
           </Select>
         ) : (
           item.assigneeUid && (
-            <span className="shrink-0 text-xxs text-slate-400">
+            <span className="shrink-0 text-xxs text-slate-500">
               {nameFor(item.assigneeUid)}
             </span>
           )
@@ -356,7 +356,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
             </Select>
           ) : (
             <span
-              className={item.assigneeUid ? 'text-slate-600' : 'text-slate-400'}
+              className={item.assigneeUid ? 'text-slate-600' : 'text-slate-500'}
             >
               {item.assigneeUid
                 ? nameFor(item.assigneeUid)
@@ -461,7 +461,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
         </Button>
       </div>
     ) : (
-      <p className="shrink-0 text-xxs text-slate-400 mt-2">
+      <p className="shrink-0 text-xxs text-slate-500 mt-2">
         {t('plcDashboard.notes.actionItems.limitReached', {
           defaultValue: 'Action item limit reached',
         })}
@@ -517,7 +517,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
           className={panel ? 'divide-y divide-slate-100' : 'space-y-1'}
         />
         {active.length > 0 && visible.length === 0 && (
-          <p className="text-xxs text-slate-400 py-1">
+          <p className="text-xxs text-slate-500 py-1">
             {t('plcDashboard.notes.actionItems.view.noMatches', {
               defaultValue: 'No action items match these filters',
             })}
