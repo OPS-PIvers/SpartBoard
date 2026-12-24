@@ -1,4 +1,4 @@
-import { doc, setDoc } from 'firebase/firestore';
+import { FieldPath, doc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { QuizData, QuizMetadata, StudentOverride } from '@/types';
 import type { AuthContextType } from '@/context/AuthContextValue';
@@ -53,7 +53,8 @@ export const useQuizAutoTranslate = ({
   const autoTranslateTargetedLocales = async (
     meta: QuizMetadata,
     data: QuizData,
-    overridesByKey: Record<string, StudentOverride>
+    overridesByKey: Record<string, StudentOverride>,
+    notify: (message: string, type: 'warning') => void = addToast
   ): Promise<QuizMetadata['translations']> => {
     const drive = translationLoader();
     const uid = user?.uid;
@@ -68,7 +69,7 @@ export const useQuizAutoTranslate = ({
     const warnMissing = (index: QuizMetadata['translations']) => {
       for (const locale of locales)
         if (!isLocaleCovered(locale, { index }))
-          addToast(
+          notify(
             `${languageDisplayLabel(locale)} wasn't ready in time. Those students will see English.`,
             'warning'
           );
@@ -108,10 +109,10 @@ export const useQuizAutoTranslate = ({
             })
           ).data,
         writeIndex: (locale, entry) =>
-          setDoc(
+          updateDoc(
             doc(db, 'users', uid, QUIZZES_COLLECTION, meta.id),
-            { translations: { [locale]: entry } },
-            { merge: true }
+            new FieldPath('translations', locale),
+            entry
           ),
       },
       (locale, err) =>

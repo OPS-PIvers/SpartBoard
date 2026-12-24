@@ -8,8 +8,16 @@ import type { PlcQuizActionTarget } from '@/hooks/usePlcQuizActions';
 import { pullSyncedQuizContent } from '@/hooks/useSyncedQuizGroups';
 import { buildPlcLinkage } from '@/utils/plcLinkage';
 import type { ClassRoster, Plc, QuizMetadata } from '@/types';
+import {
+  EMPTY_ASSIGN_TARGETING_VALUE,
+  type AssignTargetingValue,
+} from '@/utils/studentTargetRef';
 
-const stepperPlan = {
+const stepperPlan: {
+  rosters: { id: string; name: string; students: never[] }[];
+  dueAt: null;
+  mixed: { targeting?: AssignTargetingValue };
+} = {
   rosters: [{ id: 'r1', name: 'Math 1', students: [] }],
   dueAt: null,
   mixed: { targeting: undefined },
@@ -20,6 +28,15 @@ const stepperBehavior = {
   attemptLimit: 2,
   finalScore: 'highest',
 };
+const mockPickupTranslations = vi.fn(
+  (args: { meta: { translations?: unknown } }) =>
+    Promise.resolve(args.meta.translations)
+);
+vi.mock('@/hooks/useAssignAutoTranslate', () => ({
+  useAssignAutoTranslate: () => ({
+    pickupTranslations: mockPickupTranslations,
+  }),
+}));
 vi.mock('@/components/plc/PlcQuizPickupStepper', () => ({
   PlcQuizPickupStepper: ({
     title,
@@ -466,6 +483,43 @@ describe('usePlcQuizActions', () => {
         'quiz',
         'highest'
       );
+    });
+
+    it('hands the group translations, the class languages and the quiz language to the pickup translation', async () => {
+      const ready = { es: { driveFileId: 'es-1' } };
+      const groupTranslations = { es: { locale: 'es' } };
+      mockPickupTranslations.mockResolvedValueOnce(ready);
+      vi.mocked(pullSyncedQuizContent).mockResolvedValueOnce({
+        title: 'Photosynthesis Quiz',
+        questions: [],
+        version: 1,
+        language: 'en',
+        translations: groupTranslations,
+      } as unknown as Awaited<ReturnType<typeof pullSyncedQuizContent>>);
+      const overridesByKey = { 'pin:s1': { language: 'es' } };
+      stepperPlan.mixed.targeting = {
+        ...EMPTY_ASSIGN_TARGETING_VALUE,
+        overridesByKey,
+      };
+      try {
+        await assignVia(pickCopy);
+        await waitFor(() => expect(createAssignment).toHaveBeenCalled());
+      } finally {
+        stepperPlan.mixed.targeting = undefined;
+      }
+      expect(mockPickupTranslations).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            title: 'Photosynthesis Quiz',
+            language: 'en',
+          }),
+          groupTranslations,
+          mode: 'copy',
+          overridesByKey,
+        })
+      );
+      const options = (createAssignment.mock.calls[0] as unknown[])[2];
+      expect(options).toMatchObject({ translationIndex: ready });
     });
 
     it('links the assignment to the PLC via buildPlcLinkage, never with a sheetUrl', async () => {

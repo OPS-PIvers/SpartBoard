@@ -49,6 +49,7 @@ import {
   type PlcQuizStepperPlan,
 } from '@/components/plc/plcQuizStepperAssign';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { useAssignAutoTranslate } from '@/hooks/useAssignAutoTranslate';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
 
@@ -149,6 +150,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
   const { createAssignment, setAssignmentTargetSkippedCount } =
     useQuizAssignments(assignTarget || pickup ? user?.uid : undefined);
   const { setAssignmentTargets } = useSetAssignmentTargets();
+  const { pickupTranslations } = useAssignAutoTranslate(addToast);
   const { loadBankContentsForQuiz } = useBankSources(
     assignTarget || pickup || busyRowId ? user?.uid : undefined
   );
@@ -463,6 +465,13 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
           ...plan,
           mixed: withPlanAnswerChoices(plan.mixed, content.questions),
         };
+        const translationIndex = await pickupTranslations({
+          meta: savedMeta,
+          data: { ...fresh, language: canonical.language },
+          groupTranslations: canonical.translations,
+          mode,
+          overridesByKey: quizPlan.mixed.targeting?.overridesByKey ?? {},
+        });
         const fields = plcStepperCreateFields(quizPlan, rosters, {
           behavior: behavior,
           teacherName: (user.displayName ?? '').trim() || undefined,
@@ -470,6 +479,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
           assignmentMode: getAssignmentMode('quiz'),
           plcLinkage: plcLinkage,
           skipPlcTemplateWrite: true,
+          translationIndex,
           ...(mode === 'sync' && liveVersion !== undefined
             ? {
                 syncedFrom: {
@@ -580,6 +590,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
       user,
       loadBankContentsForQuiz,
       saveDriveSnapshot,
+      pickupTranslations,
     ]
   );
 

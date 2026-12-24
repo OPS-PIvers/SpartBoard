@@ -187,6 +187,15 @@ const stepperBehavior = {
   attemptLimit: 1,
 };
 let stepperInitialBehavior: unknown = null;
+const mockPickupTranslations = vi.fn(
+  (args: { meta: { translations?: unknown } }) =>
+    Promise.resolve(args.meta.translations)
+);
+vi.mock('@/hooks/useAssignAutoTranslate', () => ({
+  useAssignAutoTranslate: () => ({
+    pickupTranslations: mockPickupTranslations,
+  }),
+}));
 vi.mock('@/components/plc/PlcQuizPickupStepper', () => ({
   PlcQuizPickupStepper: ({
     initialBehavior,
@@ -372,6 +381,41 @@ describe('PlcAssignmentsInProgressSubTab', () => {
       expect.objectContaining({ periodNames: ['Math 1'] }),
       expect.objectContaining({ rosterIds: ['r1'], initialStatus: 'paused' })
     );
+  });
+
+  it('a synced pickup hands the group translations to the pickup translation', async () => {
+    const ready = { es: { driveFileId: 'es-1' } };
+    const groupTranslations = { es: { locale: 'es' } };
+    mockPickupTranslations.mockResolvedValueOnce(ready);
+    const pull = vi.mocked(syncedQuizGroupsMod.pullSyncedQuizContent);
+    const original = pull.getMockImplementation();
+    pull.mockResolvedValue({
+      title: 'Cell Division Quiz',
+      questions: [],
+      version: 1,
+      language: 'en',
+      translations: groupTranslations,
+    } as unknown as Awaited<ReturnType<typeof pull>>);
+    try {
+      renderSubject();
+      await pickSyncAndAssign();
+      await waitFor(() => expect(createAssignment).toHaveBeenCalled());
+    } finally {
+      if (original) pull.mockImplementation(original);
+    }
+    expect(mockPickupTranslations).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          title: 'Cell Division Quiz',
+          language: 'en',
+        }),
+        groupTranslations,
+        mode: 'sync',
+        overridesByKey: {},
+      })
+    );
+    const options = (createAssignment.mock.calls[0] as unknown[])[2];
+    expect(options).toMatchObject({ translationIndex: ready });
   });
 
   it('a pickup prefills the canonical behavior and carries PLC linkage to the originator sheet', async () => {

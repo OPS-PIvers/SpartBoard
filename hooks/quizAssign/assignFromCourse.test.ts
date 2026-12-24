@@ -48,7 +48,9 @@ function makeDeps() {
 
 function run(
   deps: AssignFromCourseDeps,
-  behavior: Parameters<typeof assignFromCourse>[0]['behavior']
+  behavior: Parameters<typeof assignFromCourse>[0]['behavior'],
+  targeting = EMPTY_ASSIGN_TARGETING_VALUE,
+  notify = vi.fn()
 ) {
   return assignFromCourse({
     uid: 'teacher-1',
@@ -61,7 +63,7 @@ function run(
     } as QuizMetadata,
     data,
     behavior,
-    targeting: EMPTY_ASSIGN_TARGETING_VALUE,
+    targeting,
     dueAt: 5_000,
     rosters: [],
     linkedRosterIds: [],
@@ -76,7 +78,7 @@ function run(
     plc: undefined,
     plcLibrary: [],
     deps,
-    notify: vi.fn(),
+    notify,
     logScope: 'test',
   });
 }
@@ -132,5 +134,35 @@ describe('assignFromCourse', () => {
       'quiz',
       'highest'
     );
+  });
+
+  it('assigns with the translations the class languages need', async () => {
+    const ready = {
+      es: { driveFileId: 'es-1' },
+    } as unknown as QuizMetadata['translations'];
+    const autoTranslateTargetedLocales = vi
+      .fn<NonNullable<AssignFromCourseDeps['autoTranslateTargetedLocales']>>()
+      .mockResolvedValue(ready);
+    const deps = { ...makeDeps(), autoTranslateTargetedLocales };
+    const notify = vi.fn();
+    const overridesByKey = { 'student-1': { language: 'es' } };
+    await run(
+      deps,
+      { sessionMode: 'student', sessionOptions: {}, attemptLimit: 1 },
+      {
+        ...EMPTY_ASSIGN_TARGETING_VALUE,
+        targetMode: 'students',
+        overridesByKey,
+      },
+      notify
+    );
+    expect(autoTranslateTargetedLocales).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'quiz-1' }),
+      data,
+      overridesByKey,
+      notify
+    );
+    const options = deps.createAssignment.mock.calls[0][2];
+    expect(options).toMatchObject({ translationIndex: ready });
   });
 });
