@@ -67,3 +67,13 @@ export function captionTrackOf(
     return known;
   }
 }
+
+export function showsCaptions(player: YTPlayer): boolean {
+  try {
+    const track = player.getOption?.('captions', 'track') as
+      CaptionTrack | undefined;
+    return Boolean(track?.languageCode);
+  } catch {
+    return false;
+  }
+}

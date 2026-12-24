@@ -715,7 +715,7 @@ export const VideoActivityLivePlayer: React.FC<
                     height: 'min(14px, 4cqmin)',
                   }}
                 />
-                Captions
+                <span className="@max-[28rem]:sr-only">Captions</span>
               </button>
             )}
             <button

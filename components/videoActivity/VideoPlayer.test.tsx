@@ -498,13 +498,28 @@ describe('VideoPlayer', () => {
       window.localStorage.clear();
     });
 
+    it('starts pressed when YouTube already shows captions, and turns them off', () => {
+      withCaptions(track, [track]);
+      render(<VideoPlayer {...defaultProps} />);
+      apiChange();
+      const button = screen.getByRole('button', { name: 'Captions' });
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+      expect(player.setOption).not.toHaveBeenCalled();
+      fireEvent.click(button);
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+      expect(player.setOption).toHaveBeenLastCalledWith(
+        'captions',
+        'track',
+        {}
+      );
+    });
+
     it('turns captions on and off and tells YouTube each time', () => {
-      withCaptions(track);
+      withCaptions({}, [track]);
       render(<VideoPlayer {...defaultProps} />);
       apiChange();
       const button = screen.getByRole('button', { name: 'Captions' });
       expect(button).toHaveAttribute('aria-pressed', 'false');
-      expect(player.setOption).not.toHaveBeenCalled();
       fireEvent.click(button);
       expect(button).toHaveAttribute('aria-pressed', 'true');
       expect(player.setOption).toHaveBeenLastCalledWith(

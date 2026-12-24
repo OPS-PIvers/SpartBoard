@@ -5,6 +5,7 @@ type CaptionsChoice = 'on' | 'off' | 'unset';
 const KEY = 'spart-video-captions';
 const listeners = new Set<() => void>();
 let current: CaptionsChoice | null = null;
+let shownByYouTube = false;
 
 function read(): CaptionsChoice {
   if (current === null) {
@@ -28,6 +29,15 @@ function write(choice: 'on' | 'off'): void {
   listeners.forEach((listener) => listener());
 }
 
+const isOn = (): boolean =>
+  read() === 'unset' ? shownByYouTube : read() === 'on';
+
+export function noteCaptionsShownByYouTube(shown: boolean): void {
+  if (shown === shownByYouTube) return;
+  shownByYouTube = shown;
+  listeners.forEach((listener) => listener());
+}
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => {
@@ -40,18 +50,12 @@ export function useCaptionsPreference(): {
   captionsChosen: boolean;
   toggleCaptions: () => void;
 } {
-  const choice = useSyncExternalStore(
+  const captionsOn = useSyncExternalStore(subscribe, isOn, () => false);
+  const captionsChosen = useSyncExternalStore(
     subscribe,
-    read,
-    (): CaptionsChoice => 'unset'
+    () => read() !== 'unset',
+    () => false
   );
-  const toggleCaptions = useCallback(
-    () => write(read() === 'on' ? 'off' : 'on'),
-    []
-  );
-  return {
-    captionsOn: choice === 'on',
-    captionsChosen: choice !== 'unset',
-    toggleCaptions,
-  };
+  const toggleCaptions = useCallback(() => write(isOn() ? 'off' : 'on'), []);
+  return { captionsOn, captionsChosen, toggleCaptions };
 }

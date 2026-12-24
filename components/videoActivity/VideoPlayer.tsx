@@ -15,8 +15,15 @@ import {
 } from '@/utils/youtube';
 import type { YTPlayer } from '@/utils/youtube';
 import type { VideoActivityNote, VideoActivityPublicQuestion } from '@/types';
-import { useCaptionsPreference } from '@/hooks/useCaptionsPreference';
-import { captionTrackOf, type CaptionTrack } from '@/utils/captionTracks';
+import {
+  noteCaptionsShownByYouTube,
+  useCaptionsPreference,
+} from '@/hooks/useCaptionsPreference';
+import {
+  captionTrackOf,
+  showsCaptions,
+  type CaptionTrack,
+} from '@/utils/captionTracks';
 import { VideoControlBar } from './VideoControlBar';
 
 const PLAYER_READY_TIMEOUT_MS = 15000;
@@ -349,6 +356,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           onApiChange: () => {
             const player = playerRef.current ?? pendingPlayer;
             if (destroyed || !player) return;
+            noteCaptionsShownByYouTube(showsCaptions(player));
             setCaptionTrack((known) => captionTrackOf(player, known));
           },
           onError: () => {
