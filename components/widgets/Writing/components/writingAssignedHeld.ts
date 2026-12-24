@@ -28,7 +28,7 @@ export function useHeldTurnedIn(
   useEffect(() => {
     if (!key) return undefined;
     let cancelled = false;
-    void Promise.all(
+    void Promise.allSettled(
       key.split('|').map(async (pair) => {
         const [id, uid] = pair.split('/');
         const snap = await getDoc(
@@ -36,19 +36,22 @@ export function useHeldTurnedIn(
         );
         return { id, uid, data: snap.data() };
       })
-    )
-      .then((found) => {
-        if (cancelled) return;
-        const next = new Map<string, Map<string, number | null>>();
-        for (const { id, uid, data } of found) {
-          if (data?.status !== 'turned-in') continue;
-          const times = next.get(id) ?? new Map<string, number | null>();
-          times.set(uid, (data.turnedInAt as number | undefined) ?? null);
-          next.set(id, times);
+    ).then((results) => {
+      if (cancelled) return;
+      const next = new Map<string, Map<string, number | null>>();
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          logError('WritingAssignedTab.held', result.reason);
+          continue;
         }
-        setById(next);
-      })
-      .catch((err: unknown) => logError('WritingAssignedTab.held', err));
+        const { id, uid, data } = result.value;
+        if (data?.status !== 'turned-in') continue;
+        const times = next.get(id) ?? new Map<string, number | null>();
+        times.set(uid, (data.turnedInAt as number | undefined) ?? null);
+        next.set(id, times);
+      }
+      setById(next);
+    });
     return () => {
       cancelled = true;
     };

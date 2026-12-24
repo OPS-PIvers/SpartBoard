@@ -22,7 +22,10 @@ vi.mock('firebase/firestore', async (original) => ({
   ...(await original<typeof import('firebase/firestore')>()),
   collection: () => ({}),
   doc: (_db: unknown, ...path: string[]) => path.join('/'),
-  getDoc: (path: string) => Promise.resolve({ data: () => heldDocs.get(path) }),
+  getDoc: (path: string) =>
+    path.endsWith('/unreadable')
+      ? Promise.reject(new Error('unreadable'))
+      : Promise.resolve({ data: () => heldDocs.get(path) }),
   onSnapshot: () => () => undefined,
   where: (field: string, _op: string, value: unknown): Filter => ({
     field,
@@ -121,6 +124,7 @@ describe('WritingAssignedTab let in count', () => {
         students: {
           a: { from: null, until },
           b: { from: null, until },
+          unreadable: { from: null, until },
         },
       },
     } as unknown as WritingAssignmentRecord;
@@ -133,7 +137,7 @@ describe('WritingAssignedTab let in count', () => {
       turnedInAt: Date.now(),
     });
     renderTab({ records: [held] });
-    expect(await screen.findByText('1 let in')).toBeInTheDocument();
+    expect(await screen.findByText('2 let in')).toBeInTheDocument();
   });
 });
 
