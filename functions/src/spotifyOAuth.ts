@@ -4,6 +4,7 @@ import * as admin from './firebaseAdmin';
 import {
   needsKeyUpgrade,
   openRefreshToken,
+  RefreshTokenKeyUnavailableError,
   refreshTokenKeyring,
   sealRefreshToken,
   storedKeyVersion,
@@ -81,6 +82,7 @@ function decryptRefreshToken(stored: SealedSpotifyToken): string {
       stored.keyVersion
     );
   } catch (err) {
+    if (err instanceof RefreshTokenKeyUnavailableError) throw err;
     console.error('[decryptRefreshToken] decrypt threw', safeErr(err));
     throw new HttpsError(
       'internal',
@@ -308,6 +310,15 @@ export const refreshSpotifyAccessToken = onCall(
     try {
       refreshToken = decryptRefreshToken(stored);
     } catch (err) {
+      if (err instanceof RefreshTokenKeyUnavailableError) {
+        logWarn('refreshSpotifyAccessToken.keyUnavailable', err, {
+          uid,
+          keyVersion: stored.keyVersion,
+        });
+        throw transientError(
+          'The key for the stored Spotify grant is not available. Retry later.'
+        );
+      }
       logWarn('refreshSpotifyAccessToken.decrypt', err, { uid });
       await ref.delete().catch((delErr) => {
         logWarn('refreshSpotifyAccessToken.deletePoisonDoc', delErr, { uid });
@@ -374,12 +385,12 @@ export const refreshSpotifyAccessToken = onCall(
       } else if (
         needsKeyUpgrade(SPOTIFY_REFRESH_TOKEN_KEYRING, stored.keyVersion)
       ) {
-        const upgraded = encryptRefreshToken(refreshToken);
         await db
           .runTransaction(async (tx) => {
+            const upgraded = encryptRefreshToken(refreshToken);
             const fresh = parseStoredSpotifyAuth((await tx.get(ref)).data());
             if (fresh?.encryptedRefreshToken === stored.encryptedRefreshToken)
-              tx.update(ref, { ...upgraded });
+              tx.update(ref, upgraded);
           })
           .catch((err: unknown) =>
             logWarn('refreshSpotifyAccessToken.upgradeKey', err, { uid })

@@ -4,6 +4,7 @@ import * as admin from './firebaseAdmin';
 import {
   needsKeyUpgrade,
   openRefreshToken,
+  RefreshTokenKeyUnavailableError,
   refreshTokenKeyring,
   sealRefreshToken,
   storedKeyVersion,
@@ -76,11 +77,17 @@ function encryptRefreshToken(plaintext: string): SealedGoogleToken {
 
 function keyUpgradeFields(
   stored: SealedGoogleToken,
-  plaintext: string
+  plaintext: string,
+  uid: string
 ): SealedGoogleToken | null {
-  return needsKeyUpgrade(GOOGLE_REFRESH_TOKEN_KEYRING, stored.keyVersion)
-    ? encryptRefreshToken(plaintext)
-    : null;
+  if (!needsKeyUpgrade(GOOGLE_REFRESH_TOKEN_KEYRING, stored.keyVersion))
+    return null;
+  try {
+    return encryptRefreshToken(plaintext);
+  } catch (err) {
+    logWarn('refreshGoogleAccessToken.upgradeKey', err, { uid });
+    return null;
+  }
 }
 
 function decryptRefreshToken(stored: SealedGoogleToken): string {
@@ -92,6 +99,7 @@ function decryptRefreshToken(stored: SealedGoogleToken): string {
       stored.keyVersion
     );
   } catch (err) {
+    if (err instanceof RefreshTokenKeyUnavailableError) throw err;
     console.error('[decryptRefreshToken] decrypt threw', safeErr(err));
     throw new HttpsError(
       'internal',
@@ -479,6 +487,15 @@ export async function refreshGoogleAccessTokenForUid(
   try {
     refreshToken = decryptRefreshToken(stored);
   } catch (err) {
+    if (err instanceof RefreshTokenKeyUnavailableError) {
+      logWarn('refreshGoogleAccessToken.keyUnavailable', err, {
+        uid,
+        keyVersion: stored.keyVersion,
+      });
+      throw transientError(
+        'The key for the stored Google grant is not available. Retry later.'
+      );
+    }
     logWarn('refreshGoogleAccessToken.decrypt', err, { uid });
     await dropStored().catch((delErr) => {
       logWarn('refreshGoogleAccessToken.deletePoisonDoc', delErr, { uid });
@@ -561,7 +578,7 @@ export async function refreshGoogleAccessTokenForUid(
       `Google refresh failed: ${err instanceof Error ? err.message : String(err)}`
     );
   }
-  const keyUpgrade = keyUpgradeFields(stored, refreshToken);
+  const keyUpgrade = keyUpgradeFields(stored, refreshToken, uid);
   const updateStoredIfUnchanged = (
     fields: Partial<StoredGoogleAuth>,
     scope: string

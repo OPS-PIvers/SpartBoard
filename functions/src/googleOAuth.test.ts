@@ -1262,7 +1262,7 @@ describe('refresh token key version', () => {
     expect(firestoreDocs.get(path)).toEqual(current);
   });
 
-  it('asks for consent when the stored version has no key', async () => {
+  it('keeps the stored doc and reports transient when the stored version has no key', async () => {
     firestoreDocs.set(path, {
       encryptedRefreshToken: encryptWithPassphrase(
         'refresh-v9',
@@ -1281,8 +1281,29 @@ describe('refresh token key version', () => {
     const err = await expectThrows(() =>
       callAuthed(refreshGoogleAccessToken, {})
     );
-    expect((err.details as { cause: string }).cause).toBe('decrypt-failed');
+    expect(err.code).toBe('internal');
+    expect((err.details as { reason: string }).reason).toBe('transient');
     expect(called).toBe(false);
+    expect(deletedPaths).toEqual([]);
+    expect(firestoreDocs.get(path)).toMatchObject({ keyVersion: 9 });
+  });
+
+  it('still drops a doc whose key version is malformed', async () => {
+    firestoreDocs.set(path, {
+      encryptedRefreshToken: encryptWithPassphrase(
+        'refresh-bad',
+        'secret-GOOGLE_OAUTH_REFRESH_TOKEN_KEY'
+      ),
+      keyVersion: 'one',
+      updatedAt: 1,
+      scope: ALL_SCOPES,
+      googleSub: 'g-teacher',
+    });
+    const err = await expectThrows(() =>
+      callAuthed(refreshGoogleAccessToken, {})
+    );
+    expect((err.details as { cause: string }).cause).toBe('decrypt-failed');
+    expect(deletedPaths).toContain(path);
   });
 
   it('revokes a token with no version', async () => {

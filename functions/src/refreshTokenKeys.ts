@@ -16,6 +16,19 @@ export interface SealedRefreshToken {
 
 export const UNVERSIONED_KEY_VERSION = 1;
 
+export class RefreshTokenKeyUnavailableError extends Error {
+  constructor(readonly keyVersion: number) {
+    super(`No refresh token key is available for version ${keyVersion}`);
+    this.name = 'RefreshTokenKeyUnavailableError';
+  }
+}
+
+function passphraseFor(ring: RefreshTokenKeyring, keyVersion: number): string {
+  const passphrase = ring.keys.get(keyVersion)?.value();
+  if (!passphrase) throw new RefreshTokenKeyUnavailableError(keyVersion);
+  return passphrase;
+}
+
 export function refreshTokenKeyring(
   keys: Readonly<Record<number, RefreshTokenKey>>,
   current: number
@@ -39,11 +52,11 @@ export function sealRefreshToken(
   ring: RefreshTokenKeyring,
   plaintext: string
 ): SealedRefreshToken {
-  const key = ring.keys.get(ring.current);
-  if (!key)
-    throw new Error(`No refresh token key for current version ${ring.current}`);
   return {
-    ciphertext: encryptWithPassphrase(plaintext, key.value()),
+    ciphertext: encryptWithPassphrase(
+      plaintext,
+      passphraseFor(ring, ring.current)
+    ),
     keyVersion: ring.current,
   };
 }
@@ -53,9 +66,7 @@ export function openRefreshToken(
   ciphertext: string,
   keyVersion: number
 ): string {
-  const key = ring.keys.get(keyVersion);
-  if (!key) throw new Error(`No refresh token key for version ${keyVersion}`);
-  return decryptWithPassphrase(ciphertext, key.value());
+  return decryptWithPassphrase(ciphertext, passphraseFor(ring, keyVersion));
 }
 
 export function needsKeyUpgrade(

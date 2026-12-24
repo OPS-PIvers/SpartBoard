@@ -3,6 +3,7 @@ import { decryptWithPassphrase, encryptWithPassphrase } from './cryptoHelpers';
 import {
   needsKeyUpgrade,
   openRefreshToken,
+  RefreshTokenKeyUnavailableError,
   refreshTokenKeyring,
   sealRefreshToken,
   storedKeyVersion,
@@ -93,8 +94,19 @@ describe('sealing and opening refresh tokens', () => {
   it('refuses a version with no key', () => {
     const token = sealRefreshToken(singleKeyRing, 'refresh-1');
     expect(() => openRefreshToken(singleKeyRing, token.ciphertext, 3)).toThrow(
-      /version 3/
+      RefreshTokenKeyUnavailableError
     );
+  });
+
+  it('refuses to seal or open with an empty secret', () => {
+    const token = sealRefreshToken(singleKeyRing, 'refresh-1');
+    const unboundRing = refreshTokenKeyring({ 1: { value: () => '' } }, 1);
+    expect(() => sealRefreshToken(unboundRing, 'refresh-1')).toThrow(
+      RefreshTokenKeyUnavailableError
+    );
+    expect(() =>
+      openRefreshToken(unboundRing, token.ciphertext, token.keyVersion)
+    ).toThrow(RefreshTokenKeyUnavailableError);
   });
 
   it('fails to open a token under the wrong version key', () => {

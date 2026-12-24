@@ -184,7 +184,7 @@ describe('Spotify refresh token key version', () => {
     expect(firestoreDocs.get(PATH)).toMatchObject({ keyVersion: 1 });
   });
 
-  it('asks for consent when the stored version has no key', async () => {
+  it('keeps the stored doc and reports transient when the stored version has no key', async () => {
     firestoreDocs.set(PATH, {
       encryptedRefreshToken: encryptWithPassphrase('refresh-v9', KEY),
       keyVersion: 9,
@@ -192,9 +192,22 @@ describe('Spotify refresh token key version', () => {
       scope: SCOPES,
     });
     const err = await expectThrows(() => call(refreshSpotifyAccessToken));
-    expect(err.code).toBe('failed-precondition');
-    expect(err.details?.cause).toBe('decrypt-failed');
+    expect(err.code).toBe('internal');
+    expect(err.details).toEqual({ reason: 'transient' });
     expect(sentBodies).toEqual([]);
+    expect(deletedPaths).toEqual([]);
+    expect(firestoreDocs.get(PATH)).toMatchObject({ keyVersion: 9 });
+  });
+
+  it('still drops a doc whose key version is malformed', async () => {
+    firestoreDocs.set(PATH, {
+      encryptedRefreshToken: encryptWithPassphrase('refresh-bad', KEY),
+      keyVersion: 0,
+      updatedAt: 1,
+      scope: SCOPES,
+    });
+    const err = await expectThrows(() => call(refreshSpotifyAccessToken));
+    expect(err.details?.cause).toBe('decrypt-failed');
     expect(deletedPaths).toContain(PATH);
   });
 });
