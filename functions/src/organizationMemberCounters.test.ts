@@ -96,6 +96,7 @@ const member = (
 ): CounterMemberFields => ({
   email: EMAIL,
   buildingIds: [],
+  status: 'active',
   ...overrides,
 });
 
@@ -233,8 +234,8 @@ describe('planMemberCounterDeltas', () => {
 
   it('missing buildingIds array on either side is treated as empty', () => {
     const deltas = planMemberCounterDeltas(
-      { email: EMAIL },
-      { email: EMAIL, buildingIds: ['orono-high'] }
+      { email: EMAIL, status: 'active' },
+      { email: EMAIL, buildingIds: ['orono-high'], status: 'active' }
     );
 
     expect(deltas.orgDelta).toBe(0);
@@ -267,18 +268,114 @@ describe('planMemberCounterDeltas', () => {
 
   it('missing email on either side is skipped (no domain delta)', () => {
     const deltas = planMemberCounterDeltas(
-      { buildingIds: [] },
-      { buildingIds: ['orono-high'] }
+      { buildingIds: [], status: 'active' },
+      { buildingIds: ['orono-high'], status: 'active' }
     );
 
     expect(Object.fromEntries(deltas.emailDomainDeltas)).toEqual({});
   });
 
   it('create with no email and no buildings: org counter still +1', () => {
-    const deltas = planMemberCounterDeltas(null, {});
+    const deltas = planMemberCounterDeltas(null, { status: 'active' });
 
     expect(deltas.orgDelta).toBe(1);
     expect(deltas.buildingDeltas.size).toBe(0);
+    expect(deltas.emailDomainDeltas.size).toBe(0);
+  });
+});
+
+describe('planMemberCounterDeltas member status', () => {
+  const hs = { buildingIds: ['orono-high'] };
+
+  it('activate (invited -> active): +1 org, building and domain', () => {
+    const deltas = planMemberCounterDeltas(
+      member({ ...hs, status: 'invited' }),
+      member({ ...hs, status: 'active' })
+    );
+    expect(deltas.orgDelta).toBe(1);
+    expect(Object.fromEntries(deltas.buildingDeltas)).toEqual({
+      'orono-high': 1,
+    });
+    expect(Object.fromEntries(deltas.emailDomainDeltas)).toEqual({
+      'orono.k12.mn.us': 1,
+    });
+  });
+
+  it('deactivate (active -> inactive): -1 org, building and domain', () => {
+    const deltas = planMemberCounterDeltas(
+      member({ ...hs, status: 'active' }),
+      member({ ...hs, status: 'inactive' })
+    );
+    expect(deltas.orgDelta).toBe(-1);
+    expect(Object.fromEntries(deltas.buildingDeltas)).toEqual({
+      'orono-high': -1,
+    });
+    expect(Object.fromEntries(deltas.emailDomainDeltas)).toEqual({
+      'orono.k12.mn.us': -1,
+    });
+  });
+
+  it('delete an active member: -1 everywhere', () => {
+    const deltas = planMemberCounterDeltas(
+      member({ ...hs, status: 'active' }),
+      null
+    );
+    expect(deltas.orgDelta).toBe(-1);
+    expect(Object.fromEntries(deltas.buildingDeltas)).toEqual({
+      'orono-high': -1,
+    });
+  });
+
+  it('delete an inactive member: no deltas', () => {
+    const deltas = planMemberCounterDeltas(
+      member({ ...hs, status: 'inactive' }),
+      null
+    );
+    expect(deltas.orgDelta).toBe(0);
+    expect(deltas.buildingDeltas.size).toBe(0);
+    expect(deltas.emailDomainDeltas.size).toBe(0);
+  });
+
+  it('re-add as invited after delete: no deltas until activated', () => {
+    const readded = planMemberCounterDeltas(
+      null,
+      member({ ...hs, status: 'invited' })
+    );
+    expect(readded.orgDelta).toBe(0);
+    expect(readded.buildingDeltas.size).toBe(0);
+    expect(readded.emailDomainDeltas.size).toBe(0);
+
+    const activated = planMemberCounterDeltas(
+      member({ ...hs, status: 'invited' }),
+      member({ ...hs, status: 'active' })
+    );
+    expect(activated.orgDelta).toBe(1);
+  });
+
+  it('re-add as active after delete: +1 everywhere', () => {
+    const deltas = planMemberCounterDeltas(
+      null,
+      member({ ...hs, status: 'active' })
+    );
+    expect(deltas.orgDelta).toBe(1);
+    expect(Object.fromEntries(deltas.buildingDeltas)).toEqual({
+      'orono-high': 1,
+    });
+  });
+
+  it('building change on an invited member moves no totals', () => {
+    const deltas = planMemberCounterDeltas(
+      member({ buildingIds: ['orono-high'], status: 'invited' }),
+      member({ buildingIds: ['orono-middle'], status: 'invited' })
+    );
+    expect(deltas.orgDelta).toBe(0);
+    expect(deltas.buildingDeltas.size).toBe(0);
+    expect(deltas.emailDomainDeltas.size).toBe(0);
+  });
+
+  it('a member doc with no status is not counted', () => {
+    const deltas = planMemberCounterDeltas(null, { email: EMAIL });
+    expect(deltas.orgDelta).toBe(0);
     expect(deltas.emailDomainDeltas.size).toBe(0);
   });
 });
@@ -383,7 +480,11 @@ describe('organizationMemberCounters trigger (all-or-nothing semantics)', () => 
           orgId,
           emailLower,
           before: null,
-          after: { email: emailLower, buildingIds: ['orono-high'] },
+          after: {
+            email: emailLower,
+            buildingIds: ['orono-high'],
+            status: 'active',
+          },
         })
       )
     ).resolves.toBeUndefined();
@@ -426,7 +527,11 @@ describe('organizationMemberCounters trigger (all-or-nothing semantics)', () => 
         orgId,
         emailLower,
         before: null,
-        after: { email: emailLower, buildingIds: ['orono-high'] },
+        after: {
+          email: emailLower,
+          buildingIds: ['orono-high'],
+          status: 'active',
+        },
       })
     );
 
@@ -451,7 +556,7 @@ describe('organizationMemberCounters duplicate delivery', () => {
       emailLower: 'a@x.org',
       id: 'evt-1',
       before: null,
-      after: { email: 'a@x.org', buildingIds: [] },
+      after: { email: 'a@x.org', buildingIds: [], status: 'active' },
     });
     await invokeTrigger(event);
     const first = adminMock.updateSpy.mock.calls.length;
@@ -467,12 +572,25 @@ describe('organizationMemberCounters duplicate delivery', () => {
         emailLower: 'a@x.org',
         id,
         before: null,
-        after: { email: 'a@x.org', buildingIds: [] },
+        after: { email: 'a@x.org', buildingIds: [], status: 'active' },
       });
     await invokeTrigger(mk('evt-1'));
     const first = adminMock.updateSpy.mock.calls.length;
     await invokeTrigger(mk('evt-2'));
     expect(adminMock.updateSpy.mock.calls.length).toBe(first * 2);
+  });
+
+  it('writes no counters when an invited member is created', async () => {
+    await invokeTrigger(
+      makeWriteEvent({
+        orgId: 'o1',
+        emailLower: 'b@x.org',
+        id: 'evt-invited',
+        before: null,
+        after: { email: 'b@x.org', buildingIds: ['hs'], status: 'invited' },
+      })
+    );
+    expect(adminMock.updateSpy).not.toHaveBeenCalled();
   });
 
   it('still counts when the ledger write fails for another reason', async () => {
@@ -484,7 +602,7 @@ describe('organizationMemberCounters duplicate delivery', () => {
           emailLower: 'a@x.org',
           id: 'evt-9',
           before: null,
-          after: { email: 'a@x.org', buildingIds: [] },
+          after: { email: 'a@x.org', buildingIds: [], status: 'active' },
         })
       );
     } finally {
