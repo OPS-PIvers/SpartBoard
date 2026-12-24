@@ -181,10 +181,12 @@ export function columnHeaderTitles(
     'sessionId' | 'kind' | 'title' | 'dueAt'
   >[]
 ): Map<string, string> {
+  const fullTitle = (c: (typeof columns)[number]) =>
+    typeof c.title === 'string' ? c.title : '';
   const shortTitle = (c: (typeof columns)[number]) =>
     c.kind === 'video-activity'
-      ? c.title.replace(ASSIGNED_AT_SUFFIX, '')
-      : c.title;
+      ? fullTitle(c).replace(ASSIGNED_AT_SUFFIX, '')
+      : fullTitle(c);
   const headerKey = (c: (typeof columns)[number]) =>
     `${shortTitle(c)}\n${c.dueAt === null ? '' : localDateKey(c.dueAt).slice(5)}`;
   const uses = new Map<string, number>();
@@ -193,7 +195,7 @@ export function columnHeaderTitles(
   return new Map(
     columns.map((c) => [
       c.sessionId,
-      uses.get(headerKey(c)) === 1 ? shortTitle(c) : c.title,
+      uses.get(headerKey(c)) === 1 ? shortTitle(c) : fullTitle(c),
     ])
   );
 }
@@ -202,17 +204,25 @@ export const videoAssignmentTitles = (
   assignments: readonly {
     id: string;
     className?: string;
-    activityTitle: string;
+    activityTitle?: string;
   }[]
 ): Map<string, string> =>
   columnHeaderTitles(
     assignments.map((a) => ({
       sessionId: a.id,
       kind: 'video-activity',
-      title: a.className ?? a.activityTitle,
+      title: a.className ?? a.activityTitle ?? '',
       dueAt: null,
     }))
   );
+
+export const videoClassLine = (
+  assignment: { id: string; className?: string; activityTitle?: string },
+  titles: ReadonlyMap<string, string>
+): string | undefined => {
+  const short = assignment.className && titles.get(assignment.id);
+  return short === assignment.activityTitle ? undefined : short;
+};
 
 export function localDateKey(ms: number): string {
   const d = new Date(ms);

@@ -15,6 +15,7 @@ import {
   sortStudents,
   studentName,
   videoAssignmentTitles,
+  videoClassLine,
 } from './gradebookModel';
 
 const row = (over: Partial<GradeIndexRow>): GradeIndexRow => ({
@@ -65,6 +66,25 @@ describe('videoAssignmentTitles', () => {
       'Phase Changes - Dec 24, 7:14 AM',
       'Phase Changes - Dec 23, 1:02 PM',
     ]);
+  });
+});
+
+describe('video titles on incomplete assignments', () => {
+  it('does not throw on a doc with no name fields', () => {
+    const stub = { id: 'a' };
+    const titles = videoAssignmentTitles([stub]);
+    expect(titles.get('a')).toBe('');
+    expect(videoClassLine(stub, titles)).toBeUndefined();
+    expect(
+      columnHeaderTitles([
+        {
+          sessionId: 'b',
+          kind: 'video-activity',
+          title: undefined as unknown as string,
+          dueAt: null,
+        },
+      ]).get('b')
+    ).toBe('');
   });
 });
 

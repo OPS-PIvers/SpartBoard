@@ -39,7 +39,10 @@ import {
   videoActivityAssignedInput,
   writingAssignedInput,
 } from '@/utils/assignedAdapters';
-import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
+import {
+  videoAssignmentTitles,
+  videoClassLine,
+} from '@/utils/gradebook/gradebookModel';
 import type {
   AssignmentKind,
   UnifiedAssignmentSources,
@@ -98,7 +101,7 @@ export function useOtherRuns(
         run: a,
         adapt: (x) =>
           videoActivityAssignedInput(
-            { ...a, className: a.className && videoTitles.get(a.id) },
+            { ...a, className: videoClassLine(a, videoTitles) },
             x
           ),
       });

@@ -1,5 +1,8 @@
 import { createContext, useContext, useMemo } from 'react';
-import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
+import {
+  videoAssignmentTitles,
+  videoClassLine,
+} from '@/utils/gradebook/gradebookModel';
 import {
   useQuizAssignments,
   type UseQuizAssignmentsResult,
@@ -204,7 +207,7 @@ export const useUnifiedAssignments = (
       kind: 'video-activity',
       title: a.activityTitle,
       className: resolveClassName(
-        a.className && videoTitles.get(a.id),
+        videoClassLine(a, videoTitles),
         a.rosterIds,
         rosterNamesById
       ),

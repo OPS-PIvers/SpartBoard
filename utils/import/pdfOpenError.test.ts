@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openedPdf, PDF_UNOPENABLE } from './pdfOpenError';
+import { openedPdf, PDF_HAS_PASSWORD, PDF_UNOPENABLE } from './pdfOpenError';
 
 const named = (name: string, message: string) =>
   Object.assign(new Error(message), { name });
@@ -7,12 +7,17 @@ const named = (name: string, message: string) =>
 describe('openedPdf', () => {
   it.each([
     ['InvalidPDFException', 'Invalid PDF structure.'],
-    ['PasswordException', 'No password given'],
     ['UnknownErrorException', 'bad XRef entry'],
   ])('replaces %s with one plain message', async (name, message) => {
     await expect(
       openedPdf(Promise.reject(named(name, message)))
     ).rejects.toThrow(PDF_UNOPENABLE);
+  });
+
+  it('says a locked PDF has a password', async () => {
+    await expect(
+      openedPdf(Promise.reject(named('PasswordException', 'No password given')))
+    ).rejects.toThrow(PDF_HAS_PASSWORD);
   });
 
   it('leaves other failures alone', async () => {

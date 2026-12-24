@@ -36,7 +36,10 @@ import {
   type AssignedStatus,
 } from '@/utils/assignedStatus';
 import { videoActivityAssignedInput } from '@/utils/assignedAdapters';
-import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
+import {
+  videoAssignmentTitles,
+  videoClassLine,
+} from '@/utils/gradebook/gradebookModel';
 import type { EpochWindow } from '@/utils/periodPlan';
 import {
   assignedClassSizes,
@@ -161,7 +164,7 @@ export const VideoActivityAssignedTab: React.FC<
       const picked = pickedStudents(a, rosters);
       const status = deriveAssignedStatus(
         videoActivityAssignedInput(
-          { ...a, className: a.className && titles.get(a.id) },
+          { ...a, className: videoClassLine(a, titles) },
           {
             responses: counted?.responses ?? (live ? null : []),
             needsGrading,
