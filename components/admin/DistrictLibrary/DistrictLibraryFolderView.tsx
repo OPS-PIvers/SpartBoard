@@ -42,6 +42,8 @@ import {
   followsFolder,
   isInFolder,
   itemFolderId,
+  itemsHiddenByMove,
+  itemsNeedingFolderAudience,
   shortTitle,
   type FolderMap,
 } from '@/utils/districtLibraryFolders';
@@ -52,6 +54,7 @@ import {
   moveDistrictFolder,
   moveDistrictItems,
   renameDistrictFolder,
+  repairDistrictFolderAudiences,
   saveDistrictFolderAudience,
   setDistrictItemFollowsFolder,
 } from '@/hooks/useDistrictLibraryFolders';
@@ -173,9 +176,37 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
       return item && folderOf(item) !== target;
     });
     if (moved.length === 0) return;
-    selection.clear();
-    void run(() => moveDistrictItems(moved, target, ctx));
+    void (async () => {
+      const hidden = itemsHiddenByMove(
+        items,
+        moved,
+        folders,
+        audiences,
+        target
+      );
+      if (target !== null && hidden.length > 0) {
+        const ok = await showConfirm(
+          `"${folders[target]?.name ?? ''}" has no access set. Teachers will stop seeing ${
+            hidden.length === 1
+              ? `"${shortTitle(hidden[0].title)}"`
+              : `${hidden.length} published items`
+          } until you set the folder's access.`,
+          {
+            title: 'Hide from teachers',
+            confirmLabel: 'Move',
+            variant: 'warning',
+          }
+        );
+        if (!ok) return;
+      }
+      selection.clear();
+      await run(() => moveDistrictItems(moved, target, ctx));
+    })();
   };
+
+  const needingAudience = working
+    ? []
+    : itemsNeedingFolderAudience(items, folders, audiences);
 
   const dropProps = (target: AdminPlace) => {
     const folderTarget =
@@ -961,6 +992,36 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
         </button>
       </nav>
       <div className="min-w-0 flex-1">
+        {needingAudience.length > 0 && (
+          <div
+            role="alert"
+            className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="flex-1 text-sm font-semibold text-amber-800">
+                {needingAudience.length === 1
+                  ? "Access wasn't updated for 1 item."
+                  : `Access wasn't updated for ${needingAudience.length} items.`}
+              </p>
+              <Button
+                type="button"
+                onClick={() =>
+                  void run(() => repairDistrictFolderAudiences(ctx))
+                }
+                {...tourAttr('admin.district-library.repair-access')}
+                textCase="sentence"
+                size="xs"
+              >
+                Try again
+              </Button>
+            </div>
+            <ul className="mt-1 list-disc pl-5 text-xs text-amber-800">
+              {needingAudience.map(({ item }) => (
+                <li key={item.id}>{item.title}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {header}
         {selecting && shownSelected.length > 0 && (
           <div className="mb-2">

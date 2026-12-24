@@ -26,6 +26,7 @@ import {
   childFolders,
   folderAudienceFor,
   isInFolder,
+  itemsNeedingFolderAudience,
   NO_FOLDER_AUDIENCE,
   itemFolderId,
   nextFolderOrder,
@@ -268,6 +269,26 @@ export async function saveDistrictFolderAudience(
     { ...ctx.audiences, [folderId]: clean },
     ctx.uid,
     folderId
+  );
+}
+
+export async function repairDistrictFolderAudiences(ctx: {
+  folders: FolderMap;
+  audiences: DistrictLibraryFolderAudiences['folders'];
+  items: readonly DistrictLibraryItem[];
+  uid: string;
+}): Promise<void> {
+  const needing = itemsNeedingFolderAudience(
+    ctx.items,
+    ctx.folders,
+    ctx.audiences
+  ).map((n) => n.item);
+  await applyFolderAudiences(
+    needing,
+    ctx.folders,
+    ctx.audiences,
+    ctx.uid,
+    null
   );
 }
 
