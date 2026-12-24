@@ -775,7 +775,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   };
 
   useEffect(() => {
-    if (assignTarget) loadedAssignQuizDataForRef.current = null;
+    loadedAssignQuizDataForRef.current = null;
     handleExpandIndividualTargeting();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignTarget]);
