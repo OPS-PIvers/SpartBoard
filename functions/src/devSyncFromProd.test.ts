@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { FakeTimestamp, FakeGeoPoint } = vi.hoisted(() => ({
+const { FakeTimestamp, FakeGeoPoint, exportCall } = vi.hoisted(() => ({
+  exportCall: {
+    bodies: [] as unknown[],
+    answer: null as
+      { data: unknown } | { error: { response: { status: number } } } | null,
+  },
   FakeTimestamp: class {
     constructor(
       public seconds: number,
@@ -24,6 +29,23 @@ vi.mock('./firebaseAdmin', () => ({
   ),
 }));
 
+vi.mock('google-auth-library', () => ({
+  GoogleAuth: class {
+    getIdTokenClient() {
+      return Promise.resolve({
+        request: (opts: { data: unknown }) => {
+          exportCall.bodies.push(opts.data);
+          const answer = exportCall.answer;
+          if (!answer) return Promise.reject(new Error('no answer'));
+          return 'error' in answer
+            ? Promise.reject(Object.assign(new Error('x'), answer.error))
+            : Promise.resolve(answer);
+        },
+      });
+    }
+  },
+}));
+
 vi.mock('firebase-functions/v2', () => ({ setGlobalOptions: vi.fn() }));
 
 vi.mock('firebase-functions/v2/https', () => ({
@@ -40,6 +62,7 @@ vi.mock('firebase-functions/v2/https', () => ({
 
 import {
   CONFIG_COLLECTIONS,
+  copyVerifiedClassesFromProd,
   currentProjectId,
   DEV_OVERRIDES,
   fromRestFields,
@@ -399,5 +422,79 @@ describe('syncMyMaterialsFromProdV1', () => {
     ).rejects.toMatchObject({
       code: 'failed-precondition',
     });
+  });
+});
+
+describe('copyVerifiedClassesFromProd', () => {
+  afterEach(() => {
+    exportCall.bodies = [];
+    exportCall.answer = null;
+  });
+
+  function fakeDb() {
+    const writes: { op: string; path: string; data?: unknown }[] = [];
+    const db = {
+      doc: (path: string) => ({
+        set: (data: unknown) => {
+          writes.push({ op: 'set', path, data });
+          return Promise.resolve();
+        },
+        delete: () => {
+          writes.push({ op: 'delete', path });
+          return Promise.resolve();
+        },
+      }),
+    };
+    return { db: db as never, writes };
+  }
+
+  it("writes the prod list to the admin's dev uid, keeping only list fields", async () => {
+    exportCall.answer = {
+      data: {
+        fields: {
+          ids: { arrayValue: { values: [{ stringValue: 'c1' }] } },
+          classlinkAt: { integerValue: '7' },
+          students: { stringValue: 'never copied' },
+        },
+      },
+    };
+    const { db, writes } = fakeDb();
+    expect(await copyVerifiedClassesFromProd(db, 'a@x.org', 'dev-uid')).toBe(1);
+    expect(exportCall.bodies).toEqual([
+      { op: 'verifiedClasses', email: 'a@x.org' },
+    ]);
+    expect(writes).toEqual([
+      {
+        op: 'set',
+        path: 'verified_classes/dev-uid',
+        data: { ids: ['c1'], classlinkAt: 7 },
+      },
+    ]);
+  });
+
+  it('removes the dev list when prod has none', async () => {
+    exportCall.answer = { data: { fields: null } };
+    const { db, writes } = fakeDb();
+    expect(await copyVerifiedClassesFromProd(db, 'a@x.org', 'dev-uid')).toBe(0);
+    expect(writes).toEqual([
+      { op: 'delete', path: 'verified_classes/dev-uid' },
+    ]);
+  });
+
+  it('skips the list without failing when prod does not export it yet', async () => {
+    exportCall.answer = { error: { response: { status: 400 } } };
+    const { db, writes } = fakeDb();
+    expect(
+      await copyVerifiedClassesFromProd(db, 'a@x.org', 'dev-uid')
+    ).toBeNull();
+    expect(writes).toEqual([]);
+  });
+
+  it('fails on any other prod answer', async () => {
+    exportCall.answer = { error: { response: { status: 403 } } };
+    const { db } = fakeDb();
+    await expect(
+      copyVerifiedClassesFromProd(db, 'a@x.org', 'dev-uid')
+    ).rejects.toMatchObject({ code: 'permission-denied' });
   });
 });
