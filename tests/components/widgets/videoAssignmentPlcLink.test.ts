@@ -142,6 +142,13 @@ describe('linkVideoAssignmentToPlc', () => {
     expect(writePlcAssignmentIndexEntry).not.toHaveBeenCalled();
   });
 
+  it('mints no group when only the Drive file matches', async () => {
+    const deps = makeDeps([{ ...unsyncedMeta, id: 'other-activity' }]);
+    await linkVideoAssignmentToPlc(deps, assignment, plc);
+    expect(createSyncedVideoActivityGroup).not.toHaveBeenCalled();
+    expect(deps.updateAssignmentSettings).toHaveBeenCalledOnce();
+  });
+
   it('still links when minting the group fails', async () => {
     vi.mocked(createSyncedVideoActivityGroup).mockRejectedValueOnce(
       new Error('offline')

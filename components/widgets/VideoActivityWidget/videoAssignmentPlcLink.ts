@@ -35,12 +35,7 @@ function activityFor(
   assignment: VideoActivityAssignment,
   activities: VideoActivityMetadata[]
 ): VideoActivityMetadata | undefined {
-  return activities.find(
-    (a) =>
-      a.id === assignment.activityId ||
-      (!!assignment.activityDriveFileId &&
-        a.driveFileId === assignment.activityDriveFileId)
-  );
+  return activities.find((a) => a.id === assignment.activityId);
 }
 
 async function mintGroupIfUnsynced(

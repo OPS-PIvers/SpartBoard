@@ -74,8 +74,14 @@ export const VideoAssignmentSettingsModal: React.FC<
     plcId: '',
   });
   const linkable = !!onLinkPlc && !assignment.plc && plcs.length > 0;
-  const plcToLink =
-    linkable && sharing.plcMode ? resolveSharingPlc(sharing, plcs) : null;
+  const linkedPlc = assignment.plc
+    ? (plcs.find((p) => p.id === assignment.plc?.id) ?? null)
+    : null;
+  const plcToLink = linkable
+    ? sharing.plcMode
+      ? resolveSharingPlc(sharing, plcs)
+      : null
+    : linkedPlc;
   const plcMissing = linkable && sharing.plcMode && !plcToLink;
 
   const periodRows = assignment.periodAccess ?? {};
@@ -228,7 +234,10 @@ export const VideoAssignmentSettingsModal: React.FC<
             value: `Shared with ${assignment.plc.name}`,
             body: (
               <span className="text-sm font-bold text-brand-blue-dark truncate">
-                {`Sharing results with ${assignment.plc.name}`}
+                {t('assignmentsHub.detail.sharingWithPlc', {
+                  defaultValue: 'Sharing results with {{plc}}',
+                  plc: assignment.plc.name,
+                })}
               </span>
             ),
           },

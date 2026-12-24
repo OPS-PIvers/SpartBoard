@@ -152,6 +152,26 @@ describe('VideoAssignmentSettingsModal', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    it('re-links an already linked group on Save', async () => {
+      const { onClose, onLinkPlc } = renderLinkable({
+        ...ASSIGNMENT,
+        plc: { id: 'plc-1', name: 'Grade 7 Science', memberEmails: [] },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+      expect(onLinkPlc).toHaveBeenCalledWith(PLC);
+    });
+
+    it('skips the re-link when the linked group is not listed', async () => {
+      const { onClose, onLinkPlc } = renderLinkable({
+        ...ASSIGNMENT,
+        plc: { id: 'plc-gone', name: 'Old PLC', memberEmails: [] },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+      expect(onLinkPlc).not.toHaveBeenCalled();
+    });
+
     it('names the linked group without a link control', () => {
       renderLinkable({
         ...ASSIGNMENT,
