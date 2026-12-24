@@ -1,7 +1,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
-import * as CryptoJS from 'crypto-js';
+import { decryptWithPassphrase, encryptWithPassphrase } from './cryptoHelpers';
 import axios from 'axios';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
@@ -52,17 +52,15 @@ interface StoredGoogleAuth {
 }
 
 function encryptRefreshToken(plaintext: string, key: string): Ciphertext {
-  return CryptoJS.AES.encrypt(plaintext, key).toString() as Ciphertext;
+  return encryptWithPassphrase(plaintext, key) as Ciphertext;
 }
 
 function decryptRefreshToken(ciphertext: Ciphertext, key: string): string {
   let decrypted: string;
   try {
-    decrypted = CryptoJS.AES.decrypt(ciphertext, key).toString(
-      CryptoJS.enc.Utf8
-    );
+    decrypted = decryptWithPassphrase(ciphertext, key);
   } catch (err) {
-    console.error('[decryptRefreshToken] CryptoJS decrypt threw', safeErr(err));
+    console.error('[decryptRefreshToken] decrypt threw', safeErr(err));
     throw new HttpsError(
       'internal',
       'Failed to decrypt stored refresh token. The encryption key may have rotated.'
@@ -71,7 +69,7 @@ function decryptRefreshToken(ciphertext: Ciphertext, key: string): string {
   // eslint-disable-next-line no-control-regex
   const hasControlChars = /[\x00-\x08\x0e-\x1f\x7f]/.test(decrypted);
   if (!decrypted || hasControlChars) {
-    console.error('[decryptRefreshToken] CryptoJS decrypt returned bad data', {
+    console.error('[decryptRefreshToken] decrypt returned bad data', {
       empty: !decrypted,
       hasControlChars,
       length: decrypted.length,

@@ -9,7 +9,7 @@
    separately. */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import * as CryptoJS from 'crypto-js';
+import { createHmac } from 'node:crypto';
 
 const h = vi.hoisted(() => ({
   secretValues: {
@@ -449,9 +449,9 @@ const callPinLogin = (req: { auth?: unknown; data: unknown }) =>
 const HMAC = 'test-hmac-secret';
 
 function assignmentPseudonym(uid: string, assignmentId: string): string {
-  return CryptoJS.HmacSHA256(`asn:${uid}:${assignmentId}`, HMAC).toString(
-    CryptoJS.enc.Hex
-  );
+  return createHmac('sha256', HMAC)
+    .update(`asn:${uid}:${assignmentId}`)
+    .digest('hex');
 }
 
 async function expectCode(promise: Promise<unknown>, code: string) {

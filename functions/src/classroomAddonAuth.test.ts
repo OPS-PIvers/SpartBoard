@@ -2,7 +2,7 @@
    Promise-shaped values without awaiting, matching the async production APIs. */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import * as CryptoJS from 'crypto-js';
+import { createHmac } from 'node:crypto';
 import axios from 'axios';
 
 let authUser: { email?: string; emailVerified?: boolean } | null = null;
@@ -292,10 +292,9 @@ describe('classroomAddonLoginV1 (spike)', () => {
       'test-hmac-secret',
       'CL-SECTION-1'
     );
-    const expectedUid = CryptoJS.HmacSHA256(
-      'sid:SID-XYZ',
-      'test-hmac-secret'
-    ).toString(CryptoJS.enc.Hex);
+    const expectedUid = createHmac('sha256', 'test-hmac-secret')
+      .update('sid:SID-XYZ')
+      .digest('hex');
     expect(lastCustomTokenArgs?.uid).toBe(expectedUid);
     expect(lastCustomTokenArgs?.claims).toEqual({
       studentRole: true,
@@ -349,10 +348,9 @@ describe('classroomAddonLoginV1 (spike)', () => {
     const res = await callLogin({ data: baseData });
 
     expect(res.studentRole).toBe(true);
-    const fallbackUid = CryptoJS.HmacSHA256(
-      'classroom-sub:google-sub-1',
-      'test-hmac-secret'
-    ).toString(CryptoJS.enc.Hex);
+    const fallbackUid = createHmac('sha256', 'test-hmac-secret')
+      .update('classroom-sub:google-sub-1')
+      .digest('hex');
     expect(lastCustomTokenArgs?.uid).toBe(fallbackUid);
     expect(lastCustomTokenArgs?.claims).toEqual({
       studentRole: true,
@@ -494,10 +492,9 @@ describe('classroomAddonLoginV1 (spike)', () => {
 
     await callLogin({ data: { ...baseData, attachmentId: 'ATT1' } });
 
-    const expectedUid = CryptoJS.HmacSHA256(
-      'sid:SID-XYZ',
-      'test-hmac-secret'
-    ).toString(CryptoJS.enc.Hex);
+    const expectedUid = createHmac('sha256', 'test-hmac-secret')
+      .update('sid:SID-XYZ')
+      .digest('hex');
 
     const gradeWrite = firestoreWrites.find((w) =>
       w.path.startsWith('classroom_grade_links/')
