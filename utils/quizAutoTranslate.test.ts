@@ -87,6 +87,19 @@ describe('autoTranslateForAssign', () => {
     expect(d.deleteTranslation).toHaveBeenCalledWith('file-1');
   });
 
+  it('joins a translation still running instead of starting a second file', async () => {
+    const saved: QuizTranslation[] = [];
+    const d = deps(saved);
+    const first = autoTranslateForAssign(QUIZ, undefined, ['es'], d);
+    const second = autoTranslateForAssign(QUIZ, undefined, ['es'], d);
+    const [a, b] = await Promise.all([first, second]);
+    expect(d.translate).toHaveBeenCalledTimes(1);
+    expect(d.saveTranslation).toHaveBeenCalledTimes(1);
+    expect(b?.es).toEqual(a?.es);
+    await autoTranslateForAssign(QUIZ, undefined, ['es'], d);
+    expect(d.translate).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps English when translation fails', async () => {
     const d = deps();
     d.translate.mockRejectedValueOnce(new Error('cap'));

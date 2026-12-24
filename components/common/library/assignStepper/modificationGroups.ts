@@ -37,9 +37,20 @@ export interface ModificationGroup {
   carried?: CarriedRules;
 }
 
+const CARRIED_FIELDS = [
+  'blockCopyPaste',
+  'tabWarningThreshold',
+  'tabAwayLimit',
+  'openAt',
+  'closeAt',
+  'rubricOverrideByQuestion',
+  'spellingHelp',
+  'skipSchoolProfile',
+] as const satisfies readonly (keyof StudentOverride)[];
+
 export type CarriedRules = Pick<
   StudentOverride,
-  'blockCopyPaste' | 'tabWarningThreshold' | 'tabAwayLimit'
+  (typeof CARRIED_FIELDS)[number]
 >;
 
 export const MAX_SUPPORTS = 5;
@@ -65,12 +76,9 @@ export function groupFromStanding(
   studentKeys: string[]
 ): ModificationGroup {
   const carried: CarriedRules = {};
-  if (standing.blockCopyPaste !== undefined)
-    carried.blockCopyPaste = standing.blockCopyPaste;
-  if (standing.tabWarningThreshold !== undefined)
-    carried.tabWarningThreshold = standing.tabWarningThreshold;
-  if (standing.tabAwayLimit !== undefined)
-    carried.tabAwayLimit = standing.tabAwayLimit;
+  for (const field of CARRIED_FIELDS)
+    if (standing[field] !== undefined)
+      Object.assign(carried, { [field]: standing[field] });
   return {
     ...newModificationGroup(),
     studentKeys,
@@ -144,7 +152,8 @@ export function withStandingGroups(
 ): ModificationGroup[] {
   const added = standingGroupsFor(rows, seeded);
   if (added.length === 0) return groups;
-  return [...groups.filter((g) => !isBlankGroup(g)), ...added];
+  const onlyStartingGroup = groups.length === 1 && isBlankGroup(groups[0]);
+  return onlyStartingGroup ? added : [...groups, ...added];
 }
 
 export const standingDriveFileIds = (rows: ClassStudentRow[]): Set<string> =>

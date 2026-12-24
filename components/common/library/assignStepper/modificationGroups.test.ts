@@ -246,6 +246,39 @@ describe('class presets as groups', () => {
     );
   });
 
+  it('keeps a group the teacher added when a new class brings presets', () => {
+    const filled = group({ id: 'filled', studentKeys: ['b'], readAloud: true });
+    const adding = group({ id: 'adding' });
+    const next = withStandingGroups([filled, adding], rows, new Set());
+    expect(next.slice(0, 2).map((g) => g.id)).toEqual(['filled', 'adding']);
+    expect(next).toHaveLength(4);
+  });
+
+  it('carries the preset rules the step has no row for', () => {
+    const rubric = { q1: 'points' as const };
+    const standing = [
+      row('w', 'c1', {
+        defaultOverride: {
+          openAt: 100,
+          closeAt: 200,
+          rubricOverrideByQuestion: rubric,
+          spellingHelp: true,
+          skipSchoolProfile: true,
+          questionIds: ['q1'],
+        },
+      }),
+    ];
+    const groups = standingGroupsFor(standing, new Set());
+    expect(overridesFromGroups(groups, standing, ALL).w).toEqual({
+      openAt: 100,
+      closeAt: 200,
+      rubricOverrideByQuestion: rubric,
+      spellingHelp: true,
+      skipSchoolProfile: true,
+      questionIds: ['q1'],
+    });
+  });
+
   it('never deletes a preset’s Drive file', () => {
     const withFile = [
       row('f', 'c1', {
