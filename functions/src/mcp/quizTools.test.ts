@@ -159,6 +159,7 @@ describe('quiz question pictures', () => {
           ...mc(2),
           add_picture: 'picture:BBBBBBBBBBBBBBBB',
           picture_placement: 'in_question',
+          picture_description: ' A bar chart of rainfall by month. ',
         },
         mc(3),
       ],
@@ -176,6 +177,8 @@ describe('quiz question pictures', () => {
     });
     expect(file.stimuli[0].placement).toBeUndefined();
     expect(file.stimuli[1].placement).toBe('inline');
+    expect(file.stimuli[0].alt).toBeUndefined();
+    expect(file.stimuli[1].alt).toBe('A bar chart of rainfall by month.');
     expect(file.questions[0].stimulusIds).toEqual([file.stimuli[0].id]);
     expect(file.questions[1].stimulusIds).toEqual([file.stimuli[1].id]);
     expect(file.questions[2].stimulusIds).toBeUndefined();

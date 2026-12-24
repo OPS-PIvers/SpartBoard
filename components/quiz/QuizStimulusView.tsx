@@ -30,6 +30,7 @@ import {
   drivePreviewUrl,
   driveMediaUrl,
   drivePdfExportUrl,
+  stimulusAltText,
   stimulusDocFileId,
   stimulusMediaUrl,
 } from '@/utils/quizStimuli';
@@ -316,7 +317,7 @@ const ImageStimulus: React.FC<InnerProps> = ({
           <img
             key={`${retryNonce}-${attempt}`}
             src={stimulusMediaUrl(stimulus)}
-            alt="Question stimulus"
+            alt={stimulusAltText(stimulus)}
             draggable={false}
             className={`block object-contain ${fill ? 'm-auto shrink-0' : 'mx-auto'} ${
               size ? 'max-w-none' : `max-w-full ${capCls}`

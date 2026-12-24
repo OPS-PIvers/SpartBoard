@@ -1,4 +1,4 @@
-import { TextField } from '@/components/common/TextField';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useContext } from 'react';
 import type { QuizStimulus, QuizStimulusPlacement } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -63,6 +63,26 @@ export const StimulusTabFields: React.FC<{
             <option value="panel">Beside the question</option>
             <option value="inline">In the question</option>
           </Select>
+        </div>
+      )}
+      {s.type === 'image' && (
+        <div className="sm:col-span-2">
+          <label htmlFor={`image-alt-${s.id}`} className={labelClass}>
+            Image description
+          </label>
+          <TextAreaField
+            id={`image-alt-${s.id}`}
+            value={s.alt ?? ''}
+            rows={2}
+            maxLength={1000}
+            onChange={(v) => onChange({ alt: v ? v : undefined })}
+            hint="Screen readers read this to students."
+            anchor={tourFieldAttr(
+              'quiz-stimuli.image-alt',
+              tourType,
+              String(index)
+            )}
+          />
         </div>
       )}
     </div>

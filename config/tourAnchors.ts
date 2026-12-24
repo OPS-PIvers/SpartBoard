@@ -4918,6 +4918,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-stimuli.image-alt': {
+    label: 'Image description box on a stimulus in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
   'quiz-stimuli.tab-label': {
     label: 'Stimulus tab name input in the Quiz widget',
     perField: true,

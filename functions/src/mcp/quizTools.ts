@@ -246,6 +246,14 @@ const questionSchema = z.object({
     .enum(['beside', 'in_question'])
     .optional()
     .describe('Where add_picture shows. Defaults to beside the question.'),
+  picture_description: z
+    .string()
+    .trim()
+    .max(1000)
+    .optional()
+    .describe(
+      "What add_picture shows, in words, for students who can't see it. Send it with every picture. Don't give away the answer."
+    ),
   ...targetInputFields,
 });
 
@@ -305,6 +313,7 @@ async function attachPictures(
       ...(input.picture_placement === 'in_question'
         ? { placement: 'inline' }
         : {}),
+      ...(input.picture_description ? { alt: input.picture_description } : {}),
     });
     const q = questions[i];
     q.stimulusIds = [

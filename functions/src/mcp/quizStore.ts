@@ -124,6 +124,7 @@ export interface FriendlyQuestion {
   level2_text?: string | null;
   add_picture?: string;
   picture_placement?: 'beside' | 'in_question';
+  picture_description?: string;
 }
 
 const TO_STORED: Record<FriendlyType, StoredQuestionType> = {

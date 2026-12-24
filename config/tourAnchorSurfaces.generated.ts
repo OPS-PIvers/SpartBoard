@@ -1035,6 +1035,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-stimuli.calculator-switch': ['quiz.editor'],
     'quiz-stimuli.word-bank-text': ['quiz.editor'],
     'quiz-stimuli.play-limit': ['quiz.editor'],
+    'quiz-stimuli.image-alt': ['quiz.editor'],
     'quiz-stimuli.tab-label': ['quiz.editor'],
     'quiz-stimuli.placement': ['quiz.editor'],
     'quiz-stimuli.read-aloud-clear': ['quiz.editor'],

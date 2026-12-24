@@ -20400,6 +20400,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-stimuli.image-alt",
+    "label": "Image description box on a stimulus in the Quiz widget",
+    "scope": "field",
+    "panel": true
+  },
+  {
     "id": "quiz-stimuli.tab-label",
     "label": "Stimulus tab name input in the Quiz widget",
     "scope": "field",
@@ -66935,7 +66941,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "video-activity.live-captions",
     "label": "Captions button in the live video controls",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.video-activity.live",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:video-activity#active",
+          "library-shell.archive-primary-action:video-activity#row-1"
+        ],
+        "needs": [
+          "live-session",
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "video-activity.live-list-toggle",
@@ -100945,12 +100965,34 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.video-activity.play-toggle",
     "label": "Play and pause button under the student Video Activity video",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-video.page",
+        "kind": "page",
+        "url": "/activity/{sessionId}",
+        "path": [],
+        "needs": [
+          "live-session"
+        ]
+      }
+    ]
   },
   {
     "id": "student.video-activity.captions",
     "label": "Captions button under the student Video Activity video",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-video.page",
+        "kind": "page",
+        "url": "/activity/{sessionId}",
+        "path": [],
+        "needs": [
+          "live-session"
+        ]
+      }
+    ]
   },
   {
     "id": "student.video-activity.video-retry",

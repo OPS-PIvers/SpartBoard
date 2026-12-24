@@ -701,7 +701,7 @@ function stimulusRow(stimulus: QuizStimulus): string {
   if (stimulus.type === 'image') {
     const src = stimulusMediaUrl(stimulus);
     return src
-      ? `<li class="q-stim" data-unit><img src="${escapeHtml(src)}" alt="${escapeHtml(stimulus.label || 'Question picture')}"></li>`
+      ? `<li class="q-stim" data-unit><img src="${escapeHtml(src)}" alt="${escapeHtml([stimulus.alt?.trim(), stimulus.label].find(Boolean) ?? 'Question picture')}"></li>`
       : '';
   }
   if (stimulus.type === 'text' && stimulus.passage) {
