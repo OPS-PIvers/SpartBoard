@@ -60,10 +60,11 @@ describe('wallPostsReader', () => {
   it.each([
     ['only the old mode', { mode: 'photo' }, 'photo'],
     ['only the layout', { layout: 'wall' }, 'photo'],
+    ['layout wall over text mode', { layout: 'wall', mode: 'text' }, 'text'],
     [
-      'a word cloud over a photo mode',
+      'photo mode over a word cloud',
       { layout: 'wordcloud', mode: 'photo' },
-      'text',
+      'photo',
     ],
   ])(
     'types an untyped link post on a wall with %s',

@@ -47,8 +47,8 @@ describe('isPhotoWall', () => {
     expect(isPhotoWall({ layout: 'wordcloud' })).toBe(false);
   });
 
-  it('prefers the layout when both are saved', () => {
-    expect(isPhotoWall({ layout: 'wordcloud', mode: 'photo' })).toBe(false);
-    expect(isPhotoWall({ layout: 'wall', mode: 'text' })).toBe(true);
+  it('prefers the mode when both are saved', () => {
+    expect(isPhotoWall({ layout: 'wordcloud', mode: 'photo' })).toBe(true);
+    expect(isPhotoWall({ layout: 'wall', mode: 'text' })).toBe(false);
   });
 });

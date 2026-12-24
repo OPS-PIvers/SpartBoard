@@ -464,3 +464,17 @@ describe.each([
     expect(wall.showNames).toBe(true);
   });
 });
+
+describe.each([
+  ['library entry', normalizeActivityWallLibraryEntry],
+  ['session', normalizeActivityWallSession],
+])('%s mode', (_label, normalize) => {
+  it('follows the layout on a wall saved without a mode', () => {
+    expect(normalize('w1', { layout: 'columns' }).mode).toBe('photo');
+    expect(normalize('w1', { layout: 'wordcloud' }).mode).toBe('text');
+  });
+
+  it('keeps a saved mode', () => {
+    expect(normalize('w1', { layout: 'wall', mode: 'text' }).mode).toBe('text');
+  });
+});

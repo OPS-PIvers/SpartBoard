@@ -163,13 +163,15 @@ describe('ActivityWallGalleryView', () => {
   });
 
   it('opens a share saved without the old mode fields', async () => {
-    const { mode, identificationMode, ...share } = buildShare();
+    const share = buildShare({
+      mode: undefined,
+      identificationMode: undefined,
+    });
     mockGetDoc.mockResolvedValue({ exists: () => true, data: () => share });
 
     render(<ActivityWallGalleryView />);
 
     expect(await screen.findByText('Gallery Title')).toBeInTheDocument();
-    expect([mode, identificationMode]).toEqual(['text', 'anonymous']);
   });
 
   it('renders approved submissions oldest-first (LayoutRouter wall order) and drops pending ones', async () => {

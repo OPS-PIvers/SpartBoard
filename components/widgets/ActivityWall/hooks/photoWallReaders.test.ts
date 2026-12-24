@@ -54,7 +54,12 @@ const untypedLink = {
 const cases = [
   ['only the old mode', { mode: 'photo' }, 'photo'],
   ['only the layout', { layout: 'wall' }, 'photo'],
-  ['both', { layout: 'wordcloud', mode: 'photo' }, 'text'],
+  ['layout wall over text mode', { layout: 'wall', mode: 'text' }, 'text'],
+  [
+    'photo mode over a word cloud',
+    { layout: 'wordcloud', mode: 'photo' },
+    'photo',
+  ],
 ] as const;
 
 describe('photo wall readers', () => {

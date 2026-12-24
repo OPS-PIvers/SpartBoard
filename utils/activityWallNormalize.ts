@@ -35,6 +35,10 @@ const showNamesFromLegacyIdentificationMode = (
   mode: ActivityWallIdentificationMode
 ): boolean => mode === 'name' || mode === 'name-pin';
 
+const modeFromLayout = (
+  layout: ActivityWallLayout | undefined
+): ActivityWallMode => (layout && layout !== 'wordcloud' ? 'photo' : 'text');
+
 const identificationModeFromShowNames = (
   showNames: boolean | undefined
 ): ActivityWallIdentificationMode => (showNames ? 'name' : 'anonymous');
@@ -72,7 +76,7 @@ export function normalizeActivityWallLibraryEntry(
     ...restData
   } = data;
 
-  const resolvedMode: ActivityWallMode = mode ?? 'text';
+  const resolvedMode: ActivityWallMode = mode ?? modeFromLayout(layout);
   const resolvedIdentificationMode: ActivityWallIdentificationMode =
     identificationMode ?? identificationModeFromShowNames(showNames);
 
@@ -87,7 +91,7 @@ export function normalizeActivityWallLibraryEntry(
     createdAt: typeof createdAt === 'number' ? createdAt : 0,
     updatedAt: typeof updatedAt === 'number' ? updatedAt : 0,
     layout: layout ?? layoutFromLegacyMode(resolvedMode),
-    allowedTypes: allowedTypes ?? allowedTypesFromLegacyMode(resolvedMode),
+    allowedTypes: allowedTypes ?? allowedTypesFromLegacyMode(mode ?? 'text'),
     appearance: appearance ?? ACTIVITY_WALL_DEFAULT_APPEARANCE,
     allowGuests:
       allowGuests ??
@@ -158,7 +162,7 @@ export function normalizeActivityWallSession(
     ...rest
   } = data;
 
-  const resolvedMode: ActivityWallMode = mode ?? 'text';
+  const resolvedMode: ActivityWallMode = mode ?? modeFromLayout(layout);
   const resolvedIdentificationMode: ActivityWallIdentificationMode =
     identificationMode ?? identificationModeFromShowNames(showNames);
   const resolvedAllowGuests =
@@ -177,7 +181,7 @@ export function normalizeActivityWallSession(
     identificationMode: resolvedIdentificationMode,
     updatedAt: typeof updatedAt === 'number' ? updatedAt : 0,
     layout: layout ?? layoutFromLegacyMode(resolvedMode),
-    allowedTypes: allowedTypes ?? allowedTypesFromLegacyMode(resolvedMode),
+    allowedTypes: allowedTypes ?? allowedTypesFromLegacyMode(mode ?? 'text'),
     appearance: appearance ?? ACTIVITY_WALL_DEFAULT_APPEARANCE,
     allowGuests: resolvedAllowGuests,
     showNames:

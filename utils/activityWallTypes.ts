@@ -9,7 +9,9 @@ export const isPhotoWall = (wall: {
   layout?: ActivityWallLayout;
   mode?: ActivityWallMode;
 }): boolean =>
-  wall.layout ? wall.layout !== 'wordcloud' : wall.mode === 'photo';
+  wall.mode
+    ? wall.mode === 'photo'
+    : wall.layout !== undefined && wall.layout !== 'wordcloud';
 
 export type WallPostType = Exclude<ActivityWallSubmissionType, 'word'>;
 
