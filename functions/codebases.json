@@ -38,6 +38,7 @@
       "sharedBoardItemsCleanup",
       "startViewAsSessionV1",
       "startViewAsStudentV1",
+      "subShareCleanupsV1",
       "syncConfigFromProdV1",
       "syncMyMaterialsFromProdV1",
       "updateViewAsSessionV1"

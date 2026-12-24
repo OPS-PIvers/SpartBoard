@@ -6,7 +6,8 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { db } from '@/config/firebase';
+import { httpsCallable } from 'firebase/functions';
+import { db, functions } from '@/config/firebase';
 import { readAllDocsPaged } from '@/utils/firestorePaging';
 import type { GoogleDriveService } from '@/utils/googleDriveService';
 import { SHARE_SUBCOLLECTIONS } from '@/utils/subShareContent';
@@ -72,6 +73,94 @@ export function useReconcileExpiredSubShares({
   }, [uid, driveService]);
 }
 
+interface HostCleanupRecord {
+  id: string;
+  shareId: string;
+  driveGrants: Array<{ fileId: string; permissionId: string }>;
+  namesFileId?: string;
+}
+
+type CleanupRequest = { op: 'list' } | { op: 'clear'; id: string };
+type CleanupResponse = { records?: HostCleanupRecord[]; cleared?: boolean };
+
+const callCleanups = (request: CleanupRequest) =>
+  httpsCallable<CleanupRequest, CleanupResponse>(
+    functions,
+    'subShareCleanupsV1'
+  )(request);
+
+async function listHostCleanupRecords(): Promise<HostCleanupRecord[]> {
+  try {
+    const { data } = await callCleanups({ op: 'list' });
+    return Array.isArray(data?.records) ? data.records : [];
+  } catch (err) {
+    console.warn(
+      '[reconcileExpiredSubShares] could not load cleanup records; the server keeps retrying them:',
+      err
+    );
+    return [];
+  }
+}
+
+interface RevokeTally {
+  revoked: number;
+  failed: number;
+}
+
+async function revokeGrantsAndNamesFile(
+  driveService: GoogleDriveService,
+  grants: PersistedGrant[],
+  stillReferenced: Set<string>,
+  namesFile: { fileId: string; shareId: string } | undefined,
+  tally: RevokeTally
+): Promise<boolean> {
+  let allRevokesOk = true;
+  for (const g of grants) {
+    if (!g.fileId || !g.permissionId) continue;
+    if (stillReferenced.has(`${g.fileId}:${g.permissionId}`)) continue;
+    try {
+      const perm = await driveService.getPermission(g.fileId, g.permissionId);
+      if (!perm) continue;
+      if (perm.type !== 'user' || perm.role !== 'reader') {
+        console.warn(
+          `[reconcileExpiredSubShares] skipping permission ${g.permissionId} on ${g.fileId}: not a user reader grant`
+        );
+        continue;
+      }
+      await driveService.deletePermission(g.fileId, g.permissionId);
+      tally.revoked += 1;
+    } catch (err) {
+      allRevokesOk = false;
+      tally.failed += 1;
+      console.error(
+        `[reconcileExpiredSubShares] revoke failed for ${g.permissionId} on ${g.fileId}:`,
+        err
+      );
+    }
+  }
+
+  if (allRevokesOk && namesFile) {
+    try {
+      const name = await driveService.getFileNameIfExists(namesFile.fileId);
+      if (name === subShareNamesFileName(namesFile.shareId)) {
+        await driveService.trashFile(namesFile.fileId);
+      } else if (name !== null) {
+        console.warn(
+          `[reconcileExpiredSubShares] not trashing ${namesFile.fileId}: not this share's names file`
+        );
+      }
+    } catch (err) {
+      allRevokesOk = false;
+      tally.failed += 1;
+      console.error(
+        `[reconcileExpiredSubShares] trashing names file ${namesFile.fileId} failed:`,
+        err
+      );
+    }
+  }
+  return allRevokesOk;
+}
+
 export async function reconcileExpiredSubShares(
   uid: string,
   driveService: GoogleDriveService
@@ -86,12 +175,12 @@ export async function reconcileExpiredSubShares(
     where('hostUid', '==', uid),
     where('intendedMode', '==', 'substitute')
   );
-  const [boardDocs, collectionDocs] = await Promise.all([
+  const [boardDocs, collectionDocs, cleanupRecords] = await Promise.all([
     readAllDocsPaged(boardsQuery),
     readAllDocsPaged(collectionsQuery),
+    listHostCleanupRecords(),
   ]);
   const allDocs = [...boardDocs, ...collectionDocs];
-  if (allDocs.length === 0) return;
 
   const now = Date.now();
   const stillReferenced = new Set<string>();
@@ -129,60 +218,19 @@ export async function reconcileExpiredSubShares(
     }
   }
 
-  if (expiredDocs.length === 0) return;
+  if (expiredDocs.length === 0 && cleanupRecords.length === 0) return;
 
-  let revoked = 0;
-  let failed = 0;
+  const tally: RevokeTally = { revoked: 0, failed: 0 };
   let deleteFailed = 0;
 
   for (const { ref, grants, namesFileId } of expiredDocs) {
-    let allRevokesOk = true;
-
-    for (const g of grants) {
-      if (!g.fileId || !g.permissionId) continue;
-      if (stillReferenced.has(`${g.fileId}:${g.permissionId}`)) {
-        continue;
-      }
-      try {
-        const perm = await driveService.getPermission(g.fileId, g.permissionId);
-        if (!perm) continue;
-        if (perm.type !== 'user' || perm.role !== 'reader') {
-          console.warn(
-            `[reconcileExpiredSubShares] skipping permission ${g.permissionId} on ${g.fileId}: not a user reader grant`
-          );
-          continue;
-        }
-        await driveService.deletePermission(g.fileId, g.permissionId);
-        revoked += 1;
-      } catch (err) {
-        allRevokesOk = false;
-        failed += 1;
-        console.error(
-          `[reconcileExpiredSubShares] revoke failed for ${g.email} on ${g.fileId}:`,
-          err
-        );
-      }
-    }
-
-    if (allRevokesOk && namesFileId) {
-      try {
-        const name = await driveService.getFileNameIfExists(namesFileId);
-        if (name === subShareNamesFileName(ref.id)) {
-          await driveService.trashFile(namesFileId);
-        } else if (name !== null) {
-          console.warn(
-            `[reconcileExpiredSubShares] not trashing ${namesFileId}: not this share's names file`
-          );
-        }
-      } catch (err) {
-        allRevokesOk = false;
-        failed += 1;
-        console.error(
-          `[reconcileExpiredSubShares] trashing names file ${namesFileId} failed:`,
-          err
-        );
-      }
-    }
+    const allRevokesOk = await revokeGrantsAndNamesFile(
+      driveService,
+      grants,
+      stillReferenced,
+      namesFileId ? { fileId: namesFileId, shareId: ref.id } : undefined,
+      tally
+    );
 
     if (allRevokesOk) {
       try {
@@ -213,15 +261,33 @@ export async function reconcileExpiredSubShares(
         deleteFailed += 1;
       }
     }
-    // If any revoke failed, leave the doc behind. The throttle won't fire
-    // (sweep throws on the next operation OR returns "partial" — see
-    // below), so next session will try again; past 7 days the server
-    // moves the grants to an admin-only cleanup record and deletes the doc.
   }
 
+  for (const record of cleanupRecords) {
+    const allRevokesOk = await revokeGrantsAndNamesFile(
+      driveService,
+      record.driveGrants,
+      stillReferenced,
+      record.namesFileId
+        ? { fileId: record.namesFileId, shareId: record.shareId }
+        : undefined,
+      tally
+    );
+    if (!allRevokesOk) continue;
+    try {
+      await callCleanups({ op: 'clear', id: record.id });
+    } catch (err) {
+      console.warn(
+        `[reconcileExpiredSubShares] revoked cleanup record ${record.id} but could not clear it; the server clears it next run:`,
+        err
+      );
+    }
+  }
+
+  const { revoked, failed } = tally;
   if (failed > 0) {
     console.warn(
-      `[reconcileExpiredSubShares] revoked ${revoked} Drive permissions across ${expiredDocs.length} expired shares, ${failed} revoke failures, ${deleteFailed} delete failures (will retry next session)`
+      `[reconcileExpiredSubShares] revoked ${revoked} Drive permissions across ${expiredDocs.length} expired shares and ${cleanupRecords.length} cleanup records, ${failed} revoke failures, ${deleteFailed} delete failures (will retry next session)`
     );
     throw new Error(
       `Substitute-share reconciliation partial failure: ${failed} revoke failure(s), ${deleteFailed} delete failure(s)`

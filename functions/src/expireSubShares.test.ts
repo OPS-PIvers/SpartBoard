@@ -224,14 +224,17 @@ function makeStubDb(seed: {
               return Promise.resolve();
             },
           }),
-          orderBy: () => ({
-            limit: (n: number) => ({
-              get: () => {
-                const docs = list().slice(0, n);
-                return Promise.resolve({ size: docs.length, docs });
-              },
-            }),
-          }),
+          orderBy: (field: string, direction: string) => {
+            expect([field, direction]).toEqual(['triedAt', 'asc']);
+            return {
+              limit: (n: number) => ({
+                get: () => {
+                  const docs = list().slice(0, n);
+                  return Promise.resolve({ size: docs.length, docs });
+                },
+              }),
+            };
+          },
         };
       }
       if (name === 'sub_share_pending_reaps') {
@@ -988,6 +991,131 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
       expect(reconnected.trashed).toEqual(['names-1']);
       expect(second.cleanups).toEqual({ cleared: 2, kept: 0 });
       expect(cleanups.size).toBe(0);
+    });
+
+    it('reaps boards, content and keys of a Collection share moved to a cleanup record', async () => {
+      const { db, stores, subDocs, cleanups, pending } = makeStubDb({
+        shared_collections: [
+          {
+            id: 'col-1',
+            data: {
+              intendedMode: 'substitute',
+              hostUid: 'host-1',
+              expiresAt: NOW - 8 * DAY,
+              driveGrants: [grant('f1', 'p1')],
+              namesFileId: 'names-1',
+            },
+          },
+        ],
+        subcollections: {
+          'col-1': {
+            boards: ['b1'],
+            content: ['drawing_w1'],
+            keys: ['quiz_q1'],
+          },
+        },
+      });
+      const { revoker } = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.resolve(null)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(stores.shared_collections.has('col-1')).toBe(false);
+      expect(subDocs.size).toBe(0);
+      expect(pending.size).toBe(0);
+      expect(cleanups.has('shared_collections-col-1')).toBe(true);
+      expect(revoker.notifyHost).toHaveBeenCalledWith(
+        'host-1',
+        'shared_collections-col-1',
+        1
+      );
+    });
+
+    it('deletes a past-grace share with no usable grants without a record or an email', async () => {
+      const { db, stores, cleanups } = makeStubDb({
+        shared_boards: [
+          {
+            id: 'old',
+            data: {
+              intendedMode: 'substitute',
+              originalAuthor: 'host-1',
+              expiresAt: NOW - 8 * DAY,
+              driveGrants: [{ email: 'sub@example.com', fileId: 'f1' }],
+            },
+          },
+        ],
+      });
+      const { revoker } = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.resolve(null)),
+      });
+
+      await runExpireSubShares(db, NOW, revoker);
+
+      expect(stores.shared_boards.has('old')).toBe(false);
+      expect(cleanups.size).toBe(0);
+      expect(revoker.notifyHost).not.toHaveBeenCalled();
+    });
+
+    it('emails the host only after the share delete succeeds', async () => {
+      const { db, stores, cleanups, failPrecondition } = makeStubDb({
+        shared_boards: [{ id: 'old', data: stuck(9) }],
+      });
+      failPrecondition.add('old');
+      const { revoker } = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.resolve(null)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(stores.shared_boards.has('old')).toBe(true);
+      expect(cleanups.has('shared_boards-old')).toBe(true);
+      expect(revoker.notifyHost).not.toHaveBeenCalled();
+    });
+
+    it('bumps triedAt on a token error but not when the Drive budget ran out', async () => {
+      const rec = (id: string) => ({
+        id: `shared_boards-${id}`,
+        data: {
+          collection: 'shared_boards',
+          shareId: id,
+          hostUid: 'host-1',
+          expiresAt: NOW - 30 * DAY,
+          movedAt: NOW - 20 * DAY,
+          triedAt: NOW - 20 * DAY,
+          driveGrants: [{ fileId: 'f1', permissionId: 'p1' }],
+        },
+      });
+      const tokenFail = makeStubDb({ cleanups: [rec('a')] });
+      const failing = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.reject(new Error('503'))),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+      await runExpireSubShares(tokenFail.db, NOW, failing.revoker);
+      expect(tokenFail.cleanups.get('shared_boards-a')?.triedAt).toBe(NOW);
+
+      const outOfTime = makeStubDb({ cleanups: [rec('b')] });
+      const base = Date.now();
+      const spy = vi
+        .spyOn(Date, 'now')
+        .mockReturnValueOnce(base)
+        .mockReturnValue(base + 301_000);
+      await runExpireSubShares(outOfTime.db, NOW, fakeRevoker().revoker);
+      spy.mockRestore();
+      warn.mockRestore();
+      expect(outOfTime.cleanups.get('shared_boards-b')?.triedAt).toBe(
+        NOW - 20 * DAY
+      );
     });
 
     it('skips a cleanup record grant that a live share of the host still uses', async () => {

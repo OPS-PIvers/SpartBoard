@@ -88,13 +88,15 @@ const DRIVE_BUDGET_MS = 300_000;
 
 const TOKEN_ERROR = Symbol('tokenError');
 
-type RevokeOutcome = 'revoked' | 'defer' | 'needs-host' | 'failed';
+type RevokeOutcome =
+  'revoked' | 'out-of-time' | 'token-error' | 'needs-host' | 'failed';
 
 interface RevokeContext {
   revoker: GrantRevoker;
   deadline: number;
   tokens: Map<string, Promise<string | null | typeof TOKEN_ERROR>>;
   live: Map<string, Promise<Set<string>>>;
+  movedThisRun: Set<string>;
 }
 
 function livePermissionIds(
@@ -142,7 +144,7 @@ async function revokeShareGrants(
   now: number
 ): Promise<RevokeOutcome> {
   if (!hostUid) return 'needs-host';
-  if (Date.now() > ctx.deadline) return 'defer';
+  if (Date.now() > ctx.deadline) return 'out-of-time';
   let tokenP = ctx.tokens.get(hostUid);
   if (!tokenP) {
     tokenP = ctx.revoker.getAccessToken(hostUid).catch((err) => {
@@ -155,7 +157,7 @@ async function revokeShareGrants(
     ctx.tokens.set(hostUid, tokenP);
   }
   const token = await tokenP;
-  if (token === TOKEN_ERROR) return 'defer';
+  if (token === TOKEN_ERROR) return 'token-error';
   if (!token) return 'needs-host';
   try {
     const live = await livePermissionIds(db, ctx, hostUid, now);
@@ -296,12 +298,23 @@ async function reapPendingCollections(
   }
 }
 
+function revocableGrants(
+  grants: NonNullable<SubstituteShareData['driveGrants']>
+): SubShareCleanupRecord['driveGrants'] {
+  return grants.flatMap((g) =>
+    g?.fileId && g.permissionId
+      ? [{ fileId: g.fileId, permissionId: g.permissionId }]
+      : []
+  );
+}
+
 function cleanupRecordId(collectionName: ShareCollection, shareId: string) {
   return `${collectionName}-${shareId}`;
 }
 
 async function moveToCleanupRecord(
   db: FirebaseFirestore.Firestore,
+  ctx: RevokeContext,
   collectionName: ShareCollection,
   shareId: string,
   host: string | undefined,
@@ -317,18 +330,13 @@ async function moveToCleanupRecord(
     expiresAt,
     movedAt: now,
     triedAt: now,
-    driveGrants: grants.flatMap((g) =>
-      g?.fileId && g.permissionId
-        ? [{ fileId: g.fileId, permissionId: g.permissionId }]
-        : []
-    ),
+    driveGrants: revocableGrants(grants),
     ...(namesFileId ? { namesFileId } : {}),
   };
+  const id = cleanupRecordId(collectionName, shareId);
   try {
-    await db
-      .collection(SUB_SHARE_CLEANUPS)
-      .doc(cleanupRecordId(collectionName, shareId))
-      .set(record);
+    await db.collection(SUB_SHARE_CLEANUPS).doc(id).set(record);
+    ctx.movedThisRun.add(id);
     return true;
   } catch (err) {
     console.warn(
@@ -352,6 +360,7 @@ async function retryCleanupRecords(
   let cleared = 0;
   let kept = 0;
   for (const rec of records.docs) {
+    if (ctx.movedThisRun.has(rec.id)) continue;
     const data = rec.data() as Partial<SubShareCleanupRecord>;
     const grants = Array.isArray(data.driveGrants) ? data.driveGrants : [];
     const shareId = typeof data.shareId === 'string' ? data.shareId : rec.id;
@@ -366,7 +375,7 @@ async function retryCleanupRecords(
     );
     if (outcome !== 'revoked') {
       kept += 1;
-      if (outcome !== 'defer') {
+      if (outcome !== 'out-of-time') {
         await rec.ref.update({ triedAt: now }).catch((err) => {
           console.warn(
             `[expireSubShares] cleanup record ${rec.id} retry time not saved:`,
@@ -412,6 +421,10 @@ async function sweepCollection(
   }
 
   const readyToDelete: ExpiredDocSnap[] = [];
+  const notifyAfterDelete = new Map<
+    string,
+    { host: string | undefined; grantCount: number }
+  >();
   let stillInGrace = 0;
   let orphanedGrantCount = 0;
 
@@ -440,46 +453,37 @@ async function sweepCollection(
         now
       );
       if (outcome !== 'revoked') {
-        if (outcome === 'defer' || expiredAt > now - ORPHAN_GRACE_MS) {
+        if (
+          outcome === 'out-of-time' ||
+          outcome === 'token-error' ||
+          expiredAt > now - ORPHAN_GRACE_MS
+        ) {
           stillInGrace += 1;
           continue;
         }
-        const moved = await moveToCleanupRecord(
-          db,
-          collectionName,
-          doc.id,
-          host,
-          expiredAt,
-          grants,
-          namesFileId,
-          now
-        );
-        if (!moved) {
-          stillInGrace += 1;
-          continue;
+        const toRevoke = revocableGrants(grants);
+        if (toRevoke.length > 0 || namesFileId) {
+          const moved = await moveToCleanupRecord(
+            db,
+            ctx,
+            collectionName,
+            doc.id,
+            host,
+            expiredAt,
+            grants,
+            namesFileId,
+            now
+          );
+          if (!moved) {
+            stillInGrace += 1;
+            continue;
+          }
+          orphanedGrantCount += toRevoke.length;
+          notifyAfterDelete.set(doc.id, {
+            host,
+            grantCount: toRevoke.length,
+          });
         }
-        orphanedGrantCount += grants.length;
-        const notified =
-          host !== undefined
-            ? await ctx.revoker
-                .notifyHost(
-                  host,
-                  cleanupRecordId(collectionName, doc.id),
-                  grants.length
-                )
-                .catch((err) => {
-                  console.warn(
-                    `[expireSubShares] host email failed:`,
-                    safeErr(err)
-                  );
-                  return false;
-                })
-            : false;
-        console.warn(
-          `[expireSubShares] moved ${grants.length} unrevoked Drive permissions of ${collectionName} share ${doc.id} ` +
-            `(host ${host}) to ${SUB_SHARE_CLEANUPS}/${cleanupRecordId(collectionName, doc.id)} and deleting the share` +
-            `${notified ? ' (host emailed)' : ''}`
-        );
       }
     }
     readyToDelete.push(doc);
@@ -537,6 +541,29 @@ async function sweepCollection(
   }
   const deleted = deletedDocs.length;
 
+  for (const doc of deletedDocs) {
+    const pending = notifyAfterDelete.get(doc.id);
+    if (!pending) continue;
+    const recordId = cleanupRecordId(collectionName, doc.id);
+    const notified =
+      pending.host !== undefined
+        ? await ctx.revoker
+            .notifyHost(pending.host, recordId, pending.grantCount)
+            .catch((err) => {
+              console.warn(
+                `[expireSubShares] host email failed:`,
+                safeErr(err)
+              );
+              return false;
+            })
+        : false;
+    console.warn(
+      `[expireSubShares] moved ${pending.grantCount} unrevoked Drive permissions of ${collectionName} share ${doc.id} ` +
+        `(host ${pending.host}) to ${SUB_SHARE_CLEANUPS}/${recordId} and deleted the share` +
+        `${notified ? ' (host emailed)' : ''}`
+    );
+  }
+
   if (deleteBoardsSubcollection) {
     const BOARD_CLEANUP_CONCURRENCY = 10;
     for (let i = 0; i < deletedDocs.length; i += BOARD_CLEANUP_CONCURRENCY) {
@@ -567,7 +594,12 @@ export async function runExpireSubShares(
     deadline: Date.now() + DRIVE_BUDGET_MS,
     tokens: new Map(),
     live: new Map(),
+    movedThisRun: new Set(),
   };
+  const [boardsResult, collectionsResult] = await Promise.allSettled([
+    sweepCollection(db, 'shared_boards', now, 'originalAuthor', false, ctx),
+    sweepCollection(db, 'shared_collections', now, 'hostUid', true, ctx),
+  ]);
   const cleanups = await retryCleanupRecords(db, ctx, now).catch((err) => {
     console.error(
       '[expireSubShares] cleanup record retry failed:',
@@ -575,10 +607,6 @@ export async function runExpireSubShares(
     );
     return { cleared: 0, kept: 0 };
   });
-  const [boardsResult, collectionsResult] = await Promise.allSettled([
-    sweepCollection(db, 'shared_boards', now, 'originalAuthor', false, ctx),
-    sweepCollection(db, 'shared_collections', now, 'hostUid', true, ctx),
-  ]);
   const failures: unknown[] = [];
   if (boardsResult.status === 'rejected') {
     console.error(
