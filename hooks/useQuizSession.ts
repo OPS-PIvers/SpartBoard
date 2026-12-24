@@ -3,6 +3,7 @@ import {
   QuizPasswordRequiredError,
 } from '@/utils/quizPasswords';
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
+import { quizPinLogin } from '@/hooks/quizSession/pinLogin';
 import { contentReviewKey } from '@/utils/quizResultsVisibility';
 import {
   warningTakeBack,
@@ -1434,42 +1435,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           !claimRejoinRef.current
         ) {
           try {
-            const callable = httpsCallable<
-              {
-                kind: 'quiz';
-                code: string;
-                sessionId: string;
-                pin: string;
-                period?: string;
-              },
-              { matched: boolean; customToken?: string; reason?: string }
-            >(functions, 'pinLoginV1');
-            const callBridge = () =>
-              callable({
-                kind: 'quiz',
-                code: normCode,
-                sessionId: sessionDoc.id,
-                pin: sanitizedPin,
-                period: classPeriod,
-              });
-            let res;
-            try {
-              res = await callBridge();
-            } catch (err) {
-              const code = getErrorCode(err);
-              const transient =
-                code === 'unavailable' ||
-                code === 'deadline-exceeded' ||
-                code === 'internal' ||
-                code === 'aborted';
-              if (!transient) throw err;
-              console.warn(
-                '[useQuizSession] pinLoginV1 bridge transient failure — retrying:',
-                { code }
-              );
-              await new Promise((r) => setTimeout(r, 300));
-              res = await callBridge();
-            }
+            const res = await quizPinLogin({
+              code: normCode,
+              sessionId: sessionDoc.id,
+              pin: sanitizedPin,
+              period: classPeriod,
+            });
             if (res.data.matched && res.data.customToken) {
               await signInWithCustomToken(auth, res.data.customToken);
               if (auth.currentUser) markPinLoginInThisTab(auth.currentUser.uid);
@@ -1516,6 +1487,28 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           ) {
             throw new Error(NOT_IN_CLASS_MESSAGE);
           }
+        }
+
+        if (sessionData.mode === 'view-only') {
+          if (needsQuizPassword(sessionData, studentUid))
+            throw new QuizPasswordRequiredError(sessionDoc.id);
+          sessionIdRef.current = sessionDoc.id;
+          responseKeyRef.current = null;
+          setPeriodKeys([]);
+          setContent(null);
+          setSessionIdState(sessionDoc.id);
+          setResponseKeyState(null);
+          setMyResponse({
+            studentUid,
+            joinedAt: getServerNow(),
+            status: 'joined',
+            answers: [],
+            score: null,
+            submittedAt: null,
+            completedAttempts: 0,
+          });
+          setSession(normalizeQuizSession(sessionData));
+          return sessionDoc.id;
         }
 
         const deterministicKey = computeQuizResponseKey(

@@ -11,11 +11,15 @@ import {
   AI_CONVERSION_TRUNCATED_NOTE,
   blocksToText,
   conversionInputFromSource,
+  convertWithAi,
+  isAiDailyLimitError,
   type ConversionInput,
 } from './aiConversion';
 import { planBoardFromImport } from './boardConversion';
 
+const convertCall = vi.hoisted(() => vi.fn());
 vi.mock('@/config/firebase', () => ({ functions: {} }));
+vi.mock('firebase/functions', () => ({ httpsCallable: () => convertCall }));
 
 const INPUT: ConversionInput = {
   title: 'Water cycle',
@@ -255,5 +259,24 @@ describe('planBoardFromImport', () => {
         convert
       )
     ).rejects.toThrow();
+  });
+});
+
+describe('isAiDailyLimitError', () => {
+  const failWith = (code: string) => {
+    convertCall.mockRejectedValue(
+      Object.assign(new Error('from the server'), { code })
+    );
+    return convertWithAi('flashcards', INPUT).catch((e: unknown) => e);
+  };
+
+  it('knows a daily limit from any other failed conversion', async () => {
+    expect(
+      isAiDailyLimitError(await failWith('functions/resource-exhausted'))
+    ).toBe(true);
+    expect(isAiDailyLimitError(await failWith('functions/internal'))).toBe(
+      false
+    );
+    expect(isAiDailyLimitError(new Error('offline'))).toBe(false);
   });
 });

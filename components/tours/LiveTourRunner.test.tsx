@@ -640,7 +640,7 @@ describe('LiveTourRunner', () => {
       makeSet([{ anchor: 'sidebar.boards', action: 'observe' }], ['dice'])
     );
     fireEvent.click(screen.getByRole('button', { name: 'Exit tour' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Keep them' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(h.actions.removeWidgets).not.toHaveBeenCalled();
     expect(h.board.widgets).toHaveLength(1);
   });
@@ -2331,7 +2331,7 @@ describe('LiveTourRunner recorded layouts', () => {
       )
     );
     fireEvent.click(screen.getByRole('button', { name: 'Exit tour' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Keep them' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(h.actions.commitTourWidgets).toHaveBeenCalledWith(['t1']);
     expect(h.actions.discardTourWidgets).not.toHaveBeenCalled();
     expect(h.board.widgets).toEqual([{ id: 't1', type: 'clock' }]);
@@ -2887,7 +2887,7 @@ describe('LiveTourRunner robustness', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Exit tour' }));
     await frames();
-    const keep = screen.getByRole('button', { name: 'Keep them' });
+    const keep = screen.getByRole('button', { name: 'Keep it' });
     expect(document.activeElement).toBe(keep);
     fireEvent.keyDown(keep, { key: 'Escape' });
     await frames();
@@ -2907,7 +2907,7 @@ describe('LiveTourRunner robustness', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Exit tour' }));
     await frames();
     const remove = screen.getByRole('button', { name: 'Put my board back' });
-    const keep = screen.getByRole('button', { name: 'Keep them' });
+    const keep = screen.getByRole('button', { name: 'Keep it' });
     fireEvent.keyDown(keep, { key: 'Tab' });
     expect(document.activeElement).toBe(remove);
     fireEvent.keyDown(remove, { key: 'Tab', shiftKey: true });
@@ -3192,7 +3192,7 @@ describe('LiveTourRunner cleared stage', () => {
     expect(
       screen.getByText('Keep the widget from this tour?')
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Keep them' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(h.actions.commitTourWidgets).toHaveBeenCalledWith(['t1']);
     expect(hidden()).toEqual([]);
   });

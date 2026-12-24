@@ -446,8 +446,8 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
                   icon={LayoutGrid}
                   title="No Walls Yet"
                   subtitle="Create your first Activity Wall to get started."
-                  titleClassName="text-slate-500"
-                  subtitleClassName="text-slate-400"
+                  titleClassName="text-slate-700"
+                  subtitleClassName="text-slate-500"
                   action={
                     !readOnly && (
                       <Button
@@ -476,8 +476,8 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
                   icon={LayoutGrid}
                   title="Nothing matches"
                   subtitle="Try a different search, folder, or filter."
-                  titleClassName="text-slate-500"
-                  subtitleClassName="text-slate-400"
+                  titleClassName="text-slate-700"
+                  subtitleClassName="text-slate-500"
                 />
               )
             }

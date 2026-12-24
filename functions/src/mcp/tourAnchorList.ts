@@ -9322,6 +9322,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-mods.any-browser",
+    "label": "Allow any browser switch for a modification group",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications"
+        ],
+        "reveal": "assign-step.modifications"
+      }
+    ]
+  },
+  {
     "id": "assign-mods.printed",
     "label": "Printed version switch for a modification group",
     "scope": "board",
@@ -32772,6 +32788,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.assigned-menu-settings",
+    "label": "Settings, in an Assigned row menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.archive-menu:quiz#row-*"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-*"
+      }
+    ]
+  },
+  {
     "id": "library-shell.assigned-move-to-done",
     "label": "Move to Finished, in an Assigned row menu",
     "scope": "board",
@@ -33071,7 +33104,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-settings",
-    "label": "Settings card under an assignment title on the Assigned tab",
+    "label": "Details card under an assignment title on the Assigned tab",
     "scope": "board",
     "routes": [
       {
@@ -65658,6 +65691,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "mini-app.results-class-picker",
+    "label": "Class picker select in Mini App results",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "miniApp"
+    ],
+    "routes": [
+      {
+        "surface": "library.mini-app.submissions",
+        "kind": "modal",
+        "path": [
+          "mini-app.card-run:miniApp",
+          "mini-app.toolbar-sessions:miniApp",
+          "mini-app.session-submissions:miniApp#row-1"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "mini-app.results-hide-names",
     "label": "Hide student names button in the Mini App results view",
     "scope": "widget type",
@@ -83393,6 +83451,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "video-activity.results-class-picker",
+    "label": "Class picker select in video activity results",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.video-activity.results",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:video-activity#archive",
+          "library-shell.archive-primary-action:video-activity#row-1"
+        ],
+        "needs": [
+          "student-data",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "video-activity.results-push-classroom",
     "label": "Push Grades button in video activity results",
     "scope": "board",
@@ -90419,22 +90496,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "gradebook.student-view.grade-row",
-    "label": "Graded assignment row on the student Grades page",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "student-assignments.page",
-        "kind": "page",
-        "url": "/my-assignments",
-        "path": [],
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
     "id": "gradebook.student-view.done-row",
     "label": "Done assignment row on the student home page",
     "scope": "field",
@@ -92638,6 +92699,29 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "writing-results.back",
     "label": "Back button in Writing results",
+    "scope": "widget type",
+    "keys": [
+      "writing"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.writing.results",
+        "kind": "panel",
+        "widget_type": "writing",
+        "path": [
+          "library-shell.archive-primary-action:writing#row-1"
+        ],
+        "needs": [
+          "library-item",
+          "student-data",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "writing-results.class-picker",
+    "label": "Class picker select in Writing results",
     "scope": "widget type",
     "keys": [
       "writing"
@@ -95669,6 +95753,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.ordering-move-down",
     "label": "Move down arrow on an ordering item",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.ordering-keep",
+    "label": "Keep this order button under an ordering list",
     "scope": "board",
     "routes": [
       {

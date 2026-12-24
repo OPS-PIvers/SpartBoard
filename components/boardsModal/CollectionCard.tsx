@@ -166,8 +166,9 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
         className={`text-xxs pr-20 ${textColor ? '' : 'text-slate-400'}`}
         style={textColor ? { color: textColor, opacity: 0.6 } : undefined}
       >
-        {childCollectionsCount > 0 && `${childCollectionsCount} folders · `}
-        {childBoardsCount} boards
+        {childCollectionsCount > 0 &&
+          `${t('counts.folders', { count: childCollectionsCount })} · `}
+        {t('counts.boards', { count: childBoardsCount })}
       </div>
 
       {/* Always-visible action row — touch-discoverable surface for Share

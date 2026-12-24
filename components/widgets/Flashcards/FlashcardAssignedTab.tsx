@@ -18,8 +18,8 @@ import {
 import { flashcardAssignmentSubtitle } from './utils/flashcardAssignmentRow';
 
 export interface FlashcardAssignedHandlers {
-  onMonitor: (a: FlashcardAssignment) => void;
-  onResults: (a: FlashcardAssignment) => void;
+  onMonitor: (a: FlashcardAssignment, classKey?: string | null) => void;
+  onResults: (a: FlashcardAssignment, classKey?: string | null) => void;
   onPublish: (a: FlashcardAssignment) => void;
   menu: (a: FlashcardAssignment) => LibraryMenuAction[];
 }

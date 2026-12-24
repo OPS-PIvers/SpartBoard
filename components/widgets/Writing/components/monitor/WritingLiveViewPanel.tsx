@@ -32,6 +32,7 @@ import {
   LiveViewFrame,
   LiveViewStat,
 } from '@/components/widgets/QuizWidget/components/monitor/LiveViewPanel';
+import { useWatchedStudent } from '@/components/widgets/QuizWidget/components/monitor/useWatchedStudent';
 import { savedAgo, type WritingMonitorRow } from '@/utils/writingMonitor';
 
 const minutes = (ms: number): string => `${Math.round(ms / 60_000)} min`;
@@ -55,8 +56,7 @@ export const WritingLiveViewPanel: React.FC<{
   const [noteId, setNoteId] = useState<QuizNudgeNoteId | ''>('');
   const [nudging, setNudging] = useState(false);
 
-  const index = students.findIndex((s) => s.key === studentKey);
-  const student = index >= 0 ? students[index] : undefined;
+  const { student, name, prev, next } = useWatchedStudent(students, studentKey);
   const response = student?.response ?? null;
   const watching = !!response;
   const sessionId = session.id;
@@ -112,8 +112,6 @@ export const WritingLiveViewPanel: React.FC<{
     }
   };
 
-  const prev = index > 0 ? students[index - 1] : undefined;
-  const next = index < students.length - 1 ? students[index + 1] : undefined;
   const summary = response?.summary;
   const saved = savedAgo(student?.savedAt ?? null, now);
   const deadline =
@@ -122,7 +120,7 @@ export const WritingLiveViewPanel: React.FC<{
 
   return (
     <LiveViewFrame
-      name={student?.name ?? 'Student'}
+      name={name}
       onPrevious={prev ? () => onSelect(prev.key) : undefined}
       onNext={next ? () => onSelect(next.key) : undefined}
       onClose={onClose}

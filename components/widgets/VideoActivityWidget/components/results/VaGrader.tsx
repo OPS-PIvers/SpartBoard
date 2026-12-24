@@ -12,6 +12,7 @@ import {
   vaGraderQuiz,
   vaGraderResponses,
 } from '@/utils/videoActivityGraderShape';
+import { firstVideoAnswerToMark } from '@/utils/videoActivityGrading';
 import {
   clearShortAnswerMark,
   saveShortAnswerMark,
@@ -27,6 +28,7 @@ export const VaGrader: React.FC<{
   nameFor: (r: VideoActivityResponse) => string;
   teacherUid: string;
   initialQuestionId?: string;
+  initialStudentUid?: string;
   onClose: () => void;
 }> = ({
   session,
@@ -35,6 +37,7 @@ export const VaGrader: React.FC<{
   nameFor,
   teacherUid,
   initialQuestionId,
+  initialStudentUid,
   onClose,
 }) => {
   const title = session.assignmentName || session.activityTitle;
@@ -55,6 +58,13 @@ export const VaGrader: React.FC<{
     [byKey, nameFor]
   );
   const [initialTarget] = useState(() => {
+    const student = responses.find((r) => r.studentUid === initialStudentUid);
+    const owed = student && firstVideoAnswerToMark(questions, student);
+    if (student && owed)
+      return {
+        questionId: owed,
+        responseKey: student._responseKey ?? student.studentUid,
+      };
     if (!initialQuestionId) return undefined;
     const first = graderResponses.find((r) =>
       r.answers.some((a) => a.questionId === initialQuestionId)

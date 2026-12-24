@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { User } from 'firebase/auth';
+import { setDoc } from 'firebase/firestore';
 import { assignVideoActivity } from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
 import {
@@ -118,6 +119,28 @@ describe('assignVideoActivity PLC link', () => {
       extras(false)
     );
     expect(createSession.mock.calls[0][15]).toBeUndefined();
+  });
+});
+
+describe('assignVideoActivity audience', () => {
+  const record = async (audience?: 'staff' | 'students') => {
+    vi.mocked(setDoc).mockClear();
+    await assignVideoActivity(
+      deps(),
+      meta,
+      [],
+      null,
+      EMPTY_ASSIGN_TARGETING_VALUE,
+      'student',
+      { ...extras(false), audience }
+    );
+    return vi.mocked(setDoc).mock.calls[0][1];
+  };
+
+  it('saves staff on the teacher record, where the assigned row reads it', async () => {
+    expect(await record('staff')).toMatchObject({ audience: 'staff' });
+    expect(await record('students')).not.toHaveProperty('audience');
+    expect(await record()).not.toHaveProperty('audience');
   });
 });
 

@@ -581,6 +581,70 @@ describe('import handoff into a review screen', () => {
     expect(takeImportHandoff('w2')).toBeNull();
   });
 
+  it('offers Try again when the AI conversion fails, and reads the same text', async () => {
+    const parse = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new Error('The AI could not convert this. Try again.')
+      )
+      .mockResolvedValueOnce({ data: { n: 1 }, warnings: [] });
+    const conversion = { title: '', url: '', text: 'Later start?' };
+    render(
+      <ImportWizard
+        isOpen
+        onClose={vi.fn()}
+        adapter={{
+          widgetLabel: 'Activity Wall',
+          supportedSources: [],
+          parse,
+          validate: () => ({ ok: true, errors: [] }),
+          renderPreview: () => <p>preview ready</p>,
+          save: vi.fn(),
+        }}
+        initialSource={{ text: 'Later start?', conversion }}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('preview ready')).toBeInTheDocument();
+    expect(parse).toHaveBeenLastCalledWith({
+      kind: 'conversion',
+      input: conversion,
+    });
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('offers no Try again when the daily AI limit is reached', async () => {
+    const message =
+      'Flashcards with AI limit reached (20 per day). Try again tomorrow.';
+    render(
+      <ImportWizard
+        isOpen
+        onClose={vi.fn()}
+        adapter={{
+          widgetLabel: 'Flashcards',
+          supportedSources: [],
+          parse: () =>
+            Promise.reject(
+              new Error(message, {
+                cause: Object.assign(new Error(message), {
+                  code: 'functions/resource-exhausted',
+                }),
+              })
+            ),
+          validate: () => ({ ok: true, errors: [] }),
+          renderPreview: () => null,
+          save: vi.fn(),
+        }}
+        initialSource={{
+          text: 'Cells',
+          conversion: { title: '', url: '', text: 'Cells' },
+        }}
+      />
+    );
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
   it('the wizard reads the handed-over Source on open and skips to review', async () => {
     const parse = vi.fn().mockResolvedValue({ data: { n: 1 }, warnings: [] });
     const save = vi.fn().mockResolvedValue(undefined);

@@ -6,7 +6,10 @@ import type {
   FlashcardSession,
   SpeakLanguage,
 } from '@/types';
-import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
+import {
+  StudentNamesList,
+  type StudentNameRow,
+} from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import {
   StatusBuckets,
   type BucketKey,
@@ -59,9 +62,12 @@ const STUDY_BUCKET_LABELS: Partial<Record<BucketKey, string>> = {
   done: 'Mastered',
 };
 
+const NOBODY_WAITING = { rows: [], present: 0 };
+
 interface FlashcardMonitorProps {
   assignment: FlashcardAssignment;
   onEditSettings?: () => void;
+  notStarted?: { rows: StudentNameRow[]; present: number };
   session: FlashcardSession;
   results: FlashcardResultRecord[];
   tests: Record<string, { at: number; count: number; score: number }[]>;
@@ -176,6 +182,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   prefs = NO_PREFS,
   onUpdatePrefs = noop,
   onEditSettings,
+  notStarted = NOBODY_WAITING,
 }) => {
   const [screen, setScreen] = useState<Screen>('home');
   const [cardIndex, setCardIndex] = useState<number | null>(null);
@@ -245,7 +252,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
     ).length;
   }, [checkByBucket, isCheck, now, results]);
   const counts = {
-    notStarted: byBucket.notStarted.length,
+    notStarted: byBucket.notStarted.length + notStarted.present,
     inProgress: byBucket.inProgress.length,
     done: byBucket.done.length,
   };
@@ -499,6 +506,10 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   };
 
   const openList = openBucket ? byBucket[openBucket] : [];
+  const showBucketList =
+    openBucket !== 'notStarted' ||
+    openList.length > 0 ||
+    notStarted.rows.length === 0;
 
   const checkRoster = useMemo(() => {
     const byUid = new Map(results.map((r) => [r.studentUid, r]));
@@ -602,7 +613,10 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 tourFieldAttr('flashcards.status-bucket', 'flashcards', key)
               }
             />
-            {openBucket && isCheck && (
+            {openBucket === 'notStarted' && (
+              <StudentNamesList rows={notStarted.rows} />
+            )}
+            {showBucketList && openBucket && isCheck && (
               <FlashcardCheckRoster
                 bucket={openBucket}
                 students={checkRoster[openBucket]}
@@ -621,7 +635,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 renderBelow={renderFlagsFor}
               />
             )}
-            {openBucket && !isCheck && (
+            {showBucketList && openBucket && !isCheck && (
               <div
                 className="flex flex-col animate-in fade-in slide-in-from-top-1 duration-200"
                 style={{ gap: 'min(8px, 2cqmin)' }}
@@ -652,15 +666,18 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
             )}
             {!openBucket && (
               <StudentNamesList
-                rows={(['notStarted', 'inProgress', 'done'] as const).flatMap(
-                  (bucket) =>
-                    byBucket[bucket].map((row) => ({
-                      key: row.studentUid,
-                      name: nameFor(row.studentUid),
-                      sortName: sortNameFor?.(row.studentUid),
-                      bucket,
-                    }))
-                )}
+                rows={[
+                  ...(['notStarted', 'inProgress', 'done'] as const).flatMap(
+                    (bucket) =>
+                      byBucket[bucket].map((row) => ({
+                        key: row.studentUid,
+                        name: nameFor(row.studentUid),
+                        sortName: sortNameFor?.(row.studentUid),
+                        bucket,
+                      }))
+                  ),
+                  ...notStarted.rows,
+                ]}
                 labels={isCheck ? undefined : STUDY_BUCKET_LABELS}
               />
             )}

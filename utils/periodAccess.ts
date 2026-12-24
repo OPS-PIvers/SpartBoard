@@ -18,6 +18,18 @@ export function effectivePeriodState(
   return 'open';
 }
 
+export function isClassClosed(
+  access: Pick<PeriodAccess, 'state' | 'openAt' | 'closeAt'> & {
+    closedAt?: number | null;
+  },
+  nowMs: number
+): boolean {
+  return (
+    effectivePeriodState(access, nowMs) === 'ended' ||
+    (access.state === 'closed' && access.closedAt != null)
+  );
+}
+
 export function hasPeriodAccess(
   session: PeriodAccessSessionFields | null | undefined
 ): session is PeriodAccessSessionFields & {
@@ -66,6 +78,20 @@ export function studentSetTime(
   return typeof from === 'number' && typeof until === 'number' && until > from
     ? { from, until }
     : null;
+}
+
+export function studentClassesClosed(
+  session: PeriodAccessSessionFields | null | undefined,
+  periodKeys: readonly string[],
+  uid: string | null | undefined,
+  nowMs: number
+): boolean {
+  if (!hasPeriodAccess(session)) return false;
+  if (isLetIn(session, uid, nowMs)) return false;
+  const own = studentSetTime(session, uid);
+  if (own && own.from > nowMs) return false;
+  const rows = periodKeys.flatMap((k) => session.periodAccess[k] ?? []);
+  return rows.length > 0 && rows.every((r) => isClassClosed(r, nowMs));
 }
 
 export function studentPeriodKeys(

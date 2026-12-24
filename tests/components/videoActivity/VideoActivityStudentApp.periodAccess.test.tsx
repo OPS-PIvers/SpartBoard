@@ -158,7 +158,7 @@ describe('VideoActivityStudentApp — per-period access', () => {
     hookState.session = perPeriod({ state: 'closed' });
     render(<VideoActivityStudentApp />);
     expect(await screen.findByText('Not open yet')).toBeInTheDocument();
-    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.queryByText('Closed')).toBeNull();
     expect(screen.queryByTestId('va-player')).toBeNull();
     await waitFor(() =>
       expect(document.title).toBe('Mitosis clip · SpartBoard')
@@ -181,7 +181,7 @@ describe('VideoActivityStudentApp — per-period access', () => {
     expect(
       await screen.findByText('Paused for your class')
     ).toBeInTheDocument();
-    expect(screen.getByText('Paused')).toBeInTheDocument();
+    expect(screen.queryByText('Paused')).toBeNull();
     expect(screen.queryByTestId('va-player')).toBeNull();
   });
 

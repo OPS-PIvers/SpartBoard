@@ -6,6 +6,7 @@ export interface ChooseSection {
   notScored?: boolean;
   awardPoints?: number;
   questionIds: string[];
+  partGroups?: Record<string, string>;
 }
 
 export function sectionAward(
@@ -79,6 +80,7 @@ export function parseChooseSections(raw: unknown): ChooseSection[] {
             ...(typeof r.id === 'string' ? { id: r.id } : {}),
             questionIds: ids,
             ...(count ? { chooseCount: count } : {}),
+            ...parsePartGroups(r.partGroups, ids),
             ...(r.notScored === true ? { notScored: true } : {}),
             ...(r.notScored === true && typeof r.awardPoints === 'number'
               ? { awardPoints: r.awardPoints }
@@ -87,6 +89,38 @@ export function parseChooseSections(raw: unknown): ChooseSection[] {
         ]
       : [];
   });
+}
+
+export function parsePartGroups(
+  raw: unknown,
+  ids: readonly string[]
+): Pick<ChooseSection, 'partGroups'> {
+  if (typeof raw !== 'object' || raw === null) return {};
+  const groups = raw as Record<string, unknown>;
+  const kept = ids.flatMap((id) => {
+    const group = Object.hasOwn(groups, id) ? groups[id] : undefined;
+    return typeof group === 'string' && group ? [[id, group]] : [];
+  });
+  return kept.length > 0
+    ? { partGroups: Object.fromEntries(kept) as Record<string, string> }
+    : {};
+}
+
+function choicesOf(section: ChooseSection, ids: readonly string[]): string[][] {
+  const choices: string[][] = [];
+  const byGroup = new Map<string, string[]>();
+  for (const id of ids) {
+    const group = section.partGroups?.[id];
+    const choice = group ? byGroup.get(group) : undefined;
+    if (choice) {
+      choice.push(id);
+      continue;
+    }
+    const started = [id];
+    if (group) byGroup.set(group, started);
+    choices.push(started);
+  }
+  return choices;
 }
 
 export const hasContent = (a: SectionAnswer): boolean => {
@@ -167,24 +201,30 @@ export function notChosenIds(
       continue;
     }
     const count = section.chooseCount;
-    if (!count || count >= ids.length) continue;
-    const answered = ids.filter((id) =>
-      answers.some((a) => a.questionId === id && hasContent(a))
+    const choices = choicesOf(section, ids);
+    if (!count || count >= choices.length) continue;
+    const answered = choices.filter((parts) =>
+      answers.some((a) => parts.includes(a.questionId) && hasContent(a))
     );
-    const chosen = new Set<string>();
-    const add = (list: readonly string[]) => {
-      for (const id of list) {
+    const chosen = new Set<string[]>();
+    const add = (list: readonly string[][]) => {
+      for (const parts of list) {
         if (chosen.size >= count) return;
-        chosen.add(id);
+        chosen.add(parts);
       }
     };
     const teacherPicks = picksFor(picked, section.id);
     if (teacherPicks) {
-      add(answered.filter((id) => teacherPicks.includes(id)));
+      add(
+        answered.filter((parts) =>
+          parts.some((id) => teacherPicks.includes(id))
+        )
+      );
     }
     add(answered);
-    add(ids);
-    for (const id of ids) if (!chosen.has(id)) out.add(id);
+    add(choices);
+    for (const parts of choices)
+      if (!chosen.has(parts)) for (const id of parts) out.add(id);
   }
   return out;
 }

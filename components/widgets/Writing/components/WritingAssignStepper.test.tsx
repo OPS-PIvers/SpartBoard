@@ -36,13 +36,13 @@ const ITEM: WritingAssignmentDefinition = {
   updatedAt: 0,
 };
 
-const renderStepper = () => {
+const renderStepper = (...features: string[]) => {
   const onAssign = vi.fn((_s: WritingAssignSubmission) =>
     Promise.resolve(true)
   );
   const auth = {
     user: { uid: 'teacher-1' },
-    canAccessFeature: () => false,
+    canAccessFeature: (id: string) => features.includes(id),
   } as unknown as React.ContextType<typeof AuthContext>;
   render(
     <AuthContext.Provider value={auth}>
@@ -83,6 +83,17 @@ describe('WritingAssignStepper', () => {
     });
     expect(input).not.toHaveProperty('timeLimitMinutes');
     expect(input).not.toHaveProperty('focusLevel');
+  });
+
+  it('offers Allow any browser under Modifications, and no copy setting writing would ignore', () => {
+    renderStepper('require-school-profile', 'focus-sessions');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Period 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modif/ }));
+    fireEvent.change(screen.getByLabelText('Add a student'), {
+      target: { value: 'classlink:SID-r1-a' },
+    });
+    expect(screen.getByText('Allow any browser')).toBeInTheDocument();
+    expect(screen.queryByText(/Copy, paste/)).toBeNull();
   });
 
   it('offers Manual as the Quiz stepper does: each class starts paused', async () => {

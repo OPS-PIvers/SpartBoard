@@ -47,7 +47,7 @@ export const useQuizChooseCounts = ({
         try {
           const mine = assignments.filter((a) => a.quizId === meta.id);
           const needs = await Promise.all(
-            mine.map((a) => sessionNeedsCounts(a.id, changes))
+            mine.map((a) => sessionNeedsCounts(a.id, changes, after))
           );
           const targets = mine.filter((_, i) => needs[i]);
           if (targets.length === 0) return;

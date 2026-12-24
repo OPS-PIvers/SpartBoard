@@ -39,7 +39,7 @@ import { computeQuestionStats } from '@/utils/quizQuestionStats';
 import { applyMediaSlots, scoringGradeFor } from '@/utils/mediaGrading';
 import { normalizeQuizData } from '@/utils/quizQuestionNormalize';
 import { normalizeQuizTranslation } from '@/utils/quizTranslationNormalize';
-import { displayFibAnswer, fibKeyFromSheetCell } from '@/utils/quizFibBlanks';
+import { fibKeyFromSheetCell } from '@/utils/quizFibBlanks';
 import { extractGoogleSheetId } from '@/utils/googleSheetUrl';
 
 export function makeQuizGradeFn(fibGrading?: FibGradingContext | null) {
@@ -724,7 +724,9 @@ export class QuizDriveService {
         plainPromptText(q.text).substring(0, 60),
         q.type,
         String(q.points ?? 1),
-        plainMathText(displayFibAnswer(q.correctAnswer)).substring(0, 40),
+        plainMathText(
+          formatQuizAnswerExport(q, { answer: q.correctAnswer })
+        ).substring(0, 40),
         isAuto ? String(stats?.correct ?? 0) : '',
         String(stats?.answered ?? 0),
         isAuto ? `${correctPct}%` : '',

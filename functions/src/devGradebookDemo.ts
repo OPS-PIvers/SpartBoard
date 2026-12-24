@@ -32,7 +32,8 @@ import {
 import { SESSION_COLLECTION, recomputeSession } from './gradebook/gradeIndex';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
 import { writingGradingMax } from './writingResponseState';
-import { projectRow } from './gradebook/gradeProjection';
+import { projectRow, projectSessionRow } from './gradebook/gradeProjection';
+import { isSessionRow } from './gradebookCore';
 import type { IndexRow } from './gradebook/types';
 
 type Firestore = admin.firestore.Firestore;
@@ -899,8 +900,10 @@ export async function finishGradebookDemo(
       .collection('grade_index')
       .where('sessionId', 'in', sids.slice(i, i + 30))
       .get();
-    rowsBuilt += snap.size;
-    for (const d of snap.docs) await projectRow(db, d.data() as IndexRow, null);
+    const rows = snap.docs.map((d) => d.data() as IndexRow);
+    rowsBuilt += rows.filter((r) => !isSessionRow(r)).length;
+    for (const row of rows)
+      await (isSessionRow(row) ? projectSessionRow : projectRow)(db, row, null);
   }
   await releaseRunLock(db, uid);
   return { rowsBuilt, retakes };

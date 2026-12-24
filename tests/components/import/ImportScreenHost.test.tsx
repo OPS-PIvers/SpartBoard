@@ -306,7 +306,9 @@ describe('ImportScreenHost', () => {
   it('takes back the widget it added when the import is cancelled', () => {
     reviewCards();
     act(() => cancelImportHandoff(addedId()));
-    expect(dashboard.removeWidget).toHaveBeenCalledExactlyOnceWith(addedId());
+    expect(dashboard.removeWidget).toHaveBeenCalledExactlyOnceWith(addedId(), {
+      forget: true,
+    });
   });
 
   it('keeps the widget it added once the import is saved', () => {

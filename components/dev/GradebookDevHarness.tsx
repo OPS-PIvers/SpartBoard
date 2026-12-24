@@ -13,6 +13,8 @@ import {
 import type { GradebookSource } from '@/hooks/useGradebookSource';
 import { GradebookProvider } from '@/components/gradebook/GradebookProvider';
 import { GradebookPage } from '@/components/gradebook/GradebookPage';
+import { DialogContainer } from '@/components/common/DialogContainer';
+import { DialogProvider } from '@/context/DialogContext';
 import { parseGradebookPath } from '@/utils/gradebookPath';
 import {
   DashboardContext,
@@ -169,12 +171,26 @@ function seeded(i: number, j: number): number {
   return x - Math.floor(x);
 }
 
+function harnessAssignments() {
+  const count = Number(
+    new URLSearchParams(window.location.search).get('columns') ?? ASSIGN.length
+  );
+  return Array.from({ length: count }, (_, j) => {
+    const a = ASSIGN[j % ASSIGN.length];
+    const round = Math.floor(j / ASSIGN.length);
+    return round === 0
+      ? a
+      : { ...a, id: `${a.id}-${round}`, due: a.due + round * 30 * 86400000 };
+  });
+}
+
 function buildRows(): GradeIndexRow[] {
   const rows: GradeIndexRow[] = [];
+  const shown = harnessAssignments();
   STUDENTS.forEach((_, i) => {
-    ASSIGN.forEach((a, j) => {
+    shown.forEach((a, j) => {
       const r = seeded(i, j);
-      const assigned = !(i === 12 && j === 1);
+      const assigned = !((i === 12 || i === 13) && j === 1);
       const missing = r < 0.08 && a.max > 0;
       const awaiting = a.id === 'a10' && (i === 2 || i === 5 || i === 11);
       const late = !missing && r > 0.93;
@@ -368,17 +384,20 @@ export const GradebookDevHarness: React.FC = () => {
 
   return (
     <DashboardContext.Provider value={dashboardStub}>
-      <GradebookProvider
-        uid="mock-user-id"
-        source={source}
-        roster={ROSTERS[0]}
-        rosters={ROSTERS}
-        studentByUid={studentByUid}
-        toast={toast}
-        now={NOW}
-      >
-        <GradebookPage parsed={parsed} onClose={() => undefined} />
-      </GradebookProvider>
+      <DialogProvider>
+        <GradebookProvider
+          uid="mock-user-id"
+          source={source}
+          roster={ROSTERS[0]}
+          rosters={ROSTERS}
+          studentByUid={studentByUid}
+          toast={toast}
+          now={NOW}
+        >
+          <GradebookPage parsed={parsed} onClose={() => undefined} />
+        </GradebookProvider>
+        <DialogContainer />
+      </DialogProvider>
       {toastMsg && (
         <div
           role="status"

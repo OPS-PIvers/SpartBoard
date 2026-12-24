@@ -1,4 +1,5 @@
 import { stableStringify } from '@/utils/stableStringify';
+import { DEFAULT_NEED_ITEMS } from '@/components/widgets/NeedDoPutThen/constants';
 import type {
   MaterialDefinition,
   MaterialsConfig,
@@ -100,85 +101,150 @@ const sameTiles = (
   b: readonly NeedDoPutThenTile[]
 ) => stableStringify(a ?? null) === stableStringify(b);
 
-const unmatchedTiles = (
+const ownNeedTiles = (
+  config: Partial<NeedDoPutThenConfig>
+): readonly NeedDoPutThenTile[] => {
+  const items = config.needItems ?? [];
+  if (config.materialsSynced) return [];
+  const untouched =
+    config.materialsSynced === undefined &&
+    sameTiles(items, DEFAULT_NEED_ITEMS);
+  return untouched ? [] : items;
+};
+
+const withNeedTiles = (
+  config: Partial<MaterialsConfig>,
   tiles: readonly NeedDoPutThenTile[],
   map: ReadonlyMap<string, MaterialDefinition>
-): NeedDoPutThenTile[] => {
-  const labels = new Set(
-    [...map.values()].map((m) => m.label.trim().toLowerCase())
+): Partial<MaterialsConfig> => {
+  if (tiles.length === 0) return config;
+  const extra = tilesToMaterials(tiles, map);
+  const selected = config.selectedItems ?? [];
+  const active = config.activeItems ?? [];
+  const snapshots = config.customMaterialSnapshots ?? [];
+  const addSelected = extra.selectedItems.filter(
+    (id) => !selected.includes(id)
   );
-  return tiles.filter(
-    (t) => !map.has(t.id) && !labels.has(t.label.trim().toLowerCase())
+  const addActive = extra.activeItems.filter((id) => !active.includes(id));
+  const selectedItems = [...selected, ...addSelected];
+  const activeItems = [...active, ...addActive];
+  const addSnapshots = (extra.customMaterialSnapshots ?? []).filter(
+    (m) =>
+      (selectedItems.includes(m.id) || activeItems.includes(m.id)) &&
+      !snapshots.some((s) => s.id === m.id)
   );
+  if (addSelected.length + addActive.length + addSnapshots.length === 0) {
+    return config;
+  }
+  return {
+    ...config,
+    selectedItems,
+    activeItems,
+    ...(addSnapshots.length > 0 && {
+      customMaterialSnapshots: [...snapshots, ...addSnapshots],
+    }),
+  };
+};
+
+const turnedOff = (
+  config: Partial<MaterialsConfig>,
+  previous: Partial<MaterialsConfig> | undefined
+): ReadonlySet<string> => {
+  const active = new Set(config.activeItems ?? []);
+  const selected = new Set(config.selectedItems ?? []);
+  return new Set([
+    ...(previous?.activeItems ?? []).filter((id) => !active.has(id)),
+    ...(previous?.selectedItems ?? []).filter((id) => !selected.has(id)),
+  ]);
+};
+
+const withTilesOff = (
+  tiles: readonly NeedDoPutThenTile[],
+  off: ReadonlySet<string>,
+  map: ReadonlyMap<string, MaterialDefinition>
+): NeedDoPutThenTile[] =>
+  tiles.map((t) =>
+    t.checked !== false && off.has(tilesToMaterials([t], map).selectedItems[0])
+      ? { ...t, checked: false }
+      : t
+  );
+
+const withNeedConfig = (
+  w: WidgetData,
+  update: Partial<NeedDoPutThenConfig>
+): WidgetData => ({
+  ...w,
+  version: (w.version ?? 1) + 1,
+  config: { ...(w.config as NeedDoPutThenConfig), ...update },
+});
+
+export const releaseNeedFromMaterials = (widgets: WidgetData[]): WidgetData[] =>
+  widgets.map((w) =>
+    w.type === 'need-do-put-then' &&
+    !w.transient &&
+    (w.config as NeedDoPutThenConfig).materialsSynced
+      ? withNeedConfig(w, { materialsSynced: false })
+      : w
+  );
+
+export const closeMaterials = (
+  widgets: WidgetData[],
+  connections: readonly WidgetConnection[] | undefined,
+  mapFor: (source: WidgetData) => ReadonlyMap<string, MaterialDefinition>,
+  closing: ReadonlySet<string>
+): WidgetData[] => {
+  const source = boardMaterialsSource(widgets, connections);
+  if (!source || !closing.has(source.id)) return widgets;
+  const config = source.config as Partial<MaterialsConfig>;
+  return widgets.map((w) => {
+    if (w.type !== 'need-do-put-then' || w.transient) return w;
+    const need = w.config as NeedDoPutThenConfig;
+    const merged = withNeedTiles(config, ownNeedTiles(need), mapFor(source));
+    const map = mapFor({ ...source, config: { ...source.config, ...merged } });
+    return withNeedConfig(w, {
+      needItems: materialsToTiles(merged, map),
+      materialsSynced: false,
+    });
+  });
 };
 
 export const syncNeedFromMaterials = (
   widgets: WidgetData[],
   connections: readonly WidgetConnection[] | undefined,
-  mapFor: (source: WidgetData) => ReadonlyMap<string, MaterialDefinition>
+  mapFor: (source: WidgetData) => ReadonlyMap<string, MaterialDefinition>,
+  previousWidgets?: readonly WidgetData[]
 ): WidgetData[] => {
   if (!widgets.some((w) => w.type === 'need-do-put-then' && !w.transient)) {
     return widgets;
   }
-  const original = boardMaterialsSource(widgets, connections);
-  if (!original) return widgets;
-  let source = original;
-  let map = mapFor(source);
-  const carried = widgets
-    .filter(
-      (w) =>
-        w.type === 'need-do-put-then' &&
-        !w.transient &&
-        !(w.config as NeedDoPutThenConfig).materialsSynced
-    )
-    .flatMap((w) =>
-      unmatchedTiles((w.config as NeedDoPutThenConfig).needItems ?? [], map)
-    );
-  if (carried.length > 0) {
-    const config = source.config as Partial<MaterialsConfig>;
-    const extra = tilesToMaterials(carried, map);
-    const selected = config.selectedItems ?? [];
-    const active = config.activeItems ?? [];
-    const snapshots = config.customMaterialSnapshots ?? [];
-    source = {
-      ...source,
-      version: (source.version ?? 1) + 1,
-      config: {
-        ...source.config,
-        selectedItems: [
-          ...selected,
-          ...extra.selectedItems.filter((id) => !selected.includes(id)),
-        ],
-        activeItems: [
-          ...active,
-          ...extra.activeItems.filter((id) => !active.includes(id)),
-        ],
-        customMaterialSnapshots: [
-          ...snapshots,
-          ...(extra.customMaterialSnapshots ?? []).filter(
-            (m) => !snapshots.some((s) => s.id === m.id)
-          ),
-        ],
-      },
-    };
-    map = mapFor(source);
-  }
-  const tiles = materialsToTiles(
-    source.config as Partial<MaterialsConfig>,
-    map
+  const source = boardMaterialsSource(widgets, connections);
+  if (!source) return widgets;
+  const config = source.config as Partial<MaterialsConfig>;
+  const map = mapFor(source);
+  const tiles = materialsToTiles(config, map);
+  const off = turnedOff(
+    config,
+    previousWidgets?.find((w) => w.id === source.id)?.config as
+      Partial<MaterialsConfig> | undefined
   );
-  let changed = source !== original;
+  let changed = false;
   const next = widgets.map((w) => {
-    if (w.id === source.id) return source;
     if (w.type !== 'need-do-put-then' || w.transient) return w;
-    const config = w.config as NeedDoPutThenConfig;
-    if (config.materialsSynced && sameTiles(config.needItems, tiles)) return w;
+    const need = w.config as NeedDoPutThenConfig;
+    const own = withTilesOff(ownNeedTiles(need), off, map);
+    const onlyInNeed = withNeedTiles(config, own, map) !== config;
+    const needItems = onlyInNeed ? own : tiles;
+    const materialsSynced = onlyInNeed ? need.materialsSynced : true;
+    if (
+      need.materialsSynced === materialsSynced &&
+      sameTiles(need.needItems, needItems)
+    )
+      return w;
     changed = true;
-    return {
-      ...w,
-      version: (w.version ?? 1) + 1,
-      config: { ...config, needItems: tiles, materialsSynced: true },
-    };
+    return withNeedConfig(
+      w,
+      onlyInNeed ? { needItems } : { needItems, materialsSynced: true }
+    );
   });
   return changed ? next : widgets;
 };

@@ -54,7 +54,10 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
-  useAssignmentPseudonymsMulti: () => ({ byStudentUid: new Map() }),
+  useAssignmentPseudonymsMulti: () => ({
+    byStudentUid: new Map(),
+    targetRefKeyByStudentUid: new Map(),
+  }),
   formatStudentName: () => undefined,
 }));
 vi.mock('@/hooks/useLtiSessionNames', () => ({

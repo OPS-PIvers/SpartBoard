@@ -691,12 +691,17 @@ body:has([data-testid='live-tour']) [data-max-bar] {
     background: white !important;
   }
   /* A page marked data-print-flow prints whole from the browser's own Print. */
-  html:has([data-print-flow]),
-  html:has([data-print-flow]) body,
-  html:has([data-print-flow]) #root,
+  :has([data-print-flow]),
   [data-print-flow] {
     height: auto !important;
+    max-height: none !important;
     overflow: visible !important;
+  }
+  /* Everything beside the page, such as the board behind it, stays off paper. */
+  html:not(.steps-printing)
+    body:has([data-print-flow])
+    *:not([data-print-flow], [data-print-flow] *, :has([data-print-flow])) {
+    display: none !important;
   }
   /* Print-flow pages keep their colors and skip motion. */
   [data-print-flow] {

@@ -273,4 +273,43 @@ describe('QuizStudentApp — sections', () => {
       )
     );
   });
+
+  it('leaves an Ordering list unanswered after its answer is cleared', async () => {
+    const session = buildSession();
+    hookState.session = {
+      ...session,
+      orderingList: true,
+      publicQuestions: [
+        {
+          id: 'q17',
+          type: 'Ordering',
+          text: 'Put these in order',
+          timeLimit: 0,
+          orderingItems: ['A', 'B', 'C'],
+        },
+        written('q18'),
+        written('q19'),
+      ],
+    };
+    const response = buildResponse(['q17']);
+    response.answers[0].answer = 'B|A|C';
+    hookState.myResponse = response;
+    const { rerender } = render(<QuizStudentApp />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Clear my answer' })
+    );
+    await waitFor(() => expect(mockSubmitAnswer).toHaveBeenCalledTimes(1));
+    hookState.myResponse = {
+      ...response,
+      answers: [{ ...response.answers[0], answer: '' }],
+    };
+    rerender(<QuizStudentApp />);
+    fireEvent.click(await screen.findByRole('button', { name: /^next$/i }));
+    await screen.findByText('Explain q18.');
+    expect(mockSubmitAnswer.mock.calls.map((c) => c[1] as string)).toEqual([
+      '',
+    ]);
+  });
 });

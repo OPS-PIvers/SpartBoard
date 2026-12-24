@@ -32,9 +32,8 @@ export const TabWarningModal: React.FC<TabWarningModalProps> = ({
   const limit = threshold === 'off' ? null : threshold;
   return (
     <AlertOverlay
-      className={`${
-        layer === 'page' ? 'fixed z-quiz-lock' : 'absolute z-overlay'
-      } bg-red-900/90`}
+      layer={layer}
+      className="bg-red-900/90"
       takesFocus={takesFocus}
       icon={
         <AlertCircle

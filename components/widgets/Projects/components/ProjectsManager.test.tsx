@@ -186,6 +186,17 @@ describe('ProjectsManager', () => {
     ).toBeInTheDocument();
   });
 
+  it('saves a new project only once it is edited', async () => {
+    mockRuns([]);
+    render(<ProjectsManager libraryPage={{ config: {}, update: vi.fn() }} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'New project' })[0]);
+    const edit = screen.getByText(/^Save .*\(Back to Projects\)$/);
+    expect(saveProject).not.toHaveBeenCalled();
+    fireEvent.click(edit);
+    await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
+    expect(saveProject.mock.calls[0][0]).toMatchObject({ title: 'Renamed' });
+  });
+
   it('opens the board once the project is running', () => {
     mockRuns([run()]);
     renderManager();
@@ -208,6 +219,11 @@ describe('ProjectsManager', () => {
       />
     );
     expect(screen.getByText('No projects running')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Open a project in the Library tab and select "Set up groups" to start one.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('names the classes a run covers rather than showing raw class ids', () => {

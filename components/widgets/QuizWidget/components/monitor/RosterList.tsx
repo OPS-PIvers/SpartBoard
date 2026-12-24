@@ -80,6 +80,10 @@ import {
 import { partsDoneOf } from '@/utils/quizParts';
 import { isResponseWaiting } from './openPart';
 import type { NotJoinedStudent } from './rosterNotJoined';
+import {
+  namedSupportMark,
+  type SupportActors,
+} from '@/utils/supportStaff/contract';
 
 interface RosterListProps {
   bucket: BucketKey;
@@ -108,6 +112,7 @@ interface RosterListProps {
   onStartHeld?: (studentUid: string) => void;
   onOpenPart?: (response: QuizResponse, part: number) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
+  supportActors?: SupportActors | null;
   targetRefKeyByStudentUid?: Map<string, string> | null;
   boardViewChip?: boolean;
   onLiveView?: (key: string) => void;
@@ -167,6 +172,7 @@ const RowMenu: React.FC<{
   onOpenPart?: (response: QuizResponse, part: number) => void;
   onPrintCopy?: (key: string) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
+  supportActors?: SupportActors | null;
   targetRefKeyByStudentUid?: Map<string, string> | null;
   tourRow: number;
   hideLetIn?: boolean;
@@ -190,6 +196,7 @@ const RowMenu: React.FC<{
   onOpenPart,
   onPrintCopy,
   overridesBySourcedId,
+  supportActors,
   targetRefKeyByStudentUid,
 }) => {
   const r = student.response;
@@ -359,7 +366,10 @@ const RowMenu: React.FC<{
           `row-${tourRow}`
         )}
         items={items}
-        supportMark={r.supportAction}
+        supportMark={namedSupportMark(
+          r.supportAction,
+          supportActors?.[r.studentUid]
+        )}
       />
     </>
   );
@@ -392,6 +402,7 @@ export const RosterList: React.FC<RosterListProps> = ({
   onStartHeld,
   onOpenPart,
   overridesBySourcedId = null,
+  supportActors = null,
   targetRefKeyByStudentUid = null,
   boardViewChip = false,
   onLiveView,
@@ -882,6 +893,7 @@ export const RosterList: React.FC<RosterListProps> = ({
               onUnlockResults={onUnlockResults}
               onAllowAnyBrowser={onAllowAnyBrowser}
               overridesBySourcedId={overridesBySourcedId}
+              supportActors={supportActors}
               targetRefKeyByStudentUid={targetRefKeyByStudentUid}
             />
           </RosterRow>

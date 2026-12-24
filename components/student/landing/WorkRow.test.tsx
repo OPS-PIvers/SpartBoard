@@ -77,6 +77,15 @@ describe('WorkRow', () => {
     expect(row?.className).toContain('opacity-60');
   });
 
+  it('says Closed for a class the teacher closed', () => {
+    const assignment = manual('closed');
+    const row = assignment.periodGate?.periodAccess?.c1;
+    if (row) row.closedAt = NOW - 1;
+    renderRow({ assignment, state: 'open' });
+    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.queryByText('Upcoming')).toBeNull();
+  });
+
   it('says Paused for a paused class and keeps the row listed (D22)', () => {
     renderRow({ assignment: manual('paused'), state: 'open' });
     expect(screen.getByText('Paused')).toBeInTheDocument();

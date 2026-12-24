@@ -1260,6 +1260,7 @@ export const pieceHugs = (value: string): boolean => {
 export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AlertOverlay: 'Focus wrapper for full-page student alerts.',
   AIGeneratorOverlay: 'Full-screen AI progress overlay, not a layout part.',
+  PageCover: 'Turns off the student page it lies over.',
   FullPageDialog: 'Focus wrapper for a page that covers the board.',
   CardKeyTarget: 'Invisible keyboard button laid over a caller card.',
   PageLoader: 'Fills the whole window while a page loads.',
@@ -1267,6 +1268,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   PageSkeleton: 'Fills the page area under a header while it loads.',
   CountStepper: 'Sizes itself from the widget face it sits on.',
   AbsentButton: 'Reads the live roster and absences.',
+  ShareViewCount: 'Loads the live count that ViewCountBadge draws.',
   AbsentStudentsModal: 'A whole dialog.',
   LinkDialog: 'A whole dialog that reads the teacher library.',
   LazyLinkDialog: 'Loads LinkDialog on first open.',

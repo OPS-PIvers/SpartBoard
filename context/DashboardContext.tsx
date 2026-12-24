@@ -260,6 +260,8 @@ import { DEFAULT_NEED_ITEMS } from '@/components/widgets/NeedDoPutThen/constants
 import {
   boardMaterialsSource,
   materialsToTiles,
+  closeMaterials,
+  releaseNeedFromMaterials,
   syncNeedFromMaterials,
   tilesToMaterials,
 } from '@/utils/needMaterialsSync';
@@ -287,6 +289,7 @@ import { uploadDriveAsset } from '@/utils/driveAssetUpload';
 import { tourDemoConfig } from '@/config/tourDemoContent';
 import {
   createWidgetHistoryStack,
+  forgetWidgetInHistory,
   recordWidgetHistory,
   undoWidgetHistory,
   redoWidgetHistory,
@@ -6846,7 +6849,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             !addCarriesContent(overrides?.config) && !opts.transient,
             needMaterialsSyncRef.current
           );
-          return { ...d, widgets: [...d.widgets, newWidget] };
+          const existing =
+            newWidget.type === 'materials' &&
+            !newWidget.transient &&
+            needMaterialsSyncRef.current.on &&
+            !boardMaterialsSource(d.widgets, d.connections)
+              ? releaseNeedFromMaterials(d.widgets)
+              : d.widgets;
+          return { ...d, widgets: [...existing, newWidget] };
         })
       );
       return newWidgetId;
@@ -7136,10 +7146,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             return placed;
           });
 
+          const existing =
+            !transient &&
+            newWidgets.some((w) => w.type === 'materials') &&
+            needMaterialsSyncRef.current.on &&
+            !boardMaterialsSource(d.widgets, d.connections)
+              ? releaseNeedFromMaterials(d.widgets)
+              : d.widgets;
+
           return {
             ...d,
             widgets: [
-              ...d.widgets,
+              ...existing,
               ...(transient
                 ? newWidgets.map((w) => ({ ...w, transient: true }))
                 : newWidgets),
@@ -7152,14 +7170,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const removeWidget = useCallback(
-    (id: string) => {
+    (id: string, opts?: { forget?: boolean }) => {
       if (!activeId) return;
       if (isActiveBoardReadOnlyRef.current) return;
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
       lastLocalUpdateAt.current = Date.now();
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
       lastUpdateWasSettingsOnly.current = false;
-      recordHistory();
+      if (opts?.forget) {
+        const stack = widgetHistoryRef.current.get(activeId);
+        if (stack) forgetWidgetInHistory(stack, id);
+        setWidgetHistoryVersion((v) => v + 1);
+      } else recordHistory();
       window.dispatchEvent(
         new CustomEvent('spart-widget-removed', {
           detail: { id, boardId: activeId },
@@ -7172,10 +7194,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           const gid = target?.groupId;
           const before =
             target?.type === 'materials' && needMaterialsSyncRef.current.on
-              ? syncNeedFromMaterials(
+              ? closeMaterials(
                   d.widgets,
                   d.connections,
-                  needMaterialsSyncRef.current.mapFor
+                  needMaterialsSyncRef.current.mapFor,
+                  new Set([id])
                 )
               : d.widgets;
           let widgets = before.filter(
@@ -7271,10 +7294,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           const before =
             needMaterialsSyncRef.current.on &&
             d.widgets.some((w) => idSet.has(w.id) && w.type === 'materials')
-              ? syncNeedFromMaterials(
+              ? closeMaterials(
                   d.widgets,
                   d.connections,
-                  needMaterialsSyncRef.current.mapFor
+                  needMaterialsSyncRef.current.mapFor,
+                  idSet
                 )
               : d.widgets;
           const widgets = before.filter(
@@ -7386,15 +7410,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         const board = dashboardsRef.current.find(
           (d) => d.id === activeIdRef.current
         );
-        const source = board
-          ? boardMaterialsSource(board.widgets, board.connections)
-          : null;
-        if (source && source.id !== id) {
-          writes.push({ id: source.id, configKeys: 'all' });
-        }
         for (const w of board?.widgets ?? []) {
           if (w.type === 'need-do-put-then') {
-            writes.push({ id: w.id, configKeys: ['needItems'] });
+            writes.push({
+              id: w.id,
+              configKeys: ['needItems', 'materialsSynced'],
+            });
           }
         }
       }
@@ -7453,7 +7474,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               ? syncNeedFromMaterials(
                   newWidgets,
                   d.connections,
-                  needMaterialsSyncRef.current.mapFor
+                  needMaterialsSyncRef.current.mapFor,
+                  d.widgets
                 )
               : newWidgets,
           };
@@ -8354,7 +8376,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         liveActionsRef.current.updateWidget(id, updates, opts),
       updateWidgets: (updates, opts) =>
         liveActionsRef.current.updateWidgets(updates, opts),
-      removeWidget: (id) => liveActionsRef.current.removeWidget(id),
+      removeWidget: (id, opts) => liveActionsRef.current.removeWidget(id, opts),
       undoWidgets: (boardId) => liveActionsRef.current.undoWidgets(boardId),
       recordWidgetSnapshot: () => liveActionsRef.current.recordWidgetSnapshot(),
       duplicateWidget: (id) => liveActionsRef.current.duplicateWidget(id),

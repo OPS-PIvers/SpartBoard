@@ -72,6 +72,32 @@ export interface TargetEvidence {
   possible: number;
 }
 
+export interface SessionClass {
+  rosterId: string | null;
+  dueAt: number | null;
+  closeAt: number | null;
+  students: string[];
+  unconfirmed?: string[];
+}
+
+export interface SessionStudent {
+  classId?: string;
+  excluded?: true;
+  onPaper?: true;
+  dueAt?: number;
+  extendedTo?: number;
+  max?: number;
+}
+
+export interface SessionAssignees {
+  individual: boolean;
+  limitedClassIds: string[];
+  complete: boolean;
+  paper: boolean;
+  classes: Record<string, SessionClass>;
+  students: Record<string, SessionStudent>;
+}
+
 export interface GradeIndexRow {
   kind: GradebookKind;
   sessionId: string;
@@ -81,6 +107,7 @@ export interface GradeIndexRow {
   rosterIds: string[];
   classIds: string[];
   title: string;
+  studentTitle?: string;
   rawPct: number | null;
   points: number | null;
   max: number | null;
@@ -97,6 +124,12 @@ export interface GradeIndexRow {
   gradedBy?: 'server' | 'app';
   excused?: true;
   onPaper?: true;
+  unopened?: true;
+  classId?: string | null;
+  rosterId?: string | null;
+  missedAt?: number;
+  extendedTo?: number;
+  assignees?: SessionAssignees;
   updatedAt: number;
 }
 
@@ -335,6 +368,134 @@ export function isScoredMiniAppRow(row: GradeIndexRow | null): boolean {
   );
 }
 
+export function isSessionRow(row: GradeIndexRow): boolean {
+  return row.studentUid === '';
+}
+
+export interface UnopenedRow extends GradeIndexRow {
+  classId: string | null;
+  rosterId: string | null;
+}
+
+export interface UnopenedContext {
+  mark?: Pick<GradebookMark, 'override' | 'rosterIds'> | null;
+  scoredMax?: number | null;
+}
+
+export function unopenedRow(
+  session: GradeIndexRow | null | undefined,
+  studentUid: string,
+  ctx: UnopenedContext = {}
+): UnopenedRow | null {
+  const assignees = session?.assignees;
+  if (!session || !assignees || !studentUid) return null;
+  const { assignees: _a, missedAt: _m, ...rest } = session;
+  void _a;
+  void _m;
+  const own = assignees.students[studentUid] as SessionStudent | undefined;
+  const classIds = Object.keys(assignees.classes);
+  const override = ctx.mark?.override ? ctx.mark : null;
+  const classId =
+    own?.classId ??
+    classIds.find((id) =>
+      assignees.classes[id].students.includes(studentUid)
+    ) ??
+    classIds.find((id) =>
+      override?.rosterIds.includes(assignees.classes[id].rosterId ?? '')
+    ) ??
+    null;
+  const inClass =
+    classId !== null &&
+    !!assignees.classes[classId]?.students.includes(studentUid);
+  if (
+    !own &&
+    !inClass &&
+    !override &&
+    !assignees.individual &&
+    !assignees.complete
+  )
+    return null;
+  const listed = !!own && !own.excluded;
+  const wholeClass =
+    inClass &&
+    !assignees.individual &&
+    !(classId !== null && assignees.limitedClassIds.includes(classId));
+  const assigned = listed || (wholeClass && !own?.excluded);
+  const cls = classId !== null ? assignees.classes[classId] : undefined;
+  const max = own?.max ?? session.max ?? ctx.scoredMax ?? null;
+  return {
+    ...rest,
+    studentUid,
+    classId,
+    rosterId:
+      cls?.rosterId ??
+      (session.rosterIds.length === 1 ? session.rosterIds[0] : null),
+    rawPct: null,
+    points: null,
+    max,
+    state: 'not-attempted',
+    submittedAt: null,
+    dueAt: own?.dueAt ?? cls?.dueAt ?? session.dueAt,
+    closeAt: cls ? cls.closeAt : session.closeAt,
+    attempts: [],
+    targetEvidence: [],
+    assigned: assigned || !!override,
+    unopened: true,
+    ...(session.kind === 'mini-app' && ctx.scoredMax
+      ? { gradedBy: 'server' as const }
+      : {}),
+    ...(assignees.paper || own?.onPaper ? { onPaper: true as const } : {}),
+    ...(own?.extendedTo !== undefined ? { extendedTo: own.extendedTo } : {}),
+  };
+}
+
+export function sessionStudentUids(session: GradeIndexRow): string[] {
+  const a = session.assignees;
+  if (!a) return [];
+  return [
+    ...new Set([
+      ...Object.keys(a.students),
+      ...Object.values(a.classes).flatMap((c) => c.students),
+    ]),
+  ];
+}
+
+export function missingAfter(
+  row: Pick<GradeIndexRow, 'dueAt' | 'closeAt' | 'extendedTo'>
+): number | null {
+  const deadline =
+    row.dueAt !== null ? row.dueAt + ON_TIME_CUSHION_MS : row.closeAt;
+  if (deadline === null) return null;
+  return Math.max(deadline, row.extendedTo ?? deadline);
+}
+
+export function showsUnopened<T extends GradeIndexRow>(
+  row: T | null,
+  mark: GradebookMark | null,
+  now: number
+): row is T {
+  const deadline = row && missingAfter(row);
+  return !!row && (mark !== null || (deadline !== null && now > deadline));
+}
+
+export const studentTitleOf = (
+  row: Pick<GradeIndexRow, 'title' | 'studentTitle'>
+): string => row.studentTitle ?? row.title;
+
+export function standingRow<T extends GradeIndexRow>(row: T): T {
+  if (row.state !== 'not-attempted' || row.submittedAt !== null) return row;
+  const last = row.attempts[row.attempts.length - 1] as
+    GradeAttempt | undefined;
+  if (!last) return row;
+  return {
+    ...row,
+    state: last.state,
+    points: last.points,
+    max: last.max ?? row.max,
+    submittedAt: last.at || null,
+  };
+}
+
 export interface ActiveFlag {
   id: string;
   auto: boolean;
@@ -377,8 +538,7 @@ export function activeFlags(
   ) {
     addAuto('late');
   }
-  const deadline =
-    row.dueAt !== null ? row.dueAt + ON_TIME_CUSHION_MS : row.closeAt;
+  const deadline = missingAfter(row);
   if (row.submittedAt === null && deadline !== null && now > deadline) {
     addAuto('missing');
   }
@@ -431,11 +591,12 @@ export function policyPoints(
 }
 
 export function resolveFinalScore(
-  raw: GradeIndexRow | null,
+  row: GradeIndexRow | null,
   mark: GradebookMark | null,
   column: GradebookColumnConfig | null,
   ctx: ResolveContext
 ): FinalScore {
+  const raw = row && standingRow(row);
   const kind = raw?.kind ?? column?.kind ?? mark?.kind;
   const max = column?.maxPointsOverride ?? raw?.max ?? null;
   const policy = column?.attemptPolicy ?? DEFAULT_ATTEMPT_POLICY;
@@ -936,11 +1097,12 @@ export function buildStudentGradeEntry(
   const showScore = published && vis.scores;
   const excusedShown = flags.some((f) => defs.get(f.id)?.value === 'excluded');
   let status: StudentGradeEntry['status'] = showScore ? final.status : 'hidden';
-  if (status === 'excluded' && !excusedShown) status = 'hidden';
+  if (final.status === 'excluded')
+    status = excusedShown ? 'excluded' : 'hidden';
   const scored = status === 'scored';
   return {
     kind: row.kind,
-    title: row.title,
+    title: studentTitleOf(row),
     dueAt: row.dueAt,
     status,
     points: scored ? final.points : null,

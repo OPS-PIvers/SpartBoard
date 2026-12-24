@@ -33,6 +33,24 @@ describe('Modal Component', () => {
     expect(screen.getByText('Modal Content')).toBeInTheDocument();
   });
 
+  it('rounds the bottom corners of whatever sits last', () => {
+    const { rerender } = render(<Modal {...defaultProps} />);
+    const body = screen.getByText('Modal Content').parentElement;
+    expect(body).toHaveClass('rounded-b-2xl');
+    rerender(
+      <Modal
+        {...defaultProps}
+        footer={<div className="bg-white">Buttons</div>}
+        footerClassName=""
+      />
+    );
+    expect(body).not.toHaveClass('rounded-b-2xl');
+    expect(screen.getByText('Buttons').parentElement).toHaveClass(
+      'rounded-b-2xl',
+      '*:rounded-b-[inherit]'
+    );
+  });
+
   it('returns null when isOpen is false', () => {
     const { container } = render(<Modal {...defaultProps} isOpen={false} />);
     expect(container.firstChild).toBeNull();

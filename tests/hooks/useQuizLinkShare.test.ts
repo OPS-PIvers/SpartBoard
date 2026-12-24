@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useQuizLinkShare } from '@/hooks/useQuizLinkShare';
+import { useQuizLoader } from '@/hooks/useQuizLoader';
 import {
   quizHasBankSlots,
   resolveQuizAssignment,
@@ -90,7 +91,7 @@ describe('useQuizLinkShare', () => {
   const addToast = vi.fn<Args['addToast']>();
   const shareQuiz = vi.fn<Args['shareQuiz']>();
   const loadBankContentsForQuiz = vi.fn<Args['loadBankContentsForQuiz']>();
-  const loadQuiz = vi.fn<Args['loadQuiz']>();
+  const loadQuizQuietly = vi.fn<Args['loadQuizQuietly']>();
   const createAssignment = vi.fn<Args['createAssignment']>();
   const shareAssignment = vi.fn<Args['shareAssignment']>();
   const writeText = vi.fn<(text: string) => Promise<void>>();
@@ -102,7 +103,7 @@ describe('useQuizLinkShare', () => {
         addToast,
         shareQuiz,
         loadBankContentsForQuiz,
-        loadQuiz,
+        loadQuizQuietly,
         createAssignment,
         shareAssignment,
         kindTag: { widgetKind: 'quiz' },
@@ -161,15 +162,15 @@ describe('useQuizLinkShare', () => {
   });
 
   describe('onCreateViewOnlyShare', () => {
-    it('creates a paused view-only assignment and returns its student URL', async () => {
+    it('creates an open, student-paced view-only assignment and returns its student URL', async () => {
       const data = quizData('q1', { language: 'es' });
-      loadQuiz.mockResolvedValue(data);
+      loadQuizQuietly.mockResolvedValue(data);
       createAssignment.mockResolvedValue({ id: 'asg-9', code: 'AB C/1' });
       const m = meta('q1');
       const url = await render({
         kindTag: { widgetKind: 'review' },
       }).onCreateViewOnlyShare(m);
-      expect(loadQuiz).toHaveBeenCalledWith(m);
+      expect(loadQuizQuietly).toHaveBeenCalledWith(m);
       expect(loadBankContentsForQuiz).not.toHaveBeenCalled();
       expect(createAssignment).toHaveBeenCalledWith(
         {
@@ -180,11 +181,11 @@ describe('useQuizLinkShare', () => {
           language: 'es',
         },
         {
-          sessionMode: 'teacher',
+          sessionMode: 'student',
           sessionOptions: VIEW_ONLY_OPTIONS,
           attemptLimit: null,
         },
-        { widgetKind: 'review', initialStatus: 'paused', mode: 'view-only' }
+        { widgetKind: 'review', initialStatus: 'active', mode: 'view-only' }
       );
       expect(url).toBe(
         `${window.location.origin}/quiz?code=${encodeURIComponent('AB C/1')}`
@@ -192,12 +193,52 @@ describe('useQuizLinkShare', () => {
       expect(addToast).not.toHaveBeenCalled();
     });
 
+    it('never puts the widget into its loading screen, which would close the dialog', async () => {
+      createAssignment.mockResolvedValue({ id: 'asg-9', code: 'XYZ' });
+      let finishLoad: (data: QuizData) => void = () => undefined;
+      const load = new Promise<QuizData>((resolve) => {
+        finishLoad = resolve;
+      });
+      const { result } = renderHook(() => {
+        const loader = useQuizLoader({
+          quizzes: [meta('q1')],
+          loadQuizData: () => load,
+          saveDriveSnapshot: vi.fn(),
+          loadBankContent: vi.fn(),
+          loadBankContentsForQuiz,
+          setView: vi.fn(),
+          addToast,
+        });
+        const share = useQuizLinkShare({
+          ...loader,
+          quizzes: [meta('q1')],
+          addToast,
+          shareQuiz,
+          loadBankContentsForQuiz,
+          createAssignment,
+          shareAssignment,
+          kindTag: { widgetKind: 'quiz' },
+        });
+        return { ...share, loading: loader.loadingQuizData };
+      });
+      let url: Promise<string> = Promise.resolve('');
+      act(() => {
+        url = result.current.onCreateViewOnlyShare(meta('q1'));
+      });
+      expect(result.current.loading).toBe(false);
+      await act(async () => {
+        finishLoad(quizData('q1'));
+        await url;
+      });
+      await expect(url).resolves.toContain('/quiz?code=XYZ');
+    });
+
     it('resolves bank slots into the full pool before creating the share', async () => {
       const data = quizData('q1');
       const contents = new Map<string, BankContent>();
       const resolvedQuestions = [{ id: 'drawn-1' }, { id: 'drawn-2' }];
       const resolvedStimuli = [{ id: 'stim-1' }];
-      loadQuiz.mockResolvedValue(data);
+      loadQuizQuietly.mockResolvedValue(data);
       mockHasBankSlots.mockReturnValue(true);
       loadBankContentsForQuiz.mockResolvedValue(contents);
       mockResolve.mockReturnValue({
@@ -217,12 +258,12 @@ describe('useQuizLinkShare', () => {
           stimuli: resolvedStimuli,
         },
         expect.anything(),
-        { widgetKind: 'quiz', initialStatus: 'paused', mode: 'view-only' }
+        { widgetKind: 'quiz', initialStatus: 'active', mode: 'view-only' }
       );
     });
 
     it('throws when the quiz cannot be loaded', async () => {
-      loadQuiz.mockResolvedValue(null);
+      loadQuizQuietly.mockResolvedValue(null);
       await expect(render().onCreateViewOnlyShare(meta('q1'))).rejects.toThrow(
         'Failed to load quiz data'
       );
@@ -231,7 +272,7 @@ describe('useQuizLinkShare', () => {
     });
 
     it('lets a createAssignment failure reach the caller', async () => {
-      loadQuiz.mockResolvedValue(quizData('q1'));
+      loadQuizQuietly.mockResolvedValue(quizData('q1'));
       createAssignment.mockRejectedValue(new Error('rules said no'));
       await expect(render().onCreateViewOnlyShare(meta('q1'))).rejects.toThrow(
         'rules said no'
@@ -243,10 +284,10 @@ describe('useQuizLinkShare', () => {
   describe('onArchiveShare', () => {
     it('copies the assignment share link and confirms', async () => {
       const data = quizData('q1');
-      loadQuiz.mockResolvedValue(data);
+      loadQuizQuietly.mockResolvedValue(data);
       shareAssignment.mockResolvedValue('https://x/share/assignment/1');
       await render().onArchiveShare(assignment());
-      expect(loadQuiz).toHaveBeenCalledWith(
+      expect(loadQuizQuietly).toHaveBeenCalledWith(
         meta('q1', { districtOrigin: ['district-1'] })
       );
       expect(shareAssignment).toHaveBeenCalledWith(
@@ -264,7 +305,7 @@ describe('useQuizLinkShare', () => {
     });
 
     it('shows the link in a toast when the clipboard refuses', async () => {
-      loadQuiz.mockResolvedValue(quizData('q1'));
+      loadQuizQuietly.mockResolvedValue(quizData('q1'));
       shareAssignment.mockResolvedValue('https://x/share/assignment/1');
       writeText.mockRejectedValue(new Error('denied'));
       await render().onArchiveShare(assignment());
@@ -277,7 +318,7 @@ describe('useQuizLinkShare', () => {
 
     it('refuses when the quiz has left the library', async () => {
       await render().onArchiveShare(assignment({ quizId: 'gone' }));
-      expect(loadQuiz).not.toHaveBeenCalled();
+      expect(loadQuizQuietly).not.toHaveBeenCalled();
       expect(addToast).toHaveBeenCalledWith(
         'Quiz no longer in library — cannot share assignment.',
         'error'
@@ -285,14 +326,14 @@ describe('useQuizLinkShare', () => {
     });
 
     it('stops quietly when the quiz does not load', async () => {
-      loadQuiz.mockResolvedValue(null);
+      loadQuizQuietly.mockResolvedValue(null);
       await render().onArchiveShare(assignment());
       expect(shareAssignment).not.toHaveBeenCalled();
       expect(addToast).not.toHaveBeenCalled();
     });
 
     it('toasts the error message when sharing fails', async () => {
-      loadQuiz.mockResolvedValue(quizData('q1'));
+      loadQuizQuietly.mockResolvedValue(quizData('q1'));
       shareAssignment.mockRejectedValue(new Error('library content'));
       await render().onArchiveShare(assignment());
       expect(writeText).not.toHaveBeenCalled();
@@ -301,14 +342,14 @@ describe('useQuizLinkShare', () => {
     });
 
     it('toasts the error message when loading throws', async () => {
-      loadQuiz.mockRejectedValue(new Error('load broke'));
+      loadQuizQuietly.mockRejectedValue(new Error('load broke'));
       await render().onArchiveShare(assignment());
       expect(shareAssignment).not.toHaveBeenCalled();
       expect(addToast).toHaveBeenCalledWith('load broke', 'error');
     });
 
     it('falls back to "Share failed" for a non-Error rejection', async () => {
-      loadQuiz.mockResolvedValue(quizData('q1'));
+      loadQuizQuietly.mockResolvedValue(quizData('q1'));
       shareAssignment.mockRejectedValue('nope');
       await render().onArchiveShare(assignment());
       expect(addToast).toHaveBeenCalledWith('Share failed', 'error');

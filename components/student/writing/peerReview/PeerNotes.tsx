@@ -71,19 +71,17 @@ export const PeerNotes: React.FC<{
               </span>
             </button>
             <div className="mt-1 flex flex-wrap gap-1 pl-3">
-              {role === 'writer' && m.kind === 'edit' && (
+              {role === 'writer' && m.kind === 'edit' && canAccept && (
                 <>
-                  {canAccept && (
-                    // no-tour-anchor: student page; live tours run in the teacher app
-                    <button
-                      type="button"
-                      onClick={() => onAccept?.(m.id)}
-                      className={`${btn} text-emerald-800 hover:bg-emerald-50`}
-                    >
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                      {S.accept}
-                    </button>
-                  )}
+                  {/* no-tour-anchor: student page; live tours run in the teacher app */}
+                  <button
+                    type="button"
+                    onClick={() => onAccept?.(m.id)}
+                    className={`${btn} text-emerald-800 hover:bg-emerald-50`}
+                  >
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    {S.accept}
+                  </button>
                   {/* no-tour-anchor: student page; live tours run in the teacher app */}
                   <Button
                     type="button"

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { NumberLineWidget } from './Widget';
 import { WidgetData } from '@/types';
@@ -44,6 +44,30 @@ describe('NumberLineWidget', () => {
     expect(
       screen.getByRole('img', { name: /Number line from -10 to 10/i })
     ).toBeInTheDocument();
+  });
+
+  it('draws its arrowheads from its own markers when two are on the page', () => {
+    vi.spyOn(DashboardCanvasStore, 'useDashboardActions').mockReturnValue(
+      defaultDashboardMock
+    );
+    const { container } = render(
+      <>
+        <NumberLineWidget widget={baseWidget} />
+        <NumberLineWidget widget={{ ...baseWidget, id: 'test-widget-2' }} />
+      </>
+    );
+    const ids = [...container.querySelectorAll('marker')].map((m) => m.id);
+    expect(ids).toHaveLength(6);
+    expect(new Set(ids).size).toBe(6);
+    for (const svg of container.querySelectorAll('svg[role="img"]')) {
+      const axis = svg.querySelector('line[marker-start]');
+      for (const end of ['marker-start', 'marker-end']) {
+        const id = /^url\(#(.+)\)$/.exec(axis?.getAttribute(end) ?? '')?.[1];
+        expect([...svg.querySelectorAll('marker')].map((m) => m.id)).toContain(
+          id
+        );
+      }
+    }
   });
 
   it('renders endpoints correctly even if step does not perfectly align', () => {
@@ -254,5 +278,38 @@ describe('NumberLineWidget', () => {
     for (const label of labels) {
       expect(Number(label.getAttribute('y'))).toBeGreaterThanOrEqual(18);
     }
+  });
+
+  it('keeps the numbers on screen in a short window', () => {
+    vi.spyOn(DashboardCanvasStore, 'useDashboardActions').mockReturnValue(
+      defaultDashboardMock
+    );
+    let resize: (height: number) => void = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          resize = (height) =>
+            cb(
+              [{ contentRect: { width: 492, height } } as ResizeObserverEntry],
+              this
+            );
+        }
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
+    render(<NumberLineWidget widget={baseWidget} />);
+    act(() => resize(140));
+    const line = screen.getByRole('img');
+    const [, top, width, height] = (line.getAttribute('viewBox') ?? '')
+      .split(' ')
+      .map(Number);
+    expect([width, height]).toEqual([492, 140]);
+    const labelY = Number(screen.getByText('10').getAttribute('y'));
+    expect(labelY).toBeLessThan(top + height - 4);
+    expect(line.parentElement).toHaveClass('min-h-0');
+    vi.stubGlobal('ResizeObserver', ResizeObserverMock);
   });
 });

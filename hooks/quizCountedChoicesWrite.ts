@@ -121,11 +121,12 @@ export async function saveCountedChoices(opts: {
 
 export async function sessionNeedsCounts(
   sessionId: string,
-  changes: SectionRuleChanges
+  changes: SectionRuleChanges,
+  quiz: Pick<QuizData, 'questions'>
 ): Promise<boolean> {
   const snap = await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, sessionId));
   const session = snap.data() as QuizSession | undefined;
-  return sectionsWithRules(session?.sections, changes) !== null;
+  return sectionsWithRules(session?.sections, changes, quiz.questions) !== null;
 }
 
 export async function applySectionCounts(opts: {
@@ -136,7 +137,11 @@ export async function applySectionCounts(opts: {
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, opts.sessionId);
   const session = (await getDoc(sessionRef)).data() as QuizSession | undefined;
   if (!session) return;
-  const sections = sectionsWithRules(session.sections, opts.changes);
+  const sections = sectionsWithRules(
+    session.sections,
+    opts.changes,
+    opts.quiz.questions
+  );
   if (!sections) return;
   const assignmentSnap = await getDoc(
     doc(

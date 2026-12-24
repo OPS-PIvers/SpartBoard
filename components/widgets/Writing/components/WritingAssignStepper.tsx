@@ -272,6 +272,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
             onBack={() => setShowMods(false)}
             quizMode={false}
             writingMode
+            pageProtectionsAvailable
             speechToTextAvailable={
               auth?.canAccessFeature?.(SPEECH_TO_TEXT_FEATURE) === true
             }

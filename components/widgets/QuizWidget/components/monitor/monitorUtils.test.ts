@@ -205,6 +205,44 @@ describe('buildDistribution', () => {
     expect(dist.rows[1]).toEqual({ label: '1/4', count: 1, isCorrect: false });
   });
 
+  const answered = (answer: string) =>
+    response({ answers: [{ questionId: 'q1', answer, answeredAt: 1 }] });
+
+  it('counts the same Categorize sort once, whatever order the cards went in', () => {
+    const sort: QuizQuestion = {
+      ...q,
+      type: 'Categorize',
+      correctAnswer: 'oak:Plants|dog:Animals',
+      incorrectAnswers: [],
+    };
+    const dist = buildDistribution(
+      sort,
+      [
+        answered('oak:Plants|dog:Animals'),
+        answered('dog:Animals|oak:Plants'),
+        answered('dog:Plants'),
+      ],
+      grade
+    );
+    expect(dist.rows).toEqual([
+      { label: 'Plants: oak; Animals: dog', count: 2, isCorrect: true },
+      { label: 'Plants: dog', count: 1, isCorrect: false },
+    ]);
+  });
+
+  it('reads Matching and Ordering answers as words, not stored text', () => {
+    const label = (type: QuizQuestion['type'], answer: string) =>
+      buildDistribution(
+        { ...q, type, incorrectAnswers: [] },
+        [answered(answer)],
+        grade
+      ).rows[0].label;
+    expect(label('Matching', 'sun:star|moon:rock')).toBe(
+      'sun → star; moon → rock'
+    );
+    expect(label('Ordering', 'first|second')).toBe('1. first; 2. second');
+  });
+
   it('leaves out a paper answer that is not read yet', () => {
     const fib: QuizQuestion = { ...q, type: 'FIB', incorrectAnswers: [] };
     const unread = response({

@@ -33,6 +33,23 @@ const modal = (
   />
 );
 
+describe('SubmitReportModal buttons', () => {
+  it('keep the dialog padding below them while the form scrolls', () => {
+    render(
+      <SubmitReportModal
+        isOpen
+        onClose={vi.fn()}
+        onSubmit={vi.fn().mockResolvedValue(undefined)}
+        data={{ ...data, schoolSite: 'orono-intermediate-school' }}
+        isSubmitting={false}
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: 'Cancel' }).parentElement
+    ).toHaveClass('sticky', 'pb-6', '-mb-6');
+  });
+});
+
 describe('SubmitReportModal resend', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -73,5 +90,14 @@ describe('SubmitReportModal resend', () => {
     rerender(modal(false));
     rerender(modal(true));
     expect(screen.getByText('Lunch Count Already Sent')).toBeTruthy();
+  });
+
+  it('centers both screens in the dialog', () => {
+    render(modal());
+    const card = () =>
+      screen.getByRole('heading', { level: 3 }).closest('.shadow-2xl');
+    expect(card()).toHaveClass('w-full', 'mx-auto');
+    fireEvent.click(screen.getByText('Review and Resend'));
+    expect(card()).toHaveClass('w-full', 'mx-auto');
   });
 });

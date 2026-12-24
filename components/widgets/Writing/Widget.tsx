@@ -11,6 +11,7 @@ import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessio
 import { WritingManager } from './components/WritingManager';
 import { WritingMonitor } from './components/monitor/WritingMonitor';
 import { WritingResults } from './components/results/WritingResults';
+import { useResultsClass } from '@/components/common/library/assigned/resultsClass';
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 
 const usePageViews = (
@@ -46,7 +47,8 @@ const usePageViews = (
 const WritingMonitorView: React.FC<{
   widget: WidgetData;
   sessionId: string;
-}> = ({ widget, sessionId }) => {
+  initialClass: string | null;
+}> = ({ widget, sessionId, initialClass }) => {
   const { user } = useAuth();
   const { updateWidget } = useDashboard();
   const { records } = useWritingAssignmentSessions(user?.uid);
@@ -69,6 +71,7 @@ const WritingMonitorView: React.FC<{
         })
       }
       pageViews={pageViews}
+      initialClass={initialClass}
     />
   );
 };
@@ -76,7 +79,9 @@ const WritingMonitorView: React.FC<{
 const WritingResultsFace: React.FC<{
   widget: WidgetData;
   sessionId: string;
-}> = ({ widget, sessionId }) => {
+  initialClass: string | null;
+  onClassChange: (classKey: string | null) => void;
+}> = ({ widget, sessionId, initialClass, onClassChange }) => {
   const { updateWidget } = useDashboard();
   const config = widget.config as WritingConfig;
   const pageViews = usePageViews(widget, sessionId, 'results');
@@ -84,6 +89,8 @@ const WritingResultsFace: React.FC<{
     <WritingResults
       pageViews={pageViews}
       sessionId={sessionId}
+      initialClass={initialClass}
+      onClassChange={onClassChange}
       onBack={() => {
         const { resultsSessionId: _closed, ...rest } = config;
         updateWidget(widget.id, { config: { ...rest, view: 'manager' } });
@@ -100,6 +107,7 @@ export const WritingWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     config.view === 'results' ? config.resultsSessionId : undefined;
   const { user } = useAuth();
   const { updateWidget } = useDashboard();
+  const { classOf, setClass } = useResultsClass();
   const fromLibraryPage = use(AssignmentPageIntentContext) != null;
   const sessions = useWritingAssignmentSessions(
     fromLibraryPage ? user?.uid : undefined
@@ -121,11 +129,21 @@ export const WritingWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       contentClassName="flex-1 min-h-0"
       content={
         monitorId ? (
-          <WritingMonitorView widget={widget} sessionId={monitorId} />
+          <WritingMonitorView
+            key={monitorId}
+            widget={widget}
+            sessionId={monitorId}
+            initialClass={classOf(monitorId)}
+          />
         ) : resultsId ? (
-          <WritingResultsFace widget={widget} sessionId={resultsId} />
+          <WritingResultsFace
+            widget={widget}
+            sessionId={resultsId}
+            initialClass={classOf(resultsId)}
+            onClassChange={(classKey) => setClass(resultsId, classKey)}
+          />
         ) : (
-          <WritingManager widget={widget} />
+          <WritingManager widget={widget} onResultsClass={setClass} />
         )
       }
     />

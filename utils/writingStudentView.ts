@@ -146,8 +146,9 @@ export function deriveWritingView(args: {
   pointer: WritingPointerFacts | null;
   tab: WritingTabFacts;
   now: number;
+  paused?: boolean;
 }): WritingPageView {
-  const { session, response, pointer, tab, now } = args;
+  const { session, response, pointer, tab, now, paused = false } = args;
   const wordCount = countWords(tab.html);
   const base: WritingPageView = {
     mode: 'loading',
@@ -179,7 +180,11 @@ export function deriveWritingView(args: {
   if (closed) return { ...base, mode: 'closed', status };
   const mine = response.tabId === tab.myTabId || tab.claiming;
   if (!isWritingUnlocked(status) || !(tab.holding && mine))
-    return { ...base, mode: mine ? 'loading' : 'taken-over', status };
+    return {
+      ...base,
+      mode: mine || paused ? 'loading' : 'taken-over',
+      status,
+    };
   const { min, max } = wordLimitBounds(session);
   const tooShort =
     session.enforceWordLimit === true && min !== undefined && wordCount < min;
@@ -189,7 +194,7 @@ export function deriveWritingView(args: {
     ...base,
     mode: 'writing',
     status,
-    editable: !tab.turningIn,
+    editable: !tab.turningIn && !paused,
     showTurnIn: true,
     turnInBlockedBy:
       wordCount === 0

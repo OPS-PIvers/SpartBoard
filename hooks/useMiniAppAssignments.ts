@@ -18,11 +18,14 @@ import {
 } from '@/utils/assignmentClassEdit';
 import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
+import { audienceSessionFields } from '@/utils/staffAudience';
 import { invalidateSessionViewCount } from './useSessionViewCount';
 import type {
+  AssignmentAudience,
   AssignmentMode,
   MiniAppAssignment,
   MiniAppItem,
+  MiniAppSession,
   StudentOverride,
 } from '@/types';
 import { useSandboxedMiniAppAssignments } from './useTourSandboxed';
@@ -37,6 +40,7 @@ export interface CreateMiniAppAssignmentInput {
   assignmentName: string;
   rosterIds?: string[];
   mode?: AssignmentMode;
+  audience?: AssignmentAudience;
   targetMode?: 'class' | 'students';
   targetGroupIds?: string[];
   overridesBySourcedId?: Record<string, StudentOverride>;
@@ -108,10 +112,18 @@ export const useMiniAppAssignments = (
               const session = await getDoc(
                 doc(db, SESSIONS_COLLECTION, row.sessionId)
               );
-              if (session.data()?.resultsVersion === 2) {
+              const data = session.data() as
+                Partial<MiniAppSession> | undefined;
+              const missing = {
+                ...(data?.resultsVersion === 2
+                  ? { resultsVersion: 2 as const }
+                  : {}),
+                ...(row.audience ? {} : audienceSessionFields(data?.audience)),
+              };
+              if (Object.keys(missing).length > 0) {
                 await updateDoc(
                   doc(db, 'users', userId, ASSIGNMENTS_COLLECTION, row.id),
-                  { resultsVersion: 2 }
+                  missing
                 );
               }
             } catch (err) {
@@ -160,6 +172,7 @@ export const useMiniAppAssignments = (
         ...(cleanedRosterIds.length > 0 ? { rosterIds: cleanedRosterIds } : {}),
         submissionsEnabled: mode === 'submissions',
         mode,
+        ...audienceSessionFields(input.audience),
         ...(input.targetMode === 'students'
           ? { targetMode: 'students' as const }
           : {}),

@@ -246,14 +246,14 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
     () => new Map(sections.map((s) => [s.id, s])),
     [sections]
   );
-  const sectionCounts = useMemo(
-    () =>
-      sectionQuestionCounts(
-        order,
-        new Map(bankSlots.map((s) => [s.id, s.count ?? 0]))
-      ),
-    [order, bankSlots]
-  );
+  const [sectionCounts, sectionPartCounts] = useMemo(() => {
+    const slotCounts = new Map(bankSlots.map((s) => [s.id, s.count ?? 0]));
+    const groups = new Map(questions.map((q) => [q.id, q.partGroup]));
+    return [
+      sectionQuestionCounts(order, slotCounts, groups),
+      sectionQuestionCounts(order, slotCounts),
+    ];
+  }, [order, bankSlots, questions]);
   const lastSectionId = [...order]
     .reverse()
     .find((e) => e.kind === 'section')?.id;
@@ -514,6 +514,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
                   <SectionRow
                     section={section}
                     questionCount={sectionCounts.get(section.id) ?? 0}
+                    partCount={sectionPartCounts.get(section.id) ?? 0}
                     canStop={section.id !== lastSectionId}
                     scoringOn={sectionScoringOn}
                     onUpdate={updateSection}

@@ -181,6 +181,7 @@ function AssignedClassPane<R extends SplitRow>({
         icon={Inbox}
         title={`Nothing assigned to ${label}`}
         subtitle=""
+        titleClassName="text-slate-700"
       />
     );
   const sorted = [...entries].sort(

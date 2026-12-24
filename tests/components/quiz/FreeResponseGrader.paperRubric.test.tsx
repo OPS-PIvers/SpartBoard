@@ -252,6 +252,31 @@ describe('FreeResponseGrader paper rubrics', () => {
     expect(screen.queryByRole('button', { name: 'Clear override' })).toBeNull();
   });
 
+  const oneBlank = () =>
+    graded(2, [PAPER_SCORES[0]], {
+      scanId: 'scan1',
+      levels: [PAPER.levels[0]],
+    });
+
+  it('a category left blank on paper keeps the student ungraded', () => {
+    renderGrader(oneBlank());
+    expect(screen.getByText('0/1 graded')).toBeInTheDocument();
+    expect(screen.queryByText('Graded')).toBeNull();
+  });
+
+  it('filling the blank category updates the score and marks it graded', async () => {
+    const onSave = renderGrader(oneBlank());
+    pickLevel('Solid');
+    expect(screen.getByLabelText<HTMLInputElement>(/^Score$/).value).toBe('4');
+    await waitFor(() => expect(onSave).toHaveBeenCalled(), { timeout: 3000 });
+    expect(onSave.mock.calls[0][2].pointsAwarded).toBe(4);
+  });
+
+  it('counts a full rubric as graded', () => {
+    renderGrader(graded(3, PAPER_SCORES, PAPER));
+    expect(screen.getByText('1/1 graded')).toBeInTheDocument();
+  });
+
   it('ignores paper levels the rubric no longer has', () => {
     renderGrader(
       graded(

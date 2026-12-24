@@ -214,3 +214,46 @@ describe('a published quiz with nothing scored', () => {
     expect(screen.queryByText(/%/)).toBeNull();
   });
 });
+
+describe('a published score that includes points for submitting', () => {
+  const show = (status: 'completed' | 'in-progress') =>
+    render(
+      <PublishedScoreReview
+        session={{
+          ...SESSION,
+          status: 'ended',
+          sections: [
+            { id: 'r', title: 'Reading', questionIds: ['a'] },
+            {
+              id: 's',
+              title: 'Reflection',
+              questionIds: ['b'],
+              notScored: true,
+              awardPoints: 2,
+            },
+          ],
+        }}
+        myResponse={{
+          ...response({
+            status,
+            completedAttempts: 1,
+            score: 75,
+            scorePoints: { earned: 6, possible: 8, attempt: 1 },
+          }),
+          _responseKey: 'student-1',
+        }}
+        visibility="score-only"
+        pin=""
+      />
+    );
+
+  it('says how many points came from submitting', () => {
+    show('completed');
+    expect(screen.getByText('Includes 2 points for submitting.')).toBeVisible();
+  });
+
+  it('says nothing when the points were not given', () => {
+    show('in-progress');
+    expect(screen.queryByText(/for submitting/)).toBeNull();
+  });
+});

@@ -389,6 +389,27 @@ function refList(v: unknown): StudentTargetRef[] | undefined {
   return out;
 }
 
+const minuteOf = (ms: number) => Math.floor(ms / 60_000);
+
+function movedDues(session: Data, next: unknown): Data | null {
+  const stored = numberMap(session.dueAtByClassId);
+  const was = session.dueAt;
+  if (!stored || was === next) return null;
+  const entries = Object.entries(stored);
+  const shared = entries.filter(
+    ([, at]) => isNum(was) && minuteOf(at) === minuteOf(was)
+  );
+  const eachHasItsOwn =
+    shared.length === 0 ||
+    (shared.length === 1 && entries.every(([, at]) => at <= shared[0][1]));
+  const moving = new Set((eachHasItsOwn ? entries : shared).map(([id]) => id));
+  return Object.fromEntries(
+    entries.flatMap(([id, at]) =>
+      !moving.has(id) ? [[id, at]] : isNum(next) ? [[id, next]] : []
+    )
+  );
+}
+
 function patchPeriods(stored: unknown, patch: unknown): Data | null {
   if (typeof patch !== 'object' || patch === null) return null;
   if (typeof stored !== 'object' || stored === null) return null;
@@ -517,6 +538,10 @@ export async function handleUpdateWritingSession(
     const window = (d.window ?? {}) as Data;
     for (const k of WINDOW_KEYS)
       if (k in window) shared[k] = optTime(window[k]);
+    if ('dueAt' in shared) {
+      const dues = movedDues(session, shared.dueAt);
+      if (dues) shared.dueAtByClassId = dues;
+    }
     const periods = patchPeriods(session.periodAccess, d.periodAccess);
     if (periods) shared.periodAccess = periods;
     const sessionOnly: Data = {};

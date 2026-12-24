@@ -40,6 +40,18 @@ vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
   formatStudentName: () => '',
 }));
 
+vi.mock('@/components/widgets/QuizWidget/components/QuizMakeUp', () => ({
+  QuizMakeUp: (p: {
+    classKey: string;
+    classLabel: string;
+    close: () => Promise<void>;
+  }) => (
+    <div role="dialog" aria-label={`Make-up ${p.classLabel} ${p.classKey}`}>
+      <button onClick={() => void p.close()}>Skip and close</button>
+    </div>
+  ),
+}));
+
 vi.mock('@/hooks/useLtiSessionNames', () => ({
   useLtiSessionNames: () => new Map(),
 }));
@@ -159,6 +171,8 @@ function renderAssigned(opts: {
   periodNames: string[];
   status?: QuizSession['status'];
   assignedTab?: boolean;
+  pageViews?: boolean;
+  initialClass?: string | null;
 }) {
   const session = makeSession({
     sessionMode: 'student',
@@ -197,8 +211,10 @@ function renderAssigned(opts: {
       rosters={rosters}
       onUpdateConfig={vi.fn()}
       onBack={vi.fn()}
+      initialClass={opts.initialClass}
       assessmentOnly
       rosterTargets={{}}
+      pageViews={opts.pageViews ? <nav>Views</nav> : undefined}
       assignedTab={
         opts.assignedTab === false ? null : { assignment, lifecycle }
       }
@@ -231,6 +247,18 @@ describe('Quiz monitor on the Assigned tab', () => {
     ).toBeInTheDocument();
   });
 
+  it.each(['p2', 'P2'])(
+    'opens on the class it was given (%s), not the open one',
+    (initialClass) => {
+      renderAssigned({
+        periodAccess: twoClasses(),
+        periodNames: ['P1', 'P2'],
+        initialClass,
+      });
+      expect(screen.getByRole('combobox', { name: 'Class' })).toHaveValue('p2');
+    }
+  );
+
   it('opens the class picked in the menu', async () => {
     renderAssigned({ periodAccess: twoClasses(), periodNames: ['P1', 'P2'] });
     fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), {
@@ -258,6 +286,24 @@ describe('Quiz monitor on the Assigned tab', () => {
     expect(classActions.closeClass).not.toHaveBeenCalled();
     showConfirm.mockResolvedValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Close P1' }));
+    await waitFor(() =>
+      expect(classActions.closeClass).toHaveBeenCalledWith('p1')
+    );
+  });
+
+  it('closes through the same make-up step as the list on the assignment page', async () => {
+    renderAssigned({
+      periodAccess: twoClasses(),
+      periodNames: ['P1', 'P2'],
+      pageViews: true,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close P1' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Make-up P1 p1' })
+    ).toBeInTheDocument();
+    expect(showConfirm).not.toHaveBeenCalled();
+    expect(classActions.closeClass).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip and close' }));
     await waitFor(() =>
       expect(classActions.closeClass).toHaveBeenCalledWith('p1')
     );

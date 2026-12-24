@@ -203,10 +203,17 @@ export function hasNoMarkedVideoActivityScore(
 }
 
 export function isVideoActivityResponseAwaitingGrade(
-  questions: VideoActivityQuestion[],
+  questions: readonly VideoActivityQuestion[],
   response: Pick<VideoActivityResponse, 'answers' | 'grading'>
 ): boolean {
-  return questions.some((q) => {
+  return firstVideoAnswerToMark(questions, response) !== undefined;
+}
+
+export function firstVideoAnswerToMark(
+  questions: readonly VideoActivityQuestion[],
+  response: Pick<VideoActivityResponse, 'answers' | 'grading'>
+): string | undefined {
+  return questions.find((q) => {
     if (q.type !== 'SA') return false;
     const a = (response.answers ?? []).find((x) => x.questionId === q.id);
     return (
@@ -216,7 +223,7 @@ export function isVideoActivityResponseAwaitingGrade(
         currentShortAnswerGrading(response)?.[q.id]
       ).state === 'awaiting-grade'
     );
-  });
+  })?.id;
 }
 
 export function countVideoActivityAnswersToMark(

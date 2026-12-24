@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useState } from 'react';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { SAMPLE_ROSTERS } from './assignStepperTestRosters';
 import {
   modificationClassGroups,
@@ -9,6 +10,7 @@ import {
 import { ModificationGroupsStep } from './ModificationGroupsStep';
 import {
   newModificationGroup,
+  overrideForGroup,
   type ModificationGroup,
 } from './modificationGroups';
 
@@ -25,6 +27,11 @@ const rows = modificationRows({
   selectedRosterIds: ['c1'],
 });
 const classGroups = modificationClassGroups(SAMPLE_ROSTERS, ['c1'], rows);
+
+const authWith = (...features: string[]) =>
+  ({
+    canAccessFeature: (id: string) => features.includes(id),
+  }) as unknown as AuthContextType;
 
 let latest: ModificationGroup[] = [];
 const Host = () => {
@@ -77,5 +84,24 @@ describe('ModificationGroupsStep class groups', () => {
     expect(latest[0].studentKeys).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog', { name: 'Students' })).toBeNull();
+  });
+});
+
+describe('ModificationGroupsStep any browser', () => {
+  it('lets the picked students open a school-profile quiz in any browser', () => {
+    render(
+      <AuthContext.Provider value={authWith('require-school-profile')}>
+        <Host />
+      </AuthContext.Provider>
+    );
+    fireEvent.click(screen.getByRole('switch', { name: 'Allow any browser' }));
+    expect(overrideForGroup(latest[0], undefined)).toEqual({
+      skipSchoolProfile: true,
+    });
+  });
+
+  it('stays away without the feature', () => {
+    render(<Host />);
+    expect(screen.queryByText('Allow any browser')).toBeNull();
   });
 });

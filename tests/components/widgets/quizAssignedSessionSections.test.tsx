@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuizAssignment, QuizData, QuizMetadata } from '@/types';
+import { bankSlotKey, type BankContent } from '@/utils/questionBanks';
 import { useQuizAssignedRows } from '@/components/widgets/QuizWidget/components/QuizAssignedTab';
 
 const listeners = vi.hoisted(() => new Map<string, (snap: unknown) => void>());
@@ -44,7 +45,7 @@ const assignments = [
   } as QuizAssignment,
 ];
 const quizzes = [{ id: 'quiz-1', updatedAt: 1 } as QuizMetadata];
-const load = () =>
+const loadQuizFile = () =>
   Promise.resolve({
     questions: [{ id: 'q1', type: 'free-response', text: 'Why?' }],
     sections: [{ id: 's', title: 'Survey' }],
@@ -53,6 +54,7 @@ const load = () =>
       { kind: 'question', id: 'q1' },
     ],
   } as unknown as QuizData);
+const load = { loadQuizFile };
 
 const emit = (path: string, snap: unknown) =>
   act(() => listeners.get(path)?.(snap));
@@ -159,5 +161,195 @@ describe('Assigned rows with grade docs', () => {
     submit('in-progress');
     submit('completed');
     await waitFor(() => expect(needs()).toBe(1));
+  });
+});
+
+describe('Assigned rows score with the copy the class was given', () => {
+  const mc = (id: string, extra: object = {}) => ({
+    id,
+    type: 'MC',
+    text: id,
+    timeLimit: 0,
+    correctAnswer: 'Right',
+    incorrectAnswers: ['Wrong'],
+    ...extra,
+  });
+  const swapped = { correctAnswer: 'Wrong', incorrectAnswers: ['Right'] };
+  const slot = { id: 'slot', bankId: 'bank', mode: 'random', count: 1 };
+  const files: Record<string, object> = {
+    lib: { questions: [mc('b')] },
+    given: {
+      questions: [mc('a', { partGroup: 'g' }), mc('b', { partGroup: 'g' })],
+    },
+    'lib-bank': {
+      questions: [mc('b')],
+      bankSlots: [slot],
+      order: [
+        { kind: 'question', id: 'b' },
+        { kind: 'slot', id: 'slot' },
+      ],
+    },
+  };
+  const loadQuizFile = vi.fn((meta: QuizMetadata) =>
+    files[meta.driveFileId]
+      ? Promise.resolve(files[meta.driveFileId] as QuizData)
+      : Promise.reject(new Error('File not found'))
+  );
+  const loadBanks = vi.fn((quiz: Pick<QuizData, 'bankSlots'>) =>
+    Promise.resolve(
+      new Map(
+        (quiz.bankSlots ?? []).map((s) => [
+          bankSlotKey(s),
+          { id: 'bank', title: 'Bank', questions: [mc('a', swapped)] },
+        ])
+      ) as unknown as Map<string, BankContent>
+    )
+  );
+  const loaders = { loadQuizFile, loadBanks };
+  const row = (extra: object) =>
+    [{ ...assignments[0], ...extra }] as QuizAssignment[];
+  const quizMeta = (id: string, driveFileId: string) =>
+    ({ id, updatedAt: 7, driveFileId }) as QuizMetadata;
+  const metas = [
+    quizMeta('quiz-1', 'lib'),
+    quizMeta('quiz-bank', 'lib-bank'),
+    quizMeta('quiz-shared', 'lib'),
+  ];
+
+  beforeEach(() => {
+    listeners.clear();
+    vi.clearAllMocks();
+    access.sectionScoring = false;
+  });
+
+  const averages = async (list: QuizAssignment[]) => {
+    const { result } = renderHook(() =>
+      useQuizAssignedRows(list, metas, loaders, [])
+    );
+    for (const { id } of list)
+      emit(`quiz_sessions/${id}/responses`, {
+        docs: [
+          {
+            id: 's1',
+            data: () => ({
+              studentUid: 's1',
+              status: 'completed',
+              submittedAt: 1,
+              completedAttempts: 1,
+              answers: [
+                { questionId: 'a', answer: 'Wrong', answeredAt: 1 },
+                { questionId: 'b', answer: 'Right', answeredAt: 1 },
+              ],
+            }),
+          },
+        ],
+      });
+    const all = () =>
+      result.current.rows.map((r) => r.status.classes[0].avgPct);
+    await waitFor(() => expect(all()).not.toContain(null));
+    return all();
+  };
+
+  it('counts a question later deleted from the library quiz', async () => {
+    expect(await averages(row({ frozenDriveFileId: 'given' }))).toEqual([50]);
+  });
+
+  it('uses the library quiz when no copy was kept', async () => {
+    expect(await averages(row({}))).toEqual([100]);
+  });
+
+  it('uses the library quiz when the copy cannot be read', async () => {
+    expect(await averages(row({ frozenDriveFileId: 'gone' }))).toEqual([100]);
+  });
+
+  it('applies answer key fixes made in a question bank', async () => {
+    const given = { quizId: 'quiz-bank', resolvedDriveFileId: 'given' };
+    expect(await averages(row(given))).toEqual([100]);
+  });
+
+  it('downloads the library quiz once for many assignments', async () => {
+    const list = ['a1', 'a2', 'a3'].flatMap((id) =>
+      row({ id, quizId: 'quiz-shared', frozenDriveFileId: `missing-${id}` })
+    );
+    expect(await averages(list)).toEqual([100, 100, 100]);
+    const library = loadQuizFile.mock.calls.filter(
+      ([meta]) => meta.driveFileId === 'lib'
+    );
+    expect(library).toHaveLength(1);
+  });
+});
+
+describe('Assigned rows with a partly filled rubric', () => {
+  const rubricSnapshot = {
+    id: 'r1',
+    title: 'Essay',
+    criteria: ['claim', 'evidence'].map((id) => ({
+      id,
+      name: id,
+      levels: [{ id: `${id}-4`, label: 'Exceeds', points: 4 }],
+    })),
+  };
+  const loadRubricFile = () =>
+    Promise.resolve({
+      questions: [
+        {
+          id: 'q1',
+          type: 'free-response',
+          text: 'Why?',
+          points: 8,
+          rubricSnapshot,
+        },
+      ],
+    } as unknown as QuizData);
+  const loadRubricQuiz = { loadQuizFile: loadRubricFile };
+  const submitPartial = () =>
+    emit(RESPONSES, {
+      docs: [
+        {
+          id: 's1',
+          data: () => ({
+            studentUid: 's1',
+            status: 'completed',
+            answers: [{ questionId: 'q1', answer: 'Because', answeredAt: 1 }],
+            grading: {
+              q1: {
+                pointsAwarded: 4,
+                gradedBy: 't',
+                gradedAt: 2,
+                rubricScores: [
+                  { criterionId: 'claim', levelId: 'claim-4', points: 4 },
+                ],
+              },
+            },
+          }),
+        },
+      ],
+    });
+
+  beforeEach(() => {
+    listeners.clear();
+    access.sectionScoring = false;
+  });
+
+  it('still counts it to grade on a finished assignment opened after a reload', async () => {
+    const finished = [
+      {
+        ...assignments[0],
+        id: 'a1',
+        quizId: 'quiz-rubric',
+        status: 'inactive',
+        scoreVisibility: 'score-only',
+      } as QuizAssignment,
+    ];
+    const metas = [{ id: 'quiz-rubric', updatedAt: 1 } as QuizMetadata];
+    const { result } = renderHook(() =>
+      useQuizAssignedRows(finished, metas, loadRubricQuiz, [])
+    );
+    expect(listeners.has(RESPONSES)).toBe(false);
+    act(() => result.current.askCounts('a1'));
+    submitPartial();
+    await waitFor(() =>
+      expect(result.current.rows[0].status.classes[0].toGrade).toBe(1)
+    );
   });
 });

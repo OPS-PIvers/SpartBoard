@@ -46,8 +46,13 @@ import {
 import { FlashcardResultsScreen } from './FlashcardResultsScreen';
 import { useSyncPlcFlashcardResult } from './useSyncPlcFlashcardResult';
 import { lastFirst } from '@/utils/studentName';
+import { getLocalIsoDate } from '@/utils/localDate';
+import { notStartedStudents } from '@/components/widgets/QuizWidget/components/monitor/notStartedRows';
 import { Spinner } from '@/components/common/Spinner';
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
+import { RunMakeUp } from '@/components/common/library/assigned/RunMakeUp';
+import type { AssignmentLifecycle } from '@/hooks/useAssignmentClassActions';
+import { FLASHCARD_CLASS_COLLECTIONS } from '../utils/flashcardClassLifecycle';
 
 interface FlashcardResultsViewProps {
   assignment: FlashcardAssignment;
@@ -59,6 +64,8 @@ interface FlashcardResultsViewProps {
   screen?: 'monitor' | 'results';
   onEditSettings?: () => void;
   onScreen?: (screen: 'monitor' | 'results') => void;
+  initialClass?: string | null;
+  makeUpLifecycle?: AssignmentLifecycle;
 }
 
 export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
@@ -71,6 +78,8 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   screen = 'monitor',
   onEditSettings,
   onScreen,
+  initialClass = null,
+  makeUpLifecycle,
 }) => {
   const { orgId, canAccessFeature } = useAuth();
   const { rosters, addToast } = useDashboard();
@@ -93,7 +102,15 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     results,
     syncPlcShare && !loading && !error && !session?.plcId
   );
-  const [classFilter, setClassFilter] = useState<string | null>(null);
+  const [classFilters, setClassFilters] = useState<
+    Record<'monitor' | 'results', string | null>
+  >({
+    monitor: screen === 'monitor' ? initialClass : null,
+    results: initialClass,
+  });
+  const classFilter = classFilters[screen];
+  const setClassFilter = (classId: string | null) =>
+    setClassFilters((prev) => ({ ...prev, [screen]: classId }));
   const now = useMinuteClock();
   const perPeriod =
     !!session && hasPeriodAccess(session) && session.status !== 'ended';
@@ -155,11 +172,13 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     () => session?.classIds ?? assignment.classIds ?? [],
     [assignment.classIds, session?.classIds]
   );
-  const { byStudentUid } = useAssignmentPseudonymsMulti(
+  const classLookup = useAssignmentPseudonymsMulti(
     assignment.sessionId,
     classIds,
     orgId
   );
+
+  const { byStudentUid } = classLookup;
 
   const classLabels = useMemo(() => {
     const labels: Record<string, string> = {};
@@ -214,6 +233,42 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
       (classId: string): string =>
         classLabels[classId] ?? classId,
     [classLabels]
+  );
+
+  const notStarted = useMemo(
+    () =>
+      session
+        ? notStartedStudents({
+            session: {
+              rosterIds: session.rosterIds ?? assignment.rosterIds,
+              classIds,
+              periodNames: session.periodNames,
+              individualTargeting: session.individualTargeting,
+            },
+            rosters,
+            responses: results,
+            targets: assignment,
+            byStudentUid,
+            targetRefKeyByStudentUid: classLookup.targetRefKeyByStudentUid,
+            lookup: classLookup,
+            nameFor,
+            today: session.status === 'ended' ? '' : getLocalIsoDate(),
+            orgId,
+            inClass: (s) => !activeFilter || s.periodKey === activeFilter,
+          })
+        : undefined,
+    [
+      session,
+      assignment,
+      classIds,
+      rosters,
+      results,
+      byStudentUid,
+      classLookup,
+      nameFor,
+      orgId,
+      activeFilter,
+    ]
   );
 
   const testsByStudent = useMemo(() => {
@@ -288,8 +343,14 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     }
   };
 
+  const closeOffersMakeUp =
+    !!makeUpLifecycle &&
+    canAccessFeature('assignment-page') &&
+    Object.keys(assignment.periodAccess ?? {}).length > 0;
+  const [makingUp, setMakingUp] = useState(false);
   const handleCloseAll = async (onConfirmed: () => void): Promise<void> => {
     if (!onEnd) return;
+    if (closeOffersMakeUp) return setMakingUp(true);
     const confirmed = await confirmCloseAll(showConfirm, assignment.setTitle);
     if (!confirmed) return;
     onConfirmed();
@@ -355,7 +416,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
         view={current}
         onView={(next) => {
           if (next === current) return;
-          setClassFilter(null);
           onScreen(next === 'students' ? 'monitor' : 'results');
         }}
         tourWidgetType="flashcards"
@@ -391,6 +451,7 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
                   ? 'ended'
                   : 'active'
               }
+              periodAccess={session.periodAccess}
               selectAnchor={tourTypeAttr(
                 'flashcards.class-picker',
                 'flashcards'
@@ -445,75 +506,100 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
         />
       ) : null;
     return (
-      <FlashcardMonitor
-        assignment={assignment}
-        session={session}
-        results={visibleResults}
-        tests={testsByStudent}
-        nameFor={nameFor}
-        sortNameFor={(uid) => lastFirst(byStudentUid.get(uid)) || undefined}
-        now={now}
-        speakLanguage={speakLanguage}
-        onBack={onBack}
-        onResetStudent={(uid) => void handleRemove(uid)}
-        unlockFor={(uid) =>
-          results.some((r) => r.studentUid === uid && r.resultsLockedOut)
-            ? () =>
-                void unlockResults(uid)
-                  .then(() => addToast('Results unlocked.', 'success'))
-                  .catch((unlockError: unknown) => {
-                    logError('FlashcardResultsView.unlockResults', unlockError);
-                    addToast('Could not unlock results. Try again.', 'error');
-                  })
-            : undefined
-        }
-        unlockAttemptFor={(uid) => {
-          const r = results.find((x) => x.studentUid === uid);
-          return session.rules &&
-            typeof r?.submittedAt === 'number' &&
-            (r.forcedSubmit === 'tab' || !canTryAgain(session, r))
-            ? rowActionOn
-              ? labelled(
-                  () =>
-                    void handleUnlockAttempt(
-                      uid,
+      <>
+        <FlashcardMonitor
+          assignment={assignment}
+          session={session}
+          results={visibleResults}
+          notStarted={notStarted}
+          tests={testsByStudent}
+          nameFor={nameFor}
+          sortNameFor={(uid) => lastFirst(byStudentUid.get(uid)) || undefined}
+          now={now}
+          speakLanguage={speakLanguage}
+          onBack={onBack}
+          onResetStudent={(uid) => void handleRemove(uid)}
+          unlockFor={(uid) =>
+            results.some((r) => r.studentUid === uid && r.resultsLockedOut)
+              ? () =>
+                  void unlockResults(uid)
+                    .then(() => addToast('Results unlocked.', 'success'))
+                    .catch((unlockError: unknown) => {
+                      logError(
+                        'FlashcardResultsView.unlockResults',
+                        unlockError
+                      );
+                      addToast('Could not unlock results. Try again.', 'error');
+                    })
+              : undefined
+          }
+          unlockAttemptFor={(uid) => {
+            const r = results.find((x) => x.studentUid === uid);
+            return session.rules &&
+              typeof r?.submittedAt === 'number' &&
+              (r.forcedSubmit === 'tab' || !canTryAgain(session, r))
+              ? rowActionOn
+                ? labelled(
+                    () =>
+                      void handleUnlockAttempt(
+                        uid,
+                        r.forcedSubmit === 'tab' ? 'unlock' : 'unsubmit'
+                      ),
+                    STUDENT_ROW_ACTION_LABEL[
                       r.forcedSubmit === 'tab' ? 'unlock' : 'unsubmit'
-                    ),
-                  STUDENT_ROW_ACTION_LABEL[
-                    r.forcedSubmit === 'tab' ? 'unlock' : 'unsubmit'
-                  ]
-                )
-              : () => void handleUnlockAttempt(uid)
-            : undefined;
-        }}
-        onClearHand={handleClearHand}
-        prefs={monitorPrefs}
-        onUpdatePrefs={onUpdateMonitorPrefs}
-        onResolveFlag={handleResolveFlag}
-        letInFor={letInFor}
-        onPause={
-          rowActionOn && session.status !== 'ended'
-            ? (uid, paused) =>
-                void handlePause(
-                  uid,
-                  paused,
-                  results.find((r) => r.studentUid === uid)?.classId
-                )
-            : undefined
-        }
-        onEnd={onEnd ? handleCloseAll : undefined}
-        onEditSettings={session.status !== 'ended' ? onEditSettings : undefined}
-        classControls={classControls}
-        pageViews={pageViews('students')}
-        launchedBy={
-          assignment.launchedBy ? (
-            <LaunchedBySubTag
-              launchedBy={assignment.launchedBy}
-              at={assignment.createdAt}
-            />
-          ) : null
-        }
-      />
+                    ]
+                  )
+                : () => void handleUnlockAttempt(uid)
+              : undefined;
+          }}
+          onClearHand={handleClearHand}
+          prefs={monitorPrefs}
+          onUpdatePrefs={onUpdateMonitorPrefs}
+          onResolveFlag={handleResolveFlag}
+          letInFor={letInFor}
+          onPause={
+            rowActionOn && session.status !== 'ended'
+              ? (uid, paused) =>
+                  void handlePause(
+                    uid,
+                    paused,
+                    results.find((r) => r.studentUid === uid)?.classId
+                  )
+              : undefined
+          }
+          onEnd={onEnd ? handleCloseAll : undefined}
+          onEditSettings={
+            session.status !== 'ended' ? onEditSettings : undefined
+          }
+          classControls={classControls}
+          pageViews={pageViews('students')}
+          launchedBy={
+            assignment.launchedBy ? (
+              <LaunchedBySubTag
+                launchedBy={assignment.launchedBy}
+                at={assignment.createdAt}
+              />
+            ) : null
+          }
+        />
+        {makingUp && makeUpLifecycle && (
+          <RunMakeUp
+            kind="flashcards"
+            run={assignment}
+            title={assignment.setTitle || 'Untitled set'}
+            accent={LIBRARY_HEADER_ACCENTS.flashcards}
+            classKey={null}
+            collections={FLASHCARD_CLASS_COLLECTIONS}
+            lifecycle={makeUpLifecycle}
+            rosters={rosters}
+            onDone={(closed) => {
+              setMakingUp(false);
+              if (closed)
+                addToast(`“${assignment.setTitle}” closed.`, 'success');
+            }}
+          />
+        )}
+      </>
     );
   }
 

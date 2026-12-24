@@ -148,7 +148,8 @@ interface ContextSnapshot {
     }>,
     opts?: { skipHistory?: boolean; joinHistory?: boolean }
   ) => void;
-  removeWidget: (id: string) => void;
+  addWidget: ReturnType<typeof useDashboard>['addWidget'];
+  removeWidget: (id: string, opts?: { forget?: boolean }) => void;
   clearAllWidgets: () => void;
   undoWidgets: (boardId?: string) => void;
   redoWidgets: (boardId?: string) => void;
@@ -170,6 +171,7 @@ const TestConsumer: React.FC<{
       loading: ctx.loading,
       updateWidget: ctx.updateWidget,
       updateWidgets: ctx.updateWidgets,
+      addWidget: ctx.addWidget,
       removeWidget: ctx.removeWidget,
       clearAllWidgets: ctx.clearAllWidgets,
       undoWidgets: ctx.undoWidgets,
@@ -276,6 +278,24 @@ describe('DashboardContext widget undo/redo', () => {
     act(() => stateRef.current?.redoWidgets());
     expect(widgetIds(stateRef)).toEqual(['w1']);
     expect(stateRef.current?.canRedo).toBe(false);
+  });
+
+  it('leaves no undo step for a widget a cancelled import added', async () => {
+    const stateRef = setup();
+    await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
+    act(() => stateRef.current?.updateWidget('w1', { x: 100 }));
+    act(() => stateRef.current?.addWidget('text', { id: 'imported' }));
+    act(() => stateRef.current?.updateWidget('imported', { x: 40 }));
+    expect(widgetIds(stateRef)).toEqual(['w1', 'imported']);
+
+    act(() => stateRef.current?.removeWidget('imported', { forget: true }));
+    expect(widgetIds(stateRef)).toEqual(['w1']);
+    act(() => stateRef.current?.undoWidgets());
+    expect(widgetIds(stateRef)).toEqual(['w1']);
+    expect(stateRef.current?.activeDashboard?.widgets[0].x).not.toBe(100);
+    expect(stateRef.current?.canUndo).toBe(false);
+    act(() => stateRef.current?.redoWidgets());
+    expect(widgetIds(stateRef)).toEqual(['w1']);
   });
 
   it('undoes clear-all in one step', async () => {

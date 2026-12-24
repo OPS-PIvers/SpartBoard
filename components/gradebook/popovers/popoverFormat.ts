@@ -5,9 +5,18 @@ import {
   type GradebookKind,
 } from '@/utils/gradebook/gradebookCore';
 
-export function daysLate(submittedAt: number, dueAt: number): number {
-  if (submittedAt <= dueAt + ON_TIME_CUSHION_MS) return 0;
-  return Math.ceil((submittedAt - dueAt) / 86_400_000);
+const LATE_UNITS = [
+  { ms: 86_400_000, name: 'day' },
+  { ms: 3_600_000, name: 'hour' },
+  { ms: 60_000, name: 'minute' },
+];
+
+export function lateLabel(submittedAt: number, dueAt: number): string | null {
+  const late = submittedAt - dueAt;
+  const unit = LATE_UNITS.find((u) => late >= u.ms);
+  if (late <= ON_TIME_CUSHION_MS || !unit) return null;
+  const n = Math.floor(late / unit.ms);
+  return `${n} ${unit.name}${n === 1 ? '' : 's'} late`;
 }
 
 export const KIND_LABELS: Record<GradebookKind, string> = {

@@ -8,6 +8,7 @@ import type {
   SubShareFlashcardSetView,
   WidgetData,
 } from '@/types';
+import { useResultsClass } from '@/components/common/library/assigned/resultsClass';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useSubShareFlashcards } from './useSubShareFlashcards';
@@ -70,10 +71,13 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
   };
   const importHandoff = useImportHandoff(widget.id);
 
+  const { classOf, setClass } = useResultsClass();
   const showResults = (
     assignment: FlashcardAssignment,
-    resultsScreen: 'monitor' | 'results' = 'monitor'
+    resultsScreen: 'monitor' | 'results' = 'monitor',
+    classKey: string | null = null
   ): void => {
+    setClass(assignment.id, classKey);
     updateWidget(widget.id, {
       config: {
         ...config,
@@ -273,7 +277,9 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
                 onEnd={() =>
                   controller.assignmentsApi.endAssignment(openResults.id)
                 }
+                makeUpLifecycle={controller.libraryProps.classLifecycle}
                 screen={config.resultsScreen}
+                initialClass={classOf(openResults.id)}
                 monitorPrefs={config}
                 onUpdateMonitorPrefs={(updates) =>
                   updateWidget(widget.id, { config: updates })

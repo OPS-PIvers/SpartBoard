@@ -19,8 +19,7 @@ import type {
   ClassRoster,
   FlashcardProgress,
   GuidedLearningResponse,
-  QuizMetadata,
-  VideoActivityResponse,
+  MiniAppSubmission,
   WritingResponse,
 } from '@/types';
 import {
@@ -36,6 +35,8 @@ import {
   useQuizAssignedRows,
   type QuizAssignedRowModel,
 } from '@/components/widgets/QuizWidget/components/QuizAssignedTab';
+import { useAssignedQuizLoaders } from '@/components/widgets/QuizWidget/components/assignedGradingQuiz';
+import { useQuestionBanks } from '@/hooks/useQuestionBanks';
 import { useQuiz } from '@/hooks/useQuiz';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
@@ -62,9 +63,11 @@ import {
   flashcardAssignedResponse,
   guidedLearningAssignedResponse,
   miniAppAssignedResponse,
-  videoActivityAssignedResponse,
   writingAssignedResponse,
 } from '@/utils/assignedAdapters';
+import { useVideoAssignedCounts } from '@/components/widgets/VideoActivityWidget/components/vaAssignedCounts';
+import { useGrading } from '@/components/widgets/Writing/components/writingAssignedRules';
+import type { WritingGradingField } from '@/components/widgets/Writing/components/writingAssignedFixture';
 import { logError } from '@/utils/logError';
 import {
   useKindActions,
@@ -92,12 +95,18 @@ const HUB_MAIN_KINDS: readonly AssignedActionKind[] = [
   'choose-class',
 ];
 
+const PAGE_MAIN_KINDS: readonly AssignedActionKind[] = [
+  ...HUB_MAIN_KINDS,
+  'grade',
+];
+
 interface OtherRowModel {
   id: string;
   kind: OtherKind;
   title: string;
   status: AssignedStatus;
   run: OtherRun;
+  needsGrading: number | null;
   picked: PickedStudents | null;
 }
 
@@ -115,6 +124,8 @@ function wantsLiveData(run: OtherRun): boolean {
     Object.values(run.periodAccess ?? {}).some((r) => r.closedAt != null)
   );
 }
+
+const UNGRADED: WritingGradingField = { grading: { mode: 'ungraded' } };
 
 const miniAppByClass = (kind: OtherKind, run: OtherRun) =>
   kind === 'mini-app' && Object.keys(run.periodAccess ?? {}).length > 1;
@@ -163,20 +174,12 @@ function useResponsesByPath(paths: readonly string[]) {
 }
 
 function tally(
-  kind: OtherKind,
+  kind: Exclude<OtherKind, 'video-activity'>,
   docs: readonly unknown[],
-  onlyClass?: string
+  onlyClass?: string,
+  writing?: WritingGradingField | null
 ): { responses: AssignedResponse[]; needsGrading: number | null } {
   switch (kind) {
-    case 'video-activity': {
-      const responses = (docs as VideoActivityResponse[]).map(
-        videoActivityAssignedResponse
-      );
-      return {
-        responses,
-        needsGrading: responses.some((r) => r.submitted) ? null : 0,
-      };
-    }
     case 'guided-learning':
       return {
         responses: (docs as GuidedLearningResponse[]).map(
@@ -186,7 +189,9 @@ function tally(
       };
     case 'mini-app':
       return {
-        responses: docs.map(() => miniAppAssignedResponse(onlyClass)),
+        responses: (docs as MiniAppSubmission[]).map((d) =>
+          miniAppAssignedResponse(onlyClass, undefined, undefined, d.staffEmail)
+        ),
         needsGrading: 0,
       };
     case 'flashcards':
@@ -205,13 +210,21 @@ function tally(
         needsGrading: 0,
       };
     }
-    case 'writing':
+    case 'writing': {
+      const graded = writing ? writing.grading.mode !== 'ungraded' : null;
+      const waiting = (r: WritingResponse) => r.status === 'turned-in';
+      const list = docs as WritingResponse[];
       return {
-        responses: (docs as WritingResponse[]).map(writingAssignedResponse),
-        needsGrading: (docs as WritingResponse[]).filter(
-          (r) => r.status === 'turned-in'
-        ).length,
+        responses: list.map((r) => {
+          const base = writingAssignedResponse(r);
+          return base.submitted && graded != null
+            ? { ...base, needsGrade: graded && waiting(r) }
+            : base;
+        }),
+        needsGrading:
+          graded == null ? null : graded ? list.filter(waiting).length : 0,
       };
+    }
   }
 }
 
@@ -222,6 +235,7 @@ interface HubAssignedListProps {
   rosters: ClassRoster[];
   selectedId: string | null;
   onSelect: (id: string, open?: boolean) => void;
+  opensPages?: boolean;
   kindLabel: (kind: AssignmentKind) => string;
 }
 
@@ -236,6 +250,7 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
   rosters,
   selectedId,
   onSelect,
+  opensPages = false,
   kindLabel,
 }) => {
   const { user, featurePermissions } = useAuth();
@@ -244,15 +259,18 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
   const library = useQuiz(fixture ? undefined : uid);
   const quizzes = fixture?.quizzes ?? library.quizzes;
   const loadQuizData = fixture?.loadQuizData ?? library.loadQuizData;
-  const loadQuiz = useMemo(
-    () => (meta: QuizMetadata) => loadQuizData(meta.driveFileId),
-    [loadQuizData]
-  );
+  const { loadBankData } = useQuestionBanks(undefined);
+  const quizLoaders = useAssignedQuizLoaders(uid, loadQuizData, loadBankData);
   const {
     rows: quizRows,
     now,
     askCounts: askQuizCounts,
-  } = useQuizAssignedRows(sources.quiz.assignments, quizzes, loadQuiz, rosters);
+  } = useQuizAssignedRows(
+    sources.quiz.assignments,
+    quizzes,
+    quizLoaders,
+    rosters
+  );
 
   const runs = useOtherRuns(sources);
   const [asked, askOtherCounts] = useAskedCounts();
@@ -264,50 +282,103 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
     [askQuizCounts, askOtherCounts]
   );
 
-  const loadedPaths = useMemo(
-    () =>
-      runs
-        .filter((r) => wantsLiveData(r.run) || asked.has(r.run.id))
-        .map((r) => pathOf(r.kind, r.run.sessionId ?? r.run.id)),
+  const loadedRuns = useMemo(
+    () => runs.filter((r) => wantsLiveData(r.run) || asked.has(r.run.id)),
     [runs, asked]
   );
+  const loadedPaths = useMemo(
+    () =>
+      loadedRuns
+        .filter((r) => r.kind !== 'video-activity')
+        .map((r) => pathOf(r.kind, r.run.sessionId ?? r.run.id)),
+    [loadedRuns]
+  );
   const responsesByPath = useResponsesByPath(loadedPaths);
+  const videoCounts = useVideoAssignedCounts(
+    sources.videoActivity.assignments,
+    useMemo(
+      () =>
+        loadedRuns
+          .filter((r) => r.kind === 'video-activity')
+          .map((r) => r.run.id),
+      [loadedRuns]
+    ),
+    now
+  );
+  const writingGrading = useGrading(
+    useMemo(
+      () =>
+        runs
+          .filter((r) => r.kind === 'writing' && wantsLiveData(r.run))
+          .map((r) => r.run.id),
+      [runs]
+    )
+  );
 
   const otherRows = useMemo<OtherRowModel[]>(
     () =>
       runs.map(({ kind, title, run, adapt }) => {
         const live = wantsLiveData(run);
-        const loaded =
-          live || asked.has(run.id)
-            ? (responsesByPath[pathOf(kind, run.sessionId ?? run.id)] ?? null)
-            : null;
-        const docs = live ? loaded : (loaded ?? []);
+        const writing =
+          kind !== 'writing'
+            ? null
+            : live
+              ? (writingGrading[run.id] ?? null)
+              : UNGRADED;
         const classKeys = Object.keys(run.periodAccess ?? {});
-        const counted = docs
-          ? tally(kind, docs, classKeys.length === 1 ? classKeys[0] : undefined)
-          : null;
-        if (counted && miniAppByClass(kind, run) && run.resultsVersion === 2)
-          counted.needsGrading = docs && docs.length > 0 ? null : 0;
+        const docs =
+          kind !== 'video-activity' && (live || asked.has(run.id))
+            ? responsesByPath[pathOf(kind, run.sessionId ?? run.id)]
+            : undefined;
+        const loaded =
+          kind === 'video-activity'
+            ? videoCounts[run.id]
+            : docs &&
+              tally(
+                kind,
+                docs,
+                classKeys.length === 1 ? classKeys[0] : undefined,
+                writing
+              );
+        const counted =
+          loaded ?? (live ? null : { responses: [], needsGrading: 0 });
+        const byClassApp =
+          miniAppByClass(kind, run) && run.resultsVersion === 2;
+        const needsGrading = !live
+          ? 0
+          : byClassApp && docs?.length
+            ? null
+            : (counted?.needsGrading ?? null);
         const picked = pickedStudents(run, rosters);
         const extras: AssignedExtras = {
           responses: counted?.responses ?? null,
-          needsGrading: live ? (counted?.needsGrading ?? null) : 0,
+          needsGrading,
           countsKnown: loaded != null,
           classSizes: assignedClassSizes(run, rosters),
           bellFor: (access) =>
             todaysBell(access, rosters, featurePermissions, now),
         };
-        const input = adapt(extras);
+        const input = adapt(extras, writing);
         return {
           id: run.id,
           kind,
           title,
           run,
+          needsGrading,
           status: deriveAssignedStatus(input, now),
           picked,
         };
       }),
-    [runs, responsesByPath, rosters, featurePermissions, now, asked]
+    [
+      runs,
+      responsesByPath,
+      videoCounts,
+      writingGrading,
+      rosters,
+      featurePermissions,
+      now,
+      asked,
+    ]
   );
 
   const items = useMemo<HubItem[]>(() => {
@@ -361,7 +432,7 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
               legacyPrimary={() => null}
               menu={() => []}
               tourWidgetType={HUB}
-              mainKinds={HUB_MAIN_KINDS}
+              mainKinds={opensPages ? PAGE_MAIN_KINDS : HUB_MAIN_KINDS}
               meta={<KindMeta label={kindLabel('quiz')} />}
               selected={selectedId === item.quiz.id}
               onSelect={pick(item.quiz.id)}
@@ -374,6 +445,7 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
               now={now}
               rosters={rosters}
               actions={kindActions[item.other.kind] ?? null}
+              mainKinds={opensPages ? PAGE_MAIN_KINDS : HUB_MAIN_KINDS}
               meta={<KindMeta label={kindLabel(item.other.kind)} />}
               selected={selectedId === item.other.id}
               onSelect={pick(item.other.id)}
@@ -405,6 +477,7 @@ interface OtherRowHostProps {
     collections: AssignmentClassCollections;
     lifecycle: AssignmentLifecycle;
   } | null;
+  mainKinds: readonly AssignedActionKind[];
   meta: React.ReactNode;
   selected: boolean;
   onSelect: () => void;
@@ -418,6 +491,7 @@ const OtherRowHost: React.FC<OtherRowHostProps> = ({
   now,
   rosters,
   actions,
+  mainKinds,
   meta,
   selected,
   onSelect,
@@ -512,8 +586,8 @@ const OtherRowHost: React.FC<OtherRowHostProps> = ({
     : [];
 
   const acts =
-    HUB_MAIN_KINDS.includes(status.action.kind) &&
-    (hasActions || status.action.kind === 'monitor');
+    mainKinds.includes(status.action.kind) &&
+    (hasActions || ['monitor', 'grade'].includes(status.action.kind));
   const onMain = () => {
     const { kind, classKey } = status.action;
     if (kind === 'open' || kind === 'resume') onClassAction(kind, classKey);
@@ -535,7 +609,9 @@ const OtherRowHost: React.FC<OtherRowHostProps> = ({
         title={title}
         status={status}
         nowMs={now}
-        mainLabel={acts ? mainActionLabel(status.action, null) : null}
+        mainLabel={
+          acts ? mainActionLabel(status.action, row.needsGrading) : null
+        }
         onMain={onMain}
         onClassAction={onClassAction}
         classControls={hasActions}

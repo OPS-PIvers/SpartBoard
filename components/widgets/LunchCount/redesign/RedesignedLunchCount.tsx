@@ -115,7 +115,9 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
             title: t('widgets.lunchCount.noClassTitle'),
             subtitle: t('widgets.lunchCount.noClassesBody'),
           }
-        : { title: t('widgets.lunchCount.emptyClassTitle') };
+        : widgetRoster.roster === null
+          ? { title: t('widgets.lunchCount.noClassSelected') }
+          : { title: t('widgets.lunchCount.emptyClassTitle') };
 
   const zoneCommon = {
     loadingText: t('common.loading'),

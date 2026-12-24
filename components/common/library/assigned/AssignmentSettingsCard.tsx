@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { scrollIntoReach } from './useAssignmentSettingsOpen';
 
 export interface SettingItem {
   label: string;
@@ -15,13 +16,15 @@ const TEXT: React.CSSProperties = {
 };
 
 export const AssignmentSettingsToggle: React.FC<{
+  cardId: string;
   open: boolean;
   onToggle: () => void;
   tourWidgetType: string;
-}> = ({ open, onToggle, tourWidgetType }) => (
+}> = ({ cardId, open, onToggle, tourWidgetType }) => (
   <button
     type="button"
     aria-expanded={open}
+    aria-controls={open ? cardId : undefined}
     onClick={onToggle}
     {...tourTypeAttr('library-shell.assigned-settings', tourWidgetType)}
     className="flex shrink-0 items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700"
@@ -31,7 +34,7 @@ export const AssignmentSettingsToggle: React.FC<{
       padding: 'min(6px, 1.4cqmin) min(6px, 1.4cqmin)',
     }}
   >
-    <span className="font-semibold">Settings</span>
+    <span className="font-semibold">Details</span>
     <ChevronDown
       aria-hidden="true"
       className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
@@ -41,10 +44,14 @@ export const AssignmentSettingsToggle: React.FC<{
 );
 
 export const AssignmentSettingsCard: React.FC<{
+  id: string;
   items: readonly SettingItem[];
-}> = ({ items }) => (
+  reveal?: boolean;
+}> = ({ id, items, reveal = false }) => (
   <div
-    className="[container:aset/inline-size]"
+    id={id}
+    ref={reveal ? scrollIntoReach : undefined}
+    className="scroll-my-3 [container:aset/inline-size] [@container(max-width:640px)]:order-last"
     style={{ marginTop: 'min(6px, 1.4cqmin)' }}
   >
     <dl

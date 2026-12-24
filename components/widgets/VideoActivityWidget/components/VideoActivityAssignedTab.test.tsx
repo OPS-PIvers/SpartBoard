@@ -172,6 +172,45 @@ describe('VideoActivityAssignedTab', () => {
     expect(actions.closeAll).toHaveBeenCalled();
   });
 
+  it('opens the monitor on the class of the row it was selected on', () => {
+    const h = handlers();
+    const open = (label: string) => ({
+      state: 'open' as const,
+      openAt: null,
+      closeAt: null,
+      bellPeriodId: null,
+      verified: true,
+      label,
+    });
+    render(
+      <VideoActivityAssignedTab
+        assignments={[
+          base({
+            id: 'a1',
+            periodAccess: { p1: open('P1'), p2: open('P2') },
+            sessionSettings: {
+              autoPlay: false,
+              requireCorrectAnswer: false,
+              allowSkipping: false,
+            },
+          }),
+        ]}
+        loading={false}
+        rosters={[]}
+        lifecycle={lifecycle}
+        emptyTitle="Nothing active"
+        emptySub="Assign a video activity from the Library."
+        split
+        {...h}
+      />
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: /^Monitor/ })[1]);
+    expect(h.onMonitor).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a1' }),
+      'p2'
+    );
+  });
+
   it('an all-closed row drops links and settings and offers one publish item', () => {
     store.responses.a1 = [{ completedAt: NOW - 5000 }];
     renderTab([

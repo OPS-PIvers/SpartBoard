@@ -54,14 +54,15 @@ vi.mock('@/hooks/useAssignmentRosterStatus', () => ({
   useAssignmentRosterStatus: (kind: string) => ({
     loading: false,
     totalQuestions: 0,
-    statusByUid: new Map([
-      [kind === 'mini-app' ? 'ps-b' : 'uid-b', 'completed'],
-    ]),
+    statusByUid: new Map(
+      statuses ?? [[kind === 'mini-app' ? 'ps-b' : 'uid-b', 'submitted']]
+    ),
   }),
 }));
 
 import { useMakeUpStudents } from './useMakeUpStudents';
 
+let statuses: [string, string][] | null = null;
 const roster = {
   id: 'r1',
   name: 'Period 2',
@@ -86,9 +87,41 @@ describe('useMakeUpStudents', () => {
       const { result } = renderHook(() =>
         useMakeUpStudents({ kind, sessionId: 's1', rosterId: 'r1' }, [roster])
       );
-      expect(result.current).toEqual([
-        { uid: 'uid-a', name: 'Adams, Ann', started: false },
-      ]);
+      expect(result.current).toEqual({
+        students: [{ uid: 'uid-a', name: 'Adams, Ann', started: false }],
+        nobody: null,
+      });
     }
   );
+
+  const nobodyIn = (r: ClassRoster) =>
+    renderHook(() =>
+      useMakeUpStudents({ kind: 'quiz', sessionId: 's1', rosterId: 'r1' }, [r])
+    ).result.current;
+
+  it('says every student submitted only when they all did', () => {
+    statuses = [
+      ['uid-a', 'graded'],
+      ['uid-b', 'submitted'],
+    ];
+    expect(nobodyIn(roster)).toEqual({ students: [], nobody: 'submitted' });
+    statuses = null;
+  });
+
+  it('never reads an unloaded class as submitted', () => {
+    for (const r of [
+      { ...roster, classlinkClassId: 'cl-other' },
+      { ...roster, students: [] },
+      { ...roster, id: 'r2' },
+    ] as ClassRoster[])
+      expect(nobodyIn(r)).toEqual({ students: [], nobody: 'unavailable' });
+  });
+
+  it('says when the students left cannot sign in', () => {
+    const pins = {
+      ...roster,
+      students: [{ id: '1', firstName: 'Ann', lastName: 'Adams', pin: '01' }],
+    } as unknown as ClassRoster;
+    expect(nobodyIn(pins)).toEqual({ students: [], nobody: 'no-sign-in' });
+  });
 });

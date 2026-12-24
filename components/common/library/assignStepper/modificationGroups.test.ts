@@ -4,6 +4,7 @@ import type { ClassStudentRow } from '@/utils/studentTargetRef';
 import {
   editedOverrides,
   formatModificationGroupsValue,
+  groupFromStanding,
   groupRuleLabels,
   hiddenOptionIdsForRule,
   overrideForGroup,
@@ -428,6 +429,21 @@ describe('standing answer choices', () => {
     expect(out.a.hiddenOptionIdsByQuestion?.q1[0]).toMatch(/^W\d$/);
     expect(out.b).toEqual({ readAloud: true });
     expect(out.c.hiddenOptionIdsByQuestion).toEqual({ q1: ['W0'] });
+  });
+});
+
+describe('allow any browser', () => {
+  it('keeps a standing pass and lets an edit turn it off', () => {
+    const group = groupFromStanding({ skipSchoolProfile: true }, ['a']);
+    expect(overrideForGroup(group, undefined)).toEqual({
+      skipSchoolProfile: true,
+    });
+    const saved = { a: { skipSchoolProfile: true } };
+    expect(
+      editedOverrides(saved, saved, {
+        a: overrideForGroup({ ...group, anyBrowser: false }, undefined),
+      })
+    ).toEqual({});
   });
 });
 

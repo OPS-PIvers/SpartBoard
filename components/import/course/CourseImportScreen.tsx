@@ -73,6 +73,27 @@ function targetLabel(kind: CourseRowKind, target: CourseRowTarget): string {
 const plural = (n: number, one: string, many = `${one}s`): string =>
   `${n} ${n === 1 ? one : many}`;
 
+const FOLDER_KINDS: readonly (readonly [CourseRowTarget, string])[] = [
+  ['quiz', 'quizzes'],
+  ['questionBank', 'question banks'],
+  ['flashcards', 'flashcards'],
+];
+
+const folderSentence = (
+  targets: ReadonlySet<CourseRowTarget>,
+  courseName: string
+): string | null => {
+  const kinds = FOLDER_KINDS.filter(([target]) => targets.has(target)).map(
+    ([, label]) => label
+  );
+  if (kinds.length === 0) return null;
+  const list =
+    kinds.length === 1
+      ? kinds[0]
+      : `${kinds.slice(0, -1).join(', ')} and ${kinds[kinds.length - 1]}`;
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)} are in the “${courseName}” folder.`;
+};
+
 const hostOf = (url: string): string => {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -134,7 +155,7 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [failed, setFailed] = useState<CourseRow[]>([]);
   const [aiQueue, setAiQueue] = useState<CourseRow[]>([]);
-  const [aiSaved, setAiSaved] = useState(0);
+  const [aiSaved, setAiSaved] = useState<CourseRow[]>([]);
   const [links, setLinks] = useState<CourseRow[]>([]);
   const [linksBoard, setLinksBoard] = useState<'idle' | 'making' | 'made'>(
     'idle'
@@ -261,7 +282,8 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
   ): void => {
     if (phase.kind !== 'reviewing' || reviewing.current !== rowId) return;
     reviewing.current = null;
-    if (outcome === 'saved') setAiSaved((n) => n + 1);
+    const reviewed = phase.batch[phase.index];
+    if (outcome === 'saved') setAiSaved((rows) => [...rows, reviewed]);
     const index = phase.index + 1;
     if (outcome === 'closed' || index >= phase.batch.length) {
       const done = phase.batch.slice(0, index);
@@ -414,13 +436,19 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
       </div>
     );
   } else if (phase.kind === 'finished') {
-    const savedCount =
-      [...saved].filter((id) => !links.some((l) => l.id === id)).length +
-      aiSaved;
+    const savedRows = [
+      ...planned.filter(
+        (r) => saved.has(r.id) && !links.some((l) => l.id === r.id)
+      ),
+      ...aiSaved,
+    ];
     body = (
       <FinishScreen
-        courseName={courseName}
-        savedCount={savedCount}
+        folders={folderSentence(
+          new Set(savedRows.map((r) => targetOf(r, picks))),
+          courseName
+        )}
+        savedCount={savedRows.length}
         failed={failed}
         aiLeft={aiQueue.length}
         links={links}
@@ -657,7 +685,7 @@ const CourseRowItem: React.FC<{
 );
 
 const FinishScreen: React.FC<{
-  courseName: string;
+  folders: string | null;
   savedCount: number;
   failed: CourseRow[];
   aiLeft: number;
@@ -666,7 +694,7 @@ const FinishScreen: React.FC<{
   onReview: () => void;
   onLinksBoard: () => void;
 }> = ({
-  courseName,
+  folders,
   savedCount,
   failed,
   aiLeft,
@@ -680,8 +708,7 @@ const FinishScreen: React.FC<{
       <p className="flex items-start gap-2 text-sm font-medium text-slate-700">
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
         <span>
-          {plural(savedCount, 'item')} saved. Quizzes, question banks and
-          flashcards are in the “{courseName}” folder.
+          {plural(savedCount, 'item')} saved.{folders ? ` ${folders}` : ''}
         </span>
       </p>
     )}

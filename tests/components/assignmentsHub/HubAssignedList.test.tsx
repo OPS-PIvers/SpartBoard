@@ -40,7 +40,7 @@ vi.mock('@/config/firebase', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn((_db: unknown, path: string) => path),
   doc: vi.fn(),
-  getDoc: vi.fn(),
+  getDoc: vi.fn(() => Promise.resolve({ data: () => undefined })),
   updateDoc: vi.fn(),
   writeBatch: vi.fn(),
   runTransaction: vi.fn(),
@@ -54,6 +54,9 @@ vi.mock('firebase/firestore', () => ({
 }));
 vi.mock('@/hooks/useQuiz', () => ({
   useQuiz: () => ({ quizzes: [], loadQuizData: vi.fn() }),
+}));
+vi.mock('@/hooks/useQuestionBanks', () => ({
+  useQuestionBanks: () => ({ loadBankData: vi.fn() }),
 }));
 vi.mock('@/hooks/useQuizClassActions', () => ({
   useQuizClassActions: () => classActions,

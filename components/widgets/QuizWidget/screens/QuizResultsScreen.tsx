@@ -1,3 +1,4 @@
+import { resultsClassName } from '@/components/common/library/assigned/resultsClass';
 import React from 'react';
 import { QuizResults } from '../components/QuizResults';
 import {
@@ -36,6 +37,7 @@ export const QuizResultsScreen: React.FC<{
     reopenWithCurrentKey,
     paperRosterIds,
     resultsEnterToken,
+    resultsClass,
     gradeFlow,
   } = controller.live;
 
@@ -53,6 +55,11 @@ export const QuizResultsScreen: React.FC<{
   const activeAssignment = activeAssignmentId
     ? assignments.find((a) => a.id === activeAssignmentId)
     : undefined;
+  const initialPeriod =
+    resultsClassName(resultsClass.classOf(activeAssignmentId), {
+      classPeriodByClassId: liveSession?.classPeriodByClassId,
+      periodAccess: activeAssignment?.periodAccess,
+    }) || undefined;
   return (
     <>
       <QuizResults
@@ -103,6 +110,14 @@ export const QuizResultsScreen: React.FC<{
         servedLanguageByStudentUid={
           activeAssignment?.servedLanguageByStudentUid ?? null
         }
+        initialPeriod={initialPeriod}
+        onPeriodChange={(period) => {
+          if (activeAssignmentId)
+            resultsClass.setClass(
+              activeAssignmentId,
+              period === 'all' ? null : period
+            );
+        }}
         initialExportUrl={activeAssignment?.exportUrl ?? null}
         plcSheetUrl={activeAssignment?.plc?.sheetUrl ?? null}
         onExportUrlSaved={

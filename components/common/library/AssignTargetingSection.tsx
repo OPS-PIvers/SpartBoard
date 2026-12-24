@@ -67,6 +67,7 @@ export interface AssignTargetingSectionProps {
   availabilityEachClass?: boolean;
   workKind?: WorkKindSetting;
   scheduleHidden?: boolean;
+  noTopRule?: boolean;
 }
 
 const scaledIcon = (
@@ -115,6 +116,7 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
   availabilityEachClass = true,
   workKind: workKindSetting,
   scheduleHidden = false,
+  noTopRule = false,
 }) => {
   const { t } = useTranslation();
   const speechToTextOn =
@@ -488,6 +490,7 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
           periodAccess={periodAccess}
           eachClass={availabilityEachClass}
           cqScaled={cqScaled}
+          noTopRule={noTopRule}
           workKind={workKind}
           onWorkKindChange={
             workKindSetting && !workKindSetting.locked

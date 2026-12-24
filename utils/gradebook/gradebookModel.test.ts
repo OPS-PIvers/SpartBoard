@@ -8,6 +8,7 @@ import {
 } from './gradebookCore';
 import {
   buildColumns,
+  columnHeaderTitles,
   columnInPeriod,
   formatScore,
   periodForDate,
@@ -39,6 +40,51 @@ const row = (over: Partial<GradeIndexRow>): GradeIndexRow => ({
   assigned: true,
   updatedAt: 1,
   ...over,
+});
+
+describe('columnHeaderTitles', () => {
+  const NOV_1 = new Date(2026, 10, 1).getTime();
+  const col = (
+    sessionId: string,
+    title: string,
+    dueAt: number | null = null,
+    kind: GradeIndexRow['kind'] = 'video-activity'
+  ) => ({ sessionId, title, dueAt, kind });
+  const titles = (...cols: ReturnType<typeof col>[]) => [
+    ...columnHeaderTitles(cols).values(),
+  ];
+
+  it.each([
+    'Phase Changes - Dec 24, 7:14 AM',
+    'Phase Changes - Dec 24, 7:14\u202fAM',
+    'Phase Changes - 24 Dec, 07:14',
+    'Phase Changes - 24 dic, 7:14 a. m.',
+  ])('drops the time a video was assigned from %s', (title) => {
+    expect(titles(col('a', title))).toEqual(['Phase Changes']);
+  });
+
+  it('keeps names a teacher typed and every other kind of work', () => {
+    const named = 'Phase Changes - Retake 2';
+    const quiz = 'Quiz - Dec 24, 7:14 AM';
+    expect(titles(col('a', named), col('b', quiz, null, 'quiz'))).toEqual([
+      named,
+      quiz,
+    ]);
+  });
+
+  it('keeps the time only when two headers would read the same', () => {
+    const one = 'Phase Changes - Dec 24, 7:14 AM';
+    const two = 'Phase Changes - Dec 28, 9:00 AM';
+    expect(titles(col('a', one, NOV_1), col('b', two))).toEqual([
+      'Phase Changes',
+      'Phase Changes',
+    ]);
+    expect(titles(col('a', one, NOV_1), col('b', two, NOV_1))).toEqual([
+      one,
+      two,
+    ]);
+    expect(titles(col('a', one), col('b', two))).toEqual([one, two]);
+  });
 });
 
 describe('buildColumns', () => {
@@ -75,6 +121,44 @@ describe('buildColumns', () => {
     );
     expect(col.hasUnpublished).toBe(false);
     expect(col.ungradedCount).toBe(1);
+  });
+
+  it('marks a score typed for a student who never opened the work as unpublished', () => {
+    const session = row({
+      studentUid: '',
+      assigned: false,
+      published: false,
+      points: null,
+      state: 'not-attempted',
+      missedAt: 1,
+      assignees: {
+        individual: false,
+        limitedClassIds: [],
+        complete: true,
+        paper: false,
+        classes: {
+          c1: { rosterId: 'r1', dueAt: 1, closeAt: null, students: ['u2'] },
+        },
+        students: {},
+      },
+    });
+    const typed = (publishOverride: GradebookMark['publishOverride']) =>
+      ({
+        sessionId: 's1',
+        studentUid: 'u2',
+        override: { points: 5, at: 1 },
+        publishOverride,
+      }) as GradebookMark;
+    const unpublished = (mark: GradebookMark) =>
+      buildColumns(
+        [session],
+        new Map(),
+        new Map([['s1__u2', mark]]),
+        'r1',
+        DEFAULT_GRADEBOOK_SETTINGS
+      )[0].hasUnpublished;
+    expect(unpublished(typed(null))).toBe(true);
+    expect(unpublished(typed('published'))).toBe(false);
   });
 
   it('reads max, category and hidden state from the column config', () => {

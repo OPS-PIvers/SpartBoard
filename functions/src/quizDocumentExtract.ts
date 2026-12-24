@@ -1265,7 +1265,7 @@ export async function chargeQuizQuota(
     if (!isAdmin && config.dailyLimitEnabled !== false && used >= limit)
       throw new HttpsError(
         'resource-exhausted',
-        `Daily limit for AI quiz import reached (${limit} per day). Please try again tomorrow.`
+        `Quiz import AI limit reached (${limit} per day). Try again tomorrow.`
       );
     const inc = (n: number) => admin.firestore.FieldValue.increment(n);
     const stamp = admin.firestore.FieldValue.serverTimestamp();

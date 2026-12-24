@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { PageLoader } from '@/components/common/PageLoader';
 
@@ -19,6 +19,13 @@ const PageLoading: React.FC = () => (
   </main>
 );
 
+const ToBoard: React.FC = () => {
+  useEffect(() => {
+    window.location.replace('/');
+  }, []);
+  return <PageLoading />;
+};
+
 export const ProfessionalLearningGate: React.FC = () => {
   const { user, loading, globalPermissionsLoaded, isAdmin, canAccessFeature } =
     useAuth();
@@ -30,7 +37,8 @@ export const ProfessionalLearningGate: React.FC = () => {
       </Suspense>
     );
   if (!globalPermissionsLoaded || isAdmin === null) return <PageLoading />;
-  if (!canAccessFeature('professional-learning'))
+  if (!canAccessFeature('professional-learning')) {
+    if (!window.location.search) return <ToBoard />;
     return (
       <main className="flex h-screen h-dvh items-center justify-center bg-white px-4">
         <p role="status" className="text-sm font-semibold text-slate-700">
@@ -38,6 +46,7 @@ export const ProfessionalLearningGate: React.FC = () => {
         </p>
       </main>
     );
+  }
   return (
     <Suspense fallback={<PageLoading />}>
       <ProfessionalLearningPage />

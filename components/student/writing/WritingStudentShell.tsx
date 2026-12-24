@@ -21,6 +21,7 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { PEER_STUDENT_STRINGS } from './peerReview/peerStrings';
 import { StudentPageShell } from '../StudentPageShell';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
+import { QuizTimeLimitClock } from '@/components/quiz/QuizTimeLimitClock';
 import { Spinner } from '@/components/common/Spinner';
 
 export type WritingShellSession = Pick<
@@ -41,6 +42,8 @@ export interface WritingShellPiece {
   unsent: UnsentWriting[];
   notice: WritingNotice | null;
   busy: 'turn-in' | 'take-back' | null;
+  deadlineAt?: number | null;
+  timeUp?: 'sending' | 'sent' | null;
   contextMenuOff: boolean;
   onStart: () => void;
   onTurnIn: () => void;
@@ -76,10 +79,13 @@ const WRITING_STRINGS = {
     revising: 'Returned for revision',
   },
   start: 'Start writing',
-  timedStart: (m: number) => `You have ${m} minutes once you start.`,
+  minutes: (m: number) => `${m} ${m === 1 ? 'minute' : 'minutes'}`,
+  timedStart: (m: string) => `You have ${m} once you start.`,
+  timeUpSending: "Time's up. Submitting your writing.",
+  timeUpSent: "Time's up. Your writing was submitted.",
   recording: 'Your writing is recorded as you work.',
   placeholder: 'Start writing here.',
-  saving: 'Saving...',
+  saving: 'Saving',
   saved: 'Saved',
   savedDevice: 'Saved on this device',
   savedDeviceTitle: 'It sends when you are back online.',
@@ -92,8 +98,14 @@ const WRITING_STRINGS = {
   takenOverBody: 'Keep writing there, or continue here.',
   continueHere: 'Continue here',
   unsentTitle: 'Unsent writing from this device',
-  unsentBody:
-    'This was not sent because your writing changed somewhere else. Copy anything you need.',
+  unsentWhy: {
+    closed: 'This was not sent because the assignment closed.',
+    moved: 'This was not sent because your writing changed somewhere else.',
+    submitted: 'This was not sent because your writing was already submitted.',
+    'time-up': 'This was not sent because time ran out.',
+    unknown: 'This was not sent.',
+  },
+  unsentCopy: 'Copy anything you need.',
   copyText: 'Copy text',
   copied: 'Copied',
   dismiss: 'Dismiss',
@@ -110,7 +122,7 @@ const WRITING_STRINGS = {
     `Your writing is over the ${max}-word limit. Trim it to submit.`,
   turnedIn: 'Submitted',
   takeBack: 'Take back',
-  takingBack: 'Taking back...',
+  takingBack: 'Taking back',
   takeBackFeedback:
     'Your teacher has started on feedback, so this can no longer be taken back.',
   takeBackPastDue:
@@ -212,7 +224,9 @@ const UnsentPanel: React.FC<{
           <h2 id={titleId} className="text-sm font-bold">
             {S.unsentTitle}
           </h2>
-          <p className="text-sm">{S.unsentBody}</p>
+          <p className="text-sm">
+            {S.unsentWhy[unsent.reason ?? 'unknown']} {S.unsentCopy}
+          </p>
           <div
             className="rich-text-content max-h-48 overflow-y-auto rounded-xl border border-amber-200 bg-white px-4 py-3 pb-4 text-sm text-slate-800 select-text"
             onCopy={() => onCopy(document.getSelection()?.toString() ?? '')}
@@ -344,11 +358,27 @@ export const WritingStudentShell: React.FC<{
     </div>
   );
 
+  const clockRoom =
+    typeof piece?.deadlineAt !== 'number'
+      ? ''
+      : (session.timeLimitMinutes ?? 0) >= 60
+        ? 'pr-28'
+        : 'pr-24';
+
   return (
     <StudentPageShell onDone={onDone} doneAction="back">
       <div className="mx-auto max-w-6xl space-y-5">
         {liveNotice}
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        {typeof piece?.deadlineAt === 'number' && (
+          <div className="pointer-events-none sticky top-3 z-20 mb-0! flex h-0 items-start justify-end">
+            <span className="-mt-[3px] inline-flex shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+              <QuizTimeLimitClock deadline={piece.deadlineAt} light />
+            </span>
+          </div>
+        )}
+        <div
+          className={`flex flex-wrap items-start justify-between gap-3 ${clockRoom}`}
+        >
           <div className="min-w-0 space-y-1">
             <h1 className="text-2xl font-black tracking-tight text-slate-900">
               {session.title}
@@ -362,7 +392,7 @@ export const WritingStudentShell: React.FC<{
               )}
               {limit && <span>{limit}</span>}
               {session.timeLimitMinutes ? (
-                <span>{session.timeLimitMinutes} minutes</span>
+                <span>{S.minutes(session.timeLimitMinutes)}</span>
               ) : null}
             </div>
           </div>
@@ -377,8 +407,16 @@ export const WritingStudentShell: React.FC<{
           </div>
         </div>
 
+        {piece?.timeUp && (
+          <p role="status" className="text-sm font-semibold text-slate-700">
+            {piece.timeUp === 'sent' ? S.timeUpSent : S.timeUpSending}
+          </p>
+        )}
+
         <section className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-800">
-          <PromptText text={session.prompt} />
+          <p className="whitespace-pre-line wrap-break-word">
+            <PromptText text={session.prompt} />
+          </p>
           {session.recordingNotice && (
             <p className="mt-3 text-xs font-medium text-slate-500">
               {S.recording}
@@ -424,7 +462,7 @@ export const WritingStudentShell: React.FC<{
           <div className="flex flex-col items-center gap-3 py-6 text-center">
             {session.timeLimitMinutes ? (
               <p className="text-sm text-slate-600">
-                {S.timedStart(session.timeLimitMinutes)}
+                {S.timedStart(S.minutes(session.timeLimitMinutes))}
               </p>
             ) : null}
             {/* no-tour-anchor: student page; live tours run in the teacher app */}

@@ -8,10 +8,12 @@ import { Spinner } from '@/components/common/Spinner';
 
 type Who = 'everyone' | 'students';
 
+const ALL_CLASSES = '';
+
 export interface AssignedReopenDialogProps {
   title: string;
   status: AssignedStatus;
-  onPickStudents?: () => void;
+  onPickStudents?: (classKey: string | null) => void;
   onReopen: (classKey: string | null) => Promise<unknown> | void;
   onClose: () => void;
 }
@@ -34,12 +36,23 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
       ? [{ id: 'students' as const, label: 'Selected students only' }]
       : []),
   ];
-  const pickClass = !status.singleLine && who === 'everyone';
+  const pickClass = !status.singleLine;
+  const classOptions = [
+    ...(who === 'students' && closed.length > 1
+      ? [{ value: ALL_CLASSES, label: 'All classes' }]
+      : []),
+    ...closed.map((c) => ({
+      value: c.key,
+      label: c.label || 'All students',
+    })),
+  ];
 
   const confirm = async () => {
     if (who === 'students' && onPickStudents) {
       onClose();
-      onPickStudents();
+      onPickStudents(
+        status.singleLine || classKey === ALL_CLASSES ? null : classKey
+      );
       return;
     }
     setBusy(true);
@@ -77,7 +90,7 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
           <Button
             type="button"
             onClick={() => void confirm()}
-            disabled={busy || (pickClass && !classKey)}
+            disabled={busy || (who === 'everyone' && pickClass && !classKey)}
             {...tourAttr('assigned-reopen.confirm')}
             textCase="sentence"
             shape="xl"
@@ -106,10 +119,7 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
             disabled={busy}
             anchor={tourAttr('assigned-reopen.class')}
             className="min-w-0 flex-1"
-            options={closed.map((c) => ({
-              value: c.key,
-              label: c.label || 'All students',
-            }))}
+            options={classOptions}
           />
         </div>
       )}
@@ -126,7 +136,11 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
               type="button"
               role="radio"
               aria-checked={on}
-              onClick={() => setWho(opt.id)}
+              onClick={() => {
+                setWho(opt.id);
+                if (opt.id === 'everyone' && classKey === ALL_CLASSES)
+                  setClassKey(closed[0]?.key ?? '');
+              }}
               disabled={busy}
               {...tourAttr('assigned-reopen.who')}
               className={`w-full rounded-xl border px-4 py-2.5 text-left text-sm font-semibold transition-colors focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 ${

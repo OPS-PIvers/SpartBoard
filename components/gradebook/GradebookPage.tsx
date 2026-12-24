@@ -96,7 +96,8 @@ export const GradebookEmpty: React.FC<{ title: string; body?: string }> = ({
 export const GradebookPage: React.FC<{
   parsed: ParsedGradebookPath;
   onClose: () => void;
-}> = ({ parsed, onClose }) => {
+  classFailed?: boolean;
+}> = ({ parsed, onClose, classFailed = false }) => {
   const gb = useGradebook();
   const popoverWrites = useGradebookMarkWrites(gb.rosterId, gb.settings.flags);
   const popoverUndo = useLastUndo(popoverWrites.undoScope);
@@ -135,7 +136,9 @@ export const GradebookPage: React.FC<{
   } else if (gb.status === 'error') {
     body = (
       <GradebookEmpty
-        title="Could not load grades"
+        title={
+          classFailed ? 'Could not load this class' : 'Could not load grades'
+        }
         body="Reload the page to try again."
       />
     );

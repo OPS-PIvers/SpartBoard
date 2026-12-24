@@ -38,9 +38,8 @@ export const StudentPeriodLockedScreen: React.FC<
             minute: '2-digit',
           }),
         })
-      : lock.paused
-        ? t('glStudent.locked.paused')
-        : t('glStudent.locked.closed');
+      : null;
+  const paused = !started && lock.paused;
   if (lock.closed) {
     return (
       <StudentScreenShell>
@@ -58,16 +57,20 @@ export const StudentPeriodLockedScreen: React.FC<
       : t('glStudent.locked.body');
   return (
     <StudentScreenShell>
-      <StudentScreenMark icon={started ? PauseCircle : Lock} />
+      <StudentScreenMark icon={started || paused ? PauseCircle : Lock} />
       <StudentScreenEyebrow>{title}</StudentScreenEyebrow>
       <StudentScreenTitle>
         {started
           ? t('glStudent.pausedOverlay.title')
-          : t('glStudent.locked.title')}
+          : paused
+            ? t('glStudent.locked.paused')
+            : t('glStudent.locked.title')}
       </StudentScreenTitle>
-      <p className="mt-2 text-base font-semibold text-brand-blue-primary">
-        {opens}
-      </p>
+      {opens && (
+        <p className="mt-2 text-base font-semibold text-brand-blue-primary">
+          {opens}
+        </p>
+      )}
       <p className="mt-3 text-sm text-slate-600">{body}</p>
       {pin && (
         <p className="mt-5 text-sm text-slate-500">

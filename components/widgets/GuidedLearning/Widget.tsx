@@ -1,6 +1,7 @@
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { Button } from '@/components/common/Button';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
+import { useResultsClass } from '@/components/common/library/assigned/resultsClass';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import React, {
   useState,
@@ -566,7 +567,9 @@ const TeacherGuidedLearningWidget: React.FC<{
     openArrivedCopy(arrivedCopy.id, arrivedCopy.driveFileId);
   }, [arrivedCopy]);
 
+  const { classOf, setClass } = useResultsClass();
   const handleViewResultsForRecent = async (sessionId: string) => {
+    setClass(sessionId, null);
     const matchingEntry = Object.entries(recentSessionIds).find(
       ([, storedSessionId]) => storedSessionId === sessionId
     );
@@ -589,8 +592,10 @@ const TeacherGuidedLearningWidget: React.FC<{
   };
 
   const handleViewAssignmentResults = async (
-    assignment: GuidedLearningAssignment
+    assignment: GuidedLearningAssignment,
+    classKey: string | null = null
   ) => {
+    setClass(assignment.sessionId, classKey);
     const meta = sets.find((s) => s.id === assignment.setId);
     const buildingEntry = buildingSets.find((s) => s.id === assignment.setId);
     const loaded = await loadSet(
@@ -1092,8 +1097,8 @@ const TeacherGuidedLearningWidget: React.FC<{
                   onAssignmentCopyLink={(a) => {
                     void handleAssignmentCopyLink(a);
                   }}
-                  onAssignmentOpenResults={(a) => {
-                    void handleViewAssignmentResults(a);
+                  onAssignmentOpenResults={(a, classKey) => {
+                    void handleViewAssignmentResults(a, classKey);
                   }}
                   onAssignmentArchive={(a) => {
                     void handleAssignmentArchive(a);
@@ -1267,6 +1272,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                     <GuidedLearningResults
                       set={resultsSet ?? activeSet}
                       sessionId={config.resultsSessionId}
+                      initialClass={classOf(config.resultsSessionId)}
                       onClose={closeResults}
                       viewOnly={isViewOnlyResults}
                       viewOnlyFallback={viewOnlyNotice}

@@ -88,7 +88,9 @@ export const TeacherScoreGrid: React.FC<{
         compareNameText(a.name, b.name) ||
         (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
     );
-  const scored = rows.filter((r) => r.grade).length;
+  const scored = rows.filter(
+    (r) => r.grade && !isPartialRubricGrade(question, r.grade)
+  ).length;
 
   const draftOf = (row: (typeof rows)[number]): string | undefined => {
     const draft = drafts.get(row.key);

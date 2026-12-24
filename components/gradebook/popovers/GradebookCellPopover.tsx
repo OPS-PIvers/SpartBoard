@@ -16,12 +16,12 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { GradebookPopoverShell } from './GradebookPopoverShell';
 import { FlagChip, FlagMenuList, LinkBtn, Toggle } from './popoverParts';
 import {
-  daysLate,
   describeHistory,
   fmtDate,
   fmtDateTime,
   fmtPct,
   fmtPoints,
+  lateLabel,
 } from './popoverFormat';
 import type {
   GradebookCellData,
@@ -130,10 +130,8 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
   } else if (row?.submittedAt != null) {
     statusParts.push(`Submitted ${fmtDate(row.submittedAt)}`);
     const due = row.dueAt ?? column.dueAt;
-    const days = due !== null ? daysLate(row.submittedAt, due) : 0;
-    if (days > 0) {
-      statusParts.push(`${days} ${days === 1 ? 'day' : 'days'} late`);
-    }
+    const late = due !== null ? lateLabel(row.submittedAt, due) : null;
+    if (late) statusParts.push(late);
   } else {
     const due = row?.dueAt ?? column.dueAt;
     statusParts.push(
@@ -259,7 +257,10 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
               <LinkBtn
                 warn
                 {...tourAttr('gradebook.cell.needs-grading')}
-                onClick={() => onOpenGrader(column.sessionId, student.uid)}
+                onClick={() => {
+                  close();
+                  onOpenGrader(column.sessionId, student.uid);
+                }}
               >
                 Needs grading
               </LinkBtn>

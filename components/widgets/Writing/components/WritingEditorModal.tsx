@@ -336,6 +336,7 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
               grading.mode === 'rubric' ? grading.rubricSnapshot : undefined
             }
             onAttach={attachRubric}
+            attachLabel="Attach to assignment"
             onDetach={detachRubric}
             onClose={() => setRubricBuilderOpen(false)}
             teacherUid={teacherUid}

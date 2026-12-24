@@ -1114,6 +1114,25 @@ describe('QuizDriveService.exportResultsToSheet — Question Analysis Avg %', ()
     expect(row.slice(4)).toEqual(['1', '1', '100%', '100%']);
   });
 
+  it('writes the correct answer as words, not stored text', async () => {
+    const fetchSpy = queueCreate();
+    await service.exportResultsToSheet(
+      'Keys',
+      [makeResponse({ pin: '01' })],
+      [
+        {
+          ...makeQuestion('q1'),
+          type: 'Categorize',
+          correctAnswer: 'oak:Plants|dog:Animals',
+        },
+        { ...makeQuestion('q2'), type: 'MA', correctAnswer: 'smiled|laughed' },
+      ]
+    );
+    const rows = extractAllRows(fetchSpy);
+    expect(findAnalysisRow(rows, 'q1')[3]).toBe('Plants: oak; Animals: dog');
+    expect(findAnalysisRow(rows, 'q2')[3]).toBe('smiled; laughed');
+  });
+
   it('reports the average earned percent for a free-response question', async () => {
     const fetchSpy = queueCreate();
     await service.exportResultsToSheet(

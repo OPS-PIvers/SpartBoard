@@ -163,7 +163,7 @@ describe('GuidedLearningStudentApp — per-period access', () => {
     await start();
     expect(await screen.findByText('Not open yet')).toBeInTheDocument();
     expect(takeSeat).toHaveBeenCalledWith(null, ['A']);
-    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.queryByText('Closed')).toBeNull();
     expect(screen.queryByTestId('gl-player')).toBeNull();
     await waitFor(() => expect(document.title).toBe('Cell parts · SpartBoard'));
   });

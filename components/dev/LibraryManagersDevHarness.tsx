@@ -40,6 +40,7 @@ import {
   ASSIGNED_ROSTERS,
   HELD_NAMES,
   HELD_REF_KEYS,
+  ASSIGNED_LOADERS,
   loadAssignedQuiz,
   VA_ASSIGNED_FIXTURES,
   VA_ASSIGNED_QUESTIONS,
@@ -648,6 +649,7 @@ export const QuizView: React.FC<{
                 rosters: ASSIGNED_ROSTERS,
                 assignments: ASSIGNED_FIXTURES,
                 onLoadQuizData: loadAssignedQuiz,
+                assignedLoaders: ASSIGNED_LOADERS,
                 onArchiveDeleteMany: bulkNoop,
                 onArchivePublishMany: (list: unknown[]) =>
                   setBulkPub(list.length),
@@ -1172,7 +1174,10 @@ const HeldDialogPreview: React.FC = () => {
   return (
     <AssignedHeldDialog
       run={{ id: 'mitosis' }}
+      classKey={null}
       classLabel="Period 2"
+      periodAccess={undefined}
+      rosters={[]}
       students={HELD_PREVIEW}
       edit={{
         teacherUid: 'mock-user-id',

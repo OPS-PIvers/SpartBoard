@@ -1488,6 +1488,21 @@ describe('sessionSectionsFromKey', () => {
     ]);
   });
 
+  it('keeps which questions are parts of one question', () => {
+    const [section] = sessionSectionsFromKey(
+      [
+        {
+          id: 's1',
+          title: 'A',
+          questionIds: ['q1', 'q2'],
+          partGroups: { q1: 'g', q2: 'g', gone: 'g' },
+        },
+      ],
+      questions
+    );
+    expect(section.partGroups).toEqual({ q1: 'g', q2: 'g' });
+  });
+
   it('carries not-scored and a valid award, and drops a bad one', () => {
     const run = (extra: Record<string, unknown>) =>
       sessionSectionsFromKey(

@@ -33,6 +33,16 @@
     "error": "Error",
     "clearAll": "Clear All"
   },
+  "counts": {
+    "boards_one": "{{count}} board",
+    "boards_other": "{{count}} boards",
+    "folders_one": "{{count}} folder",
+    "folders_other": "{{count}} folders",
+    "groups_one": "{{count}} group",
+    "groups_other": "{{count}} groups",
+    "widgets_one": "{{count}} widget",
+    "widgets_other": "{{count}} widgets"
+  },
   "boardNav": {
     "previous": "Previous board",
     "next": "Next board",
@@ -1216,6 +1226,7 @@
       "neverComputed": "Not yet",
       "questionsHeading": "Questions",
       "noQuestions": "No results yet.",
+      "tooFewStudents": "Results for each question show after 5 students submit.",
       "correctPercent": "{{percent}}% correct",
       "averagePointsPercent": "{{percent}}% of points",
       "notScored": "Not scored",
@@ -2251,7 +2262,7 @@
       }
     },
     "embed": {
-      "flaggedNotice": "This site can't be embedded, so it opens in a new tab.",
+      "flaggedNotice": "This site can't be embedded. It opens in a new tab.",
       "htmlLabel": "HTML / CSS / JS",
       "modeCodeOption": "Custom Code",
       "modeLabel": "Embed Type",
@@ -2620,6 +2631,7 @@
       "noClassesBody": "Add a class in Classes first.",
       "emptyCustomTitle": "No names yet",
       "emptyCustomBody": "Add names in this widget's settings.",
+      "noClassSelected": "No class selected",
       "emptyClassTitle": "This class has no students",
       "menuUnavailable": "Menu not available",
       "left": "{{count}} left",
@@ -3059,7 +3071,8 @@
   },
   "miniAppNotices": {
     "tooLargeToShare": "Some Mini Apps are too large to share. They will appear empty for others.",
-    "deletedFromLibrary": "This app was deleted from your library."
+    "deletedFromLibrary": "This app was deleted from your library.",
+    "unavailable": "This app can't be shown here."
   },
   "shareCollection": {
     "title": "Share Folder",
@@ -3747,6 +3760,8 @@
       "finalHighest": "Your highest attempt counts.",
       "finalAverage": "The average of your attempts counts.",
       "fullyCorrect": "{{correct}} of {{total}} fully correct",
+      "includesSubmitPoints_one": "Includes {{count}} point for submitting.",
+      "includesSubmitPoints_other": "Includes {{count}} points for submitting.",
       "pointsOf": "{{earned}} out of {{possible}} points",
       "writtenPending": "Your written response is still being graded. Check back soon.",
       "yourAnswers": "Your Answers",
@@ -3810,7 +3825,8 @@
       "position": "position {{n}}",
       "emptySlot": "Empty drop zone, {{position}}",
       "moveUp": "Move {{position}} up",
-      "moveDown": "Move {{position}} down"
+      "moveDown": "Move {{position}} down",
+      "keepOrder": "Keep this order"
     },
     "allItemsPlaced": "All items placed."
   },
@@ -5658,6 +5674,8 @@
     }
   },
   "studentAssignment": {
+    "deadLinkTitle": "This class link no longer works.",
+    "deadLinkBody": "Select your class from the list.",
     "excludedTitle": "This assignment is not for you",
     "excludedBody": "Your teacher did not assign this to you. Check with them if you think this is a mistake.",
     "attemptsLeft_one": "You have {{count}} attempt left.",
@@ -5671,7 +5689,7 @@
   "shareWithSub": {
     "title": "Share with a sub",
     "updateTitle": "Update what your sub sees",
-    "collectionSummary": "{{boards}} boards in {{sections}} groups.",
+    "collectionSummary": "{{boards}} in {{sections}}.",
     "updatingHint": "Saving updates what your sub sees. The link stays the same.",
     "building": "Building",
     "noBuildings": "No buildings available",
@@ -5715,10 +5733,10 @@
     },
     "panel": {
       "title": "Shared with subs",
-      "summary": "{{boards}} boards · {{subs}} · until {{date}}",
+      "summary": "{{boards}} · {{subs}} · until {{date}}",
       "namedSub": "{{count}} named sub",
       "namedSubs": "{{count}} named subs",
-      "summaryLater": "{{boards}} boards · {{subs}} · opens {{from}} · until {{date}}",
+      "summaryLater": "{{boards}} · {{subs}} · opens {{from}} · until {{date}}",
       "copyLink": "Copy link",
       "copied": "Link copied",
       "copyFailed": "Copy this link by hand: {{url}}",
@@ -5836,7 +5854,8 @@
     "keepWidgetsTitle_one": "Keep the widget from this tour?",
     "keepWidgetsTitle_other": "Keep the {{count}} widgets from this tour?",
     "putBoardBack": "Put my board back",
-    "keepWidgets": "Keep them",
+    "keepWidgets_one": "Keep it",
+    "keepWidgets_other": "Keep them",
     "stepFallbackTitle": "Next step",
     "exit": "Exit tour",
     "anchorMissing": "Couldn't find this on your screen. Try again, or skip this step.",
@@ -6187,7 +6206,6 @@
       "body": "Keep this tab open. The activity appears here as soon as your teacher opens it.",
       "bodyOwn": "Keep this tab open. The activity appears here as soon as it’s open.",
       "paused": "Paused",
-      "closed": "Closed",
       "opens": "Opens {{day}} {{time}}"
     },
     "closed": {
@@ -6196,7 +6214,8 @@
     "pausedOverlay": {
       "title": "Paused for your class",
       "aloneTitle": "Stopped for now",
-      "body": "Keep this tab open to keep your answers."
+      "body": "Keep this tab open to keep your answers.",
+      "writingBody": "Keep this tab open to keep your writing."
     }
   },
   "glResults": {
@@ -6743,7 +6762,8 @@
     "tidyKeep": "Keep mine",
     "tidyUndo": "Undo",
     "tidyDone": "Tidied up.",
-    "tidyNoChange": "Nothing to tidy up."
+    "tidyNoChange": "Nothing to tidy up.",
+    "tidyFailed": "Couldn't tidy up. Try again."
   },
   "quizQuestionAudio": {
     "play": "Play audio",
@@ -6830,7 +6850,8 @@
     "quizStudent": {
       "common": {
         "responseSubmitted": "Response submitted.",
-        "drawRefused": "You no longer have access to this quiz."
+        "drawRefused": "You no longer have access to this quiz.",
+        "backToAssignments": "Back to Professional Learning"
       },
       "closed": {
         "submitFailed": "Couldn't submit. Check your connection and try again."
@@ -6870,6 +6891,7 @@
         "readyFlashcards": "Every card has reached the goal. Submit to finish this part."
       },
       "assignment": {
+        "back": "Back to Professional Learning",
         "unavailableBody": "Check the link and try again.",
         "closedBanner": "This Part closed on {{date}}. You can keep studying. Your progress no longer counts.",
         "endedBanner": "This Part has ended. You can keep studying. Your progress no longer counts.",

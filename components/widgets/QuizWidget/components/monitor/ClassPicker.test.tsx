@@ -72,4 +72,41 @@ describe('ClassPicker', () => {
     );
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('labels each class with its own state when classes run apart', () => {
+    const row = (
+      label: string,
+      state: 'open' | 'closed',
+      closeAt?: number
+    ) => ({
+      state,
+      label,
+      openAt: null,
+      closeAt: closeAt ?? null,
+      bellPeriodId: null,
+      verified: true,
+    });
+    const props = {
+      names: ['c1', 'Period 2', 'c3'],
+      labelFor: (n: string) => (n === 'Period 2' ? n : `Period ${n[1]}`),
+      selected: '',
+      onSelect: vi.fn(),
+      periodAccess: {
+        c1: row('Period 1', 'open'),
+        c2: row('Period 2', 'closed'),
+        c3: row('Period 3', 'open', 5),
+      },
+    };
+    const { rerender } = render(<ClassPicker {...props} status="active" />);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'All classes',
+      'Period 1 · Live',
+      'Period 2 · Closed',
+      'Period 3 · Closed',
+    ]);
+    expect(screen.getByText('1 of 3 live')).toBeTruthy();
+    rerender(<ClassPicker {...props} status="ended" />);
+    expect(screen.getByText('Period 1 · Closed')).toBeTruthy();
+    expect(screen.getByText('Closed')).toBeTruthy();
+  });
 });

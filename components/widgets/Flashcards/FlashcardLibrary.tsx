@@ -82,7 +82,10 @@ interface FlashcardLibraryProps {
   isDuplicating?: (id: string) => boolean;
   folderDeleteActions?: FolderDeleteActions;
   badgesFor?: (set: FlashcardSet) => LibraryBadge[];
-  onAssignmentResults: (assignment: FlashcardAssignment) => void;
+  onAssignmentResults: (
+    assignment: FlashcardAssignment,
+    classKey?: string | null
+  ) => void;
   onAssignmentPublishScores: (assignment: FlashcardAssignment) => void;
   onAssignmentUnpublishScores: (assignment: FlashcardAssignment) => void;
   onAssignmentEnd: (assignment: FlashcardAssignment) => void;
@@ -105,7 +108,10 @@ interface FlashcardLibraryProps {
     ) => Promise<{ id: string; data: Record<string, unknown> }[]>;
   };
   onAssignmentStopSharingWithPlc?: (assignment: FlashcardAssignment) => void;
-  onAssignmentMonitor?: (assignment: FlashcardAssignment) => void;
+  onAssignmentMonitor?: (
+    assignment: FlashcardAssignment,
+    classKey?: string | null
+  ) => void;
   onAssignmentSettings?: (assignment: FlashcardAssignment) => void;
   onBulkDelete?: (sets: FlashcardSet[]) => Promise<boolean>;
   classLifecycle?: FlashcardLifecycle;

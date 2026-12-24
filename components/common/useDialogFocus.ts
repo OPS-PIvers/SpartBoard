@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { isElementNode, isTextEntryTarget } from '@/utils/domHelpers';
+import { refreshPageCovers } from '@/utils/pageCovers';
 
 const FOCUSABLE =
   'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, iframe, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]';
@@ -152,6 +153,7 @@ function topDialog(doc: Document): DialogEntry | null {
   let top: DialogEntry | null = null;
   for (const entry of openDialogs) {
     if (entry.root.ownerDocument !== doc) continue;
+    if (entry.root.closest('[inert]')) continue;
     if (!top || entry.order > top.order) top = entry;
   }
   return top;
@@ -288,6 +290,8 @@ export function useDialogFocus({
   useEffect(() => {
     const root = rootRef.current;
     if (!opening.open || !doc || !root) return;
+    refreshPageCovers();
+    if (root.closest('[inert]')) return;
     const active = doc.activeElement;
     if (root.contains(active)) return;
     if (isElementNode(active) && active !== doc.body) {

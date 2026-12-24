@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { NumberLineMode } from '@/types';
 
@@ -25,6 +25,7 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
   onModeChange,
   onRangeChange,
 }) => {
+  const markerId = useId();
   const [hoveredTick, setHoveredTick] = useState<number | null>(null);
 
   const svgH = 80;
@@ -234,7 +235,7 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
         >
           <defs>
             <marker
-              id="arrowL"
+              id={`${markerId}-arrowL`}
               markerWidth="8"
               markerHeight="8"
               refX="0"
@@ -244,7 +245,7 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
               <path d="M8,0 L0,4 L8,8 Z" fill="#1e293b" />
             </marker>
             <marker
-              id="arrowR"
+              id={`${markerId}-arrowR`}
               markerWidth="8"
               markerHeight="8"
               refX="8"
@@ -261,8 +262,8 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
             y2={axisY}
             stroke="#1e293b"
             strokeWidth={2}
-            markerStart="url(#arrowL)"
-            markerEnd="url(#arrowR)"
+            markerStart={`url(#${markerId}-arrowL)`}
+            markerEnd={`url(#${markerId}-arrowR)`}
           />
           {ticks}
         </svg>

@@ -14,7 +14,6 @@ export interface QuizMakeUpProps {
   step?: string;
   scheduleOnly?: boolean;
   afterSchedule?: () => Promise<(() => Promise<void>) | void>;
-  onNobody?: () => void;
   close: () => Promise<void>;
   onDone: (closed: boolean) => void;
 }
@@ -27,7 +26,6 @@ export const QuizMakeUp: React.FC<QuizMakeUpProps> = ({
   step,
   scheduleOnly = false,
   afterSchedule,
-  onNobody,
   close,
   onDone,
 }) => {
@@ -57,7 +55,6 @@ export const QuizMakeUp: React.FC<QuizMakeUpProps> = ({
       scheduleOnly={scheduleOnly}
       beforeSchedule={beforeSchedule}
       afterSchedule={afterSchedule}
-      onNobody={onNobody}
       close={close}
       onDone={onDone}
     />

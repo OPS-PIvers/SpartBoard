@@ -94,7 +94,15 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
         }
       : m.id === 'unpublish-scores'
         ? { ...m, chip: 'publish' as const }
-        : m
+        : m.id === 'settings' && !m.anchor
+          ? {
+              ...m,
+              anchor: tourTypeAttr(
+                'library-shell.assigned-menu-settings',
+                o.tourWidgetType
+              ),
+            }
+          : m
   );
 
   const lifecycle: LibraryMenuAction[] = [];

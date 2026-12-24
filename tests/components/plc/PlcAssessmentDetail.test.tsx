@@ -357,6 +357,27 @@ describe('PlcAssessmentDetail', () => {
     );
   });
 
+  it.each([
+    [2, 'Results for each question show after 5 students submit.'],
+    [0, 'No results yet.'],
+  ])('says why %i students show no questions', (students, text) => {
+    const base = makeAggregate();
+    mockAggregatesSlice = {
+      ...mockAggregatesSlice,
+      data: [
+        makeAggregate({
+          perQuestion:
+            students > 0
+              ? base.perQuestion.map((q) => ({ ...q, servedCount: students }))
+              : [],
+        }),
+      ],
+    };
+    render(<PlcAssessmentDetail plc={makePlc()} assessmentId="a1" />);
+    expect(screen.queryByTestId('question-row')).toBeNull();
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
   it('shows a rubric question as the average percent of points', () => {
     const base = makeAggregate();
     mockAggregatesSlice = {

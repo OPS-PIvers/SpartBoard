@@ -3,11 +3,12 @@ import type { PeriodAccess, QuizAssignment, QuizResponse } from '@/types';
 import {
   compareAssigned,
   deriveAssignedStatus,
-  isClassClosed,
+  heldOf,
   quizAssignedInput,
   type AssignedStatus,
   type QuizAssignedExtras,
 } from '@/utils/assignedStatus';
+import { isClassClosed } from './periodAccess';
 
 const NOW = 1_000_000;
 const MIN = 60_000;
@@ -181,6 +182,11 @@ describe('single line (D15, D20)', () => {
     expect(s.line).toMatchObject({ kind: 'open', classLabel: null });
   });
 
+  it('names an assignment to staff Staff', () => {
+    expect(derive({ audience: 'staff' }).classes[0].label).toBe('Staff');
+    expect(derive({ audience: 'students' }).classes[0].label).toBe('');
+  });
+
   it('is one line for a per-class gate with one class', () => {
     const s = derive({ periodAccess: { c1: row({ label: 'P1' }) } });
     expect(s.singleLine).toBe(true);
@@ -301,6 +307,8 @@ describe('bucket (D5, D16, D20)', () => {
     expect(s.line).toEqual({ kind: 'view-only', closed: true });
     const live = derive({ mode: 'view-only' });
     expect(live.line).toEqual({ kind: 'view-only', closed: false });
+    const oldShare = derive({ mode: 'view-only', status: 'paused' });
+    expect(oldShare.classes[0].status).toBe('open');
     expect(live.bucket).toBe('active');
   });
 });
@@ -703,6 +711,30 @@ describe('students scheduled for later', () => {
         { uid: 'late', from: NOW + 60 * MIN, until: NOW + 90 * MIN },
       ],
     });
+  });
+
+  const heldAfter = (responses: QuizAssignedExtras['responses']) =>
+    heldOf(derive({ ...closedAll, passHold: hold }, { responses })).map(
+      (s) => s.uid
+    );
+  const done = (studentUid: string, submittedAt: number) => ({
+    ...resp('c1', 'completed'),
+    studentUid,
+    submittedAt,
+  });
+
+  it('stops counting a student who was let in and has submitted', () => {
+    expect(heldAfter([done('now', NOW - MIN)])).toEqual(['late']);
+  });
+
+  it('keeps a student whose time comes after an earlier submission', () => {
+    expect(heldAfter([done('late', NOW - MIN)])).toEqual(['now', 'late']);
+  });
+
+  it('keeps a let-in student who is still working', () => {
+    expect(
+      heldAfter([{ ...resp('c1', 'in-progress'), studentUid: 'now' }])
+    ).toEqual(['now', 'late']);
   });
 
   it('drops to Finished once every pass has run out', () => {

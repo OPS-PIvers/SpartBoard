@@ -8,6 +8,7 @@ import { httpsCallable } from 'firebase/functions';
 import {
   extractTextWithGemini,
   generateDashboardLayout,
+  generateFlashcards,
   generateMiniAppCode,
   generatePoll,
   generateQuiz,
@@ -80,7 +81,7 @@ vi.mock('firebase/functions', () => {
         ) {
           if (data.url.includes('timeout')) {
             throw Object.assign(new Error('deadline exceeded'), {
-              code: 'deadline-exceeded',
+              code: 'functions/deadline-exceeded',
             });
           }
 
@@ -275,7 +276,7 @@ describe('generateMiniAppCode', () => {
 
   it('throws formatted error on failure', async () => {
     await expect(generateMiniAppCode('FAIL')).rejects.toThrow(
-      /Failed to generate app.*Simulated API Failure/
+      "Couldn't make this app. Check your connection and try again."
     );
   });
 
@@ -297,7 +298,7 @@ describe('generatePoll', () => {
 
   it('throws formatted error on failure', async () => {
     await expect(generatePoll('FAIL')).rejects.toThrow(
-      /Failed to generate poll.*Simulated API Failure/
+      "Couldn't make this poll. Check your connection and try again."
     );
   });
 
@@ -403,7 +404,7 @@ describe('generateDashboardLayout', () => {
 
   it('throws formatted error on failure', async () => {
     await expect(generateDashboardLayout('FAIL')).rejects.toThrow(
-      /Failed to generate layout.*Simulated API Failure/
+      "Couldn't make this layout. Check your connection and try again."
     );
   });
 
@@ -424,7 +425,7 @@ describe('generateQuiz', () => {
 
   it('throws formatted error on failure', async () => {
     await expect(generateQuiz('FAIL', { MC: 5 })).rejects.toThrow(
-      /Failed to generate quiz.*Simulated API Failure/
+      "Couldn't draft this quiz. Check your connection and try again."
     );
   });
 
@@ -443,7 +444,7 @@ describe('extractTextWithGemini', () => {
 
   it('throws formatted error on failure', async () => {
     await expect(extractTextWithGemini('FAIL')).rejects.toThrow(
-      /Failed to extract text.*Simulated API Failure/
+      "Couldn't read the text. Check your connection and try again."
     );
   });
 
@@ -524,9 +525,7 @@ describe('video activity callables', () => {
   it('maps deadline-exceeded to the friendly video activity error', async () => {
     await expect(
       generateVideoActivity('https://youtube.com/watch?v=timeout', { MC: 3 })
-    ).rejects.toThrow(
-      'Video analysis is taking longer than expected. Please try a shorter YouTube video (under ~15 minutes) or try again in a moment.'
-    );
+    ).rejects.toThrow('This video took too long. Try one under 15 minutes.');
   });
 
   it('maps deadline-exceeded to the friendly transcription error', async () => {
@@ -534,9 +533,7 @@ describe('video activity callables', () => {
       transcribeVideoWithGemini('https://youtube.com/watch?v=timeout', {
         MC: 3,
       })
-    ).rejects.toThrow(
-      'Video analysis is taking longer than expected. Please try a shorter YouTube video (under ~15 minutes) or try again in a moment.'
-    );
+    ).rejects.toThrow('This video took too long. Try one under 15 minutes.');
   });
 
   it('strips the _modelConfigUsedFallback transport flag from the returned payload', async () => {
@@ -603,5 +600,45 @@ describe('recommendVideoForActivity', () => {
         timeout: 310_000,
       }
     );
+  });
+});
+
+describe('what a teacher reads when AI refuses', () => {
+  const refuseWith = (code: string, message: string) =>
+    vi
+      .mocked(httpsCallable)
+      .mockReturnValueOnce(
+        vi.fn(() =>
+          Promise.reject(Object.assign(new Error(message), { code }))
+        ) as unknown as ReturnType<typeof httpsCallable>
+      );
+  const limit = 'Flashcards AI limit reached (3 per day). Try again tomorrow.';
+
+  it("shows only the server's message at the daily limit", async () => {
+    refuseWith('functions/resource-exhausted', limit);
+    const err = await generateFlashcards('Cells', 5).catch((e: unknown) => e);
+    expect((err as Error).message).toBe(limit);
+  });
+
+  it.each([
+    ['functions/internal', 'internal'],
+    ['functions/internal', 'INTERNAL'],
+    ['functions/unavailable', 'unavailable'],
+  ])('never shows a bare %s code as the message', async (code, message) => {
+    refuseWith(code, message);
+    const err = await generateFlashcards('Cells', 5).catch((e: unknown) => e);
+    expect((err as Error).message).toBe(
+      "Couldn't draft these cards. Check your connection and try again."
+    );
+  });
+
+  it('keeps Guided Learning on the same rule', async () => {
+    const images = [{ base64: 'AAAA', mimeType: 'image/png' }];
+    refuseWith('functions/internal', 'internal');
+    await expect(generateGuidedLearning(images)).rejects.toThrow(
+      "Couldn't draft these steps. Check your connection and try again."
+    );
+    refuseWith('functions/resource-exhausted', limit);
+    await expect(generateGuidedLearning(images)).rejects.toThrow(limit);
   });
 });

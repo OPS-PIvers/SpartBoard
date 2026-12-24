@@ -20,6 +20,7 @@ import {
   deriveWritingView,
   writingClosed,
   writingPaused,
+  type WritingPageMode,
 } from '@/utils/writingStudentView';
 import { LiveViewNotice } from '@/components/quiz/LiveViewNotice';
 import { syncServerTime } from '@/utils/serverTime';
@@ -45,6 +46,13 @@ type View =
   | { kind: 'ready'; session: WritingAssignmentSession };
 
 const NO_TAB_STRIKES: TabStrikeRules = { threshold: 'off', rule: null };
+
+const PAUSABLE_MODES = new Set<WritingPageMode>([
+  'loading',
+  'not-started',
+  'writing',
+  'taken-over',
+]);
 
 const goBack = () => {
   window.location.href = '/my-assignments';
@@ -105,6 +113,7 @@ const WritingPiecePage: React.FC<{
       html: piece.html,
     },
     now,
+    paused: piece.paused,
   });
   const flushBeforeLeave = piece.flushBeforeLeave;
   const onDone = () => {
@@ -229,6 +238,14 @@ const WritingPiecePage: React.FC<{
           unsent: piece.unsent,
           notice: piece.notice,
           busy: piece.busy,
+          deadlineAt:
+            piece.timeUp || view.mode === 'closed' ? null : piece.deadlineAt,
+          timeUp:
+            view.mode === 'turned-in' && response?.turnedInBy === 'timer'
+              ? 'sent'
+              : piece.timeUp && piece.deadlineAt != null
+                ? 'sending'
+                : null,
           contextMenuOff: override?.spellingHelp !== true,
           onStart: () => void piece.start(),
           onTurnIn: () => void piece.turnIn(),
@@ -252,10 +269,12 @@ const WritingPiecePage: React.FC<{
           ),
         }}
       />
-      {writing && typeof session.pausedStudents?.[studentUid] === 'number' && (
-        <div className="fixed inset-0 z-50">
-          <StudentPeriodPausedOverlay alone />
-        </div>
+      {piece.paused && PAUSABLE_MODES.has(view.mode) && (
+        <StudentPeriodPausedOverlay
+          alone={typeof session.pausedStudents?.[studentUid] === 'number'}
+          wholePage
+          writing
+        />
       )}
       {writing && (
         <PageProtectionGuards

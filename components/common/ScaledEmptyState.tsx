@@ -2,7 +2,7 @@ import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { pieceMarker } from '@/utils/pieceMarker';
 
-interface ScaledEmptyStateProps {
+export interface ScaledEmptyStateProps {
   icon: LucideIcon;
   title: string;
   subtitle?: string;

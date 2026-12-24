@@ -44,6 +44,7 @@ export const HandedOffCover: React.FC = () => {
   if (!useHandedOff()) return null;
   return (
     <FullPageDialog
+      blocksPage
       aria-labelledby="handed-off-cover-title"
       className={`${COVER_CLASS} z-quiz-lock-top`}
     >
@@ -64,6 +65,7 @@ export const HandedOffCover: React.FC = () => {
 const PopOutCover: React.FC = () => {
   return (
     <FullPageDialog
+      blocksPage
       aria-labelledby="pop-out-cover-title"
       className={`${COVER_CLASS} z-quiz-lock`}
     >
@@ -135,6 +137,7 @@ export const FullscreenCover: React.FC<{
 
   return (
     <FullPageDialog
+      blocksPage
       aria-labelledby="fullscreen-cover-title"
       className="fixed inset-0 z-quiz-lock flex flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center"
     >
@@ -190,6 +193,7 @@ export const SchoolProfileCover: React.FC<{
   if (covered || gate === 'off' || gate === 'ok') return null;
   return (
     <FullPageDialog
+      blocksPage
       aria-labelledby={
         gate === 'checking' ? undefined : 'school-profile-cover-title'
       }

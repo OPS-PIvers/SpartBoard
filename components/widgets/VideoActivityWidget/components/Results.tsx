@@ -119,6 +119,8 @@ import { readLmsLink, schoologyLinkedTargets } from '@/utils/gradebook/lmsPush';
 import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { isVaResponseCompleted } from '@/utils/videoActivityState';
+import { ClassPicker } from '@/components/widgets/QuizWidget/components/monitor/PeriodBar';
+import { vaResponsePeriod } from './monitor/vaMonitorData';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import { MonitorFooterButton } from '@/components/widgets/QuizWidget/components/monitor/MonitorFooterButton';
 import { RosterRow } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
@@ -139,10 +141,13 @@ const KEY_FAILED_TOAST =
 interface ResultsProps {
   session: VideoActivitySession;
   responses: VideoActivityResponse[];
+  initialClass?: string;
+  onClassChange?: (name: string) => void;
   onBack: () => void;
   plc?: PlcLinkage;
   onAssignMakeUp?: (targetStudents: StudentTargetRef[]) => void;
   pageViews?: React.ReactNode;
+  gradeStudentUid?: string;
 }
 
 const MARK_ICON_STYLE = {
@@ -152,11 +157,14 @@ const MARK_ICON_STYLE = {
 
 export const Results: React.FC<ResultsProps> = ({
   session,
-  responses,
+  responses: allResponses,
+  initialClass = '',
+  onClassChange,
   onBack,
   plc: _plc,
   onAssignMakeUp,
   pageViews,
+  gradeStudentUid,
 }) => {
   const outward = useViewAsOutward();
   const {
@@ -202,16 +210,46 @@ export const Results: React.FC<ResultsProps> = ({
   const [activeTab, setActiveTab] = useState<
     'overview' | 'questions' | 'students'
   >('overview');
-  const [grading, setGrading] = useState<{ questionId?: string } | null>(null);
+  const [grading, setGrading] = useState<{
+    questionId?: string;
+    studentUid?: string;
+  } | null>(gradeStudentUid ? { studentUid: gradeStudentUid } : null);
 
   const {
     questions,
     loading: keyLoading,
     failed: keyFailed,
   } = useVideoActivityKeyQuestions(session);
+  const graderReady =
+    !grading?.studentUid ||
+    (questions.length > 0 &&
+      allResponses.some((r) => r.studentUid === grading.studentUid));
   const scoredQuestions = useMemo(
     () => scoredVideoActivityQuestions(session, questions),
     [session, questions]
+  );
+  const [pickedClass, setPickedClass] = useState(initialClass);
+  const classNames = useMemo(
+    () =>
+      [
+        ...new Set(
+          allResponses.flatMap(
+            (r) => vaResponsePeriod(r, session.classPeriodByClassId) ?? []
+          )
+        ),
+      ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+    [allResponses, session.classPeriodByClassId]
+  );
+  const shownClass = classNames.includes(pickedClass) ? pickedClass : '';
+  const responses = useMemo(
+    () =>
+      shownClass
+        ? allResponses.filter(
+            (r) =>
+              vaResponsePeriod(r, session.classPeriodByClassId) === shownClass
+          )
+        : allResponses,
+    [allResponses, shownClass, session.classPeriodByClassId]
   );
   const totalStudents = responses.length;
   const isLive = isLiveVideoActivitySession(session);
@@ -262,7 +300,7 @@ export const Results: React.FC<ResultsProps> = ({
     maxPoints: number
   ) => {
     if (!finalOverlay) return entries;
-    const byUid = new Map(responses.map((r) => [r.studentUid, r]));
+    const byUid = new Map(allResponses.map((r) => [r.studentUid, r]));
     return applyFinalScoresToEntries(
       entries,
       maxPoints,
@@ -284,7 +322,7 @@ export const Results: React.FC<ResultsProps> = ({
       makeUpTargetStudents(
         rosters,
         session.rosterIds ?? [],
-        responses,
+        allResponses,
         targetRefKeyByStudentUid
       )
     );
@@ -390,7 +428,7 @@ export const Results: React.FC<ResultsProps> = ({
     try {
       const drive = new QuizDriveService(token, refreshGoogleToken);
 
-      const quizResponses = responses.map((raw) => {
+      const quizResponses = allResponses.map((raw) => {
         const r = {
           ...raw,
           answers: [
@@ -470,7 +508,7 @@ export const Results: React.FC<ResultsProps> = ({
     const maxPoints = validAttachments[0].maxPoints;
     const grades = withFinalScores(
       buildVideoActivityGradeEntries(
-        responses,
+        allResponses,
         scoredQuestions,
         maxPoints,
         isLive
@@ -582,7 +620,7 @@ export const Results: React.FC<ResultsProps> = ({
       const maxPoints = videoActivityMaxPoints(questions);
       const scored = withFinalScores(
         buildVideoActivityGradeEntries(
-          responses,
+          allResponses,
           scoredQuestions,
           maxPoints,
           isLive
@@ -601,7 +639,7 @@ export const Results: React.FC<ResultsProps> = ({
           rosterUids: classLinkNames.keys(),
           refKeyByUid: targetRefKeyByStudentUid,
           submittedUids: new Set(
-            responses
+            allResponses
               .filter((r) => isVaResponseCompleted(r) && !!r.studentUid)
               .map((r) => r.studentUid)
           ),
@@ -710,6 +748,19 @@ export const Results: React.FC<ResultsProps> = ({
         )}
         {activeTab === 'overview' && (
           <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
+            {classNames.length > 1 && (
+              <ClassPicker
+                names={classNames}
+                selected={shownClass}
+                onSelect={(name) => {
+                  setPickedClass(name);
+                  onClassChange?.(name);
+                }}
+                status={session.status}
+                periodAccess={session.periodAccess}
+                selectAnchor={tourAttr('video-activity.results-class-picker')}
+              />
+            )}
             <ResultsSummaryCard
               label="Class average"
               value={avgScore === null ? '—' : `${avgScore}%`}
@@ -1230,7 +1281,7 @@ export const Results: React.FC<ResultsProps> = ({
           </div>
         </div>
       )}
-      {grading && user?.uid && !outward.locked && (
+      {grading && graderReady && user?.uid && !outward.locked && (
         <VaGrader
           session={session}
           questions={questions}
@@ -1238,6 +1289,7 @@ export const Results: React.FC<ResultsProps> = ({
           nameFor={graderName}
           teacherUid={user.uid}
           initialQuestionId={grading.questionId}
+          initialStudentUid={grading.studentUid}
           onClose={() => setGrading(null)}
         />
       )}

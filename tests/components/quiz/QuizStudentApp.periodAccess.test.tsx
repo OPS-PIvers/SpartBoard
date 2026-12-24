@@ -204,6 +204,22 @@ describe('QuizStudentApp — per-period access', () => {
     expect(screen.queryByText('What is 2 + 2?')).toBeNull();
   });
 
+  it.each(['joined', 'in-progress'] as const)(
+    'tells a %s student their closed class is closed and offers the way back',
+    async (status) => {
+      hookState.session = perPeriod({ state: 'closed', closedAt: 1 });
+      hookState.myResponse = { ...buildResponse(), status };
+      render(<QuizStudentApp />);
+      expect(
+        await screen.findByText('This activity is closed')
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Stopped for now')).toBeNull();
+      expect(
+        screen.getByRole('button', { name: 'Back to my assignments' })
+      ).toBeInTheDocument();
+    }
+  );
+
   it('shows the questions once the period is open', async () => {
     hookState.session = perPeriod({});
     render(<QuizStudentApp />);

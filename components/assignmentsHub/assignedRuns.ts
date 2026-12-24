@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { StudentTargetRef } from '@/types';
+import type { StudentTargetRef, WritingAssignmentSession } from '@/types';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import type {
   AssignmentClassCollections,
@@ -71,7 +71,10 @@ export interface OtherRunEntry {
   kind: OtherKind;
   title: string;
   run: OtherRun;
-  adapt: (extras: AssignedExtras) => AssignedInput;
+  adapt: (
+    extras: AssignedExtras,
+    writing?: Pick<WritingAssignmentSession, 'grading'> | null
+  ) => AssignedInput;
 }
 
 export interface KindActions {
@@ -117,7 +120,10 @@ export function useOtherRuns(
         kind: 'writing',
         title: a.title,
         run: a,
-        adapt: (x) => writingAssignedInput(a, null, x),
+        adapt: (x, writing) => ({
+          ...writingAssignedInput(a, writing ?? null, x),
+          publishesScores: false,
+        }),
       });
     for (const a of sources.activityWall.assignments)
       out.push({

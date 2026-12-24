@@ -126,16 +126,24 @@ export interface GeneratedVideoActivity {
 const VIDEO_ACTIVITY_CALL_TIMEOUT_MS = 300_000;
 
 const VIDEO_ACTIVITY_TIMEOUT_ERROR =
-  'Video analysis is taking longer than expected. Please try a shorter YouTube video (under ~15 minutes) or try again in a moment.';
+  'This video took too long. Try one under 15 minutes.';
 
-const isFunctionsDeadlineExceededError = (
-  error: unknown
-): error is { code: string } =>
-  typeof error === 'object' &&
-  error !== null &&
+const isCallableError = (error: unknown): error is Error & { code: string } =>
+  error instanceof Error &&
   'code' in error &&
   typeof error.code === 'string' &&
-  error.code === 'deadline-exceeded';
+  error.code.startsWith('functions/');
+
+const isFunctionsDeadlineExceededError = (error: unknown): boolean =>
+  isCallableError(error) && error.code === 'functions/deadline-exceeded';
+
+const aiError = (error: unknown, unreachable: string): Error => {
+  if (!isCallableError(error)) return new Error(unreachable, { cause: error });
+  const bareCode = `functions/${error.message.toLowerCase()}`;
+  return new Error(bareCode === error.code ? unreachable : error.message, {
+    cause: error,
+  });
+};
 
 async function callAI(
   payload: {
@@ -151,7 +159,7 @@ async function callAI(
     layoutMode?: 'templates';
     allowedWidgets?: string[];
   },
-  baseErrorMessage: string
+  unreachableMessage: string
 ): Promise<AIResponseData> {
   try {
     const generateWithAI = httpsCallable<
@@ -178,14 +186,7 @@ async function callAI(
     return result.data;
   } catch (error) {
     console.error('AI Generation Error:', error);
-
-    let errorMessage = baseErrorMessage;
-
-    if (error instanceof Error) {
-      errorMessage += ` Underlying error: ${error.message}`;
-    }
-
-    throw new Error(errorMessage, { cause: error });
+    throw aiError(error, unreachableMessage);
   }
 }
 
@@ -195,7 +196,7 @@ export async function extractTextWithGemini(
 ): Promise<string> {
   const data = await callAI(
     { type: 'ocr', image: base64Image, ...(source ? { source } : {}) },
-    'Failed to extract text using Gemini.'
+    "Couldn't read the text. Check your connection and try again."
   );
 
   if (typeof data.text !== 'string') {
@@ -216,7 +217,7 @@ export async function generateMiniAppCode(
       source: 'mini-app',
       ...(graded ? { results: true } : {}),
     },
-    'Failed to generate app. Please try again with a different prompt.'
+    "Couldn't make this app. Check your connection and try again."
   );
 
   if (!data.html || !data.title) {
@@ -244,7 +245,7 @@ export async function editMiniAppCode(
       html,
       ...(results ? { results } : {}),
     },
-    'Failed to edit the app. Please try again with a different instruction.'
+    "Couldn't edit this app. Check your connection and try again."
   );
 
   if (!data.html) {
@@ -267,7 +268,7 @@ export interface GeneratedPoll {
 export async function generatePoll(topic: string): Promise<GeneratedPoll> {
   const data = await callAI(
     { type: 'poll', prompt: topic },
-    'Failed to generate poll. Please try again with a different topic.'
+    "Couldn't make this poll. Check your connection and try again."
   );
 
   if (!data.question || !Array.isArray(data.options)) {
@@ -359,7 +360,7 @@ export async function generateDashboardLayout(
             : {}),
         }
       : { type: 'dashboard-layout', prompt: description },
-    'Failed to generate layout. Please try again with a different description.'
+    "Couldn't make this layout. Check your connection and try again."
   );
 
   if (templates && typeof data.templateId === 'string') {
@@ -408,7 +409,7 @@ export async function generateQuiz(
 ): Promise<GeneratedQuiz> {
   const data = await callAI(
     { type: 'quiz', prompt, typeCounts },
-    'Failed to generate quiz. Please try again with a different prompt.'
+    "Couldn't draft this quiz. Check your connection and try again."
   );
 
   if (
@@ -438,7 +439,7 @@ export async function generateFlashcards(
 ): Promise<{ title: string; cards: GeneratedFlashcard[] }> {
   const data = await callAI(
     { type: 'flashcards', prompt, count },
-    'Failed to draft flashcards. Please try again with a different prompt.'
+    "Couldn't draft these cards. Check your connection and try again."
   );
   const cards = (data.cards ?? []).filter(
     (card) =>
@@ -448,7 +449,7 @@ export async function generateFlashcards(
       card.definition.trim() !== ''
   );
   if (cards.length === 0) {
-    throw new Error('The AI did not produce any usable cards.');
+    throw new Error("AI couldn't make any cards. Try again in a few minutes.");
   }
   return { title: data.title ?? '', cards };
 }
@@ -498,12 +499,10 @@ export async function generateVideoActivity(
       throw new Error(VIDEO_ACTIVITY_TIMEOUT_ERROR, { cause: error });
     }
 
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error(
-      'Failed to generate video activity. Please try again with a different video.',
-      { cause: error }
+    if (error instanceof Error && !isCallableError(error)) throw error;
+    throw aiError(
+      error,
+      "Couldn't make questions from this video. Check your connection and try again."
     );
   }
 }
@@ -523,7 +522,7 @@ export async function recommendVideoForActivity(
   }
   const data = await callAI(
     { type: 'video-activity-recommend', prompt: trimmed },
-    'Failed to recommend a video. Please try again with a different topic.'
+    "Couldn't find a video. Check your connection and try again."
   );
   if (
     typeof data.videoId !== 'string' ||
@@ -571,12 +570,11 @@ export async function transcribeVideoWithGemini(
     if (isFunctionsDeadlineExceededError(error)) {
       throw new Error(VIDEO_ACTIVITY_TIMEOUT_ERROR, { cause: error });
     }
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error('Failed to transcribe video. Please try again.', {
-      cause: error,
-    });
+    if (error instanceof Error && !isCallableError(error)) throw error;
+    throw aiError(
+      error,
+      "Couldn't make questions from this video. Check your connection and try again."
+    );
   }
 }
 
@@ -695,12 +693,11 @@ export async function generateGuidedLearning(
     };
   } catch (error) {
     console.error('Guided Learning Generation Error:', error);
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error('Failed to generate guided learning experience.', {
-      cause: error,
-    });
+    if (error instanceof Error && !isCallableError(error)) throw error;
+    throw aiError(
+      error,
+      "Couldn't draft these steps. Check your connection and try again."
+    );
   }
 }
 

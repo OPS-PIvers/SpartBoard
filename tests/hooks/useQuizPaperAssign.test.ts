@@ -78,6 +78,7 @@ describe('useQuizPaperAssign (assign on paper and scan answers in)', () => {
     await act(() =>
       result.current.createFromPrint({
         batchId: 'b1',
+        rosterIds: ['r1'],
         periodNames: ['Hour 1'],
       } as Parameters<typeof result.current.createFromPrint>[0])
     );
@@ -89,7 +90,12 @@ describe('useQuizPaperAssign (assign on paper and scan answers in)', () => {
         periodNames: ['Hour 1'],
         frozenDriveFileId: 'frozen-1',
       }),
-      { widgetKind: 'quiz', initialStatus: 'paused', paperBatchId: 'b1' }
+      {
+        widgetKind: 'quiz',
+        initialStatus: 'paused',
+        paperBatchId: 'b1',
+        rosterIds: ['r1'],
+      }
     );
     act(() => result.current.closePrint());
     expect(result.current.paperPrintQuiz).toBeNull();

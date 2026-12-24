@@ -16,6 +16,8 @@ import {
 } from '@/utils/writingGrading';
 import { useResultsSheetExport } from '@/hooks/useResultsSheetExport';
 import { exportWritingResults } from '@/utils/writingResultsExport';
+import { ClassPicker } from '@/components/widgets/QuizWidget/components/monitor/PeriodBar';
+import { tourTypeAttr } from '@/config/tourAnchors';
 import { WritingResultsView } from './WritingResultsView';
 import { WritingGrader } from './WritingGrader';
 import { lastFirst } from '@/utils/studentName';
@@ -26,7 +28,17 @@ export const WritingResults: React.FC<{
   sessionId: string;
   onBack: () => void;
   pageViews?: React.ReactNode;
-}> = ({ sessionId, onBack, pageViews }) => {
+  initialClass?: string | null;
+  onClassChange?: (classKey: string | null) => void;
+  gradeStudentUid?: string;
+}> = ({
+  sessionId,
+  onBack,
+  pageViews,
+  initialClass = null,
+  onClassChange,
+  gradeStudentUid,
+}) => {
   const { user, orgId, canAccessFeature } = useAuth();
   const { addToast } = useDashboard();
   const record = useWritingRecord(user?.uid, sessionId);
@@ -38,19 +50,49 @@ export const WritingResults: React.FC<{
     orgId,
     record?.targetMode === 'students' ? record.targetStudents : undefined
   );
-  const rows = useMemo(
+  const allRows = useMemo(
     () => buildWritingRows(responses, pseudonyms.byStudentUid),
     [responses, pseudonyms.byStudentUid]
   );
+  const [pickedClass, setPickedClass] = useState(initialClass ?? '');
+  const periodNames = session?.periodNames ?? record?.periodNames ?? [];
+  const classLabel = (id: string): string =>
+    session?.periodAccess?.[id]?.label ??
+    (periodNames[(classIds ?? []).indexOf(id)] || 'Class');
+  const classKeys = [...(classIds ?? [])].sort((a, b) =>
+    classLabel(a).localeCompare(classLabel(b), undefined, { numeric: true })
+  );
+  const shownClass = classKeys.includes(pickedClass) ? pickedClass : '';
+  const classByUid = pseudonyms.classIdByStudentUid;
+  const rows = useMemo(
+    () =>
+      shownClass
+        ? allRows.filter(
+            (r) =>
+              [r.response?.classId, classByUid?.get(r.studentUid)].find(
+                Boolean
+              ) === shownClass
+          )
+        : allRows,
+    [allRows, shownClass, classByUid]
+  );
   const gradable = useMemo(() => rows.filter(isGradable), [rows]);
-  const [grading, setGrading] = useState<string | null>(null);
+  const [grading, setGrading] = useState<string | null>(
+    gradeStudentUid ?? null
+  );
   const gradableUids = useMemo(
     () => gradable.map((r) => r.studentUid),
     [gradable]
   );
   const drafts = useWritingAllDrafts(grading ? sessionId : null, gradableUids);
   const [opened, setOpened] = useState<string | null>(null);
-  if (grading && !drafts.loading && opened !== grading) setOpened(grading);
+  if (
+    grading &&
+    gradableUids.includes(grading) &&
+    !drafts.loading &&
+    opened !== grading
+  )
+    setOpened(grading);
   if (!grading && opened !== null) setOpened(null);
   const sessionGrading = session?.grading ?? { mode: 'ungraded' as const };
   const title = session?.title ?? record?.title ?? 'Writing';
@@ -117,6 +159,25 @@ export const WritingResults: React.FC<{
         sheet={sheet}
         canExport={responses.length > 0}
         pageViews={pageViews}
+        classControls={
+          classKeys.length > 1 ? (
+            <ClassPicker
+              names={classKeys}
+              labelFor={classLabel}
+              selected={shownClass}
+              onSelect={(key) => {
+                setPickedClass(key);
+                onClassChange?.(key || null);
+              }}
+              status={session?.status === 'ended' ? 'ended' : 'active'}
+              periodAccess={session?.periodAccess}
+              selectAnchor={tourTypeAttr(
+                'writing-results.class-picker',
+                'writing'
+              )}
+            />
+          ) : undefined
+        }
         resultsActions={resultsActions}
         onReturn={
           perStudent

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useId } from 'react';
 import { useDashboardActions } from '@/context/dashboardCanvasStore';
 import { WidgetData, NumberLineConfig, NumberLineMarker } from '@/types';
 import { WidgetLayout } from '../WidgetLayout';
@@ -6,6 +6,7 @@ import { WIDGET_PALETTE } from '@/config/colors';
 import { hexToRgba } from '@/utils/styles';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { lineGrow } from './lineGrow';
+import { visibleBand } from './visibleBand';
 
 const FONT_CLASS_MAP: Record<string, string> = {
   sans: 'font-sans',
@@ -71,6 +72,8 @@ const fitLabel = (
 };
 
 const PAD_X = 40;
+const FULL_H = 200;
+const AXIS_Y = 120;
 
 const layoutMarkerRows = (
   markers: NumberLineMarker[],
@@ -105,9 +108,10 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
   const { updateWidget } = useDashboardActions();
+  const markerId = useId();
   const config = widget.config as NumberLineConfig;
   const containerRef = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ w: 700, grow: 0 });
+  const [box, setBox] = useState({ w: 700, h: FULL_H, grow: 0 });
   const [hoveredTick, setHoveredTick] = useState<number | null>(null);
 
   const {
@@ -133,9 +137,12 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const w = Math.max(400, entry.contentRect.width);
+        const h = Math.min(FULL_H, entry.contentRect.height);
         const grow = lineGrow(entry.contentRect.height);
         setBox((prev) =>
-          prev.w === w && prev.grow === grow ? prev : { w, grow }
+          prev.w === w && prev.h === h && prev.grow === grow
+            ? prev
+            : { w, h, grow }
         );
       }
     });
@@ -145,10 +152,9 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
     return () => observer.disconnect();
   }, []);
 
-  const svgH = 200;
   const padL = PAD_X;
   const padR = PAD_X;
-  const axisY = 120;
+  const axisY = AXIS_Y;
 
   const safeMax = Math.max(min + 1, max);
   const range = safeMax - min;
@@ -234,6 +240,23 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
     [markers, min, pxPerUnit, svgWidth]
   );
 
+  const highestLabelRow = Math.max(-1, ...markerRows.values());
+  const band = visibleBand({
+    height: box.h,
+    fullHeight: FULL_H,
+    contentTop: Math.max(
+      0,
+      axisY -
+        Math.max(
+          20,
+          markers.length > 0 ? 48 : 0,
+          highestLabelRow >= 0 ? 52 + highestLabelRow * 18 + LABEL_PX : 0,
+          ...jumps.map((_, idx) => (40 + (idx % 3) * 15) * 1.5 + 5 + LABEL_PX)
+        )
+    ),
+    contentBottom: axisY + 34,
+  });
+
   const addMarker = (value: number) => {
     const cleanValue = parseFloat(value.toFixed(10));
     const newMarker: NumberLineMarker = {
@@ -255,18 +278,18 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
           className="h-full w-full flex flex-col relative rounded-(--window-radius,0px) overflow-hidden"
           style={{ backgroundColor: hexToRgba(cardColor, cardOpacity) }}
         >
-          <div className="flex-1 overflow-visible">
+          <div className="flex-1 min-h-0 overflow-visible">
             <svg
               width="100%"
               height="100%"
-              viewBox={`0 0 ${svgWidth} ${svgH}`}
+              viewBox={`0 ${band.top} ${svgWidth} ${band.height}`}
               style={{ display: 'block' }}
               role="img"
               aria-label={`Number line from ${min} to ${safeMax}`}
             >
               <defs>
                 <marker
-                  id="arrowL"
+                  id={`${markerId}-arrowL`}
                   markerWidth="10"
                   markerHeight="10"
                   refX="0"
@@ -276,7 +299,7 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
                   <path d="M10,0 L0,5 L10,10 Z" fill="#1e293b" />
                 </marker>
                 <marker
-                  id="arrowR"
+                  id={`${markerId}-arrowR`}
                   markerWidth="10"
                   markerHeight="10"
                   refX="10"
@@ -286,7 +309,7 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
                   <path d="M0,0 L10,5 L0,10 Z" fill="#1e293b" />
                 </marker>
                 <marker
-                  id="jumpArrow"
+                  id={`${markerId}-jumpArrow`}
                   markerWidth="8"
                   markerHeight="8"
                   refX="8"
@@ -305,8 +328,10 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
                 y2={axisY}
                 stroke="#1e293b"
                 strokeWidth={2}
-                markerStart={showArrows ? 'url(#arrowL)' : undefined}
-                markerEnd={showArrows ? 'url(#arrowR)' : undefined}
+                markerStart={
+                  showArrows ? `url(#${markerId}-arrowL)` : undefined
+                }
+                markerEnd={showArrows ? `url(#${markerId}-arrowR)` : undefined}
               />
 
               {/* Ticks */}
@@ -450,7 +475,7 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
                       fill="none"
                       stroke="currentColor"
                       strokeWidth={3}
-                      markerEnd="url(#jumpArrow)"
+                      markerEnd={`url(#${markerId}-jumpArrow)`}
                     />
                     {jump.label && jumpFit && (
                       <text

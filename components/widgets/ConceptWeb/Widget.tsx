@@ -13,16 +13,7 @@ import {
 import { Trash2 } from 'lucide-react';
 import { getFontClass, hexToRgba } from '@/utils/styles';
 import { tourAttr } from '@/config/tourAnchors';
-
-const clampNodePosition = (
-  x: number,
-  y: number,
-  width: number,
-  height: number
-) => ({
-  x: Math.max(0, Math.min(100 - width, x)),
-  y: Math.max(0, Math.min(100 - height, y)),
-});
+import { clampNodePosition, newNodePosition } from './nodePlacement';
 
 export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
   widget,
@@ -71,14 +62,19 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
   const handleAddNode = () => {
     if (isReadOnly) return;
 
-    const offsetX = Math.random() * 5 - 2.5;
-    const offsetY = Math.random() * 5 - 2.5;
-
     const newNode: ConceptNode = {
       id: crypto.randomUUID(),
       text: '',
-      x: 50 - DEFAULT_WIDTH / 2 + offsetX,
-      y: 50 - DEFAULT_HEIGHT / 2 + offsetY,
+      ...newNodePosition(
+        nodes.map((n) => ({
+          x: n.x,
+          y: n.y,
+          width: n.width ?? DEFAULT_WIDTH,
+          height: n.height ?? DEFAULT_HEIGHT,
+        })),
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT
+      ),
       width: DEFAULT_WIDTH,
       height: DEFAULT_HEIGHT,
       bgColor: '#fdf0d5',
