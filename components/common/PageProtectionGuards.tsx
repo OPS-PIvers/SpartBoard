@@ -33,13 +33,15 @@ import { FullPageDialog } from '@/components/common/FullPageDialog';
 const COVER_CLASS =
   'fixed inset-0 flex flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center';
 
-export const HandedOffCover: React.FC = () => {
-  const state = useSyncExternalStore(
+const useHandedOff = (): boolean =>
+  useSyncExternalStore(
     subscribeHandOff,
     getHandOffState,
     () => 'active' as const
-  );
-  if (state !== 'handed-off') return null;
+  ) === 'handed-off';
+
+export const HandedOffCover: React.FC = () => {
+  if (!useHandedOff()) return null;
   return (
     <FullPageDialog
       aria-labelledby="handed-off-cover-title"
@@ -89,9 +91,10 @@ const PopOutCover: React.FC = () => {
 
 let fullscreenHolds = 0;
 
-export const FullscreenCover: React.FC<{ required: boolean }> = ({
-  required,
-}) => {
+export const FullscreenCover: React.FC<{
+  required: boolean;
+  covered?: boolean;
+}> = ({ required, covered = false }) => {
   const isFullscreen = useSyncExternalStore(
     subscribeFullscreen,
     isFullscreenNow,
@@ -117,7 +120,7 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
     };
   }, [required]);
 
-  if (!required || isFullscreen) return null;
+  if (!required || isFullscreen || covered) return null;
   if (!fullscreenSupported())
     return isSchoologyFrame() && !isAppleTouchDevice() ? <PopOutCover /> : null;
 
@@ -162,11 +165,16 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
   );
 };
 
+type ProfileGate = ReturnType<typeof useSchoolProfileGate>;
+
+const isProfileCovering = ({ gate }: ProfileGate): boolean =>
+  gate !== 'off' && gate !== 'ok';
+
 export const SchoolProfileCover: React.FC<{
-  required: boolean;
+  profile: ProfileGate;
   onBlockedChange?: (blocked: boolean) => void;
-}> = ({ required, onBlockedChange }) => {
-  const { gate, passedBefore, recheck } = useSchoolProfileGate(required);
+}> = ({ profile, onBlockedChange }) => {
+  const { gate, passedBefore, recheck } = profile;
   const report = useEffectEvent((blocked: boolean) =>
     onBlockedChange?.(blocked)
   );
@@ -207,14 +215,19 @@ export const PageProtectionGuards: React.FC<{
 }> = ({ protections, wholePage = false, onSchoolProfileBlocked }) => {
   useClipboardBlock(wholePage && protections.blockClipboard);
   usePrintBlock(protections.blockPrint);
+  const profile = useSchoolProfileGate(protections.schoolProfile === true);
+  const handedOff = useHandedOff();
   return (
     <>
-      <FullscreenCover required={protections.fullscreen} />
+      <HandedOffCover />
       <SchoolProfileCover
-        required={protections.schoolProfile === true}
+        profile={profile}
         onBlockedChange={onSchoolProfileBlocked}
       />
-      <HandedOffCover />
+      <FullscreenCover
+        required={protections.fullscreen}
+        covered={handedOff || isProfileCovering(profile)}
+      />
     </>
   );
 };
@@ -223,9 +236,15 @@ export const PageProtectionGuards: React.FC<{
 export const ResultsPageGuards: React.FC<{
   protection: ResultsProtection | undefined;
   schoolProfile: boolean;
-}> = ({ protection, schoolProfile }) => (
-  <>
-    <FullscreenCover required={protection?.fullscreenRequired === true} />
-    <SchoolProfileCover required={schoolProfile} />
-  </>
-);
+}> = ({ protection, schoolProfile }) => {
+  const profile = useSchoolProfileGate(schoolProfile);
+  return (
+    <>
+      <SchoolProfileCover profile={profile} />
+      <FullscreenCover
+        required={protection?.fullscreenRequired === true}
+        covered={isProfileCovering(profile)}
+      />
+    </>
+  );
+};

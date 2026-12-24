@@ -694,17 +694,22 @@ export const GraphicOrganizerConfigurationModal: React.FC<
 
                     {/* Node Default Labels */}
                     <div>
-                      <label
-                        htmlFor={`${fieldId}-default-node-labels`}
+                      <span
+                        id={`${fieldId}-default-node-labels`}
                         className="block text-sm font-bold text-slate-700 mb-2"
                       >
                         Default Node Labels
-                      </label>
-                      <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 grid grid-cols-2 gap-4">
+                      </span>
+                      <div
+                        role="group"
+                        aria-labelledby={`${fieldId}-default-node-labels`}
+                        className="bg-slate-50 p-4 rounded-lg border border-slate-200 grid grid-cols-2 gap-4"
+                      >
                         {Object.keys(currentTemplateDraft.defaultNodes).map(
                           (nodeKey) => (
                             <div key={nodeKey}>
                               <SectionLabel
+                                htmlFor={`${fieldId}-node-${nodeKey}`}
                                 size="xs"
                                 weight="semibold"
                                 tracking="wider"
@@ -713,7 +718,7 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                                 {nodeKey}
                               </SectionLabel>
                               <TextField
-                                id={`${fieldId}-default-node-labels`}
+                                id={`${fieldId}-node-${nodeKey}`}
                                 anchor={tourFieldAttr(
                                   'admin.widget-config.field',
                                   'graphic-organizer',

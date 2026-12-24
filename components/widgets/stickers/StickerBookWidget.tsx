@@ -97,20 +97,18 @@ const SortableSticker: React.FC<{
       }}
       onClick={() => onStickerClick(sticker.url)}
       {...tourTypeAttr('stickers.sticker', 'stickers')}
-      className={`group relative aspect-square flex items-center justify-center bg-white rounded-2xl shadow-xs hover:shadow-md transition-all border border-slate-100 hover:border-blue-200 cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-blue-500' : ''}`}
+      className={`group relative aspect-square flex items-center justify-center bg-white rounded-2xl shadow-xs hover:shadow-md transition-all border border-slate-100 hover:border-blue-200 cursor-pointer has-[[data-sticker-key]:focus-visible]:ring-2 has-[[data-sticker-key]:focus-visible]:ring-brand-blue-primary ${isDragging ? 'opacity-50 ring-2 ring-blue-500' : ''}`}
       title={t('widgets.stickers.dragOrClick')}
     >
       {/* no-tour-anchor: keyboard path for the sticker card, which carries the anchor */}
-      <span
-        role="button"
-        tabIndex={0}
+      <button
+        type="button"
+        data-sticker-key
         aria-label={`Sticker ${position}`}
         onKeyDown={(e) => {
-          if (e.key !== 'Enter' && e.key !== ' ') return;
-          e.preventDefault();
-          if (!e.repeat) onStickerClick(sticker.url);
+          if (e.key === 'Enter' && e.repeat) e.preventDefault();
         }}
-        className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+        className="sr-only"
       />
       {/* Drag handle for reorganizing */}
       <div

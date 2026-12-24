@@ -6,7 +6,9 @@ const Page = ({ on, held = false }: { on: boolean; held?: boolean }) => {
   useKeepTabInPage(on);
   return (
     <>
+      <p>Top text</p>
       <button>First</button>
+      <p>Question text</p>
       <button>Middle</button>
       <textarea
         aria-label="Last"
@@ -14,6 +16,7 @@ const Page = ({ on, held = false }: { on: boolean; held?: boolean }) => {
           if (held) e.preventDefault();
         }}
       />
+      <p>Bottom text</p>
     </>
   );
 };
@@ -40,6 +43,23 @@ describe('useKeepTabInPage', () => {
 
   it('goes to the last control on Shift+Tab when nothing is focused', () => {
     render(<Page on />);
+    expect(tab(document.body, true)).toBe(true);
+    expect(screen.getByLabelText('Last')).toHaveFocus();
+  });
+
+  it('lets Shift+Tab go to the control before the text just clicked', () => {
+    render(<Page on />);
+    fireEvent.pointerDown(screen.getByText('Question text'));
+    expect(tab(document.body, true)).toBe(false);
+  });
+
+  it('wraps from text clicked past the last control or before the first', () => {
+    render(<Page on />);
+    fireEvent.pointerDown(screen.getByText('Bottom text'));
+    expect(tab(document.body)).toBe(true);
+    expect(screen.getByText('First')).toHaveFocus();
+    screen.getByText('First').blur();
+    fireEvent.pointerDown(screen.getByText('Top text'));
     expect(tab(document.body, true)).toBe(true);
     expect(screen.getByLabelText('Last')).toHaveFocus();
   });

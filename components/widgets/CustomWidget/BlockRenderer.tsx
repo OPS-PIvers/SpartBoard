@@ -137,9 +137,8 @@ function RevealBlock({
     >
       <CardKeyTarget
         label={
-          isRevealed && config.contentType !== 'image'
-            ? config.content
-            : 'Click to reveal'
+          (isRevealed && config.contentType !== 'image' && config.content) ||
+          'Click to reveal'
         }
         revealed={isRevealed}
       />
@@ -557,7 +556,7 @@ function ToggleBlock({
       )}
       {/* no-tour-anchor: block in a teacher-built custom widget, content varies per widget */}
       <button
-        aria-label={config.label ?? 'Toggle'}
+        aria-label={config.label?.trim() ? config.label : 'Toggle'}
         aria-pressed={isOn}
         onClick={handleToggle}
         className="relative rounded-full transition-colors duration-200"

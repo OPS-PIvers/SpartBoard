@@ -70,7 +70,7 @@ const focusCandidates = (root: HTMLElement): HTMLElement[] =>
 export const tabbables = (root: HTMLElement): HTMLElement[] =>
   focusCandidates(root).filter((el) => isTabStop(el, root));
 
-function nextTabStop(
+export function nextTabStop(
   root: HTMLElement,
   from: Element | null,
   backwards: boolean
