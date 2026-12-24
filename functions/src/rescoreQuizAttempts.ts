@@ -170,6 +170,10 @@ export async function handleRescoreQuizAttempts(
   try {
     const ctx = await loadSessionContext(db, 'quiz', sessionId);
     if (ctx) {
+      const hasAnswerKey =
+        ctx.quiz?.questions.some(
+          (q) => q.id === questionId && q.correctAnswer !== null
+        ) === true;
       const indexOn = await isGradeIndexEnabled(db);
       const responses = (
         await sessionRef.collection('responses').get()
@@ -202,6 +206,10 @@ export async function handleRescoreQuizAttempts(
                   !answered(copy, questionId)
                 )
                   continue;
+                if (!hasAnswerKey) {
+                  failures++;
+                  continue;
+                }
                 try {
                   await rescoreAttemptCopy(
                     db,
