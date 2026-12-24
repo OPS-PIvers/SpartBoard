@@ -1239,7 +1239,12 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       };
       pendingFinishRef.current = finish;
 
-      if (visualStyle === 'flash') {
+      if (visualStyle !== 'wheel' && prefersReducedMotion()) {
+        setDisplayResult(winnerName);
+        if (soundEnabledRef.current) playWinner();
+        endSpin();
+        finish();
+      } else if (visualStyle === 'flash') {
         let count = 0;
         const stop = repeat(() => {
           const liveStudents = studentsRef.current;
