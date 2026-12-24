@@ -17,17 +17,19 @@ Five patterns existed: Note (type in it), Tasks (a pencil that is always visible
 - **F5. Depth.** Edit, add and delete. Colors, icons, images, reordering and behavior stay in the drawer.
 - **F6. Delete** happens right away with an Undo toast. Undo puts the item back in its place and never writes to another board.
 - **F7. Locked, view-only and substitute boards** show no edit controls. Need / Do / Put / Then changes to match on a locked widget.
+- **F7a.** Only an admin starter pack can lock a widget. Teachers have Pin, which stops a widget from moving. A pinned widget can still be edited.
 - **F8. Empty widgets** show Add (or a paste box on Embed) without being selected first, unless F7 applies.
 - **F9. Schedule.** A change goes into the schedule itself, for every day it runs, and the popover names those days. Add offers "Today only" (`oneOffDate`).
 - **F10. Specialist Schedule.** Editing changes the item where it lives. Add defaults to the rotation day shown, with a Repeats menu for daily or weekly. On a non-school day it defaults to weekly.
 - **F11. Embed.** Paste box when empty, then an Edit link pencil in the existing toolbar. Code embeds are still edited in the drawer.
 - **F12. Tasks, Random and Scoreboard** move to F1. Tasks also gets F6.
 - **F13. One flag** covers Links, Embed, Schedule, Specialist Schedule, Stations, Countdown, Tasks, Random and Scoreboard. It replaces `scoreboard-face-edit` (PT-479).
+- **F15. Selecting never moves the content.** Add floats just outside the widget (`FloatingControls` with `hug`), below it or beside it when there is no room. A maximized widget shows no Add, because nothing is outside it. Paul asked for this on 2026-12-24 after seeing the Links clips.
 - **F14. Poll and Reveal** come later under their own flag, if still wanted.
 
 ## Shared pieces
 
-In `components/widgets/faceEdit/`: `useWidgetFaceEdit` (F1, F7), `EditPencil`, `ItemEditPopover` (F3, F4) and `useListFaceEdit` (add, patch, and delete with Undo, always against the latest saved list). Flag off renders the widget as before.
+In `components/widgets/faceEdit/`: `useWidgetFaceEdit` (F1, F7), `EditPencil`, `ItemEditPopover` (F3, F4), `FloatingControls` (F15) and `useListFaceEdit` (add, patch, and delete with Undo, always against the latest saved list). Flag off renders the widget as before.
 
 ## Slices
 

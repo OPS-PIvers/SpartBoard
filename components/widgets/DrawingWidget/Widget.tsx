@@ -163,8 +163,8 @@ export const DrawingWidget: React.FC<{
   const { user, canAccessFeature } = useAuth();
 
   const config = useMemo(
-    () => migrateDrawingConfig(widget.config as DrawingConfig),
-    [widget.config]
+    () => migrateDrawingConfig(widget.config as DrawingConfig, widget.id),
+    [widget.config, widget.id]
   );
   const {
     color = STANDARD_COLORS.slate,

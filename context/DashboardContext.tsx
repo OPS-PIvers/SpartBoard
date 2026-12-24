@@ -6403,7 +6403,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     for (const widget of dashboard.widgets) {
       if (widget.type !== 'drawing') continue;
       const rawConfig = widget.config as DrawingConfig;
-      const config = migrateDrawingConfig(rawConfig);
+      const config = migrateDrawingConfig(rawConfig, widget.id);
       if (!needsSubcollectionMigration(config)) continue;
       const key = `${uid}::${dashboardId}::${widget.id}`;
       if (subcollectionMigrationInFlightRef.current.has(key)) continue;

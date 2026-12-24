@@ -5,6 +5,7 @@ import { Z_INDEX } from '@/config/zIndex';
 interface FloatingControlsProps {
   widgetId: string;
   side: 'right' | 'below';
+  hug?: boolean;
   children: React.ReactNode;
 }
 
@@ -19,9 +20,33 @@ const sameRect = (a: Rect | null, b: Rect) =>
   a.right === b.right &&
   a.bottom === b.bottom;
 
+const hugPosition = (
+  rect: Rect,
+  width: number,
+  height: number
+): React.CSSProperties => {
+  const maxLeft = window.innerWidth - MARGIN - width;
+  const maxTop = window.innerHeight - MARGIN - height;
+  const besideTop = Math.max(MARGIN, Math.min(rect.top, maxTop));
+  if (rect.bottom + GAP > maxTop) {
+    if (rect.right + GAP <= maxLeft)
+      return { left: rect.right + GAP, top: besideTop };
+    if (rect.left - GAP - width >= MARGIN)
+      return { left: rect.left - GAP - width, top: besideTop };
+  }
+  return {
+    left: Math.max(
+      MARGIN,
+      Math.min(rect.left + (rect.width - width) / 2, maxLeft)
+    ),
+    top: Math.min(rect.bottom + GAP, maxTop),
+  };
+};
+
 export const FloatingControls: React.FC<FloatingControlsProps> = ({
   widgetId,
   side,
+  hug = false,
   children,
 }) => {
   const [rect, setRect] = useState<Rect | null>(null);
@@ -90,29 +115,31 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
 
   const position: React.CSSProperties = !rect
     ? { visibility: 'hidden' }
-    : side === 'right'
-      ? {
-          left:
-            rect.right + GAP + panelWidth <= window.innerWidth - MARGIN ||
-            rect.left - GAP - panelWidth < MARGIN
-              ? Math.min(
-                  rect.right + GAP,
-                  window.innerWidth - MARGIN - panelWidth
-                )
-              : rect.left - GAP - panelWidth,
-          top: Math.max(MARGIN, rect.top),
-        }
-      : {
-          left: Math.max(MARGIN, rect.left),
-          width: Math.min(
-            Math.max(rect.width, 280),
-            window.innerWidth - 2 * MARGIN
-          ),
-          top: Math.min(
-            rect.bottom + GAP,
-            window.innerHeight - height - MARGIN
-          ),
-        };
+    : hug
+      ? hugPosition(rect, panelWidth, height)
+      : side === 'right'
+        ? {
+            left:
+              rect.right + GAP + panelWidth <= window.innerWidth - MARGIN ||
+              rect.left - GAP - panelWidth < MARGIN
+                ? Math.min(
+                    rect.right + GAP,
+                    window.innerWidth - MARGIN - panelWidth
+                  )
+                : rect.left - GAP - panelWidth,
+            top: Math.max(MARGIN, rect.top),
+          }
+        : {
+            left: Math.max(MARGIN, rect.left),
+            width: Math.min(
+              Math.max(rect.width, 280),
+              window.innerWidth - 2 * MARGIN
+            ),
+            top: Math.min(
+              rect.bottom + GAP,
+              window.innerHeight - height - MARGIN
+            ),
+          };
 
   // allow-popover: floating widget controls, not an anchored panel
   return createPortal(

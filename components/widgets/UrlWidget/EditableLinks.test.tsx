@@ -65,6 +65,7 @@ const show = (widget: WidgetData, flagOn = true) => {
       view.rerender(tree(next));
     }
   );
+  return view;
 };
 
 const savedLinks = () =>
@@ -160,6 +161,33 @@ describe('Links edited on the widget', () => {
     expect(savedLinks()).toMatchObject([
       { url: 'https://orono.example', title: '' },
     ]);
+  });
+
+  it('floats Add link outside the widget so the links keep their places', () => {
+    const frame = document.createElement('div');
+    frame.setAttribute('data-draggable-window', '');
+    frame.setAttribute('data-widget-id', 'w1');
+    document.body.appendChild(frame);
+    const view = show(makeWidget());
+    const add = screen.getByRole('button', { name: 'Add link' });
+    expect(view.container.contains(add)).toBe(false);
+    fireEvent.click(add);
+    fireEvent.change(screen.getByLabelText('URL'), {
+      target: { value: 'c.example' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(savedLinks().map((l) => l.url)).toEqual([
+      'https://a.example',
+      'https://b.example',
+      'https://c.example',
+    ]);
+    frame.remove();
+  });
+
+  it('leaves Add link out while the widget fills the screen', () => {
+    show(makeWidget(LINKS, { maximized: true }));
+    expect(document.querySelector('[data-tour="url.add-link"]')).toBeNull();
+    expect(pencil('Alpha')).toBeVisible();
   });
 
   it('keeps the old URL when an edit leaves a bad one', () => {

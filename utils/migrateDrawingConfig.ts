@@ -7,6 +7,7 @@ import {
   PathObject,
   ShapeTool,
 } from '@/types';
+import { uniqueSeededId } from './uniqueSeededId';
 
 export type MigratedDrawingConfig = DrawingConfig & {
   pages: DrawingPage[];
@@ -49,12 +50,18 @@ const sanitizeBackground = (
   return fallback;
 };
 
+const fallbackId = (idSeed: string | undefined, suffix: string): string =>
+  idSeed ? `${idSeed}-${suffix}` : crypto.randomUUID();
+
 export const migrateDrawingConfig = (
-  raw: DrawingConfig | undefined | null
+  raw: DrawingConfig | undefined | null,
+  idSeed?: string
 ): MigratedDrawingConfig => {
   if (!raw || typeof raw !== 'object') {
     return {
-      pages: [{ id: crypto.randomUUID(), objects: [], background: 'blank' }],
+      pages: [
+        { id: fallbackId(idSeed, 'page-0'), objects: [], background: 'blank' },
+      ],
       currentPage: 0,
       activeTool: 'pen',
       shapeFill: false,
@@ -75,9 +82,16 @@ export const migrateDrawingConfig = (
   const widgetDefaultBackground = sanitizeBackground(rest.background, 'blank');
   let pages: DrawingPage[];
   if (Array.isArray(raw.pages) && raw.pages.length > 0) {
-    pages = raw.pages.map((p) => {
+    const hasOwnId = (p: DrawingPage | undefined): p is DrawingPage =>
+      typeof p?.id === 'string' && p.id.length > 0;
+    const takenPageIds = new Set(raw.pages.filter(hasOwnId).map((p) => p.id));
+    pages = raw.pages.map((p, pageIndex) => {
       const objects = Array.isArray(p?.objects) ? p.objects : [];
-      const id = typeof p?.id === 'string' && p.id ? p.id : crypto.randomUUID();
+      const id = hasOwnId(p)
+        ? p.id
+        : idSeed
+          ? uniqueSeededId(`${idSeed}-page-${pageIndex}`, takenPageIds)
+          : crypto.randomUUID();
       const background = sanitizeBackground(
         p?.background,
         widgetDefaultBackground
@@ -93,7 +107,7 @@ export const migrateDrawingConfig = (
         ? paths.reduce<PathObject[]>((acc, p, idx) => {
             if (!isValidLegacyPath(p)) return acc;
             acc.push({
-              id: crypto.randomUUID(),
+              id: fallbackId(idSeed, `path-${idx}`),
               kind: 'path',
               z: idx,
               points: p.points,
@@ -107,7 +121,7 @@ export const migrateDrawingConfig = (
     }
     pages = [
       {
-        id: crypto.randomUUID(),
+        id: fallbackId(idSeed, 'page-0'),
         objects: singlePageObjects,
         background: widgetDefaultBackground,
       },

@@ -274,6 +274,42 @@ describe('migrateDrawingToSubcollection', () => {
     expect(batches[0].set).toHaveBeenCalledTimes(3);
   });
 
+  it('writes the same page and object ids when a legacy paths config migrates twice', async () => {
+    const legacyConfig = {
+      paths: [
+        { points: [{ x: 0, y: 0 }], color: '#000', width: 2 },
+        { points: [{ x: 1, y: 1 }], color: '#111', width: 3 },
+      ],
+    } as unknown as DrawingConfig;
+    const writtenPaths = async (): Promise<unknown[]> => {
+      batches = [];
+      await migrateDrawingToSubcollection({
+        db: dummyDb,
+        uid: 'u',
+        dashboardId: 'd',
+        widgetId: 'w',
+        config: migrateDrawingConfig(legacyConfig, 'w'),
+      });
+      return batches.flatMap((b) =>
+        b.set.mock.calls.map(([ref]) => (ref as { path: unknown }).path)
+      );
+    };
+    const first = await writtenPaths();
+    expect(first).toContainEqual([
+      'users',
+      'u',
+      'dashboards',
+      'd',
+      'drawings',
+      'w',
+      'pages',
+      'w-page-0',
+      'objects',
+      'w-path-0',
+    ]);
+    expect(await writtenPaths()).toEqual(first);
+  });
+
   it('is a no-op for a config with empty pages (no wasted batch, no flag flip)', async () => {
     const config: DrawingConfig = {
       pages: [{ id: 'p1', objects: [], background: 'blank' }],
