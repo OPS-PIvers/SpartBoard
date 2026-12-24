@@ -901,6 +901,7 @@ export interface UseQuizSessionStudentResult {
     sessionId: string;
     anonymousJoinBlocked: boolean;
     staffAudience: boolean;
+    viewOnly: boolean;
   } | null>;
   joinQuizSession: (
     code: string,
@@ -1311,6 +1312,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       sessionId: string;
       anonymousJoinBlocked: boolean;
       staffAudience: boolean;
+      viewOnly: boolean;
     } | null> => {
       try {
         const normCode = normalizeQuizCode(code);
@@ -1333,6 +1335,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           sessionId,
           anonymousJoinBlocked: isAnonymousJoinBlocked(sessionData),
           staffAudience: isStaffAudience(sessionData),
+          viewOnly: sessionData.mode === 'view-only',
         };
       } catch (err) {
         const msg =
@@ -1382,9 +1385,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         let isAnonymous = currentUser.isAnonymous;
 
         const sanitizedPin = (pin ?? '').trim().substring(0, 10);
-        if (isAnonymous && !sanitizedPin) {
-          throw new Error('PIN is required');
-        }
 
         const matches = await findQuizSessionsByCode(
           normCode,
@@ -1408,6 +1408,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         );
         const sessionDoc = joinable[0];
         const sessionData = sessionDoc.data;
+        const viewOnly = sessionData.mode === 'view-only';
+        if (isAnonymous && !sanitizedPin && !viewOnly)
+          throw new Error('PIN is required');
 
         if (!isAnonymous) {
           const user = await dropPinLoginFromOtherSession(auth, sessionDoc.id);
@@ -1415,7 +1418,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             currentUser = user;
             studentUid = user.uid;
             isAnonymous = user.isAnonymous;
-            if (isAnonymous && !sanitizedPin)
+            if (isAnonymous && !sanitizedPin && !viewOnly)
               throw new Error('PIN is required');
           }
         }
@@ -1432,6 +1435,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           isAnonymous &&
           sanitizedPin &&
           sessionHasRosters &&
+          !viewOnly &&
           !claimRejoinRef.current
         ) {
           try {
@@ -1489,7 +1493,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           }
         }
 
-        if (sessionData.mode === 'view-only') {
+        if (viewOnly) {
           if (needsQuizPassword(sessionData, studentUid))
             throw new QuizPasswordRequiredError(sessionDoc.id);
           sessionIdRef.current = sessionDoc.id;

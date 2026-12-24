@@ -823,15 +823,23 @@ const QuizJoinFlow: React.FC<{
     }
   }, [previewSessionId, previewKey, previewResponse]);
 
+  const openViewOnlyLink = useEffectEvent(() =>
+    joinOrAskPassword(async () => {
+      await joinQuizSession(urlCode, undefined, undefined, urlTeacher);
+      dispatchFlow({ type: 'joined' });
+    })
+  );
+
   useEffect(() => {
     if (ssoGate !== 'pending') return;
     if (isStudentRole) return;
     let cancelled = false;
     void (async () => {
       try {
-        const info = await lookupSession(urlCode);
+        const info = await lookupSession(urlCode, urlTeacher);
         if (cancelled) return;
         if (info?.staffAudience) setStaffLink(true);
+        else if (info?.viewOnly) return await openViewOnlyLink();
         const ssoOffered = shouldGateToSso({
           flagEnabled: QUIZ_SSO_REDIRECT_ENABLED,
           isStudentRole,
@@ -854,7 +862,7 @@ const QuizJoinFlow: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [ssoGate, isStudentRole, embedded, urlCode, lookupSession]);
+  }, [ssoGate, isStudentRole, embedded, urlCode, urlTeacher, lookupSession]);
 
   const isViewOnly = session?.mode === 'view-only';
 

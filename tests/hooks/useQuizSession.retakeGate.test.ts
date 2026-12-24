@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import * as firestore from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import { auth } from '@/config/firebase';
 import { useQuizSessionStudent } from '@/hooks/useQuizSession';
 import { QuizPasswordRequiredError } from '@/utils/quizPasswords';
@@ -304,9 +305,44 @@ describe('questions behind a published result, once the class has closed', () =>
 });
 
 describe('opening a view-only link', () => {
+  it('never calls the roster PIN sign-in for a rostered view-only session', async () => {
+    (auth as unknown as { currentUser: object }).currentUser = {
+      uid: UID,
+      isAnonymous: true,
+      getIdTokenResult: () => Promise.resolve({ claims: {} }),
+    };
+    vi.mocked(firestore.getDoc).mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    } as never);
+    sessionData.current = {
+      id: 's1',
+      quizId: 'quiz-1',
+      teacherUid: 't1',
+      status: 'active',
+      sessionMode: 'student',
+      mode: 'view-only',
+      rosterIds: ['r1'],
+      currentQuestionIndex: 0,
+      startedAt: 1,
+      totalQuestions: 1,
+      publicQuestions: [{ id: 'q1' }],
+    };
+    const { result } = renderHook(() => useQuizSessionStudent());
+    await act(async () => {
+      await result.current.joinQuizSession('ABC123', '1234');
+    });
+    expect(result.current.session?.id).toBe('s1');
+    expect(
+      vi.mocked(httpsCallable).mock.calls.some((c) => c[1] === 'pinLoginV1')
+    ).toBe(false);
+    expect(firestore.setDoc).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['a signed-in student', false, undefined],
     ['an anonymous viewer', true, '1234'],
+    ['an anonymous viewer with no PIN', true, undefined],
   ])('opens for %s and never writes a response', async (_n, anon, pin) => {
     const refused = Object.assign(new Error('denied'), {
       code: 'permission-denied',

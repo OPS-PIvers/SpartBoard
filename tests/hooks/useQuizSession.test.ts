@@ -935,6 +935,7 @@ describe('useQuizSessionStudent — lookupSession', () => {
       sessionId: 'newer',
       anonymousJoinBlocked: false,
       staffAudience: false,
+      viewOnly: false,
     });
   });
 
@@ -961,6 +962,7 @@ describe('useQuizSessionStudent — lookupSession', () => {
       sessionId: 'classlink',
       anonymousJoinBlocked: false,
       staffAudience: false,
+      viewOnly: false,
     });
   });
 });
@@ -1002,6 +1004,12 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
         currentUser: { uid: string; isAnonymous: boolean } | null;
       }
     ).currentUser = { uid: 'anon-uid', isAnonymous: true };
+    (
+      firestore.getDocs as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
+      empty: false,
+      docs: [buildSessionDoc('sess-1', { status: 'active', quizId: 'quiz-1' })],
+    });
     const { result } = renderHook(() => useQuizSessionStudent());
     await expect(
       result.current.joinQuizSession('ABC123', '   ')
@@ -1545,6 +1553,12 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
         currentUser: { uid: string; isAnonymous: boolean } | null;
       }
     ).currentUser = { uid: 'anon-uid', isAnonymous: true };
+    (
+      firestore.getDocs as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
+      empty: false,
+      docs: [buildSessionDoc('sess-1', { status: 'active', quizId: 'quiz-1' })],
+    });
     const { result } = renderHook(() => useQuizSessionStudent());
     await expect(result.current.joinQuizSession('ABC123')).rejects.toThrow(
       'PIN is required'
