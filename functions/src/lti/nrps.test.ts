@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fetchNrpsMembers, parseNextLink, nrpsNet } from './nrps';
+import {
+  fetchCompleteNrpsMembers,
+  fetchNrpsMembers,
+  parseNextLink,
+  nrpsNet,
+} from './nrps';
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -303,5 +308,41 @@ describe('fetchNrpsMembers next-link handling', () => {
       fetchNrpsMembers('https://lms.example/ctx/m', 'tok')
     ).rejects.toThrow(/different origin/);
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('fetchCompleteNrpsMembers', () => {
+  const page = (nextUrl: string | null, ok = true) => ({
+    ok,
+    status: ok ? 200 : 500,
+    members: ok ? [{ user_id: 'a', given_name: 'A', family_name: 'A' }] : [],
+    nextUrl,
+    isRedirect: false,
+  });
+
+  it('returns every page of a roster that ends', async () => {
+    vi.spyOn(nrpsNet, 'fetchMembershipPage')
+      .mockResolvedValueOnce(page('https://lms/m?page=2'))
+      .mockResolvedValueOnce(page(null));
+    const members = await fetchCompleteNrpsMembers('https://lms/m', 'tok');
+    expect(members).toHaveLength(2);
+  });
+
+  it('rejects a roster whose later page failed', async () => {
+    vi.spyOn(nrpsNet, 'fetchMembershipPage')
+      .mockResolvedValueOnce(page('https://lms/m?page=2'))
+      .mockResolvedValueOnce(page(null, false));
+    await expect(
+      fetchCompleteNrpsMembers('https://lms/m', 'tok')
+    ).rejects.toThrow(/cut short/);
+  });
+
+  it('rejects a roster that hit the page cap', async () => {
+    vi.spyOn(nrpsNet, 'fetchMembershipPage').mockResolvedValue(
+      page('https://lms/m?page=next')
+    );
+    await expect(
+      fetchCompleteNrpsMembers('https://lms/m', 'tok')
+    ).rejects.toThrow(/cut short/);
   });
 });

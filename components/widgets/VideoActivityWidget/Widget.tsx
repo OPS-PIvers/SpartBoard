@@ -138,6 +138,7 @@ import {
 } from '@/utils/videoActivityImportPictures';
 import { fetchImageThroughServer } from '@/utils/quizDocumentImport/remoteImageFetcher';
 import { driveStimulusUploader } from '@/utils/quizDocumentImport/driveStimulusUploader';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { usePublishedScoreSync } from '@/hooks/quizAssignments/publishedScoreSync';
 import { useFlushPublishedScores } from '@/hooks/useFlushPublishedScores';
@@ -168,6 +169,7 @@ const TeacherVideoActivityWidget: React.FC<{
 }> = ({ widget, local }) => {
   const { updateWidget, addToast, rosters, updateRoster } = useDashboard();
   const { driveService } = useGoogleDrive();
+  const compressImage = useImageCompression();
   const { showConfirm } = useDialog();
   const assignPeriodCtx = useAssignPeriodAccess(updateRoster);
   const {
@@ -400,7 +402,7 @@ const TeacherVideoActivityWidget: React.FC<{
         const copied = driveService
           ? await copyLessonPictures(lesson, {
               fetchImage: fetchImageThroughServer,
-              uploader: driveStimulusUploader(driveService),
+              uploader: driveStimulusUploader(driveService, compressImage),
             })
           : { byUrl: new Map<string, string>(), failed: -1 };
         pictures = copied.byUrl;

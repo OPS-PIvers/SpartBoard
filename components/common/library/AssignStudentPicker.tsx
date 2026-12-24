@@ -23,6 +23,10 @@ import {
   type RosterStudentRow,
 } from './assignStepper/useRosterStudentRows';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import {
+  isEmptyStudentOverride,
+  withoutWindowShift,
+} from '@/utils/rosterDefaultOverrides';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
@@ -109,8 +113,10 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
     studentId: string
   ) => {
     const key = studentTargetRefKey(ref);
-    const defaultOverride = roster.defaultOverridesByStudentId?.[studentId];
-    if (!defaultOverride) return;
+    const stored = roster.defaultOverridesByStudentId?.[studentId];
+    if (!stored) return;
+    const defaultOverride = withoutWindowShift(stored);
+    if (isEmptyStudentOverride(defaultOverride)) return;
     const draft = draftOverrides[key];
     if (draft) {
       if (draft.language || !defaultOverride.language) return;

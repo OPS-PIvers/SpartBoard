@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { ImportScreen } from '@/components/import/ImportScreen';
 import {
+  boardDropOffers,
   conversionInputFor,
   targetChoices,
   usesAi,
@@ -67,6 +68,35 @@ describe('targetChoices', () => {
     const c = targetChoices({ file: file('course.imscc') });
     expect(c.targets).toEqual(['quiz', 'questionBank']);
     expect(c.guess).toBe('quiz');
+  });
+
+  it('offers Quiz and Question bank for a Canvas or QTI export zip', () => {
+    const c = targetChoices({ file: file('quiz-export.zip') });
+    expect(c.targets).toEqual(['quiz', 'questionBank']);
+    expect(c.guess).toBe('quiz');
+  });
+
+  it('offers a dropped .zip on the board only with test document import on', () => {
+    const allowAll = () => true;
+    const zip = file('quiz-export.zip');
+    expect(
+      boardDropOffers(zip, allowAll, {
+        courseImport: true,
+        quizDocuments: false,
+      })
+    ).toBe(false);
+    expect(
+      boardDropOffers(zip, allowAll, {
+        courseImport: true,
+        quizDocuments: true,
+      })
+    ).toBe(true);
+    expect(
+      boardDropOffers(file('notes.pdf', 'application/pdf'), allowAll, {
+        courseImport: false,
+        quizDocuments: false,
+      })
+    ).toBe(true);
   });
 
   it('guesses PDF for a PDF with no text, and still offers Quiz', () => {

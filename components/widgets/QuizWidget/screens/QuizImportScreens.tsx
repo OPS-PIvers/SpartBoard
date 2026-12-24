@@ -1,4 +1,5 @@
 import React from 'react';
+import type { QuizData } from '@/types';
 import { loadCatalogCodes } from '@/hooks/useStandardsCatalog';
 import { attachDocumentImages as attachImagesToQuiz } from '@/utils/quizDocumentImport';
 import { fetchImageThroughServer } from '@/utils/quizDocumentImport/remoteImageFetcher';
@@ -203,10 +204,12 @@ const BankImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
   controller,
 }) => {
   const { widget, addToast } = controller;
-  const { canImportFromSchoology } = controller.can;
+  const { canImportFromSchoology, canImportDocuments } = controller.can;
 
   const { setBankImportOpen, setBankCartridge } = controller.imports;
   const { saveBank } = controller.bankLibrary;
+  const { rememberDocumentImages, latestDocumentImages, attachDocumentImages } =
+    controller.pickers;
 
   const importHandoff = importHandoffFor(controller);
   const sharedImportDeps = sharedImportDepsOf(controller);
@@ -217,6 +220,16 @@ const BankImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
   const baseAdapter = createQuizImportAdapter({
     ...sharedImportDeps,
     widgetLabel: 'Question bank',
+    ...(canImportDocuments
+      ? {
+          canImportLmsExport: true,
+          onDocumentImages: rememberDocumentImages,
+          documentImages: latestDocumentImages,
+          attachDocumentImages: (quiz: QuizData) =>
+            attachDocumentImages(quiz, 'question bank'),
+          fetchRemoteImage: fetchImageThroughServer,
+        }
+      : {}),
     saveQuiz: async (data) => {
       await saveBank({
         id: crypto.randomUUID(),

@@ -10,6 +10,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import type { StudentVersionsApi } from '@/hooks/useStudentVersions';
 import { uploadDriveAsset } from '@/utils/driveAssetUpload';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import {
   STUDENT_VERSION_MAX_STIMULI,
   STUDENT_VERSION_MAX_TEXT,
@@ -448,6 +449,7 @@ export const StudentVersionDialog: React.FC<{
   level,
 }) => {
   const { driveService } = useGoogleDrive();
+  const compressImage = useImageCompression();
   return (
     <StudentVersionEditor
       isOpen
@@ -473,9 +475,10 @@ export const StudentVersionDialog: React.FC<{
       onChoose={canRemoveAny ? api.choose : undefined}
       uploadPicture={async (file) => {
         if (!driveService) throw new Error('Drive not connected');
+        const image = await compressImage(file);
         const driveFile = await uploadDriveAsset(driveService, {
-          blob: file,
-          name: `student-version-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`,
+          blob: image,
+          name: `student-version-${Date.now()}-${image.name.replace(/[^\w.-]+/g, '_')}`,
           folder: 'Assets/QuizStimuli',
           audience: 'anyone',
         });

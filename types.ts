@@ -7912,6 +7912,7 @@ export type GlobalFeature =
   | 'quiz-import-versions-plain'
   /** Live tours on other websites, played by the Chrome extension (docs/plans/CHROME_EXTENSION.md T12). */
   | 'web-tours'
+  | 'image-upload-compression'
   /** Library Mini Apps are written to a board as id, title and date, without the html. */
   | 'mini-app-slim-copies'
   | 'freshservice-sync'
@@ -8116,7 +8117,8 @@ export type GlobalFeature =
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
   | 'widget-links'
   | 'prompt-live-italic'
-  | 'excluded-student-count';
+  | 'excluded-student-count'
+  | 'schoology-unopened-scores';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';
