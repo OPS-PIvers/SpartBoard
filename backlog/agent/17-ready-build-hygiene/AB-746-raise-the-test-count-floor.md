@@ -1,1 +1,0 @@
-- **AB-746 Raise the test count floor** (XS). Paul approved 2026-12-24 (improvement finding #19). `scripts/test-count-baseline.json` still says 550 root test files and 5,977 tests, far below today's count, so most suites could vanish without `pnpm run test:counts` failing. Set root, functions and rules from a green CI run's merged reports, a little below the real count.
