@@ -55,7 +55,7 @@ const WidgetRow: React.FC<{
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-slate-800">{label}</p>
-        <ul className="mt-1 flex flex-col gap-1.5">
+        <ul className="mt-1 flex list-disc flex-col gap-1.5 pl-4">
           {shown.map((note) => (
             <NoteText key={note.id} note={note} onShowTour={onShowTour} />
           ))}

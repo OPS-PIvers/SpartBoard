@@ -70,7 +70,7 @@ const groupOverviewByType = (
 const ChildBulletList: React.FC<{ items: ChangelogBulletChild[] }> = ({
   items,
 }) => (
-  <ul className="flex flex-col list-disc gap-1 pl-4 mt-1.5 marker:text-slate-400">
+  <ul className="flex list-[circle] flex-col gap-1 pl-4 mt-1.5">
     {items.map((bullet, idx) => (
       <li key={idx} className="text-[13px] text-slate-700 leading-relaxed">
         {bullet.text}
@@ -82,7 +82,7 @@ const ChildBulletList: React.FC<{ items: ChangelogBulletChild[] }> = ({
 const OverviewBulletList: React.FC<{ items: ChangelogBullet[] }> = ({
   items,
 }) => (
-  <ul className="flex list-disc flex-col gap-1.5 pl-4 marker:text-slate-400">
+  <ul className="flex list-disc flex-col gap-1.5 pl-4">
     {items.map((bullet, idx) => (
       <li key={idx} className="text-[13px] text-slate-700 leading-relaxed">
         {bullet.text}
@@ -151,7 +151,7 @@ const Entry: React.FC<{
             <SectionLabel as="h5" tracking="wide">
               {labels[type]}
             </SectionLabel>
-            <ul className="flex list-disc flex-col gap-1.5 pl-4 marker:text-slate-400">
+            <ul className="flex list-disc flex-col gap-1.5 pl-4">
               {groups[type].map((h, idx) => (
                 <li
                   key={idx}

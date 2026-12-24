@@ -6,7 +6,7 @@ Audited 2026-12-24 at `dev-paul` `4b1314f` against ten recommendations Paul chos
 
 ## Decisions (Paul, 2026-12-24)
 
-- **U1. Left borders are gone.** No colored or gray strip down the left of a card, row or quote. A strip that carried a category color becomes a tinted card (`categoryTint`). This replaces the TalkingTool exception in AB-32. The rail in the Activity Wall timeline layout stays, because the line is the timeline.
+- **U1. Left borders are gone.** No colored or gray strip down the left of a card, row or quote. A strip that carried a category color becomes a tinted card (`categoryTint`). This replaces the earlier TalkingTool exception. The rail in the Activity Wall timeline layout stays, because the line is the timeline.
 - **U2. Badges are for exceptions.** A badge shows only what needs attention: Paused, Needs answers, Overdue, Locked, Missing, Failed, Not saved. Normal states, counts, types and folders are plain gray text in the subtitle, or nothing.
 - **U3. Live now** is a small green dot and plain text in the subtitle, still a button that opens the monitor.
 - **U4. The full row opens the item.** Buttons, checkboxes and the menu keep their own action. A row with no main view stays unclickable.
