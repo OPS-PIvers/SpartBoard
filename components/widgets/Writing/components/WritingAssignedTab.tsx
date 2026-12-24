@@ -236,9 +236,9 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
         r.id,
         'responses'
       );
-      const count = async (classKey: string, status: string) => {
+      const count = async (classKey: string, ...statuses: string[]) => {
         const filters = [
-          where('status', '==', status),
+          where('status', 'in', statuses),
           ...(classKey ? [where('classId', '==', classKey)] : []),
         ];
         const snap = await getCountFromServer(query(responses, ...filters));
@@ -246,11 +246,12 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
       };
       void Promise.all(
         (classKeys.length > 0 ? classKeys : ['']).map(async (k) => {
-          const [turnedIn, returned] = await Promise.all([
+          const [turnedIn, returned, working] = await Promise.all([
             count(k, 'turned-in'),
             count(k, 'returned'),
+            count(k, 'draft', 'revising'),
           ]);
-          return [k, { turnedIn, returned }] as const;
+          return [k, { turnedIn, returned, working }] as const;
         })
       )
         .then((entries) =>
@@ -331,6 +332,12 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
               responses.push(piece(graded ?? undefined));
             for (let i = 0; i < c.returned; i++)
               responses.push(piece(graded == null ? undefined : false));
+            for (let i = 0; i < (c.working ?? 0); i++)
+              responses.push({
+                ...(k ? { classId: k } : {}),
+                started: true,
+                submitted: false,
+              });
           }
         }
         const ungraded = grading?.grading.mode === 'ungraded';

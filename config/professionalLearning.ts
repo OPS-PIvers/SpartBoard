@@ -44,6 +44,22 @@ export const learningReturnHref = (
   return `${learningItemUrl('', 'module', moduleId)}${part}`;
 };
 
+export const studentWorkHomeHref = (
+  session:
+    | { audience?: unknown; plModuleId?: unknown; plPartId?: unknown }
+    | null
+    | undefined
+): string =>
+  learningReturnHref(session) ??
+  (session?.audience === 'staff'
+    ? PROFESSIONAL_LEARNING_PATH
+    : '/my-assignments');
+
+export const tabWarningsOn = (
+  session: { plModuleId?: unknown; plPartId?: unknown } | null | undefined,
+  setting: boolean | undefined
+): boolean => setting !== false && learningReturnHref(session) === null;
+
 export const eventCodeUrl = (
   origin: string,
   moduleId: string,

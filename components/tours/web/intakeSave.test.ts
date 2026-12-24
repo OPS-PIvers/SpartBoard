@@ -157,6 +157,18 @@ describe('intake saving', () => {
     ).toBe(false);
   });
 
+  it('leaves a recorded capture unmarked, since it may carry blur picks, so a suggested fix never replaces it', async () => {
+    const set = await intakeDraftFor({ kind: 'new', title: 'T' });
+    if (!set) throw new Error('no draft');
+    const after = await appendRecordedSteps(
+      set,
+      [step('a', true)],
+      () => undefined
+    );
+    expect(after.steps[0].web?.picture).toBeDefined();
+    expect(after.steps[0].web?.picture).not.toHaveProperty('handBlurred');
+  });
+
   it('uploads the uncropped screen beside the picture, with where the picture sits in it', async () => {
     const set = await intakeDraftFor({ kind: 'new', title: 'T' });
     if (!set) throw new Error('no draft');

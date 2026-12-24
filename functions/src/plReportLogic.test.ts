@@ -10,7 +10,7 @@ const member = (email: string, positionId: string, buildingIds: string[]) => ({
 });
 
 describe('module report counts', () => {
-  it('reaches named people who have not left, and anyone whose position and building match', () => {
+  it('reaches named district people who have not left, and anyone whose position and building match', () => {
     const people = assignedPeople(
       [
         {
@@ -23,7 +23,7 @@ describe('module report counts', () => {
           moduleId: 'm',
           positionIds: [],
           buildingIds: [],
-          emails: ['new@x.org', 'gone@x.org'],
+          emails: ['new@x.org', 'gone@x.org', 'someone@gmail.com'],
         },
       ],
       {

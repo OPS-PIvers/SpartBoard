@@ -21,6 +21,7 @@
       "launchSubAssignmentV1",
       "listQuizMediaForOrgAdmin",
       "loadSubShareFilesV1",
+      "logStuckSubShareCleanups",
       "orgAdminV1",
       "organizationBuildingCounters",
       "organizationMemberCounters",
@@ -38,6 +39,7 @@
       "sharedBoardItemsCleanup",
       "startViewAsSessionV1",
       "startViewAsStudentV1",
+      "subShareCleanupsV1",
       "syncConfigFromProdV1",
       "syncMyMaterialsFromProdV1",
       "updateViewAsSessionV1"

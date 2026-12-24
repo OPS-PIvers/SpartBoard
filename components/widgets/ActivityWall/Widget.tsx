@@ -95,7 +95,7 @@ import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplic
 import { useLibraryDuplicate } from '@/components/common/library/useLibraryDuplicate';
 import {
   completeImportHandoff,
-  takeImportHandoff,
+  cancelImportHandoff,
   useImportHandoff,
 } from '@/components/import/importHandoff';
 import { createActivityWallImportAdapter } from './adapters/activityWallImportAdapter';
@@ -1154,7 +1154,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
         <ImportWizard
           key={importHandoff.id}
           isOpen
-          onClose={() => takeImportHandoff(widget.id)}
+          onClose={() => cancelImportHandoff(widget.id)}
           adapter={wallImportAdapter}
           initialSource={importHandoff.source}
           onSaved={(title) => {

@@ -15,6 +15,7 @@ import {
   type WebTourStartTour,
   type WebTourSuggestPost,
 } from './extensionProtocol';
+import { isCapturedPicture } from './recorderProtocol';
 
 export const WEB_TOUR_PROTOCOL = 2;
 
@@ -299,6 +300,9 @@ export function parseWebTourSuggest(
     stepId,
     locator,
     ...(typeof runId === 'string' ? { runId } : {}),
+    ...(typeof runId === 'string' && isCapturedPicture(message.picture)
+      ? { picture: message.picture }
+      : {}),
   };
 }
 

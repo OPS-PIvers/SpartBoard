@@ -100,7 +100,8 @@ export const StudentRunView: React.FC<{
   run: CaseloadRunSource;
   input: CaseloadRunInput;
   student: CaseloadStudent;
-}> = ({ run, input, student }) => {
+  onRan?: () => void;
+}> = ({ run, input, student, onRan }) => {
   const { state, reload, refresh } = useCaseloadLive(run, input);
 
   if (state.status === 'loading') return <PageSkeleton layout="list" />;
@@ -121,7 +122,10 @@ export const StudentRunView: React.FC<{
       input={input}
       student={student}
       live={state.data}
-      refresh={refresh}
+      refresh={() => {
+        refresh();
+        onRan?.();
+      }}
     />
   );
 };

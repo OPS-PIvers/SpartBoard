@@ -447,7 +447,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     ).catch((err: unknown) => logError('QuizLiveMonitor.absentUntil', err));
   }, [absentBlockOn, absentRows, sessionAbsentUntil, session.id]);
   const sharedSets = useTeacherSharedAccommodations(
-    isOwner ? session.teacherUid : null
+    isOwner ? session.teacherUid : null,
+    {
+      fresh: true,
+      watch: session.status !== 'ended' && data.notJoined.length > 0,
+    }
   );
   const [startedUids, setStartedUids] = useState<ReadonlySet<string>>(
     () => new Set()

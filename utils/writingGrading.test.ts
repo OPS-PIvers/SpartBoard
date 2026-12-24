@@ -6,6 +6,7 @@ import {
   sortDraftsNewestFirst,
   writingCallReason,
   writingMaxPoints,
+  writingReleasedGrade,
 } from './writingGrading';
 
 const response = (
@@ -33,6 +34,43 @@ const rubric = {
     { id: 'b', levels: [{ points: 3 }] },
   ],
 } as unknown as Rubric;
+
+describe('writingReleasedGrade', () => {
+  const grade = (pointsAwarded: number) => ({
+    draftId: '1',
+    draftNumber: 1,
+    pointsAwarded,
+    maxPoints: 20,
+    gradedAt: 1,
+  });
+  const shown = {
+    mode: 'shown' as const,
+    visibility: 'score-only' as const,
+    publishedAt: 1,
+    grade: grade(18),
+  };
+
+  it('is the score the student sees after Show results, before any Return', () => {
+    expect(
+      writingReleasedGrade(response('u', { resultsOverride: shown }), 5)
+    ).toEqual(grade(18));
+  });
+
+  it('falls back to the returned grade when nothing is shown now', () => {
+    const returned = grade(12);
+    for (const resultsOverride of [
+      undefined,
+      { ...shown, expiresAt: 4 },
+      { mode: 'hidden' as const, publishedAt: 1 },
+    ])
+      expect(
+        writingReleasedGrade(
+          response('u', { grade: returned, resultsOverride }),
+          5
+        )
+      ).toEqual(returned);
+  });
+});
 
 describe('buildWritingRows', () => {
   it('lists every named student as "Last, First" by last name, then unnamed responses', () => {

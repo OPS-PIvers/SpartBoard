@@ -3,7 +3,7 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
 
   'components/widgets/QuizWidget/components/QuizManager.tsx': 3574,
 
-  'hooks/useQuizSession.ts': 2877,
+  'hooks/useQuizSession.ts': 2865,
 
   'hooks/useQuizAssignments.ts': 3004,
 

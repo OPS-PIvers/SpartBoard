@@ -152,6 +152,38 @@ describe('Caseload overview', () => {
     ]);
   });
 
+  it('finds a quiz assigned since the list was made, without listing the year again', async () => {
+    const stub = makeStubFirestore(
+      Object.fromEntries([
+        grant('s1'),
+        [`users/${T}/rosters/${R}`, { name: 'Period 3 Math' }],
+        ...quiz('q1'),
+        ...quiz('q-older', { createdAt: NOW - 2 * DAY }),
+        ...quiz('q-new', { createdAt: NOW - 60_000 }),
+      ])
+    );
+    const known = [
+      {
+        teacherUid: T,
+        kind: 'quiz' as const,
+        sessionId: 'q1',
+        createdAt: null,
+      },
+    ];
+    const ask = async (justAssigned: boolean) =>
+      (
+        await buildCaseloadNow(
+          stub.db as unknown as Firestore,
+          STAFF,
+          deps,
+          known,
+          justAssigned
+        )
+      ).sessions.map((x) => x.sessionId);
+    expect(await ask(false)).toEqual(['q1']);
+    expect(await ask(true)).toEqual(['q-new', 'q1']);
+  });
+
   it('rejects a malformed session list', () => {
     expect(parseNowInput({})).toBeNull();
     expect(() => parseNowInput({ sessions: [{ teacherUid: T }] })).toThrow();

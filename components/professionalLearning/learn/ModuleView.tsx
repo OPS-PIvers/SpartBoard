@@ -205,8 +205,10 @@ const PartPanel: React.FC<PartProps> = ({
   }, [playable, part.id]);
 
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const [readyUrl, setReadyUrl] = useState<string | null>(null);
-  const frameReady = !!activityUrl && readyUrl === activityUrl;
+  const [readyFrame, setReadyFrame] = useState<string | null>(null);
+  const [replays, setReplays] = useState(0);
+  const frameKey = `${replays}:${activityUrl ?? ''}`;
+  const frameReady = !!activityUrl && readyFrame === frameKey;
   const onContinue = useEffectEvent((e: MessageEvent) => {
     if (
       e.origin !== window.location.origin ||
@@ -217,13 +219,13 @@ const PartPanel: React.FC<PartProps> = ({
     const data: unknown = e.data;
     if (!data || typeof data !== 'object' || !('type' in data)) return;
     if (data.type === PL_FRAME_READY_MESSAGE) {
-      setReadyUrl(activityUrl ?? null);
+      setReadyFrame(frameKey);
       return;
     }
     if (data.type !== PL_CONTINUE_MESSAGE) return;
-    setReadyUrl(activityUrl ?? null);
+    setReadyFrame(frameKey);
     if (state === 'open' && partNeedsWork(part) && !attempts?.stuck) {
-      void finish();
+      void finish().then(() => setReplays((n) => n + 1));
     } else if (state === 'done') {
       onNext?.();
     }
@@ -237,9 +239,9 @@ const PartPanel: React.FC<PartProps> = ({
 
   useEffect(() => {
     if (!frameUrl) return;
-    const timer = window.setTimeout(() => setReadyUrl(frameUrl), 8000);
+    const timer = window.setTimeout(() => setReadyFrame(frameKey), 8000);
     return () => window.clearTimeout(timer);
-  }, [frameUrl]);
+  }, [frameUrl, frameKey]);
 
   const returnChecked = useRef(false);
   const checkReturned = useEffectEvent(() => {
@@ -333,7 +335,7 @@ const PartPanel: React.FC<PartProps> = ({
           {frameUrl && (
             <iframe
               ref={frameRef}
-              key={frameUrl}
+              key={frameKey}
               title={part.title || PART_KIND_LABELS[part.kind]}
               src={frameUrl}
               className={`w-full flex-1 border-0 bg-white ${frameReady ? '' : 'invisible'}`}

@@ -67,6 +67,11 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     hideResultsForStudents,
     clearResultsOverride,
   } = useQuizAssignments(user?.uid);
+  const assignment = useMemo(
+    () => assignments.find((a) => a.id === assignmentId) ?? null,
+    [assignments, assignmentId]
+  );
+
   const {
     session,
     responses: ownResponses,
@@ -81,13 +86,8 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     clearHandForStudent,
     revealAnswer,
     hideAnswer,
-  } = useQuizSessionTeacher(assignmentId);
+  } = useQuizSessionTeacher(assignmentId, assignment?.overridesByStudentUid);
   const responses = useQuizGradedResponses(session?.id, ownResponses);
-
-  const assignment = useMemo(
-    () => assignments.find((a) => a.id === assignmentId) ?? null,
-    [assignments, assignmentId]
-  );
 
   const [quizData, setQuizData] = useState<QuizData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);

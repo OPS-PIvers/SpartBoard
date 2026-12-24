@@ -131,6 +131,16 @@ describe('handleRescoreQuizAttempts', () => {
     ]);
   });
 
+  it('reports earlier attempts it could not score without an answer key', async () => {
+    const stub = seed();
+    stub.store.delete('users/t1/quiz_assignments/qs1/key/answers');
+    await expect(call(stub)).resolves.toEqual({ attempts: 0, failures: 1 });
+    expect(stub.get(COPY(1))).toMatchObject({
+      score: 0,
+      answers: [{ isCorrect: false }],
+    });
+  });
+
   it('marks the PLC aggregate dirty even with no earlier attempts', async () => {
     const stub = seed();
     stub.store.delete(COPY(1));

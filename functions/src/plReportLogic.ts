@@ -22,13 +22,19 @@ export interface PlModuleCounts {
   others: PlStatusCounts;
 }
 
+const domainOf = (email: string) => email.slice(email.lastIndexOf('@') + 1);
+
 export function assignedPeople(
   assignments: readonly PlAssignment[],
   staff: { members: readonly PlMember[]; left?: ReadonlySet<string> }
 ): Set<string> {
   const out = new Set<string>();
+  const domains = new Set(staff.members.map((m) => domainOf(m.email)));
+  const inDistrict = (email: string) =>
+    domains.size === 0 || domains.has(domainOf(email));
   for (const a of assignments) {
-    for (const e of a.emails) if (!staff.left?.has(e)) out.add(e);
+    for (const e of a.emails)
+      if (!staff.left?.has(e) && inDistrict(e)) out.add(e);
   }
   for (const m of staff.members) {
     if (assignments.some((a) => assignmentReaches(a, m))) out.add(m.email);

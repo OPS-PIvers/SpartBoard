@@ -15,6 +15,7 @@ import {
   splitPlainVersions,
   writtenResponseText,
 } from '@/utils/quizDocumentImport/plainVersions';
+import { versionQuestions } from '@/utils/quizDocumentImport/versionPlan';
 import type { DocLine } from '@/utils/quizDocumentImport/types';
 
 const bytes = readFileSync(resolve(__dirname, 'fixtures/versionsMc.pdf'));
@@ -210,6 +211,42 @@ describe('splitPlainVersions', () => {
     );
     expect(split?.warnings).toEqual([SHARED_KEY_SKIPPED]);
     expect(split?.versions[1].questions[0].correctAnswer).toBe('');
+  });
+
+  it('links Part A and Part B and reads their keys when structure is on', () => {
+    const version = (letter: string) => [
+      `Version ${letter}`,
+      '1. Part A: Which shape has 3 sides?',
+      'A. square',
+      'B. triangle',
+      'C. circle',
+      'Part B: How many corners does it have?',
+      'A. 3',
+      'B. 4',
+      'C. 5',
+    ];
+    const heads = [
+      version('A'),
+      ['Version A Answer Key', '1. Part A: B', 'Part B: A'],
+      version('B'),
+      ['Version B Answer Key', '1. Part A: B', 'Part B: A'],
+    ];
+    const split = splitPlainVersions(
+      { lines: pages(heads), pictures: [], pageHeads: heads },
+      'Quiz',
+      { structure: true, passages: true, multiAnswer: true }
+    );
+    const read = split?.versions.map((v) => versionQuestions(v, {})) ?? [];
+    expect(read.map((qs) => qs.map((q) => [q.text, q.correctAnswer]))).toEqual(
+      Array.from({ length: 2 }, () => [
+        ['Which shape has 3 sides?', 'triangle'],
+        ['How many corners does it have?', '3'],
+      ])
+    );
+    const groups = read.map((qs) => new Set(qs.map((q) => q.partGroup)));
+    expect(groups.map((g) => g.size)).toEqual([1, 1]);
+    expect(groups[0].has(undefined)).toBe(false);
+    expect([...groups[0]]).not.toEqual([...groups[1]]);
   });
 
   it('makes a version with no numbered questions one written response', () => {

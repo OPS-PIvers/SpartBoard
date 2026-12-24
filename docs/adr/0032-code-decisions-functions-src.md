@@ -2,7 +2,7 @@
 
 These are the non-obvious decisions, invariants and platform quirks that used to sit as code comments in this area. They moved here so the code carries no comments. Each entry names the file it applies to; the topic tag is a search handle.
 
-Status: accepted. 831 entries.
+Status: accepted. 833 entries.
 
 ## `functions/src/activityWallArchive.test.ts`
 
@@ -372,9 +372,11 @@ Status: accepted. 831 entries.
 
 - **sweep-failure-alerting**: Both sweeps have already completed (allSettled above guarantees neither aborted the other), so re-throwing here is safe and surfaces a persistent failure as a failed invocation — an error metric that can drive a Cloud Monitoring alert — instead of a silent success that lets expired shares accumulate until someone notices the logs.
 - **firestore-subcollection-reap**: Collection parents carry boards/, content/ and keys/ sub-collections; reap them after the parent delete succeeds, since subcollections aren't cascaded.
-- **sub-shares-purge-safety**: Never delete while grants stand: this doc is the only record either revoke path reads.
+- **sub-shares-purge-safety**: Never delete a share while its grants stand unless they are saved first. Past the 7-day grace window the fileId and permissionId pairs (and a Collection's names file id) move to an admin-only `sub_share_cleanups/{collection}-{shareId}` record, the host is emailed once, and only then is the share deleted (Paul, 2026-12-22). Each run, after both share sweeps, retries up to 500 records as the host, least recently tried first, and deletes each one once its revoke succeeds, skipping any permission a live share of the same host still uses. The host email goes out only after the share delete succeeds, and a share with no usable grant or names file gets no record and no email. The record holds no student data.
+- **sub-share-cleanups-host-path**: Rules keep the records admin-only, so a host whose Drive token lives only in the browser reaches their own records through `subShareCleanupsV1` (`functions/src/subShareCleanups.ts`): `list` returns only records whose `hostUid` is the caller, with just the grants and names file id, and `clear` deletes one of the caller's own records after `hooks/useReconcileExpiredSubShares.ts` revoked it with the browser token. So that teachers without records never pay for the call, the reconciler calls it only when the host's `users/{uid}/userProfile/profile` has `subShareCleanupsPending: true`. The server sets that field (by `update`, never creating a profile) when it writes a record, sets it again on every retry that keeps one, and deletes it when the host's last record is cleared or `list` finds none. The profile is owner-writable, so the field is a hint, not a gate: a host who clears it only loses their own fast path until the next hourly retry sets it again, and one who sets it gets an empty list that clears it.
+- **sub-share-cleanups-daily-log**: `logStuckSubShareCleanups` logs, once a day, the count of cleanup records, the oldest `movedAt`, and one line each for the oldest 50 with collection, share id, host uid and age in days, then how many more were not listed, so an admin finds stuck ones by searching Cloud Logging for `[logStuckSubShareCleanups]`. It never reads the grants or names file id.
 - **sub-share-composite-index**: Equality on intendedMode + range on expiresAt — requires a composite index on (intendedMode ASC, expiresAt ASC); declared in firestore.indexes.json for both collections.
-- **sub-shares-purge-safety**: A transient Drive or Firestore error must never lead to a purge.
+- **sub-shares-purge-safety**: A transient token error or a spent Drive budget keeps the share. A failed cleanup-record write keeps the share too, so grants are never dropped.
 
 ## `functions/src/extensionAuth.ts`
 
@@ -989,7 +991,9 @@ Status: accepted. 831 entries.
 ## `functions/src/pollCodePointer.ts`
 
 - **poll-code-pointer**: Only mintPollCodeV1 starts a pointer, so a chosen code can't be taken or tested.
-- **poll-voter-salt**: A deleted or retired session can't be resumed, so its voter salt goes; a resumable one keeps it so a device keeps its voter id.
+- **poll-voter-salt**: A deleted or retired session takes no votes, so its voter salt goes. A stopped session that can be resumed keeps it, so a device keeps its voter id.
+- **poll-voter-salt**: A board copy can still bring back a deleted or retired session. When it comes back with no salt, its joins and votes go before the code reopens. The votes carry voter ids from the lost salt, and an open phone's join still holds one, so a rejoining student would count twice. Checking for the salt keeps a repeated event from wiping votes cast after the return. Doing it in the trigger covers every client, older open tabs too.
+- **poll-voter-salt**: The trigger retries on failure. Every step re-reads the stored state, and the code stays parked until the clear finishes, so no new join can create a salt and stop a retried clear partway.
 - **poll-code-pointer**: Keeps poll_codes/{code} pointing at the session a join code should open, so clients never write pointers.
 
 ## `functions/src/pollCodeResolve.ts`

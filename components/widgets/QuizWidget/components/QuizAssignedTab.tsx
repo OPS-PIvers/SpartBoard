@@ -10,7 +10,7 @@ import { applyQuizGrades } from '@/utils/applyQuizGrades';
 import { stableStringify } from '@/utils/stableStringify';
 import { bringBackEndedRun } from '@/utils/bringBackEndedRun';
 import {
-  pickedClassSizes,
+  assignedClassSizes,
   pickedStudents,
   type PickedStudents,
 } from '@/utils/assignedStudents';
@@ -85,6 +85,7 @@ import {
 } from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
+import { runClassIds } from '@/utils/resolveAssignmentTargets';
 import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
 import { quizSettings } from '@/components/common/library/assigned/assignmentSettings';
 import {
@@ -414,24 +415,10 @@ export function useQuizAssignedRows(
         const bells: Record<string, EpochWindow | null> = {};
         const bellFor = (access: { rosterId?: string }) =>
           todaysBell(access, rosters, featurePermissions, now);
-        const sizeOf = (rosterId: string | undefined) => {
-          const r = rosters.find((x) => x.id === rosterId);
-          return r && r.students.length > 0 ? r.students.length : undefined;
-        };
-        const classSizes: Record<string, number> = {};
         for (const [k, row] of Object.entries(a.periodAccess ?? {})) {
           bells[k] = bellFor({ rosterId: row.rosterId ?? k });
-          const n = sizeOf(row.rosterId ?? k);
-          if (n != null) classSizes[k] = n;
-        }
-        if (a.rosterIds?.length === 1) {
-          const n = sizeOf(a.rosterIds[0]);
-          if (n != null) classSizes[''] = n;
         }
         const picked = pickedStudents(a, rosters);
-        const sizes = picked
-          ? pickedClassSizes(picked, a.periodAccess, classSizes)
-          : classSizes;
         const scoring = { paperWrittenQuestionIds: a.paperWrittenQuestionIds };
         const status = deriveAssignedStatus(
           quizAssignedInput(a, {
@@ -448,7 +435,7 @@ export function useQuizAssignedRows(
                 })
               : undefined,
             countsKnown: loaded != null || (!live && a.mode === 'view-only'),
-            classSizes: sizes,
+            classSizes: assignedClassSizes(a, rosters),
             bellFor: (access) => bellFor({ rosterId: access.rosterId }),
           }),
           now
@@ -720,7 +707,7 @@ const QuizLeftOpenHost: React.FC<{
         <AssignedHeldDialog
           run={{
             id: a.id,
-            classIds: a.classIds,
+            classIds: runClassIds(a, rosters),
             targetMode: a.targetMode,
             targetStudents: a.targetStudents,
           }}
@@ -1075,7 +1062,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         <AssignedHeldDialog
           run={{
             id: a.id,
-            classIds: a.classIds,
+            classIds: runClassIds(a, rosters),
             targetMode: a.targetMode,
             targetStudents: a.targetStudents,
           }}
@@ -1132,11 +1119,11 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   const heldRun = useMemo(
     () => ({
       id: a.id,
-      classIds: a.classIds,
+      classIds: runClassIds(a, rosters),
       targetMode: a.targetMode,
       targetStudents: a.targetStudents,
     }),
-    [a.id, a.classIds, a.targetMode, a.targetStudents]
+    [a, rosters]
   );
   const classRosters = useMemo(
     () =>

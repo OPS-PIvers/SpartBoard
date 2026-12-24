@@ -2,7 +2,10 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 import type { AudienceSessionFields } from '@/types';
-import { learningReturnHref } from '@/config/professionalLearning';
+import {
+  learningReturnHref,
+  studentWorkHomeHref,
+} from '@/config/professionalLearning';
 import { tourAttr } from '@/config/tourAnchors';
 
 export const ReturnToAssignmentsButton: React.FC<{
@@ -16,7 +19,7 @@ export const ReturnToAssignmentsButton: React.FC<{
       {...tourAttr('student.quiz.back-to-list')}
       type="button"
       onClick={() => {
-        window.location.assign(moduleHref ?? '/my-assignments');
+        window.location.assign(studentWorkHomeHref(session));
       }}
       className={
         variant === 'standalone'

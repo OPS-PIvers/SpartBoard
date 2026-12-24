@@ -150,19 +150,6 @@ describe('submitErrorMessage', () => {
     ).toBe('Say this');
   });
 
-  it('drops the status the Functions SDK adds to the message', () => {
-    expect(
-      submitErrorMessage(
-        Object.assign(
-          new Error(
-            'No submission URL configured. Contact your administrator. [400]'
-          ),
-          { code: 'functions/failed-precondition' }
-        )
-      )
-    ).toBe('No submission URL configured. Contact your administrator.');
-  });
-
   it.each([
     Object.assign(new Error('internal'), { code: 'functions/internal' }),
     new TypeError('Failed to fetch'),

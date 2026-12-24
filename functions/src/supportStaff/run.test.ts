@@ -422,6 +422,39 @@ describe('quiz run actions', () => {
     }
   );
 
+  it.each([
+    [undefined, 35, true],
+    [1.5, 35, false],
+    [1.5, 46, true],
+    [2, 59, false],
+    [2, 61, true],
+    ['unlimited', 600, false],
+  ] as const)(
+    'with %s time at minute %i of 30, restarting the clock is %s',
+    async (multiplier, minutes, restarts) => {
+      const startedAt = NOW - minutes * 60_000;
+      const seeded = seed([
+        response('s1', {
+          status: 'completed',
+          completedAttempts: 1,
+          attemptStartedAt: startedAt,
+        }),
+      ]);
+      seeded['quiz_sessions/q1'].sessionMode = 'student';
+      seeded['quiz_sessions/q1'].timeLimitMinutes = 30;
+      const stub = makeStubFirestore(seeded);
+      await run(
+        stub,
+        'reopen',
+        quiz('s1'),
+        deps({ timeMultiplier: () => Promise.resolve(multiplier) })
+      );
+      expect(stub.get(path)?.attemptStartedAt).toEqual(
+        restarts ? FieldValue.serverTimestamp() : startedAt
+      );
+    }
+  );
+
   it('never reopens an ended quiz or an attempt still in progress', async () => {
     const ended = seed([response('s1', { status: 'completed' })]);
     ended['quiz_sessions/q1'].status = 'ended';

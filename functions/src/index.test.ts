@@ -3684,6 +3684,8 @@ describe('index barrel — deployed export set', () => {
     'rebuildGlBuildingIndexV1',
     'recomputeAdminAnalytics',
     'expireSubShares',
+    'subShareCleanupsV1',
+    'logStuckSubShareCleanups',
     'focusStartV1',
     'focusExtendV1',
     'focusReleaseV1',

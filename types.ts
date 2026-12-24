@@ -1967,8 +1967,8 @@ export interface SharedActivityWall {
   originalAuthor: string;
   title: string;
   prompt: string;
-  mode: ActivityWallMode;
-  identificationMode: ActivityWallIdentificationMode;
+  mode?: ActivityWallMode;
+  identificationMode?: ActivityWallIdentificationMode;
   allowComments: boolean;
   allowCommentResponses: boolean;
   allowLikes: boolean;
@@ -6122,6 +6122,7 @@ export interface WebTourPicture {
   cssW?: number;
   original?: WebTourOriginalPicture;
   markup?: TourMarkupShape[];
+  handBlurred?: boolean;
 }
 
 export interface WebTourOriginalPicture {
@@ -6184,6 +6185,7 @@ export interface WebTourSuggestion {
   count: number;
   at: number;
   base: string;
+  picture?: WebTourPicture;
 }
 
 export interface GuidedLearningTourBinding {

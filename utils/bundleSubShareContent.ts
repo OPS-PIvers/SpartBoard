@@ -317,6 +317,29 @@ export function subSharePersonalCalendarIds(boards: Dashboard[]): string[] {
   ];
 }
 
+export function keepApprovedCalendars(
+  board: Dashboard,
+  approved: readonly string[] | undefined
+): Dashboard {
+  if (!approved || personalCalendarWidgets(board).length === 0) return board;
+  return {
+    ...board,
+    widgets: board.widgets.map((w) =>
+      personalIdsOf(w).length === 0
+        ? w
+        : {
+            ...w,
+            config: {
+              ...(w.config as CalendarConfig),
+              personalCalendarIds: personalIdsOf(w).filter((id) =>
+                approved.includes(id)
+              ),
+            },
+          }
+    ),
+  };
+}
+
 function presentedFlashcardSetIds(board: Dashboard): string[] {
   const ids: string[] = [];
   for (const widget of board.widgets ?? []) {

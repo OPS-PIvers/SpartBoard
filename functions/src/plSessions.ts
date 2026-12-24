@@ -85,6 +85,7 @@ export function quizSessionDoc(args: {
     completenessModel: 1,
     reviewStep: true,
     showScoreOnSubmit: true,
+    tabWarningsEnabled: false,
     tabWarningThreshold: 'off',
     shuffleQuestions: false,
     shuffleAnswerOptions: true,
@@ -138,6 +139,7 @@ export function videoSessionDocs(args: {
       },
       sessionOptions: {
         attemptLimit: null,
+        tabWarningsEnabled: false,
         tabWarningThreshold: 'off',
         studentTabRules: true,
       },

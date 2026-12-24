@@ -1,1 +1,0 @@
-- **AB-456 Lunch Count "outside group" wording** (XS). Change `widgets.lunchCount.assignMoreOutsideGroup` to Paul's wording (2026-12-22), "{{count}} left ({{hidden}} in other groups)", in en, es, fr and de.

@@ -5,6 +5,7 @@ import type {
   WritingResponse,
   WritingResponseStatus,
 } from '@/types';
+import { activeResultsOverride } from '@/utils/quizResultsVisibility';
 import { sumRubricScorePoints } from '@/utils/rubricPoints';
 import { writingGradingMax } from '@/utils/writingResponseState';
 
@@ -74,6 +75,16 @@ export function buildWritingRows(
 
 export const writingMaxPoints = (grading: WritingGrading): number | null =>
   writingGradingMax(grading);
+
+export function writingReleasedGrade(
+  response: Pick<WritingResponse, 'grade' | 'resultsOverride'> | null,
+  nowMs: number
+): WritingGrade | undefined {
+  const override = activeResultsOverride(response?.resultsOverride, nowMs);
+  return (
+    (override?.mode === 'shown' ? override.grade : undefined) ?? response?.grade
+  );
+}
 
 export function formatWritingScore(
   grade:

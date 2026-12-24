@@ -24,8 +24,8 @@ import { SubLaunchPanel } from '@/components/subs/SubLaunchPanel';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import {
+  cancelImportHandoff,
   completeImportHandoff,
-  takeImportHandoff,
   useImportHandoff,
 } from '@/components/import/importHandoff';
 import { FlashcardSetEditorModal } from './FlashcardSetEditorModal';
@@ -104,7 +104,7 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
     },
     importHandoff,
     onImportClosed: () => {
-      if (importHandoff) takeImportHandoff(widget.id);
+      if (importHandoff) cancelImportHandoff(widget.id);
     },
     onImportSaved: () => completeImportHandoff(widget.id),
   });

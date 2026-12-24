@@ -17,6 +17,13 @@ vi.mock('@/components/analysis/charts/LazyCharts', () => ({
   ScoreHistogram: () => null,
 }));
 
+vi.mock('@/hooks/gradebook/useTargetLookup', () => ({
+  useTargetLookup: () => (id: string) =>
+    id === 'plc-lt1'
+      ? { id, kind: 'plc', code: 'LT1', label: 'Compare two themes' }
+      : undefined,
+}));
+
 const NOW = new Date(2026, 9, 1).getTime();
 const students: Student[] = [
   { id: 's1', firstName: 'Ana', lastName: 'Ruiz', pin: '1' },
@@ -59,13 +66,17 @@ const row = (uid: string, points: number | null): GradeIndexRow => ({
   updatedAt: 1,
 });
 
-function setup(uid: string, auth?: Partial<AuthContextType>) {
+function setup(
+  uid: string,
+  auth?: Partial<AuthContextType>,
+  rows = [row('u1', 8), row('u2', null)]
+) {
   const saveClassState = vi.fn<GradebookSource['saveClassState']>(() =>
     Promise.resolve()
   );
   const source: GradebookSource = {
     status: 'ready',
-    rows: [row('u1', 8), row('u2', null)],
+    rows,
     marks: [],
     columnConfigs: [],
     classState: null,
@@ -107,6 +118,27 @@ function setup(uid: string, auth?: Partial<AuthContextType>) {
 }
 
 describe('GradebookStudentView', () => {
+  it('names learning targets instead of showing their ids', () => {
+    setup('u1', undefined, [
+      {
+        ...row('u1', 8),
+        targetEvidence: [
+          { targetId: 'plc-lt1', kind: 'plc', earned: 3, possible: 4 },
+          {
+            targetId: 'gone-lt2',
+            kind: 'personal',
+            label: 'Name the narrator',
+            earned: 1,
+            possible: 4,
+          },
+        ],
+      },
+    ]);
+    expect(screen.getAllByText(/Compare two themes/).length).toBeTruthy();
+    expect(screen.getAllByText(/Name the narrator/).length).toBeTruthy();
+    expect(screen.queryByText(/-lt\d/)).toBeNull();
+  });
+
   it('shows the student KPIs, evidence and assignment row', () => {
     setup('u1');
     expect(screen.getByRole('heading', { name: 'Ana Ruiz' })).toBeTruthy();

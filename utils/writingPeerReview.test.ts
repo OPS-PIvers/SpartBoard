@@ -3,6 +3,7 @@ import {
   normalizeGroups,
   pairAtRandom,
   pairWith,
+  pairWithinClasses,
   peerEdges,
   peerLinksFor,
   peerStudentList,
@@ -51,6 +52,34 @@ describe('writing peer review groups', () => {
   it('puts one leftover student into a kept pair', () => {
     expect(pairAtRandom(['a', 'b', 'c'], [['a', 'b']], seq())).toEqual([
       ['a', 'b', 'c'],
+    ]);
+  });
+
+  it('pairs at random only inside a class', () => {
+    const students = ['a1', 'a2', 'a3', 'a4', 'b1', 'b2', 'b3', 'c1'].map(
+      (uid) => ({ uid, classId: uid[0] })
+    );
+    for (let i = 0; i < 10; i += 1) {
+      const groups = pairWithinClasses(students);
+      expect(groups.map((g) => new Set(g.map((u) => u[0])).size)).toEqual([
+        1, 1, 1,
+      ]);
+      expect(groups.flat().sort()).toEqual(
+        students.map((s) => s.uid).filter((u) => u !== 'c1')
+      );
+    }
+  });
+
+  it('keeps chosen pairs, across classes too, when pairing the rest', () => {
+    const students = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'].map((uid) => ({
+      uid,
+      classId: uid[0],
+    }));
+    const groups = pairWithinClasses(students, [['a1', 'b1']], seq());
+    expect(groups.map((g) => [...g].sort())).toEqual([
+      ['a1', 'b1'],
+      ['a2', 'a3'],
+      ['b2', 'b3'],
     ]);
   });
 

@@ -305,7 +305,7 @@ export const WorkRow: React.FC<WorkRowProps> = ({
   const access = landingAccess(row, nowMs, pseudonymUid);
   const periodLocked = !!access && access.door !== 'open';
   const profileBlocked =
-    useContext(SchoolProfileBlockedContext) && needsSchoolProfile(a);
+    useContext(SchoolProfileBlockedContext) && needsSchoolProfile(row);
   const locked =
     periodLocked ||
     a.held !== undefined ||

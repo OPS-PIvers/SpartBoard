@@ -445,7 +445,8 @@ export {
 export { devSyncExportV1 } from './devSyncExport';
 export { gradebookDemoV1 } from './devGradebookDemo';
 export { recomputeAdminAnalytics } from './adminAnalyticsSnapshot';
-export { expireSubShares } from './expireSubShares';
+export { expireSubShares, logStuckSubShareCleanups } from './expireSubShares';
+export { subShareCleanupsV1 } from './subShareCleanups';
 export { launchSubAssignmentV1 } from './subLaunchAssignment';
 export { controlSubAssignmentV1 } from './subControlAssignment';
 export { loadSubShareFilesV1 } from './subShareFiles';

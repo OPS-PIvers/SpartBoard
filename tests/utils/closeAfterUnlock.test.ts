@@ -124,3 +124,27 @@ describe('withPassWindow on a Scheduled close', () => {
     expect(withPassWindow(a, 'other', NOW).closeAt).toBe(NOW - HOUR);
   });
 });
+
+describe('withPassWindow due time for a make-up student', () => {
+  const summary = (close: number | null) =>
+    ({
+      compositeId: 'quiz:s1',
+      kind: 'quiz',
+      dueAt: NOW + 3 * HOUR,
+      periodGate: {
+        periodAccess: { c: row(close) },
+        studentAccess: { u: NOW + 2 * HOUR, later: NOW + 5 * HOUR },
+        studentAccessFrom: { u: NOW + HOUR, later: NOW - HOUR },
+        periodKeys: ['c'],
+      },
+    }) as unknown as AssignmentSummary;
+  it('is when their own time ends, once their class has closed', () => {
+    const a = summary(NOW - HOUR);
+    expect(withPassWindow(a, 'u', NOW).dueAt).toBe(NOW + 2 * HOUR);
+    expect(withPassWindow(a, 'later', NOW).dueAt).toBe(NOW + 3 * HOUR);
+    expect(withPassWindow(a, 'other', NOW).dueAt).toBe(NOW + 3 * HOUR);
+  });
+  it('stays the class due time while the class is open', () => {
+    expect(withPassWindow(summary(null), 'u', NOW).dueAt).toBe(NOW + 3 * HOUR);
+  });
+});

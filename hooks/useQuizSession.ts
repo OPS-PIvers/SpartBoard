@@ -64,6 +64,7 @@ import { httpsCallable } from 'firebase/functions';
 import { isWaitingForStart, untilStarted } from '@/utils/quizStartHold';
 import { useAbsentHold } from '@/hooks/useAbsentHold';
 import {
+  QuizAssignment,
   QuizSession,
   QuizReadAloudManifest,
   QuizLiveState,
@@ -124,7 +125,10 @@ import { getServerNow, retryWithFreshClock } from '@/utils/serverTime';
 import { quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
 import { deleteLiveLog, deleteLiveState } from '@/utils/quizLiveViewStore';
 import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
-import { reopenRestartsClock } from '@/hooks/quizSession/reopenClock';
+import {
+  readReopenTimeMultiplier,
+  reopenRestartsClock,
+} from '@/hooks/quizSession/reopenClock';
 import { withNotChosen } from '@/utils/quizSections';
 import { restorePassedAnswers } from '@/utils/quizCountedChoices';
 import {
@@ -184,7 +188,6 @@ import {
   computeQuizResponseKey,
   computeResponseKey,
   overrideStrip,
-  retakeKeyStrip,
   SessionEndedError,
 } from '@/hooks/quizSession/responseKeys';
 export {
@@ -196,6 +199,8 @@ export {
   SessionEndedError,
 } from '@/hooks/quizSession/responseKeys';
 export type { ResponseDocKey } from '@/hooks/quizSession/responseKeys';
+import { retakeGate, retakePatch } from '@/hooks/quizSession/retakeGate';
+import { donePartPatch } from '@/hooks/quizSession/partState';
 
 import {
   ARCHIVED_RESPONSES_COLLECTION,
@@ -269,7 +274,8 @@ export interface UseQuizSessionTeacherResult {
 }
 
 export const useQuizSessionTeacher = (
-  sessionId: string | undefined | null
+  sessionId: string | undefined | null,
+  overridesByStudentUid?: QuizAssignment['overridesByStudentUid'] | null
 ): UseQuizSessionTeacherResult => {
   const [state, dispatch] = useReducer(
     quizTeacherSessionReducer,
@@ -586,18 +592,6 @@ export const useQuizSessionTeacher = (
             quizLedgerKey(sessionId, target.studentUid)
           )
         : null;
-      const restartClock = reopenRestartsClock(
-        target,
-        {
-          timeLimitMinutes: rawSession?.timeLimitMinutes,
-          pauseSpans: rawSession?.pauseSpans,
-          pausedAt: rawSession?.pausedAt,
-          periodAccess: rawSession?.periodAccess,
-          studentAccess: rawSession?.studentAccess,
-          studentAccessFrom: rawSession?.studentAccessFrom,
-        },
-        getServerNow()
-      );
       const currentAttempts = target.completedAttempts ?? 0;
       const refundedAttempts = Math.max(0, currentAttempts - 1);
       const restoredAnswers = restorePassedAnswers(target);
@@ -610,7 +604,21 @@ export const useQuizSessionTeacher = (
           ? { answers: baseAnswers.map(withoutAnswerVerdict) }
           : {};
 
-      const ledgerSnap = ledgerRef ? await getDoc(ledgerRef) : null;
+      const [ledgerSnap, multiplier] = await Promise.all([
+        ledgerRef ? getDoc(ledgerRef) : null,
+        readReopenTimeMultiplier(
+          rawSession,
+          auth.currentUser?.uid,
+          target,
+          overridesByStudentUid
+        ),
+      ]);
+      const restartClock = reopenRestartsClock(
+        target,
+        rawSession ?? {},
+        getServerNow(),
+        multiplier
+      );
 
       const batch = writeBatch(db);
       batch.update(responseRef, {
@@ -648,17 +656,7 @@ export const useQuizSessionTeacher = (
       }
       await batch.commit();
     },
-    [
-      sessionId,
-      responses,
-      rawSession?.timeLimitMinutes,
-      rawSession?.pauseSpans,
-      rawSession?.pausedAt,
-      rawSession?.periodAccess,
-      rawSession?.studentAccess,
-      rawSession?.studentAccessFrom,
-      rawSession?.teacherUid,
-    ]
+    [sessionId, responses, rawSession, overridesByStudentUid]
   );
   const unlockStudentAttempt = useCallback(
     (responseKey: string, opts?: UnlockOpts) =>
@@ -1626,34 +1624,31 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             if (limit !== null && completed >= limit) {
               throw new AttemptLimitReachedError();
             }
+            const gate = await retakeGate(
+              sessionDoc.id,
+              sessionData,
+              existing,
+              studentUid,
+              isAnonymous
+            );
+            if (!gate.open) {
+              setPeriodKeys(gate.periodKeys);
+              setContent(null);
+              setSessionIdState(sessionDoc.id);
+              setResponseKeyState(responseKey);
+              setSession(normalizeQuizSession(sessionData));
+              return sessionDoc.id;
+            }
             if (
               Array.isArray(sessionData.bankSlots) &&
               sessionData.bankSlots.length > 0
             ) {
               servedQuestionIdsRef.current = undefined;
             }
-            await updateDoc(responseRef, {
-              status: 'joined',
-              answers: [],
-              score: null,
-              submittedAt: null,
-              preSyncVersion: 0,
-              ...(hasTimeLimit ? { attemptStartedAt: serverTimestamp() } : {}),
-              ...(existing.timeUp ? { timeUp: deleteField() } : {}),
-              ...(existing.partsDone != null
-                ? { partsDone: deleteField() }
-                : {}),
-              ...(existing.partHeld != null ? { partHeld: deleteField() } : {}),
-              ...retakeKeyStrip(existing),
-              ...(Array.isArray(sessionData.bankSlots) &&
-              sessionData.bankSlots.length > 0
-                ? { servedQuestionIds: deleteField() }
-                : {}),
-              lastWriteAt: serverTimestamp(),
-              ...(classPeriod && existing.classPeriod !== classPeriod
-                ? { classPeriod }
-                : {}),
-            }).catch((err: unknown) =>
+            await updateDoc(
+              responseRef,
+              retakePatch(sessionData, existing, hasTimeLimit, classPeriod)
+            ).catch((err: unknown) =>
               logQuizJoinFirestoreError('update-reset-completed', err, {
                 sessionId: sessionDoc.id,
                 responseKey,
@@ -2590,7 +2585,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   );
   const submitPart = useCallback(
     (part: number, held: boolean) =>
-      writePartState({ partsDone: part, partHeld: held ? true : null }),
+      writePartState(donePartPatch(part, held, myResponseRef.current?.status)),
     [writePartState]
   );
   const resumePart = useCallback(

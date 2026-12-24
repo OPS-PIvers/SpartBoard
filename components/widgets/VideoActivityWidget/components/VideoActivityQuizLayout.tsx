@@ -67,6 +67,7 @@ import {
   secondsToMmSs,
 } from '@/utils/videoTimestamp';
 import { Select } from '@/components/common/Select';
+import { plainPromptText } from '@/utils/promptMath';
 
 interface PaneProps {
   state: VideoActivityEditorController;
@@ -336,7 +337,7 @@ const StopNavRow: React.FC<{
     const time = secondsToMmSs(x.item.timestamp);
     if (x.kind === 'note')
       return `${i + 1}. ${time}  Note: ${x.item.text.trim() || 'Untitled note'}`;
-    return `${i + 1}. ${time}  ${x.item.text.trim() || 'Untitled question'}${questionNeedsKey(vaToQuizQuestion(x.item)) ? ' (needs answer)' : ''}`;
+    return `${i + 1}. ${time}  ${plainPromptText(x.item.text).trim() || 'Untitled question'}${questionNeedsKey(vaToQuizQuestion(x.item)) ? ' (needs answer)' : ''}`;
   };
   return (
     <div className="flex flex-wrap items-center gap-2">

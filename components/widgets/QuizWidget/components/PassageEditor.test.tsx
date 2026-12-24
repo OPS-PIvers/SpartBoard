@@ -73,6 +73,22 @@ describe('PassageEditor', () => {
       'Three.ld words',
     ]);
   });
+
+  it('keeps the typing focus so the first click on a row button lands', () => {
+    const onSave = vi.fn();
+    render(<Harness onSave={onSave} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add paragraph' }));
+    for (const name of [
+      'Move paragraph 2 up',
+      'Move paragraph 1 down',
+      'Delete paragraph 2',
+      'Add paragraph',
+      'Add subheading',
+    ])
+      expect(fireEvent.mouseDown(screen.getByRole('button', { name }))).toBe(
+        false
+      );
+  });
 });
 
 const passageFromBlocks = (passage: QuizPassage) =>

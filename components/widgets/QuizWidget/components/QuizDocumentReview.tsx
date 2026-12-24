@@ -16,6 +16,7 @@ import type {
 import type { ExtractedImage } from '@/utils/quizDocumentImport';
 import { rasterPreviewUrl } from '@/utils/quizDocumentImport/rasterPicture';
 import { questionNeedsKey } from '@/utils/quizNeedsKey';
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import { questionFromRows, rowsFromQuestion } from '@/utils/quizChoiceRows';
 import {
   multiAnswerCorrectOptions,
@@ -264,8 +265,11 @@ const ReviewTable: React.FC<
   }
 
   const includedCount = allQuestions.length - excluded.size;
+  const unscored = notScoredQuestionIds(extras?.sections ? extras : data);
+  const needsAnswer = (q: QuizQuestion): boolean =>
+    questionNeedsKey(q) && !unscored.has(q.id);
   const needingKey = allQuestions.filter(
-    (q) => !excluded.has(q.id) && questionNeedsKey(q)
+    (q) => !excluded.has(q.id) && needsAnswer(q)
   ).length;
   const spills = new Map<string, SpillWarning[]>(
     allQuestions.map((q) => [
@@ -274,7 +278,7 @@ const ReviewTable: React.FC<
     ])
   );
   const isFlagged = (q: QuizQuestion): boolean =>
-    questionNeedsKey(q) ||
+    needsAnswer(q) ||
     (spills.get(q.id)?.length ?? 0) > 0 ||
     (extras?.notes.has(q.id) ?? false);
   const flaggedCount = allQuestions.filter(isFlagged).length;
@@ -372,7 +376,7 @@ const ReviewTable: React.FC<
                         questions={allQuestions}
                         showPoints={structured}
                       />
-                      {questionNeedsKey(q) && (
+                      {needsAnswer(q) && (
                         <StatusBadge tone="warn" shape="tag">
                           Needs answer
                         </StatusBadge>
