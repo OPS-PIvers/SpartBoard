@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import {
   addQuizWidget,
+  assignQuizToClass,
   createClass,
   createQuiz,
   openBoard,
   QUESTION_PROMPT,
-  readJoinCode,
   setFeatureOverrides,
   teacherFeatureOverrides,
 } from './helpers/quiz';
@@ -29,17 +29,10 @@ test('a student joins a quiz by PIN and reaches the first question', async ({
 
   await test.step('the teacher assigns a quiz to a class', async () => {
     await createQuiz(page, QUIZ);
-    await library.getByRole('button', { name: 'Assign', exact: true }).click();
-    const stepper = page.getByRole('dialog', { name: QUIZ });
-    await stepper.getByRole('checkbox', { name: /Period 1/ }).check();
-    await stepper.getByRole('button', { name: 'Assign', exact: true }).click();
-    await expect(stepper).toBeHidden();
-    await library
-      .getByRole('tabpanel')
-      .getByRole('button', { name: 'Monitor', exact: true })
-      .click();
-    await expect(widget.getByText('Live', { exact: true })).toBeVisible();
-    code = await readJoinCode(widget);
+    code = await assignQuizToClass(page, library, widget, {
+      title: QUIZ,
+      className: 'Period 1',
+    });
   });
 
   const studentContext = await browser.newContext();

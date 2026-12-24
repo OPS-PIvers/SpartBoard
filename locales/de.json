@@ -1427,7 +1427,7 @@
       "left": "{{count}} offen",
       "refreshMenu": "Menü aktualisieren",
       "clearAll": "Alle Zuordnungen löschen",
-      "assignMoreOutsideGroup": "Noch {{count}} zuordnen, {{hidden}} außerhalb dieser Gruppe",
+      "assignMoreOutsideGroup": "{{count}} offen ({{hidden}} in anderen Gruppen)",
       "dailyLunchCount": "Tägliche Essenszählung",
       "submitReport": "Bericht senden",
       "assignMore_one": "Noch {{count}} Schüler zuordnen",

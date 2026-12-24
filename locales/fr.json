@@ -1427,7 +1427,7 @@
       "left": "Encore {{count}}",
       "refreshMenu": "Actualiser le menu",
       "clearAll": "Effacer toutes les affectations",
-      "assignMoreOutsideGroup": "Encore {{count}} à placer, {{hidden}} hors de ce groupe",
+      "assignMoreOutsideGroup": "Il en reste {{count}} ({{hidden}} dans d'autres groupes)",
       "dailyLunchCount": "Compte quotidien des repas",
       "submitReport": "Envoyer le rapport",
       "assignMore_one": "Encore {{count}} élève à placer",
