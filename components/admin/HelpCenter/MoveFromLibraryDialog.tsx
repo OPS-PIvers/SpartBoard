@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
@@ -212,9 +213,15 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
           className="max-h-[50vh] overflow-y-auto pb-2 divide-y divide-slate-100"
         >
           {loading && shown.length === 0 ? (
-            <li className="flex items-center gap-2 py-3 text-sm text-slate-500">
-              <Spinner size="sm" />
-              Loading guides...
+            <li>
+              <PageSkeleton
+                layout="list"
+                toolbar={false}
+                padded={false}
+                plain
+                rows={3}
+                label="Loading guides..."
+              />
             </li>
           ) : shown.length === 0 ? (
             <li className="py-3 text-sm text-slate-500">No guides to move.</li>

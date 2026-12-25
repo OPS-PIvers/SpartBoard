@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, {
   useState,
   useEffect,
@@ -53,7 +54,6 @@ import { StockPhotoPicker, type StockPhotoSelection } from './StockPhotoPicker';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { BatchResult } from '@/components/common/imagePicker/useImageSources';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 
 const DEFAULT_PRESETS = [
   {
@@ -656,11 +656,7 @@ export const BackgroundManager: React.FC = () => {
   );
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Spinner size="lg" tone="muted" />
-      </div>
-    );
+    return <PageSkeleton layout="cards" padded={false} />;
   }
 
   return (

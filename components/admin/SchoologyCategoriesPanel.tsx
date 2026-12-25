@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useEffect, useState } from 'react';
@@ -126,10 +127,14 @@ export const SchoologyCategoriesPanel: React.FC = () => {
           </button>
         </div>
       ) : !rows ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading…
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading…"
+        />
       ) : (
         <div className="space-y-3">
           {rows.map((r, i) => (
