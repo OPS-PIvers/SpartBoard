@@ -127,6 +127,29 @@ describe('loadCatalog source', () => {
     expect(treatedAsOptional).toBe(true);
   });
 
+  it('never reloads the page when several files fail at different times', async () => {
+    const loadCatalog = await freshLoadCatalog();
+    const { STANDARD_SETS: sets } = await import('@/utils/standardsCatalog');
+    const chunkError = await import('@/utils/chunkLoadError');
+    const prevented: boolean[] = [];
+    sets.forEach((set, i) => {
+      vi.spyOn(set, 'load').mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, i * 5));
+        const preloadError = new Event('vite:preloadError', {
+          cancelable: true,
+        });
+        chunkError.handlePreloadError(preloadError);
+        prevented.push(preloadError.defaultPrevented);
+        throw new TypeError('Failed to fetch dynamically imported module');
+      });
+    });
+    getCountFromServer.mockResolvedValueOnce(countOf(1));
+    getDocs.mockResolvedValueOnce(snapOf([bench]));
+    await expect(loadCatalog()).resolves.toHaveLength(1);
+    await vi.waitFor(() => expect(prevented).toHaveLength(sets.length));
+    expect(prevented).toEqual(sets.map(() => false));
+  });
+
   it('surfaces the Firestore error when both reads are refused, then retries', async () => {
     const denied = new Error('permission-denied');
     getCountFromServer.mockRejectedValue(new Error('count refused'));

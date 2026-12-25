@@ -50,9 +50,7 @@ async function readBundledCatalogIfFullySeeded(): Promise<
   try {
     const [seeded, files] = await Promise.all([
       getCountFromServer(collection(db, CATALOG_COLLECTION)),
-      loadOptionalChunk(() =>
-        Promise.all(STANDARD_SETS.map((entry) => entry.load()))
-      ),
+      Promise.all(STANDARD_SETS.map((entry) => loadOptionalChunk(entry.load))),
     ]);
     const rows = files.flatMap((file) => file.benchmarks);
     if (rows.length === 0 || seeded.data().count !== rows.length) return null;
