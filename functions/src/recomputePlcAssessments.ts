@@ -82,6 +82,7 @@ export function parseCompletedResponse(
   const answers = Array.isArray(raw.answers)
     ? raw.answers.map(parseAnswer).filter((a): a is RawAnswer => a !== null)
     : [];
+  const grading = currentShortAnswerGrading(raw.grading, raw.answers);
   return {
     studentUid: asString(raw.studentUid),
     answers,
@@ -99,10 +100,8 @@ export function parseCompletedResponse(
     paperAttested:
       asString(raw.paperBatchId) !== '' ||
       asString(raw.paperWrittenBatchId) !== '',
-    manualGrades: parseManualGrades(
-      currentShortAnswerGrading(raw.grading, raw.answers)
-    ),
-    ...excusedField(raw.grading),
+    manualGrades: parseManualGrades(grading),
+    ...excusedField(grading),
     countedChoices: parseCountedChoices(raw),
     modificationLevel: raw.modificationLevel,
   };

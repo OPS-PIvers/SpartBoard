@@ -11,6 +11,13 @@ import {
 type ClientAnswer = QuizResponse['answers'][number];
 type ClientGrading = NonNullable<QuizResponse['grading']>;
 
+const RECORDING = {
+  prepSeconds: 30,
+  limitSeconds: 60,
+  prepExpiry: 'armed',
+  takeLimit: null,
+};
+
 const keyed = [
   {
     id: 'q1',
@@ -35,6 +42,24 @@ const keyed = [
     correctAnswer: '',
     incorrectAnswers: [],
     points: 4,
+  },
+  {
+    id: 'q4',
+    type: 'free-response',
+    text: 'Say it aloud.',
+    correctAnswer: '',
+    incorrectAnswers: [],
+    points: 4,
+    recording: RECORDING,
+  },
+  {
+    id: 'q5',
+    type: 'MC',
+    text: 'Pick and explain aloud',
+    correctAnswer: 'a',
+    incorrectAnswers: ['b'],
+    points: 2,
+    recording: RECORDING,
   },
 ];
 
@@ -74,8 +99,14 @@ const mark = (pointsAwarded: number): ClientGrading[string] => ({
 const cases: Case[] = [
   {
     name: 'answered right',
-    answers: [given('q1', 'a'), given('q2', '4'), given('q3', 'Because')],
-    grading: { q3: mark(4) },
+    answers: [
+      given('q1', 'a'),
+      given('q2', '4'),
+      given('q3', 'Because'),
+      given('q4', 'Spoken'),
+      given('q5', 'a'),
+    ],
+    grading: { q3: mark(4), q4: mark(4) },
   },
   {
     name: 'answered wrong with a written answer waiting',
@@ -120,6 +151,14 @@ const cases: Case[] = [
     answers: [skipped('q1', 'passed'), given('q2', '4')],
     grading: { q1: { ...mark(2), override: true } },
   },
+  {
+    name: 'excused written blank',
+    answers: [given('q1', 'a')],
+    grading: {
+      q4: { ...mark(0), excused: true },
+      q5: { ...mark(0), excused: true },
+    },
+  },
 ];
 
 const clientResponse = (c: Case, i: number): QuizResponse =>
@@ -136,7 +175,12 @@ const clientResponse = (c: Case, i: number): QuizResponse =>
 
 const serverResponse = (c: Case, i: number): CompletedResponse => {
   const manualGrades: Record<string, ManualGrade> = {};
+  const excusedQuestionIds: string[] = [];
   for (const [id, g] of Object.entries(c.grading ?? {})) {
+    if (g.excused) {
+      excusedQuestionIds.push(id);
+      continue;
+    }
     manualGrades[id] = g.override
       ? {
           pointsAwarded: g.pointsAwarded,
@@ -155,6 +199,7 @@ const serverResponse = (c: Case, i: number): CompletedResponse => {
       unresponded: a.unresponded,
     })),
     ...(c.grading ? { manualGrades } : {}),
+    ...(excusedQuestionIds.length > 0 ? { excusedQuestionIds } : {}),
     ...(c.servedQuestionIds ? { servedQuestionIds: c.servedQuestionIds } : {}),
   };
 };
@@ -187,7 +232,7 @@ const compare = (picked: Case[]) => {
   for (const row of server.perQuestion) {
     const stat = client.get(row.questionId);
     if (!stat) throw new Error(`no client stat for ${row.questionId}`);
-    if (row.questionId === 'q3') {
+    if (row.questionId === 'q3' || row.questionId === 'q4') {
       expect(row.graded).toBe(stat.graded);
       expect(row.correctPercent).toBe(stat.averagePct ?? 0);
     } else {
@@ -210,6 +255,14 @@ describe('PLC question results match the quiz results for blank answers', () => 
 
   it('agrees across a whole class', () => {
     const server = compare(cases);
-    expect(server.perQuestion[0]).toMatchObject({ graded: 6, correct: 4 });
+    expect(server.perQuestion[0]).toMatchObject({ graded: 7, correct: 5 });
+    expect(server.perQuestion[3]).toMatchObject({
+      graded: 1,
+      correctPercent: 100,
+    });
+    expect(server.perQuestion[4]).toMatchObject({
+      graded: 7,
+      correctPercent: 14,
+    });
   });
 });
