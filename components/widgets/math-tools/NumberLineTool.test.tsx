@@ -85,13 +85,16 @@ describe('NumberLineTool', () => {
 });
 
 describe('NumberLineTool range boxes', () => {
+  const clamp = (n: number) => Math.max(-1000, Math.min(1000, n));
   const Harness: React.FC = () => {
     const [range, setRange] = useState({ min: -10, max: 10 });
     return (
       <NumberLineTool
         min={range.min}
         max={range.max}
-        onRangeChange={(min, max) => setRange({ min, max })}
+        onRangeChange={(min, max) =>
+          setRange({ min: clamp(min), max: clamp(max) })
+        }
       />
     );
   };
@@ -123,5 +126,23 @@ describe('NumberLineTool range boxes', () => {
     fireEvent.change(box, { target: { value: '' } });
     fireEvent.blur(box);
     expect(box.value).toBe('-10');
+  });
+
+  it('shows the range in use again when Enter is pressed on an empty box', () => {
+    render(<Harness />);
+    const box = screen.getByLabelText<HTMLInputElement>('Max:');
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(box.value).toBe('10');
+  });
+
+  it.each([
+    ['Max:', '5000', '1000'],
+    ['Min:', '-5000', '-1000'],
+  ])('shows the clamped value in %s', (label, typed, shown) => {
+    render(<Harness />);
+    const box = screen.getByLabelText<HTMLInputElement>(label);
+    fireEvent.change(box, { target: { value: typed } });
+    expect(box.value).toBe(shown);
   });
 });

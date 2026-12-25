@@ -20,14 +20,18 @@ function fractionLabel(num: number, denom: number): string {
 
 function useNumberDraft(value: number, commit: (next: number) => void) {
   const [draft, setDraft] = useState<string | null>(null);
+  const isStale = draft !== null && draft !== '' && Number(draft) !== value;
   return {
-    value: draft ?? value,
+    value: draft === null || isStale ? value : draft,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
       const text = e.target.value;
       setDraft(text);
       if (text !== '') commit(Number(text));
     },
     onBlur: () => setDraft(null),
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') setDraft(null);
+    },
   };
 }
 

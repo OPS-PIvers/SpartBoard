@@ -45,16 +45,16 @@ const CANVAS_W = 420;
 const CANVAS_H = 260;
 const COLS = 3;
 const ROWS = 3;
-const LAYERS = 3;
-const LAYER_OFFSET = 14;
+const X_SHIFTS = 7;
+const Y_SHIFTS = 3;
 
 function blockPosition(index: number): { x: number; y: number } {
   const col = index % COLS;
   const row = Math.floor(index / COLS) % ROWS;
-  const layer = Math.floor(index / (COLS * ROWS)) % LAYERS;
+  const layer = Math.floor(index / (COLS * ROWS));
   return {
-    x: 80 + col * 110 + layer * LAYER_OFFSET,
-    y: 60 + row * 90 - layer * LAYER_OFFSET,
+    x: 80 + col * 110 + (layer % X_SHIFTS) * 12,
+    y: 60 + row * 80 - (layer % Y_SHIFTS) * 13,
   };
 }
 
