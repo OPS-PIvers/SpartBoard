@@ -1,4 +1,3 @@
-import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import * as admin from './firebaseAdmin';
 import {
@@ -12,7 +11,6 @@ import { withServerTurnIn } from './quizTurnIn';
 import { safeErr } from './safeLog';
 import { staysOpenAtClose } from './staysOpenAtClose';
 import { handedBack, passRunning } from './studentAccess';
-import { runEndHeldRuns } from './endHeldRuns';
 
 export { resolveUnrespondedQuestionIds } from './quizFinalize';
 
@@ -511,21 +509,3 @@ export async function runFinalizeIdleQuizAttempts(
     writeBudgetExhausted,
   };
 }
-
-export const finalizeIdleQuizAttempts = onSchedule(
-  {
-    schedule: 'every 60 minutes',
-    timeoutSeconds: 540,
-    memory: '512MiB',
-    region: 'us-central1',
-  },
-  async () => {
-    const db = admin.firestore();
-    await runEndHeldRuns(db).catch((err: unknown) =>
-      logger.error('[finalizeIdleQuizAttempts] held runs failed', {
-        err: safeErr(err),
-      })
-    );
-    await runFinalizeIdleQuizAttempts(db);
-  }
-);
