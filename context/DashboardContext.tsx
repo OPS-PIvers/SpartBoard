@@ -1205,6 +1205,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const defaultBoardStartedForUidRef = useRef<string | null>(null);
   const firstBoardOnlineRetryRef = useRef<(() => void) | null>(null);
   const userUidRef = useRef<string | undefined>(undefined);
+  const emptyBoardsUidRef = useRef<string | null>(null);
+  const emptyBoardsUnconfirmedRef = useRef(false);
+  const boardsListenFailedUidRef = useRef<string | null>(null);
+  const [boardsRelistenCount, setBoardsRelistenCount] = useState(0);
+  const [firstBoardRetryCount, setFirstBoardRetryCount] = useState(0);
 
   const [dockHydrated, setDockHydrated] = useState(isAuthBypass);
   const [dockHydrationOk, setDockHydrationOk] = useState(isAuthBypass);
@@ -2406,8 +2411,84 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [hasDeferredSave]
   );
 
+  const ensureFirstBoard = useEffectEvent(() => {
+    if (
+      !user ||
+      emptyBoardsUidRef.current !== user.uid ||
+      migrated ||
+      !roleResolved ||
+      isStudentRole ||
+      roleId === 'student'
+    )
+      return;
+    const { uid } = user;
+    const defaultDb: Dashboard = {
+      id: firstBoardId(uid),
+      name: FIRST_BOARD_NAME,
+      background: DEFAULT_BOARD_BACKGROUND,
+      settings: { backgroundFromApp: true },
+      widgets: [],
+      createdAt: Date.now(),
+    };
+    if (isViewAsTab) {
+      viewAsPlaceholderBoardRef.current ??= defaultDb;
+      setDashboards([viewAsPlaceholderBoardRef.current]);
+      updateActiveId(viewAsPlaceholderBoardRef.current.id);
+      return;
+    }
+    if (defaultBoardStartedForUidRef.current === uid) return;
+    defaultBoardStartedForUidRef.current = uid;
+    void saveDashboardRef
+      .current(defaultDb, undefined, { createOnly: true })
+      .then((savedAt) => {
+        if (savedAt === 0) return;
+        const created = user.metadata.creationTime;
+        void markFirstRun(uid, created ? Date.parse(created) : null);
+        setToasts((prev) => [
+          ...prev,
+          {
+            id: crypto.randomUUID(),
+            message: 'Welcome! Board created',
+            type: 'info' as const,
+          },
+        ]);
+      })
+      .catch((err) => {
+        console.error(err);
+        if (defaultBoardStartedForUidRef.current === uid)
+          defaultBoardStartedForUidRef.current = null;
+        if (userUidRef.current !== uid || navigator.onLine) return;
+        firstBoardOnlineRetryRef.current?.();
+        const retry = () => {
+          firstBoardOnlineRetryRef.current = null;
+          setFirstBoardRetryCount((n) => n + 1);
+        };
+        window.addEventListener('online', retry, { once: true });
+        firstBoardOnlineRetryRef.current = () => {
+          window.removeEventListener('online', retry);
+          firstBoardOnlineRetryRef.current = null;
+        };
+      });
+  });
+
+  const isRoleResolved = useEffectEvent(() => roleResolved);
+
+  const relistenBoardsAfterRole = useEffectEvent(() => {
+    if (!user || !roleResolved) return;
+    const listenFailed = boardsListenFailedUidRef.current === user.uid;
+    const emptyUnconfirmed =
+      emptyBoardsUidRef.current === user.uid &&
+      emptyBoardsUnconfirmedRef.current;
+    if (!listenFailed && !emptyUnconfirmed) return;
+    boardsListenFailedUidRef.current = null;
+    emptyBoardsUidRef.current = null;
+    setBoardsRelistenCount((n) => n + 1);
+  });
+
   useEffect(() => {
     userUidRef.current = user?.uid;
+    emptyBoardsUidRef.current = null;
+    boardsListenFailedUidRef.current = null;
     if (!user) {
       defaultBoardStartedForUidRef.current = null;
       firstBoardOnlineRetryRef.current?.();
@@ -2418,8 +2499,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
     setLoading(true);
 
+    const roleWasResolvedAtStart = isRoleResolved();
+    let receivedSnapshot = false;
     const unsubscribe = subscribeToDashboards(
-      (updatedDashboards, hasPendingWrites, pendingDashboardIds) => {
+      (updatedDashboards, hasPendingWrites, pendingDashboardIds, fromCache) => {
+        receivedSnapshot = true;
         const sortedDashboards = [...updatedDashboards].sort((a, b) => {
           if (a.isDefault && !b.isDefault) return -1;
           if (!a.isDefault && b.isDefault) return 1;
@@ -2868,77 +2952,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         }
 
-        if (
-          updatedDashboards.length === 0 &&
-          !migrated &&
-          roleResolved &&
-          !isStudentRole &&
-          roleId !== 'student'
-        ) {
-          const defaultDb: Dashboard = {
-            id: firstBoardId(user.uid),
-            name: FIRST_BOARD_NAME,
-            background: DEFAULT_BOARD_BACKGROUND,
-            settings: { backgroundFromApp: true },
-            widgets: [],
-            createdAt: Date.now(),
-          };
-          if (isViewAsTab) {
-            viewAsPlaceholderBoardRef.current ??= defaultDb;
-            setDashboards([viewAsPlaceholderBoardRef.current]);
-            updateActiveId(viewAsPlaceholderBoardRef.current.id);
-            setLoading(false);
-            return;
-          }
-          if (defaultBoardStartedForUidRef.current === user.uid) {
-            setLoading(false);
-            return;
-          }
-          const createFirstBoard = () => {
-            defaultBoardStartedForUidRef.current = user.uid;
-            void saveDashboardRef
-              .current(defaultDb, undefined, { createOnly: true })
-              .then((savedAt) => {
-                if (savedAt === 0) return;
-                const created = user.metadata.creationTime;
-                void markFirstRun(
-                  user.uid,
-                  created ? Date.parse(created) : null
-                );
-                setToasts((prev) => [
-                  ...prev,
-                  {
-                    id: crypto.randomUUID(),
-                    message: 'Welcome! Board created',
-                    type: 'info' as const,
-                  },
-                ]);
-              })
-              .catch((err) => {
-                defaultBoardStartedForUidRef.current = null;
-                console.error(err);
-                if (!navigator.onLine) {
-                  firstBoardOnlineRetryRef.current?.();
-                  const retry = () => {
-                    firstBoardOnlineRetryRef.current = null;
-                    if (
-                      defaultBoardStartedForUidRef.current === null &&
-                      userUidRef.current === user.uid
-                    )
-                      createFirstBoard();
-                  };
-                  window.addEventListener('online', retry, { once: true });
-                  firstBoardOnlineRetryRef.current = () => {
-                    window.removeEventListener('online', retry);
-                    firstBoardOnlineRetryRef.current = null;
-                  };
-                }
-              });
-          };
-          createFirstBoard();
-        }
+        emptyBoardsUidRef.current =
+          updatedDashboards.length === 0 ? user.uid : null;
+        emptyBoardsUnconfirmedRef.current = fromCache === true;
+        ensureFirstBoard();
 
         setLoading(false);
+      },
+      () => {
+        emptyBoardsUidRef.current = null;
+        if (roleWasResolvedAtStart) return;
+        if (receivedSnapshot && isRoleResolved()) return;
+        boardsListenFailedUidRef.current = user.uid;
+        relistenBoardsAfterRole();
       }
     );
 
@@ -2991,10 +3017,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     rebaselineForSwitch,
     migrated,
     updateActiveId,
-    roleId,
-    isStudentRole,
-    roleResolved,
+    boardsRelistenCount,
   ]);
+
+  useEffect(() => {
+    relistenBoardsAfterRole();
+    ensureFirstBoard();
+  }, [roleId, isStudentRole, roleResolved, firstBoardRetryCount]);
 
   useEffect(() => {
     if (initialBoardSelectedRef.current) return;
