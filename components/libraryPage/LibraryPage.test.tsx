@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { LibraryPage } from './LibraryPage';
+
+vi.mock('@/hooks/usePageFrame', () => ({ usePageFrame: vi.fn(() => false) }));
 
 const stub = vi.hoisted(() => (name: string) => {
   const Section = () => <p>{name} section</p>;
@@ -25,8 +28,12 @@ vi.mock('./ActivityWallsSection', () => ({
 
 Element.prototype.scrollIntoView = vi.fn();
 
-describe('LibraryPage', () => {
+describe.each([
+  ['old layout', false],
+  ['page frame', true],
+])('LibraryPage, %s', (_name, framed) => {
   beforeEach(() => {
+    vi.mocked(usePageFrame).mockReturnValue(framed);
     window.history.replaceState({ libraryFrom: 'sidebar' }, '', '/library');
   });
 
@@ -40,5 +47,16 @@ describe('LibraryPage', () => {
 
     render(<LibraryPage onClose={vi.fn()} />);
     expect(screen.getByText('Cards section')).toBeInTheDocument();
+  });
+
+  it('names the page and goes back to the board', () => {
+    const onClose = vi.fn();
+    render(<LibraryPage onClose={onClose} />);
+    expect(screen.getByRole('dialog', { name: 'Library' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('navigation', { name: 'Library sections' })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to board' }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

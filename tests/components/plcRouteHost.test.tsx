@@ -258,7 +258,7 @@ describe('PlcRouteHost in the page frame', () => {
     mockUsePlcs.mockReturnValue({ plcs: [], loading: false });
     render(<PlcRouteHost parsed={parsed()} />);
     expect(
-      screen.getByRole('heading', { name: 'Team not found' })
+      screen.getByRole('heading', { name: 'Team not found', level: 2 })
     ).toBeInTheDocument();
   });
 });

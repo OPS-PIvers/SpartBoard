@@ -99,6 +99,7 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
   }
 
   if (!activePlc) {
+    const Heading = framed ? 'h2' : 'h1';
     const notFound = (
       <div
         className={`max-w-md w-full p-8 text-center ${framed ? 'mx-auto' : 'mx-4 bg-white rounded-2xl shadow-lg border border-slate-200'}`}
@@ -106,11 +107,11 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
         <div className="w-14 h-14 mx-auto rounded-full bg-slate-100 flex items-center justify-center mb-4">
           <Users2 className="w-7 h-7 text-slate-300" aria-hidden="true" />
         </div>
-        <h1 className="text-lg font-bold text-slate-800">
+        <Heading className="text-lg font-bold text-slate-800">
           {t('plcRoute.groupNotFoundTitle', {
             defaultValue: 'Team not found',
           })}
-        </h1>
+        </Heading>
         <p className="text-sm text-slate-500 mt-2">
           {t('plcRoute.notFoundBody', {
             defaultValue:

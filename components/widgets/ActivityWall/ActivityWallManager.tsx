@@ -39,6 +39,7 @@ import {
   wallOpenAction,
   wallSubtitle,
 } from './wallLibraryShared';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 const SORT_OPTIONS: LibrarySortOption[] = [
@@ -399,16 +400,21 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
       }
     >
       {loading ? (
-        <div
-          className="flex items-center justify-center text-brand-blue-primary"
-          style={{ height: 'min(160px, 40cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            label="Loading walls"
-            style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-          />
-        </div>
+        <LibraryListLoading>
+          <div
+            className="flex items-center justify-center text-brand-blue-primary"
+            style={{ height: 'min(160px, 40cqmin)' }}
+          >
+            <Spinner
+              size="ml"
+              label="Loading walls"
+              style={{
+                width: 'min(24px, 6cqmin)',
+                height: 'min(24px, 6cqmin)',
+              }}
+            />
+          </div>
+        </LibraryListLoading>
       ) : (
         <div className="flex flex-col">
           {selectionMode && selection.count > 0 && (

@@ -1402,6 +1402,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   FolderViewHeader: "Reads the teacher's library folders.",
   LibraryDndContext: 'Drag and drop context, renders no box.',
   LibraryGrid: 'A whole library page layout.',
+  LibraryListLoading: 'Picks between two loading looks around a list.',
   LibraryItemCard: 'A library row bound to a saved item.',
   LibraryRowSubtitle: 'A library row bound to a saved item.',
   LibrarySelectToggle: 'A library row bound to a saved item.',

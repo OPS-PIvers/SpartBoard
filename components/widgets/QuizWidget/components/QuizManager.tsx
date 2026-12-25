@@ -197,6 +197,7 @@ import {
   deriveAssignedStatus,
   quizAssignedInput,
 } from '@/utils/assignedStatus';
+import { QuizLibraryLoading } from './QuizLibraryLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 interface QuizAssignOptions {
@@ -2624,26 +2625,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       folderView={libraryLoading ? undefined : libraryView.folderView}
       folderViewMode={libraryView.state.viewMode}
     >
-      {libraryLoading && (
-        <div
-          className="flex flex-col items-center justify-center h-full text-brand-blue-primary"
-          style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-          />
-          <span
-            className="font-medium"
-            style={{
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Loading quizzes…
-          </span>
-        </div>
-      )}
+      {libraryLoading && <QuizLibraryLoading />}
       {managerTab === 'library' && !libraryLoading && (
         <LibraryTabContent
           tourWidgetType={variant}
