@@ -23,10 +23,6 @@ describe('isGoogleSession', () => {
     expect(isGoogleSession({ providerData: [] })).toBe(false);
   });
 
-  it('is false for an anonymous session (empty providerData)', () => {
-    expect(isGoogleSession({ providerData: [] })).toBe(false);
-  });
-
   it('is false when only a non-Google provider is present', () => {
     expect(
       isGoogleSession({ providerData: [{ providerId: 'password' }] })

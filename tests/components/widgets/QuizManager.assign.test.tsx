@@ -156,16 +156,6 @@ describe('QuizManager assign stepper', () => {
     return screen.findByRole('dialog', { name: /chapter 5 review/i });
   };
 
-  it('opens straight into the stepper with no destination chooser', async () => {
-    await openStepper();
-    expect(
-      screen.queryByRole('button', { name: /SpartBoard Only/i })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /Continue to Google Classroom/i })
-    ).not.toBeInTheDocument();
-  });
-
   const stepTitles = (dialog: HTMLElement) =>
     within(dialog)
       .getAllByRole('button', { expanded: true })

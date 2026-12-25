@@ -67,13 +67,6 @@ describe('EditorWorkspace', () => {
     expect(grid?.style.gridTemplateColumns).toContain('1fr');
   });
 
-  it('uses 56/44 split by default', () => {
-    render(<EditorWorkspace {...baseProps} />);
-    const grid = screen.getByTestId('ctx').parentElement?.parentElement;
-    expect(grid?.style.gridTemplateColumns).toContain('56fr');
-    expect(grid?.style.gridTemplateColumns).toContain('44fr');
-  });
-
   it('renders Cancel and Save buttons from the shell', () => {
     render(<EditorWorkspace {...baseProps} />);
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();

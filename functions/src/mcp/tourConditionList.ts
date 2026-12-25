@@ -175,6 +175,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'speech-to-text-ai-transcription',
   'speech-to-text-tidy-up',
   'staff-audience',
+  'starter-board',
   'student-discourse',
   'student-gradebook',
   'student-let-in',

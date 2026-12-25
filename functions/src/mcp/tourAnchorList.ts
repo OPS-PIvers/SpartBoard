@@ -38274,9 +38274,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "plc-home.members-avatars",
-    "label": "Members avatars button in the PLC home",
+    "label": "Members avatars button in the PLC home (or Members in the side menu)",
     "scope": "board",
     "routes": [
+      {
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*"
+        ],
+        "needs": [
+          "plc"
+        ]
+      },
       {
         "surface": "plc.teams.shell",
         "kind": "page",
@@ -42433,10 +42446,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "teams.members.manage",
-    "label": "Manage button in the team members popover",
+    "label": "Manage button in the team members popover (or Members in the side menu)",
     "scope": "board",
     "panel": true,
     "routes": [
+      {
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*"
+        ],
+        "needs": [
+          "plc"
+        ]
+      },
       {
         "surface": "plc.teams.header-panels",
         "kind": "menu",
@@ -58764,6 +58790,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.templates.starter-preview",
+    "label": "Preview starter board button in Dashboard templates",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.templates",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.templates.save",
     "label": "Save button in a template row",
     "scope": "field",
@@ -74546,6 +74591,46 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.open-menu",
           "sidebar.boards",
           "boards-modal.create-from-template"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "starter-board.option",
+    "label": "Board option in the starter board dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.starter-board",
+        "kind": "modal",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates",
+          "admin.templates.starter-preview"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "starter-board.start",
+    "label": "Start button in the starter board dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.starter-board",
+        "kind": "modal",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates",
+          "admin.templates.starter-preview"
+        ],
+        "needs": [
+          "admin"
         ]
       }
     ]

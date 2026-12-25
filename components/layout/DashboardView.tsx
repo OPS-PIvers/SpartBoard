@@ -46,7 +46,7 @@ import { ScheduleWarningBanner } from '@/components/connections/ScheduleWarningB
 import { ConnectModeBar } from '@/components/connections/ConnectModeBar';
 import { tourAttr } from '@/config/tourAnchors';
 import { HelpCenterModal } from '@/components/help/HelpCenterModal';
-import { LiveTourRunner } from '@/components/tours/LiveTourRunner';
+import { LiveTourHost } from '@/components/tours/LiveTourHost';
 import { TourStageTransition } from '@/components/tours/TourStageTransition';
 import { isViewAsTab } from '@/utils/viewAsTab';
 import { TourRecordingHost } from '@/components/widgets/GuidedLearning/components/recorder/TourRecordingHost';
@@ -1801,7 +1801,7 @@ export const DashboardView: React.FC = () => {
 
       <SettingsDrawerHost />
 
-      <LiveTourRunner />
+      <LiveTourHost addToast={addToast} helpOpen={helpState.open} />
       <TourStageTransition />
       {isAdmin && (
         <TourRecordingHost

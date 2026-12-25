@@ -2,6 +2,8 @@ import { render, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DashboardProvider } from './DashboardContext';
 import { Dashboard } from '@/types';
+import { useDashboard } from './useDashboard';
+import type { DashboardContextValue } from './DashboardContextValue';
 
 const markFirstRunMock = vi.hoisted(() => vi.fn());
 vi.mock('@/utils/gettingStartedProgress', async (orig) => ({
@@ -242,5 +244,54 @@ describe('DashboardProvider default board creation', () => {
     expect(saveDashboardMock).toHaveBeenCalledTimes(2);
     errSpy.mockRestore();
     onLine.mockRestore();
+  });
+
+  it('keeps the new board active when a starter board replaces the empty first board', async () => {
+    const seen: { current: DashboardContextValue | null } = { current: null };
+    const Probe = () => {
+      seen.current = useDashboard();
+      return null;
+    };
+    let serverBoards: Dashboard[] = [];
+    saveDashboardMock.mockImplementation((db: Dashboard) => {
+      serverBoards = [...serverBoards.filter((d) => d.id !== db.id), db];
+      capturedSnapshotCb?.(serverBoards, false);
+      return Promise.resolve(Date.now());
+    });
+    firestoreMock.deleteDashboard.mockImplementation((id: string) => {
+      serverBoards = serverBoards.filter((d) => d.id !== id);
+      capturedSnapshotCb?.(serverBoards, false);
+      return Promise.resolve(undefined);
+    });
+    render(
+      <DashboardProvider>
+        <Probe />
+      </DashboardProvider>
+    );
+    await act(async () => {
+      capturedSnapshotCb?.([], false);
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(seen.current?.activeDashboard?.id).toBe('first-board-test-user');
+    const clickTime = seen.current;
+    let createdId: string | undefined;
+    await act(async () => {
+      createdId = await clickTime?.createNewDashboard('Starter', {
+        id: 'ignored',
+        name: 'Starter',
+        background: 'bg-slate-900',
+        widgets: [],
+        createdAt: 1,
+      });
+      await clickTime?.deleteDashboard('first-board-test-user');
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(createdId).toBeDefined();
+    expect(seen.current?.activeDashboard?.id).toBe(createdId);
+    expect(seen.current?.dashboards.map((d) => d.id)).toEqual([createdId]);
+    saveDashboardMock.mockReset();
+    saveDashboardMock.mockResolvedValue(Date.now());
+    firestoreMock.deleteDashboard.mockReset();
+    firestoreMock.deleteDashboard.mockResolvedValue(undefined);
   });
 });

@@ -46,7 +46,7 @@ env:
   DEV_DEPLOY_SA: github-deploy@spartboard-dev.iam.gserviceaccount.com
 
 jobs:
-  # The app ESLint pass (type-aware, ~8 min unsplit) runs as 3 size-balanced shards; the functions
+  # The app ESLint pass (type-aware, ~8 min unsplit) runs as 4 cost-balanced shards; the functions
   # ESLint pass and Prettier share a fourth runner.
   lint:
     needs: plan
@@ -55,7 +55,7 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-lint-${{ matrix.check }}${{ matrix.shard }}
       cancel-in-progress: true
-    name: lint (${{ matrix.check }}${{ matrix.shard && format(' {0}/3', matrix.shard) || '' }})
+    name: lint (${{ matrix.check }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     strategy:
       fail-fast: false
       matrix:
@@ -63,17 +63,20 @@ jobs:
           - { check: app, shard: 1 }
           - { check: app, shard: 2 }
           - { check: app, shard: 3 }
+          - { check: app, shard: 4 }
           - { check: format + functions }
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
       # Type-aware ESLint holds a ~5GB TS program; 7168MB leaves headroom on the 16GB runner.
       # No --concurrency: ESLint's worker threads don't inherit NODE_OPTIONS
       # (each gets Node's own default heap ceiling), so a worker touching this
       # program would hit an unraised limit and get OOM-killed — see
       # tests/ci.eslintConcurrencyMemory.test.ts.
       - if: matrix.check == 'app' && needs.plan.outputs.mode == 'full'
-        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/3
+        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
       - if: matrix.check != 'app'
         uses: actions/cache@v4
@@ -98,6 +101,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
       - run: pnpm run type-check:all
 
   # The root suite is ~840 jsdom files; sharding across runners cuts wall time
@@ -118,6 +123,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
       - run: pnpm run test:shard --shard=${{ matrix.shard }}/6 --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         if: always()
@@ -137,6 +144,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
       - run: pnpm -C functions test
       - uses: actions/upload-artifact@v4
         if: always()
@@ -155,7 +164,10 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
-      - uses: ./.github/actions/setup
+      # These scripts use only Node itself, so nothing is installed.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
       - uses: actions/download-artifact@v4
         with:
           pattern: vitest-report-shard-*
@@ -170,10 +182,10 @@ jobs:
         with:
           name: vitest-report-functions
           path: .vitest-reports
-      - run: pnpm run test:merge-reports .vitest-reports/root.json .vitest-reports/shards/root-shard-*.json
+      - run: node scripts/mergeVitestReports.mjs .vitest-reports/root.json .vitest-reports/shards/root-shard-*.json
       - if: needs.plan.outputs.mode == 'full'
-        run: pnpm run test:merge-reports .vitest-reports/rules.json .vitest-reports/rules-shards/rules-shard-*.json
-      - run: pnpm run test:counts
+        run: node scripts/mergeVitestReports.mjs .vitest-reports/rules.json .vitest-reports/rules-shards/rules-shard-*.json
+      - run: node scripts/checkTestCounts.mjs
 
   # test:all doesn't include test:rules; without this a firestore.rules regression could reach a preview deploy unverified.
   # In reuse mode the minified copy is still tested whenever rules changed; PR Validation tested the source.
@@ -192,6 +204,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
       # The Firestore emulator is a Java process, so we need a JDK.
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -231,6 +245,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ env.DEV_WIF_PROVIDER }}

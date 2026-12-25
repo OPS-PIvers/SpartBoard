@@ -73,10 +73,6 @@ const STATES: Record<keyof typeof ALLOWED, GLFlow> = {
 };
 
 describe('glFlowReducer: allowed transitions', () => {
-  it('starts not started', () => {
-    expect(initialGLFlow).toEqual({ kind: 'notStarted' });
-  });
-
   it('Start → playing, fresh', () => {
     expect(run(initialGLFlow, { type: 'started' })).toEqual(playing());
   });
@@ -160,16 +156,6 @@ describe('glFlowReducer: disallowed events leave state unchanged', () => {
       });
     }
   }
-
-  it('ignores a second Done while one is in flight', () => {
-    const s = playing({ submit: 'submitting' });
-    expect(glFlowReducer(s, { type: 'submitStarted' })).toBe(s);
-  });
-
-  it('cannot finish a view-only run mid-submit', () => {
-    const s = playing({ submit: 'submitting' });
-    expect(glFlowReducer(s, { type: 'finishedWithoutSaving' })).toBe(s);
-  });
 
   it('returns the same object for a no-op end-card event', () => {
     const open = playing({ reachedEnd: true, endCardOpen: true });

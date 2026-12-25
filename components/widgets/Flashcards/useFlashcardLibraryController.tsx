@@ -362,14 +362,32 @@ export const useFlashcardLibraryController = ({
     errorMessage: 'That set could not be duplicated.',
   });
 
+  const notReadyMessage = (set: FlashcardSet): string | null => {
+    const incomplete = flashcardSetIncompleteReason(set, { termOnly: true });
+    return incomplete ? `Not ready to use yet: ${incomplete}` : null;
+  };
+
+  const whenComplete = (set: FlashcardSet, go: () => void): void => {
+    const notReady = notReadyMessage(set);
+    if (notReady) addToast(notReady, 'error');
+    else go();
+  };
+
+  const publishCompleteSet = (set: FlashcardSet): Promise<string> => {
+    const notReady = notReadyMessage(set);
+    return notReady
+      ? Promise.reject(new Error(notReady))
+      : flashcardSets.publishSet(set);
+  };
+
   const handleAssign = (set: FlashcardSet): void => {
     if (set.cards.length === 0) {
       addToast('Add cards to this set before assigning it.', 'error');
       return;
     }
-    const incomplete = flashcardSetIncompleteReason(set, { termOnly: true });
-    if (incomplete) {
-      addToast(`Not ready to use yet: ${incomplete}`, 'error');
+    const notReady = notReadyMessage(set);
+    if (notReady) {
+      addToast(notReady, 'error');
       return;
     }
     if (!rosters.some(rosterHasSsoClass)) {
@@ -671,7 +689,7 @@ export const useFlashcardLibraryController = ({
         isOpen={sharingSet !== null}
         set={sharingSet}
         onClose={() => setSharingSet(null)}
-        onPublish={flashcardSets.publishSet}
+        onPublish={publishCompleteSet}
         onRevoke={flashcardSets.revokeShare}
         onNotice={addToast}
       />
@@ -822,6 +840,7 @@ export const useFlashcardLibraryController = ({
   return {
     flashcardSets,
     assignmentsApi,
+    whenComplete,
     plcSharing,
     editorAiEnabled,
     isNewSet,

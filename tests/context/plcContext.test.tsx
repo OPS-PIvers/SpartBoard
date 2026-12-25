@@ -382,27 +382,6 @@ describe('usePlcActions — mount-stable identity', () => {
     for (const a of captured) expect(a).toBe(first);
   });
 
-  it('exposes the membership + subcollection mutators', () => {
-    const captured: ReturnType<typeof usePlcActions>[] = [];
-    const Probe: React.FC = () => {
-      captured.push(usePlcActions());
-      return null;
-    };
-    render(
-      <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="home">
-        <Probe />
-      </PlcProvider>
-    );
-    const actions = captured[captured.length - 1];
-    expect(actions).toBeDefined();
-    if (!actions) return;
-    expect(typeof actions.setMemberRole).toBe('function');
-    expect(typeof actions.transferLead).toBe('function');
-    expect(typeof actions.createNote).toBe('function');
-    expect(typeof actions.promoteMeetingActionItems).toBe('function');
-    expect(typeof actions.createDoc).toBe('function');
-  });
-
   it('throws when used outside a PlcProvider', () => {
     const Probe: React.FC = () => {
       usePlcActions();

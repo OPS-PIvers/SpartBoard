@@ -3600,7 +3600,7 @@ service cloud.firestore {
         }
 
         // Student status moves: answering (to in-progress), turning in with exactly
-        // one more attempt, a retake (completed -> joined, answers cleared) under the
+        // one more attempt, a retake (completed -> joined, answers and the published key cleared) under the
         // cap, or resuming a teacher unlock. Never completed -> completed.
         // Only the turn-in moves the attempt count.
         function statusMoveOk(e, d, limit, s) {
@@ -3611,7 +3611,7 @@ service cloud.firestore {
                  (to == 'completed' && from != 'completed' && d.get('completedAttempts', 0) == done + 1 &&
                   nearServerNow(d.get('submittedAt', null)) && d.get('unlocked', false) == false) ||
                  (to == 'joined' && from == 'completed' && d.get('answers', []).size() == 0 &&
-                  d.get('score', null) == null &&
+                  d.get('score', null) == null && keyGone(d) &&
                   (d.get('attemptStartedAt', null) == request.time || !timedRun(s)) &&
                   // Blank retakes the server dropped (discardedAttempts) still used a slot.
                   (limit == null || (done + e.get('discardedAttempts', 0) < limit && limit > 1)));
@@ -3848,8 +3848,9 @@ service cloud.firestore {
            // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
            (!k.hasAny(['profileBlocked']) || incoming().get('profileBlocked', null) in [true, null]) &&
            // Only a retake (completed -> joined) strips the key, grades, picks and added time, re-adds none, and the override keeps everything else.
+           // statusMoveOk's retake branch runs keyGone for every retake, so this clause skips it (expression limit).
            (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'grading', 'countedChoices', 'supportRun']) ||
-            (re && keyGone(request.resource.data) &&
+            (re &&
              // Grades, picks and added time a retake touches are deleted, never written.
              !k.intersection(['grading', 'countedChoices', 'supportRun'].toSet()).hasAny(request.resource.data.keys()) &&
              // A missing or non-map override errors in diff(), which denies.

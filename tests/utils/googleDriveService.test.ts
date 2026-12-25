@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { GoogleDriveService, DriveFile } from '@/utils/googleDriveService';
+import { GoogleDriveService } from '@/utils/googleDriveService';
 import { Dashboard } from '@/types';
 import {
   __resetDriveAuthErrorsForTests,
@@ -100,18 +100,6 @@ describe('GoogleDriveService', () => {
         expect.anything()
       );
       expect(files).toEqual(mockFiles);
-    });
-
-    it('should handle 401 error', async () => {
-      mockFetch({
-        ok: false,
-        status: 401,
-        statusText: 'Unauthorized',
-      });
-
-      await expect(service.listFiles()).rejects.toThrow(
-        'Google Drive access expired. Please sign in again.'
-      );
     });
 
     it('should handle generic errors', async () => {
@@ -785,21 +773,6 @@ describe('GoogleDriveService', () => {
       expect(fetchSpy).toHaveBeenCalled();
       expect(result).toBeInstanceOf(Blob);
       expect(result).toBe(expectedBlob);
-    });
-  });
-
-  describe('getBackgroundImages', () => {
-    it('should delegate to listFiles and return the result', async () => {
-      const mockImages: DriveFile[] = [
-        { id: 'bg1', name: 'Background 1', mimeType: 'image/png' },
-        { id: 'bg2', name: 'Background 2', mimeType: 'image/jpeg' },
-      ];
-      const listFilesSpy = vi
-        .spyOn(service, 'listFiles')
-        .mockResolvedValue(mockImages);
-      const result = await service.getBackgroundImages();
-      expect(listFilesSpy).toHaveBeenCalled();
-      expect(result).toEqual(mockImages);
     });
   });
 

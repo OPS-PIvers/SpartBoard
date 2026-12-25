@@ -3,9 +3,9 @@ import {
   isDockExpanded,
   prerequisiteWidgetId,
   satisfyPrerequisite,
-  TOUR_DOCK_EVENT,
   type PrerequisiteContext,
 } from './tourPrerequisites';
+import { TOUR_DOCK_EVENT } from './tourState';
 
 const ctxFor = (
   anchor: string,

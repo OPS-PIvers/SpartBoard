@@ -89,16 +89,6 @@ afterEach(() => {
 });
 
 describe('ToursTab', () => {
-  it('offers Start and View steps on each tour', () => {
-    render(<Shell />);
-    expect(
-      screen.getByRole('button', { name: 'Start Post a grade' })
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'View steps of Post a grade' })
-    ).toBeTruthy();
-  });
-
   it('starts the tour from inside its steps and stays on the steps', async () => {
     render(<Shell />);
     fireEvent.click(

@@ -460,21 +460,6 @@ export const markPlcAssessmentDirtyOnSession = onDocumentWritten(
   }
 );
 
-export const markPlcAssessmentDirtyOnResponse = onDocumentWritten(
-  {
-    document: 'quiz_sessions/{sessionId}/responses/{responseKey}',
-    memory: '256MiB',
-    maxInstances: 10,
-  },
-  async (event) => {
-    await handleResponseWrite(
-      admin.firestore(),
-      event.params.sessionId,
-      event.data
-    );
-  }
-);
-
 export const markPlcAssessmentDirtyOnQuizGrade = onDocumentWritten(
   {
     document: 'quiz_sessions/{sessionId}/grades/{responseKey}',

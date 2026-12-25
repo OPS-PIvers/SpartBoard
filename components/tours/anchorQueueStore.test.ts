@@ -57,10 +57,10 @@ vi.mock('firebase/firestore', () => {
   };
 });
 
+import { rebindQueueItem } from './anchorQueueRebind';
 import {
   dismissQueueItem,
   enqueueUnmappedAnchors,
-  rebindQueueItem,
   removeQueueOccurrences,
 } from './anchorQueueStore';
 

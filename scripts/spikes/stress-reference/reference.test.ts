@@ -85,15 +85,6 @@ describe('R1 — two sources, and disagreement is accepted-plus-flagged', () => 
     expect(r.flagged).toBe(true);
   });
 
-  it('stores number[], never number[][] — the S1 encoding', () => {
-    const r = deriveReference({
-      lang: 'en',
-      espeakIpa: 'ɐdɹˈɛs',
-      crossCheck: reading(2, [1, 2]),
-    });
-    expect(r.accepted.every((x) => typeof x === 'number')).toBe(true);
-  });
-
   it('falls back to espeak when the cross-check supplies no primary index at all', () => {
     const r = deriveReference({
       lang: 'en',

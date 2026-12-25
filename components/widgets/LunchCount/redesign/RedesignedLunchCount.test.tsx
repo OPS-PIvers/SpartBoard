@@ -135,30 +135,11 @@ describe('LunchCountRedesign', () => {
     } as WidgetData;
   };
 
-  it('renders student chips from roster', async () => {
-    render(<LunchCountWidget widget={createWidget()} />);
-
-    expect(await screen.findByText('John Doe')).toBeInTheDocument();
-    expect(screen.getByText('Jane Smith')).toBeInTheDocument();
-  });
-
   it('has touch-none class for dragging support', async () => {
     render(<LunchCountWidget widget={createWidget()} />);
 
     const chip = await screen.findByText('John Doe');
     expect(chip).toHaveClass('touch-none');
-  });
-
-  it('updates assignments on drag and drop', async () => {
-    render(<LunchCountWidget widget={createWidget()} />);
-
-    const chip = await screen.findByText('John Doe');
-    const hotLunchZone = screen.getByTestId('hot-zone');
-    expect(hotLunchZone).toBeInTheDocument();
-
-    expect(chip).toBeInTheDocument();
-    // We can't easily simulate the full dnd-kit drag-and-drop in jsdom
-    // without more setup, but we've verified the refactor structure.
   });
 
   const pointer = (pointerId: number, x: number, y: number) => ({

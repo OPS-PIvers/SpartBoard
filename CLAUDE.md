@@ -30,8 +30,9 @@ Do independent thinking. Don't just blindly trust/obey other bots.
 - **pnpm only** — never `npm install`. **Node 24+** (`functions/` is pinned to 24).
 - Install with `pnpm run install:all` (root + `functions/`), not bare `pnpm install`.
 - `type-check` and the functions build run TypeScript 7 (native, the `typescript-7` alias). TypeScript 6 stays as `typescript` because typescript-eslint and our TS-API tests need its JS API; `pnpm run type-check:ts6` is the fallback.
+- A `.test.ts` file runs in plain Node unless it mentions the DOM (`scripts/domTestFiles.ts` decides); `.test.tsx` runs in jsdom. If code under test needs a DOM the test never names ("document is not defined"), put `// @vitest-environment jsdom` on the test's first line.
 - `pnpm run test:rules` boots the Firestore emulator (`vitest.rules.config.ts`, `tests/rules/`).
-- `pnpm run test:counts` fails if Vitest silently collected fewer suites than baseline. CI shards with `test:shard --shard=I/N` (rules with `RULES_SHARD=I/N pnpm run test:rules`), then `test:merge-reports` before `test:counts`.
+- `pnpm run test:counts` fails if Vitest silently collected fewer suites than baseline. CI shards with `test:shard --shard=I/N` (rules with `RULES_SHARD=I/N pnpm run test:rules`; `scripts/weightedShardSequencer.ts` balances both by the times in `scripts/test-durations.json`, refreshed with `scripts/recordTestDurations.mjs`), then `test:merge-reports` before `test:counts`.
 - `pnpm run changelog:draft` prints a draft release note. Save it as a new `changelog.d/<name>.json` file (see `changelog.d/README.md`), never as an edit to the shared `public/changelog.json`. Every bullet must be rewritten before committing — the rules are in [docs/DEV_WORKFLOW.md](docs/DEV_WORKFLOW.md#how-to-write-a-release-note), and both `overview` and `details` are shown to every user.
 - `pnpm run <script> -- <flags>` forwards a literal `--` and Vitest then ignores the flags. Omit the `--`.
 - A PR into `dev-*` runs only the unit tests its files can reach (`.github/scripts/affected-tests.mjs`); the push after the merge runs them all before the backend deploys.

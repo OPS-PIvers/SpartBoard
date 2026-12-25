@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useState, useEffect, useCallback } from 'react';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
@@ -24,7 +25,6 @@ import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 interface VideoActivityConfigurationModalProps {
   onClose: () => void;
@@ -249,10 +249,14 @@ export const VideoActivityConfigurationModal: React.FC<
         ) : (
           <div className="max-w-4xl mx-auto space-y-4">
             {loading ? (
-              <div className="py-12 text-center text-slate-500">
-                <Spinner size="lg" tone="brand" className="mx-auto mb-4" />
-                Loading activities...
-              </div>
+              <PageSkeleton
+                layout="list"
+                toolbar={false}
+                padded={false}
+                plain
+                rows={3}
+                label="Loading activities..."
+              />
             ) : activities.length === 0 ? (
               <div className="py-12 text-center bg-white border border-slate-200 rounded-xl">
                 <Video className="w-12 h-12 text-slate-300 mx-auto mb-3" />

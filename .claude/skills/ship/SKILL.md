@@ -12,6 +12,7 @@ Every PR goes into `dev-paul`, never `main`. Paul promotes dev-paul to prod.
 - `git status` is clean and every commit belongs to this change.
 - `git fetch origin && git rebase origin/dev-paul`, unless the branch merges `origin/main` back in (a hotfix carry-back): never rebase that, and merge it with `--merge` below.
 - `pnpm exec vitest related --run <changed source and test files>` passes.
+- Screen change? Ask "what did this remove?" and list it in the PR body. A removal nobody asked for goes back.
 - User-facing change? It's behind a feature flag (see `/new-feature`). A new What's New entry waits until the flag opens to everyone. Notes go in a new `changelog.d/<name>.json` file, never in `public/changelog.json` itself.
 
 ## 2. Open the PR

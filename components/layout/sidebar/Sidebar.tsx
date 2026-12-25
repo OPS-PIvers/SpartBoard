@@ -98,6 +98,7 @@ import {
 import { writeHelpCenterSelection } from '@/components/admin/HelpCenter/helpCenterSelection';
 import type { AdminSettingsTabRequest } from '@/components/admin/AdminSettings';
 import { TOUR_EDIT_EVENT } from '@/components/tours/editor/tourEditStore';
+import { STARTER_BOARD_PREVIEW_EVENT } from '@/utils/starterBoard';
 import { useTourFrameHold } from '@/components/tours/tourFrame';
 import { AdminSettingsSlot } from './AdminSettingsSlot';
 import {
@@ -294,7 +295,9 @@ export const Sidebar: React.FC = () => {
     window.addEventListener(TOUR_RECORD_EVENT, clearBoard);
     window.addEventListener(TOUR_START_EVENT, clearBoard);
     window.addEventListener(TOUR_EDIT_EVENT, clearBoard);
+    window.addEventListener(STARTER_BOARD_PREVIEW_EVENT, clearBoard);
     return () => {
+      window.removeEventListener(STARTER_BOARD_PREVIEW_EVENT, clearBoard);
       window.removeEventListener(TOUR_RECORD_EVENT, clearBoard);
       window.removeEventListener(TOUR_START_EVENT, clearBoard);
       window.removeEventListener(TOUR_EDIT_EVENT, clearBoard);

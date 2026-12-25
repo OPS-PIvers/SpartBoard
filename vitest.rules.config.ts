@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { weightedShardSequencer } from './scripts/weightedShardSequencer.ts';
 
 const RULES_DIR = fileURLToPath(new URL('./tests/rules', import.meta.url));
 
@@ -16,6 +17,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
+    sequence: { sequencer: weightedShardSequencer('rules') },
     testTimeout: 30000,
     hookTimeout: 30000,
     projects: [

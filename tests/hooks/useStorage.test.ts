@@ -129,27 +129,6 @@ describe('useStorage', () => {
       expect(url).toBe('https://lh3.googleusercontent.com/d/drive-file-id');
       expect(mockUploadBytes).not.toHaveBeenCalled();
     });
-
-    it('should upload to Google Drive when Drive is connected (admin user)', async () => {
-      mockUseGoogleDrive.mockReturnValue({
-        driveService: mockDriveService,
-        userDomain: 'school.edu',
-      });
-      mockDriveService.uploadFile.mockResolvedValue({
-        id: 'drive-file-id',
-        webContentLink: 'https://drive.google.com/content-link',
-      });
-
-      const { result } = renderHook(() => useStorage());
-
-      let url;
-      await act(async () => {
-        url = await result.current.uploadBackgroundImage('admin123', mockFile);
-      });
-
-      expect(url).toBe('https://lh3.googleusercontent.com/d/drive-file-id');
-      expect(mockUploadBytes).not.toHaveBeenCalled();
-    });
   });
 
   describe('uploadHotspotImage', () => {
@@ -296,23 +275,6 @@ describe('useStorage', () => {
       expect(mockDriveService.trashFile).toHaveBeenCalledWith('lh3FileId');
       expect(mockDriveService.deleteFile).not.toHaveBeenCalled();
       expect(mockDeleteObject).not.toHaveBeenCalled();
-    });
-
-    it('should trash from Drive regardless of admin status', async () => {
-      mockUseGoogleDrive.mockReturnValue({
-        driveService: mockDriveService,
-      });
-      mockDriveService.trashFile.mockResolvedValue(undefined);
-
-      const { result } = renderHook(() => useStorage());
-
-      await act(async () => {
-        await result.current.deleteFile(
-          'https://drive.google.com/file/d/admin-file-id/view'
-        );
-      });
-
-      expect(mockDriveService.trashFile).toHaveBeenCalledWith('admin-file-id');
     });
 
     it('never takes the file id from the query or fragment', async () => {

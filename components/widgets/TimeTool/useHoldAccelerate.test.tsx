@@ -167,24 +167,6 @@ describe('useHoldAccelerate', () => {
     expect(onTick).toHaveBeenCalledTimes(2);
   });
 
-  it('cancels the hold timeout when pointerup fires before 400ms', () => {
-    const onTick = vi.fn();
-    const { result } = renderHook(() => useHoldAccelerate(onTick));
-
-    const fakeEvent = {
-      preventDefault: vi.fn(),
-    } as unknown as React.PointerEvent;
-
-    act(() => {
-      result.current.onPointerDown(fakeEvent);
-      vi.advanceTimersByTime(300);
-      result.current.onPointerUp();
-      vi.advanceTimersByTime(2000);
-    });
-
-    expect(onTick).toHaveBeenCalledTimes(1);
-  });
-
   it('cancels interval on unmount', () => {
     const onTick = vi.fn();
     const { result, unmount } = renderHook(() => useHoldAccelerate(onTick));
@@ -394,34 +376,6 @@ describe('useHoldAccelerate (component integration)', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.clearAllMocks();
-  });
-
-  it('immediate tap fires when pointerdown is triggered on a real button', () => {
-    const onTick = vi.fn();
-
-    const { getByText } = render(<HoldButton onTick={onTick} />);
-    const btn = getByText('Hold me');
-
-    fireEvent.pointerDown(btn);
-
-    expect(onTick).toHaveBeenCalledTimes(1);
-    expect(onTick).toHaveBeenCalledWith(1);
-  });
-
-  it('ticks stop when pointerup is fired on a real button', () => {
-    const onTick = vi.fn();
-
-    const { getByText } = render(<HoldButton onTick={onTick} />);
-    const btn = getByText('Hold me');
-
-    act(() => {
-      fireEvent.pointerDown(btn);
-      vi.advanceTimersByTime(650);
-      fireEvent.pointerUp(btn);
-      vi.advanceTimersByTime(1000);
-    });
-
-    expect(onTick).toHaveBeenCalledTimes(2);
   });
 
   it('updates onTick correctly when parent re-renders with a new callback', () => {

@@ -1,3 +1,5 @@
+import { parseTourAnchorRef } from './tourRefs.ts';
+
 export interface TourAnchorDef {
   label: string;
   perWidget?: true;
@@ -9363,7 +9365,8 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'plc-home.members-avatars': {
-    label: 'Members avatars button in the PLC home',
+    label:
+      'Members avatars button in the PLC home (or Members in the side menu)',
   },
   'plc-meeting.export': {
     label: 'Export button in the PLC meeting mode',
@@ -10210,7 +10213,8 @@ export const TOUR_ANCHORS = {
     label: 'Join button in the live meeting banner',
   },
   'teams.members.manage': {
-    label: 'Manage button in the team members popover',
+    label:
+      'Manage button in the team members popover (or Members in the side menu)',
     panel: true,
   },
   'teams.mentoring.open-tracker': {
@@ -14092,6 +14096,10 @@ export const TOUR_ANCHORS = {
     label: 'New template button in Dashboard templates',
     panel: true,
   },
+  'admin.templates.starter-preview': {
+    label: 'Preview starter board button in Dashboard templates',
+    panel: true,
+  },
   'admin.templates.save': {
     label: 'Save button in a template row',
     perField: true,
@@ -17536,6 +17544,16 @@ export const TOUR_ANCHORS = {
   },
   'boards-modal.template-pick': {
     label: 'Template name in the create from template dialog',
+    panel: true,
+    creates: true,
+  },
+  'starter-board.option': {
+    label: 'Board option in the starter board dialog',
+    perField: true,
+    panel: true,
+  },
+  'starter-board.start': {
+    label: 'Start button in the starter board dialog',
     panel: true,
     creates: true,
   },
@@ -24274,12 +24292,11 @@ export const TOUR_ANCHORS = {
 
 export type TourAnchorId = keyof typeof TOUR_ANCHORS;
 
-export const WHOLE_BOARD_ANCHOR: TourAnchorId = 'board.whole';
-
 export const isTourAnchorId = (id: string): id is TourAnchorId =>
   Object.prototype.hasOwnProperty.call(TOUR_ANCHORS, id);
 
 export * from './tourAttrs.ts';
+export * from './tourRefs.ts';
 
 export const tourAnchorRef = (
   id: TourAnchorId,
@@ -24299,18 +24316,6 @@ export const isRowWildcardRef = (ref: string): boolean => {
   if (fieldKey !== ROW_WILDCARD || !isTourAnchorId(id)) return false;
   const def: TourAnchorDef = TOUR_ANCHORS[id];
   return !!def.rows && !def.destructive;
-};
-
-export const parseTourAnchorRef = (
-  ref: string
-): { id: string; widgetType?: string; fieldKey?: string } => {
-  const hash = ref.indexOf('#');
-  const head = hash === -1 ? ref : ref.slice(0, hash);
-  const fieldKey = hash === -1 ? undefined : ref.slice(hash + 1);
-  const sep = head.indexOf(':');
-  return sep === -1
-    ? { id: head, fieldKey }
-    : { id: head.slice(0, sep), widgetType: head.slice(sep + 1), fieldKey };
 };
 
 export const anchorPrerequisite = (

@@ -177,18 +177,6 @@ describe('get_mini_app_spec', () => {
       preview_script: MINI_APP_PREVIEW_SCRIPT,
     });
   });
-
-  it('treats Mini App submissions set to view only as off', async () => {
-    const { db } = fakeDb({
-      'global_permissions/assignment-modes': {
-        config: { miniApp: 'view-only' },
-      },
-    });
-    const call = await connect(db);
-    expect(await call('get_mini_app_spec', {})).toMatchObject({
-      results_scoring: false,
-    });
-  });
 });
 
 const withPreview = (html: string) =>

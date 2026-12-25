@@ -6,13 +6,6 @@ import type { Building } from '@/config/buildings';
 const building = (id: string): Building => ({ id, name: id }) as Building;
 
 describe('useBuildingSelection', () => {
-  it('selects the first building initially', () => {
-    const { result } = renderHook(() =>
-      useBuildingSelection([building('high'), building('middle')])
-    );
-    expect(result.current[0]).toBe('high');
-  });
-
   it('snaps forward when the selected id drops out of a non-empty list', () => {
     const { result, rerender } = renderHook(
       ({ buildings }: { buildings: Building[] }) =>

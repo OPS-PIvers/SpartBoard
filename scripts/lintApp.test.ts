@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { partition, parseShard } from './lintApp.mjs';
+import { lintCost, partition, parseShard } from './lintApp.mjs';
 
 const files = ['b.ts', 'a.ts', 'd.tsx', 'c.ts', 'e.ts', 'f.tsx', 'g.ts'];
 const sizes: Record<string, number> = {
@@ -40,6 +40,14 @@ describe('lintApp partition', () => {
   it('returns the same slices whatever the input order', () => {
     const shuffled = [...files].reverse();
     expect(partition(shuffled, 3, sizeOf)).toEqual(partition(files, 3, sizeOf));
+  });
+});
+
+describe('lintApp lintCost', () => {
+  it('counts a test as cheaper than app code of the same size', () => {
+    expect(lintCost('components/a.tsx', 100)).toBe(100);
+    expect(lintCost('components/a.test.tsx', 100)).toBe(25);
+    expect(lintCost('utils/latest.ts', 100)).toBe(100);
   });
 });
 

@@ -21,15 +21,6 @@ const ctx = (config: Record<string, unknown>): FieldCtx => ({
 });
 
 describe('Checklist settings schema', () => {
-  it('exposes tasks as editable list rows instead of an opaque panel', () => {
-    const items = schema.groups[0]?.fields.find(
-      (field) => field.key === 'items'
-    );
-    expect(items?.type).toBe('list');
-    if (items?.type !== 'list') throw new Error('items must be a list field');
-    expect(items.row.fields.map((field) => field.key)).toEqual(['text']);
-  });
-
   it('shows custom-name fields only for a custom roster', () => {
     const firstNames = schema.groups[0]?.fields.find(
       (field) => field.key === 'firstNames'

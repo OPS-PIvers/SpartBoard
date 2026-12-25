@@ -149,8 +149,6 @@ jobs:
   # A dev-* push already ran lint, type-check, unit tests, rules tests and the build on this exact
   # commit. When that run succeeds (waiting for it if it's still going), only E2E runs here.
   preflight:
-    needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     name: Check for prior dev-branch validation
     outputs:
@@ -226,19 +224,20 @@ jobs:
             core.setOutput('reuse', run ? 'true' : 'false');
 
   quality:
-    needs: preflight
-    if: needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
+    needs: [changes, preflight]
+    if: needs.changes.outputs.docs_only != 'true' && needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
-    name: Code Quality (${{ matrix.check }}${{ matrix.shard && format(' {0}/3', matrix.shard) || '' }})
+    name: Code Quality (${{ matrix.check }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     strategy:
       fail-fast: false
       matrix:
-        # The type-aware app lint is the long pole, so it runs as 3 size-balanced shards (scripts/lintApp.mjs);
+        # The type-aware app lint is the long pole, so it runs as 4 cost-balanced shards (scripts/lintApp.mjs);
         # the three short checks share one runner to save job slots (20 concurrent on the free plan).
         include:
           - { check: lint-app, shard: 1 }
           - { check: lint-app, shard: 2 }
           - { check: lint-app, shard: 3 }
+          - { check: lint-app, shard: 4 }
           - { check: type-check + format + lint-functions }
     steps:
       - name: Checkout repository
@@ -246,6 +245,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       # Type-aware ESLint holds a ~5GB TS program; 7168MB leaves headroom on the 16GB runner.
       # No --concurrency: ESLint's worker threads don't inherit NODE_OPTIONS
@@ -253,7 +254,7 @@ jobs:
       # program would hit an unraised limit and get OOM-killed — see
       # tests/ci.eslintConcurrencyMemory.test.ts.
       - if: matrix.check == 'lint-app'
-        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/3
+        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
       - if: matrix.check != 'lint-app'
         run: pnpm run type-check:all
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
@@ -291,6 +292,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       - name: Run unit tests
         env:
@@ -307,8 +310,8 @@ jobs:
 
   # Runs beside the root shards so the count guard below doesn't wait on it.
   functions-test:
-    needs: preflight
-    if: needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
+    needs: [changes, preflight]
+    if: needs.changes.outputs.docs_only != 'true' && needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     name: Unit Tests (functions)
@@ -318,6 +321,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       - run: pnpm -C functions test
 
@@ -341,8 +346,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Setup Node.js and pnpm
-        uses: ./.github/actions/setup
+      # These scripts use only Node itself, so nothing is installed.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
 
       - uses: actions/download-artifact@v4
         with:
@@ -362,10 +369,10 @@ jobs:
           name: vitest-report-functions
           path: .vitest-reports
 
-      - run: pnpm run test:merge-reports .vitest-reports/root.json .vitest-reports/shards/root-shard-*.json
+      - run: node scripts/mergeVitestReports.mjs .vitest-reports/root.json .vitest-reports/shards/root-shard-*.json
       - if: needs.rules.result == 'success'
-        run: pnpm run test:merge-reports .vitest-reports/rules.json .vitest-reports/rules-shards/rules-shard-*.json
-      - run: pnpm run test:counts
+        run: node scripts/mergeVitestReports.mjs .vitest-reports/rules.json .vitest-reports/rules-shards/rules-shard-*.json
+      - run: node scripts/checkTestCounts.mjs
 
   e2e:
     needs: changes
@@ -375,7 +382,11 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-jammy
       options: --shm-size=1g
-    name: E2E Tests
+    name: E2E Tests (shard ${{ matrix.shard }}/4)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -388,7 +399,7 @@ jobs:
           cache: ''
 
       - name: Run E2E tests
-        run: pnpm run test:e2e
+        run: pnpm run test:e2e --shard=${{ matrix.shard }}/4
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID || 'test-client-id' }}
           VITE_AUTH_BYPASS: 'true'
@@ -397,7 +408,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 30
 
@@ -407,7 +418,11 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.quiz_e2e == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    name: Quiz Flow E2E (emulator)
+    name: Quiz Flow E2E (emulator ${{ matrix.shard }}/5)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -429,16 +444,18 @@ jobs:
           restore-keys: firebase-emulators-${{ runner.os }}-
 
       - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --only-shell chromium
 
       - name: Run the Quiz flow
         run: pnpm run test:e2e:emulator
+        env:
+          E2E_SHARD: ${{ matrix.shard }}/5
 
       - name: Upload Playwright Report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-emulator
+          name: playwright-report-emulator-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
@@ -465,6 +482,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       - name: Find affected widgets
         id: affected
@@ -548,6 +567,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       # firebase-tools is in the root lockfile (pnpm exec firebase).
       # The Firestore emulator is a Java process, so we need a JDK.
@@ -590,6 +611,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -619,8 +642,8 @@ jobs:
           node scripts/checkRulesSize.mjs
 
   build:
-    needs: preflight
-    if: needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
+    needs: [changes, preflight]
+    if: needs.changes.outputs.docs_only != 'true' && needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     name: Build
     steps:
@@ -642,8 +665,7 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     name: Chrome Extension
-    # The playback benchmark normally takes about two minutes; a hung browser shouldn't hold the run.
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -669,22 +691,38 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # Plays the benchmark tours through the built extension and fails when a step change gets slow again (extension/README.md).
-      - name: Install Chromium for the web tour benchmark
-        if: needs.changes.outputs.extension_bench == 'true'
-        run: pnpm exec playwright install --with-deps chromium
+  # Plays the benchmark tours through the built extension and fails when a step change gets slow again (extension/README.md).
+  # Each shard times its own scenarios on its own runner, so no two scenarios share a CPU.
+  extension-bench:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.extension_bench == 'true'
+    runs-on: ubuntu-24.04
+    name: Chrome Extension Benchmark (${{ matrix.shard }}/4)
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --no-shell chromium
 
       - name: Web tour playback budgets
-        if: needs.changes.outputs.extension_bench == 'true'
         working-directory: extension
-        run: node scripts/build.ts --bench && node scripts/bench/run.ts --label=ci --runs=2 --throttle=1 --budget
+        run: node scripts/build.ts --bench && node scripts/bench/run.ts --label=ci-${{ matrix.shard }} --runs=2 --throttle=1 --budget --shard=${{ matrix.shard }}/4
 
       - name: Upload web tour benchmark results
-        if: always() && needs.changes.outputs.extension_bench == 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: web-tour-bench
-          path: extension/scripts/bench/results/ci.json
+          name: web-tour-bench-${{ matrix.shard }}
+          path: extension/scripts/bench/results/ci-${{ matrix.shard }}.json
           if-no-files-found: ignore
           retention-days: 14
 
@@ -706,6 +744,7 @@ jobs:
         widget-grader-gates,
         tour-anchors,
         extension,
+        extension-bench,
       ]
     runs-on: ubuntu-24.04
     if: always()

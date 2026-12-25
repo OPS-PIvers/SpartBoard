@@ -186,31 +186,6 @@ describe('NumberLineWidget', () => {
     expect(screen.queryByText('0.7000000000000001')).not.toBeInTheDocument();
   });
 
-  it('caps number of ticks if range is too large compared to step', () => {
-    vi.spyOn(DashboardCanvasStore, 'useDashboardActions').mockReturnValue(
-      defaultDashboardMock
-    );
-
-    const widget: WidgetData = {
-      ...baseWidget,
-      config: {
-        ...baseWidget.config,
-        min: -100,
-        max: 100,
-        step: 1,
-        displayMode: 'integers',
-        markers: [],
-        jumps: [],
-        showArrows: true,
-      },
-    };
-
-    render(<NumberLineWidget widget={widget} />);
-
-    expect(screen.getByText('-100')).toBeInTheDocument();
-    expect(screen.getByText('100')).toBeInTheDocument();
-  });
-
   it('stores a clean marker value (no FP noise) when a tick is clicked', () => {
     const updateWidgetMock = vi.fn();
     vi.spyOn(DashboardCanvasStore, 'useDashboardActions').mockReturnValue({

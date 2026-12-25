@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -379,12 +380,7 @@ export const CalendarConfigurationModal: React.FC<
     >
       <div className="p-6 space-y-8">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Spinner size="xl" className="text-rose-500" />
-            <SectionLabel as="p" size="sm" tone="faint" space="none">
-              Loading Configuration...
-            </SectionLabel>
-          </div>
+          <PageSkeleton layout="dialog" label="Loading Configuration..." />
         ) : loadFailed ? (
           <div
             role="alert"

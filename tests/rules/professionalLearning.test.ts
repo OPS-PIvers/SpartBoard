@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -20,8 +17,8 @@ import {
   where,
 } from 'firebase/firestore';
 import { STUDENT_GOOGLE_EMAIL, seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-professional-learning-rules-test';
 const ADMIN_EMAIL = 'admin@orono.k12.mn.us';
 const BUILDING_ADMIN_EMAIL = 'principal@orono.k12.mn.us';
 const AUTHOR_EMAIL = 'author@orono.k12.mn.us';
@@ -32,19 +29,7 @@ const MODULES = 'pl_modules';
 const ROLES = 'pl_roles';
 const CONFIG = 'pl_config/settings';
 
-const FIRESTORE_RULES = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
-
 let testEnv: RulesTestEnvironment;
-
-const hostPort = (envValue: string | undefined, fallbackPort: number) => {
-  const [host, port] = envValue ? envValue.split(':') : [];
-  return {
-    host: host || '127.0.0.1',
-    port: port ? Number(port) : fallbackPort,
-  };
-};
 
 const google = (email: string): TokenOptions => ({
   email,
@@ -63,13 +48,7 @@ const as = (email: string) =>
   testEnv.authenticatedContext(`${email}-uid`, google(email)).firestore();
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(FIRESTORE_RULES, 'utf8'),
-      ...hostPort(process.env.FIRESTORE_EMULATOR_HOST, 8080),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
