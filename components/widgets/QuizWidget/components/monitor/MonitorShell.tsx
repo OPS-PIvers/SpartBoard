@@ -749,17 +749,18 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     key: string | null,
     name: string | null
   ): AssignedBarAction[] => {
+    const shown = assignmentPage ? null : name;
     const open: AssignedBarAction = {
       kind: 'open',
-      label: name ? `Open for ${name}` : 'Open',
+      label: shown ? `Open for ${shown}` : 'Open',
       primary: true,
       anchor: tourTypeAttr('quiz-monitor.period-start', 'quiz'),
       onClick: () => startPeriods(() => classActions.openClass(key)),
     };
     const close = (primary: boolean): AssignedBarAction => ({
       kind: 'close',
-      label: name ? `Close ${name}` : 'Close',
-      primary,
+      label: shown ? `Close ${shown}` : 'Close',
+      primary: primary && !assignmentPage,
       anchor: tourTypeAttr('quiz-monitor.class-close', 'quiz'),
       onClick: async () => {
         if (closeOffersMakeUp) return setClosing({ key });
@@ -795,7 +796,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         return [
           {
             kind: 'reopen',
-            label: name ? `Reopen for ${name}` : 'Reopen',
+            label: shown ? `Reopen for ${shown}` : 'Reopen',
             primary: true,
             anchor: tourTypeAttr('quiz-monitor.class-reopen', 'quiz'),
             onClick: () => startPeriods(() => classActions.reopenClass(key)),
@@ -1531,7 +1532,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           }
           rosters={rosters}
           close={closeForMakeUp}
-          onDone={() => setClosing(null)}
+          onDone={(closed) => {
+            setClosing(null);
+            if (closed) onBack?.();
+          }}
         />
       )}
       {heldNotice && noticeStudents.length > 0 && assignedAssignment && (

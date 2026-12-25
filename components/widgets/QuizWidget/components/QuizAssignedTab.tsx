@@ -95,10 +95,7 @@ import {
 } from '../utils/quizScoreboard';
 import { AssignedResponsesFixture } from './assignedResponsesFixture';
 import { Merge, PowerOff } from 'lucide-react';
-import {
-  AssignedHome,
-  type HomeSlot,
-} from '@/components/common/library/assigned/AssignedHome';
+import { AssignedHome } from '@/components/common/library/assigned/AssignedHome';
 import { AssignedHomeRow } from '@/components/common/library/assigned/AssignedHomeRow';
 import {
   AssignedCountsRequest,
@@ -618,14 +615,14 @@ const QuizAssignedHome: React.FC<{
     emptyTitle={emptyTitle}
     emptySub={emptySub}
     tourWidgetType="quiz"
-    host={(r, index, slot) => (
+    host={(r) => (
       <QuizAssignedRowHost
         row={r}
-        index={index}
+        index={0}
         now={now}
         rosters={rosters}
         lifecycle={lifecycle}
-        slot={slot}
+        asPage
         meta={metaFor?.(r.assignment)}
         {...handlers}
       />
@@ -717,7 +714,7 @@ export interface QuizAssignedRowHostProps extends QuizAssignedHandlers {
   selected?: boolean;
   onSelect?: () => void;
   selectAnchor?: TourAnchorAttrs;
-  slot?: HomeSlot;
+  asPage?: boolean;
 }
 
 async function undoClose(
@@ -771,9 +768,9 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   selected,
   onSelect,
   selectAnchor,
-  slot,
+  asPage = false,
 }) => {
-  const page = slot !== undefined;
+  const page = asPage;
   const { assignment: a, status, needsGrading, bells, picked } = row;
   const auth = useAuth();
   const { user } = auth;
@@ -1127,31 +1124,26 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   );
   const heldElsewhere = (heldPeople ?? []).filter((p) => p.classKey == null);
 
-  if (slot)
+  if (asPage)
     return (
       <>
         {dialogs}
         <AssignedHomeRow
-          slot={slot}
           assignment={a}
           title={a.quizTitle}
           status={status}
           now={now}
-          index={index}
           tourWidgetType={tourWidgetType}
           busy={busy}
-          publishes
           override={legacy && paper ? { ...legacy, label: 'Import' } : legacy}
           noClassControls={onPaper}
           canPause
+          closesInMonitor={Object.keys(a.periodAccess ?? {}).length > 0}
           onPublish={onPublish ? () => onPublish(a) : undefined}
           onSchedule={
             onPaper || viewOnly || !a.periodAccess
               ? undefined
               : (key) => setScheduling({ key })
-          }
-          onDismiss={() =>
-            withUndo(() => actions.moveToDone(), `${a.quizTitle} is dismissed.`)
           }
           onMonitor={(key) => onMonitor(a, key)}
           onResults={(key) => onResults(a, key)}

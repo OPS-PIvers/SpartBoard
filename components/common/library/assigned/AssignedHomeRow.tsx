@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Pause } from 'lucide-react';
+import { BarChart3, CalendarClock, Pause, PowerOff } from 'lucide-react';
 import {
   tourFieldAttr,
   tourTypeAttr,
@@ -12,24 +12,18 @@ import type { LibraryMenuAction } from '../types';
 import { libraryMenuProps } from '../libraryMenuProps';
 import { ExcludedStudentCount } from '../ExcludedStudentCount';
 import { useExcludedStudentCount } from '../excludedStudentCount';
-import type { HomeSlot } from './AssignedHome';
 import { useCountsWhenShown } from './assignedCounts';
 import type { ClassActionKind } from './assignedWording';
 import {
-  canDismiss,
   classLine,
   finishLine,
-  homeSteps,
-  homeWords,
+  homeLine,
+  isLive,
   isViewOnly,
   nextStep,
   notSubmitted,
-  type HomeStep,
-  type LineTone,
 } from './assignedHomeModel';
-import { HOME_TEXT } from './assignedHomeText';
-
-type Look = 'start' | 'work' | 'plain';
+import { HOME_TEXT, TONE } from './assignedHomeText';
 
 const LOOK = {
   start: 'success',
@@ -38,27 +32,25 @@ const LOOK = {
 } as const;
 
 interface RowButton {
-  look: Look;
+  look: keyof typeof LOOK;
   label: string;
-  say?: string;
+  say: string;
   onClick: () => void;
   anchor: TourAnchorAttrs;
 }
 
 export interface AssignedHomeRowProps {
-  slot: HomeSlot;
   title: string;
   status: AssignedStatus;
   now: number;
-  index: number;
   tourWidgetType: string;
   busy: boolean;
   assignment?: unknown;
-  publishes: boolean;
   gradeCount?: number | null;
   classCounts?: boolean;
   noClassControls?: boolean;
   canPause: boolean;
+  closesInMonitor: boolean;
   override?: { label: string; onClick: () => void } | null;
   fallback?: { label: string; onClick: () => void } | null;
   detail?: string;
@@ -70,143 +62,62 @@ export interface AssignedHomeRowProps {
   onResults?: (classKey: string | null) => void;
   onPublish?: () => void;
   onSchedule?: (classKey: string | null) => void;
-  onDismiss?: () => void;
   held?: {
     count: number;
     list: (anchor: TourAnchorAttrs) => React.ReactNode;
   } | null;
 }
 
-const TONE: Record<LineTone, string> = {
-  open: 'text-emerald-700',
-  attention: 'text-amber-700',
-  plain: 'text-slate-600',
-};
-
-const Buttons: React.FC<{
-  main: RowButton | null;
-  second?: RowButton | null;
-  busy: boolean;
-}> = ({ main, second = null, busy }) =>
-  main || second ? (
-    <div className="flex flex-wrap" style={{ gap: 'min(8px, 1.8cqmin)' }}>
-      {[second, main].map((b) =>
-        b ? (
-          <Button
-            key={b.label}
-            type="button"
-            variant={LOOK[b.look]}
-            size="sm"
-            textCase="sentence"
-            disabled={busy}
-            onClick={b.onClick}
-            aria-label={b.say}
-            {...b.anchor}
-            className="whitespace-nowrap"
-            style={HOME_TEXT.rowButton}
-          >
-            {b.label}
-          </Button>
-        ) : null
-      )}
-    </div>
-  ) : null;
-
-const Card: React.FC<{
-  title: string;
-  line: string | null;
-  tone: LineTone;
-  extra?: React.ReactNode;
-  busy: boolean;
-  onOpen: () => void;
-  openAnchor: TourAnchorAttrs;
-  classes?: React.ReactNode;
-  children: React.ReactNode;
-}> = ({
-  title,
-  line,
-  tone,
-  extra,
+const PageButton: React.FC<{ button: RowButton; busy: boolean }> = ({
+  button: b,
   busy,
-  onOpen,
-  openAnchor,
-  classes = null,
+}) => (
+  <Button
+    type="button"
+    variant={LOOK[b.look]}
+    size="sm"
+    textCase="sentence"
+    disabled={busy}
+    onClick={b.onClick}
+    aria-label={b.say}
+    {...b.anchor}
+    className="whitespace-nowrap"
+    style={HOME_TEXT.rowButton}
+  >
+    {b.label}
+  </Button>
+);
+
+const Box: React.FC<{ line: string; children?: React.ReactNode }> = ({
+  line,
   children,
 }) => (
   <div
-    aria-busy={busy || undefined}
-    className="flex flex-col rounded-xl border border-slate-200 bg-white"
-    style={HOME_TEXT.card}
+    className="flex flex-wrap items-center justify-between rounded-xl bg-slate-100"
+    style={HOME_TEXT.box}
   >
-    <div
-      className="flex flex-wrap items-center justify-between"
-      style={HOME_TEXT.stack}
+    <span
+      className="min-w-0 flex-1 basis-[min(140px,40cqw)] font-semibold text-slate-800"
+      style={HOME_TEXT.body}
     >
-      <div className="min-w-0 flex-1 basis-[min(200px,50cqw)]">
-        <button
-          type="button"
-          onClick={onOpen}
-          {...openAnchor}
-          className="relative touch-target-expand text-left font-bold text-slate-800 [overflow-wrap:anywhere] hover:underline"
-          style={HOME_TEXT.name}
-        >
-          {title}
-        </button>
-        {line && (
-          <p className={TONE[tone]} style={HOME_TEXT.body}>
-            {line}
-          </p>
-        )}
-        {extra}
-      </div>
-      {children}
-    </div>
-    {classes}
+      {line}
+    </span>
+    {children}
   </div>
 );
 
-const StepDot: React.FC<{ step: HomeStep; n: number }> = ({ step, n }) => (
-  <span
-    className={`flex shrink-0 items-center justify-center rounded-full border-2 font-bold ${
-      step.state === 'done'
-        ? 'border-emerald-700 bg-emerald-700 text-white'
-        : step.state === 'current'
-          ? 'border-emerald-700 bg-emerald-50 text-emerald-700'
-          : 'border-slate-400 bg-white text-slate-600'
-    }`}
-    style={{
-      ...HOME_TEXT.small,
-      width: 'min(28px, 7cqmin)',
-      height: 'min(28px, 7cqmin)',
-    }}
-  >
-    {step.state === 'done' ? (
-      <Check
-        role="img"
-        aria-label="Done"
-        strokeWidth={3}
-        style={{ width: '60%', height: '60%' }}
-      />
-    ) : (
-      n
-    )}
-  </span>
-);
-
 export const AssignedHomeRow: React.FC<AssignedHomeRowProps> = ({
-  slot,
   title,
   status,
   now,
-  index,
   tourWidgetType,
   busy,
   assignment,
-  publishes,
   gradeCount = null,
   classCounts = true,
   noClassControls = false,
   canPause,
+  closesInMonitor,
   override,
   fallback,
   detail,
@@ -218,386 +129,244 @@ export const AssignedHomeRow: React.FC<AssignedHomeRowProps> = ({
   onResults,
   onPublish,
   onSchedule,
-  onDismiss,
   held,
 }) => {
   const viewOnly = isViewOnly(status);
-  const words = homeWords(tourWidgetType);
-  const wantsCounts = classCounts && !viewOnly;
   useCountsWhenShown(status.id, !viewOnly, status.countsKnown);
-  const counts = wantsCounts && status.countsKnown;
+  const counts = classCounts && !viewOnly && status.countsKnown;
   const skipped = useExcludedStudentCount(assignment);
   const rowKey = (n: number) => `row-${n + 1}`;
   const keyOf = (c: AssignedClass) => (status.singleLine ? null : c.key);
+  const see = viewOnly ? undefined : (onMonitor ?? onResults);
 
-  const buttonsFor = (
-    c: AssignedClass,
-    n: number
-  ): { main: RowButton | null; second: RowButton | null } => {
+  const buttonFor = (c: AssignedClass, n: number): RowButton | null => {
     const named = c.label || title;
-    const see = onMonitor ?? onResults;
-    const students: RowButton | null = see
-      ? {
-          look: 'plain',
-          label: 'Monitor',
-          say: `Monitor, ${named}`,
-          onClick: () => see(keyOf(c)),
-          anchor: tourFieldAttr(
-            'library-shell.assigned-class-main',
-            tourWidgetType,
-            rowKey(n)
-          ),
-        }
-      : null;
-    const start = (label: string, kind: ClassActionKind): RowButton | null =>
-      noClassControls
-        ? null
-        : {
-            look: 'start',
-            label,
-            say: `${label}, ${named}`,
-            onClick: () => onClassAction(kind, keyOf(c)),
+    if (isLive(c))
+      return see
+        ? {
+            look: 'plain',
+            label: 'Monitor',
+            say: `Monitor, ${named}`,
+            onClick: () => see(keyOf(c)),
             anchor: tourFieldAttr(
-              'library-shell.assigned-class-start',
+              'library-shell.assigned-class-main',
               tourWidgetType,
               rowKey(n)
             ),
-          };
-    const close: RowButton | null = noClassControls
+          }
+        : null;
+    return c.status === 'closed' || noClassControls
       ? null
       : {
-          look: 'plain',
-          label: 'Close',
-          say: `Close ${named}`,
-          onClick: () => onClassAction('close', keyOf(c)),
+          look: 'start',
+          label: 'Open',
+          say: `Open, ${named}`,
+          onClick: () => onClassAction('open', keyOf(c)),
           anchor: tourFieldAttr(
-            'library-shell.assigned-class-close',
+            'library-shell.assigned-class-start',
             tourWidgetType,
             rowKey(n)
           ),
         };
-    switch (c.status) {
-      case 'open':
-        return { main: close, second: students };
-      case 'paused':
-        return { main: start('Resume', 'resume'), second: students };
-      case 'ready':
-        return {
-          main: start('Open', 'open'),
-          second: null,
-        };
-      case 'scheduled':
-        return { main: start('Open', 'open'), second: null };
-      case 'closed': {
-        const n2 = counts ? notSubmitted(c) : null;
-        return {
-          second: null,
-          main:
-            onSchedule && !noClassControls && status.bucket !== 'done' && n2
-              ? {
-                  look: 'plain',
-                  label: 'Schedule',
-                  say: `Schedule students, ${named}`,
-                  onClick: () => onSchedule(keyOf(c)),
-                  anchor: tourFieldAttr(
-                    'library-shell.assigned-schedule-students',
-                    tourWidgetType,
-                    rowKey(n)
-                  ),
-                }
-              : null,
-        };
-      }
-    }
-  };
-
-  const linkButton = (
-    link: { label: string; onClick: () => void },
-    n: number
-  ): RowButton => ({
-    look: 'plain',
-    ...link,
-    say: `${link.label}, ${title}`,
-    anchor: tourFieldAttr(
-      'library-shell.assigned-class-main',
-      tourWidgetType,
-      rowKey(n)
-    ),
-  });
-
-  const stepButton = (step: 'grade' | 'publish', n: number) => {
-    const onClick =
-      step === 'grade'
-        ? onResults && (() => onResults(null))
-        : (onPublish ?? (onResults && (() => onResults(null))));
-    return onClick
-      ? {
-          look: 'work' as const,
-          label: step === 'grade' ? 'Grade' : 'Publish',
-          say: `${step === 'grade' ? 'Grade' : 'Publish scores'}, ${title}`,
-          onClick,
-          anchor: tourFieldAttr(
-            'library-shell.assigned-class-main',
-            tourWidgetType,
-            rowKey(n)
-          ),
-        }
-      : null;
   };
 
   const next = nextStep(status);
-  const dismiss = onDismiss && canDismiss(status) ? onDismiss : null;
-  const own = status.classes.map((c, n) => buttonsFor(c, n));
+  const onStep =
+    next === 'grade'
+      ? onResults && (() => onResults(null))
+      : (onPublish ?? (onResults && (() => onResults(null))));
+  const own = status.classes.map(buttonFor);
+  const allClosed = status.classes.every((c) => c.status === 'closed');
   const link =
-    override ??
-    (own.some((b) => b.main ?? b.second) ||
-    status.classes.every((c) => c.status === 'closed')
-      ? null
-      : (fallback ?? null));
-  const classRows = status.classes.map((c, n) => {
-    const line = classLine(c, now, counts);
-    return (
-      <div
-        key={c.key}
-        className="flex flex-wrap items-center justify-between"
-        style={HOME_TEXT.stack}
-      >
-        <div
-          className="flex min-w-0 flex-1 basis-[min(180px,45cqw)] flex-wrap items-baseline"
-          style={{ columnGap: 'min(12px, 2.6cqmin)' }}
-        >
-          {c.label && (
-            <span
-              className="font-semibold text-slate-800 [overflow-wrap:anywhere]"
-              style={HOME_TEXT.body}
-            >
-              {c.label}
-            </span>
-          )}
-          <span className={TONE[line.tone]} style={HOME_TEXT.body}>
-            {line.text}
-          </span>
-        </div>
-        {!link && (
-          <Buttons main={own[n].main} second={own[n].second} busy={busy} />
-        )}
-      </div>
-    );
-  });
+    override ?? (own.some(Boolean) || allClosed ? null : (fallback ?? null));
+  const showClasses = !viewOnly && !(override && noClassControls);
 
-  if (slot.kind === 'now') {
-    const only = status.classes.length === 1 ? status.classes[0] : null;
-    const line = only && classLine(only, now, counts);
-    const toGrade = next === 'grade';
-    return (
-      <Card
-        title={title}
-        line={
-          detail ??
-          (line
-            ? [only.label, line.text].filter(Boolean).join(' · ')
-            : toGrade
-              ? finishLine('grade', gradeCount)
-              : null)
-        }
-        tone={detail ? 'plain' : (line?.tone ?? 'attention')}
-        extra={meta}
-        busy={busy}
-        onOpen={slot.onOpen}
-        openAnchor={tourFieldAttr(
-          'library-shell.assigned-open-page',
-          tourWidgetType,
-          rowKey(index)
-        )}
-        classes={line || (link && detail) ? null : classRows}
-      >
-        {link ? (
-          <Buttons main={linkButton(link, index)} busy={busy} />
-        ) : line ? (
-          <Buttons main={own[0].main} second={own[0].second} busy={busy} />
-        ) : toGrade ? (
-          <Buttons main={stepButton('grade', index)} busy={busy} />
-        ) : null}
-      </Card>
-    );
-  }
-
-  if (slot.kind === 'finish') {
-    if (!next) return null;
-    return (
-      <Card
-        title={title}
-        line={finishLine(next, gradeCount)}
-        tone="attention"
-        busy={busy}
-        onOpen={slot.onOpen}
-        openAnchor={tourFieldAttr(
-          'library-shell.assigned-open-page',
-          tourWidgetType,
-          rowKey(index)
-        )}
-      >
-        <Buttons
-          main={stepButton(next, index)}
-          second={
-            dismiss && {
-              look: 'plain',
-              label: 'Dismiss',
-              say: `Dismiss, ${title}`,
-              onClick: dismiss,
-              anchor: tourFieldAttr(
-                'library-shell.assigned-dismiss',
-                tourWidgetType,
-                rowKey(index)
-              ),
-            }
-          }
-          busy={busy}
-        />
-      </Card>
-    );
-  }
-
-  const steps = homeSteps(status, {
-    take: words.take,
-    grades: words.grades,
-    publishes,
-    count: gradeCount,
-  });
   const submitted = status.classes.some((c) => c.submitted > 0);
-  const showResults = !!onResults && !viewOnly && submitted;
-  const pausable =
-    canPause && !noClassControls && !viewOnly
-      ? status.classes.filter((c) => c.status === 'open')
-      : [];
-  const menu: LibraryMenuAction[] = [
-    ...pausable.map((c): LibraryMenuAction => ({
-      id: `pause-class-${c.key}`,
-      label: c.label ? `Pause ${c.label}` : 'Pause',
-      icon: Pause,
-      disabled: busy,
+  const controls: LibraryMenuAction[] = [];
+  if (onResults && !viewOnly && submitted)
+    controls.push({
+      id: 'page-results',
+      label: 'Results',
+      icon: BarChart3,
       anchor: tourTypeAttr(
-        'library-shell.assigned-pause-class',
+        'library-shell.assigned-see-results',
         tourWidgetType
       ),
-      onClick: () => onClassAction('pause', keyOf(c)),
-    })),
+      onClick: () => onResults(null),
+    });
+  if (!noClassControls && !(closesInMonitor && see))
+    for (const c of status.classes.filter(isLive)) {
+      const name = status.singleLine || !c.label ? '' : ` ${c.label}`;
+      if (canPause)
+        controls.push({
+          id: `pause-class-${c.key}`,
+          label: `${c.status === 'paused' ? 'Resume' : 'Pause'}${name}`,
+          icon: Pause,
+          disabled: busy,
+          anchor: tourTypeAttr(
+            'library-shell.assigned-pause-class',
+            tourWidgetType
+          ),
+          onClick: () =>
+            onClassAction(c.status === 'paused' ? 'resume' : 'pause', keyOf(c)),
+        });
+      controls.push({
+        id: `close-class-${c.key}`,
+        label: `Close${name}`,
+        icon: PowerOff,
+        disabled: busy,
+        anchor: tourTypeAttr(
+          'library-shell.assigned-class-close',
+          tourWidgetType
+        ),
+        onClick: () => onClassAction('close', keyOf(c)),
+      });
+    }
+  if (onSchedule && !noClassControls && counts)
+    for (const c of status.classes.filter(
+      (x) => x.status === 'closed' && notSubmitted(x)
+    ))
+      controls.push({
+        id: `schedule-class-${c.key}`,
+        label:
+          status.singleLine || !c.label ? 'Schedule' : `Schedule ${c.label}`,
+        icon: CalendarClock,
+        disabled: busy,
+        anchor: tourTypeAttr(
+          'library-shell.assigned-schedule-students',
+          tourWidgetType
+        ),
+        onClick: () => onSchedule(keyOf(c)),
+      });
+  const menu = [
+    ...controls,
     ...menuActions.filter((m) => !m.destructive),
     ...menuActions.filter((m) => m.destructive),
   ];
 
   return (
-    <>
+    <div className="flex flex-col" style={HOME_TEXT.stack}>
       <div
-        className="flex flex-wrap items-center justify-between"
+        className="flex items-center justify-between"
         style={HOME_TEXT.stack}
       >
-        <div className="min-w-0 flex-1 basis-[min(200px,50cqw)]">
+        <div className="min-w-0 flex-1">
           <h3
             className="font-bold text-slate-800 [overflow-wrap:anywhere]"
             style={HOME_TEXT.title}
           >
             {title}
           </h3>
-          {((detail ?? total) != null || meta != null || skipped > 0) && (
+          {(total != null || meta != null || skipped > 0) && (
             <div
               className="flex flex-wrap items-center text-slate-600"
               style={{ ...HOME_TEXT.body, gap: 'min(6px, 1.4cqmin)' }}
             >
-              {(detail ?? total) && <span>{detail ?? total}</span>}
+              {total && <span>{total}</span>}
               {meta}
               {skipped > 0 && <ExcludedStudentCount assignment={assignment} />}
             </div>
           )}
         </div>
-        <div className="flex items-center" style={HOME_TEXT.stack}>
-          {showResults && onResults && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              textCase="sentence"
-              onClick={() => onResults(null)}
-              {...tourTypeAttr(
-                'library-shell.assigned-see-results',
+        {menu.length > 0 && (
+          <OverflowMenu
+            items={menu}
+            {...libraryMenuProps({
+              widgetType: tourWidgetType,
+              archive: true,
+              anchor: tourTypeAttr(
+                'library-shell.assigned-quiz-menu',
                 tourWidgetType
-              )}
-              className="whitespace-nowrap"
-              style={HOME_TEXT.rowButton}
-            >
-              Results
-            </Button>
-          )}
-          {menu.length > 0 && (
-            <OverflowMenu
-              items={menu}
-              {...libraryMenuProps({
-                widgetType: tourWidgetType,
-                archive: true,
-                anchor: tourTypeAttr(
-                  'library-shell.assigned-quiz-menu',
-                  tourWidgetType
+              ),
+            })}
+          />
+        )}
+      </div>
+      {link && (
+        <Box line={detail ?? homeLine(status, now).text}>
+          <PageButton
+            busy={busy}
+            button={{
+              look: 'plain',
+              ...link,
+              say: `${link.label}, ${title}`,
+              anchor: tourFieldAttr(
+                'library-shell.assigned-class-main',
+                tourWidgetType,
+                'link'
+              ),
+            }}
+          />
+        </Box>
+      )}
+      {!link && viewOnly && <Box line={homeLine(status, now).text} />}
+      {next && (
+        <Box line={finishLine(next, gradeCount)}>
+          {onStep && (
+            <PageButton
+              busy={busy}
+              button={{
+                look: 'work',
+                label: next === 'grade' ? 'Grade' : 'Publish',
+                say: `${next === 'grade' ? 'Grade' : 'Publish scores'}, ${title}`,
+                onClick: onStep,
+                anchor: tourFieldAttr(
+                  'library-shell.assigned-class-main',
+                  tourWidgetType,
+                  'step'
                 ),
-              })}
+              }}
             />
           )}
-        </div>
-      </div>
-      {steps.map((step, i) => (
-        <section
-          key={step.id}
-          aria-current={
-            step.state === 'current' && steps.length > 1 ? 'step' : undefined
-          }
-          className={`flex rounded-xl bg-white ${
-            step.state === 'current' && steps.length > 1
-              ? 'border-2 border-emerald-700'
-              : 'border border-slate-200'
-          }`}
-          style={HOME_TEXT.card}
-        >
-          {steps.length > 1 && <StepDot step={step} n={i + 1} />}
-          <div className="flex min-w-0 flex-1 flex-col" style={HOME_TEXT.stack}>
-            <h4
-              className={`font-bold ${step.state === 'later' ? 'text-slate-600' : 'text-slate-800'}`}
-              style={HOME_TEXT.heading}
-            >
-              {step.label}
-            </h4>
-            {step.id === 'take' ? (
-              <>
-                {classRows}
-                {link && <Buttons main={linkButton(link, 0)} busy={busy} />}
-                {held && held.count > 0 && (
-                  <div className="text-slate-600" style={HOME_TEXT.body}>
-                    {held.list(
-                      tourFieldAttr(
-                        'library-shell.assigned-held-toggle',
-                        tourWidgetType,
-                        rowKey(index)
-                      )
-                    )}
-                  </div>
-                )}
-              </>
-            ) : (
+        </Box>
+      )}
+      {!next &&
+        !viewOnly &&
+        allClosed &&
+        status.grading === 'scores-published' && (
+          <Box line="Scores published" />
+        )}
+      {showClasses && (
+        <div className="flex flex-col">
+          {status.classes.map((c, n) => {
+            const line = classLine(c, now, counts);
+            const button = own[n];
+            return (
               <div
-                className="flex flex-wrap items-center justify-between"
-                style={HOME_TEXT.stack}
+                key={c.key}
+                className="flex flex-wrap items-center justify-between border-b border-slate-200"
+                style={HOME_TEXT.classRow}
               >
-                <span className="text-slate-600" style={HOME_TEXT.body}>
-                  {step.line}
-                </span>
-                {(step.id === 'grade'
-                  ? status.grading === 'needs-grading'
-                  : next === 'publish') && (
-                  <Buttons main={stepButton(step.id, i)} busy={busy} />
-                )}
+                <div className="min-w-0 flex-1 basis-[min(140px,40cqw)]">
+                  {c.label && (
+                    <div
+                      className="font-semibold text-slate-800 [overflow-wrap:anywhere]"
+                      style={HOME_TEXT.name}
+                    >
+                      {c.label}
+                    </div>
+                  )}
+                  <div className={TONE[line.tone]} style={HOME_TEXT.body}>
+                    {line.text}
+                  </div>
+                </div>
+                {button && <PageButton button={button} busy={busy} />}
               </div>
-            )}
-          </div>
-        </section>
-      ))}
-    </>
+            );
+          })}
+        </div>
+      )}
+      {held && held.count > 0 && (
+        <div className="text-slate-600" style={HOME_TEXT.body}>
+          {held.list(
+            tourFieldAttr(
+              'library-shell.assigned-held-toggle',
+              tourWidgetType,
+              'row-1'
+            )
+          )}
+        </div>
+      )}
+    </div>
   );
 };

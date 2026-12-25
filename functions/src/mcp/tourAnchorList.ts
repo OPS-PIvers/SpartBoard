@@ -33209,7 +33209,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-open-page",
-    "label": "Assignment title on the Assigned tab; opens its steps",
+    "label": "Assignment on the Assigned tab; opens its classes",
     "scope": "field",
     "row_wildcard": true,
     "routes": [
@@ -33221,20 +33221,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-shell.assigned-all",
-    "label": "All quizzes button at the bottom of the Assigned tab",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "library-shell.assigned-back",
-    "label": "Back button on an assignment or the full list in the Assigned tab",
+    "label": "Back button on an assignment in the Assigned tab",
     "scope": "board",
     "routes": [
       {
@@ -33246,8 +33234,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-see-results",
-    "label": "Results button on an assignment in the Assigned tab",
+    "label": "Results item in an assignment’s More actions menu",
     "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "library.shell",
@@ -33258,24 +33247,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-schedule-students",
-    "label": "Schedule students button on a closed class of an assignment",
-    "scope": "field",
+    "label": "Schedule item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
     "persists": true,
-    "row_wildcard": true,
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "library-shell.assigned-dismiss",
-    "label": "Dismiss button under Grading on the Assigned tab",
-    "scope": "field",
-    "persists": true,
-    "row_wildcard": true,
     "routes": [
       {
         "surface": "library.shell",
@@ -33297,6 +33272,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": []
       }
     ]
+  },
+  {
+    "id": "library-shell.monitor-class-close",
+    "label": "Close button for the picked class in a monitor",
+    "scope": "board",
+    "persists": true
   },
   {
     "id": "library-shell.assigned-class-main",
@@ -33328,10 +33309,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-class-close",
-    "label": "Close button on one open class of an assignment",
-    "scope": "field",
+    "label": "Close item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
     "persists": true,
-    "row_wildcard": true,
     "routes": [
       {
         "surface": "library.shell",

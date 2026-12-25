@@ -760,27 +760,34 @@ describe('RunAssignedTab home', () => {
     return onPublish;
   };
 
-  it('gives every row button one width and each meaning its own color', () => {
+  const open = async (name: RegExp) =>
+    userEvent.click(screen.getByRole('button', { name }));
+
+  it('lists each assignment on one line with no action buttons', () => {
     home();
-    const look = (name: string) => {
-      const b = screen.getByRole('button', { name });
-      const piece = JSON.parse(b.dataset.pieceProps ?? '{}') as {
-        variant?: string;
-      };
-      return [piece.variant, b.style.minWidth];
-    };
-    const width = look('Close P1')[1];
-    expect(width).toBeTruthy();
-    expect(look('Close P1')).toEqual(['outline', width]);
-    expect(look('Monitor, P1')).toEqual(['outline', width]);
-    expect(look('Open, P1')).toEqual(['success', width]);
-    expect(look('Publish scores, Closed app')).toEqual(['primary', width]);
+    const lines = screen
+      .getAllByRole('button')
+      .map((b) => b.textContent ?? '')
+      .filter(Boolean);
+    expect(lines).toEqual([
+      'New appNot opened',
+      'Open appOpen in P1',
+      'Closed appScores not published',
+    ]);
   });
 
-  it('opens a class and publishes from the first screen', async () => {
-    const onPublish = home();
+  it('opens a class from the assignment, then goes back', async () => {
+    home();
+    await open(/^New app/);
     await userEvent.click(screen.getByRole('button', { name: 'Open, P1' }));
     expect(actions.openClass).toHaveBeenCalledWith(null);
+    await userEvent.click(screen.getByRole('button', { name: 'Assigned' }));
+    expect(screen.getByRole('button', { name: /^Closed app/ })).toBeTruthy();
+  });
+
+  it('publishes from a closed assignment', async () => {
+    const onPublish = home();
+    await open(/^Closed app/);
     await userEvent.click(
       screen.getByRole('button', { name: 'Publish scores, Closed app' })
     );
@@ -789,11 +796,31 @@ describe('RunAssignedTab home', () => {
     );
   });
 
-  it('opens the steps from a title and goes back', async () => {
+  it('leaves closing to the monitor when the monitor can close', async () => {
     home();
-    await userEvent.click(screen.getByRole('button', { name: 'Closed app' }));
-    expect(screen.getByRole('heading', { name: 'Use app' })).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Assigned' }));
-    expect(screen.getByRole('heading', { name: 'Grading' })).toBeTruthy();
+    await open(/^Open app/);
+    expect(screen.getByRole('button', { name: 'Monitor, P1' })).toBeTruthy();
+    expect(menuItems()).not.toContain('Close');
+  });
+
+  it('keeps Close in the menu when the monitor has no class to close', () => {
+    openAssignedPage('miniApp', 'a1');
+    renderTab([ma({})], { a1: [] }, undefined, undefined, { page: true });
+    expect(menuItems()).toContain('Close');
+  });
+
+  it('dates only assignments that share a title', () => {
+    rememberAssignedPlace('miniApp', null);
+    renderTab(
+      [ma({ id: 'x' }), ma({ id: 'y' }), ma({ id: 'z', assignmentName: 'Z' })],
+      {},
+      undefined,
+      undefined,
+      { page: true }
+    );
+    const dated = screen
+      .getAllByRole('button', { name: /^(Fractions app|Z)/ })
+      .map((b) => b.querySelectorAll('.tabular-nums').length);
+    expect(dated).toEqual([1, 1, 0]);
   });
 });

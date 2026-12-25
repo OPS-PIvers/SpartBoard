@@ -185,8 +185,7 @@ describe('VideoActivityAssignedTab', () => {
         {...handlers()}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'All activities' }));
-    expect(screen.getAllByText(/Open for Period 2/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Open in Period 2/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/7:14/)).toBeNull();
   });
 

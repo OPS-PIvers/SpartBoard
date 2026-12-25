@@ -191,7 +191,7 @@ import { openAssignedPage } from '@/components/common/library/assigned/assignedP
 import { useQuizFolderShare } from './quizFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
-import { libraryLinkText } from '@/components/common/library/assigned';
+import { homeLine } from '@/components/common/library/assigned/assignedHomeModel';
 import { quizExportAction } from '../useQuizExport';
 import {
   deriveAssignedStatus,
@@ -1229,7 +1229,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       linkNow
     );
     return {
-      label: libraryLinkText(status, linkNow),
+      label: homeLine(status, linkNow).text,
       open: () => {
         openAssignedPage('quiz', a.id);
         onTabChange?.('active');

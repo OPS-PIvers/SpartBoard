@@ -122,7 +122,6 @@ describe('tour anchor registry', () => {
       'quiz-library.archive-published-menu',
       'library-shell.assigned-classes',
       'library-shell.assigned-open-page',
-      'library-shell.assigned-all',
       'library-shell.assigned-back',
       'library-page.assignment-back',
       'library-shell.assigned-see-results',

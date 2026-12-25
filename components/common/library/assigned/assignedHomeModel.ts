@@ -1,59 +1,20 @@
-import type {
-  AssignedClass,
-  AssignedStatus,
-  GradingTrack,
-} from '@/utils/assignedStatus';
+import type { AssignedClass, AssignedStatus } from '@/utils/assignedStatus';
 import { formatOpensAt } from './assignedWording';
-
-const DAY = 86_400_000;
-export const RECENT_DAYS = 30;
 
 export interface HomeWords {
   noun: string;
   plural: string;
-  take: string;
-  grades: boolean;
 }
 
-const QUIZ_WORDS: HomeWords = {
-  noun: 'quiz',
-  plural: 'quizzes',
-  take: 'Take quiz',
-  grades: true,
-};
+const QUIZ_WORDS: HomeWords = { noun: 'quiz', plural: 'quizzes' };
 
 const WORDS: Record<string, HomeWords> = {
   quiz: QUIZ_WORDS,
-  'video-activity': {
-    noun: 'activity',
-    plural: 'activities',
-    take: 'Watch video',
-    grades: true,
-  },
-  writing: {
-    noun: 'assignment',
-    plural: 'assignments',
-    take: 'Write',
-    grades: true,
-  },
-  'guided-learning': {
-    noun: 'set',
-    plural: 'sets',
-    take: 'Do activity',
-    grades: false,
-  },
-  miniApp: {
-    noun: 'app',
-    plural: 'mini-apps',
-    take: 'Use app',
-    grades: false,
-  },
-  flashcards: {
-    noun: 'set',
-    plural: 'sets',
-    take: 'Study set',
-    grades: false,
-  },
+  'video-activity': { noun: 'activity', plural: 'activities' },
+  writing: { noun: 'assignment', plural: 'assignments' },
+  'guided-learning': { noun: 'set', plural: 'sets' },
+  miniApp: { noun: 'app', plural: 'mini-apps' },
+  flashcards: { noun: 'set', plural: 'sets' },
 };
 
 export const homeWords = (widgetType: string): HomeWords =>
@@ -67,7 +28,7 @@ export interface HomeRow {
   };
 }
 
-const isLive = (c: AssignedClass) =>
+export const isLive = (c: AssignedClass) =>
   c.status === 'open' || c.status === 'paused';
 
 export const stillOpen = (c: AssignedClass): boolean =>
@@ -75,41 +36,6 @@ export const stillOpen = (c: AssignedClass): boolean =>
 
 export const isViewOnly = (s: AssignedStatus): boolean =>
   s.line.kind === 'view-only';
-
-const RANK: Record<AssignedClass['status'], number> = {
-  open: 0,
-  paused: 1,
-  ready: 2,
-  scheduled: 2,
-  closed: 3,
-};
-
-const rankOf = (s: AssignedStatus) =>
-  Math.min(...s.classes.map((c) => RANK[c.status]));
-
-export function activeRows<R extends HomeRow>(
-  rows: readonly R[],
-  nowMs: number
-): R[] {
-  return rows
-    .filter(
-      ({ status, assignment }) =>
-        !isViewOnly(status) &&
-        !status.movedToDone &&
-        status.classes.some(
-          (c) =>
-            isLive(c) ||
-            c.status === 'scheduled' ||
-            (c.status === 'ready' &&
-              assignment.createdAt > nowMs - RECENT_DAYS * DAY)
-        )
-    )
-    .sort(
-      (a, b) =>
-        rankOf(a.status) - rankOf(b.status) ||
-        b.assignment.createdAt - a.assignment.createdAt
-    );
-}
 
 export type NextStep = 'grade' | 'publish';
 
@@ -121,36 +47,6 @@ export function nextStep(s: AssignedStatus): NextStep | null {
     s.classes.every((c) => c.status === 'closed')
     ? 'publish'
     : null;
-}
-
-export const canDismiss = (s: AssignedStatus): boolean =>
-  !s.movedToDone &&
-  !s.legacyDone &&
-  s.line.kind !== 'students-scheduled' &&
-  nextStep(s) != null &&
-  s.classes.every((c) => c.status === 'closed');
-
-const endedAt = (r: HomeRow) =>
-  Math.max(
-    r.assignment.createdAt,
-    ...r.status.classes.map((c) => c.closedAt ?? 0)
-  );
-
-export function toFinish<R extends HomeRow>(
-  rows: readonly R[],
-  nowMs: number
-): R[] {
-  const active = new Set(activeRows(rows, nowMs));
-  return rows
-    .filter(
-      (r) =>
-        !active.has(r) &&
-        !r.status.movedToDone &&
-        !r.status.legacyDone &&
-        nextStep(r.status) != null &&
-        endedAt(r) > nowMs - RECENT_DAYS * DAY
-    )
-    .sort((a, b) => endedAt(b) - endedAt(a));
 }
 
 export type LineTone = 'open' | 'attention' | 'plain';
@@ -197,60 +93,99 @@ export function notSubmitted(c: AssignedClass): number | null {
     : null;
 }
 
-export type StepId = 'take' | 'grade' | 'publish';
-
-export interface HomeStep {
-  id: StepId;
-  label: string;
-  state: 'done' | 'current' | 'later';
-  line: string;
-}
-
-const gradeLine = (g: GradingTrack, count: number | null): string => {
-  if (g === 'unknown') return '';
-  if (g !== 'needs-grading') return 'Nothing to grade';
+export const finishLine = (step: NextStep, count: number | null): string => {
+  if (step === 'publish') return 'Scores not published';
   return count
     ? `${count} ${count === 1 ? 'student' : 'students'} to grade`
     : 'Needs grading';
 };
 
-export const finishLine = (step: NextStep, count: number | null): string =>
-  step === 'grade' ? gradeLine('needs-grading', count) : 'Scores not published';
+function inClasses(word: string, of: readonly AssignedClass[]): string {
+  const named = of.map((c) => c.label.trim()).filter(Boolean);
+  if (named.length === 0) return word;
+  if (named.length > 3) return `${word} in ${named.length} classes`;
+  const numbers = named.map((l) => /^Period (\S+)$/.exec(l)?.[1]);
+  const periods = named.length > 1 && numbers.every((n) => n != null);
+  const parts = periods ? numbers : named;
+  const list =
+    parts.length === 1
+      ? parts[0]
+      : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  return `${word} in ${periods ? 'Periods ' : ''}${list}`;
+}
 
-export function homeSteps(
-  s: AssignedStatus,
-  o: { take: string; grades: boolean; publishes: boolean; count: number | null }
-): HomeStep[] {
-  const view = isViewOnly(s);
-  const closed = s.classes.every((c) => c.status === 'closed');
-  const list: (Omit<HomeStep, 'state'> & { done: boolean })[] = [
-    { id: 'take', label: o.take, line: '', done: closed },
-  ];
-  if (o.grades && !view)
-    list.push({
-      id: 'grade',
-      label: 'Grade',
-      line: gradeLine(s.grading, o.count),
-      done: s.grading !== 'needs-grading' && s.grading !== 'unknown',
-    });
-  if (o.publishes && !view)
-    list.push({
-      id: 'publish',
-      label: 'Publish scores',
-      line:
-        s.grading === 'scores-published'
-          ? 'Scores published'
-          : 'Scores not published',
-      done: s.grading === 'scores-published',
-    });
-  const current = list.findIndex((x) => !x.done);
-  return list.map(({ done, ...x }, i) => ({
-    ...x,
-    state:
-      i === current
-        ? 'current'
-        : done && (current < 0 || i < current)
-          ? 'done'
-          : 'later',
-  }));
+export interface HomeLine {
+  text: string;
+  tone: LineTone;
+}
+
+export function homeLine(s: AssignedStatus, nowMs: number): HomeLine {
+  const plain = (text: string): HomeLine => ({ text, tone: 'plain' });
+  const attention = (text: string): HomeLine => ({ text, tone: 'attention' });
+  const by = (st: AssignedClass['status']) =>
+    s.classes.filter((c) => c.status === st);
+
+  if (isViewOnly(s))
+    return plain(s.classes.some(isLive) ? 'Link shared' : 'Closed');
+  if (s.onPaper) {
+    const n = s.classes.reduce((t, c) => t + c.submitted, 0);
+    return plain(
+      s.countsKnown && n > 0 ? `On paper · ${n} submitted` : 'On paper'
+    );
+  }
+  const live = s.classes.filter(isLive);
+  const late = live.filter(stillOpen);
+  if (late.length > 0) return attention(inClasses('Still open', late));
+  const open = by('open');
+  if (open.length > 0) return { text: inClasses('Open', open), tone: 'open' };
+  if (live.length > 0) return attention(inClasses('Paused', live));
+
+  const settled = s.movedToDone || s.legacyDone;
+  const next = settled ? null : nextStep(s);
+  if (next === 'grade')
+    return attention(
+      finishLine('grade', s.line.kind === 'needs-grading' ? s.line.count : null)
+    );
+  if (s.line.kind === 'students-scheduled') {
+    const n = s.line.students.length;
+    return plain(`${n} ${n === 1 ? 'student' : 'students'} scheduled`);
+  }
+  const timed = by('scheduled')
+    .filter((c) => c.opensAt != null)
+    .sort((a, b) => (a.opensAt ?? 0) - (b.opensAt ?? 0));
+  if (timed.length > 0) {
+    const first = timed[0];
+    const at = formatOpensAt(first.opensAt ?? 0, nowMs);
+    const same = s.classes.every((c) => c.opensAt === first.opensAt);
+    return plain(
+      same || !first.label ? `Opens ${at}` : `${first.label} opens ${at}`
+    );
+  }
+  const waiting = s.classes.filter(
+    (c) => c.status === 'ready' || c.status === 'scheduled'
+  );
+  if (waiting.length > 0)
+    return plain(
+      waiting.length === s.classes.length
+        ? 'Not opened'
+        : inClasses('Not opened', waiting)
+    );
+  if (next === 'publish') return attention(finishLine('publish', null));
+  return plain(
+    s.grading === 'scores-published' ? 'Scores published' : 'Closed'
+  );
+}
+
+export function assignedDateLabel(ms: number, nowMs: number): string {
+  const day = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const diff = Math.round((day(nowMs) - day(ms)) / 86_400_000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return new Date(ms).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(new Date(ms).getFullYear() !== new Date(nowMs).getFullYear()
+      ? { year: 'numeric' }
+      : {}),
+  });
 }

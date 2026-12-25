@@ -22,10 +22,7 @@ import {
   type ClassActionKind,
   mainActionLabel,
 } from '@/components/common/library/assigned';
-import {
-  AssignedHome,
-  type HomeSlot,
-} from '@/components/common/library/assigned/AssignedHome';
+import { AssignedHome } from '@/components/common/library/assigned/AssignedHome';
 import { AssignedHomeRow } from '@/components/common/library/assigned/AssignedHomeRow';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { todaysBell } from '@/hooks/usePeriodAccess';
@@ -256,14 +253,14 @@ export const VideoActivityAssignedTab: React.FC<
           emptyTitle={emptyTitle}
           emptySub={emptySub}
           tourWidgetType="video-activity"
-          host={(row, index, slot) => (
+          host={(row) => (
             <VideoActivityAssignedRowHost
               row={row}
-              index={index}
+              index={0}
               now={now}
               rosters={rosters}
               lifecycle={lifecycle}
-              slot={slot}
+              asPage
               {...handlers}
             />
           )}
@@ -355,7 +352,7 @@ interface RowHostProps extends VideoActivityAssignedHandlers {
   now: number;
   rosters: ClassRoster[];
   lifecycle: VideoActivityLifecycle;
-  slot?: HomeSlot;
+  asPage?: boolean;
 }
 
 const vaTitleOf = (r: RowModel) => r.assignment.activityTitle;
@@ -415,10 +412,10 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
   onPublish,
   onCopyLink,
   menu,
-  slot,
+  asPage = false,
 }) => {
   const { assignment: a, status, needsGrading, bells } = row;
-  const page = slot !== undefined;
+  const page = asPage;
   const { user } = useAuth();
   const { addToast } = useDashboard();
   const actions = useAssignmentClassActions(a, COLLECTIONS, lifecycle, rosters);
@@ -610,26 +607,20 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         {reopenDialog}
         {makeUpDialog}
         <AssignedHomeRow
-          slot={slot}
           assignment={a}
           title={a.activityTitle}
           status={status}
           now={now}
-          index={index}
           tourWidgetType="video-activity"
           busy={busy}
-          publishes
           onPublish={onPublish ? () => onPublish(a) : undefined}
-          onDismiss={() =>
-            withUndo(
-              () => actions.moveToDone(),
-              `${a.activityTitle} is dismissed.`
-            )
-          }
           override={
             copyMain ? { label: 'Copy link', onClick: () => copyMain(a) } : null
           }
           canPause={!viewOnly}
+          closesInMonitor={
+            !viewOnly && Object.keys(a.periodAccess ?? {}).length > 0
+          }
           onMonitor={(key) => onMonitor(a, key)}
           onResults={(key) => onResults(a, key)}
           gradeCount={needsGrading}

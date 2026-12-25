@@ -1899,7 +1899,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Assignment page',
     icon: ClipboardList,
     description:
-      'The Assigned tab lists each assignment once with its classes inside. Work to grade or publish is listed under Grading. Each assignment opens to numbered steps. A reminder appears when a class ends.',
+      'The Assigned tab is a plain list with one line per assignment. Each assignment opens to its classes, with Open or Monitor on each. Pause and Close are in Monitor. A reminder appears when a class ends.',
     previewWidgets: [
       'quiz',
       'video-activity',

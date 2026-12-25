@@ -22,4 +22,3 @@ export {
   type MergeColumn,
   type MergeRow,
 } from './AssignedMergeDialog';
-export * from './assignedPageWording';

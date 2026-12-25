@@ -155,12 +155,8 @@ describe('WritingAssignedTab search', () => {
   it('uses a hint that fits its column, and gives it the clear button room', () => {
     renderTab();
     fireEvent.click(screen.getByRole('button', { name: 'Assigned' }));
-    fireEvent.click(screen.getByRole('button', { name: 'All assignments' }));
     const box = screen.getByRole('searchbox');
-    expect(box).toHaveAttribute(
-      'placeholder',
-      'Search assignments or students'
-    );
+    expect(box).toHaveAttribute('placeholder', 'Search assignments');
     const empty = box.style.paddingRight;
     fireEvent.change(box, { target: { value: 'es' } });
     expect(box.style.paddingRight).not.toBe(empty);

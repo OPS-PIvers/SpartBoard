@@ -8085,35 +8085,30 @@ export const TOUR_ANCHORS = {
   },
 
   'library-shell.assigned-open-page': {
-    label: 'Assignment title on the Assigned tab; opens its steps',
+    label: 'Assignment on the Assigned tab; opens its classes',
     perField: true,
     rows: true,
-  },
-  'library-shell.assigned-all': {
-    label: 'All quizzes button at the bottom of the Assigned tab',
   },
   'library-shell.assigned-back': {
-    label: 'Back button on an assignment or the full list in the Assigned tab',
+    label: 'Back button on an assignment in the Assigned tab',
   },
   'library-shell.assigned-see-results': {
-    label: 'Results button on an assignment in the Assigned tab',
+    label: 'Results item in an assignment’s More actions menu',
+    panel: true,
   },
   'library-shell.assigned-schedule-students': {
-    label: 'Schedule students button on a closed class of an assignment',
+    label: 'Schedule item in an assignment’s More actions menu',
     persists: true,
-    perField: true,
-    rows: true,
-  },
-  'library-shell.assigned-dismiss': {
-    label: 'Dismiss button under Grading on the Assigned tab',
-    persists: true,
-    perField: true,
-    rows: true,
+    panel: true,
   },
   'library-shell.assigned-pause-class': {
     label: 'Pause item in an assignment’s More actions menu',
     persists: true,
     panel: true,
+  },
+  'library-shell.monitor-class-close': {
+    label: 'Close button for the picked class in a monitor',
+    persists: true,
   },
   'library-shell.assigned-class-main': {
     label: 'Monitor, Grade or Publish scores button on an assignment',
@@ -8128,10 +8123,9 @@ export const TOUR_ANCHORS = {
     rows: true,
   },
   'library-shell.assigned-class-close': {
-    label: 'Close button on one open class of an assignment',
+    label: 'Close item in an assignment’s More actions menu',
     persists: true,
-    perField: true,
-    rows: true,
+    panel: true,
   },
   'library-shell.assigned-quiz-menu': {
     label: 'More actions menu for the quiz picked on the Assigned tab',

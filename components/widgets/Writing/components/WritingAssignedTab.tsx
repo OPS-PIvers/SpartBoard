@@ -1,3 +1,4 @@
+import { useWritingLifecycle } from '../utils/useWritingLifecycle';
 import { heldOf } from '@/utils/assignedStatus';
 import React, {
   Suspense,
@@ -39,23 +40,15 @@ import {
   type ClassActionKind,
   mainActionLabel,
 } from '@/components/common/library/assigned';
-import {
-  AssignedHome,
-  type HomeSlot,
-} from '@/components/common/library/assigned/AssignedHome';
+import { AssignedHome } from '@/components/common/library/assigned/AssignedHome';
 import { AssignedHomeRow } from '@/components/common/library/assigned/AssignedHomeRow';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import {
   restoreRun,
   useAssignmentClassActions,
-  type AssignmentLifecycle,
 } from '@/hooks/useAssignmentClassActions';
-import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
-import {
-  WRITING_CLASS_COLLECTIONS,
-  writingLifecycle,
-} from '../utils/writingClassLifecycle';
+import { WRITING_CLASS_COLLECTIONS } from '../utils/writingClassLifecycle';
 import { writingAssignedInput } from '@/utils/assignedAdapters';
 import {
   deriveAssignedStatus,
@@ -81,20 +74,6 @@ const WritingAssignmentSettings = lazy(() =>
     default: m.WritingAssignmentSettings,
   }))
 );
-
-function useWritingLifecycle(): {
-  uid: string;
-  lifecycle: AssignmentLifecycle;
-} {
-  const { user } = useAuth();
-  const { setAssignmentTargets } = useSetAssignmentTargets();
-  const uid = user?.uid ?? '';
-  const lifecycle = useMemo(
-    () => writingLifecycle(uid, { setAssignmentTargets }),
-    [uid, setAssignmentTargets]
-  );
-  return { uid, lifecycle };
-}
 
 export interface WritingAssignedHandlers {
   onMonitor: (r: WritingAssignmentRecord, classKey?: string | null) => void;
@@ -354,13 +333,13 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           emptyTitle="Nothing assigned yet"
           emptySub="Assign one from the Library."
           tourWidgetType="writing"
-          host={(row, index, slot) => (
+          host={(row) => (
             <WritingAssignedRowHost
               row={row}
-              index={index}
+              index={0}
               now={now}
               rosters={rosters}
-              slot={slot}
+              asPage
               {...handlers}
             />
           )}
@@ -449,7 +428,7 @@ interface RowHostProps extends WritingAssignedHandlers {
   index: number;
   now: number;
   rosters: ClassRoster[];
-  slot?: HomeSlot;
+  asPage?: boolean;
 }
 
 const writingTitleOf = (r: RowModel) =>
@@ -463,10 +442,10 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
   onMonitor,
   onResults,
   onDelete,
-  slot,
+  asPage = false,
 }) => {
   const { record: r, status, needsGrading, bells, picked } = row;
-  const page = slot !== undefined;
+  const page = asPage;
   const { addToast } = useDashboard();
   const { uid, lifecycle } = useWritingLifecycle();
   const actions = useAssignmentClassActions(
@@ -637,19 +616,14 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
         {settingsDialog}
         {makeUpDialog}
         <AssignedHomeRow
-          slot={slot}
           assignment={r}
           title={title}
           status={status}
           now={now}
-          index={index}
           tourWidgetType="writing"
           busy={busy}
-          publishes={false}
           canPause
-          onDismiss={() =>
-            withUndo(() => actions.moveToDone(), `${title} is dismissed.`)
-          }
+          closesInMonitor={Object.keys(r.periodAccess ?? {}).length > 0}
           onMonitor={(key) => onMonitor(r, key)}
           onResults={(key) => onResults(r, key)}
           gradeCount={needsGrading}

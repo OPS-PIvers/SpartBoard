@@ -1,3 +1,7 @@
+import { MonitorClose } from '@/components/common/library/assigned/MonitorClose';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { WRITING_CLASS_COLLECTIONS } from './utils/writingClassLifecycle';
+import { useWritingLifecycle } from './utils/useWritingLifecycle';
 import React, { use } from 'react';
 import {
   AssignmentPageIntentContext,
@@ -23,23 +27,37 @@ const WritingMonitorView: React.FC<{
   const { records } = useWritingAssignmentSessions(user?.uid);
   const { monitorSessionId: _closed, ...config } =
     widget.config as WritingConfig;
+  const { lifecycle } = useWritingLifecycle();
+  const record = records.find((r) => r.id === sessionId);
+  const name = record?.title.trim() ?? '';
+  const title = name === '' ? 'Untitled writing assignment' : name;
+  const back = () =>
+    updateWidget(widget.id, {
+      config: { ...config, view: 'manager' },
+    });
   return (
-    <WritingMonitor
-      sessionId={sessionId}
-      record={records.find((r) => r.id === sessionId)}
-      showWordCounts={config.monitorShowWordCounts ?? false}
-      onShowWordCounts={(on) =>
-        updateWidget(widget.id, {
-          config: { ...widget.config, monitorShowWordCounts: on },
-        })
-      }
-      onBack={() =>
-        updateWidget(widget.id, {
-          config: { ...config, view: 'manager' },
-        })
-      }
-      initialClass={initialClass}
-    />
+    <MonitorClose
+      kind="writing"
+      run={record}
+      title={title}
+      accent={LIBRARY_HEADER_ACCENTS.writing}
+      collections={WRITING_CLASS_COLLECTIONS}
+      lifecycle={lifecycle}
+      onClosed={back}
+    >
+      <WritingMonitor
+        sessionId={sessionId}
+        record={record}
+        showWordCounts={config.monitorShowWordCounts ?? false}
+        onShowWordCounts={(on) =>
+          updateWidget(widget.id, {
+            config: { ...widget.config, monitorShowWordCounts: on },
+          })
+        }
+        onBack={back}
+        initialClass={initialClass}
+      />
+    </MonitorClose>
   );
 };
 

@@ -36,7 +36,7 @@ import { isViewTracked } from '@/hooks/useSessionViewCount';
 import { ShareViewCount } from '../ShareViewCount';
 import type { LibraryMenuAction } from '../types';
 import { AssignedList } from './AssignedList';
-import { AssignedHome, type HomeSlot } from './AssignedHome';
+import { AssignedHome } from './AssignedHome';
 import { AssignedHomeRow } from './AssignedHomeRow';
 import { homeWords } from './assignedHomeModel';
 import { AssignedLeftOpenFlag } from './AssignedLeftOpenFlag';
@@ -293,12 +293,12 @@ export function RunAssignedTab<A extends RunAssignment>(
           emptyTitle={emptyTitle}
           emptySub={emptySub}
           tourWidgetType={tourWidgetType}
-          host={(row, index, slot) => (
+          host={(row) => (
             <RunAssignedRowHost<A>
               row={row}
-              index={index}
+              index={0}
               now={now}
-              slot={slot}
+              asPage
               {...props}
             />
           )}
@@ -423,14 +423,13 @@ function RunAssignedRowHost<A extends RunAssignment>({
   replacedMenuIds,
   submits,
   footerLead,
-  publishes,
   makeUp: makeUpKind,
-  slot,
+  asPage = false,
 }: RunAssignedTabProps<A> & {
   row: RowModel<A>;
   index: number;
   now: number;
-  slot?: HomeSlot;
+  asPage?: boolean;
 }): React.ReactElement {
   const { assignment: a, status, bells } = row;
   const { user } = useAuth();
@@ -459,7 +458,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        if (slot && makeUpKind && !viewOnly && a.periodAccess)
+        if (asPage && makeUpKind && !viewOnly && a.periodAccess)
           return setMakeUp({ key });
         if (key == null)
           return withUndo(
@@ -534,11 +533,11 @@ function RunAssignedRowHost<A extends RunAssignment>({
     published: row.published,
     onCloseAll: () =>
       withUndo(() => actions.closeAll(), `${title} is closed for all classes.`),
-    onMoveToDone: slot
+    onMoveToDone: asPage
       ? undefined
       : () =>
           withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
-    page: !!slot,
+    page: asPage,
     onReopen: viewOnly
       ? () => onClassAction('reopen', null)
       : () => setReopening(true),
@@ -616,28 +615,25 @@ function RunAssignedRowHost<A extends RunAssignment>({
     />
   );
 
-  if (slot)
+  if (asPage)
     return (
       <>
         {reopenDialog}
         {makeUpDialog}
         <AssignedHomeRow
-          slot={slot}
           assignment={a}
           title={title}
           status={status}
           now={now}
-          index={index}
           tourWidgetType={tourWidgetType}
           busy={busy}
-          publishes={publishes?.(a) ?? true}
           override={viewOnly && !allClosed ? fallback : null}
           fallback={viewOnly ? null : fallback}
           canPause={!viewOnly && !!lifecycle.pause}
-          onPublish={onPublish ? () => onPublish(a) : undefined}
-          onDismiss={() =>
-            withUndo(() => actions.moveToDone(), `${title} is dismissed.`)
+          closesInMonitor={
+            !viewOnly && Object.keys(a.periodAccess ?? {}).length > 0
           }
+          onPublish={onPublish ? () => onPublish(a) : undefined}
           onMonitor={monitor ? (key) => monitor(a, key) : undefined}
           onResults={onResults ? (key) => onResults(a, key) : undefined}
           onClassAction={onClassAction}

@@ -1,7 +1,6 @@
 export interface AssignedPlace {
   id: string;
   at: number;
-  from: 'home' | 'all';
 }
 
 const places = new Map<string, AssignedPlace>();
@@ -18,4 +17,4 @@ export function rememberAssignedPlace(
 }
 
 export const openAssignedPage = (widgetType: string, id: string): void =>
-  rememberAssignedPlace(widgetType, { id, at: Date.now(), from: 'home' });
+  rememberAssignedPlace(widgetType, { id, at: Date.now() });
