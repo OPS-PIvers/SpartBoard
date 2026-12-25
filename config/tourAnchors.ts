@@ -9363,7 +9363,8 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'plc-home.members-avatars': {
-    label: 'Members avatars button in the PLC home',
+    label:
+      'Members avatars button in the PLC home (or Members in the side menu)',
   },
   'plc-meeting.export': {
     label: 'Export button in the PLC meeting mode',
@@ -10210,7 +10211,8 @@ export const TOUR_ANCHORS = {
     label: 'Join button in the live meeting banner',
   },
   'teams.members.manage': {
-    label: 'Manage button in the team members popover',
+    label:
+      'Manage button in the team members popover (or Members in the side menu)',
     panel: true,
   },
   'teams.mentoring.open-tracker': {

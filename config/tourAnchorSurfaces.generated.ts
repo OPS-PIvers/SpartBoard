@@ -1996,7 +1996,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'plc-goals.practice-add': ['plc.goal-editor'],
     'plc-goals.routine-select': ['plc.goal-editor'],
     'plc-goals.routine-grades': ['plc.goal-editor'],
-    'plc-home.members-avatars': ['plc.teams.shell'],
+    'plc-home.members-avatars': ['plc.dashboard', 'plc.teams.shell'],
     'plc-meeting.export': ['plc.meeting.record'],
     'plc-norming.flag-toggle': ['plc.norming-flag'],
     'plc-norming.flag-level': ['plc.norming-flag'],
@@ -2196,7 +2196,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'teams.layout.reset-to-default': ['plc.teams.layout-editor'],
     'teams.layout.save': ['plc.teams.layout-editor'],
     'teams.meeting.join': ['plc.teams.header-panels'],
-    'teams.members.manage': ['plc.teams.header-panels'],
+    'teams.members.manage': ['plc.dashboard', 'plc.teams.header-panels'],
     'teams.mentoring.open-tracker': ['plc.teams.program-hub'],
     'teams.mentoring.open-workspace': ['plc.teams.program-hub'],
     'teams.mentoring.post-task': [
