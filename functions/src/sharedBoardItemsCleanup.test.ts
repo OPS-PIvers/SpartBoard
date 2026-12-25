@@ -225,7 +225,7 @@ describe('cleanupSharedBoardItems', () => {
       share({ a: {} }),
       undefined
     );
-    expect(n).toBe(2);
-    expect([...store.keys()].sort()).toEqual(['quiz_a_new', 'quiz_a_oldtab']);
+    expect(n).toBe(3);
+    expect([...store.keys()].sort()).toEqual(['quiz_a_new']);
   });
 });
