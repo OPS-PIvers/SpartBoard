@@ -6,8 +6,8 @@ import {
   SyncedGroupNotParticipantError,
   listSyncedVersions,
   restoreSyncedVersion,
-  VERSION_HISTORY_LIMIT,
 } from './useSyncedQuizGroups';
+import { VERSION_HISTORY_LIMIT } from '@/utils/syncedGroupVersions';
 import type { SyncedQuizGroup, SyncedQuizVersionSnapshot } from '@/types';
 
 vi.mock('firebase/firestore');

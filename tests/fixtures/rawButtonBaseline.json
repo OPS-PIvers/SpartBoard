@@ -1,7 +1,4 @@
 {
-  "components/activityWall/render/SubmissionCard.tsx": {
-    "icon": 8
-  },
   "components/boardsModal/BoardCard.tsx": {
     "icon": 1
   },

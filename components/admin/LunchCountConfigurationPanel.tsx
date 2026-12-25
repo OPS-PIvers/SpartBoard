@@ -7,6 +7,51 @@ interface LunchCountConfigurationPanelProps {
   onChange: (newConfig: Record<string, unknown>) => void;
 }
 
+const LunchCountField: React.FC<{
+  id: string;
+  label: string;
+  field: string;
+  value: string;
+  malformed: boolean;
+  warning: string;
+  placeholder: string;
+  onChange: (value: string) => void;
+}> = ({
+  id,
+  label,
+  field,
+  value,
+  malformed,
+  warning,
+  placeholder,
+  onChange,
+}) => (
+  <div>
+    <label
+      htmlFor={id}
+      className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+    >
+      {label}
+    </label>
+    <input
+      id={id}
+      type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value.trim())}
+      className={`w-full px-2 py-1.5 text-xs font-mono border rounded focus:ring-1 outline-hidden ${
+        malformed
+          ? 'border-red-300 bg-red-50 focus:ring-red-500'
+          : 'border-slate-300 focus:ring-brand-blue-primary'
+      }`}
+      placeholder={placeholder}
+      {...tourFieldAttr('admin.widget-config.field', 'lunchCount', field)}
+    />
+    {malformed && (
+      <p className="text-xxs text-red-600 font-bold mt-1">{warning}</p>
+    )}
+  </div>
+);
+
 export const LunchCountConfigurationPanel: React.FC<
   LunchCountConfigurationPanelProps
 > = ({ config: rawConfig, onChange }) => {
@@ -30,113 +75,40 @@ export const LunchCountConfigurationPanel: React.FC<
       </p>
 
       <div className="space-y-3">
-        <div>
-          <label
-            htmlFor={`${fieldId}-schumann-elementary-sheet-id`}
-            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
-          >
-            Schumann Elementary — Sheet ID
-          </label>
-          <input
-            id={`${fieldId}-schumann-elementary-sheet-id`}
-            type="text"
-            value={config.schumannSheetId ?? ''}
-            onChange={(e) =>
-              onChange({
-                ...config,
-                schumannSheetId: e.target.value.trim(),
-              })
-            }
-            className={`w-full px-2 py-1.5 text-xs font-mono border rounded focus:ring-1 outline-hidden ${
-              isSchumannIdMalformed
-                ? 'border-red-300 bg-red-50 focus:ring-red-500'
-                : 'border-slate-300 focus:ring-brand-blue-primary'
-            }`}
-            placeholder="Schumann spreadsheet ID"
-            {...tourFieldAttr(
-              'admin.widget-config.field',
-              'lunchCount',
-              'schumannSheetId'
-            )}
-          />
-          {isSchumannIdMalformed && (
-            <p className="text-xxs text-red-600 font-bold mt-1">
-              Warning: Enter only the ID, not the full URL.
-            </p>
-          )}
-        </div>
-
-        <div>
-          <label
-            htmlFor={`${fieldId}-intermediate-school-sheet-id`}
-            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
-          >
-            Intermediate School — Sheet ID
-          </label>
-          <input
-            id={`${fieldId}-intermediate-school-sheet-id`}
-            type="text"
-            value={config.intermediateSheetId ?? ''}
-            onChange={(e) =>
-              onChange({
-                ...config,
-                intermediateSheetId: e.target.value.trim(),
-              })
-            }
-            className={`w-full px-2 py-1.5 text-xs font-mono border rounded focus:ring-1 outline-hidden ${
-              isIntermediateIdMalformed
-                ? 'border-red-300 bg-red-50 focus:ring-red-500'
-                : 'border-slate-300 focus:ring-brand-blue-primary'
-            }`}
-            placeholder="Intermediate spreadsheet ID"
-            {...tourFieldAttr(
-              'admin.widget-config.field',
-              'lunchCount',
-              'intermediateSheetId'
-            )}
-          />
-          {isIntermediateIdMalformed && (
-            <p className="text-xxs text-red-600 font-bold mt-1">
-              Warning: Enter only the ID, not the full URL.
-            </p>
-          )}
-        </div>
-
-        <div>
-          <label
-            htmlFor={`${fieldId}-submission-url-apps-script`}
-            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
-          >
-            Submission URL (Apps Script)
-          </label>
-          <input
-            id={`${fieldId}-submission-url-apps-script`}
-            type="text"
-            value={config.submissionUrl ?? ''}
-            onChange={(e) =>
-              onChange({
-                ...config,
-                submissionUrl: e.target.value.trim(),
-              })
-            }
-            className={`w-full px-2 py-1.5 text-xs font-mono border rounded focus:ring-1 outline-hidden ${
-              isUrlMalformed
-                ? 'border-red-300 bg-red-50 focus:ring-red-500'
-                : 'border-slate-300 focus:ring-brand-blue-primary'
-            }`}
-            placeholder="https://script.google.com/macros/s/.../exec"
-            {...tourFieldAttr(
-              'admin.widget-config.field',
-              'lunchCount',
-              'submissionUrl'
-            )}
-          />
-          {isUrlMalformed && (
-            <p className="text-xxs text-red-600 font-bold mt-1">
-              Warning: URL must start with https://
-            </p>
-          )}
-        </div>
+        <LunchCountField
+          id={`${fieldId}-schumann-elementary-sheet-id`}
+          label="Schumann Elementary — Sheet ID"
+          field="schumannSheetId"
+          value={config.schumannSheetId ?? ''}
+          malformed={Boolean(isSchumannIdMalformed)}
+          warning="Warning: Enter only the ID, not the full URL."
+          placeholder="Schumann spreadsheet ID"
+          onChange={(schumannSheetId) =>
+            onChange({ ...config, schumannSheetId })
+          }
+        />
+        <LunchCountField
+          id={`${fieldId}-intermediate-school-sheet-id`}
+          label="Intermediate School — Sheet ID"
+          field="intermediateSheetId"
+          value={config.intermediateSheetId ?? ''}
+          malformed={Boolean(isIntermediateIdMalformed)}
+          warning="Warning: Enter only the ID, not the full URL."
+          placeholder="Intermediate spreadsheet ID"
+          onChange={(intermediateSheetId) =>
+            onChange({ ...config, intermediateSheetId })
+          }
+        />
+        <LunchCountField
+          id={`${fieldId}-submission-url-apps-script`}
+          label="Submission URL (Apps Script)"
+          field="submissionUrl"
+          value={config.submissionUrl ?? ''}
+          malformed={Boolean(isUrlMalformed)}
+          warning="Warning: URL must start with https://"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          onChange={(submissionUrl) => onChange({ ...config, submissionUrl })}
+        />
       </div>
     </div>
   );

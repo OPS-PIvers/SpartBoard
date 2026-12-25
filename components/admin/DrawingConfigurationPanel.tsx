@@ -1,12 +1,7 @@
 import React, { useId } from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import { DrawingGlobalConfig, BuildingDrawingDefaults } from '@/types';
+import { DrawingGlobalConfig } from '@/types';
 import { WIDGET_PALETTE } from '@/config/colors';
 import { Pencil, Palette } from 'lucide-react';
 import { Card } from '@/components/common/Card';
@@ -21,32 +16,15 @@ export const DrawingConfigurationPanel: React.FC<
   DrawingConfigurationPanelProps
 > = ({ config, onChange }) => {
   const fieldId = useId();
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingDrawingDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
-
-  const handleUpdateBuilding = (updates: Partial<BuildingDrawingDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
 
   const NUM_COLOR_PRESETS = 5;
 

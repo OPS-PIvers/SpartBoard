@@ -2,16 +2,11 @@ import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useId, useState } from 'react';
 import { Plus, X, ArrowRightCircle } from 'lucide-react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
 import {
-  NumberLineGlobalConfig,
   BuildingNumberLineDefaults,
+  NumberLineGlobalConfig,
   NumberLineMarker,
   NumberLineJump,
   GlobalFontFamily,
@@ -108,23 +103,20 @@ export const NumberLineConfigurationPanel: React.FC<
   NumberLineConfigurationPanelProps
 > = ({ config, onChange }) => {
   const fieldId = useId();
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
 
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingNumberLineDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
+  const {
+    buildings: BUILDINGS,
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (): BuildingNumberLineDefaults => ({
     min: 0,
     max: 10,
     step: 1,
     displayMode: 'integers',
     showArrows: true,
-  };
+  }));
 
   const markers = currentBuildingConfig.markers ?? [];
   const jumps = currentBuildingConfig.jumps ?? [];
@@ -152,18 +144,6 @@ export const NumberLineConfigurationPanel: React.FC<
     setNewJumpEnd(5);
     setNewJumpLabel('+5');
   }
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingNumberLineDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: { ...currentBuildingConfig, ...updates },
-      },
-    });
-  };
 
   const handleAddMarker = () => {
     if (!Number.isFinite(newMarkerValue)) return;

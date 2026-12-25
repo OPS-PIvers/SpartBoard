@@ -1,6 +1,7 @@
+import { InviteSignInCard } from './InviteSignInCard';
 import { Button } from '@/components/common/Button';
 import React from 'react';
-import { LogIn, CheckCircle2, Users2 } from 'lucide-react';
+import { CheckCircle2, Users2 } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { APP_NAME } from '@/config/constants';
 import { db } from '@/config/firebase';
@@ -9,8 +10,7 @@ import { usePlcInvitations } from '@/hooks/usePlcInvitations';
 import type { PlcInvitation } from '@/types';
 import { Spinner } from '@/components/common/Spinner';
 import { PageLoader } from '@/components/common/PageLoader';
-import { AuthShell } from '@/components/auth/InviteShell';
-import { ErrorCard } from '@/components/auth/InviteShell';
+import { AuthShell, ErrorCard } from '@/components/auth/InviteShell';
 
 const INVITATIONS_COLLECTION = 'plc_invitations';
 
@@ -43,56 +43,6 @@ type ActionState =
   | { kind: 'action-error'; message: string };
 
 const FullPageSpinner: React.FC = () => <PageLoader className="bg-slate-50" />;
-
-const SignInPromptCard: React.FC = () => {
-  const { signInWithGoogle } = useAuth();
-  const [signingIn, setSigningIn] = React.useState(false);
-
-  const handleSignIn = async () => {
-    setSigningIn(true);
-    try {
-      await signInWithGoogle();
-    } catch (error) {
-      console.error('PLC invite sign-in failed:', error);
-      setSigningIn(false);
-    }
-  };
-
-  return (
-    <AuthShell>
-      <div className="flex flex-col items-center text-center">
-        <div className="w-14 h-14 rounded-2xl bg-brand-blue-primary/10 flex items-center justify-center mb-5">
-          <Users2 className="w-7 h-7 text-brand-blue-primary" />
-        </div>
-        <h1 className="text-2xl font-bold text-slate-800 tracking-tight mb-3">
-          You&rsquo;re invited to a PLC
-        </h1>
-        <p className="text-slate-600 mb-7 text-sm sm:text-base leading-relaxed">
-          {`Sign in to accept your invitation to ${APP_NAME}.`}
-        </p>
-        <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
-          onClick={handleSignIn}
-          disabled={signingIn}
-          type="button"
-          textCase="sentence"
-          size="lg"
-          shape="xl"
-          fullWidth
-          className="group relative overflow-hidden"
-        >
-          {signingIn ? (
-            <Spinner size="md" className="relative z-10" />
-          ) : (
-            <span className="flex items-center gap-3 relative z-10">
-              <LogIn className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
-              Sign in with Google
-            </span>
-          )}
-        </Button>
-      </div>
-    </AuthShell>
-  );
-};
 
 const AcceptedCard: React.FC<{ plcName: string }> = ({ plcName }) => (
   <AuthShell>
@@ -334,7 +284,14 @@ export const PlcInviteAcceptance: React.FC = () => {
   }
 
   if (!user) {
-    return <SignInPromptCard />;
+    return (
+      <InviteSignInCard
+        Icon={Users2}
+        title={<>You&rsquo;re invited to a PLC</>}
+        message={`Sign in to accept your invitation to ${APP_NAME}.`}
+        logLabel="PLC invite sign-in failed:"
+      />
+    );
   }
 
   if (load.kind === 'idle' || load.kind === 'loading') {

@@ -19,7 +19,7 @@
     "components/admin/HexColorField.tsx": 1,
     "components/admin/ImportBlockList/ImportBlockListPanel.tsx": 2,
     "components/admin/LinkShortenerManager.tsx": 1,
-    "components/admin/LunchCountConfigurationPanel.tsx": 3,
+    "components/admin/LunchCountConfigurationPanel.tsx": 1,
     "components/admin/MiniAppLibraryModal.tsx": 1,
     "components/admin/NumberLineConfigurationPanel.tsx": 1,
     "components/admin/Organization/components/primitives.tsx": 2,

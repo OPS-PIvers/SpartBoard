@@ -115,6 +115,50 @@ export interface PlcSheetRow {
   questionAnswers: string[];
 }
 
+const SHEET_QUESTION_TYPES: Record<string, QuizQuestionType> = {
+  MC: 'MC',
+  FIB: 'FIB',
+  MATCHING: 'Matching',
+  ORDERING: 'Ordering',
+  MA: 'MA',
+};
+
+function questionsFromRows(rows: string[][]): QuizQuestion[] {
+  const questions: QuizQuestion[] = [];
+  for (const row of rows) {
+    if (!row || row.length < 3) continue;
+
+    const timeLimitRaw = (row[COL_TIME_LIMIT] ?? '').trim();
+    const questionText = (row[COL_QUESTION_TEXT] ?? '').trim();
+    const typeRaw = (row[COL_QUESTION_TYPE] ?? '').toUpperCase().trim();
+    const correctAnswer = (row[COL_CORRECT_ANSWER] ?? '').trim();
+
+    if (!questionText || !typeRaw) continue;
+
+    const questionType: QuizQuestionType =
+      SHEET_QUESTION_TYPES[typeRaw] ?? 'MC';
+
+    const incorrectAnswers: string[] = [];
+    for (let c = COL_INCORRECT_1; c <= COL_INCORRECT_4; c++) {
+      const val = (row[c] ?? '').trim();
+      if (val) incorrectAnswers.push(val);
+    }
+
+    questions.push({
+      id: crypto.randomUUID(),
+      timeLimit: timeLimitRaw ? parseInt(timeLimitRaw, 10) || 0 : 0,
+      text: questionText,
+      type: questionType,
+      correctAnswer:
+        questionType === 'FIB'
+          ? fibKeyFromSheetCell(questionText, correctAnswer)
+          : correctAnswer,
+      incorrectAnswers,
+    });
+  }
+  return questions;
+}
+
 export class PlcSheetMissingError extends Error {
   constructor(
     message: string,
@@ -432,44 +476,7 @@ export class QuizDriveService {
     const data = (await res.json()) as SheetsValueRange;
     const rows = data.values ?? [];
 
-    const questions: QuizQuestion[] = [];
-    for (const row of withoutHeaderRow(rows, isQuestionRow)) {
-      if (!row || row.length < 3) continue;
-
-      const timeLimitRaw = (row[COL_TIME_LIMIT] ?? '').trim();
-      const questionText = (row[COL_QUESTION_TEXT] ?? '').trim();
-      const typeRaw = (row[COL_QUESTION_TYPE] ?? '').toUpperCase().trim();
-      const correctAnswer = (row[COL_CORRECT_ANSWER] ?? '').trim();
-
-      if (!questionText || !typeRaw) continue;
-
-      const typeMap: Record<string, QuizQuestionType> = {
-        MC: 'MC',
-        FIB: 'FIB',
-        MATCHING: 'Matching',
-        ORDERING: 'Ordering',
-        MA: 'MA',
-      };
-      const questionType: QuizQuestionType = typeMap[typeRaw] ?? 'MC';
-
-      const incorrectAnswers: string[] = [];
-      for (let c = COL_INCORRECT_1; c <= COL_INCORRECT_4; c++) {
-        const val = (row[c] ?? '').trim();
-        if (val) incorrectAnswers.push(val);
-      }
-
-      questions.push({
-        id: crypto.randomUUID(),
-        timeLimit: timeLimitRaw ? parseInt(timeLimitRaw, 10) || 0 : 0,
-        text: questionText,
-        type: questionType,
-        correctAnswer:
-          questionType === 'FIB'
-            ? fibKeyFromSheetCell(questionText, correctAnswer)
-            : correctAnswer,
-        incorrectAnswers,
-      });
-    }
+    const questions = questionsFromRows(withoutHeaderRow(rows, isQuestionRow));
 
     if (questions.length === 0) {
       throw new Error(
@@ -483,45 +490,7 @@ export class QuizDriveService {
   static parseCSVQuestions(csvContent: string): QuizQuestion[] {
     const rows = csvDataRows(csvContent, isQuestionRow).map((r) => r.cells);
 
-    const questions: QuizQuestion[] = [];
-    const questionTypeMap: Record<string, QuizQuestionType> = {
-      MC: 'MC',
-      FIB: 'FIB',
-      MATCHING: 'Matching',
-      ORDERING: 'Ordering',
-      MA: 'MA',
-    };
-
-    for (const row of rows) {
-      if (!row || row.length < 3) continue;
-
-      const timeLimitRaw = (row[COL_TIME_LIMIT] ?? '').trim();
-      const questionText = (row[COL_QUESTION_TEXT] ?? '').trim();
-      const typeRaw = (row[COL_QUESTION_TYPE] ?? '').toUpperCase().trim();
-      const correctAnswer = (row[COL_CORRECT_ANSWER] ?? '').trim();
-
-      if (!questionText || !typeRaw) continue;
-
-      const questionType: QuizQuestionType = questionTypeMap[typeRaw] ?? 'MC';
-
-      const incorrectAnswers: string[] = [];
-      for (let c = COL_INCORRECT_1; c <= COL_INCORRECT_4; c++) {
-        const val = (row[c] ?? '').trim();
-        if (val) incorrectAnswers.push(val);
-      }
-
-      questions.push({
-        id: crypto.randomUUID(),
-        timeLimit: timeLimitRaw ? parseInt(timeLimitRaw, 10) || 0 : 0,
-        text: questionText,
-        type: questionType,
-        correctAnswer:
-          questionType === 'FIB'
-            ? fibKeyFromSheetCell(questionText, correctAnswer)
-            : correctAnswer,
-        incorrectAnswers,
-      });
-    }
+    const questions = questionsFromRows(rows);
 
     if (questions.length === 0) {
       throw new Error(

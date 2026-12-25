@@ -1,3 +1,4 @@
+import { getAccessLevelColor } from './accessLevelColor';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
@@ -46,17 +47,6 @@ import { Spinner } from '@/components/common/Spinner';
 type AccessLevel = 'admin' | 'beta' | 'public';
 
 const TEMPLATES_COLLECTION = 'dashboard_templates';
-
-const getAccessLevelColor = (level: AccessLevel) => {
-  switch (level) {
-    case 'admin':
-      return 'bg-purple-100 text-purple-700 border-purple-300';
-    case 'beta':
-      return 'bg-blue-100 text-blue-700 border-blue-300';
-    case 'public':
-      return 'bg-green-100 text-green-700 border-green-300';
-  }
-};
 
 const getAccessLevelIcon = (level: AccessLevel) => {
   switch (level) {

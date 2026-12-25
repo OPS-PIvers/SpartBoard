@@ -11,20 +11,24 @@ export const CustomTooltip = ({
   active,
   label,
   payload,
+  format = (value) => ANALYTICS_NUMBER.format(value),
+  rowsClassName = 'space-y-1',
 }: {
   active?: boolean;
   label?: string | number;
   payload?: Array<{ name?: string; value?: number | string }>;
+  format?: (value: number) => string;
+  rowsClassName?: string;
 }) => {
   if (!active || !payload || payload.length === 0) return null;
 
   return (
     <div className="rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-slate-200 shadow-lg">
       {label != null && <p className="mb-1 text-slate-400">{label}</p>}
-      <div className="space-y-1">
+      <div className={rowsClassName}>
         {payload.map((entry, idx) => (
           <p key={`${entry.name ?? 'item'}-${idx}`} className="font-medium">
-            {entry.name}: {ANALYTICS_NUMBER.format(Number(entry.value ?? 0))}
+            {entry.name}: {format(Number(entry.value ?? 0))}
           </p>
         ))}
       </div>

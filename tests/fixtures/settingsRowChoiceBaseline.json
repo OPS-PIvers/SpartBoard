@@ -2,7 +2,7 @@
   "components/admin/BreathingConfigurationPanel.tsx": 3,
   "components/admin/ClockConfigurationPanel.tsx": 2,
   "components/admin/DistrictLibrary/DistrictLibraryFolderView.tsx": 1,
-  "components/admin/TimeToolConfigurationPanel.tsx": 6,
+  "components/admin/TimeToolConfigurationPanel.tsx": 3,
   "components/admin/access/AccessFeatureRow.tsx": 2,
   "components/plc/norming/PlcNormingFlagControl.tsx": 1,
   "components/quiz/QuizStudentView.tsx": 2,
