@@ -7,6 +7,7 @@ import type { HelpResourceItem } from '@/types/helpCenter';
 import { IconButton } from '@/components/common/IconButton';
 import { tourAttr } from '@/config/tourAnchors';
 import { requestOpenHelp } from './helpCenterState';
+import { preloadLiveTourRunner } from '@/components/tours/liveTourRunnerLoader';
 import { requestStartTour } from '@/components/tours/tourState';
 import { useLiveTourSet } from '@/components/tours/useTourOffers';
 
@@ -29,6 +30,11 @@ export const WidgetHelpButton: React.FC<WidgetHelpButtonProps> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   const firstItemRef = useRef<HTMLButtonElement>(null);
 
+  const toggleMenu = () => {
+    preloadLiveTourRunner();
+    setOpen((v) => !v);
+  };
+
   const openGuides = () => {
     requestOpenHelp({ tab: 'guides', widgetType: widget.type });
     onClose();
@@ -47,7 +53,7 @@ export const WidgetHelpButton: React.FC<WidgetHelpButtonProps> = ({
   return (
     <div ref={rootRef} className="relative shrink-0">
       <IconButton
-        onClick={() => (liveSetId ? setOpen((v) => !v) : openGuides())}
+        onClick={() => (liveSetId ? toggleMenu() : openGuides())}
         icon={<CircleHelp className="w-4 h-4" />}
         label={t('helpCenter.widgetHelp')}
         {...tourAttr('settings.help', widget.id, widget.type)}
