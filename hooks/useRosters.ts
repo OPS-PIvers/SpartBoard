@@ -1351,9 +1351,17 @@ export const useRosters = (user: User | null) => {
     [rosters, sharedSets]
   );
 
+  const fileOverridesFor = useCallback(
+    (rosterId: string): Record<string, StudentOverride> | undefined =>
+      rostersRef.current.find((r) => r.id === rosterId)
+        ?.defaultOverridesByStudentId,
+    []
+  );
+
   return useMemo(
     () => ({
       rosters: visibleRosters,
+      fileOverridesFor,
       viewerRosterId,
       addRoster,
       updateRoster,
@@ -1364,6 +1372,7 @@ export const useRosters = (user: User | null) => {
     }),
     [
       visibleRosters,
+      fileOverridesFor,
       viewerRosterId,
       addRoster,
       updateRoster,
