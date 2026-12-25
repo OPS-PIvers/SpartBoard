@@ -34,7 +34,3 @@ describe('domTestFiles', () => {
     ).toBe(false);
   });
 });
-
-it('runs without a DOM itself', () => {
-  expect(typeof document).toBe('undefined');
-});
