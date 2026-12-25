@@ -1122,5 +1122,3 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     </AddonShell>
   );
 };
-
-export default ClassroomAddonTeacherSpike;

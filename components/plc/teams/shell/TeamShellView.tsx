@@ -49,7 +49,6 @@ export interface TeamShellViewProps {
   onPage: (id: string) => void;
   onClose: () => void;
   searchSlot?: React.ReactNode;
-  banner?: React.ReactNode;
   headerPopover?: React.ReactNode;
   subHeaderPopover?: React.ReactNode;
   fullBleed?: boolean;
@@ -85,7 +84,6 @@ const ClassicShellView: React.FC<TeamShellViewProps> = ({
   onPage,
   onClose,
   searchSlot,
-  banner,
   headerPopover,
   subHeaderPopover,
   fullBleed = false,
@@ -274,7 +272,6 @@ const ClassicShellView: React.FC<TeamShellViewProps> = ({
         {subHeaderPopover}
       </div>
 
-      {banner}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <PlcDashboardRail

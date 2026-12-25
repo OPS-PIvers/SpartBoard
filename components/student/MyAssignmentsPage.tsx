@@ -365,5 +365,4 @@ const FullEmpty: React.FC<FullEmptyProps> = ({
   );
 };
 
-export default MyAssignmentsPage;
 export { MyAssignmentsPage };

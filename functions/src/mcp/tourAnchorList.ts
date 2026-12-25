@@ -29129,25 +29129,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "widget-settings.scoreboard.layout",
-    "label": "Layout choice in Scoreboard settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "widgets.scoreboard.settings",
-        "kind": "settings-drawer",
-        "widget_type": "scoreboard",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "widget-settings.scoreboard.import-random-groups",
     "label": "Import random groups button in Scoreboard settings",
     "scope": "widget",
@@ -42392,26 +42373,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
-        ],
-        "needs": [
-          "plc"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "teams.meeting.join",
-    "label": "Join button in the live meeting banner",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "plc.teams.header-panels",
-        "kind": "menu",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs#row-*",
-          "teams.shell.team-menu"
         ],
         "needs": [
           "plc"
@@ -82085,25 +82046,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "music.spotify-result",
     "label": "Track, album or playlist row in the Music Spotify player",
-    "scope": "widget type",
-    "keys": [
-      "music"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.music.face",
-        "kind": "widget",
-        "widget_type": "music",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "music.spotify-refresh",
-    "label": "Refresh library button in the Music Spotify player",
     "scope": "widget type",
     "keys": [
       "music"

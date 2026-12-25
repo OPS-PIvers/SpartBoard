@@ -300,5 +300,3 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
     />
   );
 };
-
-export default CountdownWidget;

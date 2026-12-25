@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Circle,
   LayoutTemplate,
-  Mic,
   Settings,
   Users2,
   X,
@@ -12,7 +11,6 @@ import {
 import type { PlcActivityEvent } from '@/types';
 import { PlcActivityRow } from '@/components/plc/activity/PlcActivityFeed';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { Button } from '@/components/common/Button';
 import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { initials } from '@/components/plc/home/avatarInitials';
 import {
@@ -349,27 +347,5 @@ export const TeamDrawerView: React.FC<{
         )}
       </div>
     </aside>
-  );
-};
-
-export const MeetingBannerView: React.FC<{
-  meta: string;
-  onJoin: () => void;
-}> = ({ meta, onJoin }) => {
-  const { t } = useTranslation();
-  return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-brand-blue-lighter px-4 py-2 text-sm text-brand-blue-dark md:px-6">
-      <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="font-bold">
-        {t('teams.meeting.inProgress', {
-          defaultValue: 'Meeting in progress',
-        })}
-      </span>
-      <span className="truncate text-xs">{meta}</span>
-      <span className="flex-1" />
-      <Button size="sm" onClick={onJoin} {...tourAttr('teams.meeting.join')}>
-        {t('teams.meeting.join', { defaultValue: 'Join' })}
-      </Button>
-    </div>
   );
 };

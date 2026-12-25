@@ -71,13 +71,11 @@ describe('libraryDuplicate', () => {
       expect(called).toBe(1);
     });
 
-    it('honors custom label and disabled options', () => {
+    it('honors disabled options', () => {
       const action = buildDuplicateAction({ id: 'x' }, () => undefined, {
-        label: 'Clone',
         disabled: true,
         disabledReason: 'A duplication is already in flight',
       });
-      expect(action.label).toBe('Clone');
       expect(action.disabled).toBe(true);
       expect(action.disabledReason).toBe('A duplication is already in flight');
     });

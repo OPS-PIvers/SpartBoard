@@ -295,5 +295,3 @@ export const RequestRolloutPage: React.FC = () => {
     </div>
   );
 };
-
-export default RequestRolloutPage;

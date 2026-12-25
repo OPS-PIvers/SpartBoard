@@ -7041,11 +7041,6 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
-  'widget-settings.scoreboard.layout': {
-    label: 'Layout choice in Scoreboard settings',
-    perWidget: true,
-    panel: true,
-  },
   'widget-settings.scoreboard.import-random-groups': {
     label: 'Import random groups button in Scoreboard settings',
     perWidget: true,
@@ -10206,9 +10201,6 @@ export const TOUR_ANCHORS = {
     label: 'Save button in the team layout editor',
     panel: true,
     persists: true,
-  },
-  'teams.meeting.join': {
-    label: 'Join button in the live meeting banner',
   },
   'teams.members.manage': {
     label:
@@ -19520,10 +19512,6 @@ export const TOUR_ANCHORS = {
   },
   'music.spotify-result': {
     label: 'Track, album or playlist row in the Music Spotify player',
-    perWidgetType: true,
-  },
-  'music.spotify-refresh': {
-    label: 'Refresh library button in the Music Spotify player',
     perWidgetType: true,
   },
   'music.spotify-open-library': {

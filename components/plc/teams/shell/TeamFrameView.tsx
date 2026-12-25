@@ -32,7 +32,6 @@ export const TeamFrameView: React.FC<TeamShellViewProps> = ({
   ownTitle = false,
   onClose,
   searchSlot,
-  banner,
   headerPopover,
   fullBleed = false,
   panelId,
@@ -128,7 +127,6 @@ export const TeamFrameView: React.FC<TeamShellViewProps> = ({
         />
       }
     >
-      {banner}
       <div
         role="region"
         id={`plc-panel-${panelId}`}
