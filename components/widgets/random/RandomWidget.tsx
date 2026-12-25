@@ -56,6 +56,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { getAudioCtx, playTick, playWinner } from './audioUtils';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { logError } from '@/utils/logError';
+import { combineRosterNames } from '@/utils/rosterNameLists';
 import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
 import {
   makeGroupsWithLockedCohorts,
@@ -109,11 +110,7 @@ import {
 import { teamsFromGroups } from '@/components/widgets/Scoreboard/groupTeams';
 import { usesLegacyToggles } from '@/utils/legacyConnections';
 import { useNamesFromStations } from './useNamesFromStations';
-import {
-  inferRandomRosterId,
-  presentRosterStudents,
-  randomStudentNames,
-} from './widgetRoster';
+import { inferRandomRosterId } from './widgetRoster';
 
 import { WidgetLayout } from '../WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -388,9 +385,18 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   const presentClassStudents = useMemo<Student[]>(() => {
     if (rosterMode !== 'class' || !activeRoster) return [];
-    return presentRosterStudents(
-      activeRoster,
-      rosterGroupsEnabled ? rosterPoolGroupId : null
+    const today = getLocalIsoDate();
+    const absentIds =
+      activeRoster.absent?.date === today
+        ? new Set(activeRoster.absent.studentIds)
+        : new Set<string>();
+    const pool =
+      rosterGroupsEnabled && rosterPoolGroupId
+        ? activeRoster.groups?.find((g) => g.id === rosterPoolGroupId)
+        : undefined;
+    const inPool = pool ? new Set(pool.studentIds) : null;
+    return activeRoster.students.filter(
+      (s) => !absentIds.has(s.id) && (!inPool || inPool.has(s.id))
     );
   }, [activeRoster, rosterMode, rosterPoolGroupId, rosterGroupsEnabled]);
 
@@ -414,14 +420,15 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     presentClassStudents,
   ]);
 
-  const students = useMemo(
-    () =>
-      randomStudentNames(
-        { firstNames, lastNames },
-        rosterMode === 'class' && activeRoster ? presentClassStudents : null
-      ),
-    [firstNames, lastNames, activeRoster, rosterMode, presentClassStudents]
-  );
+  const students = useMemo(() => {
+    if (rosterMode === 'class' && activeRoster) {
+      return presentClassStudents.map((s) =>
+        `${s.firstName} ${s.lastName}`.trim()
+      );
+    }
+
+    return combineRosterNames(firstNames, lastNames);
+  }, [firstNames, lastNames, activeRoster, rosterMode, presentClassStudents]);
 
   const nameFormat = config.nameFormat ?? 'first-last';
   const formatName = useMemo(() => {
