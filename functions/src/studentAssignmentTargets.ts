@@ -662,6 +662,8 @@ export async function assertPointerKeyUnclaimed(
   return () => claimRef.set({ teacherUid: callerUid, claimedAt: Date.now() });
 }
 
+const RESPONSE_IN_LIMIT = 30;
+
 async function writeQuizStudentPasses(
   db: admin.firestore.Firestore,
   sessionRef: admin.firestore.DocumentReference,
@@ -692,6 +694,28 @@ async function writeQuizStudentPasses(
       now: Date.now(),
     });
     if (!hold) return;
+    const reopened: unknown = session.get('reopenedFor');
+    const endedReopens = [...passes]
+      .filter(
+        ([uid, pass]) =>
+          pass === null && Array.isArray(reopened) && reopened.includes(uid)
+      )
+      .map(([uid]) => uid);
+    const reopenUnlocks: admin.firestore.DocumentReference[] = [];
+    for (let i = 0; i < endedReopens.length; i += RESPONSE_IN_LIMIT) {
+      const found = await tx.get(
+        sessionRef
+          .collection('responses')
+          .where(
+            'studentUid',
+            'in',
+            endedReopens.slice(i, i + RESPONSE_IN_LIMIT)
+          )
+      );
+      for (const d of found.docs)
+        if (d.get('unlocked') === true && d.get('unlockKind') === 'reopen')
+          reopenUnlocks.push(d.ref);
+    }
     const del = admin.firestore.FieldValue.delete();
     const FieldPath = admin.firestore.FieldPath;
     const studentAccess: Record<string, unknown> = {};
@@ -705,16 +729,31 @@ async function writeQuizStudentPasses(
         new FieldPath('studentAccessFrom', uid)
       );
     }
+    const reopenChange =
+      endedReopens.length > 0
+        ? {
+            reopenedFor: admin.firestore.FieldValue.arrayRemove(
+              ...endedReopens
+            ),
+          }
+        : {};
+    const assignmentFields = [new FieldPath('passHold')];
+    if (endedReopens.length > 0) {
+      fields.push(new FieldPath('reopenedFor'));
+      assignmentFields.push(new FieldPath('reopenedFor'));
+    }
     tx.set(
       sessionRef,
-      { studentAccess, studentAccessFrom, passHold: hold },
+      { studentAccess, studentAccessFrom, passHold: hold, ...reopenChange },
       { mergeFields: fields }
     );
     tx.set(
       assignmentRef,
-      { passHold: hold },
-      { mergeFields: [new FieldPath('passHold')] }
+      { passHold: hold, ...reopenChange },
+      { mergeFields: assignmentFields }
     );
+    for (const ref of reopenUnlocks)
+      tx.update(ref, { unlocked: false, unlockKind: del });
   });
 }
 

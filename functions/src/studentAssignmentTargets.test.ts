@@ -4,7 +4,10 @@ vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
   firestore: Object.assign(vi.fn(), {
-    FieldValue: { delete: () => ({ __delete: true }) },
+    FieldValue: {
+      delete: () => ({ __delete: true }),
+      arrayRemove: (...values: unknown[]) => ({ __arrayRemove: values }),
+    },
     FieldPath: class {
       segments: string[];
       constructor(...segments: string[]) {
@@ -150,10 +153,14 @@ function makeDb(state: StubState) {
   const collectionRef = (path: string) => ({
     __path: path,
     doc: (id: string) => docRef(`${path}/${id}`),
-    where: (field: string, _op: '==', value: unknown) => {
+    where: (field: string, op: '==' | 'in', value: unknown) => {
       const matches = () =>
         childDocs(path)
-          .filter(([, data]) => data[field] === value)
+          .filter(([, data]) =>
+            op === 'in'
+              ? (value as unknown[]).includes(data[field])
+              : data[field] === value
+          )
           .map(([p]) => p)
           .sort();
       const query = (max: number, after?: string): StubQuery => ({
@@ -207,7 +214,9 @@ function makeDb(state: StubState) {
       Promise.resolve(refs.map((r) => snapFor(r.__path))),
     runTransaction: async (
       fn: (tx: {
-        get: (ref: { __path: string }) => Promise<unknown>;
+        get: (
+          ref: { __path: string } | { get: () => Promise<unknown> }
+        ) => Promise<unknown>;
         set: (
           ref: { __path: string },
           data: Record<string, unknown>,
@@ -217,10 +226,19 @@ function makeDb(state: StubState) {
           }
         ) => void;
         delete: (ref: { __path: string }) => void;
+        update: (
+          ref: { __path: string },
+          data: Record<string, unknown>
+        ) => void;
       }) => Promise<unknown>
     ) =>
       fn({
-        get: (ref) => Promise.resolve(snapFor(ref.__path)),
+        get: (ref) =>
+          '__path' in ref ? Promise.resolve(snapFor(ref.__path)) : ref.get(),
+        update: (ref, data) => {
+          state.writes.push({ path: ref.__path, op: 'set', data });
+          applyMerge(state, ref.__path, data);
+        },
         set: (ref, data, options) => {
           state.writes.push({ path: ref.__path, op: 'set', data });
           if (options?.mergeFields) {
@@ -236,8 +254,14 @@ function makeDb(state: StubState) {
                 dst = dst[seg] as Record<string, unknown>;
               }
               const last = segs[segs.length - 1];
+              const removed = (src as { __arrayRemove?: unknown[] })
+                ?.__arrayRemove;
               if ((src as { __delete?: boolean })?.__delete === true)
                 delete dst[last];
+              else if (removed)
+                dst[last] = (Array.isArray(dst[last]) ? dst[last] : []).filter(
+                  (v: unknown) => !removed.includes(v)
+                );
               else dst[last] = src;
             }
             state.docs.set(ref.__path, next);
@@ -3540,6 +3564,76 @@ describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated q
     expect(
       (state.docs.get(sessionPath) as Record<string, unknown>).studentAccess
     ).toEqual({ other: 5_000, [uidA()]: 5e12 });
+  });
+
+  it('ends a reopen when the server removes that student pass', async () => {
+    gate();
+    await runPasses(windowed);
+    const responses = `${sessionPath}/responses`;
+    state.docs.set(sessionPath, {
+      ...(state.docs.get(sessionPath) as Record<string, unknown>),
+      reopenedFor: [uidA(), 'other'],
+    });
+    state.docs.set(assignmentPath(), {
+      ...(state.docs.get(assignmentPath()) as Record<string, unknown>),
+      reopenedFor: [uidA(), 'other'],
+    });
+    state.docs.set(`${responses}/a`, {
+      studentUid: uidA(),
+      unlocked: true,
+      unlockKind: 'reopen',
+    });
+    state.docs.set(`${responses}/o`, {
+      studentUid: 'other',
+      unlocked: true,
+      unlockKind: 'reopen',
+    });
+    await runPasses(
+      baseInput({
+        add: [],
+        window: {},
+        overridesBySourcedId: { [`classlink:${SOURCED_A}`]: null },
+      })
+    );
+    const session = state.docs.get(sessionPath) as Record<string, unknown>;
+    expect(session.reopenedFor).toEqual(['other']);
+    expect(session.studentAccess).toEqual({ other: 5_000 });
+    expect(state.docs.get(assignmentPath())?.reopenedFor).toEqual(['other']);
+    expect(state.docs.get(`${responses}/a`)).toEqual({
+      studentUid: uidA(),
+      unlocked: false,
+    });
+    expect(state.docs.get(`${responses}/o`)).toEqual({
+      studentUid: 'other',
+      unlocked: true,
+      unlockKind: 'reopen',
+    });
+  });
+
+  it('leaves the reopen alone when the pass only changes', async () => {
+    gate();
+    await runPasses(windowed);
+    state.docs.set(sessionPath, {
+      ...(state.docs.get(sessionPath) as Record<string, unknown>),
+      reopenedFor: [uidA()],
+    });
+    state.docs.set(`${sessionPath}/responses/a`, {
+      studentUid: uidA(),
+      unlocked: true,
+      unlockKind: 'reopen',
+    });
+    await runPasses(
+      baseInput({
+        overridesBySourcedId: {
+          [`classlink:${SOURCED_A}`]: { openAt: 4e12, closeAt: 6e12 },
+        },
+      })
+    );
+    const session = state.docs.get(sessionPath) as Record<string, unknown>;
+    expect(session.reopenedFor).toEqual([uidA()]);
+    expect(state.docs.get(`${sessionPath}/responses/a`)?.unlockKind).toBe(
+      'reopen'
+    );
   });
 
   it('writes no pass without the student-times mark or the class rows', async () => {
