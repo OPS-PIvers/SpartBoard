@@ -19,6 +19,7 @@ import {
   type TargetStat,
 } from '@/utils/quizTargetStats';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { MASTERY_BAR_CLASS } from '@/config/masteryBandColors';
 
 interface QuizTargetResultsProps {
   quizTitle: string;
@@ -31,12 +32,6 @@ interface QuizTargetResultsProps {
 }
 
 type SortState = { key: string; descending: boolean };
-
-const BAND_BAR: Record<MasteryBand, string> = {
-  proficient: 'bg-emerald-500',
-  approaching: 'bg-amber-400',
-  beginning: 'bg-brand-red-light',
-};
 
 const BAND_CELL: Record<MasteryBand, string> = {
   proficient: 'bg-emerald-50 text-emerald-800',
@@ -137,7 +132,7 @@ const MasteryRow: React.FC<{ row: TargetStat }> = ({ row }) => {
           }
         >
           <span
-            className={`block h-full rounded-full ${row.band ? BAND_BAR[row.band] : 'bg-slate-300'}`}
+            className={`block h-full rounded-full ${row.band ? MASTERY_BAR_CLASS[row.band] : 'bg-slate-300'}`}
             style={{ width: `${percent ?? 0}%` }}
           />
         </span>

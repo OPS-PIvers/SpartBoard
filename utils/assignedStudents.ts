@@ -35,7 +35,7 @@ export const ALL_STUDENTS_LABEL = 'All students';
 export const hasWholeClasses = (picked: PickedStudents): boolean =>
   (picked.wholeClasses?.length ?? 0) > 0;
 
-const sessionClassIds = (r: ClassRoster): string[] =>
+export const sessionClassIds = (r: ClassRoster): string[] =>
   [r.classlinkClassId, r.testClassId]
     .map((id) => id?.trim() ?? '')
     .filter((id) => id.length > 0);

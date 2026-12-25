@@ -10,7 +10,13 @@ import {
 } from '@/components/widgets/QuizWidget/components/QuizEditorModal';
 import { BankEditorModal } from '@/components/widgets/QuizWidget/components/BankEditorModal';
 import { DEFAULT_RECORDING_CONFIG } from '@/config/quizRecordingDefaults';
-import type { QuestionBankData, QuizData, QuizStimulus, Rubric } from '@/types';
+import type {
+  GlobalFeature,
+  QuestionBankData,
+  QuizData,
+  QuizStimulus,
+  Rubric,
+} from '@/types';
 import { type QuizEditorStateKey } from './devViewStates';
 import { categorizeFixtureQuestion } from './categorizeFixture';
 import { devRichStartingPage } from './whiteboardStartingPageFixtures';
@@ -456,33 +462,16 @@ const calcQuiz = (): QuizData => ({
   ],
 });
 
-const CategorizeGranted: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+const FeatureGranted: React.FC<{
+  feature: GlobalFeature;
+  children: React.ReactNode;
+}> = ({ feature, children }) => {
   const auth = useAuth();
   return (
     <AuthContext.Provider
       value={{
         ...auth,
-        canAccessFeature: (id) =>
-          id === 'quiz-categorize' || auth.canAccessFeature(id),
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
-};
-
-const RandomNumbersGranted: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const auth = useAuth();
-  return (
-    <AuthContext.Provider
-      value={{
-        ...auth,
-        canAccessFeature: (id) =>
-          id === 'quiz-random-numbers' || auth.canAccessFeature(id),
+        canAccessFeature: (id) => id === feature || auth.canAccessFeature(id),
       }}
     >
       {children}
@@ -517,14 +506,14 @@ export const QuizEditorDevView: React.FC<{ state: QuizEditorStateKey }> = ({
   }
   if (state === 'qe-random-numbers') {
     return (
-      <RandomNumbersGranted>
+      <FeatureGranted feature="quiz-random-numbers">
         <QuizEditorModal
           isOpen
           quiz={calcQuiz()}
           onClose={() => undefined}
           onSave={() => Promise.resolve()}
         />
-      </RandomNumbersGranted>
+      </FeatureGranted>
     );
   }
   const modal = (
@@ -559,7 +548,7 @@ export const QuizEditorDevView: React.FC<{ state: QuizEditorStateKey }> = ({
     />
   );
   if (state === 'qe-categorize')
-    return <CategorizeGranted>{modal}</CategorizeGranted>;
+    return <FeatureGranted feature="quiz-categorize">{modal}</FeatureGranted>;
   return state === 'qe-gated' ||
     state === 'qe-stimuli' ||
     state === 'qe-passage' ||
@@ -568,7 +557,7 @@ export const QuizEditorDevView: React.FC<{ state: QuizEditorStateKey }> = ({
     <MediaGateGranted>{modal}</MediaGateGranted>
   ) : state === 'qe-modification-levels' ? (
     <MediaGateGranted>
-      <RandomNumbersGranted>{modal}</RandomNumbersGranted>
+      <FeatureGranted feature="quiz-random-numbers">{modal}</FeatureGranted>
     </MediaGateGranted>
   ) : (
     modal

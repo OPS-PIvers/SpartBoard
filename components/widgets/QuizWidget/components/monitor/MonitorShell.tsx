@@ -169,6 +169,12 @@ import {
 import { markPreviewUsed } from '@/utils/previewUsage';
 import { Spinner } from '@/components/common/Spinner';
 import type { SupportActors } from '@/utils/supportStaff/contract';
+import { formatClockTime } from '@/utils/formatDates';
+import {
+  monitorFooterButtonStyle,
+  monitorFooterIcon,
+  monitorFooterButton,
+} from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
 
 const isMissingAttempt = (err: unknown): boolean => {
   const code = (err as { code?: unknown } | null)?.code;
@@ -254,12 +260,6 @@ const STATUS_RANK: Record<ClassStatus, number> = {
   scheduled: 3,
   closed: 4,
 };
-
-const formatClock = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
 
 const LiveViewPanel = lazy(() =>
   import('./LiveViewPanel').then((m) => ({ default: m.LiveViewPanel }))
@@ -809,7 +809,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const assignedDueAt = dueLockAt(session);
   const classOptionText = (c: AssignedClass): string => {
     if (c.status === 'scheduled' && c.opensAt != null)
-      return `Opens ${formatClock(c.opensAt)}`;
+      return `Opens ${formatClockTime(c.opensAt)}`;
     if (
       c.status === 'open' &&
       assignedDueAt != null &&
@@ -817,7 +817,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     )
       return 'Late';
     if (c.status === 'open' && c.closesAt != null)
-      return `Open until ${formatClock(c.closesAt)}`;
+      return `Open until ${formatClockTime(c.closesAt)}`;
     if (assignmentPage && c.status === 'ready')
       return c.inSession ? 'In class now' : '';
     return CLASS_STATUS_WORD[c.status];
@@ -2300,18 +2300,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   );
 };
 
-const footerButton =
-  'inline-flex items-center whitespace-nowrap font-sans font-semibold rounded-md transition-colors disabled:opacity-60';
-const footerButtonStyle = {
-  gap: 'min(6px, 1.5cqmin)',
-  padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-};
-const footerIcon = {
-  width: 'min(14px, 4.5cqmin)',
-  height: 'min(14px, 4.5cqmin)',
-};
-
 const FooterNavButton: React.FC<{
   icon: React.ElementType;
   label: string;
@@ -2358,12 +2346,12 @@ const GameControls: React.FC<{
         textCase="sentence"
         size="sm"
         className="whitespace-nowrap"
-        style={footerButtonStyle}
+        style={monitorFooterButtonStyle}
       >
         {busy ? (
-          <Spinner size="ml" style={footerIcon} />
+          <Spinner size="ml" style={monitorFooterIcon} />
         ) : (
-          <Play style={footerIcon} aria-hidden />
+          <Play style={monitorFooterIcon} aria-hidden />
         )}
         Start game
       </Button>
@@ -2378,12 +2366,12 @@ const GameControls: React.FC<{
             textCase="sentence"
             size="sm"
             className="whitespace-nowrap"
-            style={footerButtonStyle}
+            style={monitorFooterButtonStyle}
           >
             {phase === 'paused' ? (
-              <Play style={footerIcon} aria-hidden />
+              <Play style={monitorFooterIcon} aria-hidden />
             ) : (
-              <Pause style={footerIcon} aria-hidden />
+              <Pause style={monitorFooterIcon} aria-hidden />
             )}
             {phase === 'paused' ? 'Resume' : 'Pause'}
           </Button>
@@ -2393,10 +2381,10 @@ const GameControls: React.FC<{
           onClick={onAddMinute}
           disabled={busy}
           {...tour.addMinute}
-          className={`${footerButton} bg-white border border-brand-gray-lighter text-brand-gray-dark hover:border-brand-blue-light`}
-          style={footerButtonStyle}
+          className={`${monitorFooterButton} bg-white border border-brand-gray-lighter text-brand-gray-dark hover:border-brand-blue-light`}
+          style={monitorFooterButtonStyle}
         >
-          <Plus style={footerIcon} aria-hidden />1 min
+          <Plus style={monitorFooterIcon} aria-hidden />1 min
         </button>
       </>
     )}
@@ -2405,14 +2393,14 @@ const GameControls: React.FC<{
       onClick={onToggleNames}
       aria-pressed={showNames}
       {...tour.names}
-      className={`${footerButton} border ${
+      className={`${monitorFooterButton} border ${
         showNames
           ? 'bg-brand-blue-primary border-brand-blue-primary text-white'
           : 'bg-white border-brand-gray-lighter text-brand-gray-dark hover:border-brand-blue-light'
       }`}
-      style={footerButtonStyle}
+      style={monitorFooterButtonStyle}
     >
-      <Users style={footerIcon} aria-hidden />
+      <Users style={monitorFooterIcon} aria-hidden />
       {showNames ? 'Names on' : 'Names off'}
     </button>
   </>

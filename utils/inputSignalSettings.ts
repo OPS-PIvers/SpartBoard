@@ -5,6 +5,7 @@ import {
   type InputFinding,
   type InputFindingId,
 } from '@/utils/inputSignals';
+import { isRecord } from '@/utils/guards';
 
 export type InputSignId =
   Exclude<InputFindingId, 'unmanaged-profile'> | 'writing-playback';
@@ -59,9 +60,6 @@ export interface InputSignSetting {
 export type InputSignSettings = Partial<Record<InputSignId, InputSignSetting>>;
 
 const SIGN_IDS = new Set<string>(INPUT_SIGNS.map((s) => s.id));
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function readInputSignSettings(
   permissions: readonly GlobalFeaturePermission[] | undefined

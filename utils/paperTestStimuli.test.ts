@@ -4,13 +4,13 @@ import {
   attachPaperTestStimuli,
   isFetchedStimulus,
   paperTestStimulus,
-  resourceLetter,
   stimulusDocFileId,
   teammateQuizStimuli,
   teammateTestPaper,
 } from './paperTestStimuli';
 import { buildPaperTestHtml } from './paperTestPrint';
 import { ENGLISH_PRINT_WORDS } from './paperPrintWords';
+import { letterLabel as resourceLetter } from '@/utils/letterLabel';
 
 const NO_FILES = { images: {}, pages: {} };
 const stim = (over: Partial<QuizStimulus> & { id: string }): QuizStimulus => ({

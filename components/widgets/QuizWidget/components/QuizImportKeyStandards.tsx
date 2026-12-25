@@ -11,9 +11,7 @@ import {
 } from '@/utils/quizDocumentImport/keyStandards';
 import type { SuggestedTargetsSlots } from './QuizImportSuggestedTargets';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-
-const hasTag = (q: QuizQuestion, tag: QuestionTargetTag): boolean =>
-  (q.targets ?? []).some((t) => t.id === tag.id && t.kind === tag.kind);
+import { hasTag } from '@/components/widgets/QuizWidget/components/hasTag';
 
 const useKeyStandardSlots = (
   codes: ReadonlyMap<string, readonly string[]>

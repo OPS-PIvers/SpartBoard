@@ -8,15 +8,10 @@ import { useAuth } from '@/context/useAuth';
 import { useToolLabel } from '@/hooks/useToolLabel';
 import { TOOLS } from '@/config/tools';
 import { tourAttr } from '@/config/tourAnchors';
-import type { InternalToolType, LinkTarget, WidgetType } from '@/types';
+import type { LinkTarget, WidgetType } from '@/types';
 import { hasLinkableLibrary, normalizeUrl } from './linkTargets';
 import { readLinkableItems, useLinkableItems } from './useLinkableItems';
-
-const INTERNAL_TOOLS: readonly string[] = [
-  'record',
-  'magic',
-  'remote',
-] satisfies InternalToolType[];
+import { INTERNAL_TOOLS } from '@/config/internalTools';
 
 export interface LinkDialogResult {
   text: string;

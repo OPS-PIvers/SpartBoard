@@ -38,6 +38,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { USER_ERRORS } from '@/components/classes/supportStaffUserErrors';
 interface SupportStaffModalProps {
   roster: ClassRoster;
   onClose: () => void;
@@ -57,12 +58,6 @@ interface Row {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SEARCH_AFTER = 12;
-const USER_ERRORS = new Set([
-  'functions/invalid-argument',
-  'functions/permission-denied',
-  'functions/not-found',
-  'functions/failed-precondition',
-]);
 const NONE: ReadonlySet<string> = new Set();
 const btnRow =
   'flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition-colors disabled:opacity-50';

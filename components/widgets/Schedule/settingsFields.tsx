@@ -51,6 +51,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
+import { sortByTime } from '@/components/widgets/Schedule/sortByTime';
 const DAYS = [
   { id: 0, label: 'Su', name: 'sunday' },
   { id: 1, label: 'M', name: 'monday' },
@@ -64,20 +65,6 @@ const DAYS = [
 const DAYS_BY_ID = new Map<number, (typeof DAYS)[number]>(
   DAYS.map((day) => [day.id, day])
 );
-
-const parseTimeForSort = (value: string | undefined): number => {
-  if (!value || !value.includes(':')) return Infinity;
-  const [hours, minutes] = value.split(':').map(Number);
-  if (Number.isNaN(hours) || Number.isNaN(minutes)) return Infinity;
-  return hours * 60 + minutes;
-};
-
-const sortByTime = (items: ScheduleItem[]): ScheduleItem[] =>
-  [...items].sort(
-    (a, b) =>
-      parseTimeForSort(a.startTime ?? a.time) -
-      parseTimeForSort(b.startTime ?? b.time)
-  );
 
 const configFor = (ctx: CustomRenderCtx): ScheduleConfig =>
   ctx.config as unknown as ScheduleConfig;

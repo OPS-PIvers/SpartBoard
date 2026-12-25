@@ -17,6 +17,7 @@ import {
   type GradeIndexRow,
   type GradingPeriod,
 } from './gradebookCore';
+import { FLAG_COLOR_PALETTE } from '@/utils/gradebook/flagColors';
 
 export interface GradebookColumn {
   sessionId: string;
@@ -343,18 +344,7 @@ export function formatScore(final: FinalScore, format: CellFormat): string {
   return `${Math.round(final.pct)}%`;
 }
 
-export const GRADEBOOK_FLAG_COLORS = [
-  'rose',
-  'amber',
-  'orange',
-  'emerald',
-  'teal',
-  'sky',
-  'blue',
-  'slate',
-] as const;
-
-export type GradebookFlagColor = (typeof GRADEBOOK_FLAG_COLORS)[number];
+export type GradebookFlagColor = (typeof FLAG_COLOR_PALETTE)[number];
 
 const FLAG_CHIP: Record<GradebookFlagColor, { solid: string; auto: string }> = {
   rose: {

@@ -105,6 +105,7 @@ import { QuizMakeUp } from './QuizMakeUp';
 import { MAX_MERGE_ASSIGNMENTS } from '@/utils/mergeQuizAssignments';
 import { QuizMergeDialog } from './QuizMergeDialog';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
+import { useNow } from '@/hooks/useNow';
 
 export interface QuizAssignedHandlers {
   onMonitor: (a: QuizAssignment, classKey?: string | null) => void;
@@ -134,7 +135,6 @@ interface QuizAssignedTabProps extends QuizAssignedHandlers {
   metaFor?: (a: QuizAssignment) => React.ReactNode;
 }
 
-const TICK_MS = 30_000;
 const NO_HELD: HeldStudent[] = [];
 const noClose = () => Promise.resolve();
 const PIN_MS = 15 * 60_000;
@@ -263,15 +263,6 @@ const readsSessionSections = (
   sectionScoring: boolean
 ): boolean =>
   !!quiz && (quiz.unscored.length > 0 || (sectionScoring && quiz.hasSections));
-
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(t);
-  }, []);
-  return now;
-}
 
 export interface QuizAssignedRowModel {
   id: string;

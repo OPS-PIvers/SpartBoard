@@ -73,6 +73,7 @@ import {
   PageSkeletonRail,
 } from '@/components/common/PageSkeleton';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { MONTH_DAY_FORMAT } from '@/utils/formatDates';
 
 const ALL = 'all';
 
@@ -111,11 +112,6 @@ const NOTE_ANCHORS: NotesAnchors = {
   editSave: tourAttr('student-supports.note-edit-save'),
   editCancel: tourAttr('student-supports.note-edit-cancel'),
 };
-
-const WHEN = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-});
 
 type StaffState =
   | { status: 'loading' }
@@ -769,7 +765,9 @@ export const StudentSupportsPage: React.FC<{
                 {entry.latest.writerName}
               </span>
               <span>
-                {WHEN.format(entry.latest.editedAt ?? entry.latest.at)}
+                {MONTH_DAY_FORMAT.format(
+                  entry.latest.editedAt ?? entry.latest.at
+                )}
               </span>
               {fresh > 0 && (
                 <span className="rounded-full bg-brand-blue-primary px-2 py-0.5 text-xs font-bold text-white">

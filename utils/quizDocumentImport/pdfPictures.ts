@@ -8,6 +8,8 @@ import {
   type PdfCropperDeps,
 } from './pdfFigures';
 import type { DocLine, ExtractedImage, ExtractedQuestion } from './types';
+import { multiply, type Matrix } from '@/utils/quizDocumentImport/pdfMatrix';
+import { pictureKind } from '@/utils/quizDocumentImport/pictureKind';
 
 export interface PdfPictureOps {
   save: number;
@@ -51,8 +53,6 @@ export type PageBox = Omit<FigureBox, 'page'> & {
   table?: boolean;
 };
 
-type Matrix = [number, number, number, number, number, number];
-
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 
 const MIN_PIECE = 0.03;
@@ -69,17 +69,6 @@ const CAPTION_GAP = 0.03;
 const LINE_ASCENT = 0.014;
 const INK_HEIGHT = 0.011;
 const LINE_DESCENT = 0.004;
-
-function multiply(m: Matrix, n: readonly number[]): Matrix {
-  return [
-    n[0] * m[0] + n[1] * m[2],
-    n[0] * m[1] + n[1] * m[3],
-    n[2] * m[0] + n[3] * m[2],
-    n[2] * m[1] + n[3] * m[3],
-    n[4] * m[0] + n[5] * m[2] + m[4],
-    n[4] * m[1] + n[5] * m[3] + m[5],
-  ];
-}
 
 const isMatrix = (value: unknown): value is number[] =>
   Array.isArray(value) &&
@@ -543,14 +532,11 @@ const CAPTION =
   /^\(?\s*(fig(?:ure)?\.?|graph|table|diagram|chart|image|picture|map)\s*#?\s*(\d{1,3}|[A-Z])\s*\)?(?=\s*(?:$|[.:)\-–—]))/i;
 const MAX_CAPTION_WORDS = 8;
 
-const kindOf = (word: string): string =>
-  /^fig/i.test(word) ? 'figure' : word.toLowerCase().replace(/s$/, '');
-
 export function captionLabel(text: string): string | null {
   const trimmed = text.trim();
   const m = CAPTION.exec(trimmed);
   if (!m || trimmed.split(/\s+/).length > MAX_CAPTION_WORDS) return null;
-  return `${kindOf(m[1])} ${m[2].toLowerCase()}`;
+  return `${pictureKind(m[1])} ${m[2].toLowerCase()}`;
 }
 
 export function captionLabels(text: string): string[] {

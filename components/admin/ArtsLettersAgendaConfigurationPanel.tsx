@@ -2,18 +2,9 @@ import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import {
-  ArtsLettersAgendaGlobalConfig,
-  ArtsLettersAgendaPart,
-  BuildingArtsLettersAgendaDefaults,
-} from '@/types';
+import { ArtsLettersAgendaGlobalConfig, ArtsLettersAgendaPart } from '@/types';
 import {
   DEFAULT_AGENDA_PARTS,
   MAX_AGENDA_PARTS,
@@ -192,27 +183,8 @@ const PartsEditor: React.FC<PartsEditorProps> = ({
 export const ArtsLettersAgendaConfigurationPanel: React.FC<
   ArtsLettersAgendaConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const current: BuildingArtsLettersAgendaDefaults = buildingDefaults[
-    canonicalId
-  ] ?? { buildingId: canonicalId };
-
-  const update = (updates: Partial<BuildingArtsLettersAgendaDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: { ...current, ...updates },
-      },
-    });
-  };
+  const { selectedBuildingId, setSelectedBuildingId, current, update } =
+    useBuildingDefaults(config, onChange, (buildingId) => ({ buildingId }));
 
   const view = (key: ListKey) => {
     const saved = editableAgendaParts(current[key]);

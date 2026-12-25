@@ -1,4 +1,5 @@
 import type { QuizSessionBankSlot } from '@/types';
+import { letterLabel } from '@/utils/letterLabel';
 
 export const DEALT_HISTORY_CAP = 150;
 
@@ -35,18 +36,8 @@ export function servedVersionLabels(
   for (const slot of slots) {
     if (!isBalancedSlot(slot)) continue;
     slot.poolQuestionIds.forEach((id, index) => {
-      if (served.has(id)) labels.push(`Version ${versionLetter(index)}`);
+      if (served.has(id)) labels.push(`Version ${letterLabel(index)}`);
     });
   }
   return labels;
-}
-
-function versionLetter(index: number): string {
-  let n = index;
-  let out = '';
-  do {
-    out = String.fromCharCode(65 + (n % 26)) + out;
-    n = Math.floor(n / 26) - 1;
-  } while (n >= 0);
-  return out;
 }

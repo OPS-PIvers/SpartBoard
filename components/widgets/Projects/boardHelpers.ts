@@ -123,7 +123,10 @@ export function relativeTime(at: number, now: number): string {
   return `${Math.round(hours / 24)}d ago`;
 }
 
-const stepTitle = (steps: ProjectStep[], stepId?: string): string | null =>
+export const stepTitle = (
+  steps: ProjectStep[],
+  stepId?: string
+): string | null =>
   stepId ? (steps.find((s) => s.id === stepId)?.title ?? null) : null;
 
 export function describeEvent(

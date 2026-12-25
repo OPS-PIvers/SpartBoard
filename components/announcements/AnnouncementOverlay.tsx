@@ -14,7 +14,10 @@ import { Announcement, WidgetData, WidgetConfig } from '@/types';
 import { WIDGET_COMPONENTS } from '@/components/widgets/WidgetRegistry';
 import { useWindowSize } from '@/hooks/useWindowSize';
 import { Z_INDEX } from '@/config/zIndex';
-import { isWithinActiveWindow } from '@/utils/announcementWindow';
+import {
+  isWithinActiveWindow,
+  timeToMinutes,
+} from '@/utils/announcementWindow';
 import { Spinner } from '@/components/common/Spinner';
 
 const DISMISSALS_KEY = 'spart_announcement_dismissals';
@@ -47,11 +50,6 @@ function isDismissed(a: Announcement): boolean {
   const key = `${a.id}_${a.activatedAt}`;
   const record = getDismissals();
   return !!record[key];
-}
-
-function timeToMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number);
-  return (h ?? 0) * 60 + (m ?? 0);
 }
 
 function currentMinutes(): number {

@@ -20,14 +20,8 @@ import { Z_INDEX } from '@/config/zIndex';
 import type { TourAnchorAttrs, TourAnchorId } from '@/config/tourAnchors';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { useCloseOnHostResize } from './useCloseOnHostResize';
-import { MenuPanel, MenuRow } from './MenuPanel';
+import { MenuPanel, MenuRow, type MenuIcon } from './MenuPanel';
 import type { MenuPanelLook } from './menuPanelStyles';
-
-type MenuIcon = React.ComponentType<{
-  size?: number;
-  className?: string;
-  style?: React.CSSProperties;
-}>;
 
 export interface OverflowMenuItem {
   label: string;

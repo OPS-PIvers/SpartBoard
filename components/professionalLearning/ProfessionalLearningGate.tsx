@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { useAuth } from '@/context/useAuth';
-import { PageLoader } from '@/components/common/PageLoader';
+import { PageLoading } from '@/components/layout/PageLoading';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -11,12 +11,6 @@ const ProfessionalLearningPage = lazy(() =>
   import('./ProfessionalLearningPage').then((m) => ({
     default: m.ProfessionalLearningPage,
   }))
-);
-
-const PageLoading: React.FC = () => (
-  <main>
-    <PageLoader className="bg-white" />
-  </main>
 );
 
 const ToBoard: React.FC = () => {

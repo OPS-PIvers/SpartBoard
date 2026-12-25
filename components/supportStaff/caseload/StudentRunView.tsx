@@ -31,10 +31,8 @@ import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadPaperPrint } from './CaseloadPaperPrint';
 import { useRunControls } from './useRunControls';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
-const small = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-};
 const body = {
   fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
 };
@@ -226,14 +224,14 @@ const LiveRow: React.FC<
         {live.handRaised && (
           <span
             className="inline-flex items-center font-sans font-semibold text-amber-700"
-            style={{ ...small, gap: 'min(2px, 0.5cqmin)' }}
+            style={{ ...SMALL_TEXT, gap: 'min(2px, 0.5cqmin)' }}
           >
             <Hand aria-hidden className="h-3 w-3" />
             Hand raised
           </span>
         )}
         {live.paused && (
-          <span className="font-sans text-amber-800" style={small}>
+          <span className="font-sans text-amber-800" style={SMALL_TEXT}>
             Paused
           </span>
         )}
@@ -241,18 +239,21 @@ const LiveRow: React.FC<
           <RosterTimeLeft deadline={live.deadline} />
         )}
         {working && live.row.answered !== null && (
-          <span className="text-brand-gray-primary tabular-nums" style={small}>
+          <span
+            className="text-brand-gray-primary tabular-nums"
+            style={SMALL_TEXT}
+          >
             {live.row.answered} answered
           </span>
         )}
         {status === 'notStarted' && !live.waitingForStart && (
-          <span className="text-brand-gray-primary" style={small}>
+          <span className="text-brand-gray-primary" style={SMALL_TEXT}>
             Not started
           </span>
         )}
         {live.waitingForStart && (
           <>
-            <span className="font-sans text-amber-800" style={small}>
+            <span className="font-sans text-amber-800" style={SMALL_TEXT}>
               Waiting to start
             </span>
             <Button

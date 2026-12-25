@@ -19,11 +19,7 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { PageFrame } from '@/components/common/PageFrame';
 import { usePageFrame } from '@/hooks/usePageFrame';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
-
-const isTyping = (el: EventTarget | null): boolean =>
-  el instanceof HTMLElement &&
-  (el.isContentEditable ||
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+import { isTyping } from '@/components/gradebook/isTyping';
 
 type GradebookTab = 'grid' | 'analysis';
 

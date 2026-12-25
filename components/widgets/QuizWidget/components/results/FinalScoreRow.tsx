@@ -2,6 +2,8 @@ import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { AttemptPolicy } from '@/utils/gradebook/gradebookCore';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { BODY_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 const OPTIONS: ReadonlyArray<readonly [AttemptPolicy, string]> = [
   ['latest', 'Latest'],
@@ -9,12 +11,6 @@ const OPTIONS: ReadonlyArray<readonly [AttemptPolicy, string]> = [
   ['average', 'Average'],
 ];
 
-const LABEL = {
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-} as const;
-const HINT = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-} as const;
 const HINT_TEXT =
   'Counts in the gradebook, grade pushes and published results.';
 
@@ -33,11 +29,11 @@ export const FinalScoreRow: React.FC<{
       <label
         htmlFor="quiz-results-final-score"
         className="block font-sans font-semibold text-brand-gray-dark"
-        style={LABEL}
+        style={BODY_TEXT}
       >
         Final score
       </label>
-      <p className="text-brand-gray-primary" style={HINT}>
+      <p className="text-brand-gray-primary" style={SMALL_TEXT}>
         {HINT_TEXT}
       </p>
     </div>
@@ -49,7 +45,7 @@ export const FinalScoreRow: React.FC<{
         {...tourTypeAttr('quiz-results.final-score', 'quiz')}
         className="appearance-none bg-white border border-brand-gray-lighter hover:border-brand-blue-light rounded-md font-sans font-semibold text-brand-blue-dark transition-colors"
         style={{
-          ...LABEL,
+          ...BODY_TEXT,
           padding:
             'min(6px, 1.5cqmin) min(28px, 7cqmin) min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
         }}

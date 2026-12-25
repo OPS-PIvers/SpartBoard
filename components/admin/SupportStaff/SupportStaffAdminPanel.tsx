@@ -30,6 +30,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { useDialog } from '@/context/useDialog';
+import { USER_ERRORS } from '@/components/classes/supportStaffUserErrors';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NONE: ReadonlySet<string> = new Set();
@@ -42,12 +43,6 @@ interface PendingStaff {
   picked: Set<string>;
   error: string | null;
 }
-const USER_ERRORS = new Set([
-  'functions/invalid-argument',
-  'functions/permission-denied',
-  'functions/not-found',
-  'functions/failed-precondition',
-]);
 
 const NOTICE_OPTIONS: {
   value: SupportStaffTeacherNotice;

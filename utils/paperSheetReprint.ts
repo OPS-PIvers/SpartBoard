@@ -33,7 +33,7 @@ import {
   paperGroupShape,
 } from './paperSheetPlan';
 
-const partChoicesOf = (
+export const partChoicesOf = (
   q: QuizQuestion
 ): { partChoices?: readonly number[] } => {
   const partChoices = paperGroupShape(q)?.partChoices;

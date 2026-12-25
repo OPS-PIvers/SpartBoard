@@ -20,6 +20,7 @@ import {
   plcRecordingSegmentPath,
 } from '@/utils/plcRecording';
 import { logError } from '@/utils/logError';
+import { isPermanentUploadError } from '@/utils/paperCropStore';
 
 export const STOP_FLUSH_MS = 15_000;
 export const SPEECH_BITS_PER_SECOND = 32_000;
@@ -137,11 +138,6 @@ export interface UseMeetingRecorderResult {
   refreshMics: () => Promise<void>;
   dismissMicFallback: () => void;
 }
-
-const isPermanentUploadError = (err: unknown) =>
-  !!err &&
-  typeof err === 'object' &&
-  (err as { code?: unknown }).code === 'storage/unauthorized';
 
 const isPermissionError = (err: unknown) =>
   !!err &&

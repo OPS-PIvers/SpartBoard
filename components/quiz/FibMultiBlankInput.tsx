@@ -8,13 +8,11 @@ import { DictateButton } from '@/components/common/dictate/DictateButton';
 import { dispatchDictation } from '@/utils/inputSignals';
 import { FIB_ROW_ATTR, blankPhrase } from '@/utils/speechToText/blankPhrase';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { badgeCls } from '@/components/quiz/fibBadge';
 
 const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
 );
-
-const badgeCls = (light: boolean) =>
-  light ? 'bg-amber-100 text-amber-800' : 'bg-amber-500/20 text-amber-300';
 
 const BlankBadge: React.FC<{ n: number; light: boolean }> = ({ n, light }) => (
   <span

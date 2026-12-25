@@ -5,6 +5,7 @@ import {
   zonedDateKey,
   zonedTimeToEpoch,
 } from '@/utils/plcHomeTime';
+import { WEEKDAY_NAMES } from '@/utils/weekdays';
 
 const DAY_MS = 86_400_000;
 export const MEETING_GRACE_MS = 2 * 60 * 60 * 1000;
@@ -195,15 +196,6 @@ export function cadenceForWrite(
 
 type Translate = (key: string, options: Record<string, unknown>) => string;
 
-const WEEKDAY_NAMES = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
 const NTH_NAMES: Record<number, string> = {
   1: 'first',
   2: 'second',

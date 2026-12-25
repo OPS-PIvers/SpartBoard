@@ -8,9 +8,7 @@ import type {
   GradebookFlagDef,
 } from '@/utils/gradebook/gradebookCore';
 import { flagSwatch } from './popoverFormat';
-
-const FOCUS =
-  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary';
+import { FOCUS_RING } from '@/components/common/focusRing';
 
 export const INPUT_CLASS =
   'h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-[13px] text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-[3px] focus:ring-brand-blue-primary/30';
@@ -66,7 +64,7 @@ export const IconBtn: React.FC<
       danger
         ? 'hover:bg-rose-50 hover:text-brand-red-primary'
         : 'hover:bg-slate-100 hover:text-slate-800'
-    } ${FOCUS} ${className}`}
+    } ${FOCUS_RING} ${className}`}
   />
 );
 
@@ -80,7 +78,7 @@ export const LinkBtn: React.FC<
       warn
         ? 'text-amber-700'
         : 'text-brand-blue-primary hover:text-brand-blue-dark'
-    } ${FOCUS} ${className}`}
+    } ${FOCUS_RING} ${className}`}
   />
 );
 

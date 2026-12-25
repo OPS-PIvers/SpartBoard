@@ -10,7 +10,12 @@ import {
 } from './sections';
 import { InlineIconMenu } from './InlineIconMenu';
 import { ColumnMenu } from './ColumnMenu';
-import { TILE_COLORS, addAnchor, newId, useFocusQueue } from './columnHelpers';
+import {
+  TILE_COLORS,
+  addAnchor,
+  newTileId,
+  useFocusQueue,
+} from './columnHelpers';
 import { getContrastingTextColor } from '@/components/widgets/MaterialsWidget/constants';
 
 const CONTROL_SIZE = '0.95em';
@@ -297,7 +302,7 @@ export const TileList: React.FC<TileListProps> = ({
   const insertAfter = (index: number) => {
     if (items.length >= maxItems) return;
     const tile: NeedDoPutThenTile = {
-      id: newId(),
+      id: newTileId(),
       label: '',
       icon: 'Circle',
       color: TILE_COLORS[items.length % TILE_COLORS.length].hex,

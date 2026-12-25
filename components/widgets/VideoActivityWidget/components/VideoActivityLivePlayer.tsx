@@ -61,6 +61,7 @@ import { VideoActivityLiveAggregate } from './VideoActivityLiveAggregate';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { StopPicture } from '@/components/videoActivity/StopPicture';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { formatVideoTime } from '@/utils/videoActivityGraderShape';
 
 interface VideoActivityLivePlayerProps {
   session: VideoActivitySession;
@@ -78,11 +79,6 @@ const CHIP: Record<LiveQuestionState, { tone: SessionTone; label: string }> = {
   open: { tone: 'success', label: 'Open' },
   closed: { tone: 'info', label: 'Closed' },
   skipped: { tone: 'warn', label: 'Skipped' },
-};
-
-const formatClock = (seconds: number): string => {
-  const s = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
 const correctSet = (key: VideoActivityQuestion | undefined): Set<string> =>
@@ -732,7 +728,7 @@ export const VideoActivityLivePlayer: React.FC<
                   'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
-              {formatClock(sliderValue)} / {formatClock(clock.duration)}
+              {formatVideoTime(sliderValue)} / {formatVideoTime(clock.duration)}
             </span>
             {captionsAvailable && (
               <button
@@ -856,7 +852,7 @@ export const VideoActivityLivePlayer: React.FC<
                               'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
                           }}
                         >
-                          {formatClock(q.timestamp)}
+                          {formatVideoTime(q.timestamp)}
                         </span>
                         <SessionBadge tone={chip.tone} label={chip.label} />
                       </span>

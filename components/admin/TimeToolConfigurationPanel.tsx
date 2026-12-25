@@ -1,14 +1,9 @@
 import React, { useId } from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { BuildingSelector } from './BuildingSelector';
 import { DraftNumberField } from './DraftNumberField';
-import { TimeToolGlobalConfig, BuildingTimeToolDefaults } from '@/types';
+import { TimeToolGlobalConfig } from '@/types';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { Card } from '@/components/common/Card';
@@ -83,47 +78,78 @@ const pillClasses = (active: boolean) =>
       : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
   }`;
 
+const SOUND_OPTIONS = SOUNDS.map((value) => ({ value, label: value }));
+
+function RadioPills<V extends string>({
+  label,
+  field,
+  options,
+  value,
+  onSelect,
+}: {
+  label: string;
+  field: string;
+  options: readonly { value: V; label: string }[];
+  value: V;
+  onSelect: (value: V) => void;
+}) {
+  const labelId = useId();
+  return (
+    <div>
+      <SettingsLabel as="span" id={labelId} className="mb-1">
+        {label}
+      </SettingsLabel>
+      <div
+        className="flex gap-1.5"
+        role="radiogroup"
+        aria-labelledby={labelId}
+        onKeyDown={(e) =>
+          handleRadioGroupKeyDown(e, options, (option) =>
+            onSelect(option.value)
+          )
+        }
+      >
+        {options.map((option) => (
+          <button
+            key={option.value}
+            {...tourFieldAttr(
+              'admin.widget-config.field',
+              'time-tool',
+              `${field}-${option.value}`
+            )}
+            role="radio"
+            aria-checked={value === option.value}
+            tabIndex={value === option.value ? 0 : -1}
+            onClick={() => onSelect(option.value)}
+            className={pillClasses(value === option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export const TimeToolConfigurationPanel: React.FC<
   TimeToolConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
   const accentColorLabelId = useId();
   const trafficLightColorLabelId = useId();
   const defaultDurationLabelId = useId();
-  const defaultModeLabelId = useId();
-  const displayStyleLabelId = useId();
-  const numberStyleLabelId = useId();
-  const defaultAlertSoundLabelId = useId();
   const defaultFontSelectId = useId();
 
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingTimeToolDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
   const hasThemeColorSelected = WIDGET_PALETTE.some(
     (c) => c === currentBuildingConfig.themeColor
   );
-
-  const handleUpdateBuilding = (updates: Partial<BuildingTimeToolDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
 
   const durationSeconds = currentBuildingConfig.duration ?? 600;
   const durationMinutes = Math.floor(durationSeconds / 60);
@@ -203,177 +229,37 @@ export const TimeToolConfigurationPanel: React.FC<
           </div>
         </div>
 
-        {/* Default Mode */}
-        <div>
-          <SettingsLabel as="span" id={defaultModeLabelId} className="mb-1">
-            Default Mode
-          </SettingsLabel>
-          <div
-            className="flex gap-1.5"
-            role="radiogroup"
-            aria-labelledby={defaultModeLabelId}
-            onKeyDown={(e) =>
-              handleRadioGroupKeyDown(e, MODES, ({ value }) =>
-                handleUpdateBuilding({ mode: value })
-              )
-            }
-          >
-            {MODES.map(({ value, label }) => (
-              <button
-                key={value}
-                {...tourFieldAttr(
-                  'admin.widget-config.field',
-                  'time-tool',
-                  `mode-${value}`
-                )}
-                role="radio"
-                aria-checked={(currentBuildingConfig.mode ?? 'timer') === value}
-                tabIndex={
-                  (currentBuildingConfig.mode ?? 'timer') === value ? 0 : -1
-                }
-                onClick={() => handleUpdateBuilding({ mode: value })}
-                className={pillClasses(
-                  (currentBuildingConfig.mode ?? 'timer') === value
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <RadioPills
+          label="Default Mode"
+          field="mode"
+          options={MODES}
+          value={currentBuildingConfig.mode ?? 'timer'}
+          onSelect={(mode) => handleUpdateBuilding({ mode })}
+        />
 
-        {/* Display Style */}
-        <div>
-          <SettingsLabel as="span" id={displayStyleLabelId} className="mb-1">
-            Display Style
-          </SettingsLabel>
-          <div
-            className="flex gap-1.5"
-            role="radiogroup"
-            aria-labelledby={displayStyleLabelId}
-            onKeyDown={(e) =>
-              handleRadioGroupKeyDown(e, VISUAL_TYPES, ({ value }) =>
-                handleUpdateBuilding({ visualType: value })
-              )
-            }
-          >
-            {VISUAL_TYPES.map(({ value, label }) => (
-              <button
-                key={value}
-                {...tourFieldAttr(
-                  'admin.widget-config.field',
-                  'time-tool',
-                  `visualType-${value}`
-                )}
-                role="radio"
-                aria-checked={
-                  (currentBuildingConfig.visualType ?? 'digital') === value
-                }
-                tabIndex={
-                  (currentBuildingConfig.visualType ?? 'digital') === value
-                    ? 0
-                    : -1
-                }
-                onClick={() => handleUpdateBuilding({ visualType: value })}
-                className={pillClasses(
-                  (currentBuildingConfig.visualType ?? 'digital') === value
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <RadioPills
+          label="Display Style"
+          field="visualType"
+          options={VISUAL_TYPES}
+          value={currentBuildingConfig.visualType ?? 'digital'}
+          onSelect={(visualType) => handleUpdateBuilding({ visualType })}
+        />
 
-        {/* Number Style */}
-        <div>
-          <SettingsLabel as="span" id={numberStyleLabelId} className="mb-1">
-            Number Style
-          </SettingsLabel>
-          <div
-            className="flex gap-1.5"
-            role="radiogroup"
-            aria-labelledby={numberStyleLabelId}
-            onKeyDown={(e) =>
-              handleRadioGroupKeyDown(e, CLOCK_STYLES, ({ value }) =>
-                handleUpdateBuilding({ clockStyle: value })
-              )
-            }
-          >
-            {CLOCK_STYLES.map(({ value, label }) => (
-              <button
-                key={value}
-                {...tourFieldAttr(
-                  'admin.widget-config.field',
-                  'time-tool',
-                  `clockStyle-${value}`
-                )}
-                role="radio"
-                aria-checked={
-                  (currentBuildingConfig.clockStyle ?? 'modern') === value
-                }
-                tabIndex={
-                  (currentBuildingConfig.clockStyle ?? 'modern') === value
-                    ? 0
-                    : -1
-                }
-                onClick={() => handleUpdateBuilding({ clockStyle: value })}
-                className={pillClasses(
-                  (currentBuildingConfig.clockStyle ?? 'modern') === value
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <RadioPills
+          label="Number Style"
+          field="clockStyle"
+          options={CLOCK_STYLES}
+          value={currentBuildingConfig.clockStyle ?? 'modern'}
+          onSelect={(clockStyle) => handleUpdateBuilding({ clockStyle })}
+        />
 
-        {/* Alert Sound */}
-        <div>
-          <SettingsLabel
-            as="span"
-            id={defaultAlertSoundLabelId}
-            className="mb-1"
-          >
-            Default Alert Sound
-          </SettingsLabel>
-          <div
-            className="flex gap-1.5"
-            role="radiogroup"
-            aria-labelledby={defaultAlertSoundLabelId}
-            onKeyDown={(e) =>
-              handleRadioGroupKeyDown(e, SOUNDS, (sound) =>
-                handleUpdateBuilding({ selectedSound: sound })
-              )
-            }
-          >
-            {SOUNDS.map((sound) => (
-              <button
-                key={sound}
-                {...tourFieldAttr(
-                  'admin.widget-config.field',
-                  'time-tool',
-                  `selectedSound-${sound}`
-                )}
-                role="radio"
-                aria-checked={
-                  (currentBuildingConfig.selectedSound ?? 'Gong') === sound
-                }
-                tabIndex={
-                  (currentBuildingConfig.selectedSound ?? 'Gong') === sound
-                    ? 0
-                    : -1
-                }
-                onClick={() => handleUpdateBuilding({ selectedSound: sound })}
-                className={pillClasses(
-                  (currentBuildingConfig.selectedSound ?? 'Gong') === sound
-                )}
-              >
-                {sound}
-              </button>
-            ))}
-          </div>
-        </div>
+        <RadioPills
+          label="Default Alert Sound"
+          field="selectedSound"
+          options={SOUND_OPTIONS}
+          value={currentBuildingConfig.selectedSound ?? 'Gong'}
+          onSelect={(selectedSound) => handleUpdateBuilding({ selectedSound })}
+        />
 
         {/* Theme Color & Glow */}
         <div className="flex items-end justify-between gap-4">
