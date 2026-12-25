@@ -19,6 +19,7 @@ import {
 import { GOOGLE_OAUTH_CLIENT_ID } from './secrets';
 import './functionsInit';
 import { DRIVE_APP_FOLDER } from './devDriveWriteGuard';
+import { safeErr } from './safeLog';
 
 const GOOGLE_OAUTH_CLIENT_SECRET = defineSecret('GOOGLE_OAUTH_CLIENT_SECRET');
 const GOOGLE_OAUTH_REFRESH_TOKEN_KEY = defineSecret(
@@ -628,7 +629,7 @@ const settleOnOldestFolder = async (
     if (contents.length === 0) await deleteDriveFile(accessToken, createdId);
     return oldest;
   } catch (error) {
-    console.warn('[activityWallArchive] folder dedupe failed', error);
+    console.warn('[activityWallArchive] folder dedupe failed', safeErr(error));
     return createdId;
   }
 };
