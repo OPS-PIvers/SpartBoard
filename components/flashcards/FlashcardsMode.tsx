@@ -125,7 +125,7 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (isPageCovered()) return;
+      if (isPageCovered() || summary) return;
       const target = event.target;
       if (
         target instanceof HTMLElement &&
@@ -134,6 +134,11 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
       ) {
         return;
       }
+      if (
+        event.repeat &&
+        (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+      )
+        return;
       if (event.key === ' ') {
         event.preventDefault();
         setFlipped((current) => !current);
@@ -156,7 +161,7 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [card, move, onStar, record, showMarks]);
+  }, [card, move, onStar, record, showMarks, summary]);
 
   if (summary) {
     return (

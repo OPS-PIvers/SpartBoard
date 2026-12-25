@@ -1546,6 +1546,7 @@ const EditUserModal: React.FC<{
     setBids(existing.buildingIds);
     setPositionId(existing.positionId ?? '');
   }
+  if (!existing && lastId !== null) setLastId(null);
 
   if (!existing) return null;
 

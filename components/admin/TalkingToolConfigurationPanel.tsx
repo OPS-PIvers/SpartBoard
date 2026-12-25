@@ -23,12 +23,7 @@ export const TalkingToolConfigurationPanel: React.FC<
   TalkingToolConfigurationPanelProps
 > = ({ config, onChange: emitChange }) => {
   const onChange = (next: TalkingToolGlobalConfig) =>
-    emitChange({
-      ...(config.buildingContent !== undefined
-        ? { buildingContent: config.buildingContent }
-        : {}),
-      ...next,
-    });
+    emitChange({ ...config, ...next });
   const categories = config.categories ?? DEFAULT_TALKING_TOOL_CATEGORIES;
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
@@ -50,13 +45,7 @@ export const TalkingToolConfigurationPanel: React.FC<
     if (!canonicalId) return;
     const { [canonicalId]: _removed, ...rest } = buildingContent;
     void _removed;
-    emitChange({
-      ...(config.categories !== undefined
-        ? { categories: config.categories }
-        : {}),
-      ...(config.buildingDefaults !== undefined
-        ? { buildingDefaults: config.buildingDefaults }
-        : {}),
+    onChange({
       buildingContent: next ? { ...rest, [canonicalId]: next } : rest,
     });
   };
@@ -66,9 +55,6 @@ export const TalkingToolConfigurationPanel: React.FC<
   ) => {
     if (!canonicalId) return;
     onChange({
-      ...(config.categories !== undefined
-        ? { categories: config.categories }
-        : {}),
       buildingDefaults: {
         ...buildingDefaults,
         [canonicalId]: { ...currentBuildingConfig, ...updates },
