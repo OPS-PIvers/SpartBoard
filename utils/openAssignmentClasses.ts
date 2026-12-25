@@ -12,7 +12,7 @@ import {
 } from '@/utils/assignmentClassEdit';
 import { periodKeyForRoster } from '@/utils/periodPlan';
 import { sameClassId } from '@/utils/districtClassMatch';
-import { isClassClosed } from '@/utils/assignedStatus';
+import { isClassClosed } from '@/utils/periodAccess';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
 
 export interface OpenAssignmentInput {

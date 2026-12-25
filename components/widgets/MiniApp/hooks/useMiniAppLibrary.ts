@@ -23,6 +23,7 @@ import { logError } from '@/utils/logError';
 import { shareMiniApp } from '@/utils/miniAppShare';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 import { useMiniAppHtmlStore } from '@/hooks/useMiniAppHtmlStore';
+import { useMiniAppSlimCopies } from '@/hooks/useMiniAppSlimCopies';
 import { withoutClaudeReview } from '@/utils/claudeReview';
 import { buildMiniAppExportFilename } from '../exportFilename';
 import { createMiniAppImportAdapter } from '../adapters/miniAppImportAdapter';
@@ -48,6 +49,7 @@ export function useMiniAppLibrary({
   const [savingGlobalId, setSavingGlobalId] = useState<string | null>(null);
   const { folders, moveItem } = useFolders(uid, 'miniapp');
   const storeHtml = useMiniAppHtmlStore();
+  const slimCopiesOn = useMiniAppSlimCopies();
 
   const newApp = (): MiniAppItem => ({
     id: crypto.randomUUID(),
@@ -60,6 +62,12 @@ export function useMiniAppLibrary({
   const appDelete = useLibraryDelete<MiniAppItem>({
     noun: LIBRARY_ITEM_NOUNS.miniApp,
     titleOf: (app) => app.title,
+    detail: (apps) =>
+      !slimCopiesOn
+        ? undefined
+        : apps.length === 1
+          ? 'Boards that use this app may stop running it.'
+          : 'Boards that use these apps may stop running them.',
     remove: async (app) => {
       if (!uid) throw new Error('Not signed in.');
       if (!sandboxMiniAppWrite(app, realLibrary, true))
@@ -218,6 +226,7 @@ export function useMiniAppLibrary({
     newApp,
     saveApp,
     appDelete,
+    slimCopiesOn,
     appDuplicate,
     reorder,
     saveGlobalToLibrary,

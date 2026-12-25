@@ -5,12 +5,14 @@ import { generateQuiz, type GeneratedQuestion } from '@/utils/ai';
 import {
   documentKind,
   extractedToQuizData,
+  readQuizDocument,
   reviewExtrasFor,
   readByLabel,
   type AiExtractFn,
   type ExtractedImage,
   type RemoteImageFetcher,
 } from '@/utils/quizDocumentImport';
+import { reportingLmsExportFailure } from '@/utils/import/logLmsExportFailure';
 import { readTestAndKey } from '@/utils/quizDocumentImport/readTestAndKey';
 import type { AiExtractVersionsFn } from '@/utils/quizDocumentImport/aiReader';
 import {
@@ -48,6 +50,7 @@ export interface QuizImportAdapterDeps {
   pickSheet: () => Promise<{ url: string } | null>;
   pickDocument?: () => Promise<{ file: Blob; fileName: string } | null>;
   canImportDocuments?: boolean;
+  canImportLmsExport?: boolean;
   canUseAi?: boolean;
   loadStandardCodes?: () => Promise<ReadonlySet<string>>;
   attachDocumentImages?: (quiz: QuizData) => Promise<QuizData>;
@@ -65,6 +68,16 @@ const DRIVE_ACCESS_ERROR =
   'Google Drive access is required. Please sign in again and try again.';
 
 const PLACEHOLDER_TITLE = '__quiz_import__';
+
+const LMS_EXPORT_UPLOAD = {
+  accept: '.zip',
+  hint: 'LMS export (.zip)',
+  noun: 'an LMS export (.zip)',
+  withBulk: {
+    hint: 'LMS export (.zip or .imscc)',
+    noun: 'an LMS export (.zip or .imscc)',
+  },
+};
 
 const TEMPLATE_INSTRUCTIONS: React.ReactNode = React.createElement(
   'div',
@@ -287,6 +300,9 @@ export function createQuizImportAdapter(
     ...(deps.canImportDocuments && deps.pickDocument
       ? { pickDocument: deps.pickDocument }
       : {}),
+    ...(deps.canImportDocuments || deps.canImportLmsExport
+      ? { extraUpload: LMS_EXPORT_UPLOAD }
+      : {}),
     templateHelper: {
       createTemplate: async () => {
         const token = await deps.ensureDriveScope();
@@ -347,30 +363,51 @@ export function createQuizImportAdapter(
           warnings: extracted.warnings,
         };
       }
-      if (source.kind === 'document') {
-        const extracted = await readTestAndKey(
-          {
-            file: source.file,
-            fileName: source.fileName,
-            ...(source.pages ? { pages: source.pages } : {}),
-          },
-          {
-            aiExtract: deps.aiExtract,
-            ...(deps.aiExtractVersions
-              ? { aiExtractVersions: deps.aiExtractVersions }
-              : {}),
-            ...(deps.plainVersions ? { plainVersions: true } : {}),
-            key: source.keyFile,
-            ...(source.useAi === false ? { useAi: false } : {}),
+      if (
+        source.kind === 'file' &&
+        documentKind(source.file, source.file.name) === 'cartridge'
+      ) {
+        const extracted = await reportingLmsExportFailure(
+          readQuizDocument(source.file, {
+            fileName: source.file.name,
             multiAnswer: true,
-            passages: true,
-            ...(deps.importStructure ? { structure: true } : {}),
-            pdfMarks: true,
-            answerPictures: true,
             ...(deps.fetchRemoteImage
               ? { fetchRemoteImage: deps.fetchRemoteImage }
               : {}),
-          }
+          })
+        );
+        deps.onDocumentImages?.(extracted.images);
+        return {
+          data: extractedToQuizData(extracted),
+          warnings: extracted.warnings,
+        };
+      }
+      if (source.kind === 'document') {
+        const extracted = await reportingLmsExportFailure(
+          readTestAndKey(
+            {
+              file: source.file,
+              fileName: source.fileName,
+              ...(source.pages ? { pages: source.pages } : {}),
+            },
+            {
+              aiExtract: deps.aiExtract,
+              ...(deps.aiExtractVersions
+                ? { aiExtractVersions: deps.aiExtractVersions }
+                : {}),
+              ...(deps.plainVersions ? { plainVersions: true } : {}),
+              key: source.keyFile,
+              ...(source.useAi === false ? { useAi: false } : {}),
+              multiAnswer: true,
+              passages: true,
+              ...(deps.importStructure ? { structure: true } : {}),
+              pdfMarks: true,
+              answerPictures: true,
+              ...(deps.fetchRemoteImage
+                ? { fetchRemoteImage: deps.fetchRemoteImage }
+                : {}),
+            }
+          )
         );
         deps.onDocumentImages?.(extracted.images);
         if (extracted.testSet) {

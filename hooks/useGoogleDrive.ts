@@ -6,6 +6,8 @@ import {
   driveViewUrl,
   uploadDriveAsset,
 } from '@/utils/driveAssetUpload';
+import { MAX_BACKGROUND_IMAGE_DIMENSION } from '@/utils/imageCompression';
+import { useImageCompression } from './useImageCompression';
 import { isDriveAuthError, onDriveTokenChange } from '@/utils/driveAuthErrors';
 import { APP_NAME } from '@/config/constants';
 import { DRIVE_APP_FOLDER, IS_DEV_PROJECT } from '@/config/devProject';
@@ -21,6 +23,7 @@ export { setDriveAuthErrorHandler } from '@/utils/driveAuthErrors';
 
 export const useGoogleDrive = () => {
   const { googleAccessToken, refreshGoogleToken, user } = useAuth();
+  const compressImage = useImageCompression();
 
   const driveService = useMemo(() => {
     if (!googleAccessToken) return null;
@@ -60,15 +63,18 @@ export const useGoogleDrive = () => {
         throw new Error('Google Drive is not connected. Please sign in again.');
       }
 
+      const image = await compressImage(file, {
+        maxDimension: MAX_BACKGROUND_IMAGE_DIMENSION,
+      });
       const driveFile = await uploadDriveAsset(driveService, {
-        blob: file,
-        name: file.name,
+        blob: image,
+        name: image.name,
         folder: BACKGROUNDS_FOLDER,
         audience: 'anyone',
       });
       return driveImageUrl(driveFile.id);
     },
-    [driveService]
+    [driveService, compressImage]
   );
 
   const getUserBackgroundsFromDrive = useCallback(async (): Promise<

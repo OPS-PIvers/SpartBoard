@@ -259,7 +259,7 @@ export const VideoActivityConfigurationModal: React.FC<
                 <p className="text-slate-500 font-medium mb-1">
                   No global video activities found
                 </p>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-slate-500">
                   Share an activity from the Video Activity widget to add it
                   here. Teachers in its assigned buildings can use it.
                 </p>

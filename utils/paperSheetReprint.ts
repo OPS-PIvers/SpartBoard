@@ -67,6 +67,7 @@ export interface SheetReprint {
   groupTexts?: Record<string, PaperGroupText>;
   rubrics?: Record<string, Rubric>;
   rubricLevels?: Record<string, Record<string, string>>;
+  hybrid?: true;
 }
 
 function bubbleFor(
@@ -128,9 +129,34 @@ export function planSheetReprint(
   quiz: QuizData
 ): SheetReprint | null {
   if (!response.paperBatchId || response.paperSeat === undefined) return null;
+  return planSeatReprint(response, batch, quiz, response.paperSeat);
+}
+
+export function planHybridReprint(
+  response: QuizResponse,
+  batch: PaperBatch,
+  quiz: QuizData
+): SheetReprint | null {
+  if (!response.paperWrittenBatchId || response.paperWrittenSeat === undefined)
+    return null;
+  const reprint = planSeatReprint(
+    response,
+    batch,
+    quiz,
+    response.paperWrittenSeat
+  );
+  return reprint?.pageMaps?.length ? { ...reprint, hybrid: true } : null;
+}
+
+function planSeatReprint(
+  response: QuizResponse,
+  batch: PaperBatch,
+  quiz: QuizData,
+  seat: number
+): SheetReprint | null {
   const seatMaps =
     batch.layoutVersion === 2 && batch.pageMaps?.length
-      ? pageMapsForSeat(batch, response.paperSeat)?.filter((m) => !m.prompt)
+      ? pageMapsForSeat(batch, seat)?.filter((m) => !m.prompt)
       : undefined;
   const pageMaps = seatMaps?.map((m, i) => ({ ...m, page: i + 1 }));
   const printedPages = seatMaps?.some((m, i) => m.page !== i + 1)
@@ -226,7 +252,7 @@ export function planSheetReprint(
   });
   return {
     batchId: batch.id,
-    seat: response.paperSeat,
+    seat,
     questionCount: rows.length,
     choiceCount: batch.choiceCount,
     columnsPerPage,

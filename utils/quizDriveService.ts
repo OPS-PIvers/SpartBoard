@@ -39,7 +39,7 @@ import { computeQuestionStats } from '@/utils/quizQuestionStats';
 import { applyMediaSlots, scoringGradeFor } from '@/utils/mediaGrading';
 import { normalizeQuizData } from '@/utils/quizQuestionNormalize';
 import { normalizeQuizTranslation } from '@/utils/quizTranslationNormalize';
-import { displayFibAnswer, fibKeyFromSheetCell } from '@/utils/quizFibBlanks';
+import { fibKeyFromSheetCell } from '@/utils/quizFibBlanks';
 import { extractGoogleSheetId } from '@/utils/googleSheetUrl';
 
 export function makeQuizGradeFn(fibGrading?: FibGradingContext | null) {
@@ -612,6 +612,7 @@ export class QuizDriveService {
         response?: QuizResponse
       ) => import('@/types').GradeResult;
       fibGrading?: FibGradingContext | null;
+      countBlanks?: boolean;
       timeAway?: boolean;
       sections?: readonly QuizSessionSection[];
       notAskedQuestionIds?: string[];
@@ -674,6 +675,7 @@ export class QuizDriveService {
       return true;
     });
 
+    const countBlanks = options?.countBlanks === true;
     const statsRows: string[][] = [];
     statsRows.push([]);
     statsRows.push(['Question Analysis']);
@@ -684,13 +686,15 @@ export class QuizDriveService {
       'Correct Answer',
       '# Correct',
       '# Answered',
+      ...(countBlanks ? ['# No answer'] : []),
       '% Correct',
       'Avg %',
     ]);
     const statsMap = computeQuestionStats(
       dedupedQuestions,
       responses,
-      (q, answer, r) => gradeFn(q, answer, r)
+      (q, answer, r) => gradeFn(q, answer, r),
+      countBlanks ? 'zero' : 'skip'
     );
 
     const notScored = new Set(
@@ -709,6 +713,7 @@ export class QuizDriveService {
           '',
           '',
           String(answered),
+          ...(countBlanks ? [''] : []),
           '',
           '',
         ]);
@@ -716,17 +721,20 @@ export class QuizDriveService {
       }
       const isAuto = !stats || stats.manualTotal === 0;
       const correctPct =
-        stats && stats.answered > 0
-          ? Math.round((stats.correct / stats.answered) * 100)
+        stats && stats.autoTotal > 0
+          ? Math.round((stats.correct / stats.autoTotal) * 100)
           : 0;
       const avgPct = stats?.averagePct ?? (isAuto ? correctPct : null);
       statsRows.push([
         plainPromptText(q.text).substring(0, 60),
         q.type,
         String(q.points ?? 1),
-        plainMathText(displayFibAnswer(q.correctAnswer)).substring(0, 40),
+        plainMathText(
+          formatQuizAnswerExport(q, { answer: q.correctAnswer })
+        ).substring(0, 40),
         isAuto ? String(stats?.correct ?? 0) : '',
         String(stats?.answered ?? 0),
+        ...(countBlanks ? [String(stats?.noAnswer ?? 0)] : []),
         isAuto ? `${correctPct}%` : '',
         avgPct === null ? '' : `${avgPct}%`,
       ]);

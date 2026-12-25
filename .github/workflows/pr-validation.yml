@@ -42,6 +42,7 @@ jobs:
       release: ${{ steps.classify.outputs.release }}
       rules: ${{ steps.rules.outputs.rules }}
       quiz_e2e: ${{ steps.quiz_e2e.outputs.quiz_e2e }}
+      extension_bench: ${{ steps.extension_bench.outputs.extension_bench }}
     steps:
       - uses: actions/checkout@v6
       - id: classify
@@ -74,6 +75,8 @@ jobs:
             core.setOutput('docs_only', String(docsOnly));
             core.setOutput('release', String(release));
             require('fs').writeFileSync('changed-files.txt', files.map((f) => f.filename).join('\n'));
+            const prFiles = files.map(({ status, filename, previous_filename }) => ({ status, filename, previous_filename }));
+            require('fs').writeFileSync('pr-files.json', JSON.stringify(prFiles));
             core.setOutput('complete', String(complete));
       # Docs-only PRs skip Code Quality, so check the formatting of their changed files here.
       - name: Format check (docs-only PRs)
@@ -81,9 +84,9 @@ jobs:
         run: |
           mapfile -t md < <(grep -E '\.(ts|tsx|js|jsx|json|css|md)$' changed-files.txt | while read -r f; do [[ -f "$f" ]] && echo "$f"; done)
           (( ${#md[@]} == 0 )) || npx --yes "prettier@$(node -p "require('./package.json').devDependencies.prettier")" --check "${md[@]}"
-      # Backlog items are one file each (AGENT_BACKLOG.md); this fails on an item added to a root file or a duplicate ID.
+      # Backlog items are one file each (AGENT_BACKLOG.md); this fails on an item added to a root file or a duplicate ID this PR added.
       - name: Backlog check
-        run: node scripts/backlog.mjs check --changed changed-files.txt
+        run: node scripts/backlog.mjs check --pr-files pr-files.json
       # Rules tests run only when the rules, their tests or app code those tests import changed.
       - id: rules
         run: |
@@ -92,6 +95,14 @@ jobs:
           [[ "$rules" == false ]] || rules=true
           echo "Rules tests needed: $rules"
           echo "rules=$rules" >> "$GITHUB_OUTPUT"
+      # The web tour benchmark runs only when the extension, the tour components or app code the extension imports changed.
+      - id: extension_bench
+        run: |
+          extension_bench=$(node .github/scripts/needs-job.mjs extension < changed-files.txt) || extension_bench=true
+          [[ "${{ steps.classify.outputs.complete }}" == true ]] || extension_bench=true
+          [[ "$extension_bench" == false ]] || extension_bench=true
+          echo "Extension benchmark needed: $extension_bench"
+          echo "extension_bench=$extension_bench" >> "$GITHUB_OUTPUT"
       # The emulator-backed Quiz flow (with its PLC callable shim) runs when the Quiz widget, its hooks, the shared library and assign pieces, the shim's functions code, the student screens or the test setup changed.
       - id: quiz_e2e
         run: |
@@ -638,14 +649,16 @@ jobs:
 
       # Plays the benchmark tours through the built extension and fails when a step change gets slow again (extension/README.md).
       - name: Install Chromium for the web tour benchmark
+        if: needs.changes.outputs.extension_bench == 'true'
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Web tour playback budgets
+        if: needs.changes.outputs.extension_bench == 'true'
         working-directory: extension
         run: node scripts/build.ts --bench && node scripts/bench/run.ts --label=ci --runs=2 --throttle=1 --budget
 
       - name: Upload web tour benchmark results
-        if: always()
+        if: always() && needs.changes.outputs.extension_bench == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: web-tour-bench

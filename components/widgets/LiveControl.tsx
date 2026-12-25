@@ -227,7 +227,7 @@ export const LiveControl: React.FC<LiveControlProps> = ({
 
           <div className="max-h-64 overflow-y-auto p-1">
             {students.length === 0 && (
-              <div className="p-4 text-center text-xs text-slate-400">
+              <div className="p-4 text-center text-xs text-slate-500">
                 Waiting for students to join...
               </div>
             )}

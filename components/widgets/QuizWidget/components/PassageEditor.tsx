@@ -18,6 +18,7 @@ import { useDialog } from '@/context/useDialog';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import type { QuizPassage, QuizPassageBlock, QuizStimulus } from '@/types';
 import { driveViewUrl, uploadDriveAsset } from '@/utils/driveAssetUpload';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import { driveImageUrl } from '@/utils/quizStimuli';
 import { passageUpdates } from '@/utils/quizPassage';
 import { PromptRichEditor } from './PromptRichEditor';
@@ -36,6 +37,7 @@ export const PassageEditor: React.FC<{
   tourType?: SharedEditorTourType;
 }> = ({ passage, onChange, onRemoveStructure, tourType = 'quiz' }) => {
   const { driveService } = useGoogleDrive();
+  const compressImage = useImageCompression();
   const { showAlert, showConfirm } = useDialog();
 
   const save = (patch: Partial<QuizPassage>) =>
@@ -64,9 +66,10 @@ export const PassageEditor: React.FC<{
       });
       return false;
     }
+    const image = await compressImage(file);
     const uploaded = await uploadDriveAsset(driveService, {
-      blob: file,
-      name: `passage-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`,
+      blob: image,
+      name: `passage-${Date.now()}-${image.name.replace(/[^\w.-]+/g, '_')}`,
       folder: 'Assets/QuizStimuli',
       audience: 'anyone',
     });

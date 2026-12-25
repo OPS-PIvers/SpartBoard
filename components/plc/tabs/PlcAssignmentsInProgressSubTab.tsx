@@ -38,6 +38,7 @@ import {
   type PlcQuizStepperPlan,
 } from '@/components/plc/plcQuizStepperAssign';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { useAssignAutoTranslate } from '@/hooks/useAssignAutoTranslate';
 import { PlcAssignmentIndexRow } from './PlcAssignmentIndexRow';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
@@ -108,6 +109,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
   const { createAssignment, setAssignmentTargetSkippedCount } =
     useQuizAssignments(importActive ? user?.uid : undefined);
   const { setAssignmentTargets } = useSetAssignmentTargets();
+  const { pickupTranslations } = useAssignAutoTranslate(addToast);
   const { loadBankContentsForQuiz } = useBankSources(
     importActive ? user?.uid : undefined
   );
@@ -241,6 +243,13 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
           ...plan,
           mixed: withPlanAnswerChoices(plan.mixed, content.questions),
         };
+        const translationIndex = await pickupTranslations({
+          meta: savedMeta,
+          data: { ...fresh, language: canonical.language },
+          groupTranslations: canonical.translations,
+          mode,
+          overridesByKey: quizPlan.mixed.targeting?.overridesByKey ?? {},
+        });
         const fields = plcStepperCreateFields(quizPlan, rosters, {
           behavior: assignBehavior,
           teacherName: (user.displayName ?? '').trim() || undefined,
@@ -253,6 +262,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
             memberEmails: getPlcMemberEmails(plc),
           },
           skipPlcTemplateWrite: true,
+          translationIndex,
           ...(mode === 'sync' && liveVersion !== undefined
             ? {
                 syncedFrom: {
@@ -364,6 +374,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
       setAssignmentTargetSkippedCount,
       t,
       user,
+      pickupTranslations,
     ]
   );
 
@@ -400,7 +411,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
             defaultValue: 'Live Across the Team',
           })}
         </SectionLabel>
-        <span className="text-xxs text-slate-400">
+        <span className="text-xxs text-slate-500">
           {t('plcDashboard.assignmentsInProgress.count', {
             count: visible.length,
             defaultValue: '{{count}} running',

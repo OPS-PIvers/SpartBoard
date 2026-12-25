@@ -236,7 +236,7 @@ export const RevealGridConfigurationPanel: React.FC<
               <span className="text-xs text-slate-500">
                 Applied to all new cards
               </span>
-              <span className="text-xs text-slate-400 font-mono">
+              <span className="text-xs text-slate-500 font-mono">
                 {currentDefaults.defaultCardColor ?? DEFAULT_CARD_COLOR}
               </span>
             </div>
@@ -270,7 +270,7 @@ export const RevealGridConfigurationPanel: React.FC<
               <span className="text-xs text-slate-500">
                 Background color for revealed cards
               </span>
-              <span className="text-xs text-slate-400 font-mono">
+              <span className="text-xs text-slate-500 font-mono">
                 {currentDefaults.defaultCardBackColor ??
                   DEFAULT_CARD_BACK_COLOR}
               </span>

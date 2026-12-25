@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pause, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { ClassRoster, VideoActivityAssignment } from '@/types';
+import type { ClassRoster, Plc, VideoActivityAssignment } from '@/types';
 import type { VideoAssignmentSettingsPatch } from '@/hooks/useVideoActivityAssignments';
 import {
   storedWhenAvailability,
@@ -29,6 +29,12 @@ import { formatWhenValue } from '@/components/common/library/assignStepper/assig
 import { videoRuleStepDefs } from '@/components/common/library/assignStepper/videoRuleStepDefs';
 import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
 import type { VideoAssignRules } from '@/components/common/library/assignStepper/VideoRuleStepValues';
+import { SharingStep } from '@/components/common/library/assignStepper/SharingStep';
+import {
+  formatSharingValue,
+  resolveSharingPlc,
+  type SharingStepValue,
+} from '@/components/common/library/assignStepper/SharingStep.format';
 import {
   videoRulesFromAssignment,
   videoRulesPatch,
@@ -39,6 +45,8 @@ interface VideoAssignmentSettingsModalProps {
   rosters: ClassRoster[];
   onClose: () => void;
   onSave: (patch: VideoAssignmentSettingsPatch) => Promise<void> | void;
+  plcs?: readonly Plc[];
+  onLinkPlc?: (plc: Plc) => Promise<void>;
 }
 
 function assignedRosters(
@@ -53,7 +61,7 @@ function assignedRosters(
 
 export const VideoAssignmentSettingsModal: React.FC<
   VideoAssignmentSettingsModalProps
-> = ({ assignment, rosters, onClose, onSave }) => {
+> = ({ assignment, rosters, onClose, onSave, plcs = [], onLinkPlc }) => {
   const { pageProtectionsOn } = useQuizRuleGates();
   const { t } = useTranslation();
   const [classes] = useState(() => assignedRosters(assignment, rosters));
@@ -61,6 +69,20 @@ export const VideoAssignmentSettingsModal: React.FC<
     videoRulesFromAssignment(assignment)
   );
   const [rules, setRules] = useState<VideoAssignRules>(initialRules);
+  const [sharing, setSharing] = useState<SharingStepValue>({
+    plcMode: false,
+    plcId: '',
+  });
+  const linkable = !!onLinkPlc && !assignment.plc && plcs.length > 0;
+  const linkedPlc = assignment.plc
+    ? (plcs.find((p) => p.id === assignment.plc?.id) ?? null)
+    : null;
+  const plcToLink = linkable
+    ? sharing.plcMode
+      ? resolveSharingPlc(sharing, plcs)
+      : null
+    : linkedPlc;
+  const plcMissing = linkable && sharing.plcMode && !plcToLink;
 
   const periodRows = assignment.periodAccess ?? {};
   const hasRows = !!assignment.accessMode && Object.keys(periodRows).length > 0;
@@ -163,6 +185,7 @@ export const VideoAssignmentSettingsModal: React.FC<
     };
     try {
       if (Object.keys(patch).length > 0) await onSave(patch);
+      if (plcToLink && onLinkPlc) await onLinkPlc(plcToLink);
       onClose();
     } catch (err) {
       if (import.meta.env.DEV)
@@ -202,6 +225,40 @@ export const VideoAssignmentSettingsModal: React.FC<
     ),
   };
 
+  const sharingSteps: AssignStepDef[] =
+    onLinkPlc && assignment.plc
+      ? [
+          {
+            id: 'sharing',
+            title: getAssignStepTitle('sharing', 'video', ctx),
+            value: `Shared with ${assignment.plc.name}`,
+            body: (
+              <span className="text-sm font-bold text-brand-blue-dark truncate">
+                {t('assignmentsHub.detail.sharingWithPlc', {
+                  defaultValue: 'Sharing results with {{plc}}',
+                  plc: assignment.plc.name,
+                })}
+              </span>
+            ),
+          },
+        ]
+      : linkable
+        ? [
+            {
+              id: 'sharing',
+              title: getAssignStepTitle('sharing', 'video', ctx),
+              value: formatSharingValue(sharing, { plcs }),
+              body: (
+                <SharingStep
+                  value={sharing}
+                  onChange={setSharing}
+                  plcs={plcs}
+                />
+              ),
+            },
+          ]
+        : [];
+
   return (
     <AssignStepper
       isOpen
@@ -214,15 +271,18 @@ export const VideoAssignmentSettingsModal: React.FC<
           onChange: setRules,
           pageProtectionsOn,
         }),
+        ...sharingSteps,
       ]}
       submitLabel="Save"
       submitIcon={Save}
       onSubmit={handleSave}
-      disabled={backwards}
+      disabled={backwards || plcMissing}
       disabledReason={
         backwards
           ? t('assignAvailability.closesBeforeOpens', 'Closes before it opens.')
-          : undefined
+          : plcMissing
+            ? 'Pick a PLC to share with'
+            : undefined
       }
     />
   );

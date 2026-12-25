@@ -4,6 +4,9 @@ import {
   isCompletionOnly,
   isScoredMiniAppRow,
   isPublishedFor,
+  isSessionRow,
+  gradebookDocId,
+  unopenedRow,
   type FinalScore,
   type GradebookClassStateDoc,
   type GradebookColumnConfig,
@@ -54,6 +57,42 @@ function mostCommon(values: number[]): number | null {
   return best;
 }
 
+export interface RowLookup {
+  row: (
+    sessionId: string,
+    studentUid: string,
+    mark: GradebookMark | null
+  ) => GradeIndexRow | null;
+  sessionIds: string[];
+}
+
+export function rowLookup(rows: readonly GradeIndexRow[]): RowLookup {
+  const byKey = new Map<string, GradeIndexRow>();
+  const sessions = new Map<string, GradeIndexRow>();
+  const scoredMax = new Map<string, number>();
+  const sessionIds = new Set<string>();
+  for (const r of rows) {
+    sessionIds.add(r.sessionId);
+    if (isSessionRow(r)) sessions.set(r.sessionId, r);
+    else byKey.set(gradebookDocId(r.sessionId, r.studentUid), r);
+    if (isScoredMiniAppRow(r) && r.max) scoredMax.set(r.sessionId, r.max);
+  }
+  return {
+    sessionIds: [...sessionIds],
+    row: (sessionId, studentUid, mark) =>
+      byKey.get(gradebookDocId(sessionId, studentUid)) ??
+      unopenedRow(sessions.get(sessionId), studentUid, {
+        mark,
+        scoredMax: scoredMax.get(sessionId) ?? null,
+      }),
+  };
+}
+
+const classDueAt = (session: GradeIndexRow, rosterId: string): number | null =>
+  Object.values(session.assignees?.classes ?? {}).find(
+    (c) => c.rosterId === rosterId
+  )?.dueAt ?? session.dueAt;
+
 export function buildColumns(
   rows: readonly GradeIndexRow[],
   configs: ReadonlyMap<string, GradebookColumnConfig>,
@@ -70,8 +109,12 @@ export function buildColumns(
   const categoryIds = new Set(settings.categories.map((c) => c.id));
   const firstCategory = settings.categories[0]?.id ?? '';
   const out: GradebookColumn[] = [];
-  for (const [sessionId, list] of bySession) {
-    const head = list.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a));
+  for (const [sessionId, all] of bySession) {
+    const session = all.find(isSessionRow);
+    const list = all.filter((r) => !isSessionRow(r));
+    if (list.length === 0 && session?.missedAt === undefined) continue;
+    const head = all.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a));
+    const dueAt = session ? classDueAt(session, rosterId) : head.dueAt;
     const config = configs.get(sessionId) ?? null;
     const completionOnly =
       isCompletionOnly(head.kind) && !list.some(isScoredMiniAppRow);
@@ -89,6 +132,15 @@ export function buildColumns(
         hasUnpublished = true;
       }
     }
+    const opened = new Set(list.map((r) => r.studentUid));
+    hasUnpublished ||=
+      !completionOnly &&
+      [...marks.values()].some((mark) => {
+        if (mark.sessionId !== sessionId || !mark.override) return false;
+        if (opened.has(mark.studentUid)) return false;
+        const derived = unopenedRow(session, mark.studentUid, { mark });
+        return !!derived?.assigned && !isPublishedFor(derived, mark);
+      });
     const rowMaxes = list
       .map((r) => r.max)
       .filter((m): m is number => typeof m === 'number' && m > 0);
@@ -96,10 +148,14 @@ export function buildColumns(
       sessionId,
       kind: head.kind,
       title: head.title,
-      dueAt: head.dueAt,
-      closeAt: head.closeAt,
-      sortAt: head.dueAt ?? head.openAt ?? head.createdAt,
-      max: config?.maxPointsOverride ?? mostCommon(rowMaxes),
+      dueAt,
+      closeAt: (session ?? head).closeAt,
+      sortAt: dueAt ?? head.openAt ?? head.createdAt,
+      max:
+        config?.maxPointsOverride ??
+        mostCommon(rowMaxes) ??
+        session?.max ??
+        null,
       config,
       categoryId:
         config?.category && categoryIds.has(config.category)
@@ -115,6 +171,58 @@ export function buildColumns(
     (a, b) => a.sortAt - b.sortAt || a.title.localeCompare(b.title)
   );
 }
+
+const ASSIGNED_AT_SUFFIX =
+  /\s-\s(?:\p{L}{3,9}\.?\s\d{1,2}|\d{1,2}\s\p{L}{3,9}\.?),?\s\d{1,2}:\d{2}(?:\s?[ap]\.?\s?m\.?)?$/iu;
+
+export function columnHeaderTitles(
+  columns: readonly Pick<
+    GradebookColumn,
+    'sessionId' | 'kind' | 'title' | 'dueAt'
+  >[]
+): Map<string, string> {
+  const fullTitle = (c: (typeof columns)[number]) =>
+    typeof c.title === 'string' ? c.title : '';
+  const shortTitle = (c: (typeof columns)[number]) =>
+    c.kind === 'video-activity'
+      ? fullTitle(c).replace(ASSIGNED_AT_SUFFIX, '')
+      : fullTitle(c);
+  const headerKey = (c: (typeof columns)[number]) =>
+    `${shortTitle(c)}\n${c.dueAt === null ? '' : localDateKey(c.dueAt).slice(5)}`;
+  const uses = new Map<string, number>();
+  for (const c of columns)
+    uses.set(headerKey(c), (uses.get(headerKey(c)) ?? 0) + 1);
+  return new Map(
+    columns.map((c) => [
+      c.sessionId,
+      uses.get(headerKey(c)) === 1 ? shortTitle(c) : fullTitle(c),
+    ])
+  );
+}
+
+export const videoAssignmentTitles = (
+  assignments: readonly {
+    id: string;
+    className?: string;
+    activityTitle?: string;
+  }[]
+): Map<string, string> =>
+  columnHeaderTitles(
+    assignments.map((a) => ({
+      sessionId: a.id,
+      kind: 'video-activity',
+      title: a.className ?? a.activityTitle ?? '',
+      dueAt: null,
+    }))
+  );
+
+export const videoClassLine = (
+  assignment: { id: string; className?: string; activityTitle?: string },
+  titles: ReadonlyMap<string, string>
+): string | undefined => {
+  const short = assignment.className && titles.get(assignment.id);
+  return short === assignment.activityTitle ? undefined : short;
+};
 
 export function localDateKey(ms: number): string {
   const d = new Date(ms);

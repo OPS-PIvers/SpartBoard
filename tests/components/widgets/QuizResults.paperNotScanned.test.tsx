@@ -166,6 +166,16 @@ describe('QuizResults — written answers on paper', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('does not flag a response imported from a full paper sheet', () => {
+    const fullPaper = {
+      ...makeResponse('2222', ['a', 'b']),
+      paperBatchId: 'full-batch',
+      paperSeat: 2,
+    } as QuizResponse;
+    renderStudents([fullPaper], { paperWrittenQuestionIds: ['q2'] });
+    expect(screen.queryByText('Paper not scanned')).not.toBeInTheDocument();
+  });
+
   it('shows nothing on a session without paper written answers', () => {
     renderStudents([makeResponse('2222', ['a', 'b'])]);
     expect(screen.queryByText('Paper not scanned')).not.toBeInTheDocument();

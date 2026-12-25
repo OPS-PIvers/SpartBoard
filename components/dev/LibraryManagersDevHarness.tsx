@@ -1,5 +1,4 @@
 import { AuthContext } from '@/context/AuthContextValue';
-import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import { BellReminderCard } from '@/components/common/library/assigned/BellReminderCard';
 import type {
   BellCard,
@@ -40,6 +39,7 @@ import {
   ASSIGNED_ROSTERS,
   HELD_NAMES,
   HELD_REF_KEYS,
+  ASSIGNED_LOADERS,
   loadAssignedQuiz,
   VA_ASSIGNED_FIXTURES,
   VA_ASSIGNED_QUESTIONS,
@@ -648,6 +648,7 @@ export const QuizView: React.FC<{
                 rosters: ASSIGNED_ROSTERS,
                 assignments: ASSIGNED_FIXTURES,
                 onLoadQuizData: loadAssignedQuiz,
+                assignedLoaders: ASSIGNED_LOADERS,
                 onArchiveDeleteMany: bulkNoop,
                 onArchivePublishMany: (list: unknown[]) =>
                   setBulkPub(list.length),
@@ -889,15 +890,6 @@ export const MiniAppView: React.FC<{ assigned?: boolean }> = ({
       {edit.dialog}
       {monitoring && (
         <MiniAppSubmissionsMonitor
-          pageViews={
-            new URLSearchParams(window.location.search).has('page') ? (
-              <AssignmentPageViews
-                view="students"
-                onView={() => undefined}
-                tourWidgetType="miniApp"
-              />
-            ) : undefined
-          }
           session={
             {
               id: monitoring.sessionId,
@@ -1172,7 +1164,10 @@ const HeldDialogPreview: React.FC = () => {
   return (
     <AssignedHeldDialog
       run={{ id: 'mitosis' }}
+      classKey={null}
       classLabel="Period 2"
+      periodAccess={undefined}
+      rosters={[]}
       students={HELD_PREVIEW}
       edit={{
         teacherUid: 'mock-user-id',
@@ -1262,7 +1257,7 @@ export const WritingAssignedView: React.FC = () => {
           assignedLayout
         >
           <WritingAssignedTab
-            split={canAccessFeature('assignment-page')}
+            page={canAccessFeature('assignment-page')}
             records={WRITING_ASSIGNED_FIXTURES}
             loading={false}
             rosters={ASSIGNED_ROSTERS}

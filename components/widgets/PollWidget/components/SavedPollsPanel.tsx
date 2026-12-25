@@ -108,7 +108,7 @@ export const SavedPollsPanel: React.FC<SavedPollsPanelProps> = ({
         </Button>
       </div>
       {savedLibrary.length === 0 ? (
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-500">
           {t('widgetSettings.poll.noSavedPolls')}
         </p>
       ) : (
@@ -125,7 +125,7 @@ export const SavedPollsPanel: React.FC<SavedPollsPanelProps> = ({
               <span className="flex-1 min-w-0 text-xs font-semibold text-slate-700 wrap-anywhere">
                 {p.name}
               </span>
-              <span className="shrink-0 text-xxs text-slate-400 tabular-nums">
+              <span className="shrink-0 text-xxs text-slate-500 tabular-nums">
                 {t('widgetSettings.poll.questionCount', {
                   count: p.questions.length,
                 })}

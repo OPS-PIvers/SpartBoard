@@ -422,6 +422,7 @@ export const AssignAvailabilitySection: React.FC<{
   eachClass?: boolean;
   sharedOpens?: boolean;
   cqScaled?: boolean;
+  noTopRule?: boolean;
   workKind?: WorkKind;
   onWorkKindChange?: (next: WorkKind, availability: AssignAvailability) => void;
 }> = ({
@@ -432,6 +433,7 @@ export const AssignAvailabilitySection: React.FC<{
   eachClass: eachClassAllowed = true,
   sharedOpens = false,
   cqScaled,
+  noTopRule = false,
   workKind,
   onWorkKindChange,
 }) => {
@@ -457,7 +459,9 @@ export const AssignAvailabilitySection: React.FC<{
       : [];
 
   return (
-    <div className="space-y-2.5 border-t border-slate-200/70 pt-3">
+    <div
+      className={`space-y-2.5 ${noTopRule ? '' : 'border-t border-slate-200/70 pt-3'}`}
+    >
       <div className="flex items-center justify-between gap-2">
         <span
           className={`flex items-center gap-2 font-bold text-brand-blue-dark ${cqScaled ? '' : 'text-sm'}`}
@@ -484,7 +488,7 @@ export const AssignAvailabilitySection: React.FC<{
                     : { all: value.all, allowLate: value.allowLate }
                 )
               }
-              className={`appearance-none bg-transparent pr-4 font-semibold text-brand-blue-primary focus:outline-hidden ${cqScaled ? '' : 'text-xs'}`}
+              className={`appearance-none bg-transparent pr-4 font-semibold text-brand-blue-primary rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${cqScaled ? '' : 'text-xs'}`}
               style={scaledFont(cqScaled, 12, 4.5)}
             >
               <option value="all">

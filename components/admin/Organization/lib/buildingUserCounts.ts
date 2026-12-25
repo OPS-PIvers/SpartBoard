@@ -10,7 +10,7 @@ export function withDerivedUserCounts(
 ): BuildingRecord[] {
   const counts = new Map<string, number>();
   for (const u of users) {
-    if (u.status === 'inactive') continue;
+    if (u.status !== 'active') continue;
     for (const id of canonicalizeBuildingIds(u.buildingIds)) {
       counts.set(id, (counts.get(id) ?? 0) + 1);
     }

@@ -10,7 +10,6 @@ import {
   deleteDoc,
   deleteField,
   doc,
-  FieldPath,
   onSnapshot,
   getDoc,
   getDocs,
@@ -222,6 +221,7 @@ import {
   publishSubmitLevelWrites,
 } from './quizAssignments/sessionPatch';
 
+import { reopenFields } from './quizAssignments/reopenFields';
 import { convertQuizToPerClass } from './quizAssignments/perClassConversion';
 import { quizGradeDoc, quizGradeRef } from './quizAssignments/gradeDocs';
 import {
@@ -274,8 +274,6 @@ export type {
   ResponseGradingContext,
 } from './quizAssignments/publishGrading';
 import { librarySharePath } from '@/utils/shareRoutes';
-
-const REOPEN_PASS_MS = 365 * 24 * 60 * 60 * 1000;
 
 const SHARED_ASSIGNMENTS_COLLECTION = 'shared_assignments';
 
@@ -1086,7 +1084,7 @@ export const useQuizAssignments = (
   const reopenForStudents = useCallback<
     UseQuizAssignmentsResult['reopenForStudents']
   >(
-    async (assignmentId, { uids, letInUids, rosters = [] }) => {
+    async (assignmentId, { uids, letInUids, until, rosters = [] }) => {
       if (!userId) throw new Error('Not authenticated');
       const live = assignmentsRef.current.find((a) => a.id === assignmentId);
       const periodAccess =
@@ -1094,37 +1092,19 @@ export const useQuizAssignments = (
         (await convertQuizToPerClass(userId, assignmentId, rosters, orgId));
       if (!periodAccess) throw new Error('Could not reopen for these students');
       await liftExpiredQuizClose(userId, assignmentId, setAssignmentTargets);
-      const now = Date.now();
-      const until = now + REOPEN_PASS_MS;
-      const rows: unknown[] = [];
-      for (const key of Object.keys(periodAccess ?? {}))
-        rows.push(
-          new FieldPath('periodAccess', key, 'state'),
-          'paused',
-          new FieldPath('periodAccess', key, 'pausedAt'),
-          now
-        );
-      const picks = [new FieldPath('reopenedFor'), uids];
-      const passes = letInUids.flatMap((uid) => [
-        new FieldPath('studentAccess', uid),
+      const fields = reopenFields(live, periodAccess, {
+        uids,
+        letInUids,
         until,
-        new FieldPath('studentAccessFrom', uid),
-        deleteField(),
-      ]);
+      });
       const batch = writeBatch(db);
-      const [f, v, ...rest] = [...picks, ...rows, ...passes];
       batch.update(
         doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId),
-        f as FieldPath,
-        v,
-        ...rest
+        ...fields.session
       );
-      const [af, av, ...arest] = [...picks, ...rows];
       batch.update(
         doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId),
-        af as FieldPath,
-        av,
-        ...arest
+        ...fields.assignment
       );
       await batch.commit();
       await resumeAssignment(assignmentId);

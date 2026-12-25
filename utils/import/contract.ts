@@ -13,6 +13,13 @@ export const IMPORT_MAX_INBOX_ITEMS = 200;
 export const IMPORT_READER_FAILURES_COLLECTION = 'import_reader_failures';
 export const IMPORT_READER_FAILURE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
+export const LMS_EXPORT_PLATFORM = 'lms-export';
+export const LMS_EXPORT_FAILURE_REASONS = {
+  'not-an-export': 'The file isn’t an LMS export.',
+  'no-questions': 'No questions were found in the export.',
+} as const;
+export type LmsExportFailureReason = keyof typeof LMS_EXPORT_FAILURE_REASONS;
+
 export const IMPORT_SEND_BLOCK_LIST_DOC = 'import_send_block_list';
 export const IMPORT_MAX_BLOCK_PATTERNS = 200;
 export const IMPORT_MAX_BLOCK_PATTERN_CHARS = 300;

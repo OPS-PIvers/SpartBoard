@@ -1,5 +1,9 @@
 import { createContext, useContext, useMemo } from 'react';
 import {
+  videoAssignmentTitles,
+  videoClassLine,
+} from '@/utils/gradebook/gradebookModel';
+import {
   useQuizAssignments,
   type UseQuizAssignmentsResult,
 } from '@/hooks/useQuizAssignments';
@@ -12,12 +16,14 @@ import { useActivityWallAssignments } from '@/hooks/useActivityWallAssignments';
 import type {
   AssignmentKind,
   ClassRoster,
+  AccessMode,
   PeriodAccess,
   QuizData,
   QuizAssignment,
   QuizMetadata,
   StudentOverride,
   StudentTargetRef,
+  WritingAssignmentRecord,
 } from '@/types';
 
 export type { AssignmentKind };
@@ -51,6 +57,8 @@ export interface UnifiedAssignmentRow {
   syncGroupId?: string;
   flashcardKind?: 'check' | 'study';
   periodAccess?: Record<string, PeriodAccess>;
+  accessMode?: AccessMode;
+  dueAtByClassId?: Record<string, number>;
 }
 
 export interface UnifiedAssignmentSources {
@@ -122,6 +130,41 @@ export function quizAssignmentRow(
   };
 }
 
+export function writingAssignmentRow(
+  a: WritingAssignmentRecord,
+  rosterNamesById: Map<string, string>
+): UnifiedAssignmentRow {
+  return {
+    id: a.id,
+    kind: 'writing',
+    title: a.title,
+    className:
+      (a.rosterIds ?? []).some((id) => rosterNamesById.has(id)) ||
+      !a.periodNames?.length
+        ? resolveClassName(undefined, a.rosterIds, rosterNamesById)
+        : a.periodNames.join(', '),
+    status: a.status === 'ended' ? 'inactive' : 'active',
+    targetMode: a.targetMode === 'students' ? 'students' : 'class',
+    targetSkippedCount: a.targetSkippedCount ?? 0,
+    openAt: a.openAt,
+    closeAt: a.closeAt,
+    dueAt: a.dueAt,
+    ...(a.dueLocks ? { dueLocks: true } : {}),
+    createdAt: a.createdAt,
+    sessionId: a.sessionId,
+    rosterIds: a.rosterIds,
+    periodNames: a.periodNames,
+    classIds: a.classIds,
+    targetStudents: a.targetStudents,
+    excludedTargets: a.excludedTargets,
+    overridesBySourcedId: a.overridesBySourcedId,
+    removedStudentRefs: a.removedStudentRefs,
+    ...(a.periodAccess ? { periodAccess: a.periodAccess } : {}),
+    ...(a.accessMode ? { accessMode: a.accessMode } : {}),
+    ...(a.dueAtByClassId ? { dueAtByClassId: a.dueAtByClassId } : {}),
+  };
+}
+
 export const useUnifiedAssignments = (
   userId: string | undefined,
   rosters: ClassRoster[],
@@ -163,16 +206,22 @@ export const useUnifiedAssignments = (
       quizAssignmentRow(a, rosterNamesById)
     );
 
+    const videoTitles = videoAssignmentTitles(va.assignments);
     const vaRows: UnifiedAssignmentRow[] = va.assignments.map((a) => ({
       id: a.id,
       kind: 'video-activity',
       title: a.activityTitle,
-      className: resolveClassName(a.className, a.rosterIds, rosterNamesById),
+      className: resolveClassName(
+        videoClassLine(a, videoTitles),
+        a.rosterIds,
+        rosterNamesById
+      ),
       status: a.status,
       targetMode: a.targetMode === 'students' ? 'students' : 'class',
       targetSkippedCount: a.targetSkippedCount ?? 0,
       openAt: a.openAt,
       closeAt: a.closeAt,
+      ...(a.dueAt != null ? { dueAt: a.dueAt } : {}),
       createdAt: a.createdAt,
       sessionId: a.id,
       rosterIds: a.rosterIds,
@@ -196,6 +245,7 @@ export const useUnifiedAssignments = (
       targetSkippedCount: a.targetSkippedCount ?? 0,
       openAt: a.openAt,
       closeAt: a.closeAt,
+      ...(a.dueAt != null ? { dueAt: a.dueAt } : {}),
       createdAt: a.createdAt,
       sessionId: a.sessionId,
       rosterIds: a.rosterIds,
@@ -217,6 +267,7 @@ export const useUnifiedAssignments = (
         targetSkippedCount: a.targetSkippedCount ?? 0,
         openAt: a.openAt,
         closeAt: a.closeAt,
+        ...(a.dueAt != null ? { dueAt: a.dueAt } : {}),
         createdAt: a.createdAt,
         sessionId: a.sessionId,
         rosterIds: a.rosterIds,
@@ -243,6 +294,7 @@ export const useUnifiedAssignments = (
         targetSkippedCount: a.targetSkippedCount ?? 0,
         openAt: a.openAt,
         closeAt: a.closeAt,
+        ...(a.dueAt != null ? { dueAt: a.dueAt } : {}),
         createdAt: a.createdAt,
         sessionId: a.sessionId,
         rosterIds: a.rosterIds,
@@ -257,33 +309,9 @@ export const useUnifiedAssignments = (
       })
     );
 
-    const writingRows: UnifiedAssignmentRow[] = writing.records.map((a) => ({
-      id: a.id,
-      kind: 'writing',
-      title: a.title,
-      className:
-        (a.rosterIds ?? []).some((id) => rosterNamesById.has(id)) ||
-        !a.periodNames?.length
-          ? resolveClassName(undefined, a.rosterIds, rosterNamesById)
-          : a.periodNames.join(', '),
-      status: a.status === 'ended' ? 'inactive' : 'active',
-      targetMode: a.targetMode === 'students' ? 'students' : 'class',
-      targetSkippedCount: a.targetSkippedCount ?? 0,
-      openAt: a.openAt,
-      closeAt: a.closeAt,
-      dueAt: a.dueAt,
-      ...(a.dueLocks ? { dueLocks: true } : {}),
-      createdAt: a.createdAt,
-      sessionId: a.sessionId,
-      rosterIds: a.rosterIds,
-      periodNames: a.periodNames,
-      classIds: a.classIds,
-      targetStudents: a.targetStudents,
-      excludedTargets: a.excludedTargets,
-      overridesBySourcedId: a.overridesBySourcedId,
-      removedStudentRefs: a.removedStudentRefs,
-      ...(a.periodAccess ? { periodAccess: a.periodAccess } : {}),
-    }));
+    const writingRows = writing.records.map((a) =>
+      writingAssignmentRow(a, rosterNamesById)
+    );
 
     const wallRows: UnifiedAssignmentRow[] = activityWall.assignments.map(
       (a) => ({

@@ -107,6 +107,7 @@ import { getResponseDocKey, type ResponseDocKey } from '@/hooks/useQuizSession';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import {
+  awaitingGradeQuestionIds,
   buildPinToNameMap,
   buildPinToExportNameMap,
   buildScoreboardTeams,
@@ -355,8 +356,7 @@ function buildSchemaMismatchMessage(
 }
 
 interface QuizResultsProps {
-  pageViews?: React.ReactNode;
-  openGraderOnEnter?: boolean;
+  openGraderOnEnter?: boolean | GraderTarget;
   onGraderClose?: () => void;
   quiz: QuizData;
   responses: QuizResponse[];
@@ -377,6 +377,8 @@ interface QuizResultsProps {
     rubric: import('@/types').Rubric
   ) => Promise<void>;
   initialExportUrl?: string | null;
+  initialPeriod?: string;
+  onPeriodChange?: (period: string) => void;
   plcSheetUrl?: string | null;
   onExportUrlSaved?: (url: string) => Promise<void> | void;
   initialExportedResponseIds?: string[] | null;
@@ -429,7 +431,7 @@ const writeHideNames = (uid: string | undefined, on: boolean): void => {
 
 const responseDocKeyString = (r: QuizResponse): string => getResponseDocKey(r);
 
-type GraderTarget = {
+export type GraderTarget = {
   questionId: string;
   responseKey: string;
   attempt?: number;
@@ -453,7 +455,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   responses: rawResponses,
   config,
   onBack,
-  pageViews,
   openGraderOnEnter,
   onGraderClose,
   tabWarningsEnabled,
@@ -467,6 +468,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   onSaveRubric,
   onAttachRubric,
   initialExportUrl,
+  initialPeriod = 'all',
+  onPeriodChange,
   plcSheetUrl: assignmentPlcSheetUrl,
   onExportUrlSaved,
   initialExportedResponseIds,
@@ -675,7 +678,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   const [updatingSheet, setUpdatingSheet] = useState(false);
   const [exportError, setExportError] = useState<ExportErrorState | null>(null);
   const [showGrader, setShowGrader] = useState(!!openGraderOnEnter);
-  const [graderTarget, setGraderTarget] = useState<GraderTarget | undefined>();
+  const [graderTarget, setGraderTarget] = useState<GraderTarget | undefined>(
+    typeof openGraderOnEnter === 'object' ? openGraderOnEnter : undefined
+  );
   const [hideNames, setHideNames] = useState(() => readHideNames(user?.uid));
   const toggleHideNames = () => {
     const next = !hideNames;
@@ -755,12 +760,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   // every targeted period (not just `classIds[0]`). The fallback to
   // `[session.classId]` keeps single-class sessions working. For legacy
   // code+PIN sessions both maps are empty and pinToName handles display.
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps on classIds/classId keep the array stable across session updates
+  const targetedClassIds = session?.classIds;
+  const targetedClassId = session?.classId;
   const sessionClassIds = useMemo(() => {
-    if (session?.classIds && session.classIds.length > 0)
-      return session.classIds;
-    return session?.classId ? [session.classId] : [];
-  }, [session?.classIds, session?.classId]);
+    if (targetedClassIds && targetedClassIds.length > 0)
+      return targetedClassIds;
+    return targetedClassId ? [targetedClassId] : [];
+  }, [targetedClassIds, targetedClassId]);
   const {
     byStudentUid: classLinkNames,
     targetRefKeyByStudentUid,
@@ -1107,7 +1113,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     );
   };
 
-  const [periodFilter, setPeriodFilter] = useState<string>('all');
+  const [pickedPeriod, setPickedPeriod] = useState<string>(initialPeriod);
+  const setPeriodFilter = (period: string) => {
+    setPickedPeriod(period);
+    onPeriodChange?.(period);
+  };
   const availablePeriods = useMemo(() => {
     const periods = new Set<string>();
     for (const r of responses) {
@@ -1115,6 +1125,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     }
     return Array.from(periods).sort();
   }, [responses]);
+  const periodFilter = availablePeriods.includes(pickedPeriod)
+    ? pickedPeriod
+    : 'all';
 
   const filteredResponses = useMemo(
     () =>
@@ -1149,6 +1162,37 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       ),
     [filteredScoreable, quiz.questions, session, fibGrading, finalPctFor]
   );
+  const averageNote = useMemo(() => {
+    if (
+      (filteredAvgScore === null || !avgIsProvisional) &&
+      avgSkippedAwaiting === 0
+    )
+      return null;
+    const written = new Set(
+      quiz.questions
+        .filter((q) => !isTeacherScored(q) && !q.recording)
+        .map((q) => q.id)
+    );
+    const owesWritten = filteredScoreable.some((r) =>
+      [
+        ...awaitingGradeQuestionIds(
+          r,
+          quiz.questions,
+          session?.paperWrittenQuestionIds,
+          fibGrading
+        ),
+      ].some((id) => written.has(id))
+    );
+    return owesWritten ? 'Written answers need grading.' : 'Needs grading';
+  }, [
+    filteredAvgScore,
+    avgIsProvisional,
+    avgSkippedAwaiting,
+    filteredScoreable,
+    quiz.questions,
+    session,
+    fibGrading,
+  ]);
   const firstTryAccuracy = useMemo(
     () => (isGame ? classFirstTryAccuracy(filteredCompleted) : null),
     [isGame, filteredCompleted]
@@ -1709,6 +1753,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcMode: exportsToSharedSheet,
         plcSheetUrl: sharedSheetUrl ?? undefined,
         fibGrading,
+        countBlanks: true,
         paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
         timeAway: canAccessFeature('tab-away-timer'),
         sections: subtotalSections(
@@ -1829,6 +1874,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           plcMode: false,
           plcSheetUrl: undefined,
           fibGrading,
+          countBlanks: true,
           paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
           timeAway: canAccessFeature('tab-away-timer'),
         }
@@ -2334,20 +2380,16 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             />
           )}
         </button>
-        {!pageViews && (
-          <span
-            className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
-            style={{
-              fontSize:
-                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-            }}
-          >
-            Results
-          </span>
-        )}
+        <span
+          className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+          }}
+        >
+          Results
+        </span>
       </div>
-      {effectiveScreen === 'home' && pageViews}
 
       {session?.launchedBy && (
         <div
@@ -2496,8 +2538,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                     : `${filteredCompleted.length} of ${filteredResponses.length} students finished`
                 }
                 note={
-                  (filteredAvgScore !== null && avgIsProvisional) ||
-                  avgSkippedAwaiting > 0 ? (
+                  averageNote ? (
                     <p
                       className="font-sans font-semibold text-amber-800"
                       style={{
@@ -2505,7 +2546,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                           'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
-                      Written answers need grading.
+                      {averageNote}
                     </p>
                   ) : undefined
                 }
@@ -3141,6 +3182,7 @@ const EMPTY_QUESTION_STAT: QuestionStat = {
   answered: 0,
   autoTotal: 0,
   correct: 0,
+  noAnswer: 0,
   manualTotal: 0,
   graded: 0,
   scoredCount: 0,
@@ -3511,7 +3553,28 @@ const QuestionDrilldownPanel: React.FC<{
   const columns = OUTCOME_COLUMNS.filter(
     (c) => c.key !== 'partial' || outcomes.partial.length > 0
   );
-  const strips = OUTCOME_STRIPS.filter((s) => outcomes[s.key].length > 0);
+  const strips = (
+    drilldown.notScored
+      ? distribution.kind === 'none'
+        ? [
+            {
+              key: 'answered',
+              label: 'Answered',
+              students: drilldown.answeredBy ?? [],
+            },
+            {
+              key: 'noAnswer',
+              label: 'No answer',
+              students: drilldown.unansweredBy ?? [],
+            },
+          ]
+        : []
+      : OUTCOME_STRIPS.map((s) => ({ ...s, students: outcomes[s.key] }))
+  ).filter((s) => s.students.length > 0);
+  const nothingToShow =
+    drilldown.notScored === true &&
+    distribution.kind === 'none' &&
+    strips.length === 0;
   const scored = drilldown.notScored !== true;
   const rowProps = (key: string) => ({
     total: servedCount,
@@ -3534,7 +3597,7 @@ const QuestionDrilldownPanel: React.FC<{
           paddingTop: 'min(8px, 2cqmin)',
         }}
       >
-        {servedCount === 0 && (
+        {(servedCount === 0 || nothingToShow) && (
           <p className="font-sans text-brand-gray-primary" style={SMALL_TEXT}>
             No students have answered this question yet.
           </p>
@@ -3720,18 +3783,18 @@ const QuestionDrilldownPanel: React.FC<{
               className="font-sans font-semibold text-brand-gray-dark"
               style={SMALL_TEXT}
             >
-              {`${s.label} · ${outcomes[s.key].length}`}
+              {`${s.label} · ${s.students.length}`}
             </p>
             {showStudentNames && (
               <DrilldownNameList
-                students={outcomes[s.key]}
+                students={s.students}
                 formatStudentName={formatStudentName}
                 onOpenStudent={openStudent}
               />
             )}
             {selectStudents && (
               <SelectStudentsButton
-                students={outcomes[s.key]}
+                students={s.students}
                 onSelect={selectStudents}
               />
             )}
@@ -4845,7 +4908,8 @@ const StudentsScreen: React.FC<{
             scoreable &&
             r.status === 'completed' &&
             (session?.paperWrittenQuestionIds?.length ?? 0) > 0 &&
-            !r.paperWrittenBatchId;
+            !r.paperWrittenBatchId &&
+            !r.paperBatchId;
           const awaitingGrade =
             !paperNotScanned &&
             scoreable &&

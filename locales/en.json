@@ -33,6 +33,16 @@
     "error": "Error",
     "clearAll": "Clear All"
   },
+  "counts": {
+    "boards_one": "{{count}} board",
+    "boards_other": "{{count}} boards",
+    "folders_one": "{{count}} folder",
+    "folders_other": "{{count}} folders",
+    "groups_one": "{{count}} group",
+    "groups_other": "{{count}} groups",
+    "widgets_one": "{{count}} widget",
+    "widgets_other": "{{count}} widgets"
+  },
   "boardNav": {
     "previous": "Previous board",
     "next": "Next board",
@@ -218,6 +228,8 @@
       "actionsMenu": "Class actions",
       "linkedGoogleClassroom": "Linked to Google Classroom",
       "actionsMenuFor": "Class actions for {{name}}",
+      "actionsMenuForNotLinked": "Class actions for {{name}} (not linked to ClassLink)",
+      "actionsMenuNotLinked": "Class actions (not linked to ClassLink)",
       "changeGoogleClassroomLink": "Change Google Classroom link",
       "movedToSidebar": "Classes moved to the sidebar",
       "openSidebar": "Open sidebar"
@@ -1216,6 +1228,7 @@
       "neverComputed": "Not yet",
       "questionsHeading": "Questions",
       "noQuestions": "No results yet.",
+      "tooFewStudents": "Results for each question show after 5 students submit.",
       "correctPercent": "{{percent}}% correct",
       "averagePointsPercent": "{{percent}}% of points",
       "notScored": "Not scored",
@@ -1640,6 +1653,7 @@
       "stopToEdit": "Stop voting to add, remove, or edit questions.",
       "editQuestion": "Edit question {{count}}",
       "editQuestionShowing": "Edit question {{count}} (showing on the board)",
+      "questionShowing": "{{question}} (showing on the board)",
       "showingMarkerHelp": "The green dot marks the question on the board.",
       "questionNumber": "Question {{count}}",
       "addQuestion": "Add question",
@@ -2251,7 +2265,7 @@
       }
     },
     "embed": {
-      "flaggedNotice": "This site can't be embedded, so it opens in a new tab.",
+      "flaggedNotice": "This site can't be embedded. It opens in a new tab.",
       "htmlLabel": "HTML / CSS / JS",
       "modeCodeOption": "Custom Code",
       "modeLabel": "Embed Type",
@@ -2578,6 +2592,7 @@
     "notebookImporting": "Importing lesson…",
     "notebookImportFailed": "Failed to import lesson",
     "notebookTooLarge": "Lesson file is too large (max {{limit}}MB)",
+    "courseImportOff": "“{{name}}” can’t be imported. Course import is turned off.",
     "classLink": {
       "fetchFailed": "Failed to fetch from ClassLink. Check console.",
       "imported": "Imported {{name}}",
@@ -2610,6 +2625,16 @@
     "fr": "Français"
   },
   "widgets": {
+    "faceEdit": {
+      "undo": "Undo",
+      "delete": "Delete",
+      "shownOn": "Shows on: {{days}}"
+    },
+    "url": {
+      "editLink": "Edit link",
+      "linkDeleted": "Link deleted",
+      "invalidUrl": "Enter a valid URL."
+    },
     "lunchCount": {
       "syncSuccess": "Menu synced from Nutrislice",
       "syncError": "Failed to sync menu",
@@ -2620,6 +2645,7 @@
       "noClassesBody": "Add a class in Classes first.",
       "emptyCustomTitle": "No names yet",
       "emptyCustomBody": "Add names in this widget's settings.",
+      "noClassSelected": "No class selected",
       "emptyClassTitle": "This class has no students",
       "menuUnavailable": "Menu not available",
       "left": "{{count}} left",
@@ -2651,7 +2677,12 @@
     },
     "schedule": {
       "startTimer": "Start Timer",
-      "startTimerUntil": "Start countdown timer until {{time}}"
+      "startTimerUntil": "Start countdown timer until {{time}}",
+      "editEvent": "Edit event",
+      "eventName": "Event name",
+      "eventNameMissing": "Enter an event name.",
+      "minutes": "Minutes",
+      "seconds": "Seconds"
     },
     "random": {
       "sendToScoreboard": "Send to Scoreboard",
@@ -2974,6 +3005,33 @@
       "tally_spins_one": "{{count}} spin",
       "tally_spins_other": "{{count}} spins",
       "clearTally": "Clear tally"
+    },
+    "stations": {
+      "editStation": "Edit station",
+      "title": "Title",
+      "titleMissing": "Enter a title.",
+      "description": "Description",
+      "maxStudents": "Max students",
+      "noLimit": "No limit",
+      "stationDeleted": "Station deleted"
+    },
+    "countdown": {
+      "edit": "Edit countdown",
+      "editTitle": "Edit title",
+      "dateMissing": "Enter a date."
+    },
+    "embed": {
+      "pasteLink": "Paste a link"
+    },
+    "specialistSchedule": {
+      "itemDeleted": "Item deleted",
+      "everyWeekday": "Every {{day}}",
+      "activityMissing": "Enter an activity.",
+      "startMissing": "Enter a start time.",
+      "repeats": "Repeats"
+    },
+    "checklist": {
+      "taskDeleted": "Task deleted"
     }
   },
   "boardBreadcrumb": {
@@ -3059,7 +3117,8 @@
   },
   "miniAppNotices": {
     "tooLargeToShare": "Some Mini Apps are too large to share. They will appear empty for others.",
-    "deletedFromLibrary": "This app was deleted from your library."
+    "deletedFromLibrary": "This app was deleted from your library.",
+    "unavailable": "This app can't be shown here."
   },
   "shareCollection": {
     "title": "Share Folder",
@@ -3747,6 +3806,8 @@
       "finalHighest": "Your highest attempt counts.",
       "finalAverage": "The average of your attempts counts.",
       "fullyCorrect": "{{correct}} of {{total}} fully correct",
+      "includesSubmitPoints_one": "Includes {{count}} point for submitting.",
+      "includesSubmitPoints_other": "Includes {{count}} points for submitting.",
       "pointsOf": "{{earned}} out of {{possible}} points",
       "writtenPending": "Your written response is still being graded. Check back soon.",
       "yourAnswers": "Your Answers",
@@ -3794,6 +3855,7 @@
     "cardBank": "Cards",
     "inCardBank": "{{name}}, in card bank",
     "inCategory": "{{name}}, in {{category}}",
+    "unusedCards": "Some cards might not be used.",
     "putInCategory": "Put card in {{category}}",
     "returnToCards": "Move card back to Cards",
     "cardDrag": {
@@ -3810,7 +3872,8 @@
       "position": "position {{n}}",
       "emptySlot": "Empty drop zone, {{position}}",
       "moveUp": "Move {{position}} up",
-      "moveDown": "Move {{position}} down"
+      "moveDown": "Move {{position}} down",
+      "keepOrder": "Keep this order"
     },
     "allItemsPlaced": "All items placed."
   },
@@ -4668,7 +4731,6 @@
     "description": "Description",
     "descriptionPlaceholder": "Add a description (optional)",
     "playMode": "How students move through it",
-    "selectStepHint": "Select a step on the slide or in the timeline to edit it.",
     "properties": "Properties",
     "closeProperties": "Close properties",
     "backToEditing": "Back to editing",
@@ -4822,7 +4884,7 @@
     "narrationAllDone_one": "Generated narration for {{count}} step.",
     "narrationAllDone_other": "Generated narration for {{count}} steps.",
     "narrationAllNothing": "Every step already has current narration.",
-    "narrationAllHint": "Steps with your own recording and steps that are up to date are left as they are.",
+    "narrationAllHint": "Skips recorded and up-to-date steps.",
     "narrationAllFailed_one": "Stopped after {{count}} step because narration couldn't be generated. Try again.",
     "narrationAllFailed_other": "Stopped after {{count}} steps because narration couldn't be generated. Try again.",
     "hubTitle": "Start with a slide",
@@ -4886,7 +4948,6 @@
     "autoAdvanceAuto": "Auto",
     "autoAdvanceHint": "Guided mode only. 0 waits for Next.",
     "hideMarker": "Always hide the marker",
-    "hideMarkerHint": "Students never see the marker. Useful in Explore mode when they should find the spot themselves.",
     "questionType": "Question type",
     "question_multiple-choice": "Multiple choice",
     "question_matching": "Matching",
@@ -4917,7 +4978,7 @@
     "calloutSide_below": "below",
     "calloutSide_left": "on the left",
     "calloutSide_right": "on the right",
-    "calloutDragHint": "Drag the callout on the slide to place it yourself.",
+    "calloutDragHint": "Drag the callout on the slide to move it.",
     "targetGroup": "Target",
     "playbackGroup": "Timing and marker",
     "mode_structured": "Structured",
@@ -4933,7 +4994,6 @@
     "pace_calm": "Calm",
     "paceDesc_calm": "Each step stays up about a third longer.",
     "welcomeToggle": "Show a welcome screen",
-    "welcomeHint": "Students see your message before they start, and the Start button reads \"Get started\".",
     "welcomeMessage": "Welcome message",
     "welcomePlaceholder": "What should students know before they begin?",
     "slideKind_image": "Image",
@@ -5008,13 +5068,13 @@
     "calloutResetSize": "Reset size",
     "calloutToPopover": "Change to text box",
     "calloutToTooltip": "Change to tooltip",
-    "calloutColour": "Colour",
+    "calloutColour": "Color",
     "calloutDeleteStep": "Delete step",
     "calloutWidthPct": "Width {{pct}}%",
     "calloutWidthAuto": "Auto width",
     "calloutScaleX": "{{scale}}×",
     "resetCalloutAll": "Reset all",
-    "calloutSizeHint": "Click the callout to resize it with its handles, or pick a colour.",
+    "calloutSizeHint": "Click the callout to resize or recolor it.",
     "editOnBoard": "Edit on the board",
     "editOnBoardFailed": "Couldn't save the tour, so the board editor didn't open.",
     "welcomeCard": "Welcome",
@@ -5037,7 +5097,6 @@
     "webTours": "Web tours",
     "noResults": "No matches for your search",
     "onboardingTask": "Open the Help center",
-    "footer": "Press <kbd>Ctrl/⌘</kbd> + <kbd>/</kbd> anytime to open Help",
     "tabs": {
       "shortcuts": "Shortcuts",
       "guides": "Guides"
@@ -5658,6 +5717,8 @@
     }
   },
   "studentAssignment": {
+    "deadLinkTitle": "This class link no longer works.",
+    "deadLinkBody": "Select your class from the list.",
     "excludedTitle": "This assignment is not for you",
     "excludedBody": "Your teacher did not assign this to you. Check with them if you think this is a mistake.",
     "attemptsLeft_one": "You have {{count}} attempt left.",
@@ -5666,12 +5727,13 @@
     "newAttempt": "New attempt",
     "tryAgainFailed": "Couldn't start a new attempt. Try again.",
     "absentTitle": "You're marked absent today",
-    "absentBody": "Your teacher can let you in. This page opens on its own."
+    "absentBody": "Your teacher can let you in. This page opens on its own.",
+    "reopened": "Reopened by your teacher"
   },
   "shareWithSub": {
     "title": "Share with a sub",
     "updateTitle": "Update what your sub sees",
-    "collectionSummary": "{{boards}} boards in {{sections}} groups.",
+    "collectionSummary": "{{boards}} in {{sections}}.",
     "updatingHint": "Saving updates what your sub sees. The link stays the same.",
     "building": "Building",
     "noBuildings": "No buildings available",
@@ -5715,10 +5777,10 @@
     },
     "panel": {
       "title": "Shared with subs",
-      "summary": "{{boards}} boards · {{subs}} · until {{date}}",
+      "summary": "{{boards}} · {{subs}} · until {{date}}",
       "namedSub": "{{count}} named sub",
       "namedSubs": "{{count}} named subs",
-      "summaryLater": "{{boards}} boards · {{subs}} · opens {{from}} · until {{date}}",
+      "summaryLater": "{{boards}} · {{subs}} · opens {{from}} · until {{date}}",
       "copyLink": "Copy link",
       "copied": "Link copied",
       "copyFailed": "Copy this link by hand: {{url}}",
@@ -5836,7 +5898,8 @@
     "keepWidgetsTitle_one": "Keep the widget from this tour?",
     "keepWidgetsTitle_other": "Keep the {{count}} widgets from this tour?",
     "putBoardBack": "Put my board back",
-    "keepWidgets": "Keep them",
+    "keepWidgets_one": "Keep it",
+    "keepWidgets_other": "Keep them",
     "stepFallbackTitle": "Next step",
     "exit": "Exit tour",
     "anchorMissing": "Couldn't find this on your screen. Try again, or skip this step.",
@@ -5857,7 +5920,6 @@
     "skip": "Skip",
     "showMeLive": "Show me live",
     "openGuides": "Open guides",
-    "liveHint": "Want to try it on your own board? The tour points at each button as you go.",
     "showMe": "Show me",
     "autoPlaying": "Playing each step for you",
     "yourTurn": "Your turn: click the highlighted spot",
@@ -6060,8 +6122,8 @@
       "recorded": "Answer recorded",
       "yourAnswer": "Your answer: {{answer}}",
       "change": "Change answer",
-      "matchPrompt": "Match each item on the left to its pair:",
-      "sortPrompt": "Drag or use arrows to put items in the correct order:",
+      "matchPrompt": "Match each pair.",
+      "sortPrompt": "Put these in order.",
       "selectPlaceholder": "-- select --",
       "submit": "Submit Answer",
       "correct": "Correct!",
@@ -6128,7 +6190,6 @@
     "retry": "Retry",
     "finished": {
       "title": "You're finished",
-      "body": "Submit your work when you're ready.",
       "submit": "Submit",
       "back": "Go back"
     },
@@ -6154,7 +6215,6 @@
     },
     "start": {
       "selectClass": "Select Your Class",
-      "whichPeriod": "Which class period are you in?",
       "steps_one": "{{count}} step",
       "steps_other": "{{count}} steps",
       "class": "Class",
@@ -6187,7 +6247,6 @@
       "body": "Keep this tab open. The activity appears here as soon as your teacher opens it.",
       "bodyOwn": "Keep this tab open. The activity appears here as soon as it’s open.",
       "paused": "Paused",
-      "closed": "Closed",
       "opens": "Opens {{day}} {{time}}"
     },
     "closed": {
@@ -6196,7 +6255,8 @@
     "pausedOverlay": {
       "title": "Paused for your class",
       "aloneTitle": "Stopped for now",
-      "body": "Keep this tab open to keep your answers."
+      "body": "Keep this tab open to keep your answers.",
+      "writingBody": "Keep this tab open to keep your writing."
     }
   },
   "glResults": {
@@ -6743,7 +6803,8 @@
     "tidyKeep": "Keep mine",
     "tidyUndo": "Undo",
     "tidyDone": "Tidied up.",
-    "tidyNoChange": "Nothing to tidy up."
+    "tidyNoChange": "Nothing to tidy up.",
+    "tidyFailed": "Couldn't tidy up. Try again."
   },
   "quizQuestionAudio": {
     "play": "Play audio",
@@ -6830,7 +6891,8 @@
     "quizStudent": {
       "common": {
         "responseSubmitted": "Response submitted.",
-        "drawRefused": "You no longer have access to this quiz."
+        "drawRefused": "You no longer have access to this quiz.",
+        "backToAssignments": "Back to Professional Learning"
       },
       "closed": {
         "submitFailed": "Couldn't submit. Check your connection and try again."
@@ -6870,6 +6932,7 @@
         "readyFlashcards": "Every card has reached the goal. Submit to finish this part."
       },
       "assignment": {
+        "back": "Back to Professional Learning",
         "unavailableBody": "Check the link and try again.",
         "closedBanner": "This Part closed on {{date}}. You can keep studying. Your progress no longer counts.",
         "endedBanner": "This Part has ended. You can keep studying. Your progress no longer counts.",

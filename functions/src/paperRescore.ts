@@ -28,6 +28,11 @@ export interface PaperRescoreDeps {
   downloadDriveFile: (accessToken: string, fileId: string) => Promise<Buffer>;
 }
 
+export type DriveQuizReader = Pick<
+  PaperRescoreDeps,
+  'db' | 'getAccessToken' | 'downloadDriveFile'
+>;
+
 type Rec = Record<string, unknown>;
 
 const isRec = (v: unknown): v is Rec =>
@@ -48,8 +53,8 @@ const hasGradeNeedingClient = (grading: unknown): boolean =>
     ([key, grade]) => key.includes('::') || rec(grade).excused === true
   );
 
-async function driveQuestions(
-  deps: PaperRescoreDeps,
+export async function driveQuestions(
+  deps: DriveQuizReader,
   teacherUid: string,
   assignment: Rec
 ): Promise<unknown[] | null> {

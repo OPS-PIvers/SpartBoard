@@ -196,7 +196,7 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
     >
       <div className="space-y-3 p-1">
         {loading && (
-          <div className="flex items-center gap-2 text-slate-400 text-sm">
+          <div className="flex items-center gap-2 text-slate-500 text-sm">
             <Spinner size="sm" />
             {t('templatePicker.loading', {
               defaultValue: 'Loading templates…',

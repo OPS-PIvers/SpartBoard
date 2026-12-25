@@ -59,7 +59,7 @@ export const CalendarAgenda: React.FC<CalendarAgendaProps> = ({
   }, [pastCount]);
 
   const rule = `color-mix(in srgb, ${fontColor} 14%, transparent)`;
-  const muted = `color-mix(in srgb, ${fontColor} 60%, transparent)`;
+  const muted = `color-mix(in srgb, ${fontColor} 75%, transparent)`;
 
   return (
     <>

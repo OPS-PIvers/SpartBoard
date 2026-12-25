@@ -15,6 +15,7 @@ import {
   WidgetLayout,
   WidgetOutput,
 } from '@/types';
+import { RETIRED_TOOLS, TOOLS } from '@/config/tools';
 
 describe('widgetHelpers', () => {
   describe('isWidgetLayout', () => {
@@ -75,42 +76,46 @@ describe('widgetHelpers', () => {
       expect(getTitle(widget, permission)).toBe('Teacher Title');
     });
 
-    it('returns "Noise Meter" for sound widget', () => {
-      const widget = { type: 'sound' } as WidgetData;
-      expect(getTitle(widget)).toBe('Noise Meter');
-    });
-
-    it('returns "Task List" for checklist widget', () => {
-      const widget = { type: 'checklist' } as WidgetData;
-      expect(getTitle(widget)).toBe('Task List');
-    });
-
-    it('returns "App Manager" for miniApp widget', () => {
-      const widget = { type: 'miniApp' } as WidgetData;
-      expect(getTitle(widget)).toBe('App Manager');
-    });
-
-    it('returns "Notebook Viewer" for smartNotebook widget', () => {
-      const widget = { type: 'smartNotebook' } as WidgetData;
-      expect(getTitle(widget)).toBe('Notebook Viewer');
+    it('trims the admin name and skips a blank one', () => {
+      const widget = { type: 'lunchCount' } as WidgetData;
+      expect(
+        getTitle(widget, { displayName: ' Lunch Time ' } as FeaturePermission)
+      ).toBe('Lunch Time');
+      expect(getTitle(widget, { displayName: '  ' } as FeaturePermission)).toBe(
+        'Lunch'
+      );
     });
 
     it.each([
-      { type: 'random', expectedTitle: 'Selector' },
-      { type: 'expectations', expectedTitle: 'Expectations' },
-      { type: 'calendar', expectedTitle: 'Class Events' },
-      { type: 'lunchCount', expectedTitle: 'Lunch Orders' },
-      { type: 'classes', expectedTitle: 'Class Roster' },
-      { type: 'sticker', expectedTitle: 'Sticker' },
-      { type: 'seating-chart', expectedTitle: 'Seating Chart' },
-      { type: 'talking-tool', expectedTitle: 'Student Discourse' },
-    ])(
-      'returns "$expectedTitle" for $type widget',
-      ({ type, expectedTitle }) => {
-        const widget = { type } as WidgetData;
-        expect(getTitle(widget)).toBe(expectedTitle);
-      }
-    );
+      ['lunchCount', 'Lunch'],
+      ['checklist', 'Tasks'],
+      ['sound', 'Noise'],
+      ['random', 'Random'],
+      ['calendar', 'Events'],
+      ['miniApp', 'Mini Apps'],
+      ['classes', 'Class'],
+      ['seating-chart', 'Seating'],
+      ['smartNotebook', 'Notebook'],
+      ['starter-pack', 'Starter Packs'],
+      ['talking-tool', 'Student Discourse'],
+      ['expectations', 'Expectations'],
+    ])('calls a %s widget %s, as the Dock does', (type, name) => {
+      expect(getTitle({ type } as WidgetData)).toBe(name);
+    });
+
+    it.each(
+      [...TOOLS, ...RETIRED_TOOLS]
+        .filter((tool) => !tool.type.startsWith('catalyst'))
+        .map((tool) => [tool.type, tool.label] as const)
+    )('never names %s differently from the Dock', (type, label) => {
+      expect(getTitle({ type, config: {} } as unknown as WidgetData)).toBe(
+        label
+      );
+    });
+
+    it('names a placed sticker Sticker', () => {
+      expect(getTitle({ type: 'sticker' } as WidgetData)).toBe('Sticker');
+    });
 
     it('returns correct title for catalyst-instruction widget', () => {
       const widget1 = {
@@ -151,14 +156,28 @@ describe('widgetHelpers', () => {
       expect(getTitle(widget2)).toBe('Quiz');
     });
 
-    it('returns "Starter Pack" for starter-pack widget', () => {
-      const widget = { type: 'starter-pack' } as WidgetData;
-      expect(getTitle(widget)).toBe('Starter Pack');
-    });
-
     it('returns "Timer" for time-tool widget', () => {
       const widget = { type: 'time-tool' } as WidgetData;
       expect(getTitle(widget)).toBe('Timer');
+    });
+
+    it.each([
+      ['numberLine', 'Number Line'],
+      ['mathTools', 'Math'],
+      ['qr', 'QR'],
+      ['url', 'Links'],
+      ['concept-web', 'Concept Web'],
+      ['work-symbols', 'Work Symbols'],
+      ['need-do-put-then', 'Need / Do / Put / Then'],
+    ])('names a %s widget the way the dock does', (type, expected) => {
+      expect(getTitle({ type } as WidgetData)).toBe(expected);
+    });
+
+    it('spells out an id the dock has no name for', () => {
+      expect(getTitle({ type: 'blooms-detail' } as WidgetData)).toBe(
+        'Blooms Detail'
+      );
+      expect(getTitle({ type: 'mathTool' } as WidgetData)).toBe('Math Tool');
     });
 
     it('returns capitalized type for other widgets', () => {

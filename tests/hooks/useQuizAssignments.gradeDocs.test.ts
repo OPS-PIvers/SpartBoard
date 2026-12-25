@@ -14,6 +14,7 @@ import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { acceptFibAnswer } from '@/hooks/quizAcceptFibAnswer';
 import {
   applySectionCounts,
+  sessionNeedsCounts,
   saveCountedChoices,
 } from '@/hooks/quizCountedChoicesWrite';
 import {
@@ -475,6 +476,39 @@ describe('rescoring writers write the grade doc beside the response', () => {
     expect(last('set', `${GRADES}/k1`)).toMatchObject({
       score: response?.score,
       attempt: 2,
+    });
+  });
+
+  it('a new count reaches earlier work together with its parts', async () => {
+    docs[SESSION] = {
+      ...docs[SESSION],
+      sections: [
+        {
+          id: 'sec',
+          title: 'Part A',
+          chooseCount: 2,
+          questionIds: ['q0', 'q1', 'q2'],
+        },
+      ],
+    };
+    const changes = new Map([['sec', { chooseCount: 1 }]]);
+    const quiz = {
+      ...quizData,
+      questions: ['q0', 'q1', 'q2'].map((id) => ({
+        ...quizData.questions[0],
+        id,
+        ...(id === 'q2' ? {} : { partGroup: 'g' }),
+      })),
+    };
+    expect(await sessionNeedsCounts(ASSIGNMENT_ID, changes, quiz)).toBe(true);
+    await applySectionCounts({ sessionId: ASSIGNMENT_ID, changes, quiz });
+    expect(updateDoc).toHaveBeenCalledWith(SESSION, {
+      sections: [
+        expect.objectContaining({
+          chooseCount: 1,
+          partGroups: { q0: 'g', q1: 'g' },
+        }),
+      ],
     });
   });
 

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { signInAnonymously } from 'firebase/auth';
+import { QuizPasswordRequiredError } from '@/utils/quizPasswords';
 
 const { mockAuth, mockJoinQuizSession, mockLookupSession } = vi.hoisted(() => {
   type MockUser = {
@@ -177,7 +178,6 @@ describe('QuizStudentApp — SSO studentRole auto-join', () => {
     });
 
     expect(screen.queryByText(/Select Your Class/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Which class period/i)).not.toBeInTheDocument();
 
     expect(mockLookupSession).toHaveBeenCalledWith('ABC123', undefined);
   });
@@ -216,6 +216,99 @@ describe('QuizStudentApp — SSO studentRole auto-join', () => {
     expect(await screen.findByText(/Join Quiz/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Quiz Code/i)).toBeInTheDocument();
 
+    expect(mockJoinQuizSession).not.toHaveBeenCalled();
+  });
+
+  it('opens a view-only link for an anonymous visitor without asking for a PIN', async () => {
+    mockAuth.currentUser = mintUser({
+      uid: 'anon-uid-1',
+      isAnonymous: true,
+      studentRole: false,
+    });
+    mockLookupSession.mockResolvedValue({
+      periodNames: [],
+      classIds: [],
+      sessionId: 'session-1',
+      anonymousJoinBlocked: false,
+      staffAudience: false,
+      viewOnly: true,
+    });
+    setSearch('?code=ABC123');
+
+    render(<QuizStudentApp />);
+
+    await waitFor(() => {
+      expect(mockJoinQuizSession).toHaveBeenCalledWith(
+        'ABC123',
+        undefined,
+        undefined,
+        undefined
+      );
+    });
+    expect(mockJoinQuizSession).toHaveBeenCalledTimes(1);
+    expect(screen.queryByPlaceholderText(/PIN/i)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'shows the PIN card when the view-only join fails',
+      new Error('No active quiz found with that code.'),
+      () => screen.findByPlaceholderText(/PIN/i),
+    ],
+    [
+      'shows the password screen when the view-only quiz has a password',
+      new QuizPasswordRequiredError('session-1'),
+      () =>
+        waitFor(() => {
+          const field = document.querySelector(
+            '[data-tour="student.quiz.password"]'
+          );
+          if (!field) throw new Error('no password field');
+          return field;
+        }),
+    ],
+  ])('%s', async (_name, failure, find) => {
+    mockAuth.currentUser = mintUser({
+      uid: 'anon-uid-1',
+      isAnonymous: true,
+      studentRole: false,
+    });
+    mockLookupSession.mockResolvedValue({
+      periodNames: [],
+      classIds: [],
+      sessionId: 'session-1',
+      anonymousJoinBlocked: false,
+      staffAudience: false,
+      viewOnly: true,
+    });
+    mockJoinQuizSession.mockRejectedValue(failure);
+    setSearch('?code=ABC123');
+
+    render(<QuizStudentApp />);
+
+    expect(await find()).toBeTruthy();
+    expect(mockJoinQuizSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('still asks an anonymous visitor for a PIN on a graded quiz link', async () => {
+    mockAuth.currentUser = mintUser({
+      uid: 'anon-uid-1',
+      isAnonymous: true,
+      studentRole: false,
+    });
+    mockLookupSession.mockResolvedValue({
+      periodNames: [],
+      classIds: [],
+      sessionId: 'session-1',
+      anonymousJoinBlocked: false,
+      staffAudience: false,
+      viewOnly: false,
+    });
+    setSearch('?code=ABC123');
+
+    render(<QuizStudentApp />);
+
+    expect(await screen.findByPlaceholderText(/PIN/i)).toBeInTheDocument();
     expect(mockJoinQuizSession).not.toHaveBeenCalled();
   });
 

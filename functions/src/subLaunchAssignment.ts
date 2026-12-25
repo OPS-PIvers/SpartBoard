@@ -1,7 +1,17 @@
-import { sectionAward } from './quizSectionsChosen';
+import { parsePartGroups, sectionAward } from './quizSectionsChosen';
 import { parseCalcSpec } from './quizCalculated';
 import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
-import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
+import { editorOrderPermutation, keepsOptionOrder } from './quizChoiceOrder';
+import {
+  entriesFor,
+  keyTranslationsOf,
+  localizedQuestion,
+  servedByteLength,
+  servedTranslations,
+  type KeyTranslations,
+  type PublicLayout,
+  type Shuffled,
+} from './subLaunchTranslations';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { randomUUID } from 'crypto';
@@ -31,6 +41,15 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { refusedClassTargets } from './verifiedClassList';
 import { parseBankSlots, type BankSlot } from './quizBankDraw';
 import { quizJoinCodeOwner } from './quizJoinCodeOwner';
+import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
+import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloudFeature';
+import { CLASS_LIVE_SECRETS, classLive } from './supportStaff/classLive';
+import {
+  carryQuizSupports,
+  savedReadAloudAll,
+  stimulusReadAloudText,
+  type CarryQuizSupportsArgs,
+} from './subLaunchSupports';
 
 const LAUNCHABLE_KINDS = [
   'quiz',
@@ -427,6 +446,13 @@ function shuffled<T>(items: T[]): T[] {
   return out;
 }
 
+function shuffledLayout(english: string[]): Shuffled {
+  return { english, permutation: shuffled(english.map((_, i) => i)) };
+}
+
+const servedOrder = (layout: Shuffled): string[] =>
+  layout.permutation.map((i) => layout.english[i]);
+
 const ANSWER_KEYBOARDS = new Set(['math', 'es', 'fr', 'de', 'it', 'pt']);
 
 function imagesForLabels(
@@ -481,7 +507,11 @@ function publicImageOnlyAnswers(
   return out.length > 0 ? out : undefined;
 }
 
-export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
+export function publicQuestionFromKey(
+  q: KeyQuestion,
+  translations: KeyTranslations = {}
+): Record<string, unknown> {
+  const layout: PublicLayout = {};
   const base: Record<string, unknown> = {
     id: q.id,
     type: q.type,
@@ -498,9 +528,10 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
   if (q.type === 'MC') {
     const english = [q.correctAnswer ?? '', ...(q.incorrectAnswers ?? [])];
     const options = english.filter(Boolean);
-    const choices = keepsOptionOrder(q)
-      ? inEditorOrder(q, options)
-      : shuffled(options);
+    layout.choices = keepsOptionOrder(q)
+      ? { english: options, permutation: editorOrderPermutation(q, options) }
+      : shuffledLayout(options);
+    const choices = servedOrder(layout.choices);
     base.choices = choices;
     const images = imagesForLabels(choices, q.answerImages);
     if (images) base.choiceImages = images;
@@ -510,9 +541,11 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
       ...(q.correctAnswer ?? '').split('|').filter(nonBlank),
       ...(q.incorrectAnswers ?? []).filter((s) => !!s && nonBlank(s)),
     ];
-    const choices = keepsOptionOrder(q)
-      ? inEditorOrder(q, options)
-      : shuffled(options);
+    layout.choices = keepsOptionOrder(q)
+      ? { english: options, permutation: editorOrderPermutation(q, options) }
+      : shuffledLayout(options);
+    layout.multiAnswer = true;
+    const choices = servedOrder(layout.choices);
     base.choices = choices;
     const images = imagesForLabels(choices, q.answerImages);
     if (images) base.choiceImages = images;
@@ -532,27 +565,32 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     });
     const left = pairs.map((p) => p.left);
     base.matchingLeft = left;
-    const right = shuffled([
+    layout.matchingLeft = left;
+    layout.matchingRight = shuffledLayout([
       ...pairs.map((p) => p.right),
       ...(q.matchingDistractors ?? []).filter(Boolean),
     ]);
+    const right = servedOrder(layout.matchingRight);
     base.matchingRight = right;
     const leftImages = imagesForLabels(left, q.matchingTermImages);
     if (leftImages) base.matchingLeftImages = leftImages;
     const rightImages = imagesForLabels(right, q.answerImages);
     if (rightImages) base.matchingRightImages = rightImages;
   } else if (q.type === 'Categorize') {
-    const cards = shuffled(
+    layout.categoryCards = shuffledLayout(
       parseCategorizeAnswer(q.correctAnswer ?? '').map((p) => p.card)
     );
+    const cards = servedOrder(layout.categoryCards);
     base.categories = categoriesOf(q).map((c) => c.trim());
+    layout.categories = base.categories as string[];
     base.categoryCards = cards;
     const images = imagesForLabels(cards, q.answerImages);
     if (images) base.categoryCardImages = images;
   } else if (q.type === 'Ordering') {
     const items = (q.correctAnswer ?? '').split('|');
-    const order = shuffled(items.map((_, i) => i));
-    base.orderingItems = order.map((i) => items[i]);
+    layout.orderingItems = shuffledLayout(items);
+    const order = layout.orderingItems.permutation;
+    base.orderingItems = servedOrder(layout.orderingItems);
     const rawImages = Array.isArray(q.orderingImages) ? q.orderingImages : [];
     const images = order.map((i) => {
       const url: unknown = rawImages[i];
@@ -571,6 +609,7 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     }
     if (q.noSpellCheck === true) base.noSpellCheck = true;
     if (q.points && q.points > 0) base.points = q.points;
+    layout.placeholder = !!base.placeholder;
   }
   if (
     (q.type === 'FIB' ||
@@ -593,11 +632,14 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
   if (imageOnly) base.imageOnlyAnswers = imageOnly;
   if (q.stimulusIds?.length) base.stimulusIds = [...q.stimulusIds];
   if (q.passageRef) base.passageRef = q.passageRef;
+  const localized = localizedQuestion(entriesFor(translations, q.id), layout);
+  if (localized) base.localized = localized;
   return base;
 }
 
 export function publicQuestionsFromKey(
-  keyQuestions: unknown
+  keyQuestions: unknown,
+  translations: KeyTranslations = {}
 ): Record<string, unknown>[] {
   if (!Array.isArray(keyQuestions) || keyQuestions.length === 0) {
     denied('The shared quiz has no questions.');
@@ -612,7 +654,7 @@ export function publicQuestionsFromKey(
     seen.add(q.id);
     if (blankCannotBeAnswered(q))
       denied(`Question ${out.length + 1} has a blank that cannot be answered.`);
-    out.push(publicQuestionFromKey(q));
+    out.push(publicQuestionFromKey(q, translations));
   }
   if (out.length === 0) denied('The shared quiz has no usable questions.');
   return out;
@@ -674,6 +716,7 @@ export function sessionSectionsFromKey(
       ...(s.keepOrder === true ? { keepOrder: true } : {}),
       ...(s.notScored === true ? { notScored: true } : {}),
       ...(award > 0 ? { awardPoints: award } : {}),
+      ...parsePartGroups(s.partGroups, unique),
       questionIds: unique,
     });
   }
@@ -933,6 +976,10 @@ export interface SubLaunchDeps {
     rosterIds: readonly string[]
   ) => Promise<boolean>;
   hostOrgId?: (hostUid: string) => Promise<string>;
+  carryQuizSupports?: (
+    db: admin.firestore.Firestore,
+    args: CarryQuizSupportsArgs
+  ) => Promise<void>;
 }
 
 function randomJoinCode(): string {
@@ -1014,6 +1061,39 @@ async function liveHostAllowsAnonymousJoin(
   }
 }
 
+export const SUB_LAUNCH_READ_ALOUD_DEADLINE_MS = 15_000;
+
+async function liveCarryQuizSupports(
+  db: admin.firestore.Firestore,
+  args: CarryQuizSupportsArgs
+): Promise<void> {
+  try {
+    const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
+    if (!hmacSecret) return;
+    const [{ handleSetAssignmentTargets }, readAloud] = await Promise.all([
+      import('./studentAssignmentTargets'),
+      import('./quizReadAloud'),
+    ]);
+    await carryQuizSupports(db, args, {
+      hmacSecret,
+      setTargets: handleSetAssignmentTargets,
+      isLive: classLive(db),
+      prepareReadAloud: (sessionId, hostUid) =>
+        readAloud.prepareReadAloudAfterTargets(
+          sessionId,
+          hostUid,
+          [],
+          SUB_LAUNCH_READ_ALOUD_DEADLINE_MS
+        ),
+    });
+  } catch (err: unknown) {
+    console.error('[subLaunch] supports were not carried', {
+      sessionId: args.sessionId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 export const liveSubLaunchDeps: SubLaunchDeps = {
   now: () => Date.now(),
   newId: () => randomUUID(),
@@ -1021,6 +1101,7 @@ export const liveSubLaunchDeps: SubLaunchDeps = {
   hostHasFeature: liveHostHasFeature,
   hostAllowsAnonymousJoin: liveHostAllowsAnonymousJoin,
   hostOrgId: liveHostOrgId,
+  carryQuizSupports: liveCarryQuizSupports,
 };
 
 interface VaLaunchArgs {
@@ -1493,6 +1574,7 @@ export async function handleLaunchSubAssignment(
           sessionSections?: unknown;
           sessionBankSlots?: unknown;
           resolvedDriveFileId?: unknown;
+          translations?: unknown;
         };
       }
     | undefined;
@@ -1533,7 +1615,24 @@ export async function handleLaunchSubAssignment(
     hostUid,
     INPUT_SIGNALS_FEATURE
   );
-  const publicQuestions = publicQuestionsFromKey(keyQuiz.questions);
+  const readAloudOn = await deps.hostHasFeature(
+    db,
+    hostUid,
+    QUIZ_READ_ALOUD_FEATURE_ID
+  );
+  const readAloudAll = readAloudOn && savedReadAloudAll(quizSnap.data());
+  const readAloudText = stimulusReadAloudText(
+    keyQuiz.questions,
+    keyQuiz.stimuli
+  );
+  const keyTranslations = keyTranslationsOf(keyQuiz.translations);
+  const translatedQuestions = publicQuestionsFromKey(
+    keyQuiz.questions,
+    keyTranslations
+  );
+  const publicQuestions = translatedQuestions.map((q) =>
+    Object.fromEntries(Object.entries(q).filter(([k]) => k !== 'localized'))
+  );
   const quizTitle =
     typeof keyQuiz.title === 'string' && keyQuiz.title ? keyQuiz.title : 'Quiz';
   const sections = sessionSectionsFromKey(
@@ -1577,9 +1676,16 @@ export async function handleLaunchSubAssignment(
     ...(typeof keyQuiz.language === 'string'
       ? { language: keyQuiz.language }
       : {}),
+    ...(readAloudAll ? { readAloudAll: true } : {}),
+    ...(Object.keys(readAloudText).length > 0
+      ? { readAloudTextByStimulusId: readAloudText }
+      : {}),
   };
-  const batch = db.batch();
-  batch.set(db.doc(`quiz_sessions/${sessionId}`), {
+  const sessionRef = db.doc(`quiz_sessions/${sessionId}`);
+  const assignmentRef = db.doc(
+    `users/${hostUid}/quiz_assignments/${sessionId}`
+  );
+  const sessionDoc = {
     ...session,
     ...content,
     ...stamp,
@@ -1588,9 +1694,18 @@ export async function handleLaunchSubAssignment(
     rosterIds: pickedRosters,
     id: sessionId,
     assignmentId: sessionId,
-  });
-  batch.set(db.doc(`users/${hostUid}/quiz_assignments/${sessionId}`), {
+  };
+  const batch = db.batch();
+  batch.set(sessionRef, sessionDoc);
+  batch.set(assignmentRef, {
     ...assignment,
+    sessionOptions: {
+      ...(assignment.sessionOptions &&
+      typeof assignment.sessionOptions === 'object'
+        ? assignment.sessionOptions
+        : {}),
+      readAloudAll,
+    },
     extraPickScoring: true,
     ...stamp,
     ...targeting,
@@ -1618,14 +1733,67 @@ export async function handleLaunchSubAssignment(
   });
   await batch.commit();
 
+  const translatable =
+    bankSlots.length === 0 && Object.keys(keyTranslations).length > 0;
+  const applyTranslations = async (
+    studentsByLocale: Record<string, number>,
+    readAloudPlanned: boolean
+  ): Promise<void> => {
+    const served = servedTranslations({
+      readAloudPlanned,
+      fullQuestions: translatedQuestions,
+      translations: keyTranslations,
+      keyQuestions: keyQuiz.questions,
+      studentsByLocale,
+      quizLanguage:
+        typeof keyQuiz.language === 'string' ? keyQuiz.language : undefined,
+      sessionBytes: (next) =>
+        servedByteLength({
+          ...sessionDoc,
+          publicQuestions: next.publicQuestions,
+          quizTitleLocalized: next.quizTitleLocalized,
+        }),
+    });
+    if (!served) return;
+    const writes = db.batch();
+    writes.update(sessionRef, {
+      publicQuestions: served.publicQuestions,
+      ...(served.quizTitleLocalized
+        ? { quizTitleLocalized: served.quizTitleLocalized }
+        : {}),
+    });
+    if (served.localizedFibAnswers)
+      writes.update(assignmentRef, {
+        localizedFibAnswers: served.localizedFibAnswers,
+        ...(served.lenientFibLocales
+          ? { lenientFibLocales: served.lenientFibLocales }
+          : {}),
+      });
+    await writes.commit();
+  };
+
+  if (deps.carryQuizSupports) {
+    await deps.carryQuizSupports(db, {
+      hostUid,
+      sessionId,
+      classIds: targeting.classIds,
+      rosterIds: pickedRosters,
+      readAloudAll,
+      readAloudOn,
+      now,
+      ...(translatable ? { applyTranslations } : {}),
+    });
+  }
+
   return { sessionId, code };
 }
 
 export const launchSubAssignmentV1 = onCall(
   {
-    memory: '256MiB',
+    memory: '512MiB',
     timeoutSeconds: 120,
     cors: ALLOWED_ORIGINS,
+    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET, ...CLASS_LIVE_SECRETS],
     invoker: 'public',
   },
   async (request) => {

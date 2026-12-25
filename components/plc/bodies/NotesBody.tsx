@@ -84,6 +84,8 @@ import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { Spinner } from '@/components/common/Spinner';
 
 interface NotesBodyProps {
@@ -142,6 +144,7 @@ const NotesBodyInner: React.FC<
   actionItemsHeading = null,
   recorder,
 }) => {
+  const framed = usePageFrame();
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
@@ -677,6 +680,9 @@ const NotesBodyInner: React.FC<
     })),
   ].sort((a, b) => b.at - a.at);
 
+  if (loading && framed)
+    return <PageSkeleton layout="list" className="h-full" />;
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[300px] text-slate-400">
@@ -857,7 +863,7 @@ const NotesBodyInner: React.FC<
   ) : selectedNote ? (
     noteActionItemsList
   ) : (
-    <p className="px-4 py-6 text-center text-xs text-slate-400">
+    <p className="px-4 py-6 text-center text-xs text-slate-500">
       {t('plcDashboard.notes.sidePanels.pickNote', {
         defaultValue: 'Pick a note or doc.',
       })}
@@ -986,7 +992,7 @@ const NotesBodyInner: React.FC<
                           defaultValue: 'Google Doc',
                         })}
                       </div>
-                      <div className="text-xxs text-slate-400 mt-1">
+                      <div className="text-xxs text-slate-500 mt-1">
                         {formatDate(doc.updatedAt)}
                       </div>
                     </button>
@@ -1019,7 +1025,7 @@ const NotesBodyInner: React.FC<
                       )}
                       <div className="text-xs font-bold text-slate-800 truncate">
                         {note.title || (
-                          <span className="italic text-slate-400">
+                          <span className="italic text-slate-500">
                             {t('plcDashboard.notes.untitled', {
                               defaultValue: 'Untitled',
                             })}
@@ -1041,7 +1047,7 @@ const NotesBodyInner: React.FC<
                             defaultValue: 'Empty note',
                           })}
                     </div>
-                    <div className="text-xxs text-slate-400 mt-1">
+                    <div className="text-xxs text-slate-500 mt-1">
                       {formatDate(note.lastEditedAt)}
                     </div>
                   </button>
@@ -1219,7 +1225,7 @@ const NotesBodyInner: React.FC<
               )}
             />
           </div>
-          <div className="shrink-0 px-4 py-2 border-t border-slate-100 text-xxs text-slate-400">
+          <div className="shrink-0 px-4 py-2 border-t border-slate-100 text-xxs text-slate-500">
             {t('plcDashboard.notes.lastEdited', {
               defaultValue: 'Last edited {{when}}',
               when: formatDate(selectedNote.lastEditedAt),

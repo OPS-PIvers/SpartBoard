@@ -286,3 +286,32 @@ describe('prototype-named section ids', () => {
     expect([...ids]).toEqual(['q3']);
   });
 });
+
+describe('notChosenIds with multi-part questions', () => {
+  const [section] = parseChooseSections([
+    {
+      id: 's',
+      chooseCount: 1,
+      questionIds: ['1a', '1b', '2a', '2b'],
+      partGroups: { '1a': 'one', '1b': 'one', '2a': 'two', '2b': 'two', x: 7 },
+    },
+  ]);
+
+  it('keeps both parts of the answered question', () => {
+    const answers = [
+      { questionId: '2a', answer: 'x' },
+      { questionId: '2b', answer: 'x' },
+    ];
+    expect([...notChosenIds([section], answers)]).toEqual(['1a', '1b']);
+  });
+
+  it('counts a teacher pick for the whole question', () => {
+    const answers = [
+      { questionId: '1a', answer: 'x' },
+      { questionId: '2b', answer: 'x' },
+    ];
+    expect([
+      ...notChosenIds([section], answers, undefined, { s: ['2a'] }),
+    ]).toEqual(['1a', '1b']);
+  });
+});

@@ -131,12 +131,33 @@ export interface PaperImportRequestExtra extends PaperKeptPagesRequestField {
 
 export interface PaperImportWrittenResult {
   keptWritten?: { seat: number; questionId: string }[];
+  keptScores?: { seat: number; questionId: string; score: number }[];
+  keptRubrics?: { seat: number; questionId: string }[];
+  skippedRubrics?: {
+    seat: number;
+    questionId: string;
+    criterionId: string;
+  }[];
   jobsCreated?: number;
   pagesQueued?: number;
   pagesOverQuota?: number;
 }
 
 type ImportResult = ImportPaperResponsesResult & PaperImportWrittenResult;
+
+const keptListsOf = (
+  ...parts: PaperImportWrittenResult[]
+): Required<
+  Pick<
+    PaperImportWrittenResult,
+    'keptWritten' | 'keptScores' | 'keptRubrics' | 'skippedRubrics'
+  >
+> => ({
+  keptWritten: parts.flatMap((p) => p.keptWritten ?? []),
+  keptScores: parts.flatMap((p) => p.keptScores ?? []),
+  keptRubrics: parts.flatMap((p) => p.keptRubrics ?? []),
+  skippedRubrics: parts.flatMap((p) => p.skippedRubrics ?? []),
+});
 
 interface PaperImportModalProps {
   quiz: QuizData;
@@ -603,6 +624,16 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const item = map ? rubricItemsOf(map)[0] : undefined;
     return item?.label ?? writtenLabels.get(questionId) ?? '';
   };
+  const criterionOf = (questionId: string, criterionId: string) => {
+    const question = quiz.questions.find((q) => q.id === questionId);
+    return [
+      question?.rubricSnapshot,
+      question?.modifiedRubricSnapshot,
+      question?.modifiedLevel2?.rubricSnapshot,
+    ]
+      .flatMap((r) => r?.criteria ?? [])
+      .find((c) => c.id === criterionId);
+  };
   const rubricInfoOf = (
     rubric: SheetRubric,
     criterionId: string
@@ -613,14 +644,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           .flatMap((i) => i.criteria)
           .find((c) => c.criterionId === criterionId)
       : undefined;
-    const question = quiz.questions.find((q) => q.id === rubric.questionId);
-    const criterion = [
-      question?.rubricSnapshot,
-      question?.modifiedRubricSnapshot,
-      question?.modifiedLevel2?.rubricSnapshot,
-    ]
-      .flatMap((r) => r?.criteria ?? [])
-      .find((c) => c.id === criterionId);
+    const criterion = criterionOf(rubric.questionId, criterionId);
     const labelOf = (levelId: string) =>
       criterion?.levels.find((l) => l.id === levelId)?.label;
     return {
@@ -1346,7 +1370,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const keptScanId = pageScan?.scanId ?? '';
     const written: number[] = [];
     const collisions: ImportPaperCollision[] = [];
-    const keptWritten: { seat: number; questionId: string }[] = [];
+    const parts: ImportResult[] = [];
     let jobsCreated = 0;
     let pagesQueued = 0;
     let pagesOverQuota = 0;
@@ -1372,7 +1396,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       );
       written.push(...part.written);
       collisions.push(...part.collisions);
-      keptWritten.push(...(part.keptWritten ?? []));
+      parts.push(part);
       jobsCreated += part.jobsCreated ?? 0;
       pagesQueued += part.pagesQueued ?? 0;
       pagesOverQuota += part.pagesOverQuota ?? 0;
@@ -1380,7 +1404,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     return {
       written,
       collisions,
-      keptWritten,
+      ...keptListsOf(...parts),
       jobsCreated,
       pagesQueued,
       pagesOverQuota,
@@ -1537,10 +1561,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       setResult({
         written: [...result.written, ...part.written],
         collisions: result.collisions.filter((c) => !replaceSeats.has(c.seat)),
-        keptWritten: [
-          ...(result.keptWritten ?? []),
-          ...(part.keptWritten ?? []),
-        ],
+        ...keptListsOf(result, part),
         jobsCreated: (result.jobsCreated ?? 0) + (part.jobsCreated ?? 0),
         pagesQueued: (result.pagesQueued ?? 0) + (part.pagesQueued ?? 0),
         pagesOverQuota:
@@ -1925,7 +1946,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   onRemove={(tagId) => removeTag(id, tagId)}
                 />
               ) : (
-                <span className="text-xs text-slate-400">No targets</span>
+                <span className="text-xs text-slate-500">No targets</span>
               )}
             </span>
             <button
@@ -2479,6 +2500,104 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     );
   };
 
+  const renderKeptList = (
+    title: string,
+    rows: { seat: number; questionId: string; detail?: string }[],
+    hint?: string
+  ) => {
+    if (rows.length === 0) return null;
+    return (
+      <section className="rounded-xl border border-slate-200 p-3">
+        <p className="text-sm font-bold text-slate-900">{title}</p>
+        {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+        <ul className="mt-2 space-y-0.5 text-sm text-slate-700">
+          {rows.map((row) => {
+            const sheet = assembled?.sheets.find((s) => s.seat === row.seat);
+            return (
+              <li key={`${row.seat}:${row.questionId}`}>
+                {sheet ? sheetLabel(sheet, rosters) : `Seat ${row.seat}`}
+                {` · question ${writtenLabelOf(row.questionId)}`}
+                {row.detail && ` · ${row.detail}`}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  };
+
+  const renderKeptLists = (done: ImportResult) => {
+    const {
+      keptWritten,
+      keptScores,
+      keptRubrics,
+      skippedRubrics: skipped,
+    } = keptListsOf(done);
+    const skippedByAnswer = new Map<
+      string,
+      {
+        seat: number;
+        questionId: string;
+        names: string[];
+        criterionIds: Set<string>;
+        removed: number;
+      }
+    >();
+    for (const { seat, questionId, criterionId } of skipped) {
+      const key = `${seat}:${questionId}`;
+      const row = skippedByAnswer.get(key) ?? {
+        seat,
+        questionId,
+        names: [],
+        criterionIds: new Set<string>(),
+        removed: 0,
+      };
+      skippedByAnswer.set(key, row);
+      if (row.criterionIds.has(criterionId)) continue;
+      row.criterionIds.add(criterionId);
+      const name = criterionOf(questionId, criterionId)?.name;
+      if (name) row.names.push(name);
+      else row.removed += 1;
+    }
+    return (
+      <>
+        {renderKeptList(
+          `${plural(keptWritten.length, 'written answer')} kept`,
+          keptWritten,
+          'Already graded or edited, so the new scan did not replace them.'
+        )}
+        {renderKeptList(
+          keptScores.length === 1
+            ? 'Manually graded score is kept'
+            : 'Manually graded scores are kept',
+          keptScores.map((k) => ({ ...k, detail: `paper score ${k.score}` }))
+        )}
+        {renderKeptList(
+          keptRubrics.length === 1
+            ? 'Manually graded rubric is kept'
+            : 'Manually graded rubrics are kept',
+          keptRubrics
+        )}
+        {renderKeptList(
+          'Skipped rubric categories',
+          [...skippedByAnswer.values()].map(
+            ({ seat, questionId, names, removed }) => ({
+              seat,
+              questionId,
+              detail: [
+                ...names,
+                ...(removed > 0
+                  ? [plural(removed, 'removed category', 'removed categories')]
+                  : []),
+              ].join(', '),
+            })
+          ),
+          'No longer in the rubric.'
+        )}
+      </>
+    );
+  };
+
   const renderDone = () => {
     if (!result) return null;
     return (
@@ -2511,29 +2630,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             )}
           </div>
         </div>
-        {(result.keptWritten?.length ?? 0) > 0 && (
-          <section className="rounded-xl border border-slate-200 p-3">
-            <p className="text-sm font-bold text-slate-900">
-              {plural(result.keptWritten?.length ?? 0, 'written answer')} kept
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Already graded or edited, so the new scan did not replace them.
-            </p>
-            <ul className="mt-2 space-y-0.5 text-sm text-slate-700">
-              {(result.keptWritten ?? []).map((kept) => {
-                const sheet = assembled?.sheets.find(
-                  (s) => s.seat === kept.seat
-                );
-                return (
-                  <li key={`${kept.seat}:${kept.questionId}`}>
-                    {sheet ? sheetLabel(sheet, rosters) : `Seat ${kept.seat}`}
-                    {` · question ${writtenLabelOf(kept.questionId)}`}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
+        {renderKeptLists(result)}
         {result.collisions.length > 0 && (
           <section className="rounded-xl border border-amber-200 bg-amber-50 p-3">
             <p className="text-sm font-bold text-amber-900">
@@ -2588,7 +2685,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               {...tourTypeAttr('quiz-import.paper-replace-submit', 'quiz')}
               onClick={() => void handleReplace()}
               disabled={replaceSeats.size === 0}
-              className="mt-3 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+              className="mt-3 rounded-lg bg-amber-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
             >
               Replace selected
             </button>

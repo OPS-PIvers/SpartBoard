@@ -10,7 +10,11 @@ import {
   proficiencyBand,
   isClaimedPaperRow,
   monitorAttemptCount,
+  rosterListOrder,
 } from './monitorUtils';
+import { useWatchedStudent } from './useWatchedStudent';
+import type { MonitorStudent } from './useMonitorData';
+import { renderHook } from '@testing-library/react';
 import { buildDistribution } from '@/utils/answerDistribution';
 
 const NOW = 1_000_000_000;
@@ -205,6 +209,44 @@ describe('buildDistribution', () => {
     expect(dist.rows[1]).toEqual({ label: '1/4', count: 1, isCorrect: false });
   });
 
+  const answered = (answer: string) =>
+    response({ answers: [{ questionId: 'q1', answer, answeredAt: 1 }] });
+
+  it('counts the same Categorize sort once, whatever order the cards went in', () => {
+    const sort: QuizQuestion = {
+      ...q,
+      type: 'Categorize',
+      correctAnswer: 'oak:Plants|dog:Animals',
+      incorrectAnswers: [],
+    };
+    const dist = buildDistribution(
+      sort,
+      [
+        answered('oak:Plants|dog:Animals'),
+        answered('dog:Animals|oak:Plants'),
+        answered('dog:Plants'),
+      ],
+      grade
+    );
+    expect(dist.rows).toEqual([
+      { label: 'Plants: oak; Animals: dog', count: 2, isCorrect: true },
+      { label: 'Plants: dog', count: 1, isCorrect: false },
+    ]);
+  });
+
+  it('reads Matching and Ordering answers as words, not stored text', () => {
+    const label = (type: QuizQuestion['type'], answer: string) =>
+      buildDistribution(
+        { ...q, type, incorrectAnswers: [] },
+        [answered(answer)],
+        grade
+      ).rows[0].label;
+    expect(label('Matching', 'sun:star|moon:rock')).toBe(
+      'sun → star; moon → rock'
+    );
+    expect(label('Ordering', 'first|second')).toBe('1. first; 2. second');
+  });
+
   it('leaves out a paper answer that is not read yet', () => {
     const fib: QuizQuestion = { ...q, type: 'FIB', incorrectAnswers: [] };
     const unread = response({
@@ -292,5 +334,62 @@ describe('monitorAttemptCount', () => {
     ).toBe(2);
     expect(monitorAttemptCount({ status: 'completed' })).toBe(1);
     expect(monitorAttemptCount({ status: 'in-progress' })).toBe(1);
+  });
+});
+
+describe('rosterListOrder', () => {
+  const student = (
+    key: string,
+    name: string,
+    sortName: string,
+    bandScore: number,
+    hand: number | null = null
+  ) =>
+    ({
+      key,
+      name,
+      sortName,
+      bandScore,
+      hand,
+      tabWarnings: 0,
+      response: response({ studentUid: key }),
+    }) as unknown as MonitorStudent;
+  const joinOrder = [
+    student('c', 'Cy Adams', 'adams, cy', 90),
+    student('a', 'Al Zed', 'zed, al', 50),
+    student('b', 'Bo Moss', 'moss, bo', 70, 2),
+  ];
+  const keys = (...args: Parameters<typeof rosterListOrder>): string[] => {
+    const { hands, rest } = rosterListOrder(...args);
+    return [...hands, ...rest].map((s) => s.key);
+  };
+
+  it('gives Live view Next the order of the sorted list', () => {
+    const order = rosterListOrder(
+      joinOrder,
+      'inProgress',
+      { monitorSortBy: 'last' },
+      {}
+    ).rest;
+    expect(order.map((s) => s.key)).toEqual(['c', 'b', 'a']);
+    const { result } = renderHook(() => useWatchedStudent(order, 'c'));
+    expect(result.current.next?.key).toBe('b');
+  });
+
+  it('puts raised hands first when the list does', () => {
+    expect(
+      keys(
+        joinOrder,
+        'inProgress',
+        { monitorBoardView: false },
+        { handRaiseEnabled: true }
+      )
+    ).toEqual(['b', 'a', 'c']);
+  });
+
+  it('skips filtered out students but keeps the watched one in place', () => {
+    const config = { monitorFilterBy: 'hi' as const };
+    expect(keys(joinOrder, 'inProgress', config, {})).toEqual(['c']);
+    expect(keys(joinOrder, 'inProgress', config, {}, 'b')).toEqual(['b', 'c']);
   });
 });

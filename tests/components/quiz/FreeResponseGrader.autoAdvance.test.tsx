@@ -181,6 +181,48 @@ describe('FreeResponseGrader — auto-advance', () => {
     expect(screen.getByText('Student 1 of 2')).toBeTruthy();
   });
 
+  describe('with a Return button in the footer', () => {
+    const renderWithReturn = (quiz: QuizData) => {
+      const onReturn = vi.fn();
+      renderGrader(quiz, [responseFor('a'), responseFor('b')], {
+        renderFooterActions: ({ responseKey }) => (
+          <button type="button" onClick={() => void onReturn(responseKey)}>
+            Return
+          </button>
+        ),
+      });
+      return {
+        onReturn,
+        returnButton: screen.getByRole('button', { name: 'Return' }),
+      };
+    };
+
+    it('returns the student just graded when the pointer reaches it in time', async () => {
+      const { onReturn, returnButton } = renderWithReturn(quizWith(true));
+      fireEvent.click(screen.getByRole('button', { name: /Meets/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Strong/ }));
+      expect(isArmed()).toBe(true);
+      tick(ADVANCE_DELAY_MS - 100);
+      fireEvent.pointerEnter(returnButton);
+      expect(isArmed()).toBe(false);
+      tick(ADVANCE_DELAY_MS);
+      await flush();
+      fireEvent.click(returnButton);
+      expect(onReturn).toHaveBeenCalledWith('a');
+    });
+
+    it('does not arm while Return has the focus', async () => {
+      const { onReturn, returnButton } = renderWithReturn(quizWith(false));
+      fireEvent.change(points(), { target: { value: '5' } });
+      act(() => returnButton.focus());
+      tick(POINTS_IDLE_MS + ADVANCE_DELAY_MS);
+      await flush();
+      expect(isArmed()).toBe(false);
+      fireEvent.click(returnButton);
+      expect(onReturn).toHaveBeenCalledWith('a');
+    });
+  });
+
   it('stays put once the teacher starts a highlight in the answer', async () => {
     renderGrader(quizWith(false), [responseFor('a'), responseFor('b')]);
     fireEvent.change(points(), { target: { value: '5' } });
@@ -358,5 +400,92 @@ describe('FreeResponseGrader — auto-advance', () => {
     await flush();
     expect(screen.getByText(/All graded/)).toBeTruthy();
     expect(screen.getByText('Student 1 of 1')).toBeTruthy();
+  });
+});
+
+describe('FreeResponseGrader selected student in the list', () => {
+  const ROW = 40;
+  const HEADER = 60;
+  const VIEW = 300;
+  const keys = Array.from({ length: 30 }, (_, i) => `s${i}`);
+  let scrollTop = 0;
+
+  beforeEach(() => {
+    scrollTop = 0;
+    const rect = (top: number, height: number) =>
+      ({ top, height, bottom: top + height }) as DOMRect;
+    vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(
+      () => scrollTop
+    );
+    vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation((v) => {
+      scrollTop = Math.max(0, v);
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: Element) {
+        const idx = /student-select[^0-9]*(\d+)/.exec(
+          Array.from(this.attributes, (a) => a.value).join(' ')
+        )?.[1];
+        if (idx !== undefined)
+          return rect(HEADER + Number(idx) * ROW - scrollTop, ROW);
+        if (this.hasAttribute('data-student-list-header'))
+          return rect(0, HEADER);
+        return rect(0, VIEW);
+      }
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const selectedIsVisible = () => {
+    const row = document.querySelector('nav [aria-current="true"]');
+    if (!row) return false;
+    const r = row.getBoundingClientRect();
+    return r.top >= HEADER && r.bottom <= VIEW;
+  };
+
+  it('shows the student the grader was opened on', () => {
+    renderGrader(
+      quizWith(false),
+      keys.map((k) => responseFor(k)),
+      {
+        initialTarget: { questionId: 'q1', responseKey: 's20' },
+      }
+    );
+    expect(screen.getByText('Student 21 of 30')).toBeTruthy();
+    expect(selectedIsVisible()).toBe(true);
+  });
+
+  it('follows auto-advance and the next and previous buttons', async () => {
+    renderGrader(
+      quizWith(false),
+      keys.map((k) => responseFor(k)),
+      {
+        initialTarget: { questionId: 'q1', responseKey: 's5' },
+      }
+    );
+    expect(scrollTop).toBe(0);
+    fireEvent.change(points(), { target: { value: '5' } });
+    fireEvent.keyDown(points(), { key: 'Enter' });
+    tick(ADVANCE_DELAY_MS);
+    await flush();
+    expect(screen.getByText('Student 7 of 30')).toBeTruthy();
+    expect(selectedIsVisible()).toBe(true);
+    for (let i = 0; i < 6; i += 1) fireEvent.click(nextButton());
+    expect(screen.getByText('Student 13 of 30')).toBeTruthy();
+    expect(selectedIsVisible()).toBe(true);
+    const previous = screen.getByRole('button', {
+      name: /^Previous ungraded/i,
+    });
+    for (let i = 0; i < 9; i += 1) fireEvent.click(previous);
+    expect(screen.getByText('Student 4 of 30')).toBeTruthy();
+    expect(selectedIsVisible()).toBe(true);
+  });
+
+  it('leaves the list still when the picked row is already in view', () => {
+    renderGrader(
+      quizWith(false),
+      keys.map((k) => responseFor(k))
+    );
+    fireEvent.click(document.querySelectorAll('nav li button')[2]);
+    expect(scrollTop).toBe(0);
   });
 });

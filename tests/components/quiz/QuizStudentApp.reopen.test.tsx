@@ -234,7 +234,7 @@ describe('QuizStudentApp — teacher reopen vs unlock', () => {
     const alert = await screen.findByRole('alertdialog', {
       name: 'Attempt Unlocked',
     });
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus());
     fireEvent.keyDown(alert, { key: 'Enter' });
     fireEvent.keyDown(alert, { key: ' ' });
     expect(alert).toBeInTheDocument();

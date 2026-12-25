@@ -6,6 +6,7 @@ import {
   driveStimulusUploader,
   type ExtractedImage,
 } from '@/utils/quizDocumentImport';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import { needsWordExport } from '@/utils/quizDocumentImport/limits';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 
@@ -34,6 +35,7 @@ export const useQuizPickers = ({
 
   const { getDriveFileAsBlob, getDriveDocumentAsBlob, driveService } =
     useGoogleDrive();
+  const compressImage = useImageCompression();
   const pickScanFromDrive = useCallback(async (): Promise<File | null> => {
     const token = await ensureGoogleScope('drive.file', { interactive: true });
     if (!token) {
@@ -91,12 +93,15 @@ export const useQuizPickers = ({
   const latestDocumentImages = useCallback(() => documentImagesRef.current, []);
 
   const stimulusUploader = useMemo(
-    () => driveStimulusUploader(driveService),
-    [driveService]
+    () => driveStimulusUploader(driveService, compressImage),
+    [driveService, compressImage]
   );
 
   const attachDocumentImages = useCallback(
-    async (quiz: QuizData): Promise<QuizData> => {
+    async (
+      quiz: QuizData,
+      createdNoun: 'quiz' | 'question bank' = 'quiz'
+    ): Promise<QuizData> => {
       const images = documentImagesRef.current;
       const uploader = stimulusUploader;
 
@@ -105,7 +110,7 @@ export const useQuizPickers = ({
 
       if (!driveService) {
         addToast(
-          'Connect Google Drive to bring in the pictures. The quiz was created without them.',
+          `Connect Google Drive to bring in the pictures. The ${createdNoun} was created without them.`,
           'warning'
         );
         return skip();

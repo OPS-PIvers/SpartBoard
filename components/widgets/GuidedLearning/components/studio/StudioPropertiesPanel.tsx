@@ -19,7 +19,7 @@ import { StudioNarration, StudioNarrationBatch } from './StudioNarration';
 import { StudioStepFields, StudioStepPlayback } from './StudioStepFields';
 import { StudioWelcomePanel } from './StudioWelcomePanel';
 import { VideoTrimBar } from '../editorShared/VideoTrimBar';
-import { ChoiceGroup, Field, hintClass, inputClass } from './panelControls';
+import { ChoiceGroup, Field, inputClass } from './panelControls';
 import type { GuidedLearningEditorController } from '../useGuidedLearningEditorState';
 import { markReviewed } from './aiDraftReview';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -197,7 +197,6 @@ const ActivitySection: React.FC<{
   const { t } = useTranslation();
   const {
     steps,
-    imageUrls,
     description,
     setDescription,
     mode,
@@ -282,9 +281,6 @@ const ActivitySection: React.FC<{
           <MonitorPlay className="h-4 w-4" aria-hidden="true" />
           {t('glStudio.editOnBoard')}
         </Button>
-      )}
-      {imageUrls.length > 0 && (
-        <p className={hintClass}>{t('glStudio.selectStepHint')}</p>
       )}
     </section>
   );

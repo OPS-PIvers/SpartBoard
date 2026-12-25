@@ -28,6 +28,7 @@ import { usePlcQuizzes } from '@/hooks/usePlcQuizzes';
 import { useRosters } from '@/hooks/useRosters';
 import { useRubrics } from '@/hooks/useRubrics';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { useAssignAutoTranslate } from '@/hooks/useAssignAutoTranslate';
 import type {
   PlcLinkage,
   QuizBehaviorSettings,
@@ -174,6 +175,9 @@ const LtiDeepLinkFlow: React.FC = () => {
   const [contextTitle, setContextTitle] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(
     code ? null : NO_CODE_MESSAGE
+  );
+  const { autoTranslateTargetedLocales } = useAssignAutoTranslate(
+    () => undefined
   );
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -521,6 +525,7 @@ const LtiDeepLinkFlow: React.FC = () => {
             setAssignmentTargetSkippedCount,
             attachSyncLinkage,
             loadSyncedTranslations,
+            autoTranslateTargetedLocales,
           },
           notify: (message) => notices.push(message),
           logScope: 'LtiDeepLinkFlow',
@@ -557,6 +562,7 @@ const LtiDeepLinkFlow: React.FC = () => {
       plcLibrary,
       attachSyncLinkage,
       loadSyncedTranslations,
+      autoTranslateTargetedLocales,
     ]
   );
 
@@ -798,7 +804,7 @@ const LtiDeepLinkFlow: React.FC = () => {
             <button
               type="button"
               onClick={continueTopLevel}
-              className="mt-3 block text-xs text-slate-400 underline transition-colors hover:text-slate-600"
+              className="mt-3 block text-xs text-slate-500 underline transition-colors hover:text-slate-600"
             >
               Trouble signing in? Continue in the full tab instead.
             </button>

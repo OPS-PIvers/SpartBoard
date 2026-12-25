@@ -6,6 +6,7 @@ import {
   type OverallResult,
 } from '@/utils/gradebook/gradebookCore';
 import {
+  columnHeaderTitles,
   studentName,
   type CellFormat,
   type NameFormat,
@@ -108,9 +109,17 @@ export function buildGradebookExportRows(
       .filter((f) => f.visibility !== 'off')
       .map((f) => [f.id, f.key])
   );
+  const titles = columnHeaderTitles(
+    view.columns.map((c) => ({ ...c, dueAt: null }))
+  );
   const header: ExportCell[] = [
     'Student',
-    ...view.columns.map((c) => columnHeader(c, options.scoreFormat)),
+    ...view.columns.map((c) =>
+      columnHeader(
+        { ...c, title: titles.get(c.sessionId) ?? c.title },
+        options.scoreFormat
+      )
+    ),
     options.scoreFormat === 'points' ? 'Overall (points)' : 'Overall (%)',
   ];
   const rows = view.students.map((s) => [

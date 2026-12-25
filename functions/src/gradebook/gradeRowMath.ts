@@ -97,16 +97,40 @@ const TITLE_FIELDS: Record<GradeKind, string[]> = {
   writing: ['title'],
 };
 
+const STUDENT_TITLE_FIELDS: Partial<Record<GradeKind, string>> = {
+  'video-activity': 'activityTitle',
+  'mini-app': 'appTitle',
+};
+
+function openPeriodClose(
+  period: Doc,
+  sessionCloseAt: number | null
+): number | null | undefined {
+  if (period.state !== 'open' || sessionCloseAt === null) return undefined;
+  const closeAt = toMillis(period.closeAt);
+  if (closeAt !== null) return closeAt > sessionCloseAt ? closeAt : undefined;
+  const openedAt = toMillis(period.openedAt);
+  return openedAt !== null && openedAt > sessionCloseAt ? null : undefined;
+}
+
 export function parseSessionMeta(
   kind: GradeKind,
   sessionId: string,
   session: Doc,
   assignment: Doc = {}
 ): SessionMeta {
+  const sessionCloseAt =
+    typeof session.closeAt === 'number'
+      ? classCloseAt(session)
+      : toMillis(session.closeAt);
   const rosterIdByClassId: Record<string, string> = {};
+  const openPeriodCloseAt: Record<string, number | null> = {};
   for (const [classId, p] of Object.entries(asRecord(session.periodAccess))) {
-    const rosterId = asString(asRecord(p).rosterId);
+    const period = asRecord(p);
+    const rosterId = asString(period.rosterId);
     if (rosterId) rosterIdByClassId[classId] = rosterId;
+    const reopenedClose = openPeriodClose(period, sessionCloseAt);
+    if (reopenedClose !== undefined) openPeriodCloseAt[classId] = reopenedClose;
   }
   const classIds = [
     ...new Set([
@@ -116,6 +140,7 @@ export function parseSessionMeta(
   ];
   const title =
     TITLE_FIELDS[kind].map((f) => asString(session[f])).find((t) => t) ?? '';
+  const studentTitle = asString(session[STUDENT_TITLE_FIELDS[kind] ?? '']);
   return {
     kind,
     sessionId,
@@ -125,17 +150,20 @@ export function parseSessionMeta(
         : sessionId,
     ownerUid: asString(session.teacherUid),
     title,
+    ...(studentTitle && studentTitle !== title ? { studentTitle } : {}),
     rosterIds: asStrings(session.rosterIds),
     classIds,
     openAt: toMillis(session.openAt),
     dueAt: toMillis(session.dueAt),
-    closeAt:
-      typeof session.closeAt === 'number'
-        ? classCloseAt(session)
-        : toMillis(session.closeAt),
+    closeAt: sessionCloseAt,
     createdAt: toMillis(session.createdAt) ?? toMillis(session.startedAt),
     individualTargeting: session.individualTargeting === true,
     ...(hasStudentWindows(session) ? { studentWindows: true } : {}),
+    ...(session.mode === 'view-only' || session.assignmentMode === 'view-only'
+      ? { viewOnly: true }
+      : {}),
+    passUntilByUid: numberMap(session.studentAccess),
+    openPeriodCloseAt,
     rosterIdByClassId,
     dueAtByRosterId: numberMap(assignment.dueAtByRosterId),
     dueAtByClassId: numberMap(session.dueAtByClassId),
@@ -161,6 +189,26 @@ export function effectiveDueAt(
     classId,
     pointerDueAt
   );
+}
+
+export function classCloseFor(
+  meta: SessionMeta,
+  classId: string | null
+): number | null {
+  const open = classId !== null ? meta.openPeriodCloseAt?.[classId] : undefined;
+  return open === undefined ? meta.closeAt : open;
+}
+
+export function extendedToFor(
+  meta: SessionMeta,
+  studentUid: string,
+  pointerExtendedTo: number | null
+): number | undefined {
+  const until = Math.max(
+    pointerExtendedTo ?? 0,
+    meta.passUntilByUid?.[studentUid] ?? 0
+  );
+  return until > 0 ? until : undefined;
 }
 
 function onePerTurnIn(list: readonly IndexAttempt[]): IndexAttempt[] {
@@ -196,9 +244,11 @@ export interface AssembleInput {
   studentUid: string;
   score: RowScore;
   previousAttempts: readonly IndexAttempt[];
+  previousEvidence?: TargetEvidence[];
   assigned: boolean;
   pointerDueAt: number | null;
   pointerCloseAt?: number | null;
+  pointerExtendedTo?: number | null;
   now: number;
   previousCreatedAt?: number | null;
 }
@@ -213,13 +263,25 @@ export function assembleRow(input: AssembleInput): IndexRow {
         ? meta.classIds[0]
         : null;
   const dueAt = effectiveDueAt(meta, classId, input.pointerDueAt);
+  const extendedTo = extendedToFor(
+    meta,
+    input.studentUid,
+    input.pointerExtendedTo ?? null
+  );
   const attempts = isCompletionOnly(meta.kind)
     ? []
     : mergeAttempts(input.previousAttempts, score);
   const last = attempts[attempts.length - 1];
-  if (score.state === 'in-progress' && last) {
+  const unsubmitted =
+    score.state === 'in-progress' || score.state === 'not-attempted';
+  if (unsubmitted && last) {
+    const evidenceAttempt = Math.max(...input.previousAttempts.map((a) => a.n));
     score = {
       ...score,
+      targetEvidence:
+        evidenceAttempt === last.n
+          ? (input.previousEvidence ?? score.targetEvidence)
+          : [],
       state: last.state,
       points: last.points,
       max: last.max ?? score.max,
@@ -244,6 +306,7 @@ export function assembleRow(input: AssembleInput): IndexRow {
       (classId ? meta.rosterIdByClassId[classId] : undefined) ??
       (meta.rosterIds.length === 1 ? meta.rosterIds[0] : null),
     title: meta.title,
+    ...(meta.studentTitle ? { studentTitle: meta.studentTitle } : {}),
     rawPct: score.rawPct,
     points: score.points,
     max: score.max,
@@ -252,7 +315,7 @@ export function assembleRow(input: AssembleInput): IndexRow {
     dueAt,
     openAt: meta.openAt,
     closeAt: studentCloseAt(
-      { closeAt: meta.closeAt },
+      { closeAt: classCloseFor(meta, classId) },
       input.pointerCloseAt ?? null
     ),
     createdAt:
@@ -264,6 +327,7 @@ export function assembleRow(input: AssembleInput): IndexRow {
     ...(score.gradedBy ? { gradedBy: score.gradedBy } : {}),
     ...(score.excused ? { excused: true as const } : {}),
     ...(score.onPaper ? { onPaper: true as const } : {}),
+    ...(extendedTo !== undefined ? { extendedTo } : {}),
     schemaVersion: GRADE_INDEX_SCHEMA_VERSION,
     updatedAt: input.now,
   };
@@ -396,6 +460,19 @@ function exactStored(
   return { rawPct: round2(pct), points: q.earned };
 }
 
+const POINT_STEPS = [1, 2, 4, 3];
+const ROUNDED_PCT_SLACK = 0.5;
+
+function pointsFromRoundedPct(pct: number, max: number): number {
+  const points = (pct / 100) * max;
+  const slack = (ROUNDED_PCT_SLACK / 100) * max;
+  for (const step of POINT_STEPS) {
+    const near = Math.round(points * step) / step;
+    if (Math.abs(near - points) <= slack) return round2(near);
+  }
+  return round2(points);
+}
+
 function pctOf(earned: number, max: number): number | null {
   return max > 0 ? Math.round((earned / max) * 100) : null;
 }
@@ -518,7 +595,7 @@ export function scoreQuizResponse(
     points:
       rawPct !== null && max !== null
         ? stored !== null && !exact
-          ? round2((stored / 100) * max)
+          ? pointsFromRoundedPct(stored, max)
           : q.earned
         : null,
     max,
@@ -616,7 +693,7 @@ export function scoreVideoResponse(
     points: exact
       ? exact.points
       : rawPct !== null && max !== null
-        ? round2((rawPct / 100) * max)
+        ? pointsFromRoundedPct(rawPct, max)
         : null,
     max,
     state: rawPct === null ? 'awaiting-grade' : 'scored',
@@ -704,7 +781,9 @@ export function scoreGuidedLearningResponse(
         : [],
     rawPct,
     points:
-      rawPct !== null && max !== null ? round2((rawPct / 100) * max) : null,
+      rawPct !== null && max !== null
+        ? pointsFromRoundedPct(rawPct, max)
+        : null,
     max,
     state: rawPct === null ? 'awaiting-grade' : 'scored',
     submittedAt: trustedTurnInMs(response, 'completedAt') ?? completedAt,
@@ -712,14 +791,32 @@ export function scoreGuidedLearningResponse(
   };
 }
 
+const releasesOnSubmit = (session: Doc): boolean => {
+  const visibility = asString(session.scoreVisibility);
+  return visibility !== '' && visibility !== 'none';
+};
+
 export function scoreFlashcardProgress(session: Doc, progress: Doc): RowScore {
   const submittedAt = toMillis(progress.submittedAt);
   const total = typeof progress.total === 'number' ? progress.total : null;
   const correct = typeof progress.score === 'number' ? progress.score : null;
   const scored = submittedAt !== null && total !== null && correct !== null;
+  const attemptsDone =
+    typeof progress.completedAttempts === 'number'
+      ? progress.completedAttempts
+      : scored
+        ? 1
+        : 0;
   return {
     classId: asString(progress.classId) || null,
-    published: isPublished(session, progress),
+    published: isPublished(
+      {
+        scorePublishedAt:
+          session.scorePublishedAt ??
+          (releasesOnSubmit(session) ? submittedAt : null),
+      },
+      progress
+    ),
     targetEvidence: [],
     rawPct: scored && total > 0 ? pctOf(correct, total) : null,
     points: scored ? correct : null,
@@ -730,7 +827,7 @@ export function scoreFlashcardProgress(session: Doc, progress: Doc): RowScore {
         ? 'in-progress'
         : 'not-attempted',
     submittedAt,
-    attemptNumber: null,
+    attemptNumber: scored ? Math.max(attemptsDone, 1) : attemptsDone + 1,
   };
 }
 

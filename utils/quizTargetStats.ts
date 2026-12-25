@@ -76,6 +76,7 @@ const EMPTY_QUESTION_STAT: QuestionStat = {
   answered: 0,
   autoTotal: 0,
   correct: 0,
+  noAnswer: 0,
   manualTotal: 0,
   graded: 0,
   scoredCount: 0,

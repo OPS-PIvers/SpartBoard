@@ -151,8 +151,14 @@ export interface MiniAppManagerProps {
     assignments: MiniAppAssignment[]
   ) => void | Promise<boolean>;
   onArchiveOpenApp?: (assignment: MiniAppAssignment) => void;
-  onArchiveMonitor?: (assignment: MiniAppAssignment) => void;
-  onArchiveResults?: (assignment: MiniAppAssignment) => void;
+  onArchiveMonitor?: (
+    assignment: MiniAppAssignment,
+    classKey?: string | null
+  ) => void;
+  onArchiveResults?: (
+    assignment: MiniAppAssignment,
+    classKey?: string | null
+  ) => void;
   assignmentClassNames?: (assignment: MiniAppAssignment) => string[];
   classLifecycle?: AssignmentLifecycle | null;
   rosters?: readonly ClassRoster[];
@@ -1002,8 +1008,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       icon={Box}
       title="No apps saved yet"
       subtitle="Import a file or create your first mini-app."
-      titleClassName="text-slate-500"
-      subtitleClassName="text-slate-400"
+      titleClassName="text-slate-700"
+      subtitleClassName="text-slate-500"
     />
   );
 
@@ -1012,8 +1018,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       icon={Globe}
       title="No shared apps yet"
       subtitle="Your admin has not published any apps yet."
-      titleClassName="text-slate-500"
-      subtitleClassName="text-slate-400"
+      titleClassName="text-slate-700"
+      subtitleClassName="text-slate-500"
     />
   );
 
@@ -1038,7 +1044,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         {isViewOnly ? 'No active shares' : 'No active assignments'}
       </SectionLabel>
       <p
-        className="font-medium text-slate-400"
+        className="font-medium text-slate-500"
         style={{
           fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
         }}
@@ -1071,7 +1077,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         {isViewOnly ? 'No ended shares' : 'No completed assignments'}
       </SectionLabel>
       <p
-        className="font-medium text-slate-400"
+        className="font-medium text-slate-500"
         style={{
           fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
         }}
@@ -1203,11 +1209,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   if (tab === 'active' && assignedOn) {
     tabContent = (
       <RunAssignedTab<MiniAppAssignment>
-        split={
-          pageOn
-            ? { kindLabel: 'App', searchPlaceholder: 'Search mini-apps' }
-            : undefined
-        }
+        page={pageOn}
         makeUp={
           pageOn
             ? { kind: 'mini-app', accent: LIBRARY_HEADER_ACCENTS.miniApp }

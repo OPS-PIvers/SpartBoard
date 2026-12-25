@@ -1,4 +1,4 @@
-import { doc, setDoc } from 'firebase/firestore';
+import { FieldPath, doc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { QuizData, QuizMetadata, StudentOverride } from '@/types';
 import type { AuthContextType } from '@/context/AuthContextValue';
@@ -50,25 +50,41 @@ export const useQuizAutoTranslate = ({
       : googleAccessToken
         ? new QuizDriveService(googleAccessToken, refreshGoogleToken)
         : null;
+  const translatableTargetedLocales = (
+    data: QuizData,
+    overridesByKey: Record<string, StudentOverride>
+  ): string[] =>
+    !canAccessFeature(QUIZ_TRANSLATION_FEATURE) ||
+    isNonEnglishQuizSource(data.language) ||
+    quizHasBankSlots(data)
+      ? []
+      : Object.keys(targetedLocaleCounts(overridesByKey));
+  const warnLocalesMissingFromGroup = (
+    data: QuizData,
+    overridesByKey: Record<string, StudentOverride>,
+    index: QuizMetadata['translations']
+  ) => {
+    for (const locale of translatableTargetedLocales(data, overridesByKey))
+      if (!isLocaleCovered(locale, { index }))
+        addToast(
+          `Your PLC's ${languageDisplayLabel(locale)} translation isn't ready. Those students will see English.`,
+          'warning'
+        );
+  };
   const autoTranslateTargetedLocales = async (
     meta: QuizMetadata,
     data: QuizData,
-    overridesByKey: Record<string, StudentOverride>
+    overridesByKey: Record<string, StudentOverride>,
+    notify: (message: string, type: 'warning') => void = addToast
   ): Promise<QuizMetadata['translations']> => {
     const drive = translationLoader();
     const uid = user?.uid;
-    const locales = Object.keys(targetedLocaleCounts(overridesByKey));
-    if (
-      locales.length === 0 ||
-      !canAccessFeature(QUIZ_TRANSLATION_FEATURE) ||
-      isNonEnglishQuizSource(data.language) ||
-      quizHasBankSlots(data)
-    )
-      return meta.translations;
+    const locales = translatableTargetedLocales(data, overridesByKey);
+    if (locales.length === 0) return meta.translations;
     const warnMissing = (index: QuizMetadata['translations']) => {
       for (const locale of locales)
         if (!isLocaleCovered(locale, { index }))
-          addToast(
+          notify(
             `${languageDisplayLabel(locale)} wasn't ready in time. Those students will see English.`,
             'warning'
           );
@@ -108,10 +124,10 @@ export const useQuizAutoTranslate = ({
             })
           ).data,
         writeIndex: (locale, entry) =>
-          setDoc(
+          updateDoc(
             doc(db, 'users', uid, QUIZZES_COLLECTION, meta.id),
-            { translations: { [locale]: entry } },
-            { merge: true }
+            new FieldPath('translations', locale),
+            entry
           ),
       },
       (locale, err) =>
@@ -133,5 +149,9 @@ export const useQuizAutoTranslate = ({
     }
   };
 
-  return { translationLoader, autoTranslateTargetedLocales };
+  return {
+    translationLoader,
+    autoTranslateTargetedLocales,
+    warnLocalesMissingFromGroup,
+  };
 };

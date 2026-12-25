@@ -28,6 +28,7 @@ import type {
   ImportWizardProps,
 } from '../types';
 import { copyText } from '@/utils/copyText';
+import { isAiDailyLimitError } from '@/utils/import/aiConversion';
 import { UrlAddRow } from '@/components/common/fileAdd/FileAddSources';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
@@ -68,7 +69,7 @@ function matchesAccept(fileName: string, accept: string): boolean {
     .some((ext) => ext && lower.endsWith(ext));
 }
 
-const DOCUMENT_EXTENSIONS = '.pdf,.docx,.odt,.tst,.rtf,.imscc';
+const DOCUMENT_EXTENSIONS = '.pdf,.docx,.odt,.tst,.rtf,.imscc,.zip';
 
 function inferKindFromFileName(
   fileName: string,
@@ -117,6 +118,8 @@ export function ImportWizard<TData>({
   );
   const [parsedFromInitial, setParsedFromInitial] = useState(false);
   const [note, setNote] = useState(initialParse?.note ?? '');
+  const [failedConversion, setFailedConversion] =
+    useState<ImportSourcePayload | null>(null);
   const [aiRetrySource, setAiRetrySource] =
     useState<ImportSourcePayload | null>(null);
   const [title, setTitle] = useState(
@@ -164,6 +167,7 @@ export function ImportWizard<TData>({
       setWarnings(initialParse?.warnings ?? []);
       setNote(initialParse?.note ?? '');
       setAiRetrySource(null);
+      setFailedConversion(null);
       setTitle(
         defaultTitle ??
           (initialParse && adapter.suggestTitle?.(initialParse.data)?.trim()) ??
@@ -219,6 +223,18 @@ export function ImportWizard<TData>({
       ? `${baseUploadHint}, ${extraUpload.hint}`
       : extraUpload.hint
     : baseUploadHint;
+  const extraJoinsBulk = !!adapter.bulkSource && !!extraUpload?.withBulk;
+  const namedExtra = extraUpload?.noun
+    ? extraJoinsBulk && extraUpload.withBulk
+      ? extraUpload.withBulk
+      : { hint: extraUpload.hint, noun: extraUpload.noun }
+    : null;
+  const dropHint = namedExtra
+    ? `${baseUploadHint} or ${namedExtra.hint}`
+    : `${uploadHint}${adapter.bulkSource ? ` or ${adapter.bulkSource.accept}` : ''}`;
+  const wrongFileHint = namedExtra
+    ? `Select a ${baseUploadHint} file or ${namedExtra.noun}.`
+    : `Select a ${uploadHint === 'File' ? 'supported' : uploadHint} file${adapter.bulkSource ? ` or a ${adapter.bulkSource.accept} file` : ''}.`;
 
   const runParse = async (
     payload: ImportSourcePayload,
@@ -234,6 +250,7 @@ export function ImportWizard<TData>({
     );
     setLoading(true);
     setParseError(null);
+    setFailedConversion(null);
     try {
       const result = await adapter.parse(payload);
       if (session !== sessionRef.current) return false;
@@ -260,6 +277,8 @@ export function ImportWizard<TData>({
       setParseError(
         err instanceof Error ? err.message : 'Failed to parse import source.'
       );
+      if (payload.kind === 'conversion' && !isAiDailyLimitError(err))
+        setFailedConversion(payload);
       return false;
     } finally {
       if (session === sessionRef.current) setLoading(false);
@@ -324,7 +343,7 @@ export function ImportWizard<TData>({
   const handBulkFile = (file: File): void => {
     if (!bulkSource) return;
     if (!matchesAccept(file.name, bulkSource.accept)) {
-      setParseError(`Choose a ${bulkSource.accept} file.`);
+      setParseError(`Select a ${bulkSource.accept} file.`);
       return;
     }
     bulkSource.onFile(file);
@@ -348,9 +367,7 @@ export function ImportWizard<TData>({
       uploadAccept &&
       !matchesAccept(file.name, uploadAccept)
     ) {
-      setParseError(
-        `That file can’t be imported here. Choose a ${uploadHint === 'File' ? 'supported' : uploadHint} file${bulkSource ? ` or a ${bulkSource.accept} file` : ''}.`
-      );
+      setParseError(`That file can’t be imported here. ${wrongFileHint}`);
       return;
     }
     const kind = inferKindFromFileName(file.name, adapter.supportedSources);
@@ -711,7 +728,7 @@ export function ImportWizard<TData>({
                 <p className="text-xs font-semibold text-brand-blue-primary">
                   {uploadDrop.dragging
                     ? 'Drop it here'
-                    : `Drop a file here · ${uploadHint}${adapter.bulkSource ? ` or ${adapter.bulkSource.accept}` : ''}`}
+                    : `Drop a file here · ${dropHint}`}
                 </p>
               )}
               <div className="mt-auto flex flex-wrap justify-center gap-2">
@@ -1083,6 +1100,17 @@ export function ImportWizard<TData>({
         />
       )}
       <div className="flex items-center gap-2">
+        {step === 'source' && failedConversion && (
+          <Button
+            type="button"
+            onClick={() => void runParse(failedConversion, true)}
+            {...tourAttr('import-wizard.retry-with-ai')}
+            textCase="sentence"
+            shape="xl"
+          >
+            Try again
+          </Button>
+        )}
         {step === 'preview' && (
           <Button
             type="button"

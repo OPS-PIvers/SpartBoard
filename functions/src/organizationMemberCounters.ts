@@ -12,6 +12,7 @@ if (!admin.apps.length) {
 export interface CounterMemberFields {
   email?: string;
   buildingIds?: string[];
+  status?: string;
 }
 
 export interface CounterDeltas {
@@ -30,10 +31,18 @@ export function emailDomain(email: unknown): string {
     .toLowerCase();
 }
 
+export function isCountedMember(
+  member: CounterMemberFields | null
+): member is CounterMemberFields {
+  return member !== null && member.status === 'active';
+}
+
 export function planMemberCounterDeltas(
-  before: CounterMemberFields | null,
-  after: CounterMemberFields | null
+  rawBefore: CounterMemberFields | null,
+  rawAfter: CounterMemberFields | null
 ): CounterDeltas {
+  const before = isCountedMember(rawBefore) ? rawBefore : null;
+  const after = isCountedMember(rawAfter) ? rawAfter : null;
   const orgDelta = (after ? 1 : 0) - (before ? 1 : 0);
 
   const buildingDeltas = new Map<string, number>();

@@ -1,3 +1,6 @@
+import { MonitorClose } from '@/components/common/library/assigned/MonitorClose';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { FLASHCARD_CLASS_COLLECTIONS } from './utils/flashcardClassLifecycle';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Layers, LogIn } from 'lucide-react';
@@ -8,6 +11,7 @@ import type {
   SubShareFlashcardSetView,
   WidgetData,
 } from '@/types';
+import { useResultsClass } from '@/components/common/library/assigned/resultsClass';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useSubShareFlashcards } from './useSubShareFlashcards';
@@ -52,7 +56,7 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
   useLayoutEffect(() => {
     configRef.current = config;
   }, [config]);
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const { updateWidget } = useDashboard();
   const shared = useSubShareFlashcards(config.presentSetId);
   const inShare = shared.active;
@@ -70,10 +74,13 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
   };
   const importHandoff = useImportHandoff(widget.id);
 
+  const { classOf, setClass } = useResultsClass();
   const showResults = (
     assignment: FlashcardAssignment,
-    resultsScreen: 'monitor' | 'results' = 'monitor'
+    resultsScreen: 'monitor' | 'results' = 'monitor',
+    classKey: string | null = null
   ): void => {
+    setClass(assignment.id, classKey);
     updateWidget(widget.id, {
       config: {
         ...config,
@@ -265,29 +272,35 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
             data-flashcards-view={view}
           >
             {view === 'results' && openResults ? (
-              <FlashcardResultsView
-                key={openResults.id}
-                assignment={openResults}
-                onBack={showLibrary}
-                syncPlcShare={controller.plcSharing.enabled}
-                onEnd={() =>
-                  controller.assignmentsApi.endAssignment(openResults.id)
-                }
-                screen={config.resultsScreen}
-                monitorPrefs={config}
-                onUpdateMonitorPrefs={(updates) =>
-                  updateWidget(widget.id, { config: updates })
-                }
-                onEditSettings={() => controller.setSettingsTarget(openResults)}
-                onScreen={
-                  canAccessFeature('assignment-page')
-                    ? (resultsScreen) =>
-                        updateWidget(widget.id, {
-                          config: { resultsScreen },
-                        })
-                    : undefined
-                }
-              />
+              <MonitorClose
+                kind="flashcards"
+                run={openResults}
+                title={openResults.setTitle || 'Untitled set'}
+                accent={LIBRARY_HEADER_ACCENTS.flashcards}
+                collections={FLASHCARD_CLASS_COLLECTIONS}
+                lifecycle={controller.libraryProps.classLifecycle}
+                onClosed={showLibrary}
+              >
+                <FlashcardResultsView
+                  key={openResults.id}
+                  assignment={openResults}
+                  onBack={showLibrary}
+                  syncPlcShare={controller.plcSharing.enabled}
+                  onEnd={() =>
+                    controller.assignmentsApi.endAssignment(openResults.id)
+                  }
+                  makeUpLifecycle={controller.libraryProps.classLifecycle}
+                  screen={config.resultsScreen}
+                  initialClass={classOf(openResults.id)}
+                  monitorPrefs={config}
+                  onUpdateMonitorPrefs={(updates) =>
+                    updateWidget(widget.id, { config: updates })
+                  }
+                  onEditSettings={() =>
+                    controller.setSettingsTarget(openResults)
+                  }
+                />
+              </MonitorClose>
             ) : view === 'present' && presentSet ? (
               inShare ? (
                 <div className="flex h-full min-h-0 flex-col">

@@ -60,12 +60,16 @@ vi.mock('@/hooks/useFlashcardResults', () => ({
   }),
 }));
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
-  useAssignmentPseudonymsMulti: () => ({ byStudentUid: new Map() }),
+  useAssignmentPseudonymsMulti: () => ({
+    byStudentUid: new Map(),
+    targetRefKeyByStudentUid: new Map(),
+  }),
   formatStudentName: () => '',
 }));
 vi.mock('@/hooks/useMinuteClock', () => ({ useMinuteClock: () => 0 }));
 
 import { FlashcardResultsView } from './FlashcardResultsView';
+import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
 
 const cards = [
   { id: 'c1', term: 'uno', definition: 'one' },
@@ -195,6 +199,30 @@ describe('FlashcardResultsView monitor layout', () => {
       expect.stringContaining('for every class'),
       expect.objectContaining({ confirmLabel: 'Close all' })
     );
+  });
+
+  it('shows one Close button when there is one class', () => {
+    const only: PeriodAccess = {
+      state: 'open',
+      openAt: null,
+      closeAt: null,
+      bellPeriodId: null,
+      verified: true,
+      label: 'Period 1',
+    };
+    h.session = session({ periodAccess: { 'cl-1': only } });
+    const close = vi.fn();
+    render(
+      <MonitorCloseContext.Provider value={{ close, onlyClass: true }}>
+        <FlashcardResultsView
+          assignment={assignment({ periodAccess: { 'cl-1': only } })}
+          onBack={vi.fn()}
+          onEnd={vi.fn()}
+        />
+      </MonitorCloseContext.Provider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Close/ }));
+    expect(close).toHaveBeenCalledWith('cl-1');
   });
 
   it('hides Close all once the assignment has ended', () => {

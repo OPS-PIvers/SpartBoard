@@ -70,12 +70,9 @@ const groupOverviewByType = (
 const ChildBulletList: React.FC<{ items: ChangelogBulletChild[] }> = ({
   items,
 }) => (
-  <ul className="flex flex-col gap-1 pl-4 mt-1.5">
+  <ul className="flex list-[circle] flex-col gap-1 pl-4 mt-1.5">
     {items.map((bullet, idx) => (
-      <li
-        key={idx}
-        className="text-[13px] text-slate-700 leading-relaxed pl-3 border-l-2 border-slate-100"
-      >
+      <li key={idx} className="text-[13px] text-slate-700 leading-relaxed">
         {bullet.text}
       </li>
     ))}
@@ -85,12 +82,9 @@ const ChildBulletList: React.FC<{ items: ChangelogBulletChild[] }> = ({
 const OverviewBulletList: React.FC<{ items: ChangelogBullet[] }> = ({
   items,
 }) => (
-  <ul className="flex flex-col gap-1.5">
+  <ul className="flex list-disc flex-col gap-1.5 pl-4">
     {items.map((bullet, idx) => (
-      <li
-        key={idx}
-        className="text-[13px] text-slate-700 leading-relaxed pl-3 border-l-2 border-slate-200"
-      >
+      <li key={idx} className="text-[13px] text-slate-700 leading-relaxed">
         {bullet.text}
         {bullet.items && bullet.items.length > 0 && (
           <ChildBulletList items={bullet.items} />
@@ -157,11 +151,11 @@ const Entry: React.FC<{
             <SectionLabel as="h5" tracking="wide">
               {labels[type]}
             </SectionLabel>
-            <ul className="flex flex-col gap-1.5">
+            <ul className="flex list-disc flex-col gap-1.5 pl-4">
               {groups[type].map((h, idx) => (
                 <li
                   key={idx}
-                  className="text-[13px] text-slate-700 leading-relaxed pl-3 border-l-2 border-slate-200"
+                  className="text-[13px] text-slate-700 leading-relaxed"
                 >
                   {h.text}
                 </li>
@@ -177,7 +171,7 @@ const Entry: React.FC<{
     <section className="pt-5 first:pt-0 pb-5 border-b border-slate-100 last:border-b-0">
       <header className="mb-3">
         <h4 className="font-black text-base text-slate-900">{entry.title}</h4>
-        <p className="mt-0.5 text-xxs text-slate-400">
+        <p className="mt-0.5 text-xxs text-slate-500">
           {formatEntryDate(entry.date, i18n.language)}
         </p>
         {hasTour && entry.tourSetId && onShowTour && (

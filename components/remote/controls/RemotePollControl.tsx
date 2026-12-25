@@ -228,7 +228,7 @@ export const RemotePollControl: React.FC<RemotePollControlProps> = ({
               <button /* no-tour-anchor: phone remote page, never on the board */
                 onClick={() => void beginSession('fresh')}
                 style={{ touchAction: 'manipulation' }}
-                className="touch-manipulation py-3 rounded-xl bg-green-500 hover:bg-green-600 text-white font-bold transition-all active:scale-95"
+                className="touch-manipulation py-3 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold transition-all active:scale-95"
               >
                 Start fresh
               </button>
@@ -246,7 +246,7 @@ export const RemotePollControl: React.FC<RemotePollControlProps> = ({
             onClick={handleStartClick}
             disabled={options.length === 0 && !isText}
             style={{ touchAction: 'manipulation' }}
-            className="touch-manipulation flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-black text-lg shadow-lg transition-all active:scale-95 disabled:opacity-40 bg-green-500 hover:bg-green-600 text-white"
+            className="touch-manipulation flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-black text-lg shadow-lg transition-all active:scale-95 disabled:opacity-40 bg-green-700 hover:bg-green-800 text-white"
             aria-label="Start voting"
           >
             <Radio className="w-6 h-6" /> Start Voting

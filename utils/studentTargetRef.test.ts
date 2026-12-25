@@ -277,6 +277,22 @@ describe('classStudentRows', () => {
     ).toEqual({ timeMultiplier: 2 });
   });
 
+  it('never reads a window shift from a legacy roster preset', () => {
+    const legacy: ClassRoster = {
+      ...classRoster,
+      defaultOverridesByStudentId: {
+        s1: { openAt: 100, closeAt: 200 },
+        s2: { openAt: 100, spellingHelp: true },
+      },
+    };
+    const rows = classStudentRows({
+      rosters: [legacy],
+      selectedRosterIds: ['r1'],
+    });
+    expect(rows[0].defaultOverride).toBeUndefined();
+    expect(rows[1].defaultOverride).toEqual({ spellingHelp: true });
+  });
+
   it('ignores rosters that are not checked', () => {
     expect(
       classStudentRows({ rosters: [classRoster], selectedRosterIds: [] })

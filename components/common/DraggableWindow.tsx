@@ -11,6 +11,7 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { openSelectMenu } from '@/utils/selectMenu';
 import { useTranslation } from 'react-i18next';
 import {
   X,
@@ -125,6 +126,27 @@ const SCROLLABLE_ELEMENTS_SELECTOR =
 const DRAG_BLOCKING_SELECTOR = `${INTERACTIVE_ELEMENTS_SELECTOR}, .resize-handle, [draggable="true"], [data-no-drag="true"]`;
 
 const TOUCH_GESTURE_BLOCKING_SELECTOR = `${DRAG_BLOCKING_SELECTOR}, ${SCROLLABLE_ELEMENTS_SELECTOR}`;
+
+const topOwnElementAt = (
+  windowEl: HTMLElement | null,
+  x: number,
+  y: number
+): Element | null => {
+  const top = document
+    .elementsFromPoint(x, y)
+    .find((el) => !el.matches('[data-inner-edge-strip], .resize-handle'));
+  return top && top !== windowEl && windowEl?.contains(top) ? top : null;
+};
+
+const ownControlOf = (
+  windowEl: HTMLElement | null,
+  el: Element | null | undefined
+): HTMLElement | null => {
+  const found = el?.closest<HTMLElement>(INTERACTIVE_ELEMENTS_SELECTOR) ?? null;
+  return found && found !== windowEl && windowEl?.contains(found)
+    ? found
+    : null;
+};
 
 const focusOnMount = (el: HTMLElement | null) =>
   el?.focus({ preventScroll: true });
@@ -472,6 +494,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   );
 
   const windowRef = useRef<HTMLDivElement>(null);
+  const stripPressRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const el = windowRef.current;
@@ -708,13 +731,10 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           innerEdgeStripsCacheRef.current = strips;
         }
         if (!strips || strips.length === 0) return;
-        const beneath = document.elementsFromPoint(pos.x, pos.y);
-        const hasInteractiveBeneath = beneath.some(
-          (el) =>
-            !el.hasAttribute('data-inner-edge-strip') &&
-            (el.matches?.(INTERACTIVE_ELEMENTS_SELECTOR) ||
-              el.closest?.(INTERACTIVE_ELEMENTS_SELECTOR))
-        );
+        const windowEl = windowRef.current;
+        const hasInteractiveBeneath =
+          ownControlOf(windowEl, topOwnElementAt(windowEl, pos.x, pos.y)) !==
+          null;
         strips.forEach((s) => {
           s.style.pointerEvents = hasInteractiveBeneath ? 'none' : 'auto';
         });
@@ -1351,25 +1371,33 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     targetElement.addEventListener('lostpointercapture', onLostPointerCapture);
   };
 
-  const handleInnerDragStart = (e: React.PointerEvent) => {
-    const overlayEl = e.currentTarget as HTMLElement;
-    const elementsAtPoint = document.elementsFromPoint(e.clientX, e.clientY);
-    for (const el of elementsAtPoint) {
-      if (el === overlayEl) continue;
-      if (el instanceof HTMLIFrameElement || el instanceof HTMLCanvasElement)
-        continue;
-      if (
-        el.matches?.(INTERACTIVE_ELEMENTS_SELECTOR) ||
-        el.closest?.(INTERACTIVE_ELEMENTS_SELECTOR)
-      ) {
-        overlayEl.style.pointerEvents = 'none';
-        requestAnimationFrame(() => {
-          overlayEl.style.pointerEvents = '';
-        });
-        return;
-      }
-    }
+  const controlUnderStrip = (x: number, y: number): HTMLElement | null => {
+    const windowEl = windowRef.current;
+    const top = topOwnElementAt(windowEl, x, y);
+    const start = top?.matches('iframe, canvas') ? top.parentElement : top;
+    const control = ownControlOf(windowEl, start);
+    return control?.isContentEditable ? null : control;
+  };
+
+  const handleInnerDragStart = (e: React.PointerEvent<HTMLElement>) => {
+    const control = controlUnderStrip(e.clientX, e.clientY);
+    stripPressRef.current = control;
+    if (control) return;
     handleDragStart(e);
+  };
+
+  const handleSurfaceDragStart = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('[data-inner-edge-strip]')) return;
+    handleDragStart(e);
+  };
+
+  const handleInnerStripClick = (e: React.MouseEvent<HTMLElement>) => {
+    const control = controlUnderStrip(e.clientX, e.clientY);
+    if (!control || control !== stripPressRef.current) return;
+    e.stopPropagation();
+    control.focus({ preventScroll: true });
+    if (control instanceof HTMLSelectElement && openSelectMenu(control)) return;
+    control.click();
   };
 
   const handleResizeStart = (
@@ -2260,7 +2288,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       <div
         data-testid="drag-surface"
         className={`h-full w-full flex flex-col rounded-[inherit] overflow-hidden ${universalStyleClasses}`}
-        onPointerDown={handleDragStart}
+        onPointerDown={handleSurfaceDragStart}
         style={{ touchAction: 'none' }}
       >
         {showConfirm && (
@@ -2363,6 +2391,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   pointerEvents: 'auto',
                 }}
                 onPointerDown={handleInnerDragStart}
+                onClick={handleInnerStripClick}
               />
               {/* Bottom */}
               <div
@@ -2380,6 +2409,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   pointerEvents: 'auto',
                 }}
                 onPointerDown={handleInnerDragStart}
+                onClick={handleInnerStripClick}
               />
               {/* Left */}
               <div
@@ -2397,6 +2427,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   pointerEvents: 'auto',
                 }}
                 onPointerDown={handleInnerDragStart}
+                onClick={handleInnerStripClick}
               />
               {/* Right */}
               <div
@@ -2414,6 +2445,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   pointerEvents: 'auto',
                 }}
                 onPointerDown={handleInnerDragStart}
+                onClick={handleInnerStripClick}
               />
             </>
           )}
@@ -3357,7 +3389,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                             }
                           )}
                         </div>
-                        <p className="text-xxs text-slate-400 text-center mt-1">
+                        <p className="text-xxs text-slate-500 text-center mt-1">
                           Drag to set custom size
                         </p>
                       </div>,

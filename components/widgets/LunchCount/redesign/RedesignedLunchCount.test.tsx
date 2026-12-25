@@ -665,7 +665,11 @@ describe('LunchCountRedesign — class group pool', () => {
         useDrive(() => Promise.resolve(driveCopy(sentA)));
         renderWith(firestoreCopy(sentA));
         openReport();
-        fireEvent.click(await screen.findByText('Review and Resend'));
+        const resend = await screen.findByRole('button', {
+          name: 'Review and Resend',
+        });
+        await waitFor(() => expect(resend).toBeEnabled());
+        fireEvent.click(resend);
         expect(screen.getByDisplayValue('2 gluten free')).toBeTruthy();
         expect(readMock).toHaveBeenCalledWith(assigned.id, 'board-1');
       });
@@ -913,8 +917,12 @@ describe('LunchCountRedesign — missing lunch time or grade', () => {
 
     const save = screen.getByRole('button', { name: /Save and continue/i });
     expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(
+      'Select your lunch time. If 11:00 is right, tap it.'
+    );
     fireEvent.pointerDown(screen.getByRole('spinbutton', { name: 'Hour' }));
     expect(save).toBeEnabled();
+    expect(save).not.toHaveAccessibleDescription();
     fireEvent.click(save);
     expect(mockDashboardContext.updateWidget).toHaveBeenCalledWith('lunch-1', {
       config: expect.objectContaining({
@@ -934,6 +942,7 @@ describe('LunchCountRedesign — missing lunch time or grade', () => {
 
     expect(screen.getByText('Set your grade')).toBeInTheDocument();
     expect(screen.queryByRole('spinbutton')).toBeNull();
+    expect(screen.queryByText(/Select your lunch time/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Save and continue/i }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Pick a grade');
@@ -1250,6 +1259,23 @@ describe('LunchCountRedesign — new face', () => {
     });
     render(<LunchCountWidget widget={widgetWith()} />);
     expect(screen.getByText('This class has no students')).toBeInTheDocument();
+  });
+
+  it('says no class is selected when the teacher has classes but none is set', () => {
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...mockDashboardContext,
+      viewerRosterId: null,
+      rosters: [
+        { id: 'a', name: 'Homeroom', students: [], studentCount: 0 },
+        { id: 'b', name: 'Reading', students: [], studentCount: 0 },
+      ],
+    });
+    render(<LunchCountWidget widget={widgetWith()} />);
+    expect(screen.getByText('No class selected')).toBeInTheDocument();
+    expect(screen.queryByText('This class has no students')).toBeNull();
+    expect(
+      screen.getByRole('combobox', { name: 'Select class' })
+    ).toBeInTheDocument();
   });
 
   it('sorts a custom list by name', () => {

@@ -123,7 +123,7 @@ export interface LiveViewStats {
   questionCount: number;
   answeredCount: number;
   lastActivityAt: number | null;
-  tabExits: number;
+  tabExits: number | null;
   awayMs: number;
   input: LiveViewInputTotals | null;
 }
@@ -178,6 +178,7 @@ export function liveViewStats(
   const order = studentQuestionOrder(session, response, override);
   const { questionNumber, questionCount } = placeIn(order, questionId);
   const attempt = response.completedAttempts ?? 0;
+  const signals = readAttemptSignals(response.inputSignals, attempt);
   const exits = (response.tabExits ?? []).filter((e) => e.attempt === attempt);
   const startedAt =
     timestampMillis(response.attemptStartedAt) ?? response.joinedAt;
@@ -208,18 +209,30 @@ export function liveViewStats(
       timestampMillis(response.lastWriteAt),
       now
     ),
-    tabExits: exits.length,
+    tabExits:
+      session.tabWarningsEnabled !== false || exits.length > 0
+        ? exits.length
+        : null,
     awayMs: totalAwayMs(
       exits.map((e) =>
         describeTabExit(e, { completed: false, sessionEnded: false, now })
       )
     ),
     input:
-      session.inputSignals === true
-        ? sumCounts(readAttemptSignals(response.inputSignals, attempt))
+      session.inputSignals === true &&
+      (session.tabWarningsEnabled !== false || Object.keys(signals).length > 0)
+        ? sumCounts(signals)
         : null,
   };
 }
+
+export const localFileStamp = (ms: number): string => {
+  const d = new Date(ms);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const day = [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())];
+  const time = [two(d.getHours()), two(d.getMinutes()), two(d.getSeconds())];
+  return `${day.join('-')} ${time.join(':')}`;
+};
 
 export const liveViewClock = (ms: number): string =>
   new Date(ms).toLocaleTimeString(undefined, {

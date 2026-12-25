@@ -282,4 +282,48 @@ describe('auto Late and Missing around the class-close cushion', () => {
       }).status
     ).toBe('excluded');
   });
+
+  it('counts the submitted attempt while a retake is open', () => {
+    const retake = {
+      ...rowAt(due),
+      state: 'not-attempted' as const,
+      submittedAt: null,
+      points: null,
+      max: 10,
+      attempts: [{ at: due - 5, points: 7, max: 10, state: 'scored' as const }],
+    };
+    expect(
+      core.resolveFinalScore(retake, null, null, {
+        flagDefs: core.DEFAULT_GRADEBOOK_FLAGS,
+        autoFlags: true,
+        now: due + 3_600_000,
+      })
+    ).toMatchObject({ status: 'scored', pct: 70, flags: [] });
+  });
+
+  it('tells the student they are Excused before scores are published', () => {
+    const entry = (flags: string[]) =>
+      core.buildStudentGradeEntry(
+        { ...rowAt(due), published: false },
+        {
+          kind: 'quiz',
+          sessionId: 's',
+          studentUid: 'u',
+          ownerUid: 't',
+          editorUids: [],
+          rosterIds: [],
+          override: null,
+          comment: null,
+          flags,
+          suppressedAuto: [],
+          publishOverride: null,
+          updatedAt: 0,
+        },
+        null,
+        core.DEFAULT_GRADEBOOK_SETTINGS,
+        due
+      );
+    expect(entry(['excused'])?.status).toBe('excluded');
+    expect(entry([])?.status).toBe('hidden');
+  });
 });

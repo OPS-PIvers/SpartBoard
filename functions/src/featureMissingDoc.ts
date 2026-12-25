@@ -27,6 +27,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'rubric-ai-import',
   'claude-connector',
   'web-tours',
+  'image-upload-compression',
   'mini-app-slim-copies',
   'freshservice-sync',
   'live-tour-freshservice',
@@ -52,7 +53,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'plc-goal-coach',
   'plc-video-results',
   'embed-reload',
-  'scoreboard-face-edit',
+  'widget-face-edit',
   'mini-app-ai-graded',
   'quiz-stimulus-quotes',
   'quiz-passage-tools',
@@ -72,6 +73,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'require-school-profile',
   'results-fullscreen',
   'excluded-student-count',
+  'quiz-skip-students',
   'staff-audience',
   'professional-learning',
   'pl-reminder-emails',
@@ -120,7 +122,9 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'assignment-passwords',
   'student-let-in',
   'widget-links',
+  'page-frame',
   'prompt-live-italic',
+  'schoology-unopened-scores',
 ];
 
 export const PUBLIC_MISSING_DOC_FEATURES: Readonly<

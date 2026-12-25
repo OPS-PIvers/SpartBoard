@@ -131,11 +131,13 @@ export const useQuizPaperAssign = ({
     data: QuizData,
     {
       batchId,
+      rosterIds = [],
       periodNames,
       pool,
       resolved,
     }: {
       batchId: string;
+      rosterIds?: string[];
       periodNames: string[];
       pool: { plc: Plc; groupId: string } | null;
       resolved?: ResolvedQuizAssignment | null;
@@ -190,6 +192,7 @@ export const useQuizPaperAssign = ({
         ...kindTag,
         initialStatus: 'paused',
         paperBatchId: batchId,
+        ...(rosterIds.length > 0 ? { rosterIds } : {}),
         ...(bankSlots ? { bankSlots } : {}),
         ...(plc && pool ? { plcPoolSyncGroupId: pool.groupId } : {}),
       }
@@ -266,6 +269,7 @@ export const useQuizPaperAssign = ({
 
   const createFromPrint = async ({
     batchId,
+    rosterIds,
     periodNames,
     sharing,
     quiz,
@@ -274,6 +278,7 @@ export const useQuizPaperAssign = ({
     if (!paperPrintMeta || !paperPrintQuiz) return;
     await createPaperAssignment(paperPrintMeta, quiz ?? paperPrintQuiz, {
       batchId,
+      rosterIds,
       periodNames,
       pool: paperAssignPlc && sharing?.plcMode ? paperAssignPlc : null,
       resolved,

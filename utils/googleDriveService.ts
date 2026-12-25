@@ -665,7 +665,7 @@ export class GoogleDriveService {
     type?: string;
   } | null> {
     const response = await this.fetchWithRetry(
-      `${DRIVE_API_URL}/files/${fileId}/permissions/${permissionId}?fields=id,type,role,emailAddress`,
+      `${DRIVE_API_URL}/files/${fileId}/permissions/${permissionId}?fields=id,type,role,emailAddress&supportsAllDrives=true`,
       { headers: this.headers }
     );
     if (response.status === 404) return null;
@@ -686,9 +686,26 @@ export class GoogleDriveService {
     };
   }
 
+  async getSignedInEmail(): Promise<string | null> {
+    const response = await this.fetchWithRetry(
+      `${DRIVE_API_URL}/about?fields=user(emailAddress)`,
+      { headers: this.headers }
+    );
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw authError('Google Drive access expired. Please sign in again.');
+      }
+      throw new Error(`Failed to read the Drive account: ${response.status}`);
+    }
+    const data = (await response.json()) as {
+      user?: { emailAddress?: string };
+    };
+    return data.user?.emailAddress ?? null;
+  }
+
   async getFileNameIfExists(fileId: string): Promise<string | null> {
     const response = await this.fetchWithRetry(
-      `${DRIVE_API_URL}/files/${fileId}?fields=name`,
+      `${DRIVE_API_URL}/files/${fileId}?fields=name&supportsAllDrives=true`,
       { headers: this.headers }
     );
     if (response.status === 404) return null;

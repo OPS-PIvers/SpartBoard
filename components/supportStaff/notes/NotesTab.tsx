@@ -546,7 +546,7 @@ export const NotesTab: React.FC<{
                   >
                     {message(note, `row-${i}`, replies.length)}
                     {replies.length > 0 && (
-                      <ul className="flex flex-col gap-1 border-l-2 border-slate-200 pl-4">
+                      <ul className="flex flex-col gap-1 pl-4">
                         {replies.map((r, j) => (
                           <li key={r.id}>
                             {message(r, `row-${i}-${j + 1}`, 0)}

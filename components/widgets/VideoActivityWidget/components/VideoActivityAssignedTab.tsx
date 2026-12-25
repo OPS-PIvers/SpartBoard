@@ -1,36 +1,15 @@
-import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
-import { videoSettings } from '@/components/common/library/assigned/assignmentSettings';
 import { heldOf } from '@/utils/assignedStatus';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
+import { RunMakeUp } from '@/components/common/library/assigned/RunMakeUp';
+import { ShareViewCount } from '@/components/common/library/ShareViewCount';
 import { AssignedHeldStudents } from '@/components/common/library/assigned/HeldStudents';
 import { scoresShown } from '@/utils/assignedStatus';
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
-import {
-  collection,
-  doc,
-  FieldPath,
-  getDoc,
-  onSnapshot,
-  updateDoc,
-  writeBatch,
-} from 'firebase/firestore';
+import React, { useEffect, useMemo, useState } from 'react';
+import { doc, FieldPath, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import type {
-  ClassRoster,
-  VideoActivityAssignment,
-  VideoActivityQuestion,
-  VideoActivityResponse,
-  VideoActivitySession,
-} from '@/types';
+import type { ClassRoster, VideoActivityAssignment } from '@/types';
 import {
   AssignedLeftOpenFlag,
   AssignedList,
@@ -43,8 +22,8 @@ import {
   type ClassActionKind,
   mainActionLabel,
 } from '@/components/common/library/assigned';
-import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
-import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
+import { AssignedHome } from '@/components/common/library/assigned/AssignedHome';
+import { AssignedHomeRow } from '@/components/common/library/assigned/AssignedHomeRow';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
@@ -54,10 +33,11 @@ import {
   type AssignedClass,
   type AssignedStatus,
 } from '@/utils/assignedStatus';
+import { videoActivityAssignedInput } from '@/utils/assignedAdapters';
 import {
-  videoActivityAssignedInput,
-  videoActivityAssignedResponse,
-} from '@/utils/assignedAdapters';
+  videoAssignmentTitles,
+  videoClassLine,
+} from '@/utils/gradebook/gradebookModel';
 import type { EpochWindow } from '@/utils/periodPlan';
 import {
   assignedClassSizes,
@@ -67,28 +47,18 @@ import {
 import { logError } from '@/utils/logError';
 import { runClassIds } from '@/utils/resolveAssignmentTargets';
 import {
-  canScoreVideoActivityResponse,
-  computeVideoActivityScorePct,
-  hasNoMarkedVideoActivityScore,
-  isVideoActivityResponseAwaitingGrade,
-} from '@/utils/videoActivityGrading';
-import { scoredVideoActivityQuestions } from '@/utils/videoActivityLive';
-import { normalizeVideoActivityQuestions } from '@/utils/videoActivityNormalize';
-import {
-  hasEmbeddedAnswerKey,
-  VA_KEY_DOC_ID,
-  VA_KEY_SUBCOLLECTION,
-  type VideoActivitySessionKeyDoc,
-} from '@/utils/videoActivityPublicQuestions';
-import {
   LIVE_PAUSE_REASON,
   LIVE_REOPEN_REASON,
-  VIDEO_ACTIVITY_RUN_COLLECTIONS,
+  VIDEO_ACTIVITY_CLASS_COLLECTIONS,
   type VideoActivityLifecycle,
 } from '../videoActivityLifecycle';
-import { VaAssignedFixture } from './vaAssignedFixture';
-import { useVideoActivityGradesById } from '@/hooks/useVideoActivityGradedResponses';
-import { applyVideoActivityGrades } from '@/utils/readVideoActivityGrade';
+import {
+  closedSingleLine,
+  isLive,
+  useVideoAssignedCounts,
+  wantsLiveData,
+  type MarkedAssignment,
+} from './vaAssignedCounts';
 import { finalizeRunVideoResponses } from '../videoClassTurnIn';
 import { END_TURN_IN_DELAY_MS } from '@/utils/quizFinalizeOpenResponses';
 import {
@@ -96,14 +66,9 @@ import {
   useAskedCounts,
 } from '@/components/common/library/assigned/assignedCounts';
 
-type MarkedAssignment = VideoActivityAssignment & {
-  closedAt?: number | null;
-  doneAt?: number | null;
-};
-
 export interface VideoActivityAssignedHandlers {
-  onMonitor: (a: VideoActivityAssignment) => void;
-  onResults: (a: VideoActivityAssignment) => void;
+  onMonitor: (a: VideoActivityAssignment, classKey?: string | null) => void;
+  onResults: (a: VideoActivityAssignment, classKey?: string | null) => void;
   onPublish?: (a: VideoActivityAssignment) => void;
   onCopyLink?: (a: VideoActivityAssignment) => void;
   menu: (a: VideoActivityAssignment) => LibraryMenuAction[];
@@ -121,178 +86,13 @@ interface VideoActivityAssignedTabProps extends VideoActivityAssignedHandlers {
   onBulkPublish?: (
     assignments: VideoActivityAssignment[]
   ) => void | Promise<boolean>;
-  split?: boolean;
+  page?: boolean;
 }
 
 const TICK_MS = 30_000;
 const PIN_MS = 15 * 60_000;
-const COLLECTIONS = { ...VIDEO_ACTIVITY_RUN_COLLECTIONS, refreshIdle: false };
+const COLLECTIONS = VIDEO_ACTIVITY_CLASS_COLLECTIONS;
 const LIVE_REASONS = new Set([LIVE_PAUSE_REASON, LIVE_REOPEN_REASON]);
-
-const isLive = (a: VideoActivityAssignment) => a.sessionMode === 'teacher';
-const gradingKey = (a: VideoActivityAssignment) =>
-  isLive(a) ? `${a.id}:${a.status}` : a.id;
-
-const closedSingleLine = (a: MarkedAssignment) =>
-  a.closedAt != null && Object.keys(a.periodAccess ?? {}).length === 0;
-
-const toGrade = (
-  a: MarkedAssignment,
-  r: Pick<VideoActivityResponse, 'completedAt' | 'answers'>
-) =>
-  r.completedAt != null ||
-  ((isLive(a) || closedSingleLine(a)) && (r.answers ?? []).length > 0);
-
-const gradeOf = (qs: VideoActivityQuestion[], r: VideoActivityResponse) => {
-  const answers = r.answers ?? [];
-  return {
-    needsGrade: isVideoActivityResponseAwaitingGrade(qs, { ...r, answers }),
-    scorePct:
-      canScoreVideoActivityResponse(qs, answers) &&
-      !hasNoMarkedVideoActivityScore(qs, answers, r.grading)
-        ? computeVideoActivityScorePct(qs, answers, r.grading)
-        : null,
-  };
-};
-
-const wantsLiveData = (a: MarkedAssignment) =>
-  a.mode !== 'view-only' &&
-  !(
-    a.status === 'inactive' &&
-    (a.doneAt != null || (!!a.scoreVisibility && a.scoreVisibility !== 'none'))
-  ) &&
-  (a.status !== 'inactive' ||
-    a.closedAt != null ||
-    Object.values(a.periodAccess ?? {}).some((r) => r.closedAt != null));
-
-function useResponsesById(ids: readonly string[]) {
-  const fixture = useContext(VaAssignedFixture);
-  const key = fixture ? '' : ids.join('|');
-  const [byId, setById] = useState<Record<string, VideoActivityResponse[]>>({});
-  const [subs] = useState(() => new Map<string, () => void>());
-  useEffect(() => {
-    const wanted = new Set(key ? key.split('|') : []);
-    for (const [id, unsub] of subs)
-      if (!wanted.has(id)) {
-        unsub();
-        subs.delete(id);
-      }
-    for (const id of wanted) {
-      if (subs.has(id)) continue;
-      subs.set(
-        id,
-        onSnapshot(
-          collection(
-            db,
-            VIDEO_ACTIVITY_RUN_COLLECTIONS.sessionCollection,
-            id,
-            'responses'
-          ),
-          (snap) =>
-            setById((prev) => ({
-              ...prev,
-              [id]: snap.docs.map((d) => ({
-                ...(d.data() as VideoActivityResponse),
-                _responseKey: d.id,
-              })),
-            })),
-          (err) => {
-            logError('VideoActivityAssignedTab.responses', err, {
-              assignmentId: id,
-            });
-            setById((prev) => ({ ...prev, [id]: [] }));
-          }
-        )
-      );
-    }
-  }, [key, subs]);
-  useEffect(
-    () => () => {
-      for (const unsub of subs.values()) unsub();
-      subs.clear();
-    },
-    [subs]
-  );
-  const gradesById = useVideoActivityGradesById(
-    Object.keys(byId).filter((id) =>
-      byId[id].some((r) => r.completedAt != null)
-    )
-  );
-  const graded = useMemo(
-    () =>
-      Object.fromEntries(
-        Object.entries(byId).map(([id, list]) => [
-          id,
-          applyVideoActivityGrades(list, gradesById[id]),
-        ])
-      ),
-    [byId, gradesById]
-  );
-  return fixture?.responses ?? graded;
-}
-
-const questionCache = new Map<
-  string,
-  Promise<VideoActivityQuestion[] | null>
->();
-
-async function loadScoredQuestions(
-  sessionId: string
-): Promise<VideoActivityQuestion[] | null> {
-  const sessionCollection = VIDEO_ACTIVITY_RUN_COLLECTIONS.sessionCollection;
-  const snap = await getDoc(doc(db, sessionCollection, sessionId));
-  if (!snap.exists()) return null;
-  const session = snap.data() as VideoActivitySession;
-  let questions = session.questions;
-  if (!hasEmbeddedAnswerKey(session.questions)) {
-    if (!session.publicQuestions) return null;
-    const key = await getDoc(
-      doc(db, sessionCollection, sessionId, VA_KEY_SUBCOLLECTION, VA_KEY_DOC_ID)
-    );
-    if (!key.exists()) return null;
-    questions = normalizeVideoActivityQuestions(
-      (key.data() as VideoActivitySessionKeyDoc).questions
-    );
-  }
-  return scoredVideoActivityQuestions(session, questions);
-}
-
-function useQuestionsById(ids: readonly string[], tick: number) {
-  const fixture = useContext(VaAssignedFixture);
-  const [byId, setById] = useState<
-    Record<string, VideoActivityQuestion[] | null>
-  >({});
-  const key = fixture ? '' : ids.join('|');
-  useEffect(() => {
-    if (!key) return undefined;
-    let cancelled = false;
-    for (const cacheKey of key.split('|')) {
-      const id = cacheKey.split(':')[0];
-      let pending = questionCache.get(cacheKey);
-      if (!pending) {
-        pending = loadScoredQuestions(id)
-          .catch((err: unknown) => {
-            logError('VideoActivityAssignedTab.questions', err, {
-              assignmentId: id,
-            });
-            return null;
-          })
-          .then((qs) => {
-            if (!qs) questionCache.delete(cacheKey);
-            return qs;
-          });
-        questionCache.set(cacheKey, pending);
-      }
-      void pending.then((qs) => {
-        if (!cancelled) setById((prev) => ({ ...prev, [cacheKey]: qs }));
-      });
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [key, tick]);
-  return fixture?.questions ?? byId;
-}
 
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
@@ -329,7 +129,7 @@ export const VideoActivityAssignedTab: React.FC<
   emptySub,
   onBulkDelete,
   onBulkPublish,
-  split,
+  page,
   ...handlers
 }) => {
   const { featurePermissions, user } = useAuth();
@@ -344,105 +144,67 @@ export const VideoActivityAssignedTab: React.FC<
         .map((a) => a.id),
     [assignments, asked]
   );
-  const responsesById = useResponsesById(loadedIds);
+  const countsById = useVideoAssignedCounts(assignments, loadedIds, now);
 
-  const gradingKeys = useMemo(
-    () =>
-      assignments
-        .filter(
-          (a) =>
-            wantsLiveData(a) &&
-            (responsesById[a.id] ?? []).some((r) => toGrade(a, r))
-        )
-        .map(gradingKey),
-    [assignments, responsesById]
-  );
-  const questionsByKey = useQuestionsById(gradingKeys, now);
-
-  const rows: RowModel[] = useMemo(
-    () =>
-      assignments.map((a: MarkedAssignment) => {
-        const live = wantsLiveData(a);
-        const loaded =
-          live || asked.has(a.id) ? (responsesById[a.id] ?? null) : null;
-        const responses = live ? loaded : (loaded ?? []);
-        let needsGrading: number | null = live ? null : 0;
-        if (live && responses) {
-          const completed = responses.filter((r) => toGrade(a, r));
-          if (completed.length === 0) needsGrading = 0;
-          else {
-            const qs = questionsByKey[gradingKey(a)];
-            if (qs)
-              needsGrading = completed.filter((r) =>
-                isVideoActivityResponseAwaitingGrade(qs, r)
-              ).length;
-          }
-        }
-        const bells: Record<string, EpochWindow | null> = {};
-        const bellFor = (access: { rosterId?: string }) =>
-          todaysBell(access, rosters, featurePermissions, now);
-        for (const [k, row] of Object.entries(a.periodAccess ?? {})) {
-          bells[k] = bellFor({ rosterId: row.rosterId ?? k });
-        }
-        const picked = pickedStudents(a, rosters);
-        const status = deriveAssignedStatus(
-          videoActivityAssignedInput(a, {
-            responses:
-              responses?.map((r) => {
-                const base = videoActivityAssignedResponse(r);
-                const qs = questionsByKey[gradingKey(a)];
-                return base.submitted && qs
-                  ? { ...base, ...gradeOf(qs, r) }
-                  : base;
-              }) ?? null,
+  const rows: RowModel[] = useMemo(() => {
+    const titles = videoAssignmentTitles(assignments);
+    return assignments.map((a: MarkedAssignment) => {
+      const live = wantsLiveData(a);
+      const counted = countsById[a.id];
+      const loaded = counted?.docs ?? null;
+      const needsGrading = live ? (counted?.needsGrading ?? null) : 0;
+      const bells: Record<string, EpochWindow | null> = {};
+      const bellFor = (access: { rosterId?: string }) =>
+        todaysBell(access, rosters, featurePermissions, now);
+      for (const [k, row] of Object.entries(a.periodAccess ?? {})) {
+        bells[k] = bellFor({ rosterId: row.rosterId ?? k });
+      }
+      const picked = pickedStudents(a, rosters);
+      const status = deriveAssignedStatus(
+        videoActivityAssignedInput(
+          { ...a, className: videoClassLine(a, titles) },
+          {
+            responses: counted?.responses ?? (live ? null : []),
             needsGrading,
             countsKnown: loaded != null || (!live && a.mode === 'view-only'),
             classSizes: assignedClassSizes(a, rosters),
             bellFor: (access) => bellFor({ rosterId: access.rosterId }),
-          }),
-          now
+          }
+        ),
+        now
+      );
+      const owesTurnIn =
+        live &&
+        !isLive(a) &&
+        closedSingleLine(a) &&
+        (loaded ?? []).some(
+          (r) => r.completedAt == null && (r.answers ?? []).length > 0
         );
-        const owesTurnIn =
-          live &&
-          !isLive(a) &&
-          closedSingleLine(a) &&
-          (responses ?? []).some(
-            (r) => r.completedAt == null && (r.answers ?? []).length > 0
-          );
-        return {
-          id: a.id,
-          status,
-          assignment: a,
-          needsGrading,
-          bells,
-          owesTurnIn,
-          viewOnly: a.mode === 'view-only',
-          published: scoresShown(a.scoreVisibility),
-          inProgress: a.status !== 'inactive',
-          picked,
-          closes: closeText(
-            a,
-            now,
-            (row, at) =>
-              todaysBell(
-                { rosterId: row.rosterId },
-                rosters,
-                featurePermissions,
-                at
-              )?.closeAt ?? null
-          ),
-        };
-      }),
-    [
-      assignments,
-      responsesById,
-      questionsByKey,
-      rosters,
-      featurePermissions,
-      now,
-      asked,
-    ]
-  );
+      return {
+        id: a.id,
+        status,
+        assignment: a,
+        needsGrading,
+        bells,
+        owesTurnIn,
+        viewOnly: a.mode === 'view-only',
+        published: scoresShown(a.scoreVisibility),
+        inProgress: a.status !== 'inactive',
+        picked,
+        closes: closeText(
+          a,
+          now,
+          (row, at) =>
+            todaysBell(
+              { rosterId: row.rosterId },
+              rosters,
+              featurePermissions,
+              at
+            )?.closeAt ?? null
+        ),
+      };
+    });
+  }, [assignments, countsById, rosters, featurePermissions, now]);
 
   const uid = user?.uid;
   const turnIns = rows
@@ -479,29 +241,26 @@ export const VideoActivityAssignedTab: React.FC<
       ? pinned.id
       : null;
 
-  if (split)
+  if (page)
     return (
       <AssignedCountsRequest.Provider value={askCounts}>
-        <AssignedSplitTab<RowModel>
+        <AssignedHome<RowModel>
           rows={rows}
           titleOf={vaTitleOf}
           rosters={rosters}
           now={now}
           loading={loading}
-          kindLabel="Activity"
-          searchPlaceholder="Search activities"
           emptyTitle={emptyTitle}
           emptySub={emptySub}
           tourWidgetType="video-activity"
-          host={(row, index, classKey) => (
+          host={(row) => (
             <VideoActivityAssignedRowHost
-              key={`${row.id}:${classKey ?? ''}`}
               row={row}
-              index={index}
+              index={0}
               now={now}
               rosters={rosters}
               lifecycle={lifecycle}
-              classKey={classKey}
+              asPage
               {...handlers}
             />
           )}
@@ -593,7 +352,7 @@ interface RowHostProps extends VideoActivityAssignedHandlers {
   now: number;
   rosters: ClassRoster[];
   lifecycle: VideoActivityLifecycle;
-  classKey?: string | null;
+  asPage?: boolean;
 }
 
 const vaTitleOf = (r: RowModel) => r.assignment.activityTitle;
@@ -621,7 +380,7 @@ async function undoClose(
   lifecycle: VideoActivityLifecycle
 ): Promise<void> {
   const { sessionCollection, assignmentCollection } =
-    VIDEO_ACTIVITY_RUN_COLLECTIONS;
+    VIDEO_ACTIVITY_CLASS_COLLECTIONS;
   const assignmentRef = doc(db, 'users', uid, assignmentCollection, prev.id);
   const sessionRef = doc(db, sessionCollection, prev.id);
   if (prev.status !== 'inactive') {
@@ -653,12 +412,11 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
   onPublish,
   onCopyLink,
   menu,
-  classKey,
+  asPage = false,
 }) => {
   const { assignment: a, status, needsGrading, bells } = row;
-  const split = classKey !== undefined;
+  const page = asPage;
   const { user } = useAuth();
-  const { pageProtectionsOn } = useQuizRuleGates();
   const { addToast } = useDashboard();
   const actions = useAssignmentClassActions(a, COLLECTIONS, lifecycle, rosters);
   const run = usePeriodRunner('VideoActivityAssignedTab.class');
@@ -694,7 +452,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        if (split && !viewOnly && !live && a.periodAccess)
+        if (page && !viewOnly && !live && a.periodAccess)
           return setMakeUp({ key });
         if (key == null)
           return withUndo(
@@ -705,55 +463,22 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
       case 'reopen':
         return void exec(() => actions.reopenClass(key));
       case 'monitor':
-        return onMonitor(a);
+        return onMonitor(a, key);
     }
   };
 
   const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
-  const makeUpKey = makeUp?.key;
-  const closeForMakeUp = useCallback(async () => {
-    try {
-      await (makeUpKey == null
-        ? actions.closeAll()
-        : actions.closeClass(makeUpKey));
-    } catch (err) {
-      logError('VideoActivityAssignedTab.makeUpClose', err);
-      addToast('Could not close the class. Try again.', 'error');
-      throw err;
-    }
-  }, [makeUpKey, actions, addToast]);
-  const endMakeUp = useCallback(() => setMakeUp(null), []);
-  const makeUpClass =
-    makeUp && (makeUp.key ?? Object.keys(a.periodAccess ?? {})[0] ?? '');
   const makeUpDialog = makeUp && (
-    <AssignmentMakeUp
+    <RunMakeUp
+      kind="video-activity"
+      run={a}
       title={a.activityTitle}
-      classLabel={
-        (makeUp.key != null
-          ? status.classes.find((c) => c.key === makeUp.key)?.label
-          : status.classes[0]?.label) ?? a.activityTitle
-      }
       accent={LIBRARY_HEADER_ACCENTS['video-activity']}
-      target={{
-        kind: 'video-activity',
-        sessionId: a.id,
-        classIds: a.classIds,
-        rosterId:
-          a.periodAccess?.[makeUpClass ?? '']?.rosterId ?? makeUpClass ?? '',
-        targetMode: a.targetMode,
-        targetStudents: a.targetStudents,
-        excludedTargets: a.excludedTargets,
-      }}
-      docs={{
-        sessionCollection: COLLECTIONS.sessionCollection,
-        sessionId: a.id,
-        assignmentCollection: COLLECTIONS.assignmentCollection,
-        assignmentId: a.id,
-        teacherUid: a.teacherUid,
-      }}
+      classKey={makeUp.key}
+      collections={COLLECTIONS}
+      lifecycle={lifecycle}
       rosters={rosters}
-      close={closeForMakeUp}
-      onDone={endMakeUp}
+      onDone={() => setMakeUp(null)}
     />
   );
 
@@ -813,14 +538,14 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         () => actions.closeAll(),
         `${a.activityTitle} is closed for all classes.`
       ),
-    onMoveToDone: split
+    onMoveToDone: page
       ? undefined
       : () =>
           withUndo(
             () => actions.moveToDone(),
             `${a.activityTitle} moved to Finished.`
           ),
-    page: split,
+    page,
     onReopen: live
       ? undefined
       : viewOnly
@@ -844,7 +569,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
       case 'resume':
         return onClassAction(kind, classKey);
       case 'monitor':
-        return onMonitor(a);
+        return onMonitor(a, classKey);
       case 'publish':
         return (onPublish ?? onResults)(a);
       default:
@@ -857,6 +582,10 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
     status.bucket === 'done' && published && !viewOnly
       ? 'Scores published'
       : undefined;
+
+  const views = viewOnly ? (
+    <ShareViewCount collection="video_activity_sessions" sessionId={a.id} />
+  ) : undefined;
 
   const footer = [
     ...(row.closes ? [row.closes] : []),
@@ -872,36 +601,31 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
     />
   );
 
-  if (split)
+  if (page)
     return (
       <>
         {reopenDialog}
         {makeUpDialog}
-        <AssignedSplitRows
+        <AssignedHomeRow
           assignment={a}
           title={a.activityTitle}
           status={status}
           now={now}
-          classKey={classKey}
-          index={index}
           tourWidgetType="video-activity"
-          viewOnly={viewOnly}
           busy={busy}
+          onPublish={onPublish ? () => onPublish(a) : undefined}
           override={
             copyMain ? { label: 'Copy link', onClick: () => copyMain(a) } : null
           }
           canPause={!viewOnly}
-          canReopen={!live}
-          onMonitor={() => onMonitor(a)}
-          onResults={() => onResults(a)}
+          closesInMonitor={
+            !viewOnly && Object.keys(a.periodAccess ?? {}).length > 0
+          }
+          onMonitor={(key) => onMonitor(a, key)}
+          onResults={(key) => onResults(a, key)}
           gradeCount={needsGrading}
           onClassAction={onClassAction}
-          detail={detail}
-          settings={
-            classKey == null
-              ? videoSettings(a, pageProtectionsOn === true)
-              : undefined
-          }
+          meta={views}
           menuActions={menuActions}
           held={
             status.line.kind === 'students-scheduled'
@@ -957,7 +681,11 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         mainLabel={mainLabel}
         onMain={onMain}
         detail={detail}
-        onResults={viewOnly ? undefined : () => onResults(a)}
+        classCounts={!viewOnly}
+        meta={views}
+        onResults={
+          viewOnly ? undefined : (key) => onResults(a, key ?? undefined)
+        }
         canPause={!viewOnly}
         onClassAction={onClassAction}
         mainTone={copyMain ? 'monitor' : undefined}

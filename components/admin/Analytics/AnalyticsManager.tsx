@@ -837,7 +837,7 @@ export const WidgetsPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
                   onClick={() => setOpenWidget(row.type)}
                   className="hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  <td className="px-4 py-3 text-sm text-slate-400 text-right">
+                  <td className="px-4 py-3 text-sm text-slate-500 text-right">
                     {index + 1}
                   </td>
                   <td className="px-4 py-3 text-sm font-medium text-slate-900">
@@ -903,7 +903,7 @@ export const WidgetsPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
                 <tr>
                   <td
                     colSpan={colCount}
-                    className="px-4 py-8 text-center text-slate-400 text-sm"
+                    className="px-4 py-8 text-center text-slate-500 text-sm"
                   >
                     No widgets found.
                   </td>
@@ -1397,7 +1397,7 @@ const KpiUserModal: React.FC<{
                 <tr>
                   <td
                     colSpan={3}
-                    className="text-center py-8 text-slate-400 text-sm"
+                    className="text-center py-8 text-slate-500 text-sm"
                   >
                     No users match the current filters.
                   </td>
@@ -1540,7 +1540,7 @@ const DataTable: React.FC<{
               <tr>
                 <td
                   colSpan={6}
-                  className="px-4 py-8 text-center text-slate-400 text-sm"
+                  className="px-4 py-8 text-center text-slate-500 text-sm"
                 >
                   No data available.
                 </td>

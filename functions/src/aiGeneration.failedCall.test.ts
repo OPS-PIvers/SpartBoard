@@ -155,14 +155,83 @@ describe('a daily use is given back when the model never answers', () => {
   });
 });
 
+describe('what the teacher reads when AI cannot help', () => {
+  it.each(calls)(
+    '%s keeps the model and its error out of the message',
+    async (_name, call, data, featureId) => {
+      allow(featureId);
+      generateAi.mockRejectedValue(
+        new Error('gemini-3.5-flash-lite: Could not load the credentials')
+      );
+      const err = await run(call, data).catch((e: unknown) => e);
+      expect(String(err)).toMatch(/AI couldn't .*Try again/);
+      expect(String(err)).not.toMatch(/gemini|credentials|failed:/i);
+      expect(vi.mocked(console.error).mock.calls.flat().join(' ')).toContain(
+        'Could not load the credentials'
+      );
+    }
+  );
+
+  it.each(calls)(
+    '%s names the feature, not its id, at the daily limit',
+    async (_name, call, data, featureId) => {
+      allow(featureId, 0);
+      const err = await run(call, data).catch((e: unknown) => e);
+      expect(err).toMatchObject({ code: 'resource-exhausted' });
+      expect(String(err)).toMatch(
+        / AI limit reached \(0 per day\)\. Try again tomorrow\.$/
+      );
+      expect(String(err)).not.toContain(featureId);
+      expect(generateAi).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ['quiz', 'quiz', "AI couldn't make any questions."],
+    ['flashcards', 'flashcards-ai', "AI couldn't make any cards."],
+  ])(
+    'says in plain words when a %s comes back empty',
+    async (type, featureId, message) => {
+      allow(featureId);
+      generateAi.mockResolvedValue({ text: '{"questions":[],"cards":[]}' });
+      await expect(
+        run(generateWithAI, { type, prompt: 'Cells', count: 3 })
+      ).rejects.toMatchObject({
+        message: `${message} Try again in a few minutes.`,
+      });
+    }
+  );
+
+  it.each([
+    ['webcam-ai', 'Only administrators can use Camera text recognition.'],
+    ['gemini-functions', 'Only administrators can use AI.'],
+    ['not-a-feature', 'Only administrators can use this AI feature.'],
+  ])('names %s when only administrators can use it', async (id, message) => {
+    const { aiAccessMessages } = await import('./aiMessages');
+    expect(aiAccessMessages(id).adminOnly).toBe(message);
+  });
+
+  it('says when AI is not part of the district package', async () => {
+    allow('flashcards-ai');
+    const { AiNotInPackageError } = await import('./aiRouter');
+    generateAi.mockRejectedValue(new AiNotInPackageError());
+    await expect(run(calls[0][1], calls[0][2])).rejects.toMatchObject({
+      code: 'permission-denied',
+      message: "AI isn't part of your district's SpartBoard package.",
+    });
+  });
+});
+
 describe('a daily use is spent when the model answers', () => {
   it.each(calls)(
-    '%s, even with an unusable reply',
+    '%s with an unusable reply is given back only for Guided Learning',
     async (_name, call, data, featureId) => {
       allow(featureId);
       generateAi.mockResolvedValue({ text: 'not json' });
       await expect(run(call, data)).rejects.toBeTruthy();
-      expect(counts()).toEqual([1, 1]);
+      expect(counts()).toEqual(
+        featureId === 'guided-learning-ai' ? [0, 0] : [1, 1]
+      );
     }
   );
 });

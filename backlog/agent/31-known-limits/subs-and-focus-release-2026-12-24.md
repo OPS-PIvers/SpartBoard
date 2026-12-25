@@ -1,0 +1,1 @@
+- Subs and Focus, by design (Paul, 2026-12-24, was PT-96): a sub the teacher shared a Focus session with can always Release and End it, whatever the "sub launch as teacher" switch says, so locked students always have an adult who can let them out.

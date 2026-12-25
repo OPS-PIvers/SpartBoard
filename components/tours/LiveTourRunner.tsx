@@ -2763,7 +2763,7 @@ export const LiveTourRunner: React.FC = () => {
           className={primaryBtn}
           onClick={() => endTour(true)}
         >
-          {t('tours.keepWidgets')}
+          {t('tours.keepWidgets', { count: added.length })}
         </button>
       </>,
       finished ? 'cheer' : undefined

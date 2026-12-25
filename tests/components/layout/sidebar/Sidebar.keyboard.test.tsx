@@ -4,9 +4,27 @@ import userEvent from '@testing-library/user-event';
 import { Sidebar } from '@/components/layout/sidebar/Sidebar';
 import type { Dashboard } from '@/types';
 
-vi.mock('@/components/layout/sidebar/SidebarClasses', () => ({
-  SidebarClasses: () => <div data-testid="sidebar-classes-stub" />,
-}));
+vi.mock('@/components/layout/sidebar/SidebarClasses', async () => {
+  const { useState } = await import('react');
+  const { Modal } = await import('@/components/common/Modal');
+  return {
+    SidebarClasses: ({ isVisible }: { isVisible: boolean }) => {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          {isVisible && (
+            <button type="button" onClick={() => setOpen(true)}>
+              Open class box
+            </button>
+          )}
+          <Modal isOpen={open} onClose={() => setOpen(false)} title="Class box">
+            x
+          </Modal>
+        </>
+      );
+    },
+  };
+});
 
 vi.mock('@/components/backgroundsModal/BackgroundsModal', async () => {
   const { Modal } = await import('@/components/common/Modal');
@@ -117,7 +135,8 @@ const openMenu = async () => {
   await user.keyboard('{Enter}');
   return { user, opener };
 };
-const menu = () => screen.queryByRole('dialog', { name: 'SpartBoard' });
+const menu = () =>
+  screen.queryByRole('dialog', { name: /^(SpartBoard|My Classes)$/ });
 
 describe('Sidebar from the keyboard', () => {
   it('takes focus, keeps Tab inside, closes on Escape and gives focus back', async () => {
@@ -134,27 +153,30 @@ describe('Sidebar from the keyboard', () => {
 
   it('stays open when Escape closes a dialog opened over it', async () => {
     const { user } = await openMenu();
-    const row = screen.getByRole('button', { name: 'Backgrounds' });
+    await user.click(screen.getByRole('button', { name: /My Classes/ }));
+    const row = screen.getByRole('button', { name: 'Open class box' });
     await user.click(row);
-    expect(
-      screen.getByRole('dialog', { name: 'Backgrounds box' })
-    ).toHaveFocus();
+    expect(screen.getByRole('dialog', { name: 'Class box' })).toHaveFocus();
     await user.keyboard('{Escape}');
-    expect(
-      screen.queryByRole('dialog', { name: 'Backgrounds box' })
-    ).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Class box' })).toBeNull();
     expect(menu()).not.toBeNull();
     expect(row).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(menu()).toBeNull();
   });
 
-  it('goes back to the menu button after a dialog that replaced the menu', async () => {
-    const { user, opener } = await openMenu();
-    await user.click(screen.getByRole('button', { name: /Boards/ }));
-    expect(menu()).toBeNull();
-    expect(screen.getByRole('dialog', { name: 'Boards box' })).toHaveFocus();
-    await user.keyboard('{Escape}');
-    expect(opener).toHaveFocus();
-  });
+  it.each([
+    [/Boards/, 'Boards box'],
+    ['Backgrounds', 'Backgrounds box'],
+  ])(
+    'closes for %s and gives focus back to the menu button',
+    async (rowName, dialogName) => {
+      const { user, opener } = await openMenu();
+      await user.click(screen.getByRole('button', { name: rowName }));
+      expect(menu()).toBeNull();
+      expect(screen.getByRole('dialog', { name: dialogName })).toHaveFocus();
+      await user.keyboard('{Escape}');
+      expect(opener).toHaveFocus();
+    }
+  );
 });

@@ -10,7 +10,7 @@ import { ArrowRight, Play } from 'lucide-react';
 import { QuizSession, QuizQuestion } from '@/types';
 import { resolveStimuli } from '@/utils/quizStimuli';
 import { CollapsibleStimuli } from '@/components/quiz/QuizStimulusView';
-import { formatRevealedAnswer } from '@/utils/quizFibAlternates';
+import { formatAnswerForDisplay } from '@/utils/quizAnswerDisplay';
 import { tourAttr } from '@/config/tourAnchors';
 import { sectionStartingAt } from '@/utils/reviewLaunch';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -256,11 +256,10 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
           Revealed to class:{' '}
           <span className="font-semibold">
             <MathText
-              text={
-                currentQ.type === 'MA'
-                  ? revealedAnswers[currentQ.id].split('|').join(', ')
-                  : formatRevealedAnswer(revealedAnswers[currentQ.id])
-              }
+              text={formatAnswerForDisplay(
+                revealedAnswers[currentQ.id],
+                currentQ.type
+              )}
             />
           </span>
         </p>

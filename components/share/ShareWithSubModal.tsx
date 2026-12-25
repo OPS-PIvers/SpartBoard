@@ -564,9 +564,9 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           {target.kind !== 'board' && (
             <p className="text-sm text-slate-600">
               {t('shareWithSub.collectionSummary', {
-                boards: tree.boards.length,
-                sections: sectionCount,
-                defaultValue: '{{boards}} boards in {{sections}} groups.',
+                boards: t('counts.boards', { count: tree.boards.length }),
+                sections: t('counts.groups', { count: sectionCount }),
+                defaultValue: '{{boards}} in {{sections}}.',
               })}
             </p>
           )}

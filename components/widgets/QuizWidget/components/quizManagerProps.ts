@@ -16,6 +16,7 @@ import {
   PlcQuizEntry,
 } from '@/types';
 import type { BankSource } from '@/hooks/useBankSources';
+import type { AssignedQuizLoaders } from './assignedGradingQuiz';
 import type { StudentViewVersion } from '@/utils/quizStudentViewVersions';
 import { type FolderMap } from '@/utils/districtLibraryFolders';
 import {
@@ -98,6 +99,7 @@ export interface QuizManagerLibrary {
     }
   ) => void;
   onLoadQuizData?: (quiz: QuizMetadata) => Promise<QuizData | null>;
+  assignedLoaders?: AssignedQuizLoaders;
   onResults: (quiz: QuizMetadata) => void;
   onDelete: (quiz: QuizMetadata) => unknown;
   onDuplicate?: (quiz: QuizMetadata) => void | Promise<void>;
@@ -155,10 +157,16 @@ export interface QuizManagerAssigned {
     rosterIds: string[]
   ) => Promise<boolean>;
   onArchiveCopyUrl?: (assignment: QuizAssignment) => void;
-  onArchiveMonitor?: (assignment: QuizAssignment) => void | Promise<void>;
+  onArchiveMonitor?: (
+    assignment: QuizAssignment,
+    classKey?: string | null
+  ) => void | Promise<void>;
   onArchiveStudentView?: (assignment: QuizAssignment) => void | Promise<void>;
   onArchiveStart?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveResults?: (assignment: QuizAssignment) => void | Promise<void>;
+  onArchiveResults?: (
+    assignment: QuizAssignment,
+    classKey?: string | null
+  ) => void | Promise<void>;
   onArchiveEditSettings?: (assignment: QuizAssignment) => void;
   onArchiveShare?: (assignment: QuizAssignment) => void | Promise<void>;
   onArchiveSharePlcResults?: (assignment: QuizAssignment) => void;
@@ -173,7 +181,10 @@ export interface QuizManagerAssigned {
   onArchivePauseResume?: (assignment: QuizAssignment) => void | Promise<void>;
   onArchiveDeactivate?: (assignment: QuizAssignment) => void | Promise<void>;
   onArchiveReopen?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveReopenStudents?: (assignment: QuizAssignment) => void;
+  onArchiveReopenStudents?: (
+    assignment: QuizAssignment,
+    classKey?: string | null
+  ) => void;
   onArchiveDelete?: (assignment: QuizAssignment) => void | Promise<void>;
   onArchiveDeleteMany?: (assignments: QuizAssignment[]) => Promise<number>;
   onArchivePublishMany?: (a: QuizAssignment[]) => void | Promise<boolean>;

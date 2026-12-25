@@ -10,7 +10,7 @@ import { hexToRgba, pickReadableForeground } from '@/utils/collectionColor';
 import { BoardThumbnail } from './BoardThumbnail';
 import { DropInsertionBar } from './DropInsertionBar';
 import { useDropMode } from './dropIndicator';
-import { openOnEnter } from './openOnEnter';
+import { openOnEnter } from '@/components/common/openOnEnter';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -152,7 +152,7 @@ export const BoardCard: React.FC<BoardCardProps> = ({
           below. Without this padding the metadata + collection badge run
           under the Share/Duplicate/Pin icons on narrower cards. */}
       <div className="text-xxs text-slate-500 mb-1 pr-24">
-        {widgetCount} widgets · edited {lastEdited}
+        {t('counts.widgets', { count: widgetCount })} · edited {lastEdited}
       </div>
       {claudeBadge && (
         <div
@@ -276,6 +276,7 @@ export const BoardCardDragPreview: React.FC<{
   board: Dashboard;
   collectionBadge?: { name: string; color?: string } | null;
 }> = ({ board, collectionBadge }) => {
+  const { t } = useTranslation();
   const widgetCount = board.widgets?.length ?? 0;
   const borderColor = collectionBadge?.color;
   return (
@@ -290,7 +291,9 @@ export const BoardCardDragPreview: React.FC<{
       <div className="text-sm font-bold text-slate-800 truncate mb-1">
         {board.name}
       </div>
-      <div className="text-xxs text-slate-500 mb-1">{widgetCount} widgets</div>
+      <div className="text-xxs text-slate-500 mb-1">
+        {t('counts.widgets', { count: widgetCount })}
+      </div>
       {collectionBadge &&
         (collectionBadge.color ? (
           <div

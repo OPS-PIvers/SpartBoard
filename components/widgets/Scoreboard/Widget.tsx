@@ -1,5 +1,4 @@
 import React, {
-  useContext,
   useEffect,
   useEffectEvent,
   useRef,
@@ -14,7 +13,7 @@ import {
   useDashboardCanvasSelector,
   useDashboardCanvasStateGetter,
 } from '@/context/dashboardCanvasStore';
-import { AuthContext } from '@/context/AuthContextValue';
+import { useWidgetFaceEdit } from '@/components/widgets/faceEdit/useWidgetFaceEdit';
 import { renameTeam } from './renameTeam';
 import {
   WidgetData,
@@ -273,9 +272,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     []
   );
 
-  const faceEditOn = !!useContext(AuthContext)?.canAccessFeature(
-    'scoreboard-face-edit'
-  );
+  const { editing } = useWidgetFaceEdit(widget);
   const getCanvasState = useDashboardCanvasStateGetter();
   const handleRename = useCallback(
     (teamId: string, name: string) => {
@@ -296,7 +293,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     },
     [widget.id, updateWidget, updateDashboard, getCanvasState]
   );
-  const onRename = faceEditOn && !isLive ? handleRename : undefined;
+  const onRename = editing && !isLive ? handleRename : undefined;
   const keypadTeam = keypad
     ? teams.find((team) => team.id === keypad.teamId)
     : undefined;

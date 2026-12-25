@@ -104,10 +104,12 @@ import {
   type ImportTarget,
 } from '@/utils/import/contract';
 import {
+  boardDropOffers,
   importSourceKind,
   importTypeOn,
   targetChoices,
 } from '@/components/import/importTargets';
+import { useQuizDocumentImportSettings } from '@/hooks/useQuizDocumentImportSettings';
 import { importSourceOffers } from '@/config/importConversion';
 import { useImportConversionSettings } from '@/hooks/useImportConversionSettings';
 import {
@@ -149,6 +151,8 @@ const opensWebTour = () =>
   new URLSearchParams(window.location.search).has(EDIT_WEB_TOUR_PARAM);
 
 const EMPTY_STUDENTS: LiveStudent[] = [];
+
+const COURSE_EXPORT_FILE = /\.imscc$/i;
 
 const SWIPE_MIN_DISTANCE_PX = 60;
 
@@ -431,6 +435,9 @@ export const DashboardView: React.FC = () => {
   const universalImport = canAccessFeature(UNIVERSAL_IMPORT_FEATURE);
   const importOnDrop = universalImport && canAccessFeature(IMPORT_DROP_FEATURE);
   const importSettings = useImportConversionSettings(universalImport);
+  const quizDocumentRollout = useQuizDocumentImportSettings(importOnDrop);
+  const canReadQuizDocuments =
+    quizDocumentRollout.enabled && canAccessFeature('quiz-document-import');
   const importTypeAllowed = (
     target: ImportTarget,
     source: PendingSource
@@ -1164,6 +1171,10 @@ export const DashboardView: React.FC = () => {
     );
   };
 
+  const courseImportOn =
+    canAccessFeature('import-schoology-course') &&
+    importSettings.sources.course.enabled;
+
   const openImportFromDrop = (
     e: React.DragEvent,
     dropPoint: (x: number, y: number) => ImportDropPoint
@@ -1177,13 +1188,17 @@ export const DashboardView: React.FC = () => {
       return false;
     const files = Array.from(dt.files ?? []);
     const offered = (f: File) =>
-      targetChoices({ file: f }, importTypeAllowed).targets.length > 0 ||
-      (/\.imscc$/i.test(f.name) &&
-        canAccessFeature('import-schoology-course') &&
-        importSettings.sources.course.enabled);
+      boardDropOffers(f, importTypeAllowed, {
+        courseImport: courseImportOn,
+        quizDocuments: canReadQuizDocuments,
+      });
     if (
       !files.some(offered) &&
-      files.some((f) => targetChoices({ file: f }).targets.length > 0)
+      files.some(
+        (f) =>
+          (canReadQuizDocuments || !/\.zip$/i.test(f.name)) &&
+          targetChoices({ file: f }).targets.length > 0
+      )
     )
       return false;
     const file = files.find(offered) ?? files[0];
@@ -1265,6 +1280,20 @@ export const DashboardView: React.FC = () => {
       if (notebookFile && user) {
         e.preventDefault();
         placeNotebook(notebookFile, dropPoint(e.clientX, e.clientY));
+        return;
+      }
+
+      const courseFile = files.find((f) => COURSE_EXPORT_FILE.test(f.name));
+      if (
+        courseFile &&
+        canAccessFeature('import-schoology-course') &&
+        !courseImportOn
+      ) {
+        e.preventDefault();
+        addToast(
+          t('toasts.courseImportOff', { name: courseFile.name }),
+          'info'
+        );
         return;
       }
     }

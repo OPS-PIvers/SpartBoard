@@ -100,7 +100,7 @@ const ClassStudentRow: React.FC<{
       <span className="min-w-0 text-sm text-slate-700 wrap-anywhere">
         {roster.name}
         {label !== roster.name && (
-          <span className="ml-1.5 whitespace-nowrap text-xs text-slate-400">
+          <span className="ml-1.5 whitespace-nowrap text-xs text-slate-500">
             {studentCountLabel(roster.studentCount)}
           </span>
         )}
@@ -220,7 +220,7 @@ const StudentMenu: React.FC<{
       />
       {groups.length > 0 && (
         <>
-          <div className="px-2 pt-1.5 pb-0.5 text-xxs font-bold uppercase tracking-widest text-slate-400">
+          <div className="px-2 pt-1.5 pb-0.5 text-xxs font-bold uppercase tracking-widest text-slate-500">
             Groups
           </div>
           {groups.map((group, rowIndex) => {
@@ -271,7 +271,7 @@ const StudentMenu: React.FC<{
                   {group.name}
                 </span>
                 <span
-                  className={`text-xs ${added ? 'font-bold text-brand-blue-primary' : 'text-slate-400'}`}
+                  className={`text-xs ${added ? 'font-bold text-brand-blue-primary' : 'text-slate-500'}`}
                 >
                   {added ? 'Added' : targetable.length}
                 </span>
@@ -280,7 +280,7 @@ const StudentMenu: React.FC<{
           })}
         </>
       )}
-      <div className="px-2 pt-2 pb-0.5 text-xxs font-bold uppercase tracking-widest text-slate-400">
+      <div className="px-2 pt-2 pb-0.5 text-xxs font-bold uppercase tracking-widest text-slate-500">
         Students
       </div>
       <div className="max-h-48 overflow-y-auto custom-scrollbar">
@@ -305,7 +305,7 @@ const StudentMenu: React.FC<{
               key={row.studentId}
               fullWidth
               className="rounded-lg px-2 py-1.5"
-              labelClassName="flex items-center gap-2 font-normal text-slate-400"
+              labelClassName="flex items-center gap-2 font-normal text-slate-500"
               title={NO_SIGN_IN_TITLE}
               disabled
               checked={false}
@@ -320,7 +320,7 @@ const StudentMenu: React.FC<{
           )
         )}
         {rows.length === 0 && (
-          <p className="px-2 py-1.5 text-sm text-slate-400">
+          <p className="px-2 py-1.5 text-sm text-slate-500">
             {search.trim() ? 'No matches' : 'No students'}
           </p>
         )}

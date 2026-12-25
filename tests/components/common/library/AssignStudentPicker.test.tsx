@@ -100,6 +100,26 @@ describe('AssignStudentPicker', () => {
     );
   });
 
+  it('never copies a legacy preset window when a student is checked', () => {
+    const onConfirm = vi.fn();
+    const legacy: ClassRoster = {
+      ...mixedRoster,
+      defaultOverridesByStudentId: {
+        s2: { timeMultiplier: 2, openAt: 100, closeAt: 200 },
+      },
+    };
+    renderPicker({ onConfirm, rosters: [legacy] });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /grace hopper/i }));
+    fireEvent.click(screen.getByRole('button', { name: /add students/i }));
+
+    expect(onConfirm).toHaveBeenCalledWith(
+      [{ kind: 'classlink', sourcedId: 'SID-2' }],
+      { 'classlink:SID-2': { timeMultiplier: 2 } },
+      []
+    );
+  });
+
   it('selects a test-class student by email', () => {
     const onConfirm = vi.fn();
     renderPicker({ onConfirm });

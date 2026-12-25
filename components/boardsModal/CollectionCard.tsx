@@ -8,7 +8,7 @@ import { hexToRgba, collectionTextColor } from '@/utils/collectionColor';
 import { DropInsertionBar } from './DropInsertionBar';
 import { FolderNameInput } from '@/components/common/library/FolderNameInput';
 import { useDropMode } from './dropIndicator';
-import { openOnEnter } from './openOnEnter';
+import { openOnEnter } from '@/components/common/openOnEnter';
 import { Spinner } from '@/components/common/Spinner';
 
 interface CollectionCardProps {
@@ -163,11 +163,12 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
         </div>
       )}
       <div
-        className={`text-xxs pr-20 ${textColor ? '' : 'text-slate-400'}`}
+        className={`text-xxs pr-20 ${textColor ? '' : 'text-slate-500'}`}
         style={textColor ? { color: textColor, opacity: 0.6 } : undefined}
       >
-        {childCollectionsCount > 0 && `${childCollectionsCount} folders · `}
-        {childBoardsCount} boards
+        {childCollectionsCount > 0 &&
+          `${t('counts.folders', { count: childCollectionsCount })} · `}
+        {t('counts.boards', { count: childBoardsCount })}
       </div>
 
       {/* Always-visible action row — touch-discoverable surface for Share

@@ -711,11 +711,13 @@ describe('extractQuizFromDocument', () => {
 
   it('does not send the document when the quota is spent', async () => {
     const { deps } = makeDeps({
-      chargeQuiz: vi.fn(() => Promise.reject(new Error('Daily limit'))),
+      chargeQuiz: vi.fn(() =>
+        Promise.reject(new Error('Quiz import AI limit reached'))
+      ),
     });
     await expect(
       extractQuizFromDocument(request(), teacher, deps)
-    ).rejects.toThrow(/Daily limit/);
+    ).rejects.toThrow(/Quiz import AI limit reached/);
     expect(deps.extract).not.toHaveBeenCalled();
   });
 
@@ -1273,7 +1275,9 @@ describe('chargeQuizQuota', () => {
     });
     await expect(
       chargeQuizQuota(db, 'u1', 'teacher@school.org', NOW)
-    ).rejects.toThrow(/Daily limit for AI quiz import reached \(3 per day\)/);
+    ).rejects.toThrow(
+      'Quiz import AI limit reached (3 per day). Try again tomorrow.'
+    );
   });
 
   it('lets an admin past the limit', async () => {
@@ -1303,7 +1307,7 @@ describe('chargeQuizQuota', () => {
     });
     await expect(
       chargeQuizQuota(db, 'u1', 'teacher@school.org', NOW)
-    ).rejects.toThrow(/Daily limit/);
+    ).rejects.toThrow(/Quiz import AI limit reached/);
   });
 
   it('honours the limit being switched off entirely', async () => {
@@ -1327,7 +1331,7 @@ describe('chargeQuizQuota', () => {
       },
     });
     await expect(chargeQuizQuota(db, 'u1', null, NOW)).rejects.toThrow(
-      /Daily limit/
+      /Quiz import AI limit reached/
     );
   });
 });

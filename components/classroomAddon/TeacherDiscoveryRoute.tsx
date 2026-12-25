@@ -22,6 +22,7 @@ import { usePlcQuizzes } from '@/hooks/usePlcQuizzes';
 import { useRosters } from '@/hooks/useRosters';
 import { useRubrics } from '@/hooks/useRubrics';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { useAssignAutoTranslate } from '@/hooks/useAssignAutoTranslate';
 import type {
   PlcLinkage,
   QuizBehaviorSettings,
@@ -204,6 +205,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
   const append = useCallback((line: string) => {
     setStatusMsg(line);
   }, []);
+  const { autoTranslateTargetedLocales } = useAssignAutoTranslate(append);
 
   const [assignTargeting, setAssignTargeting] = useState<AssignTargetingValue>(
     EMPTY_ASSIGN_TARGETING_VALUE
@@ -537,6 +539,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         setAssignmentTargetSkippedCount,
         attachSyncLinkage,
         loadSyncedTranslations,
+        autoTranslateTargetedLocales,
       },
       notify: (message) => append(message),
       logScope: 'TeacherDiscoveryRoute',
@@ -605,6 +608,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     plcLibrary,
     attachSyncLinkage,
     loadSyncedTranslations,
+    autoTranslateTargetedLocales,
     user,
     courseId,
     itemId,

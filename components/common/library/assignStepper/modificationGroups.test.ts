@@ -4,6 +4,7 @@ import type { ClassStudentRow } from '@/utils/studentTargetRef';
 import {
   editedOverrides,
   formatModificationGroupsValue,
+  groupFromStanding,
   groupRuleLabels,
   hiddenOptionIdsForRule,
   overrideForGroup,
@@ -246,6 +247,35 @@ describe('class presets as groups', () => {
     );
   });
 
+  it('keeps a group the teacher added when a new class brings presets', () => {
+    const filled = group({ id: 'filled', studentKeys: ['b'], readAloud: true });
+    const adding = group({ id: 'adding' });
+    const next = withStandingGroups([filled, adding], rows, new Set());
+    expect(next.slice(0, 2).map((g) => g.id)).toEqual(['filled', 'adding']);
+    expect(next).toHaveLength(4);
+  });
+
+  it('carries the preset rules the step has no row for', () => {
+    const rubric = { q1: 'points' as const };
+    const standing = [
+      row('w', 'c1', {
+        defaultOverride: {
+          rubricOverrideByQuestion: rubric,
+          spellingHelp: true,
+          skipSchoolProfile: true,
+          questionIds: ['q1'],
+        },
+      }),
+    ];
+    const groups = standingGroupsFor(standing, new Set());
+    expect(overridesFromGroups(groups, standing, ALL).w).toEqual({
+      rubricOverrideByQuestion: rubric,
+      spellingHelp: true,
+      skipSchoolProfile: true,
+      questionIds: ['q1'],
+    });
+  });
+
   it('never deletes a preset’s Drive file', () => {
     const withFile = [
       row('f', 'c1', {
@@ -428,6 +458,21 @@ describe('standing answer choices', () => {
     expect(out.a.hiddenOptionIdsByQuestion?.q1[0]).toMatch(/^W\d$/);
     expect(out.b).toEqual({ readAloud: true });
     expect(out.c.hiddenOptionIdsByQuestion).toEqual({ q1: ['W0'] });
+  });
+});
+
+describe('allow any browser', () => {
+  it('keeps a standing pass and lets an edit turn it off', () => {
+    const group = groupFromStanding({ skipSchoolProfile: true }, ['a']);
+    expect(overrideForGroup(group, undefined)).toEqual({
+      skipSchoolProfile: true,
+    });
+    const saved = { a: { skipSchoolProfile: true } };
+    expect(
+      editedOverrides(saved, saved, {
+        a: overrideForGroup({ ...group, anyBrowser: false }, undefined),
+      })
+    ).toEqual({});
   });
 });
 

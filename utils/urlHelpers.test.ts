@@ -5,6 +5,7 @@ import {
   convertToEmbedUrl,
   withGoogleDocsToolbar,
   extractGoogleFileId,
+  isGoogleFileUrl,
   withPreviewFlag,
 } from './urlHelpers';
 
@@ -14,6 +15,30 @@ describe('urlHelpers', () => {
   afterEach(() => {
     global.window = originalWindow;
     vi.restoreAllMocks();
+  });
+
+  describe('isGoogleFileUrl', () => {
+    it.each([
+      'https://docs.google.com/document/d/1abc/edit?tab=t.0',
+      'https://docs.google.com/document/u/0/d/1abc/edit',
+      'https://docs.google.com/a/orono.k12.mn.us/document/d/1abc/edit',
+      'https://docs.google.com/spreadsheets/d/1abc/edit#gid=0',
+      'https://docs.google.com/presentation/d/e/2PACX-1v/pub',
+      'docs.google.com/presentation/d/1abc/edit',
+      'https://drive.google.com/file/d/1abc/view?usp=sharing',
+      'https://drive.google.com/open?id=1abc',
+      'https://drive.google.com/drive/folders/1abc',
+    ])('accepts %s', (url) => expect(isGoogleFileUrl(url)).toBe(true));
+
+    it.each([
+      '',
+      'hello there',
+      'https://example.com/d/1abc',
+      'https://docs.google.com',
+      'https://docs.google.com.evil.com/document/d/1abc/edit',
+      'https://example.com/?u=https://docs.google.com/document/d/1abc',
+      'javascript:alert(1)',
+    ])('refuses "%s"', (url) => expect(isGoogleFileUrl(url)).toBe(false));
   });
 
   describe('extractGoogleFileId', () => {

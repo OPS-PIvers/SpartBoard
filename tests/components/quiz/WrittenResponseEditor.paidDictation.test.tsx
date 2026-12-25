@@ -210,6 +210,15 @@ describe('WrittenResponseEditor: Tidy up', () => {
     expect(tidyButton()).toBeNull();
   });
 
+  it('shares a toolbar that wraps, so a phone never scrolls sideways', () => {
+    renderEditor();
+    commit('i went home');
+    const toolbar = tidyButton()?.parentElement;
+    expect(toolbar).toHaveClass('flex-wrap');
+    expect(toolbar?.lastElementChild).toHaveTextContent(/word/);
+    expect(toolbar?.lastElementChild).toHaveClass('ml-auto');
+  });
+
   it('hides while the student is still dictating', () => {
     hook.status = 'listening';
     renderEditor();
@@ -252,6 +261,29 @@ describe('WrittenResponseEditor: Tidy up', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(getEditor().textContent).toBe('Yesterday. i went home then i slept');
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+
+  it('shows the preview, notice and error above the box, next to the button', async () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    const isAboveBox = (el: HTMLElement) =>
+      (el.compareDocumentPosition(getEditor()) &
+        Node.DOCUMENT_POSITION_FOLLOWING) !==
+      0;
+    hook.callable.mockRejectedValueOnce(new Error('unavailable'));
+    renderEditor();
+    commit('i went home');
+    await tapTidy();
+    expect(isAboveBox(screen.getByRole('status'))).toBe(true);
+
+    hook.callable.mockResolvedValue({ data: { text: 'I went home.' } });
+    await tapTidy();
+    const use = screen.getByRole('button', { name: 'Use this' });
+    expect(isAboveBox(use)).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    fireEvent.click(use);
+    expect(isAboveBox(screen.getByRole('status'))).toBe(true);
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
   });
 
   it('leaves the text alone on "Keep mine"', async () => {
@@ -308,10 +340,10 @@ describe('WrittenResponseEditor: Tidy up', () => {
   });
 
   it.each([
-    ['a cap fallback', () => Promise.resolve({ data: { fallback: 'cap' } })],
-    ['an error', () => Promise.reject(new Error('unavailable'))],
-  ])('quietly hides the button after %s', async (_name, answer) => {
-    hook.callable.mockImplementation(answer);
+    ['the cap is reached', 'cap'],
+    ['tidy up is off', 'off'],
+  ])('quietly hides the button when %s', async (_name, fallback) => {
+    hook.callable.mockResolvedValue({ data: { fallback } });
     const first = renderEditor();
     commit('i went home');
     await tapTidy();
@@ -324,5 +356,26 @@ describe('WrittenResponseEditor: Tidy up', () => {
     renderEditor();
     commit('another answer');
     expect(tidyButton()).toBeNull();
+  });
+
+  it.each([
+    ['a lost call', () => Promise.reject(new Error('unavailable'))],
+    [
+      'an answer that did not work',
+      () => Promise.resolve({ data: { fallback: 'error' } }),
+    ],
+  ])('keeps the button and says so after %s', async (_name, answer) => {
+    hook.callable.mockImplementationOnce(answer);
+    renderEditor();
+    commit('i went home');
+    await tapTidy();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      "Couldn't tidy up. Try again."
+    );
+    expect(getEditor().textContent).toBe('i went home');
+
+    hook.callable.mockResolvedValue({ data: { text: 'I went home.' } });
+    await tapTidy();
+    expect(screen.getByTestId('tidy-after')).toHaveTextContent('I went home.');
   });
 });

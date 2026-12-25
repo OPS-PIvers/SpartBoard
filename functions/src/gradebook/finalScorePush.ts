@@ -11,7 +11,7 @@ import {
   type GradebookPushPlan,
 } from '../gradebookCore';
 import { sessionClassPredicate } from '../sessionClassFilter';
-import { recomputeSession } from './gradeIndex';
+import { refreshStudentRows } from './gradeIndex';
 import { legacyRowId } from './gradeRowMath';
 import {
   GRADEBOOK_COLUMNS,
@@ -57,7 +57,7 @@ export interface FinalScorePushDeps {
 }
 
 const defaultDeps: FinalScorePushDeps = {
-  refresh: (db, kind, sessionId) => recomputeSession(db, kind, sessionId),
+  refresh: (db, kind, sessionId) => refreshStudentRows(db, kind, sessionId),
 };
 
 export async function finalScorePushPlan(

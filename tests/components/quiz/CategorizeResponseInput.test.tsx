@@ -20,6 +20,17 @@ const column = (name: string) =>
   screen.getByRole('button', { name: `Put card in ${name}` });
 
 describe('CategorizeResponseInput', () => {
+  it('always says some cards might not be used', () => {
+    render(
+      <CategorizeResponseInput
+        question={question}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Some cards might not be used.')).toBeVisible();
+  });
+
   it('places cards by tap and reports only placed cards', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -40,6 +51,28 @@ describe('CategorizeResponseInput', () => {
     );
     expect(card('The dog ran')).toHaveAccessibleName(
       'The dog ran., in Literal'
+    );
+  });
+
+  it('places the picked up card when a card already in a column is tapped', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <CategorizeResponseInput
+        question={question}
+        savedAnswer="The dog ran.:Literal"
+        onChange={onChange}
+      />
+    );
+    await user.click(card('under the tree'));
+    await user.click(card('The dog ran'));
+    expect(onChange).toHaveBeenLastCalledWith(
+      'The dog ran.:Literal|under the tree:Literal'
+    );
+    await user.click(card('The room'));
+    await user.click(column('Figurative'));
+    expect(onChange).toHaveBeenLastCalledWith(
+      'The dog ran.:Literal|The room was a zoo.:Figurative|under the tree:Literal'
     );
   });
 

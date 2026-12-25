@@ -238,7 +238,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
       >
         {icon}
         <span
-          className={`min-w-0 flex-1 truncate ${pickedOptions.length || summary ? '' : 'text-slate-400'}`}
+          className={`min-w-0 flex-1 truncate ${pickedOptions.length || summary ? '' : 'text-slate-500'}`}
         >
           {text}
         </span>
@@ -316,7 +316,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
                       )}
                       <span className="min-w-0 flex-1 truncate">{o.label}</span>
                       {!on && o.note && (
-                        <span className="shrink-0 text-[11px] font-normal text-slate-400">
+                        <span className="shrink-0 text-[11px] font-normal text-slate-500">
                           {o.note}
                         </span>
                       )}
@@ -407,7 +407,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
                             {o.label}
                           </span>
                           {!on && o.note && (
-                            <span className="shrink-0 text-[11px] font-normal text-slate-400">
+                            <span className="shrink-0 text-[11px] font-normal text-slate-500">
                               {o.note}
                             </span>
                           )}

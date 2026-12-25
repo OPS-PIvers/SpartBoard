@@ -35,11 +35,10 @@ import { hasPeriodAccess } from '@/utils/periodAccess';
 import { resumePassUntil } from '@/utils/perClassConversion';
 import { getServerNow } from '@/utils/serverTime';
 import { PeriodAccessStrip } from '@/components/widgets/QuizWidget/components/monitor/PeriodAccessStrip';
+import { ClassPicker } from '@/components/widgets/QuizWidget/components/monitor/PeriodBar';
+import { tourTypeAttr } from '@/config/tourAnchors';
+import { miniAppClasses, resolvableClass } from '../utils/miniAppClasses';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
-import {
-  AssignmentPageViews,
-  type AssignmentPageView,
-} from '@/components/common/library/assigned/AssignmentPageViews';
 import { Spinner } from '@/components/common/Spinner';
 
 interface SubmissionRow extends StaffResponseFields {
@@ -59,7 +58,7 @@ interface SubmissionsModalProps {
   session: MiniAppSession;
   view?: 'monitor' | 'results';
   onClose: () => void;
-  onView?: (view: 'monitor' | 'results') => void;
+  initialClass?: string | null;
 }
 
 export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
@@ -69,7 +68,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
   session,
   view = 'results',
   onClose,
-  onView,
+  initialClass,
 }) => {
   const {
     user,
@@ -144,6 +143,25 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     (!!removedClassIds?.length && (removedNames.loading || namesLoading));
   const [error, setError] = useState<string | null>(null);
   const isV2 = session.resultsVersion === 2;
+  const [pickedClass, setPickedClass] = useState(initialClass ?? '');
+  const classes = miniAppClasses(
+    session,
+    rosters,
+    session.periodAccess,
+    orgId
+  ).filter((c) => resolvableClass(c.key));
+  const shownClass = classes.some((c) => c.key === pickedClass)
+    ? pickedClass
+    : '';
+  const classNames = useAssignmentPseudonymsMulti(
+    shownClass ? sessionId : null,
+    shownClass ? [shownClass] : null,
+    orgId
+  );
+  const shownSubmissions =
+    shownClass && !classNames.error
+      ? submissions.filter((s) => classNames.byAssignmentPseudonym.has(s.id))
+      : submissions;
 
   useEffect(() => {
     const q = query(
@@ -225,18 +243,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
       />
     ) : undefined;
 
-  const pageViews = (current: AssignmentPageView) =>
-    onView && isV2 ? (
-      <AssignmentPageViews
-        view={current}
-        onView={(next) => {
-          if (next !== current)
-            onView(next === 'students' ? 'monitor' : 'results');
-        }}
-        tourWidgetType="miniApp"
-      />
-    ) : undefined;
-
   if (!isV2 || view === 'monitor') {
     return (
       <MiniAppSubmissionsMonitor
@@ -254,9 +260,9 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         namesLoading={namesLoading}
         namesError={!!namesError}
         periodActions={perPeriod ? periodActions : undefined}
+        initialClass={initialClass}
         orgId={orgId}
         onClose={onClose}
-        pageViews={pageViews('students')}
         uidOf={(id) => studentUidByAssignmentPseudonym?.get(id) ?? null}
         onPause={
           pauseOn
@@ -281,14 +287,14 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         <p className="p-4 text-sm text-brand-red-primary font-medium">
           {error}
         </p>
-      ) : loading ? (
+      ) : loading || (!!shownClass && classNames.loading) ? (
         <div className="h-full flex items-center justify-center text-brand-blue-primary">
           <Spinner size="md" />
         </div>
       ) : (
         <MiniAppResultsView
           title={assignmentName}
-          rows={submissions.map((s) => ({
+          rows={shownSubmissions.map((s) => ({
             id: s.id,
             name: formatStudentName(byAssignmentPseudonym.get(s.id)) || s.id,
             attemptCount: s.attemptCount ?? 0,
@@ -336,7 +342,24 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
                 }
           }
           periodControls={periodControls}
-          pageViews={pageViews('results')}
+          classControls={
+            classes.length > 1 ? (
+              <ClassPicker
+                names={classes.map((c) => c.key)}
+                labelFor={(key) =>
+                  classes.find((c) => c.key === key)?.label ?? key
+                }
+                selected={classNames.error ? '' : shownClass}
+                onSelect={setPickedClass}
+                status={session.status === 'ended' ? 'ended' : 'active'}
+                periodAccess={session.periodAccess}
+                selectAnchor={tourTypeAttr(
+                  'mini-app.results-class-picker',
+                  'miniApp'
+                )}
+              />
+            ) : undefined
+          }
           studentResults={
             session.status === 'ended'
               ? {

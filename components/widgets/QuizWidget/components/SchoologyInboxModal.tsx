@@ -19,7 +19,7 @@ import type {
   ExtractedImage,
   ExtractedQuestion,
 } from '@/utils/quizDocumentImport/types';
-import { displayFibAnswer } from '@/utils/quizFibBlanks';
+import { formatQuizAnswerText } from '@/utils/assignmentExportShared';
 import { ensureFolderPath, runPool } from '@/utils/cartridgeBankImport';
 import {
   behaviorFromSettings,
@@ -619,18 +619,18 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
 const QuestionList: React.FC<{ questions: readonly ExtractedQuestion[] }> = ({
   questions,
 }) => (
-  <ol className="mt-2 space-y-2 border-l-2 border-slate-100 pl-3">
+  <ol className="mt-2 space-y-2 pl-3">
     {questions.map((q) => (
       <li key={q.number} className="text-xs text-slate-700">
         <p className="line-clamp-3 whitespace-pre-line">
           <span className="font-bold text-slate-500">{q.number}. </span>
           {q.text || 'No question text'}
         </p>
-        <p className="text-[11px] text-slate-400">
+        <p className="text-[11px] text-slate-500">
           {TYPE_LABEL[q.type] ?? q.type}
           {q.points !== undefined ? ` · ${plural(q.points, 'point')}` : ''}
           {q.correctAnswer && q.type !== 'free-response'
-            ? ` · Answer: ${displayFibAnswer(q.correctAnswer)}`
+            ? ` · Answer: ${formatQuizAnswerText(q, { answer: q.correctAnswer })}`
             : ''}
         </p>
         {q.warnings.map((w) => (

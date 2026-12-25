@@ -4,6 +4,7 @@ import {
   isFreeResponseType,
   type QuizQuestion,
   type QuizResponse,
+  type QuizResponseAnswer,
 } from '@/types';
 import { NOT_CHOSEN } from '@/types';
 import {
@@ -12,6 +13,7 @@ import {
   normalizeAnswer,
   type ResponseDocKey,
 } from '@/hooks/useQuizSession';
+import { isPaperWrittenAnswer } from '@/utils/paperWritten';
 import { gradableAnswers } from '@/utils/quizTeacherScored';
 import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import {
@@ -57,6 +59,16 @@ function groupMultiAnswerPicks<T>(
   return [...groups.values()];
 }
 
+function answerGroupKey(type: QuizQuestion['type'], answer: string): string {
+  if (type !== 'Categorize' && type !== 'Matching')
+    return normalizeAnswer(answer);
+  return parseCategorizeAnswer(answer)
+    .filter((p) => type === 'Matching' || p.category !== '')
+    .map((p) => `${normalizeAnswer(p.card)}:${normalizeAnswer(p.category)}`)
+    .sort()
+    .join('|');
+}
+
 export function groupAnswersByOption<T>(
   question: Pick<QuizQuestion, 'type' | 'correctAnswer' | 'incorrectAnswers'>,
   entries: readonly { answer: string; item: T }[]
@@ -72,7 +84,7 @@ export function groupAnswersByOption<T>(
     }
   }
   for (const { answer, item } of entries) {
-    const key = normalizeAnswer(answer);
+    const key = answerGroupKey(question.type, answer);
     const existing = groups.get(key);
     if (existing) existing.items.push(item);
     // An MC answer that matches no current option is dropped, as in the monitor.
@@ -138,6 +150,8 @@ export interface QuestionDrilldown {
   orderingItems?: DrilldownOrderingItemRow[];
   oftenOutOfOrder?: string[];
   notScored?: true;
+  answeredBy?: DrilldownStudent[];
+  unansweredBy?: DrilldownStudent[];
 }
 
 const byName = (a: DrilldownStudent, b: DrilldownStudent) =>
@@ -181,6 +195,13 @@ interface AnsweredEntry {
   answer: string;
   outcome: StudentOutcome;
 }
+
+const hasWork = (entry: QuizResponseAnswer | undefined): boolean =>
+  !!entry &&
+  !entry.unresponded &&
+  (entry.answer.trim() !== '' ||
+    (entry.artifacts?.length ?? 0) > 0 ||
+    isPaperWrittenAnswer(entry));
 
 function buildDistribution(
   question: QuizQuestion,
@@ -378,6 +399,8 @@ export function computeQuestionDrilldowns(
     if (result.has(q.id)) continue;
     const outcomes = emptyOutcomes();
     const answered: AnsweredEntry[] = [];
+    const answeredBy: DrilldownStudent[] = [];
+    const unansweredBy: DrilldownStudent[] = [];
 
     for (const { response, student, answers } of representatives) {
       if (!isServed(response, q.id)) continue;
@@ -390,6 +413,8 @@ export function computeQuestionDrilldowns(
             answer: given.answer,
             outcome: 'notScored',
           });
+        if (hasWork(given)) answeredBy.push(student);
+        else if (response.status === 'completed') unansweredBy.push(student);
         continue;
       }
       if (response[NOT_CHOSEN]?.includes(q.id)) {
@@ -436,6 +461,8 @@ export function computeQuestionDrilldowns(
         distribution: tallyDistribution(q, answered),
         commonWrongAnswer: null,
         notScored: true,
+        answeredBy: answeredBy.sort(byName),
+        unansweredBy: unansweredBy.sort(byName),
       });
       continue;
     }

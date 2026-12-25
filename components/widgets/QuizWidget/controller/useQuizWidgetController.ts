@@ -80,6 +80,7 @@ import { useQuizDistrict } from './useQuizDistrict';
 import { useQuizPublishState } from './useQuizPublishState';
 import { useQuizSyncConflicts } from './useQuizSyncConflicts';
 import { useQuizReviewStart } from './useQuizReviewStart';
+import { useAssignedQuizLoaders } from '../components/assignedGradingQuiz';
 import { useQuizChooseCounts } from './useQuizChooseCounts';
 import { useQuizMerge } from './useQuizMerge';
 import { useQuizPendingOpens } from './useQuizPendingOpens';
@@ -87,7 +88,13 @@ import { useQuizLiveQuiz } from './useQuizLiveQuiz';
 import { useQuizPublishedSync } from './useQuizPublishedSync';
 import { useQuizScoreboardLink } from './useQuizScoreboardLink';
 import { useQuizAutoReveal } from './useQuizAutoReveal';
+import { useResultsClass } from '@/components/common/library/assigned/resultsClass';
 import { normalizeQuizView } from '@/utils/quizView';
+
+interface ClassPick {
+  assignmentId: string;
+  classKey: string | null;
+}
 
 export interface QuizWidgetControllerArgs {
   widget: WidgetData;
@@ -214,7 +221,8 @@ export const useQuizWidgetController = ({
   } = bankLibrary;
 
   const bankAiAllowed = canAccessFeature('question-bank-ai') && canUseQuizAi;
-  const [reopenPickFor, setReopenPickFor] = useState<string | null>(null);
+  const [reopenPickFor, setReopenPickFor] = useState<ClassPick | null>(null);
+  const resultsClass = useResultsClass();
   const takesSchoologyReview =
     canImportFromSchoology &&
     variant === 'quiz' &&
@@ -443,6 +451,11 @@ export const useQuizWidgetController = ({
     [updateWidget, widget.id, config]
   );
 
+  const assignedLoaders = useAssignedQuizLoaders(
+    user?.uid,
+    loadQuizData,
+    bankLibrary.loadBankData
+  );
   const loader = useQuizLoader({
     quizzes,
     loadQuizData,
@@ -667,7 +680,7 @@ export const useQuizWidgetController = ({
     addToast,
     shareQuiz,
     loadBankContentsForQuiz,
-    loadQuiz,
+    loadQuizQuietly,
     createAssignment,
     shareAssignment,
     kindTag,
@@ -897,6 +910,7 @@ export const useQuizWidgetController = ({
     quizLibrary,
     quizFolders: { quizFolders, moveQuizItem, createQuizFolder },
     loader,
+    assignedLoaders,
     pickers,
     imports,
     bankLibrary,
@@ -922,6 +936,7 @@ export const useQuizWidgetController = ({
       reopenWithCurrentKey,
       reopenPickFor,
       setReopenPickFor,
+      resultsClass,
       quizDropsScoreboard,
       paperRosterIds,
       resultsEnterToken,

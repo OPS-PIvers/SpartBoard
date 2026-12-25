@@ -7,10 +7,12 @@ import type {
 } from '@/types';
 import {
   boardMaterialsSource,
+  closeMaterials,
   materialsToTiles,
   syncNeedFromMaterials,
   tilesToMaterials,
 } from './needMaterialsSync';
+import { DEFAULT_NEED_ITEMS } from '@/components/widgets/NeedDoPutThen/constants';
 
 const w = (
   id: string,
@@ -155,27 +157,19 @@ describe('syncNeedFromMaterials edge cases', () => {
   };
   const ruler = { id: 'r1', label: 'Ruler', icon: 'Ruler', color: '#222' };
 
-  it('moves a never-synced custom Need item into the Materials list', () => {
+  it('leaves Materials alone and keeps a custom Need item until it closes', () => {
     const widgets = [
       w('m', 'materials', {
         selectedItems: ['pencil'],
         activeItems: ['pencil'],
       }),
-      w('n', 'need-do-put-then', {
-        needItems: [
-          { id: 'pencil', label: 'Pencil', icon: 'Pencil', color: '#fff' },
-          ruler,
-        ],
-      }),
+      w('n', 'need-do-put-then', { needItems: [ruler] }),
     ];
-    const next = syncNeedFromMaterials(widgets, undefined, mapFor);
-    expect(next[0].config).toMatchObject({
-      selectedItems: ['pencil', 'r1'],
-      activeItems: ['pencil', 'r1'],
-      customMaterialSnapshots: [ruler],
-    });
-    expect(next[1].config).toMatchObject({
-      materialsSynced: true,
+    expect(syncNeedFromMaterials(widgets, undefined, mapFor)).toBe(widgets);
+    const closed = closeMaterials(widgets, undefined, mapFor, new Set(['m']));
+    expect(closed[0]).toBe(widgets[0]);
+    expect(closed[1].config).toEqual({
+      materialsSynced: false,
       needItems: [
         { id: 'pencil', label: 'Pencil', icon: 'Pencil', color: '#fff' },
         ruler,
@@ -209,5 +203,120 @@ describe('syncNeedFromMaterials edge cases', () => {
     const widgets = [tour, w('n', 'need-do-put-then', { needItems: [] })];
     expect(boardMaterialsSource(widgets, undefined)).toBeNull();
     expect(syncNeedFromMaterials(widgets, undefined, mapFor)).toBe(widgets);
+  });
+
+  const tile = (id: string, label: string) => ({
+    id,
+    label,
+    icon: 'Package',
+    color: '#123456',
+  });
+  const needLabels = (widget: WidgetData | undefined) =>
+    (widget?.config as { needItems: NeedDoPutThenTile[] }).needItems
+      .filter((t) => t.checked !== false)
+      .map((t) => t.label);
+  const legacyNeed = [
+    tile('tile-1', 'Red folder'),
+    tile('pencil', 'Pencil'),
+    tile('laptop', 'Laptop'),
+  ];
+
+  const close = (widgets: WidgetData[], id = 'm') =>
+    closeMaterials(widgets, undefined, mapFor, new Set([id]));
+
+  it('keeps catalog tiles a never-synced Need list had when Materials closes', () => {
+    const next = close([
+      w('m', 'materials', { selectedItems: ['glue'], activeItems: ['glue'] }),
+      w('n', 'need-do-put-then', { needItems: legacyNeed }),
+    ]);
+    expect(needLabels(next[1]).sort()).toEqual([
+      'Glue',
+      'Laptop',
+      'Pencil',
+      'Red folder',
+    ]);
+  });
+
+  it('keeps a Need tile that Materials offered but had not lit', () => {
+    const next = close([
+      w('m', 'materials', { selectedItems: ['pencil'], activeItems: [] }),
+      w('n', 'need-do-put-then', { needItems: [tile('pencil', 'Pencil')] }),
+    ]);
+    expect(needLabels(next[1])).toEqual(['Pencil']);
+  });
+
+  it('keeps a material off once the teacher turned it off in Materials', () => {
+    const need = w('n', 'need-do-put-then', { needItems: legacyNeed });
+    const pencilOff = w('m', 'materials', {
+      selectedItems: ['pencil'],
+      activeItems: [],
+    });
+    const next = syncNeedFromMaterials([pencilOff, need], undefined, mapFor, [
+      w('m', 'materials', {
+        selectedItems: ['pencil'],
+        activeItems: ['pencil'],
+      }),
+      need,
+    ]);
+    expect(next[0]).toBe(pencilOff);
+    expect(needLabels(next[1])).toEqual(['Red folder', 'Laptop']);
+    const closed = close(next);
+    expect(needLabels(closed[1])).toEqual(['Red folder', 'Laptop']);
+    expect(
+      (closed[1].config as { needItems: unknown[] }).needItems
+    ).toHaveLength(3);
+  });
+
+  it('leaves out a starting list the teacher never changed', () => {
+    const materials = w('m', 'materials', {
+      selectedItems: ['glue'],
+      activeItems: ['glue'],
+    });
+    const next = syncNeedFromMaterials(
+      [
+        materials,
+        w('n', 'need-do-put-then', { needItems: DEFAULT_NEED_ITEMS }),
+      ],
+      undefined,
+      mapFor
+    );
+    expect(next[0]).toBe(materials);
+    expect(needLabels(next[1])).toEqual(['Glue']);
+  });
+
+  it('hands the list to a second Materials widget when the first closes', () => {
+    const first = w('a', 'materials', {
+      selectedItems: ['pencil'],
+      activeItems: ['pencil'],
+    });
+    const second = w('b', 'materials', {
+      selectedItems: ['glue'],
+      activeItems: ['glue'],
+    });
+    const synced = syncNeedFromMaterials(
+      [first, second, w('n', 'need-do-put-then', { needItems: [] })],
+      undefined,
+      mapFor
+    );
+    const closed = closeMaterials(
+      synced,
+      undefined,
+      mapFor,
+      new Set(['a'])
+    ).filter((x) => x.id !== 'a');
+    expect(needLabels(closed[1])).toEqual(['Pencil']);
+    const next = close(syncNeedFromMaterials(closed, undefined, mapFor), 'b');
+    expect(needLabels(next[1]).sort()).toEqual(['Glue', 'Pencil']);
+  });
+
+  it('changes nothing when a Materials widget the Need list ignores closes', () => {
+    const widgets = [
+      w('a', 'materials', { selectedItems: ['pencil'], activeItems: [] }),
+      w('b', 'materials', { selectedItems: ['glue'], activeItems: ['glue'] }),
+      w('n', 'need-do-put-then', { needItems: legacyNeed }),
+    ];
+    expect(closeMaterials(widgets, undefined, mapFor, new Set(['b']))).toBe(
+      widgets
+    );
   });
 });

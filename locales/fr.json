@@ -33,6 +33,16 @@
     "error": "Erreur",
     "clearAll": "Tout effacer"
   },
+  "counts": {
+    "boards_one": "{{count}} tableau",
+    "boards_other": "{{count}} tableaux",
+    "folders_one": "{{count}} dossier",
+    "folders_other": "{{count}} dossiers",
+    "groups_one": "{{count}} groupe",
+    "groups_other": "{{count}} groupes",
+    "widgets_one": "{{count}} widget",
+    "widgets_other": "{{count}} widgets"
+  },
   "boardNav": {
     "previous": "Tableau précédent",
     "next": "Tableau suivant",
@@ -1212,6 +1222,7 @@
       "neverComputed": "Pas encore",
       "questionsHeading": "Questions",
       "noQuestions": "Aucun résultat pour l’instant.",
+      "tooFewStudents": "Les résultats de chaque question s’affichent quand 5 élèves ont rendu leur travail.",
       "correctPercent": "{{percent}} % de réussite",
       "averagePointsPercent": "{{percent}} % des points",
       "notScored": "Non notée",
@@ -1350,6 +1361,16 @@
     "fr": "Français"
   },
   "widgets": {
+    "faceEdit": {
+      "undo": "Annuler",
+      "delete": "Supprimer",
+      "shownOn": "Affiché : {{days}}"
+    },
+    "url": {
+      "editLink": "Modifier le lien",
+      "linkDeleted": "Lien supprimé",
+      "invalidUrl": "Saisissez une URL valide."
+    },
     "random": {
       "sendToScoreboard": "Envoyer au Tableau des Scores",
       "scoreboardCreated": "Tableau des scores créé avec {{count}} équipes !",
@@ -1422,6 +1443,7 @@
       "noClassesBody": "Ajoutez d'abord une classe dans Classes.",
       "emptyCustomTitle": "Aucun nom pour l'instant",
       "emptyCustomBody": "Ajoutez des noms dans les réglages de ce widget.",
+      "noClassSelected": "Aucune classe sélectionnée",
       "emptyClassTitle": "Cette classe n'a aucun élève",
       "menuUnavailable": "Menu indisponible",
       "left": "Encore {{count}}",
@@ -1570,7 +1592,12 @@
     },
     "schedule": {
       "startTimer": "Démarrer le minuteur",
-      "startTimerUntil": "Démarrer le compte à rebours jusqu'à {{time}}"
+      "startTimerUntil": "Démarrer le compte à rebours jusqu'à {{time}}",
+      "editEvent": "Modifier l'événement",
+      "eventName": "Nom de l'événement",
+      "eventNameMissing": "Saisissez un nom.",
+      "minutes": "Minutes",
+      "seconds": "Secondes"
     },
     "timeTool": {
       "mode": "Mode",
@@ -1623,6 +1650,33 @@
       "removePoints_other": "Retirer {{count}} points",
       "teamName": "Nom de l'équipe",
       "renameTeam": "Renommer l'équipe"
+    },
+    "stations": {
+      "editStation": "Modifier la station",
+      "title": "Titre",
+      "titleMissing": "Saisissez un titre.",
+      "description": "Description",
+      "maxStudents": "Nombre max. d'élèves",
+      "noLimit": "Aucune limite",
+      "stationDeleted": "Station supprimée"
+    },
+    "countdown": {
+      "edit": "Modifier le compte à rebours",
+      "editTitle": "Modifier le titre",
+      "dateMissing": "Saisissez une date."
+    },
+    "embed": {
+      "pasteLink": "Collez un lien"
+    },
+    "specialistSchedule": {
+      "itemDeleted": "Élément supprimé",
+      "everyWeekday": "Chaque {{day}}",
+      "activityMissing": "Saisissez une activité.",
+      "startMissing": "Saisissez une heure de début.",
+      "repeats": "Répétition"
+    },
+    "checklist": {
+      "taskDeleted": "Tâche supprimée"
     }
   },
   "boardBreadcrumb": {
@@ -1708,7 +1762,8 @@
   },
   "miniAppNotices": {
     "tooLargeToShare": "Certaines mini-applications sont trop volumineuses pour être partagées. Elles apparaîtront vides pour les autres.",
-    "deletedFromLibrary": "Cette application a été supprimée de votre bibliothèque."
+    "deletedFromLibrary": "Cette application a été supprimée de votre bibliothèque.",
+    "unavailable": "Cette application ne peut pas être affichée ici."
   },
   "shareCollection": {
     "title": "Partager le dossier",
@@ -2454,6 +2509,8 @@
       "finalHighest": "Ta meilleure tentative compte.",
       "finalAverage": "La moyenne de tes tentatives compte.",
       "fullyCorrect": "{{correct}} sur {{total}} entièrement correctes",
+      "includesSubmitPoints_one": "Comprend {{count}} point pour la remise.",
+      "includesSubmitPoints_other": "Comprend {{count}} points pour la remise.",
       "pointsOf": "{{earned}} sur {{possible}} points",
       "writtenPending": "Ta réponse écrite est encore en cours de correction. Reviens bientôt.",
       "yourAnswers": "Tes réponses",
@@ -2501,6 +2558,7 @@
     "cardBank": "Cartes",
     "inCardBank": "{{name}}, dans les cartes",
     "inCategory": "{{name}}, dans {{category}}",
+    "unusedCards": "Certaines cartes ne seront peut-être pas utilisées.",
     "putInCategory": "Placer la carte dans {{category}}",
     "returnToCards": "Remettre la carte",
     "cardDrag": {
@@ -2517,7 +2575,8 @@
       "position": "position {{n}}",
       "emptySlot": "Zone de dépôt vide, {{position}}",
       "moveUp": "Monter {{position}}",
-      "moveDown": "Descendre {{position}}"
+      "moveDown": "Descendre {{position}}",
+      "keepOrder": "Garder cet ordre"
     },
     "allItemsPlaced": "Tous les éléments sont placés."
   },
@@ -3281,7 +3340,6 @@
     "description": "Description",
     "descriptionPlaceholder": "Ajoutez une description (facultatif)",
     "playMode": "Comment les élèves avancent",
-    "selectStepHint": "Sélectionnez une étape sur la diapositive ou dans la frise pour la modifier.",
     "properties": "Propriétés",
     "closeProperties": "Fermer les propriétés",
     "backToEditing": "Retour à l’édition",
@@ -3435,7 +3493,7 @@
     "narrationAllDone_one": "Narration générée pour {{count}} étape.",
     "narrationAllDone_other": "Narration générée pour {{count}} étapes.",
     "narrationAllNothing": "Toutes les étapes ont déjà une narration à jour.",
-    "narrationAllHint": "Les étapes avec votre propre enregistrement et celles à jour ne sont pas modifiées.",
+    "narrationAllHint": "Ignore les étapes enregistrées et celles à jour.",
     "narrationAllFailed_one": "Arrêt après {{count}} étape : la narration n’a pas pu être générée. Réessayez.",
     "narrationAllFailed_other": "Arrêt après {{count}} étapes : la narration n’a pas pu être générée. Réessayez.",
     "hubTitle": "Commencez par une diapositive",
@@ -3499,7 +3557,6 @@
     "autoAdvanceAuto": "Auto",
     "autoAdvanceHint": "Mode guidé uniquement. 0 attend Suivant.",
     "hideMarker": "Toujours masquer le repère",
-    "hideMarkerHint": "Les élèves ne voient jamais le repère. Utile en mode Explorer quand ils doivent trouver l’endroit eux-mêmes.",
     "questionType": "Type de question",
     "question_multiple-choice": "Choix multiple",
     "question_matching": "Association",
@@ -3530,7 +3587,7 @@
     "calloutSide_below": "en dessous",
     "calloutSide_left": "à gauche",
     "calloutSide_right": "à droite",
-    "calloutDragHint": "Faites glisser la bulle sur la diapositive pour la placer vous-même.",
+    "calloutDragHint": "Faites glisser la bulle sur la diapositive pour la déplacer.",
     "targetGroup": "Cible",
     "playbackGroup": "Durée et repère",
     "mode_structured": "Structuré",
@@ -3546,7 +3603,6 @@
     "pace_calm": "Calme",
     "paceDesc_calm": "Chaque étape reste affichée environ un tiers plus longtemps.",
     "welcomeToggle": "Afficher un écran d’accueil",
-    "welcomeHint": "Les élèves voient votre message avant de commencer, et le bouton Commencer devient « C’est parti ».",
     "welcomeMessage": "Message d’accueil",
     "welcomePlaceholder": "Que doivent savoir les élèves avant de commencer ?",
     "slideKind_image": "Image",
@@ -3627,7 +3683,7 @@
     "calloutWidthAuto": "Largeur automatique",
     "calloutScaleX": "{{scale}}×",
     "resetCalloutAll": "Tout réinitialiser",
-    "calloutSizeHint": "Cliquez sur la bulle pour la redimensionner avec ses poignées ou choisir une couleur.",
+    "calloutSizeHint": "Cliquez sur la bulle pour la redimensionner ou changer sa couleur.",
     "editOnBoard": "Modifier sur le tableau",
     "editOnBoardFailed": "La visite n’a pas pu être enregistrée, l’éditeur du tableau ne s’est donc pas ouvert.",
     "welcomeCard": "Accueil",
@@ -3650,7 +3706,6 @@
     "webTours": "Visites web",
     "noResults": "Aucun résultat pour votre recherche",
     "onboardingTask": "Ouvrir le centre d'aide",
-    "footer": "Appuyez sur <kbd>Ctrl/⌘</kbd> + <kbd>/</kbd> à tout moment pour ouvrir l'aide",
     "tabs": {
       "shortcuts": "Raccourcis",
       "guides": "Guides"
@@ -4264,6 +4319,8 @@
     }
   },
   "studentAssignment": {
+    "deadLinkTitle": "Ce lien de classe ne fonctionne plus.",
+    "deadLinkBody": "Sélectionne ta classe dans la liste.",
     "excludedTitle": "Ce devoir n'est pas pour toi",
     "excludedBody": "Ton enseignant ne t'a pas attribué ce devoir. Demande-lui si tu penses qu'il s'agit d'une erreur.",
     "attemptsLeft_one": "Il te reste {{count}} tentative.",
@@ -4272,7 +4329,8 @@
     "newAttempt": "Nouvelle tentative",
     "tryAgainFailed": "Impossible de commencer une nouvelle tentative. Réessaie.",
     "absentTitle": "Tu es noté absent aujourd'hui",
-    "absentBody": "Ton enseignant peut te laisser entrer. Cette page s'ouvre toute seule."
+    "absentBody": "Ton enseignant peut te laisser entrer. Cette page s'ouvre toute seule.",
+    "reopened": "Rouvert par ton enseignant"
   },
   "widgetSettings": {
     "random": {
@@ -4519,7 +4577,8 @@
     "keepWidgetsTitle_one": "Garder le widget de cette visite ?",
     "keepWidgetsTitle_other": "Garder les {{count}} widgets de cette visite ?",
     "putBoardBack": "Remettre mon tableau comme avant",
-    "keepWidgets": "Les garder",
+    "keepWidgets_one": "Le garder",
+    "keepWidgets_other": "Les garder",
     "stepFallbackTitle": "Étape suivante",
     "exit": "Quitter la visite",
     "anchorMissing": "Élément introuvable à l'écran. Réessayez ou passez cette étape.",
@@ -4540,7 +4599,6 @@
     "skip": "Passer",
     "showMeLive": "Montrez-moi en direct",
     "openGuides": "Ouvrir les guides",
-    "liveHint": "Vous voulez essayer sur votre propre tableau ? La visite vous montre chaque bouton au fur et à mesure.",
     "showMe": "Montrez-moi",
     "autoPlaying": "Chaque étape est jouée pour vous",
     "yourTurn": "À vous : cliquez sur la zone en surbrillance",
@@ -4743,8 +4801,8 @@
       "recorded": "Réponse enregistrée",
       "yourAnswer": "Ta réponse : {{answer}}",
       "change": "Modifier la réponse",
-      "matchPrompt": "Associe chaque élément de gauche à sa paire :",
-      "sortPrompt": "Fais glisser ou utilise les flèches pour mettre les éléments dans le bon ordre :",
+      "matchPrompt": "Associe chaque paire.",
+      "sortPrompt": "Mets ces éléments dans l’ordre.",
       "selectPlaceholder": "-- choisir --",
       "submit": "Envoyer la réponse",
       "correct": "Correct !",
@@ -4811,7 +4869,6 @@
     "retry": "Réessayer",
     "finished": {
       "title": "Vous avez terminé",
-      "body": "Envoyez votre travail quand vous êtes prêt.",
       "submit": "Envoyer",
       "back": "Retour"
     },
@@ -4837,7 +4894,6 @@
     },
     "start": {
       "selectClass": "Choisis ta classe",
-      "whichPeriod": "Dans quel cours es-tu ?",
       "steps_one": "{{count}} étape",
       "steps_other": "{{count}} étapes",
       "class": "Classe",
@@ -4870,7 +4926,6 @@
       "body": "Garde cet onglet ouvert. L’activité apparaîtra ici dès que ton enseignant l’ouvrira.",
       "bodyOwn": "Garde cet onglet ouvert. L’activité apparaîtra ici dès qu’elle sera ouverte.",
       "paused": "En pause",
-      "closed": "Fermée",
       "opens": "Ouvre le {{day}} à {{time}}"
     },
     "closed": {
@@ -4879,7 +4934,8 @@
     "pausedOverlay": {
       "title": "En pause pour ta classe",
       "aloneTitle": "Arrêté pour le moment",
-      "body": "Garde cet onglet ouvert pour conserver tes réponses."
+      "body": "Garde cet onglet ouvert pour conserver tes réponses.",
+      "writingBody": "Garde cet onglet ouvert pour conserver ton texte."
     }
   },
   "glResults": {
@@ -5201,7 +5257,8 @@
     "tidyKeep": "Garder le mien",
     "tidyUndo": "Annuler",
     "tidyDone": "Mis en forme.",
-    "tidyNoChange": "Rien à mettre en forme."
+    "tidyNoChange": "Rien à mettre en forme.",
+    "tidyFailed": "La mise en forme a échoué. Réessayez."
   },
   "quizQuestionAudio": {
     "play": "Écouter l'audio",
@@ -5288,7 +5345,8 @@
     "quizStudent": {
       "common": {
         "responseSubmitted": "Réponse envoyée.",
-        "drawRefused": "Tu n'as plus accès à ce quiz."
+        "drawRefused": "Tu n'as plus accès à ce quiz.",
+        "backToAssignments": "Retour à Professional Learning"
       },
       "closed": {
         "submitFailed": "Envoi impossible. Vérifie ta connexion et réessaie."
@@ -5328,6 +5386,7 @@
         "readyFlashcards": "Toutes les cartes ont atteint l'objectif. Envoie pour terminer cette partie."
       },
       "assignment": {
+        "back": "Retour à Professional Learning",
         "unavailableBody": "Vérifie le lien et réessaie.",
         "closedBanner": "Cette partie a été fermée le {{date}}. Tu peux continuer à réviser. Ta progression ne compte plus.",
         "endedBanner": "Cette partie est terminée. Tu peux continuer à réviser. Ta progression ne compte plus.",

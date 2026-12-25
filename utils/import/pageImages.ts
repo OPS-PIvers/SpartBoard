@@ -3,6 +3,7 @@ import {
   groupItemsIntoLines,
   type PdfTextItem,
 } from '@/utils/quizDocumentImport/pdfReader';
+import { openedPdf } from './pdfOpenError';
 
 export const PAGE_IMAGE_LONG_EDGE_PX = 1920;
 export const MAX_IMPORT_PAGES = 100;
@@ -214,7 +215,7 @@ export const browserPageImageDeps: PageImageDeps = {
       import.meta.url
     ).toString();
     const task = pdfjs.getDocument({ data: bytes, wasmUrl: '/pdfjs-wasm/' });
-    const doc = await task.promise;
+    const doc = await openedPdf(task.promise);
     return {
       numPages: doc.numPages,
       getPage: async (n) => {

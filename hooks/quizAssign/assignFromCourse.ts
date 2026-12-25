@@ -5,6 +5,7 @@ import type {
   QuizBehaviorSettings,
   QuizData,
   QuizMetadata,
+  StudentOverride,
 } from '@/types';
 import type { BankContent } from '@/utils/questionBanks';
 import type { UseQuizAssignmentsResult } from '@/hooks/quizAssignments/types';
@@ -57,6 +58,12 @@ export interface AssignFromCourseDeps {
   loadSyncedTranslations: Parameters<
     typeof resolveQuizPlcLinkageForAssign
   >[0]['loadSyncedTranslations'];
+  autoTranslateTargetedLocales?: (
+    meta: QuizMetadata,
+    data: QuizData,
+    overridesByKey: Record<string, StudentOverride>,
+    notify: (message: string, type: 'warning') => void
+  ) => Promise<QuizMetadata['translations']>;
 }
 
 export async function assignFromCourse({
@@ -121,6 +128,14 @@ export async function assignFromCourse({
       rosterIds: linkedRosterIds,
     });
   for (const warning of warnings) notify(warning, 'warning');
+  const translationIndex = deps.autoTranslateTargetedLocales
+    ? await deps.autoTranslateTargetedLocales(
+        meta,
+        data,
+        resolvedTargeting.overridesByKey,
+        notify
+      )
+    : meta.translations;
 
   const maxPoints = quizMaxPoints(
     content.questions,
@@ -192,7 +207,7 @@ export async function assignFromCourse({
       plcPoolSyncGroupId,
       plcTemplateSyncGroupId,
       districtCopy,
-      translationIndex: meta.translations,
+      translationIndex,
       startsActive: true,
     })
   );

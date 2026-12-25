@@ -12,11 +12,14 @@ export function miniAppRowResponses(
     rows.find(([, r]) => r.state !== 'closed' || r.closedAt != null) ??
     rows[0] ??
     [];
-  return docs.map((d) =>
-    miniAppAssignedResponse(
+  return docs.map((d) => ({
+    ...miniAppAssignedResponse(
       key,
       row?.label,
-      d.best as MiniAppSubmission['best'] | undefined
-    )
-  );
+      d.best as MiniAppSubmission['best'] | undefined,
+      d.staffEmail as MiniAppSubmission['staffEmail']
+    ),
+    uid: d.studentUid as string | undefined,
+    submittedAt: d.submittedAt as number | undefined,
+  }));
 }

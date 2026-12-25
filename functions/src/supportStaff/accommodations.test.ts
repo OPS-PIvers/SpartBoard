@@ -600,6 +600,45 @@ describe('re-fan to unstarted work', () => {
     ).toEqual({ 'classlink:s1': { timeMultiplier: 2 } });
   });
 
+  it('reaches the teacher when the student id has dots in it', async () => {
+    const email = 'kid.one@orono.k12.mn.us';
+    const sid = `test:${email}`;
+    const dottedUid = uidForRef({ kind: 'test', email }, SECRET);
+    const own = pointer('a1', { override: { language: 'es' } });
+    const stub = makeStubFirestore({
+      ...grant({ studentSourcedId: sid }),
+      ...setDoc(sid, 'c1', {
+        override: { timeMultiplier: 2 },
+        changes: { timeMultiplier: { byEmail: 'pat@x.org', at: NOW } },
+      }),
+      [`student_assignments/${dottedUid}/items/a1`]:
+        own[`student_assignments/${uid}/items/a1`],
+      'users/t1/quiz_assignments/a1': {
+        targetMode: 'class',
+        overridesBySourcedId: { 'classlink:s2': { readAloud: true } },
+      },
+    });
+    const res = await refanSupportAccommodations(
+      asDb(stub.db),
+      {
+        hmacSecret: SECRET,
+        setTargets: vi.fn(() => Promise.resolve({ skipped: [] })) as never,
+        isLive: live,
+      },
+      sid,
+      ['timeMultiplier'],
+      NOW,
+      'c1'
+    );
+    expect(res.updated).toBe(1);
+    expect(
+      stub.store.get('users/t1/quiz_assignments/a1')?.overridesBySourcedId
+    ).toEqual({
+      'classlink:s2': { readAloud: true },
+      [`test:${email}`]: { language: 'es', timeMultiplier: 2 },
+    });
+  });
+
   describe('fewer answer choices', () => {
     const question = {
       id: 'q1',

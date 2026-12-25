@@ -263,9 +263,9 @@ service firebase.storage {
       allow delete: if isSiteAdmin();
     }
 
-    // Global PDFs — all authenticated users can read, only admins can write
+    // Global PDFs (AB-299): district staff and admins read through the SDK; only admins write. Boards load them by download URL.
     match /global_pdfs/{fileName} {
-      allow read: if request.auth != null;
+      allow read: if isDistrictStaff() || isAdmin();
       allow write: if isAdmin();
     }
 

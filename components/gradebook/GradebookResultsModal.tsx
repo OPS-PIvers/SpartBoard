@@ -2,13 +2,19 @@ import React from 'react';
 import { Modal } from '@/components/common/Modal';
 import { PlcQuizSessionContent } from '@/components/plc/assignments/PlcQuizSessionContent';
 import { PlcVideoSessionContent } from '@/components/plc/assignments/PlcVideoSessionContent';
-import type { GradebookResultsKind } from '@/utils/gradebook/resultsView';
+import type {
+  GradebookResultsKind,
+  ResultsClass,
+} from '@/utils/gradebook/resultsView';
+import { GradebookMoreResultsContent } from './GradebookMoreResultsContent';
 import { GradebookGuidedLearningResultsContent } from './GradebookGuidedLearningResultsContent';
 
 interface GradebookResultsModalProps {
   kind: GradebookResultsKind;
   sessionId: string;
   title: string;
+  gradeStudentUid?: string;
+  initialClass?: ResultsClass | null;
   onClose: () => void;
 }
 
@@ -16,13 +22,14 @@ export const GradebookResultsModal: React.FC<GradebookResultsModalProps> = ({
   kind,
   sessionId,
   title,
+  gradeStudentUid,
+  initialClass,
   onClose,
 }) => (
   <Modal
     isOpen
     onClose={onClose}
     variant="bare"
-    zIndex="z-modal-nested"
     maxWidth="max-w-6xl"
     ariaLabel={`${title} results`}
   >
@@ -36,6 +43,8 @@ export const GradebookResultsModal: React.FC<GradebookResultsModalProps> = ({
           <PlcQuizSessionContent
             assignmentId={sessionId}
             view="results"
+            gradeStudentUid={gradeStudentUid}
+            initialClass={initialClass}
             onClose={onClose}
           />
         )}
@@ -43,12 +52,27 @@ export const GradebookResultsModal: React.FC<GradebookResultsModalProps> = ({
           <PlcVideoSessionContent
             assignmentId={sessionId}
             view="results"
+            gradeStudentUid={gradeStudentUid}
+            initialClass={initialClass}
+            onClose={onClose}
+          />
+        )}
+        {(kind === 'flashcards' ||
+          kind === 'mini-app' ||
+          kind === 'writing') && (
+          <GradebookMoreResultsContent
+            kind={kind}
+            sessionId={sessionId}
+            title={title}
+            gradeStudentUid={gradeStudentUid}
+            initialClass={initialClass}
             onClose={onClose}
           />
         )}
         {kind === 'guided-learning' && (
           <GradebookGuidedLearningResultsContent
             sessionId={sessionId}
+            initialClass={initialClass}
             onClose={onClose}
           />
         )}

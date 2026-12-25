@@ -296,6 +296,7 @@ export const TeamsShellDevHarness: React.FC = () => {
             setScreen(next && next !== 'search' ? next : 'plc')
           }
           onPage={(id) => setScreen(id === 'targets' ? 'targets' : 'plc')}
+          onMembers={() => undefined}
           onClose={() => undefined}
           showMobileMenu={initial.menu}
           panelId="dataOverview"

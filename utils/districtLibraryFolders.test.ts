@@ -7,6 +7,8 @@ import {
   followsFolder,
   foldersWithItems,
   isInFolder,
+  itemsHiddenByFolderMove,
+  itemsHiddenByMove,
   itemsNeedingFolderAudience,
   nextFolderOrder,
   shortTitle,
@@ -97,6 +99,95 @@ describe('district library folder tree', () => {
         audiences
       ).map((n) => n.item.id)
     ).toEqual(['a']);
+  });
+
+  it('finds published items a move into a folder with no access hides', () => {
+    const audiences = { sci: audience(['a@x.org']) };
+    const published = item({ id: 'a', status: 'published' });
+    const draft = item({ id: 'b', status: 'draft' });
+    const own = item({ id: 'c', status: 'published', ownTargeting: true });
+    const other = item({ id: 'd', status: 'published', everyone: true });
+    const nobody = item({ id: 'e', status: 'published' });
+    const all = [{ ...published, everyone: true }, draft, own, other, nobody];
+    const ids = ['a', 'b', 'c', 'e'];
+    const hidden = (target: string | null) =>
+      itemsHiddenByMove(all, ids, folders, audiences, target).map((i) => i.id);
+    expect(hidden('math')).toEqual(['a']);
+    expect(hidden('g8')).toEqual([]);
+    expect(hidden(null)).toEqual([]);
+  });
+
+  it('lists the published items a folder move would hide', () => {
+    const published = (id: string, over: Partial<DistrictLibraryItem>) =>
+      item({
+        id,
+        folderId: 'g8',
+        status: 'published',
+        everyone: true,
+        ...over,
+      });
+    const all = [
+      published('a', {}),
+      published('draft', { status: 'draft' }),
+      published('own', { ownTargeting: true }),
+      published('unseen', { everyone: false }),
+      published('outside', { folderId: 'g5' }),
+    ];
+    const hidden = (
+      audiences: Record<string, FolderAudience>,
+      target: string | null
+    ) =>
+      itemsHiddenByFolderMove(all, folders, audiences, 'g8', target).map(
+        (i) => i.id
+      );
+    const sci = { sci: audience(['a@x.org']) };
+    expect(hidden(sci, 'math')).toEqual(['a']);
+    expect(hidden(sci, null)).toEqual(['a']);
+    expect(hidden(sci, 'g5')).toEqual([]);
+    expect(hidden({ ...sci, math: audience([]) }, 'math')).toEqual(['a']);
+    expect(hidden({ g8: audience(['b@x.org']) }, 'math')).toEqual([]);
+  });
+
+  it('counts items in a subfolder of the moved folder', () => {
+    const all = [
+      item({
+        id: 'a',
+        folderId: 'g8',
+        status: 'published',
+        everyone: true,
+      }),
+    ];
+    const hidden = (audiences: Record<string, FolderAudience>) =>
+      itemsHiddenByFolderMove(all, folders, audiences, 'sci', 'math').map(
+        (i) => i.id
+      );
+    expect(hidden({})).toEqual(['a']);
+    expect(hidden({ g8: audience(['b@x.org']) })).toEqual([]);
+  });
+
+  it('treats a saved folder access that reaches nobody as no access', () => {
+    const all = [item({ id: 'a', status: 'published', everyone: true })];
+    expect(
+      itemsHiddenByMove(all, ['a'], folders, { math: audience([]) }, 'math')
+    ).toHaveLength(1);
+    expect(
+      itemsHiddenByMove(
+        all,
+        ['a'],
+        folders,
+        { sci: audience(['a@x.org']), g8: audience([]) },
+        'g8'
+      )
+    ).toHaveLength(1);
+    expect(
+      itemsHiddenByMove(
+        all,
+        ['a'],
+        folders,
+        { sci: audience(['a@x.org']), g8: audience([]) },
+        'g5'
+      )
+    ).toHaveLength(0);
   });
 
   it('shortens series titles only when a prefix exists', () => {

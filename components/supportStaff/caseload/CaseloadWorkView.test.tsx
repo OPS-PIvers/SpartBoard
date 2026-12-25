@@ -43,8 +43,10 @@ const liveWith = (over: Record<string, unknown>, status: string) =>
 
 const renderView = async (live: CaseloadRunLive, onRan = vi.fn()) => {
   const act_ = vi.fn(() => Promise.resolve());
+  const questions = vi.fn(() => Promise.reject(new Error('stop')));
   const source = {
     run: { live: () => Promise.resolve(live), act: act_ },
+    studentVersions: { questions },
   } as unknown as CaseloadSource;
   await act(async () => {
     render(
@@ -64,10 +66,41 @@ const renderView = async (live: CaseloadRunLive, onRan = vi.fn()) => {
     );
     await Promise.resolve();
   });
-  return { run: act_, onRan };
+  return { run: act_, onRan, questions };
 };
 
 describe('CaseloadWorkView with run controls', () => {
+  it.each([
+    ['a quiz the student has not started', {}, 'notStarted', 1],
+    [
+      'a quiz waiting for Support staff to start it',
+      { waitingForStart: true },
+      'notStarted',
+      1,
+    ],
+    ['a quiz in progress', {}, 'inProgress', 0],
+    ['a writing assignment', { kind: 'writing' }, 'notStarted', 0],
+  ])('offers Modify questions only on %s', async (_what, over, status, n) => {
+    await renderView(liveWith(over, status));
+    expect(
+      screen.queryAllByRole('button', { name: 'Modify questions' })
+    ).toHaveLength(n);
+  });
+
+  it('opens the questions for the right student', async () => {
+    const { questions } = await renderView(liveWith({}, 'notStarted'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Modify questions' }));
+      await Promise.resolve();
+    });
+    expect(questions).toHaveBeenCalledWith({
+      teacherUid: 't1',
+      classlinkClassId: 'c1',
+      sessionId: 'q1',
+      studentSourcedId: 's1',
+    });
+  });
+
   it('tells the page to refresh its status after Resume', async () => {
     const { run, onRan } = await renderView(
       liveWith({ paused: true }, 'inProgress')

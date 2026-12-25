@@ -12,15 +12,22 @@ import {
   effectivePeriodState,
   closeWithPass,
   isLetIn,
+  studentClassesClosed,
   studentSetTime,
 } from '@/utils/periodAccess';
 import { studentAccess, type StudentAccess } from '@/utils/studentAccess';
-import { readsTurnIn } from '@/utils/studentResponseDoc';
+import { hasResponseDoc, readsTurnIn } from '@/utils/studentResponseDoc';
 import { attemptsLeft, type AttemptsLeft } from '@/utils/studentAttempts';
 import { listBellPeriods, normalizePeriodKey } from '@/utils/bellSchedule';
 import type { ScheduleLookup } from '@/utils/studentClassOrder';
 import type { RosterBellPeriod } from '@/types';
 import type { StudentGradeRow } from '@/utils/gradebook/studentGrades';
+import {
+  missingAfter,
+  standingRow,
+  studentTitleOf,
+  type GradeIndexRow,
+} from '@/utils/gradebook/gradebookCore';
 
 export type LandingRowState =
   | 'live'
@@ -41,6 +48,7 @@ export interface LandingRow {
   attemptsLeft?: number | 'unlimited';
   attemptOpen?: true;
   anyBrowser?: true;
+  reopened?: true;
 }
 
 export interface LandingPartition {
@@ -198,8 +206,18 @@ export function partitionLanding(
   };
   for (const listed of assignments) {
     const assignment = withPassWindow(listed, uid, nowMs);
-    const state = landingRowState(assignment, checks, nowMs);
-    if (!state) continue;
+    const listedState = landingRowState(assignment, checks, nowMs);
+    if (!listedState) continue;
+    const state =
+      listedState === 'retake' &&
+      studentClassesClosed(
+        assignment.periodGate,
+        assignment.periodGate?.periodKeys ?? [],
+        uid,
+        nowMs
+      )
+        ? 'turned-in'
+        : listedState;
     const left: AttemptsLeft =
       state === 'retake'
         ? attemptsLeft(assignment, checks[assignment.compositeId])
@@ -214,6 +232,11 @@ export function partitionLanding(
         : {}),
       ...(checks[assignment.compositeId]?.anyBrowser
         ? { anyBrowser: true }
+        : {}),
+      ...(state === 'in-progress' &&
+      checks[assignment.compositeId]?.reopened &&
+      isClosed(assignment, nowMs)
+        ? { reopened: true }
         : {}),
     };
     if (state === 'live') out.live.push(row);
@@ -265,7 +288,7 @@ const itemFromRow = (row: LandingRow, grade?: StudentGradeRow): DoneItem => {
     title: a.title,
     row,
     grade,
-    missing: row.state === 'missing',
+    missing: row.state === 'missing' && grade?.status !== 'excluded',
     when: a.dueAt ?? a.closeAt ?? a.endedAt,
   };
 };
@@ -273,15 +296,62 @@ const itemFromRow = (row: LandingRow, grade?: StudentGradeRow): DoneItem => {
 const sortKeyOf = (item: DoneItem): number =>
   item.row
     ? doneSortKey(item.row.assignment)
-    : (item.grade?.dueAt ?? item.grade?.updatedAt ?? 0);
+    : (item.grade?.dueAt ?? item.grade?.updatedAt ?? item.when ?? 0);
 
 export function completedItems(rows: readonly LandingRow[]): DoneItem[] {
   return rows.map((row) => itemFromRow(row));
 }
 
+export const EMPTY_LANDING: LandingPartition = {
+  live: [],
+  work: [],
+  resources: [],
+  done: [],
+  expired: [],
+};
+
+export interface PreviewedWork {
+  items: readonly DoneItem[];
+  stillOpen: ReadonlySet<string>;
+}
+
+const NO_PREVIEW: PreviewedWork = { items: [], stillOpen: new Set() };
+
+export function previewedWork(
+  rows: readonly GradeIndexRow[],
+  now: number
+): PreviewedWork {
+  const items: DoneItem[] = [];
+  const stillOpen = new Set<string>();
+  for (const row of rows) {
+    if (!row.assigned) continue;
+    const submitted = standingRow(row).submittedAt !== null;
+    if (!submitted && (row.onPaper || !hasResponseDoc(row.kind))) continue;
+    const deadline = missingAfter(row);
+    const past = deadline !== null && now > deadline;
+    const windowOver =
+      row.closeAt === null ||
+      now >= Math.max(row.closeAt, row.extendedTo ?? row.closeAt);
+    if (!submitted && !(past && windowOver)) {
+      stillOpen.add(row.sessionId);
+      continue;
+    }
+    items.push({
+      key: `${row.kind}:${row.sessionId}`,
+      kind: row.kind,
+      sessionId: row.sessionId,
+      title: studentTitleOf(row),
+      missing: !submitted,
+      when: row.dueAt ?? row.closeAt ?? undefined,
+    });
+  }
+  return { items, stillOpen };
+}
+
 export function gradebookItems(
   p: LandingPartition,
-  grades: readonly StudentGradeRow[]
+  grades: readonly StudentGradeRow[],
+  previewed: PreviewedWork = NO_PREVIEW
 ): DoneItem[] {
   const bySession = new Map(grades.map((g) => [g.sessionId, g]));
   const listed = new Set(
@@ -294,8 +364,18 @@ export function gradebookItems(
   const items = [...done, ...retakes].map((row) =>
     itemFromRow(row, bySession.get(row.assignment.sessionId))
   );
+  for (const item of previewed.items) {
+    const grade = bySession.get(item.sessionId);
+    listed.add(item.sessionId);
+    items.push({
+      ...item,
+      grade,
+      missing: item.missing && grade?.status !== 'excluded',
+    });
+  }
   for (const g of grades) {
-    if (listed.has(g.sessionId)) continue;
+    if (listed.has(g.sessionId) || previewed.stillOpen.has(g.sessionId))
+      continue;
     items.push({
       key: `${g.kind}:${g.sessionId}`,
       kind: g.kind,

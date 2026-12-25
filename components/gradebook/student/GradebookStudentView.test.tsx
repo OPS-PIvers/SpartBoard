@@ -10,6 +10,7 @@ import type { GradebookSource } from '@/hooks/useGradebookSource';
 import { AuthContext } from '@/context/AuthContextValue';
 import type { AuthContextType } from '@/context/AuthContextValue';
 import { GradebookProvider } from '../GradebookProvider';
+import { DialogContext } from '@/context/DialogContextValue';
 import { GradebookStudentView } from './GradebookStudentView';
 
 vi.mock('@/components/analysis/charts/LazyCharts', () => ({
@@ -108,7 +109,16 @@ function setup(
   render(
     auth ? (
       <AuthContext.Provider value={auth as AuthContextType}>
-        {view}
+        <DialogContext.Provider
+          value={{
+            currentDialog: null,
+            showAlert: vi.fn(),
+            showConfirm: vi.fn(),
+            showPrompt: vi.fn(),
+          }}
+        >
+          {view}
+        </DialogContext.Provider>
       </AuthContext.Provider>
     ) : (
       view
@@ -195,10 +205,27 @@ describe('GradebookStudentView', () => {
     setup('u1', { canAccessFeature: () => true });
     fireEvent.click(screen.getByRole('button', { name: 'Preview as student' }));
     expect(screen.getByText('Previewing as Ana Ruiz')).toBeTruthy();
+    expect(screen.getByText('8/10')).toBeTruthy();
+    expect(screen.queryByText('My classes')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back to gradebook' }));
     expect(
       screen.getByRole('button', { name: 'Customize cards' })
     ).toBeTruthy();
+  });
+
+  it('previews submitted work the teacher has not published as Awaiting grade', () => {
+    setup('u1', { canAccessFeature: () => true }, [
+      { ...row('u1', 8), published: false },
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Preview as student' }));
+    expect(screen.getByText('Awaiting grade')).toBeTruthy();
+    expect(screen.queryByText('8/10')).toBeNull();
+  });
+
+  it('previews missing work the way the student page words it', () => {
+    setup('u2', { canAccessFeature: () => true });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview as student' }));
+    expect(screen.getByText('Not submitted')).toBeTruthy();
   });
 
   it('hides Preview as student without the flag or an auth provider', () => {

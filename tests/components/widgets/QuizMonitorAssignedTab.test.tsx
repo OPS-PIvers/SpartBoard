@@ -40,6 +40,21 @@ vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
   formatStudentName: () => '',
 }));
 
+vi.mock('@/components/widgets/QuizWidget/components/QuizMakeUp', () => ({
+  QuizMakeUp: (p: {
+    classKey: string;
+    classLabel: string;
+    close: () => Promise<void>;
+    onDone: (closed: boolean) => void;
+  }) => (
+    <div role="dialog" aria-label={`Make-up ${p.classLabel} ${p.classKey}`}>
+      <button onClick={() => void p.close().then(() => p.onDone(true))}>
+        Skip and close
+      </button>
+    </div>
+  ),
+}));
+
 vi.mock('@/hooks/useLtiSessionNames', () => ({
   useLtiSessionNames: () => new Map(),
 }));
@@ -154,11 +169,14 @@ const lifecycle = {
   reopenAssignment: vi.fn(() => Promise.resolve()),
 };
 
+const onBack = vi.fn();
 function renderAssigned(opts: {
   periodAccess?: Record<string, PeriodAccess>;
   periodNames: string[];
   status?: QuizSession['status'];
   assignedTab?: boolean;
+  assignmentPage?: boolean;
+  initialClass?: string | null;
 }) {
   const session = makeSession({
     sessionMode: 'student',
@@ -196,9 +214,11 @@ function renderAssigned(opts: {
       config={makeConfig({ periodNames: opts.periodNames })}
       rosters={rosters}
       onUpdateConfig={vi.fn()}
-      onBack={vi.fn()}
+      onBack={onBack}
+      initialClass={opts.initialClass}
       assessmentOnly
       rosterTargets={{}}
+      assignmentPage={opts.assignmentPage}
       assignedTab={
         opts.assignedTab === false ? null : { assignment, lifecycle }
       }
@@ -231,6 +251,18 @@ describe('Quiz monitor on the Assigned tab', () => {
     ).toBeInTheDocument();
   });
 
+  it.each(['p2', 'P2'])(
+    'opens on the class it was given (%s), not the open one',
+    (initialClass) => {
+      renderAssigned({
+        periodAccess: twoClasses(),
+        periodNames: ['P1', 'P2'],
+        initialClass,
+      });
+      expect(screen.getByRole('combobox', { name: 'Class' })).toHaveValue('p2');
+    }
+  );
+
   it('opens the class picked in the menu', async () => {
     renderAssigned({ periodAccess: twoClasses(), periodNames: ['P1', 'P2'] });
     fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), {
@@ -261,6 +293,26 @@ describe('Quiz monitor on the Assigned tab', () => {
     await waitFor(() =>
       expect(classActions.closeClass).toHaveBeenCalledWith('p1')
     );
+  });
+
+  it('closes through the same make-up step as the list on the assignment page', async () => {
+    onBack.mockClear();
+    renderAssigned({
+      periodAccess: twoClasses(),
+      periodNames: ['P1', 'P2'],
+      assignmentPage: true,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Make-up P1 p1' })
+    ).toBeInTheDocument();
+    expect(showConfirm).not.toHaveBeenCalled();
+    expect(classActions.closeClass).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip and close' }));
+    await waitFor(() =>
+      expect(classActions.closeClass).toHaveBeenCalledWith('p1')
+    );
+    await waitFor(() => expect(onBack).toHaveBeenCalledOnce());
   });
 
   it('shows no class actions beside All classes', () => {

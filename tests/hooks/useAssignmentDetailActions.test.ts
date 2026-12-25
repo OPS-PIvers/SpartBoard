@@ -17,6 +17,9 @@ vi.mock('@/hooks/useSetAssignmentTargets', () => ({
 const mockSet = vi.hoisted(() => vi.fn());
 const mockCommit = vi.hoisted(() => vi.fn());
 const mockUpdate = vi.hoisted(() => vi.fn());
+const mockGetDoc = vi.hoisted(() =>
+  vi.fn((_ref: string) => Promise.resolve({ data: () => undefined as unknown }))
+);
 const mockDoc = vi.hoisted(() => vi.fn((...args: unknown[]) => args.join('/')));
 const mockArrayUnion = vi.hoisted(() =>
   vi.fn((...items: unknown[]) => ({ __arrayUnion: items }))
@@ -26,6 +29,7 @@ const mockDeleteField = vi.hoisted(() =>
 );
 vi.mock('firebase/firestore', () => ({
   doc: mockDoc,
+  getDoc: mockGetDoc,
   writeBatch: () => ({ set: mockSet, update: mockUpdate, commit: mockCommit }),
   arrayUnion: mockArrayUnion,
   deleteField: mockDeleteField,
@@ -426,6 +430,57 @@ describe('useAssignmentDetailActions', () => {
   });
 });
 
+describe('useAssignmentDetailActions: a new time reaches every class', () => {
+  it('writes the class rows and moves only the dues that shared the old time', async () => {
+    mockSet.mockReset();
+    mockCommit.mockReset().mockResolvedValue(undefined);
+    mockGetDoc.mockImplementation((ref: string) =>
+      Promise.resolve({
+        data: () =>
+          ref.includes('sessions')
+            ? { dueAtByClassId: { c1: 60_000, c2: 600_000 } }
+            : { dueAtByRosterId: { r1: 60_000, r2: 600_000 } },
+      })
+    );
+    const row = makeRow({
+      kind: 'video-activity',
+      targetMode: 'class',
+      targetStudents: [],
+      overridesBySourcedId: {},
+      dueAt: 60_000,
+    });
+    const { result } = renderHook(() => useAssignmentDetailActions());
+    await result.current.saveEdit(
+      row,
+      'teacher-1',
+      {
+        targetMode: 'class',
+        targetStudents: [],
+        targetGroupIds: [],
+        overridesByKey: {},
+        dueAt: 900_000,
+      },
+      undefined,
+      undefined,
+      { c1: { closeAt: 900_000 } }
+    );
+    const [assignmentPatch, sessionPatch] = mockSet.mock.calls.map(
+      (c) => c[1] as Record<string, unknown>
+    );
+    expect(sessionPatch).toMatchObject({
+      dueAt: 900_000,
+      dueAtByClassId: { c1: 900_000 },
+      periodAccess: { c1: { closeAt: 900_000 } },
+      sessionOptions: { dueAt: 900_000, dueAtHasTime: true },
+    });
+    expect(assignmentPatch).toMatchObject({
+      dueAtByRosterId: { r1: 900_000 },
+      periodAccess: { c1: { closeAt: 900_000 } },
+    });
+    expect(sessionPatch.dueAtByClassId).not.toHaveProperty('c2');
+  });
+});
+
 describe('dueLockRowCaps', () => {
   const row = (closeAt: number | null) => ({
     state: 'closed' as const,
@@ -501,6 +556,27 @@ describe('useAssignmentDetailActions: Writing rows go through the server', () =>
     );
   });
 
+  it('sends the class rows with a Writing time edit', async () => {
+    const { result } = renderHook(() => useAssignmentDetailActions());
+    await result.current.saveEdit(
+      makeRow({ kind: 'writing', targetMode: 'class', targetStudents: [] }),
+      'teacher-1',
+      {
+        targetMode: 'class',
+        targetStudents: [],
+        targetGroupIds: [],
+        overridesByKey: {},
+        closeAt: 5_000,
+      },
+      undefined,
+      undefined,
+      { c1: { closeAt: 5_000 } }
+    );
+    expect(mockUpdateWriting).toHaveBeenCalledWith(
+      expect.objectContaining({ periodAccess: { c1: { closeAt: 5_000 } } })
+    );
+  });
+
   it('Close now ends a Writing assignment', async () => {
     const row = makeRow({ kind: 'writing' });
     const { result } = renderHook(() => useAssignmentDetailActions());
@@ -508,5 +584,48 @@ describe('useAssignmentDetailActions: Writing rows go through the server', () =>
     expect(mockEndWriting).toHaveBeenCalledWith('assign-1');
     expect(mockUpdateWriting).not.toHaveBeenCalled();
     expect(mockCommit).not.toHaveBeenCalled();
+  });
+});
+
+describe('useAssignmentDetailActions: Writing class due times', () => {
+  const save = async (classDues?: Record<string, number> | null) => {
+    const row = makeRow({ kind: 'writing', dueAt: 1_000 });
+    const { result } = renderHook(() => useAssignmentDetailActions());
+    await result.current.saveEdit(
+      row,
+      'teacher-1',
+      { ...result.current.toTargetingValue(row), dueAt: 2_000 },
+      undefined,
+      undefined,
+      undefined,
+      classDues
+    );
+    const [targets] = mockSetAssignmentTargets.mock.calls[0] as [
+      { window: Record<string, unknown> },
+    ];
+    const [update] = mockUpdateWriting.mock.calls[0] as [
+      { window: Record<string, unknown> },
+    ];
+    return { targets: targets.window, update: update.window };
+  };
+
+  beforeEach(() => {
+    mockSetAssignmentTargets.mockReset().mockResolvedValue({ skipped: [] });
+    mockUpdateWriting.mockReset().mockResolvedValue({ held: null });
+  });
+
+  it('clears the pointer due and sends the class dues', async () => {
+    const out = await save({ c1: 2_000, c2: 1_000 });
+    expect(out.targets).toEqual({ dueAt: null });
+    expect(out.update).toEqual({
+      dueAt: 2_000,
+      dueAtByClassId: { c1: 2_000, c2: 1_000 },
+    });
+  });
+
+  it('leaves the payload alone without class dues', async () => {
+    const out = await save();
+    expect(out.targets).toEqual({ dueAt: 2_000 });
+    expect(out.update).toEqual({ dueAt: 2_000 });
   });
 });

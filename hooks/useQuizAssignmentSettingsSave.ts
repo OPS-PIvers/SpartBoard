@@ -96,7 +96,10 @@ export const useQuizAssignmentSettingsSave =
           orgId
         );
       }
-      if ((extra?.overridesByKey || extra?.classes) && user?.uid) {
+      if (
+        (extra?.overridesByKey || extra?.classes || extra?.excludedStudents) &&
+        user?.uid
+      ) {
         const saved = assignments.find((a) => a.id === target.id) ?? target;
         const row = quizAssignmentRow(
           saved,
@@ -107,6 +110,9 @@ export const useQuizAssignmentSettingsSave =
           ...assignmentRowToTargetingValue(row),
           ...(extra.overridesByKey
             ? { overridesByKey: extra.overridesByKey }
+            : {}),
+          ...(extra.excludedStudents
+            ? { excludedStudents: extra.excludedStudents }
             : {}),
         };
         const previousClassIds = saved.studentTargetClassIds ?? [];

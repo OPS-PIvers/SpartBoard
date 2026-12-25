@@ -1616,6 +1616,8 @@ async function importSeat(
               ])
             )
           : {}),
+        paperWrittenBatchId: admin.firestore.FieldValue.delete(),
+        paperWrittenSeat: admin.firestore.FieldValue.delete(),
         ...(ctx.servedQuestionIds
           ? { servedQuestionIds: ctx.servedQuestionIds }
           : {}),

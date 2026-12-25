@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useStudentAuth } from '@/context/useStudentAuth';
 import { useStudentAssignments } from '@/hooks/useStudentAssignments';
@@ -102,6 +103,8 @@ const MyAssignmentsPage: React.FC = () => {
       setActiveClassId(classId);
     }
   }
+  const [linkNoticeOpen, setLinkNoticeOpen] = useState(true);
+  const deadLink = linkNoticeOpen && courseLink.status === 'missing';
   const resolvedLink = initialPath.courseLinkId !== null && courseLinkDone;
   const linkPathClassId = gradesEnabled ? courseLinkPick.classId : null;
   useEffect(() => {
@@ -160,6 +163,7 @@ const MyAssignmentsPage: React.FC = () => {
   const handleSelectClass = useCallback(
     (classId: string | null) => {
       setPicked(true);
+      setLinkNoticeOpen(false);
       setActiveClassId(classId);
       setLandingTab('assignments');
       syncPath(classId, 'assignments');
@@ -252,11 +256,33 @@ const MyAssignmentsPage: React.FC = () => {
       onSignOut={handleDone}
       orgId={pinLogin ? null : orgId}
       notice={
-        hasErrors ? (
-          <PartialFailureBanner onRetry={retry} className="mb-4" />
+        hasErrors || deadLink ? (
+          <>
+            {deadLink && <DeadClassLinkNotice />}
+            {hasErrors && (
+              <PartialFailureBanner onRetry={retry} className="mb-4" />
+            )}
+          </>
         ) : undefined
       }
     />
+  );
+};
+
+const DeadClassLinkNotice: React.FC = () => {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="status"
+      className="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-3"
+    >
+      <p className="text-sm font-semibold text-slate-800">
+        {t('studentAssignment.deadLinkTitle')}
+      </p>
+      <p className="mt-0.5 text-xs text-slate-500">
+        {t('studentAssignment.deadLinkBody')}
+      </p>
+    </div>
   );
 };
 
@@ -284,7 +310,7 @@ const PartialFailureBanner: React.FC<{
     <button
       type="button"
       onClick={onRetry}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2 focus-visible:ring-offset-amber-50"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2 focus-visible:ring-offset-amber-50"
     >
       <RefreshCw className="h-3.5 w-3.5" strokeWidth={2.5} />
       Try again

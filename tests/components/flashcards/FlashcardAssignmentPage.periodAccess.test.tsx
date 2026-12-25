@@ -186,6 +186,7 @@ describe('FlashcardAssignmentPage — per-period access', () => {
 
     pushSession(session({ periodAccess: { A: period({ state: 'paused' }) } }));
     expect(screen.getByText('Paused for your class')).toBeInTheDocument();
+    expect(screen.getByTestId('player').closest('[inert]')).not.toBeNull();
     expect(screen.getByTestId('player')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Mark'));
     await act(async () => {
@@ -196,6 +197,7 @@ describe('FlashcardAssignmentPage — per-period access', () => {
     pushSession(session());
     await waitFor(() => expect(progressWrites()).toHaveLength(1));
     expect(screen.queryByText('Paused for your class')).toBeNull();
+    expect(document.querySelector('[inert]')).toBeNull();
   });
 
   it('leaves a legacy session without periods untouched', async () => {

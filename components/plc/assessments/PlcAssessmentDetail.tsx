@@ -99,7 +99,7 @@ const QuestionRow: React.FC<{
       >
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm text-slate-800 truncate">
-            <span className="text-slate-400 mr-2">{index + 1}.</span>
+            <span className="text-slate-500 mr-2">{index + 1}.</span>
             {plainPromptText(question.text) ||
               (card
                 ? t('plcDashboard.assessmentDetail.untitledCard', {
@@ -784,9 +784,14 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
         </div>
         {questions.length === 0 ? (
           <p className="text-sm text-slate-500 bg-white border border-slate-200 rounded-2xl px-4 py-6 text-center">
-            {t('plcDashboard.assessmentDetail.noQuestions', {
-              defaultValue: 'No results yet.',
-            })}
+            {questionsById.size > 0
+              ? t('plcDashboard.assessmentDetail.tooFewStudents', {
+                  defaultValue:
+                    'Results for each question show after 5 students submit.',
+                })
+              : t('plcDashboard.assessmentDetail.noQuestions', {
+                  defaultValue: 'No results yet.',
+                })}
           </p>
         ) : (
           <ul className="space-y-2">

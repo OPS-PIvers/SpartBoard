@@ -259,12 +259,91 @@ describe('quiz run actions', () => {
     expect(logs(stub).map((l) => l.action)).toEqual(['run-pause']);
   });
 
+  it.each([
+    ['quiz', 'quiz_assignments/q1', path],
+    [
+      'writing',
+      'writing_assignment_records/w1',
+      `writing_assignment_sessions/w1/responses/${uid('s1')}`,
+    ],
+  ])(
+    'keeps the support person off the %s doc the student reads and names them on the teacher copy',
+    async (kind, record, responsePath) => {
+      const stub = makeStubFirestore(
+        seed([
+          [`users/${T}/${record}`, { targetMode: 'class' }],
+          [
+            `writing_assignment_sessions/w1/responses/${uid('s1')}`,
+            { studentUid: uid('s1'), classId: C, status: 'draft', html: 'Hi' },
+          ],
+        ])
+      );
+      await run(
+        stub,
+        'end',
+        quiz('s1', { kind, sessionId: kind === 'quiz' ? 'q1' : 'w1' })
+      );
+      expect(JSON.stringify(stub.get(responsePath))).not.toContain('Pat Para');
+      expect(stub.get(responsePath)?.supportAction).toEqual({
+        action: 'end',
+        at: NOW,
+      });
+      expect(stub.get(`users/${T}/${record}`)).toEqual({
+        targetMode: 'class',
+        supportActors: { [uid('s1')]: { at: NOW, name: 'Pat Para' } },
+      });
+    }
+  );
+
+  it.each([
+    ['the name', 'quiz', 'users/'],
+    ['the log entry', 'quiz', 'support_staff_log/'],
+    ['the name', 'writing', 'users/'],
+    ['the log entry', 'writing', 'support_staff_log/'],
+  ])(
+    'adds time once when saving %s for a %s fails and staff try again',
+    async (_what, kind, failing) => {
+      const writingPath = `writing_assignment_sessions/w1/responses/${uid('s1')}`;
+      const stub = makeStubFirestore(
+        seed([
+          [`users/${T}/quiz_assignments/q1`, {}],
+          [`users/${T}/writing_assignment_records/w1`, {}],
+          [
+            writingPath,
+            {
+              studentUid: uid('s1'),
+              classId: C,
+              status: 'draft',
+              html: 'Hi',
+              deadlineAt: NOW + 60_000,
+            },
+          ],
+        ])
+      );
+      const data = quiz('s1', {
+        kind,
+        sessionId: kind === 'quiz' ? 'q1' : 'w1',
+        minutes: 5,
+      });
+      stub.hooks.beforeWrite = (_op, p) => {
+        if (p.startsWith(failing)) throw new Error('unavailable');
+      };
+      await expect(run(stub, 'add-time', data)).rejects.toThrow('unavailable');
+      stub.hooks.beforeWrite = undefined;
+      await run(stub, 'add-time', data);
+      if (kind === 'quiz')
+        expect(stub.get(path)?.supportRun).toEqual({ extraMs: 300_000 });
+      else expect(stub.get(writingPath)?.deadlineAt).toBe(NOW + 360_000);
+      expect(logs(stub)).toHaveLength(1);
+    }
+  );
+
   it('pauses, resumes with the held time added back, and logs both', async () => {
     const stub = makeStubFirestore(seed());
     await run(stub, 'pause', quiz('s1'));
     expect(stub.get(path)).toMatchObject({
       supportRun: { pausedAt: NOW, extraMs: 0 },
-      supportAction: { action: 'pause', at: NOW, byName: 'Pat Para' },
+      supportAction: { action: 'pause', at: NOW },
     });
     await run(stub, 'resume', quiz('s1'), deps({ now: NOW + 60_000 }));
     expect(stub.get(path)?.supportRun).toEqual({ extraMs: 60_000 });
@@ -359,7 +438,7 @@ describe('quiz run actions', () => {
       unlocked: true,
       unlockKind: 'reopen',
       answers: [{ questionId: 'a', answer: '1' }],
-      supportAction: { action: 'reopen', byName: 'Pat Para' },
+      supportAction: { action: 'reopen' },
     });
     expect((stub.get(path)?.answers as StubData[])[0]).not.toHaveProperty(
       'isCorrect'
@@ -522,6 +601,41 @@ describe('live view and paper copy', () => {
     ).rejects.toMatchObject({ code: 'permission-denied' });
     expect(stub.writes).toEqual([]);
   });
+
+  it.each([
+    [
+      'the teacher copy',
+      { action: 'pause', at: 9 },
+      { at: 9, name: 'Pat Para' },
+    ],
+    [
+      'a mark saved before names moved',
+      { action: 'pause', at: 9, byName: 'Pat Para' },
+      undefined,
+    ],
+  ])(
+    'names the support person in the live view from %s',
+    async (_from, supportAction, actor) => {
+      const stub = makeStubFirestore(
+        seed([
+          response('s1', { supportAction }),
+          [
+            `users/${T}/quiz_assignments/q1`,
+            actor ? { supportActors: { [uid('s1')]: actor } } : {},
+          ],
+        ])
+      );
+      const live = await handleRunLive(
+        stub.db as unknown as Firestore,
+        caller,
+        quiz('s1'),
+        liveDeps
+      );
+      expect(live.response).toMatchObject({
+        supportAction: { action: 'pause', at: 9, byName: 'Pat Para' },
+      });
+    }
+  );
 
   it("builds the paper copy from the student-safe questions and the student's subset", async () => {
     const stub = makeStubFirestore(

@@ -2,8 +2,18 @@ import {
   NOT_CHOSEN,
   type QuizQuestion,
   type QuizResponseAnswer,
+  type QuizSessionSection,
 } from '@/types';
 import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
+import {
+  countAnsweredQuestions,
+  countStudentAnswered,
+  type CompletenessAnswer,
+} from '@/utils/quizCompleteness';
+import {
+  chosenQuestionIds,
+  servedSectionQuestionIds,
+} from '@/utils/quizSections';
 
 interface ScorableQuestion {
   type?: string;
@@ -29,6 +39,50 @@ export function answeredElsewhereIds(
       .filter(isTeacherScored)
       .map((q) => q.id),
   ];
+}
+
+export function studentAnsweredCount(
+  session:
+    | (NonNullable<Parameters<typeof answeredElsewhereIds>[0]> & {
+        sections?: readonly QuizSessionSection[];
+      })
+    | null
+    | undefined,
+  answers: (CompletenessAnswer & Pick<QuizResponseAnswer, 'answer'>)[],
+  servedIds: readonly string[],
+  servedTotal = servedIds.length
+): { answered: number; total: number } {
+  if (servedIds.length === 0)
+    return {
+      answered: countStudentAnswered(
+        answers,
+        [],
+        session?.paperWrittenQuestionIds
+      ),
+      total: servedTotal,
+    };
+  const teacherScored = new Set(
+    (session?.publicQuestions ?? []).filter(isTeacherScored).map((q) => q.id)
+  );
+  const beyondChoice = new Set(
+    (session?.sections ?? []).flatMap((section) => {
+      const required = new Set(chosenQuestionIds(section, answers, servedIds));
+      return servedSectionQuestionIds(section, servedIds).filter(
+        (id) => !required.has(id)
+      );
+    })
+  );
+  const own = servedIds.filter(
+    (id) => !teacherScored.has(id) && !beyondChoice.has(id)
+  );
+  return {
+    answered: countAnsweredQuestions(
+      answers,
+      own,
+      session?.paperWrittenQuestionIds
+    ),
+    total: servedTotal - (servedIds.length - own.length),
+  };
 }
 
 interface ScoredResponse {

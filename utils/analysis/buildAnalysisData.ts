@@ -8,7 +8,11 @@ import {
   type GradebookSettingsBody,
   type GradeIndexRow,
 } from '@/utils/gradebook/gradebookCore';
-import { buildColumns, studentName } from '@/utils/gradebook/gradebookModel';
+import {
+  buildColumns,
+  rowLookup,
+  studentName,
+} from '@/utils/gradebook/gradebookModel';
 import type {
   AnalysisCell,
   AnalysisColumn,
@@ -53,9 +57,7 @@ export function buildAnalysisData(input: AnalysisSourceInput): AnalysisBuild {
   const marks = new Map(
     input.marks.map((m) => [gradebookDocId(m.sessionId, m.studentUid), m])
   );
-  const rowsByKey = new Map(
-    rows.map((r) => [gradebookDocId(r.sessionId, r.studentUid), r])
-  );
+  const rowOf = rowLookup(rows).row;
 
   const rosterIdsBySession = new Map<string, Set<string>>();
   for (const r of rows) {
@@ -63,7 +65,8 @@ export function buildAnalysisData(input: AnalysisSourceInput): AnalysisBuild {
     for (const id of r.rosterIds) if (scope.has(id)) set.add(id);
     rosterIdsBySession.set(r.sessionId, set);
   }
-  const columns = buildColumns(rows, configs, marks, '', settings)
+  const onlyRosterId = classes.length === 1 ? classes[0].roster.id : '';
+  const columns = buildColumns(rows, configs, marks, onlyRosterId, settings)
     .map((c) => ({
       ...c,
       hidden:
@@ -96,7 +99,8 @@ export function buildAnalysisData(input: AnalysisSourceInput): AnalysisBuild {
     const key = gradebookDocId(sessionId, uid);
     const hit = cells.get(key);
     if (hit) return hit;
-    const row = rowsByKey.get(key) ?? null;
+    const mark = marks.get(key) ?? null;
+    const row = rowOf(sessionId, uid, mark);
     const column = columnById.get(sessionId);
     const config =
       column?.config ??
@@ -105,7 +109,7 @@ export function buildAnalysisData(input: AnalysisSourceInput): AnalysisBuild {
         : null);
     const final = resolveFinalScore(
       row,
-      marks.get(key) ?? null,
+      mark,
       config && column?.max && !config.maxPointsOverride && !row?.max
         ? { ...config, maxPointsOverride: column.max }
         : config,

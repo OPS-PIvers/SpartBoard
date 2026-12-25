@@ -425,7 +425,7 @@ export const TeamTypeDefaultsView: React.FC<TeamTypeDefaultsViewProps> = ({
             <ul className={LIST}>
               {rubric.map((r, i) => (
                 <li key={i} className="flex items-center gap-2 py-2">
-                  <span className="w-5 shrink-0 text-xs font-bold tabular-nums text-slate-400">
+                  <span className="w-5 shrink-0 text-xs font-bold tabular-nums text-slate-500">
                     {i + 1}
                   </span>
                   <input

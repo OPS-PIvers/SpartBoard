@@ -12,11 +12,15 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { isDistrictStaffToken } from './districtStaff';
 import { isWidgetGranted } from './featureGrant';
 import {
+  computeSessionCloseAt,
   parseRef,
   refKey,
   sanitizeOverride,
+  studentWindowsMarker,
   type StudentTargetRef,
 } from './studentAssignmentTargets';
+import { uidForRef } from './studentTargetDirectory';
+import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { WRITING_RESPONSES, WRITING_SESSIONS } from './writingResponses';
 import { allClassesClosed, pendingPasses, type PassHold } from './heldPasses';
 import {
@@ -64,6 +68,34 @@ function numberMap(v: unknown): Record<string, number> | undefined {
 }
 
 const isObj = (v: unknown): v is Data => typeof v === 'object' && v !== null;
+
+function duesForClasses(
+  v: unknown,
+  ...classKeys: unknown[]
+): Record<string, number> | undefined {
+  const allowed = new Set(
+    classKeys.flatMap((keys) =>
+      Array.isArray(keys) ? strings(keys) : isObj(keys) ? Object.keys(keys) : []
+    )
+  );
+  return numberMap(
+    Object.fromEntries(
+      Object.entries(numberMap(v) ?? {}).filter(([id]) => allowed.has(id))
+    )
+  );
+}
+
+function overrideCloses(
+  mirror: unknown,
+  inactiveUids: ReadonlySet<string>
+): (number | undefined)[] {
+  if (!isObj(mirror)) return [];
+  return Object.entries(mirror).map(([uid, o]) =>
+    !inactiveUids.has(uid) && isObj(o) && isNum(o.closeAt)
+      ? o.closeAt
+      : undefined
+  );
+}
 
 function libraryRubric(
   item: Data
@@ -246,7 +278,12 @@ export async function handleAssignWriting(
     throw new HttpsError('permission-denied', CLASS_NOT_TAUGHT_MESSAGE);
   const periodNames = strings(d.periodNames);
   const rosterIds = strings(d.rosterIds);
-  const dueAtByClassId = numberMap(d.dueAtByClassId);
+  const periodAccess = sanitizePeriodAccess(d.periodAccess);
+  const dueAtByClassId = duesForClasses(
+    d.dueAtByClassId,
+    classIds,
+    periodAccess
+  );
   const windows = {
     openAt: optTime(d.openAt),
     closeAt: optTime(d.closeAt),
@@ -254,7 +291,6 @@ export async function handleAssignWriting(
     ...(dueAtByClassId ? { dueAtByClassId } : {}),
     ...(typeof d.dueLocks === 'boolean' ? { dueLocks: d.dueLocks } : {}),
   };
-  const periodAccess = sanitizePeriodAccess(d.periodAccess);
   const gate = periodAccess
     ? {
         accessMode: d.accessMode === 'assignment' ? 'assignment' : 'assessment',
@@ -389,6 +425,27 @@ function refList(v: unknown): StudentTargetRef[] | undefined {
   return out;
 }
 
+const minuteOf = (ms: number) => Math.floor(ms / 60_000);
+
+function movedDues(session: Data, next: unknown): Data | null {
+  const stored = numberMap(session.dueAtByClassId);
+  const was = session.dueAt;
+  if (!stored || was === next) return null;
+  const entries = Object.entries(stored);
+  const shared = entries.filter(
+    ([, at]) => isNum(was) && minuteOf(at) === minuteOf(was)
+  );
+  const eachHasItsOwn =
+    shared.length === 0 ||
+    (shared.length === 1 && entries.every(([, at]) => at <= shared[0][1]));
+  const moving = new Set((eachHasItsOwn ? entries : shared).map(([id]) => id));
+  return Object.fromEntries(
+    entries.flatMap(([id, at]) =>
+      !moving.has(id) ? [[id, at]] : isNum(next) ? [[id, next]] : []
+    )
+  );
+}
+
 function patchPeriods(stored: unknown, patch: unknown): Data | null {
   if (typeof patch !== 'object' || patch === null) return null;
   if (typeof stored !== 'object' || stored === null) return null;
@@ -487,7 +544,8 @@ export async function handleUpdateWritingSession(
   db: Firestore,
   caller: AssignWritingCaller | null,
   data: unknown,
-  now: number
+  now: number,
+  hmacSecret = ''
 ): Promise<{ updated: boolean; assignedTab?: true; held?: PassHold }> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (!caller.staff)
@@ -517,6 +575,18 @@ export async function handleUpdateWritingSession(
     const window = (d.window ?? {}) as Data;
     for (const k of WINDOW_KEYS)
       if (k in window) shared[k] = optTime(window[k]);
+    if ('dueAtByClassId' in window)
+      shared.dueAtByClassId =
+        duesForClasses(
+          window.dueAtByClassId,
+          session.classIds,
+          session.dueAtByClassId,
+          session.periodAccess
+        ) ?? FieldValue.delete();
+    else if ('dueAt' in shared) {
+      const dues = movedDues(session, shared.dueAt);
+      if (dues) shared.dueAtByClassId = dues;
+    }
     const periods = patchPeriods(session.periodAccess, d.periodAccess);
     if (periods) shared.periodAccess = periods;
     const sessionOnly: Data = {};
@@ -609,6 +679,25 @@ export async function handleUpdateWritingSession(
       typeof d.marks === 'object' && d.marks !== null ? (d.marks as Data) : {};
     for (const k of ['closedAt', 'doneAt'] as const)
       if (k in marks) recordOnly[k] = optTime(marks[k]);
+    if (isNum(shared.closeAt)) {
+      const inactiveUids = new Set(
+        [
+          ...(excluded ?? refList(record.excludedTargets) ?? []),
+          ...(removed ?? []),
+        ].map((ref) => uidForRef(ref, hmacSecret))
+      );
+      const sessionCloseAt = computeSessionCloseAt(
+        shared.closeAt,
+        overrideCloses(record.overridesByStudentUid, inactiveUids)
+      );
+      if (sessionCloseAt !== shared.closeAt || session.studentWindows) {
+        sessionOnly.closeAt = sessionCloseAt;
+        sessionOnly.studentWindows = studentWindowsMarker(
+          shared.closeAt,
+          sessionCloseAt
+        );
+      }
+    }
     const sessionPatch = { ...shared, ...sessionOnly };
     const recordPatch = { ...shared, ...recordOnly };
     if (
@@ -700,16 +789,20 @@ export const endWritingSessionV1 = onCall(OPTIONS, async (request) => {
   );
 });
 
-export const updateWritingSessionV1 = onCall(OPTIONS, async (request) => {
-  await assertViewAsAllowed(request, { outward: true });
-  const db = admin.firestore();
-  return handleUpdateWritingSession(
-    db,
-    await callerFrom(db, request.auth),
-    request.data,
-    Date.now()
-  );
-});
+export const updateWritingSessionV1 = onCall(
+  { ...OPTIONS, secrets: [STUDENT_PSEUDONYM_HMAC_SECRET] },
+  async (request) => {
+    await assertViewAsAllowed(request, { outward: true });
+    const db = admin.firestore();
+    return handleUpdateWritingSession(
+      db,
+      await callerFrom(db, request.auth),
+      request.data,
+      Date.now(),
+      STUDENT_PSEUDONYM_HMAC_SECRET.value()
+    );
+  }
+);
 
 export const cleanupWritingSessionData = onDocumentDeleted(
   {

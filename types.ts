@@ -6,6 +6,7 @@ import type {
 import type { FocusSite } from '@/utils/focus/contract';
 import type {
   StudentVersionServed,
+  SupportActors,
   SupportRunMark,
   SupportRunState,
 } from '@/utils/supportStaff/contract';
@@ -145,6 +146,7 @@ export interface ClassRosterMeta {
   classlinkSubject?: string;
   classlinkOrgId?: string;
   classlinkSyncedAt?: number;
+  contentRev?: string;
   classlinkPeriods?: string[];
   classlinkSyncSummary?: RosterSyncCounts;
   classlinkSyncBlocked?: {
@@ -1839,6 +1841,7 @@ export interface ActivityWallLibraryEntry {
   allowCommentResponses?: boolean;
   folderId?: string | null;
   order?: number;
+  sourceKey?: string;
 }
 
 export type ActivityWallAssignMode = 'shared' | 'per-class';
@@ -2902,6 +2905,7 @@ export interface PdfItem {
   uploadedAt: number;
   order?: number;
   pageStrokes?: PdfPageStroke[];
+  sourceKey?: string;
 }
 
 export interface GlobalPdfItem extends PdfItem {
@@ -3282,6 +3286,7 @@ export interface QuizStimulus {
   calculator?: QuizCalculatorKind;
   calculatorSwitch?: boolean;
   tabLabel?: string;
+  alt?: string;
   wordBankColumns?: 1 | 2 | 3;
   placement?: QuizStimulusPlacement;
   paperPlacement?: QuizStimulusPaperPlacement;
@@ -3596,6 +3601,7 @@ export interface QuizPartsOpen {
 
 export interface QuizSessionSection extends QuizSection {
   questionIds: string[];
+  partGroups?: Record<string, string>;
 }
 
 export interface QuizCountedChoices {
@@ -4919,7 +4925,6 @@ export interface QuizConfig {
   /** @deprecated Use periodNames instead. */
   periodName?: string;
   periodNames?: string[];
-  plcMemberEmails?: string[];
   liveScoreboardEnabled?: boolean;
   liveScoreboardWidgetId?: string;
   liveScoreboardMode?: 'pin' | 'name';
@@ -5100,6 +5105,7 @@ export interface QuizAssignment
   overridesBySourcedId?: Record<string, StudentOverride>;
   excludedTargets?: StudentTargetRef[];
   overridesByStudentUid?: Record<string, StudentOverride>;
+  supportActors?: SupportActors;
   servedLanguageByStudentUid?: Record<string, string>;
   openAt?: number | null;
   closeAt?: number | null;
@@ -6611,6 +6617,7 @@ export interface FlashcardSet {
   importedFrom?: ImportAttribution;
   plcOrigin?: { plcId: string; setId: string };
   targets?: QuestionTargetTag[];
+  sourceKey?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -7228,6 +7235,7 @@ export interface WritingAssignmentRecord {
   targetGroupIds?: string[];
   overridesBySourcedId?: Record<string, StudentOverride>;
   excludedTargets?: StudentTargetRef[];
+  supportActors?: SupportActors;
   overridesByStudentUid?: Record<string, StudentOverride>;
   targetSkippedCount?: number;
   removedStudentRefs?: StudentTargetRef[];
@@ -7907,6 +7915,7 @@ export type GlobalFeature =
   | 'quiz-import-versions-plain'
   /** Live tours on other websites, played by the Chrome extension (docs/plans/CHROME_EXTENSION.md T12). */
   | 'web-tours'
+  | 'image-upload-compression'
   /** Library Mini Apps are written to a board as id, title and date, without the html. */
   | 'mini-app-slim-copies'
   | 'freshservice-sync'
@@ -8067,7 +8076,7 @@ export type GlobalFeature =
   | 'import-straight-to-board'
   /** AI questions on a YouTube import (docs/plans/IMPORT.md D35). */
   | 'video-import-ai'
-  /** Library and Assigned tabs with a status per class (docs/plans/ASSIGNED_TAB.md D19). */
+  /** Library and Assigned tabs with a status per class (docs/plans/shipped/ASSIGNED_TAB.md D19). */
   | 'assigned-tab'
   /** One dated Assigned list and one page per assignment (docs/plans/ASSIGNED_LIST_AND_PAGE.md F1). */
   | 'assignment-page'
@@ -8088,11 +8097,11 @@ export type GlobalFeature =
   | 'student-live-tours'
   /** Student Overview shows published results, and Up next rows say View results. */
   | 'student-results-overview'
-  /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
+  /** Support staff attached to chosen students, and their Caseload page (docs/plans/shipped/SUPPORT_STAFF.md). */
   | 'support-staff'
-  /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */
+  /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/shipped/CASELOAD_REDESIGN.md C24). */
   | 'support-notes'
-  /** Support staff run an assignment for one of their students (docs/plans/CASELOAD_REDESIGN.md C7). */
+  /** Support staff run an assignment for one of their students (docs/plans/shipped/CASELOAD_REDESIGN.md C7). */
   | 'support-staff-run'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
   | 'library-page'
@@ -8103,15 +8112,18 @@ export type GlobalFeature =
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
   | 'dice-modes'
   /** Scoreboard: click a team name on the widget to rename it. */
-  | 'scoreboard-face-edit'
+  | 'widget-face-edit'
   /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
   | 'assignment-passwords'
   /** Quiz monitor: one Let in now that also reopens or unlocks, past any close. */
   | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
   | 'widget-links'
+  | 'page-frame'
   | 'prompt-live-italic'
-  | 'excluded-student-count';
+  | 'excluded-student-count'
+  | 'schoology-unopened-scores'
+  | 'quiz-skip-students';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';
@@ -8745,7 +8757,8 @@ export interface VideoActivityAssignment
   extends
     VideoActivityAssignmentSettings,
     SubLaunchedSessionFields,
-    PeriodAccessSessionFields {
+    PeriodAccessSessionFields,
+    AudienceSessionFields {
   id: string;
   activityId: string;
   activityTitle: string;
@@ -8776,7 +8789,8 @@ export interface VideoActivityAssignment
   removedStudentRefs?: StudentTargetRef[];
 }
 
-export interface MiniAppAssignment extends PeriodAccessSessionFields {
+export interface MiniAppAssignment
+  extends PeriodAccessSessionFields, AudienceSessionFields {
   id: string;
   sessionId: string;
   appId: string;
@@ -9014,7 +9028,13 @@ export type SubShareQuizView = Pick<
   sessionSections?: QuizSessionSection[];
   sessionBankSlots?: QuizSessionBankSlot[];
   resolvedDriveFileId?: string;
+  translations?: Record<string, SubShareQuizTranslation>;
 };
+
+export interface SubShareQuizTranslation {
+  title?: string;
+  questions: Record<string, Omit<QuestionTranslation, 'rubricSnapshot'>>;
+}
 
 export interface SubShareQuizPayload {
   quiz: SubShareQuizView;

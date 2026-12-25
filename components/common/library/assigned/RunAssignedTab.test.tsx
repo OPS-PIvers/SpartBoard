@@ -1,3 +1,4 @@
+import { openAssignedPage, rememberAssignedPlace } from './assignedPlace';
 import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -167,6 +168,103 @@ describe('RunAssignedTab', () => {
     ]);
   });
 
+  it.each([
+    ['', undefined],
+    ['Period 2', 'p2'],
+  ])(
+    'Results in an expanded row follows the class filter "%s"',
+    async (label, classKey) => {
+      const onResults = vi.fn();
+      renderTab(
+        [
+          ma({
+            periodAccess: {
+              p1: row('Period 1', { state: 'open' }),
+              p2: row('Period 2', { state: 'open' }),
+            },
+          }),
+        ],
+        {},
+        undefined,
+        undefined,
+        { onResults }
+      );
+      if (label)
+        await userEvent.selectOptions(
+          screen.getByRole('combobox', { name: /class/i }),
+          label
+        );
+      await userEvent.click(
+        screen.getByRole('button', { name: /Details for/ })
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Results' }));
+      expect(onResults).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'a1' }),
+        classKey
+      );
+    }
+  );
+
+  it.each(['onMonitor', 'onResults'] as const)(
+    'Monitor on a list row for several classes carries the current class through %s',
+    async (via) => {
+      const open = vi.fn();
+      openAssignedPage('miniApp', 'a1');
+      renderTab(
+        [
+          ma({
+            periodAccess: {
+              p1: row('Period 1', { closedAt: NOW - 1000 }),
+              p2: row('Period 2', { state: 'open' }),
+            },
+          }),
+        ],
+        {},
+        undefined,
+        undefined,
+        { onMonitor: undefined, [via]: open }
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Monitor' }));
+      expect(open).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'a1' }),
+        'p2'
+      );
+    }
+  );
+
+  it.each(['onMonitor', 'onResults'] as const)(
+    'Monitor on a class row carries that class through %s',
+    async (via) => {
+      const open = vi.fn();
+      openAssignedPage('miniApp', 'a1');
+      renderTab(
+        [
+          ma({
+            periodAccess: {
+              p1: row('P1', { state: 'open' }),
+              p2: row('P2', { state: 'open' }),
+            },
+          }),
+        ],
+        {},
+        undefined,
+        undefined,
+        {
+          page: true,
+          onMonitor: undefined,
+          [via]: open,
+        }
+      );
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Monitor, P2' })
+      );
+      expect(open).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'a1' }),
+        'p2'
+      );
+    }
+  );
+
   it('a not yet opened row keeps links and settings', () => {
     renderTab([ma({ periodAccess: { p2: row('P2') } })]);
     expect(menuItems()).toEqual([
@@ -332,10 +430,11 @@ describe('RunAssignedTab', () => {
 
   it.each([
     ['list', {}],
-    ['page', { split: { kindLabel: 'App', searchPlaceholder: 'Search' } }],
+    ['page', { page: true }],
   ])(
     'a published run with no class gates never reads 0 submitted (%s)',
-    (_view, extra) => {
+    (view, extra) => {
+      if (view === 'page') openAssignedPage('miniApp', 'a1');
       const a = ma({
         status: 'inactive',
         resultsVersion: 2,
@@ -359,10 +458,11 @@ describe('RunAssignedTab', () => {
 
   it.each([
     ['list', {}],
-    ['page', { split: { kindLabel: 'App', searchPlaceholder: 'Search' } }],
+    ['page', { page: true }],
   ])(
     'a finished run with published scores counts its real submissions per class (%s)',
     async (view, extra) => {
+      if (view === 'page') openAssignedPage('miniApp', 'a1');
       const a = ma({
         status: 'inactive',
         scoreVisibility: 'score-only',
@@ -387,7 +487,6 @@ describe('RunAssignedTab', () => {
         await userEvent.click(
           screen.getByRole('button', { name: /Details for/ })
         );
-      else await userEvent.click(screen.getAllByText('Fractions app')[0]);
       expect(await screen.findByText(/\b3 submitted/)).toBeTruthy();
       expect(screen.getByText(/\b2 submitted/)).toBeTruthy();
       expect(screen.queryByText(/\b0 submitted/)).toBeNull();
@@ -576,7 +675,7 @@ describe('RunAssignedTab skipped students', () => {
     rosterIds: ['p3'],
     excludedTargets: [skippedRefs.ada, skippedRefs.cy],
   });
-  const renderSkipped = (split: boolean) =>
+  const renderSkipped = (page: boolean) =>
     render(
       <AuthContext.Provider
         value={{ canAccessFeature: () => true } as unknown as AuthContextType}
@@ -609,21 +708,119 @@ describe('RunAssignedTab skipped students', () => {
               fallbackPrimary={() => ({ label: 'Copy link', onClick: vi.fn() })}
               menu={() => []}
               replacedMenuIds={[]}
-              split={
-                split
-                  ? { kindLabel: 'App', searchPlaceholder: 'Search apps' }
-                  : undefined
-              }
+              page={page}
             />
           </RunAssignedResponsesFixture.Provider>
         </DashboardContext.Provider>
       </AuthContext.Provider>
     );
 
-  it.each([false, true])('shows the count (split view %s)', (split) => {
-    renderSkipped(split);
+  it.each([false, true])('shows the count (page %s)', (page) => {
+    if (page) openAssignedPage('miniApp', 'a1');
+    renderSkipped(page);
     expect(screen.getByTestId('excluded-student-count')).toHaveTextContent(
       '1 student skipped'
     );
+  });
+});
+
+describe('RunAssignedTab home', () => {
+  const closed = (id: string, name: string) =>
+    ma({
+      id,
+      sessionId: id,
+      assignmentName: name,
+      status: 'inactive',
+      resultsVersion: 2,
+      periodAccess: { p1: row('P1', { closedAt: NOW - 1000 }) },
+    });
+  const home = () => {
+    rememberAssignedPlace('miniApp', null);
+    const onPublish = vi.fn();
+    const done = closed('done', 'Closed app');
+    renderTab(
+      [
+        ma({
+          id: 'ready',
+          assignmentName: 'New app',
+          periodAccess: { p1: row('P1') },
+        }),
+        ma({
+          id: 'open',
+          assignmentName: 'Open app',
+          periodAccess: { p1: row('P1', { state: 'open' }) },
+        }),
+        done,
+      ],
+      { done: miniAppRowResponses(done, [{}]), open: [], ready: [] },
+      undefined,
+      undefined,
+      { page: true, onPublish, onResults: vi.fn() }
+    );
+    return onPublish;
+  };
+
+  const open = async (name: RegExp) =>
+    userEvent.click(screen.getByRole('button', { name }));
+
+  it('lists each assignment on one line with no action buttons', () => {
+    home();
+    const lines = screen
+      .getAllByRole('button')
+      .map((b) => b.textContent ?? '')
+      .filter(Boolean);
+    expect(lines).toEqual([
+      'New appNot opened',
+      'Open appOpen in P1',
+      'Closed appScores not published',
+    ]);
+  });
+
+  it('opens a class from the assignment, then goes back', async () => {
+    home();
+    await open(/^New app/);
+    await userEvent.click(screen.getByRole('button', { name: 'Open, P1' }));
+    expect(actions.openClass).toHaveBeenCalledWith(null);
+    await userEvent.click(screen.getByRole('button', { name: 'Assigned' }));
+    expect(screen.getByRole('button', { name: /^Closed app/ })).toBeTruthy();
+  });
+
+  it('publishes from a closed assignment', async () => {
+    const onPublish = home();
+    await open(/^Closed app/);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Publish scores, Closed app' })
+    );
+    expect(onPublish).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'done' })
+    );
+  });
+
+  it('leaves closing to the monitor when the monitor can close', async () => {
+    home();
+    await open(/^Open app/);
+    expect(screen.getByRole('button', { name: 'Monitor, P1' })).toBeTruthy();
+    expect(menuItems()).not.toContain('Close');
+  });
+
+  it('keeps Close in the menu when the monitor has no class to close', () => {
+    openAssignedPage('miniApp', 'a1');
+    renderTab([ma({})], { a1: [] }, undefined, undefined, { page: true });
+    expect(menuItems()).toContain('Close');
+  });
+
+  it('dates only assignments that share a title', () => {
+    rememberAssignedPlace('miniApp', null);
+    renderTab(
+      [ma({ id: 'x' }), ma({ id: 'y' }), ma({ id: 'z', assignmentName: 'Z' })],
+      {},
+      undefined,
+      undefined,
+      { page: true }
+    );
+    const dated = screen
+      .getAllByRole('button', { name: /^(Fractions app|Z)/ })
+      .map((b) => b.querySelectorAll('.tabular-nums').length);
+    expect(dated).toEqual([1, 1, 0]);
   });
 });

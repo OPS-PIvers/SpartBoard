@@ -144,6 +144,39 @@ describe('buildAnalysisData', () => {
     expect(countedPct(data.cell('q3', 'u1').final)).toBeNull();
   });
 
+  it('counts work a student never opened as Missing, like the Gradebook', () => {
+    const session: GradeIndexRow = {
+      ...row('q1', '', 'r1', null, day(1)),
+      assigned: false,
+      assignees: {
+        individual: false,
+        limitedClassIds: [],
+        complete: true,
+        paper: false,
+        classes: {
+          c1: {
+            rosterId: 'r1',
+            dueAt: day(1),
+            closeAt: null,
+            students: ['u1', 'u2'],
+          },
+        },
+        students: {},
+      },
+    };
+    const { data } = buildAnalysisData({
+      ownerUid: 't',
+      rows: [rows[0], session],
+      marks: [],
+      configs: [],
+      classes: [classes[0]],
+      settings: DEFAULT_GRADEBOOK_SETTINGS,
+      now: NOW,
+    });
+    expect(countedPct(data.cell('q1', 'u2').final)).toBe(0);
+    expect(countedPct(data.cell('q1', 'u1').final)).toBe(90);
+  });
+
   it('drops a column hidden in every Class in scope', () => {
     const hidden = {
       ...newColumnConfig({ kind: 'quiz', sessionId: 'q3', ownerUid: 't' }),

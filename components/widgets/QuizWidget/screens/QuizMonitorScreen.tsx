@@ -7,10 +7,8 @@ import { Spinner } from '@/components/common/Spinner';
 import {
   QuizAssignmentSettings,
   QuizPrintedQueueDialog,
-  QuizPublishDialogs,
   QuizSharePlcResultsDialog,
 } from './QuizSharedDialogs';
-import { QuizAssignmentPageBar } from './QuizAssignmentPageBar';
 import type { QuizSession } from '@/types';
 import type { QuizWidgetController } from '../controller/useQuizWidgetController';
 
@@ -60,6 +58,7 @@ export const QuizMonitorScreen: React.FC<{
     reopenWithCurrentKey,
     reopenPickFor,
     setReopenPickFor,
+    resultsClass,
     quizDropsScoreboard,
     gradeFlow,
   } = controller.live;
@@ -95,7 +94,7 @@ export const QuizMonitorScreen: React.FC<{
           View-only share
         </p>
         <p
-          className="text-slate-400 max-w-md"
+          className="text-slate-500 max-w-md"
           style={{
             fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
@@ -132,7 +131,7 @@ export const QuizMonitorScreen: React.FC<{
   if (!loadedQuizData) {
     return (
       <div
-        className="flex flex-col items-center justify-center h-full text-slate-400"
+        className="flex flex-col items-center justify-center h-full text-slate-500"
         style={{ gap: 'min(12px, 3cqmin)' }}
       >
         <Spinner
@@ -166,12 +165,15 @@ export const QuizMonitorScreen: React.FC<{
       </div>
     );
   }
+  const runEnded = liveSession.status === 'ended';
   return (
     <>
       <QuizLiveMonitor
         reopenPicker={
-          reopenPickFor && reopenPickFor === config.activeAssignmentId
+          reopenPickFor?.assignmentId === config.activeAssignmentId &&
+          reopenPickFor
             ? {
+                classKey: reopenPickFor.classKey,
                 onClose: () => {
                   setReopenPickFor(null);
                   updateWidget(widget.id, {
@@ -183,17 +185,25 @@ export const QuizMonitorScreen: React.FC<{
                   });
                 },
                 onDone: () => setReopenPickFor(null),
-                onStart: () => reopenAssignment(reopenPickFor),
-                onAbort: () => deactivateAssignment(reopenPickFor),
-                onConfirm: (uids) =>
-                  reopenForStudents(reopenPickFor, {
+                onStart: () =>
+                  runEnded
+                    ? reopenAssignment(reopenPickFor.assignmentId)
+                    : Promise.resolve(),
+                onAbort: () =>
+                  runEnded
+                    ? deactivateAssignment(reopenPickFor.assignmentId)
+                    : Promise.resolve(),
+                onConfirm: (uids, until) =>
+                  reopenForStudents(reopenPickFor.assignmentId, {
                     uids,
                     letInUids: uids,
+                    until,
                     rosters,
                   }),
               }
             : null
         }
+        initialClass={resultsClass.classOf(config.activeAssignmentId)}
         widgetId={widget.id}
         session={liveSession}
         responses={responses}
@@ -281,6 +291,7 @@ export const QuizMonitorScreen: React.FC<{
         overridesBySourcedId={
           monitorActiveAssignment?.overridesBySourcedId ?? null
         }
+        supportActors={monitorActiveAssignment?.supportActors ?? null}
         overridesByStudentUid={
           monitorActiveAssignment?.overridesByStudentUid ?? null
         }
@@ -293,15 +304,7 @@ export const QuizMonitorScreen: React.FC<{
         lenientFibLocales={monitorActiveAssignment?.lenientFibLocales ?? null}
         rosterTargets={monitorActiveAssignment ?? null}
         responsesLoaded={liveResponsesLoaded}
-        pageViews={
-          pageFor ? (
-            <QuizAssignmentPageBar
-              controller={controller}
-              pageFor={pageFor}
-              current="students"
-            />
-          ) : undefined
-        }
+        assignmentPage={!!pageFor}
         assignedTab={
           (canAccessFeature('assigned-tab') || !!pageFor) &&
           !isReview &&
@@ -329,7 +332,6 @@ export const QuizMonitorScreen: React.FC<{
       {assignmentSettingsModal}
       <QuizSharePlcResultsDialog controller={controller} />
       <QuizPrintedQueueDialog controller={controller} />
-      {pageFor && <QuizPublishDialogs controller={controller} />}
     </>
   );
 };

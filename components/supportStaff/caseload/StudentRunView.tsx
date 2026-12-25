@@ -21,11 +21,13 @@ import {
   type CaseloadRunLive,
   type CaseloadRunSource,
   type CaseloadRunWriting,
+  type CaseloadSource,
   type CaseloadStudent,
 } from '@/utils/supportStaff/caseload';
 import type { QuizResponse } from '@/types';
 import { CaseloadMessage } from './CaseloadMessage';
 import { AddTimeForm } from './AddTimeForm';
+import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadPaperPrint } from './CaseloadPaperPrint';
 import { useRunControls } from './useRunControls';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
@@ -96,12 +98,18 @@ const WritingPiece: React.FC<{ piece: CaseloadRunWriting | null }> = ({
   );
 };
 
-export const StudentRunView: React.FC<{
+interface RunViewProps {
+  source: CaseloadSource;
   run: CaseloadRunSource;
   input: CaseloadRunInput;
   student: CaseloadStudent;
-  onRan?: () => void;
-}> = ({ run, input, student, onRan }) => {
+  classlinkClassId: string;
+}
+
+export const StudentRunView: React.FC<
+  RunViewProps & { onRan?: () => void }
+> = ({ onRan, ...props }) => {
+  const { run, input } = props;
   const { state, reload, refresh } = useCaseloadLive(run, input);
 
   if (state.status === 'loading') return <PageSkeleton layout="list" />;
@@ -118,9 +126,7 @@ export const StudentRunView: React.FC<{
     );
   return (
     <LiveRow
-      run={run}
-      input={input}
-      student={student}
+      {...props}
       live={state.data}
       refresh={() => {
         refresh();
@@ -130,13 +136,9 @@ export const StudentRunView: React.FC<{
   );
 };
 
-const LiveRow: React.FC<{
-  run: CaseloadRunSource;
-  input: CaseloadRunInput;
-  student: CaseloadStudent;
-  live: CaseloadRunLive;
-  refresh: () => void;
-}> = ({ run, input, student, live, refresh }) => {
+const LiveRow: React.FC<
+  RunViewProps & { live: CaseloadRunLive; refresh: () => void }
+> = ({ source, run, input, student, classlinkClassId, live, refresh }) => {
   const name = caseloadStudentName(student);
   const { status } = live.row;
   const working = status === 'inProgress';
@@ -198,6 +200,18 @@ const LiveRow: React.FC<{
               <p role="alert" className="text-brand-red-primary" style={body}>
                 {error}
               </p>
+            )}
+            {live.kind === 'quiz' && status === 'notStarted' && (
+              <div>
+                <ModifyQuestionsButton
+                  student={student}
+                  teacherUid={input.teacherUid}
+                  classlinkClassId={classlinkClassId}
+                  sessionId={input.sessionId}
+                  source={source}
+                  index={0}
+                />
+              </div>
             )}
             {live.kind === 'quiz' ? (
               <QuizAnswers live={live} />

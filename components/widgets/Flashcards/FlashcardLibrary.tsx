@@ -59,6 +59,7 @@ import { FlashcardAssignmentRow } from './FlashcardAssignmentRow';
 import { flashcardAssignmentPaused } from './utils/flashcardAssignmentRow';
 import { FlashcardAssignedTab } from './FlashcardAssignedTab';
 import type { FlashcardLifecycle } from './utils/flashcardClassLifecycle';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 interface FlashcardLibraryProps {
@@ -82,7 +83,10 @@ interface FlashcardLibraryProps {
   isDuplicating?: (id: string) => boolean;
   folderDeleteActions?: FolderDeleteActions;
   badgesFor?: (set: FlashcardSet) => LibraryBadge[];
-  onAssignmentResults: (assignment: FlashcardAssignment) => void;
+  onAssignmentResults: (
+    assignment: FlashcardAssignment,
+    classKey?: string | null
+  ) => void;
   onAssignmentPublishScores: (assignment: FlashcardAssignment) => void;
   onAssignmentUnpublishScores: (assignment: FlashcardAssignment) => void;
   onAssignmentEnd: (assignment: FlashcardAssignment) => void;
@@ -105,7 +109,10 @@ interface FlashcardLibraryProps {
     ) => Promise<{ id: string; data: Record<string, unknown> }[]>;
   };
   onAssignmentStopSharingWithPlc?: (assignment: FlashcardAssignment) => void;
-  onAssignmentMonitor?: (assignment: FlashcardAssignment) => void;
+  onAssignmentMonitor?: (
+    assignment: FlashcardAssignment,
+    classKey?: string | null
+  ) => void;
   onAssignmentSettings?: (assignment: FlashcardAssignment) => void;
   onBulkDelete?: (sets: FlashcardSet[]) => Promise<boolean>;
   classLifecycle?: FlashcardLifecycle;
@@ -671,26 +678,29 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
       {tab !== 'library' ? (
         assignmentsContent
       ) : loading ? (
-        <div
-          className="flex h-full flex-col items-center justify-center text-rose-600"
-          style={{ gap: 'min(10px, 2.5cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            style={{
-              width: 'min(30px, 8cqmin)',
-              height: 'min(30px, 8cqmin)',
-            }}
-          />
-          <span
-            className="font-bold"
-            style={{
-              fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
+        <LibraryListLoading>
+          <div
+            className="flex h-full flex-col items-center justify-center text-rose-600"
+            style={{ gap: 'min(10px, 2.5cqmin)' }}
           >
-            Loading flashcards…
-          </span>
-        </div>
+            <Spinner
+              size="ml"
+              style={{
+                width: 'min(30px, 8cqmin)',
+                height: 'min(30px, 8cqmin)',
+              }}
+            />
+            <span
+              className="font-bold"
+              style={{
+                fontSize:
+                  'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
+              Loading flashcards…
+            </span>
+          </div>
+        </LibraryListLoading>
       ) : error ? (
         <div
           className="rounded-2xl border border-rose-200 bg-rose-50 font-bold text-rose-700"

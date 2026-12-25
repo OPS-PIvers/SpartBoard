@@ -17,8 +17,8 @@ import {
   gradebookItems,
   type DoneItem,
   type LandingPartition,
+  type PreviewedWork,
 } from '@/utils/studentLanding';
-import type { GradebookView } from '../grades/GradebookViewTabs';
 import { StudentTargetsView } from '../grades/StudentTargetsView';
 import { DoneRow, EmptyBox, ListBox } from './LandingRows';
 import { Spinner } from '@/components/common/Spinner';
@@ -26,6 +26,7 @@ import { Spinner } from '@/components/common/Spinner';
 interface LandingGradebookProps {
   grades: StudentGradesState;
   partition: LandingPartition;
+  previewed?: PreviewedWork;
   checks: TurnInMap;
   nowMs: number;
   studentUid: string | null;
@@ -33,8 +34,10 @@ interface LandingGradebookProps {
   teachers: string;
   initialSeen?: SeenMarks;
   onLockedClick: (a: AssignmentSummary) => void;
-  onOpenGradeOnly: (item: DoneItem) => void;
+  onOpenGradeOnly?: (item: DoneItem) => void;
 }
+
+type GradebookView = 'scores' | 'targets';
 
 const VIEWS: ReadonlyArray<{ id: GradebookView; label: string }> = [
   { id: 'scores', label: 'Scores' },
@@ -44,6 +47,7 @@ const VIEWS: ReadonlyArray<{ id: GradebookView; label: string }> = [
 export const LandingGradebook: React.FC<LandingGradebookProps> = ({
   grades,
   partition,
+  previewed,
   checks,
   nowMs,
   studentUid,
@@ -62,8 +66,8 @@ export const LandingGradebook: React.FC<LandingGradebookProps> = ({
     [grades]
   );
   const items = useMemo(
-    () => gradebookItems(partition, gradeRows),
-    [partition, gradeRows]
+    () => gradebookItems(partition, gradeRows, previewed),
+    [partition, gradeRows, previewed]
   );
   const ready = grades.status === 'ready';
   useEffect(() => {

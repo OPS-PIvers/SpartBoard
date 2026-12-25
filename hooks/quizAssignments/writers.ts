@@ -58,6 +58,12 @@ export async function commitQuizLifecycle(
       event.type === 'end' || event.type === 'reopen'
         ? { reopenedFor: deleteField() }
         : {};
+    const clearHold =
+      event.type === 'end' &&
+      session?.passHold &&
+      (session.reopenedFor?.length ?? 0) > 0
+        ? { passHold: deleteField() }
+        : {};
     const clearPasses: Record<string, unknown> =
       event.type === 'end'
         ? Object.fromEntries(
@@ -80,6 +86,7 @@ export async function commitQuizLifecycle(
     tx.update(assignmentRef, {
       ...patches.assignment,
       ...clearPicks,
+      ...clearHold,
       ...clearMarks,
       ...opened,
     });
@@ -96,6 +103,7 @@ export async function commitQuizLifecycle(
       ...sessionPatch,
       ...(event.type === 'end' ? { revealedAnswers: deleteField() } : {}),
       ...clearPicks,
+      ...clearHold,
       ...clearPasses,
       ...(pauseSpans ? { pauseSpans } : {}),
       ...(session && extraSessionPatch ? extraSessionPatch(session) : {}),

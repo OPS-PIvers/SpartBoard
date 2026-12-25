@@ -15,6 +15,7 @@ const SERVER = {
 const state = vi.hoisted(() => ({
   updates: [] as Record<string, unknown>[],
   listened: true,
+  refuse: false,
 }));
 
 vi.mock('@/config/firebase', () => ({ db: {}, functions: {} }));
@@ -45,12 +46,17 @@ vi.mock('firebase/firestore', () => {
       update: (_ref: unknown, patch: Record<string, unknown>) =>
         state.updates.push(patch),
       set: vi.fn(),
-      commit: () => Promise.resolve(),
+      commit: () =>
+        state.refuse
+          ? Promise.reject(
+              Object.assign(new Error('no'), { code: 'permission-denied' })
+            )
+          : Promise.resolve(),
     }),
   };
 });
 
-const mount = () =>
+const mount = (startPaused = false) =>
   renderHook(
     (props: { paused: boolean; closed: boolean }) =>
       useWritingPiece({
@@ -60,13 +66,14 @@ const mount = () =>
         closed: props.closed,
         isPaused: (classId) => props.paused && classId === 'c1',
       }),
-    { initialProps: { paused: false, closed: false } }
+    { initialProps: { paused: startPaused, closed: false } }
   );
 
 beforeEach(() => {
   window.localStorage.clear();
   state.updates = [];
   state.listened = true;
+  state.refuse = false;
 });
 
 describe('useWritingPiece opening', () => {
@@ -99,4 +106,24 @@ describe('useWritingPiece saving', () => {
       expect(hook.result.current.unsent).toEqual([]);
     }
   );
+
+  it('says the assignment closed when the last save is refused', async () => {
+    const hook = mount();
+    await waitFor(() => expect(hook.result.current.holding).toBe(true));
+    act(() => hook.result.current.onEditorChange('<p>last words</p>'));
+    state.refuse = true;
+    hook.rerender({ paused: false, closed: true });
+    await waitFor(() =>
+      expect(hook.result.current.unsent).toMatchObject([{ reason: 'closed' }])
+    );
+  });
+
+  it('waits for a paused class to start again before opening', async () => {
+    const hook = mount(true);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(hook.result.current.holding).toBe(false);
+    expect(hook.result.current.notice).toBeNull();
+    hook.rerender({ paused: false, closed: false });
+    await waitFor(() => expect(hook.result.current.holding).toBe(true));
+  });
 });

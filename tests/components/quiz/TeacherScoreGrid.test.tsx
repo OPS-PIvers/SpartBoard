@@ -163,6 +163,11 @@ describe('TeacherScoreGrid', () => {
       expect(saved).not.toHaveProperty('rubricScores');
     });
 
+    it('counts a half-finished rubric as not scored yet', () => {
+      renderGrid([graded(['c1'])], rubricQuestion);
+      expect(screen.getByText('0 of 1 scored')).toBeInTheDocument();
+    });
+
     it('saves nothing when a finished rubric already gives that total', async () => {
       expect(await type(['c1', 'c2'], ['', '4'])).not.toHaveBeenCalled();
     });

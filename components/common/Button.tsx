@@ -50,9 +50,9 @@ export const Button: React.FC<ButtonProps> = ({
     primary:
       'bg-brand-blue-primary text-white shadow-xs hover:bg-brand-blue-light',
     secondary: 'bg-slate-200 text-slate-600 hover:bg-slate-300',
-    success: 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700',
-    danger: 'bg-red-50 text-red-600 hover:bg-red-100',
-    'ghost-danger': 'text-red-500 hover:bg-red-50 hover:text-red-600',
+    success: 'bg-emerald-700 text-white shadow-xs hover:bg-emerald-800',
+    danger: 'bg-red-50 text-red-700 hover:bg-red-100',
+    'ghost-danger': 'text-red-600 hover:bg-red-50 hover:text-red-700',
     ghost:
       'text-slate-600 hover:text-brand-blue-primary hover:bg-brand-blue-lighter',
     hero: 'bg-brand-blue-primary text-white shadow-lg shadow-brand-blue-primary/30 hover:bg-brand-blue-dark hover:-translate-y-1',
@@ -118,10 +118,19 @@ export const Button: React.FC<ButtonProps> = ({
       type="button"
       className={computedClass}
       disabled={(disabled ?? false) || isLoading}
+      aria-busy={isLoading || undefined}
       {...props}
     >
       {isLoading ? (
-        <Spinner size="sm" />
+        <span className="relative inline-flex items-center justify-center gap-[inherit]">
+          <span className="inline-flex items-center justify-center gap-[inherit] opacity-0">
+            {icon}
+            {children}
+          </span>
+          <span className="absolute inset-0 flex items-center justify-center">
+            <Spinner size="sm" />
+          </span>
+        </span>
       ) : (
         <>
           {icon}

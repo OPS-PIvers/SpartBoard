@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MiniAppSession, PeriodAccess } from '@/types';
 import { SubmissionsModal } from './SubmissionsModal';
 
-const { batchUpdate, batchCommit } = vi.hoisted(() => ({
+const { batchUpdate, batchCommit, submitted } = vi.hoisted(() => ({
+  submitted: [] as string[],
   batchUpdate: vi.fn(),
   batchCommit: vi.fn(() => Promise.resolve()),
 }));
@@ -22,7 +23,12 @@ vi.mock('firebase/firestore', () => ({
   },
   getDocs: vi.fn(),
   onSnapshot: vi.fn((_q: unknown, next: (s: unknown) => void) => {
-    next({ docs: [] });
+    next({
+      docs: submitted.map((id) => ({
+        id,
+        data: () => ({ submittedAt: 1, attemptCount: 1 }),
+      })),
+    });
     return () => undefined;
   }),
   orderBy: vi.fn(),
@@ -45,8 +51,10 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
-  useAssignmentPseudonymsMulti: () => ({
-    byAssignmentPseudonym: new Map(),
+  useAssignmentPseudonymsMulti: (_id: string, classIds: string[] | null) => ({
+    byAssignmentPseudonym: new Map(
+      classIds?.length === 1 && classIds[0] === 'cl-3' ? [['a3', {}]] : []
+    ),
     loading: false,
     error: null,
   }),
@@ -95,6 +103,7 @@ const renderModal = (s: MiniAppSession) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  submitted.length = 0;
 });
 
 describe('SubmissionsModal — per-period access', () => {
@@ -106,6 +115,23 @@ describe('SubmissionsModal — per-period access', () => {
     expect(
       screen.getByRole('button', { name: /Pause P3, now Live/ })
     ).toBeInTheDocument();
+  });
+
+  it('opens Students on the class it was given', () => {
+    render(
+      <SubmissionsModal
+        sessionId="s1"
+        assignmentName="Fractions"
+        session={session()}
+        view="monitor"
+        initialClass="cl-3"
+        onClose={vi.fn()}
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: /Start P1, now Closed/ })
+    ).toBeNull();
+    expect(screen.getByLabelText('Class')).toHaveValue('cl-3');
   });
 
   it('starts a period on the session and on the archive row by its own id', async () => {
@@ -141,10 +167,27 @@ describe('SubmissionsModal — per-period access', () => {
 
   it('shows the Quiz-style monitor for older submissions', () => {
     const { unmount } = renderModal(session());
-    expect(screen.queryByRole('combobox', { name: 'Class' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Class periods' })).toBeVisible();
     unmount();
     renderModal(session({ resultsVersion: undefined }));
     expect(screen.getByRole('combobox', { name: 'Class' })).toBeVisible();
     expect(screen.queryByRole('group', { name: 'Class periods' })).toBeNull();
+  });
+
+  it('opens Results on the class picked on the row', () => {
+    submitted.push('a1', 'a3');
+    const s = session({ status: 'ended' });
+    render(
+      <SubmissionsModal
+        sessionId={s.id}
+        assignmentName={s.assignmentName}
+        session={s}
+        onClose={vi.fn()}
+        initialClass="cl-3"
+      />
+    );
+    expect(screen.getByText('1 of 1 students finished')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Class'), { target: { value: '' } });
+    expect(screen.getByText('2 of 2 students finished')).toBeInTheDocument();
   });
 });

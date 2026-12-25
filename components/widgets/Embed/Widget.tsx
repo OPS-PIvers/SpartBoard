@@ -24,6 +24,7 @@ import {
   useDashboardActions,
   useDashboardCanvasSelector,
 } from '@/context/dashboardCanvasStore';
+import { useEmbedFaceEdit } from './useEmbedFaceEdit';
 import { useEmbedConfig } from './hooks/useEmbedConfig';
 import { TRUSTED_EMBED_HOSTNAMES } from './trustedHostnames';
 import { useAuth } from '@/context/useAuth';
@@ -97,6 +98,11 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     updateWidget(widget.id, { config: { ...config, zoom: 1.0 } });
   };
 
+  const hideUrlField = globalConfig?.hideUrlField ?? false;
+  const displayMode = hideUrlField ? 'code' : mode;
+  const isEmpty = displayMode === 'url' ? !url : !html;
+  const face = useEmbedFaceEdit(widget, displayMode === 'url');
+
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [widgetEl, setWidgetEl] = useState<HTMLElement | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -118,7 +124,7 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     }
     setWidgetEl(el);
     if (el) setRect(el.getBoundingClientRect());
-  }, [widget.id]);
+  }, [widget.id, isEmpty]);
 
   const updateRect = useCallback(() => {
     if (!widgetEl) return;
@@ -185,6 +191,7 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (!widgetEl) return;
     widgetEl.addEventListener('pointerenter', showToolbar);
     widgetEl.addEventListener('pointerleave', scheduleHide);
+    if (widgetEl.matches(':hover')) showToolbar();
     return () => {
       widgetEl.removeEventListener('pointerenter', showToolbar);
       widgetEl.removeEventListener('pointerleave', scheduleHide);
@@ -271,8 +278,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     return base;
   }, [mode, embedUrl, globalConfig?.whitelistUrls, blockNewTabs]);
 
-  const hideUrlField = globalConfig?.hideUrlField ?? false;
-  const displayMode = hideUrlField ? 'code' : mode;
   const isVideo = useMemo(
     () => isVideoEmbed(displayMode, embedUrl, html),
     [displayMode, embedUrl, html]
@@ -295,7 +300,10 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           <ScaledEmptyState
             icon={Globe}
             title="No link yet"
-            subtitle="Open settings to add a link."
+            subtitle={
+              face.pasteBox ? undefined : 'Open settings to add a link.'
+            }
+            action={face.pasteBox}
           />
         }
       />
@@ -321,7 +329,9 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     (displayMode === 'url' && url.trim().length > 0) ||
     (displayMode === 'code' && html.trim().length > 0);
   const toolbarVisible =
-    !widget.minimized && !widget.flipped && (isHot || focusCount > 0);
+    !widget.minimized &&
+    !widget.flipped &&
+    (isHot || focusCount > 0 || face.isOpen);
   const flipAbove =
     rect != null &&
     rect.bottom + ESTIMATED_TOOLBAR_HEIGHT + TOOLBAR_GAP > window.innerHeight;
@@ -344,6 +354,7 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
                 onPointerEnter={showToolbar}
+                onPointerMove={showToolbar}
                 onPointerLeave={scheduleHide}
                 onFocusCapture={() => {
                   cancelPendingHide();
@@ -452,6 +463,7 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     )}
                   </div>
                 )}
+                {face.editButton}
                 {canReload && (
                   <button
                     {...tourAttr('embed.reload', widget.id, widget.type)}
@@ -495,6 +507,7 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               </div>,
               document.body
             )}
+          {face.popover}
           {displayMode === 'url' && isActuallyEmbeddable === false ? (
             <div className="flex-1 flex flex-col items-center justify-center p-[6cqmin] text-center bg-slate-50">
               <div

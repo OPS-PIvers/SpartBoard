@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/vitest';
 import { OrderingListInput } from '@/components/quiz/OrderingListInput';
@@ -94,18 +94,47 @@ describe('orderFromSaved / startingOrder', () => {
   });
 
   it('starts from the saved order, else a shuffle of every item', () => {
-    expect(startingOrder(items, 'B|A|A')).toEqual([1, 0, 2]);
-    expect([...startingOrder(items, null)].sort()).toEqual([0, 1, 2]);
+    expect(startingOrder(items, 'B|A|A', 's')).toEqual([1, 0, 2]);
+    expect([...startingOrder(items, null, 's')].sort()).toEqual([0, 1, 2]);
   });
 
-  it('never starts a fresh list in the authored order', () => {
-    const spy = vi.spyOn(Math, 'random').mockReturnValue(0.999);
-    try {
-      expect(startingOrder(['A', 'B', 'C'], null)).toEqual([1, 2, 0]);
-      expect(startingOrder(['A', 'B', 'C'], 'A|B|C')).toEqual([0, 1, 2]);
-    } finally {
-      spy.mockRestore();
-    }
+  it('starts the same student on the same order every time', () => {
+    const five = ['A', 'B', 'C', 'D', 'E'];
+    expect(startingOrder(five, null, 'kid-1:q1')).toEqual(
+      startingOrder(five, null, 'kid-1:q1')
+    );
+    const starts = new Set(
+      Array.from({ length: 20 }, (_, i) =>
+        startingOrder(five, null, `kid-${i}:q1`).join()
+      )
+    );
+    expect(starts.size).toBeGreaterThan(5);
+  });
+
+  it('never starts a fresh list in the published order', () => {
+    for (let i = 0; i < 50; i++)
+      expect(startingOrder(['A', 'B', 'C'], null, `kid-${i}`)).not.toEqual([
+        0, 1, 2,
+      ]);
+    expect(startingOrder(['A', 'B', 'C'], 'A|B|C', 's')).toEqual([0, 1, 2]);
+  });
+
+  it('counts picking an item up and putting it back as an answer', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <OrderingListInput
+        question={question}
+        initialOrder={[2, 0, 1]}
+        onChange={onChange}
+      />
+    );
+    screen.getByRole('button', { name: /^Third, position 1/ }).focus();
+    await user.keyboard('[Space]');
+    await user.keyboard('[Space]');
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith('Third|First|Second')
+    );
   });
 
   it('makes the move arrows at least 44px wide', () => {

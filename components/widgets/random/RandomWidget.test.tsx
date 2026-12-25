@@ -13,6 +13,7 @@ const canvasBoard = vi.hoisted(() => ({
 }));
 vi.mock('@/context/dashboardCanvasStore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/context/dashboardCanvasStore')>()),
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
   useDashboardCanvasStateGetter: () => () => ({
     activeDashboard: canvasBoard.current,
     selectedWidgetId: null,
@@ -1768,6 +1769,64 @@ describe('RandomWidget double pick while audio is suspended', () => {
   });
 });
 
+describe('RandomWidget wheel with reduced motion', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(audioUtils.getAudioCtx).mockReturnValue(null);
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
+      mockDashboardContext
+    );
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('saves the pick at once, with no ticks', () => {
+    vi.useFakeTimers();
+    const widget: WidgetData = {
+      id: 'test-id',
+      type: 'random',
+      config: {
+        firstNames: 'Alice\nBob\nCharlie',
+        lastNames: '',
+        rosterMode: 'custom',
+        mode: 'single',
+        visualStyle: 'wheel',
+        soundEnabled: true,
+        remainingStudents: [],
+      },
+      x: 0,
+      y: 0,
+      w: 300,
+      h: 200,
+      z: 1,
+      flipped: false,
+    };
+    render(<RandomWidget widget={widget} />);
+    act(() => {
+      fireEvent.click(
+        screen.getByRole('button', { name: /^Randomize$|^Picking$/ })
+      );
+    });
+    expect(mockUpdateWidget).toHaveBeenCalledWith('test-id', {
+      config: expect.objectContaining({
+        lastResult: expect.any(String) as unknown,
+      }) as unknown,
+    });
+    expect(audioUtils.playWinner).toHaveBeenCalledTimes(1);
+    expect(audioUtils.playTick).not.toHaveBeenCalled();
+  });
+});
+
 describe('RandomWidget unmount mid-spin', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1828,6 +1887,74 @@ describe('RandomWidget unmount mid-spin', () => {
       expect(audioUtils.playTick).not.toHaveBeenCalled();
       expect(audioUtils.playWinner).not.toHaveBeenCalled();
       expect(mockUpdateWidget).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe('RandomWidget flash and slots with reduced motion', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    vi.mocked(audioUtils.getAudioCtx).mockReturnValue(null);
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
+      mockDashboardContext
+    );
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it.each(['flash', 'slots'])(
+    '%s: saves the pick at once, a single time, with the winner sound and no ticks',
+    (visualStyle) => {
+      const widget: WidgetData = {
+        id: 'test-id',
+        type: 'random',
+        config: {
+          firstNames: 'Alice\nBob\nCharlie',
+          lastNames: '',
+          rosterMode: 'custom',
+          mode: 'single',
+          visualStyle,
+          soundEnabled: true,
+          remainingStudents: [],
+        },
+        x: 0,
+        y: 0,
+        w: 300,
+        h: 200,
+        z: 1,
+        flipped: false,
+      };
+      const saves = () =>
+        mockUpdateWidget.mock.calls.filter(
+          ([, patch]) =>
+            (patch as { config?: RandomConfig }).config?.lastResult !==
+            undefined
+        );
+      render(<RandomWidget widget={widget} />);
+      act(() => {
+        fireEvent.click(
+          screen.getByRole('button', { name: /^Randomize$|^Picking$/ })
+        );
+      });
+      expect(saves()).toHaveLength(1);
+      expect(audioUtils.playWinner).toHaveBeenCalledTimes(1);
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(saves()).toHaveLength(1);
+      expect(audioUtils.playWinner).toHaveBeenCalledTimes(1);
+      expect(audioUtils.playTick).not.toHaveBeenCalled();
     }
   );
 });

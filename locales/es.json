@@ -33,6 +33,16 @@
     "error": "Error",
     "clearAll": "Borrar Todo"
   },
+  "counts": {
+    "boards_one": "{{count}} tablero",
+    "boards_other": "{{count}} tableros",
+    "folders_one": "{{count}} carpeta",
+    "folders_other": "{{count}} carpetas",
+    "groups_one": "{{count}} grupo",
+    "groups_other": "{{count}} grupos",
+    "widgets_one": "{{count}} widget",
+    "widgets_other": "{{count}} widgets"
+  },
   "boardNav": {
     "previous": "Tablero anterior",
     "next": "Tablero siguiente",
@@ -1212,6 +1222,7 @@
       "neverComputed": "Todavía no",
       "questionsHeading": "Preguntas",
       "noQuestions": "Aún no hay resultados.",
+      "tooFewStudents": "Los resultados de cada pregunta aparecen cuando entregan 5 estudiantes.",
       "correctPercent": "{{percent}} % correctas",
       "averagePointsPercent": "{{percent}} % de los puntos",
       "notScored": "Sin calificar",
@@ -1350,6 +1361,16 @@
     "fr": "Français"
   },
   "widgets": {
+    "faceEdit": {
+      "undo": "Deshacer",
+      "delete": "Eliminar",
+      "shownOn": "Se muestra: {{days}}"
+    },
+    "url": {
+      "editLink": "Editar enlace",
+      "linkDeleted": "Enlace eliminado",
+      "invalidUrl": "Introduce una URL válida."
+    },
     "random": {
       "sendToScoreboard": "Enviar al Marcador",
       "scoreboardCreated": "¡Marcador creado con {{count}} equipos!",
@@ -1422,6 +1443,7 @@
       "noClassesBody": "Primero añade una clase en Clases.",
       "emptyCustomTitle": "Aún no hay nombres",
       "emptyCustomBody": "Añade nombres en la configuración de este widget.",
+      "noClassSelected": "Ninguna clase seleccionada",
       "emptyClassTitle": "Esta clase no tiene estudiantes",
       "menuUnavailable": "Menú no disponible",
       "left_one": "Falta {{count}}",
@@ -1607,7 +1629,12 @@
     },
     "schedule": {
       "startTimer": "Iniciar Temporizador",
-      "startTimerUntil": "Iniciar cuenta regresiva hasta {{time}}"
+      "startTimerUntil": "Iniciar cuenta regresiva hasta {{time}}",
+      "editEvent": "Editar evento",
+      "eventName": "Nombre del evento",
+      "eventNameMissing": "Introduce un nombre.",
+      "minutes": "Minutos",
+      "seconds": "Segundos"
     },
     "scoreboard": {
       "undo": "Deshacer",
@@ -1625,6 +1652,33 @@
       "removePoints_other": "Quitar {{count}} puntos",
       "teamName": "Nombre del equipo",
       "renameTeam": "Cambiar el nombre del equipo"
+    },
+    "stations": {
+      "editStation": "Editar estación",
+      "title": "Título",
+      "titleMissing": "Introduce un título.",
+      "description": "Descripción",
+      "maxStudents": "Máx. de estudiantes",
+      "noLimit": "Sin límite",
+      "stationDeleted": "Estación eliminada"
+    },
+    "countdown": {
+      "edit": "Editar cuenta regresiva",
+      "editTitle": "Editar título",
+      "dateMissing": "Introduce una fecha."
+    },
+    "embed": {
+      "pasteLink": "Pega un enlace"
+    },
+    "specialistSchedule": {
+      "itemDeleted": "Elemento eliminado",
+      "everyWeekday": "Cada {{day}}",
+      "activityMissing": "Introduce una actividad.",
+      "startMissing": "Introduce una hora de inicio.",
+      "repeats": "Se repite"
+    },
+    "checklist": {
+      "taskDeleted": "Tarea eliminada"
     }
   },
   "boardBreadcrumb": {
@@ -1710,7 +1764,8 @@
   },
   "miniAppNotices": {
     "tooLargeToShare": "Algunas mini apps son demasiado grandes para compartirlas. Aparecerán vacías para los demás.",
-    "deletedFromLibrary": "Esta app se eliminó de tu biblioteca."
+    "deletedFromLibrary": "Esta app se eliminó de tu biblioteca.",
+    "unavailable": "Esta app no se puede mostrar aquí."
   },
   "shareCollection": {
     "title": "Compartir carpeta",
@@ -2456,6 +2511,8 @@
       "finalHighest": "Cuenta tu intento más alto.",
       "finalAverage": "Cuenta el promedio de tus intentos.",
       "fullyCorrect": "{{correct}} de {{total}} totalmente correctas",
+      "includesSubmitPoints_one": "Incluye {{count}} punto por entregar.",
+      "includesSubmitPoints_other": "Incluye {{count}} puntos por entregar.",
       "pointsOf": "{{earned}} de {{possible}} puntos",
       "writtenPending": "Tu respuesta escrita aún se está calificando. Vuelve a mirar pronto.",
       "yourAnswers": "Tus respuestas",
@@ -2503,6 +2560,7 @@
     "cardBank": "Tarjetas",
     "inCardBank": "{{name}}, en las tarjetas",
     "inCategory": "{{name}}, en {{category}}",
+    "unusedCards": "Es posible que no se usen algunas tarjetas.",
     "putInCategory": "Poner la tarjeta en {{category}}",
     "returnToCards": "Devolver la tarjeta",
     "cardDrag": {
@@ -2519,7 +2577,8 @@
       "position": "posición {{n}}",
       "emptySlot": "Zona vacía para soltar, {{position}}",
       "moveUp": "Mover {{position}} hacia arriba",
-      "moveDown": "Mover {{position}} hacia abajo"
+      "moveDown": "Mover {{position}} hacia abajo",
+      "keepOrder": "Mantener este orden"
     },
     "allItemsPlaced": "Todos los elementos colocados."
   },
@@ -3283,7 +3342,6 @@
     "description": "Descripción",
     "descriptionPlaceholder": "Añade una descripción (opcional)",
     "playMode": "Cómo avanzan los estudiantes",
-    "selectStepHint": "Selecciona un paso en la diapositiva o en la línea de tiempo para editarlo.",
     "properties": "Propiedades",
     "closeProperties": "Cerrar propiedades",
     "backToEditing": "Volver a editar",
@@ -3437,7 +3495,7 @@
     "narrationAllDone_one": "Narración generada para {{count}} paso.",
     "narrationAllDone_other": "Narración generada para {{count}} pasos.",
     "narrationAllNothing": "Todos los pasos ya tienen una narración actualizada.",
-    "narrationAllHint": "Los pasos con tu propia grabación y los que están al día no se modifican.",
+    "narrationAllHint": "Omite los pasos grabados y los que están al día.",
     "narrationAllFailed_one": "Se detuvo tras {{count}} paso porque no se pudo generar la narración. Inténtalo de nuevo.",
     "narrationAllFailed_other": "Se detuvo tras {{count}} pasos porque no se pudo generar la narración. Inténtalo de nuevo.",
     "hubTitle": "Empieza con una diapositiva",
@@ -3501,7 +3559,6 @@
     "autoAdvanceAuto": "Auto",
     "autoAdvanceHint": "Solo en modo guiado. 0 espera a Siguiente.",
     "hideMarker": "Ocultar siempre el marcador",
-    "hideMarkerHint": "Los estudiantes nunca ven el marcador. Útil en el modo Explorar cuando deben encontrar el lugar por sí mismos.",
     "questionType": "Tipo de pregunta",
     "question_multiple-choice": "Opción múltiple",
     "question_matching": "Emparejar",
@@ -3532,7 +3589,7 @@
     "calloutSide_below": "abajo",
     "calloutSide_left": "a la izquierda",
     "calloutSide_right": "a la derecha",
-    "calloutDragHint": "Arrastra el globo en la diapositiva para colocarlo tú.",
+    "calloutDragHint": "Arrastra el globo en la diapositiva para moverlo.",
     "targetGroup": "Objetivo",
     "playbackGroup": "Tiempo y marcador",
     "mode_structured": "Estructurado",
@@ -3548,7 +3605,6 @@
     "pace_calm": "Tranquilo",
     "paceDesc_calm": "Cada paso se muestra aproximadamente un tercio más.",
     "welcomeToggle": "Mostrar una pantalla de bienvenida",
-    "welcomeHint": "Los estudiantes ven tu mensaje antes de empezar y el botón Empezar dice \"Comenzar\".",
     "welcomeMessage": "Mensaje de bienvenida",
     "welcomePlaceholder": "¿Qué deben saber los estudiantes antes de empezar?",
     "slideKind_image": "Imagen",
@@ -3629,7 +3685,7 @@
     "calloutWidthAuto": "Ancho automático",
     "calloutScaleX": "{{scale}}×",
     "resetCalloutAll": "Restablecer todo",
-    "calloutSizeHint": "Haz clic en el globo para cambiar su tamaño con los controles o elegir un color.",
+    "calloutSizeHint": "Haz clic en el globo para cambiar su tamaño o color.",
     "editOnBoard": "Editar en la pizarra",
     "editOnBoardFailed": "No se pudo guardar el recorrido, así que el editor de la pizarra no se abrió.",
     "welcomeCard": "Bienvenida",
@@ -3652,7 +3708,6 @@
     "webTours": "Recorridos web",
     "noResults": "No hay resultados para tu búsqueda",
     "onboardingTask": "Abrir el centro de ayuda",
-    "footer": "Pulsa <kbd>Ctrl/⌘</kbd> + <kbd>/</kbd> en cualquier momento para abrir la ayuda",
     "tabs": {
       "shortcuts": "Atajos",
       "guides": "Guías"
@@ -4266,6 +4321,8 @@
     }
   },
   "studentAssignment": {
+    "deadLinkTitle": "Este enlace de clase ya no funciona.",
+    "deadLinkBody": "Selecciona tu clase de la lista.",
     "excludedTitle": "Esta tarea no es para ti",
     "excludedBody": "Tu docente no te asignó esta tarea. Consúltale si crees que es un error.",
     "attemptsLeft_one": "Te queda {{count}} intento.",
@@ -4274,7 +4331,8 @@
     "newAttempt": "Nuevo intento",
     "tryAgainFailed": "No se pudo comenzar un nuevo intento. Inténtalo de nuevo.",
     "absentTitle": "Hoy estás marcado como ausente",
-    "absentBody": "Tu maestro puede dejarte entrar. Esta página se abre sola."
+    "absentBody": "Tu maestro puede dejarte entrar. Esta página se abre sola.",
+    "reopened": "Reabierto por tu maestro"
   },
   "widgetSettings": {
     "random": {
@@ -4521,7 +4579,8 @@
     "keepWidgetsTitle_one": "¿Conservar el widget de este recorrido?",
     "keepWidgetsTitle_other": "¿Conservar los {{count}} widgets de este recorrido?",
     "putBoardBack": "Dejar mi tablero como estaba",
-    "keepWidgets": "Conservarlos",
+    "keepWidgets_one": "Conservarlo",
+    "keepWidgets_other": "Conservarlos",
     "stepFallbackTitle": "Siguiente paso",
     "exit": "Salir del recorrido",
     "anchorMissing": "No se encontró en tu pantalla. Inténtalo de nuevo u omite este paso.",
@@ -4542,7 +4601,6 @@
     "skip": "Omitir",
     "showMeLive": "Muéstramelo en vivo",
     "openGuides": "Abrir guías",
-    "liveHint": "¿Quieres probarlo en tu propio tablero? El recorrido te señala cada botón paso a paso.",
     "showMe": "Muéstramelo",
     "autoPlaying": "Reproduciendo cada paso por usted",
     "yourTurn": "Su turno: haga clic en el punto resaltado",
@@ -4745,8 +4803,8 @@
       "recorded": "Respuesta guardada",
       "yourAnswer": "Tu respuesta: {{answer}}",
       "change": "Cambiar respuesta",
-      "matchPrompt": "Relaciona cada elemento de la izquierda con su pareja:",
-      "sortPrompt": "Arrastra o usa las flechas para poner los elementos en el orden correcto:",
+      "matchPrompt": "Relaciona cada pareja.",
+      "sortPrompt": "Ordena estos elementos.",
       "selectPlaceholder": "-- seleccionar --",
       "submit": "Enviar respuesta",
       "correct": "¡Correcto!",
@@ -4813,7 +4871,6 @@
     "retry": "Reintentar",
     "finished": {
       "title": "Has terminado",
-      "body": "Envía tu trabajo cuando estés listo.",
       "submit": "Enviar",
       "back": "Volver"
     },
@@ -4839,7 +4896,6 @@
     },
     "start": {
       "selectClass": "Selecciona tu clase",
-      "whichPeriod": "¿En qué periodo de clase estás?",
       "steps_one": "{{count}} paso",
       "steps_other": "{{count}} pasos",
       "class": "Clase",
@@ -4872,7 +4928,6 @@
       "body": "Mantén esta pestaña abierta. La actividad aparecerá aquí en cuanto tu maestro la abra.",
       "bodyOwn": "Mantén esta pestaña abierta. La actividad aparecerá aquí en cuanto se abra.",
       "paused": "En pausa",
-      "closed": "Cerrada",
       "opens": "Se abre {{day}} {{time}}"
     },
     "closed": {
@@ -4881,7 +4936,8 @@
     "pausedOverlay": {
       "title": "En pausa para tu clase",
       "aloneTitle": "Parado por ahora",
-      "body": "Mantén esta pestaña abierta para conservar tus respuestas."
+      "body": "Mantén esta pestaña abierta para conservar tus respuestas.",
+      "writingBody": "Mantén esta pestaña abierta para conservar tu texto."
     }
   },
   "glResults": {
@@ -5203,7 +5259,8 @@
     "tidyKeep": "Dejar el mío",
     "tidyUndo": "Deshacer",
     "tidyDone": "Ordenado.",
-    "tidyNoChange": "No hay nada que ordenar."
+    "tidyNoChange": "No hay nada que ordenar.",
+    "tidyFailed": "No se pudo ordenar. Inténtalo de nuevo."
   },
   "quizQuestionAudio": {
     "play": "Reproducir audio",
@@ -5290,7 +5347,8 @@
     "quizStudent": {
       "common": {
         "responseSubmitted": "Respuesta entregada.",
-        "drawRefused": "Ya no tienes acceso a este cuestionario."
+        "drawRefused": "Ya no tienes acceso a este cuestionario.",
+        "backToAssignments": "Volver a Professional Learning"
       },
       "closed": {
         "submitFailed": "No se pudo entregar. Revisa tu conexión e inténtalo de nuevo."
@@ -5330,6 +5388,7 @@
         "readyFlashcards": "Todas las tarjetas alcanzaron la meta. Entrega para terminar esta parte."
       },
       "assignment": {
+        "back": "Volver a Professional Learning",
         "unavailableBody": "Revisa el enlace e inténtalo de nuevo.",
         "closedBanner": "Esta parte se cerró el {{date}}. Puedes seguir estudiando. Tu progreso ya no cuenta.",
         "endedBanner": "Esta parte terminó. Puedes seguir estudiando. Tu progreso ya no cuenta.",

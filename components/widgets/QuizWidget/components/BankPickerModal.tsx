@@ -82,8 +82,6 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
   useEffect(() => {
     if (!source) return;
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading state for an external fetch
-    setLoad({ status: 'loading' });
     bankApi
       .loadBankContent(source)
       .then((content) => {
@@ -133,6 +131,7 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
   const randomValid = count >= 1 && count <= eligible;
 
   const chooseSource = (s: BankSource) => {
+    if (s.key !== sourceKey) setLoad({ status: 'loading' });
     setSource(s);
     setPicked(new Set());
     setPickQuery('');

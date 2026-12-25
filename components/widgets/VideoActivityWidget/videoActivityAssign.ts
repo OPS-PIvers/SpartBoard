@@ -38,6 +38,7 @@ import { rollbackMintedSyncGroup } from '@/utils/plcSyncRollback';
 import { logError } from '@/utils/logError';
 import { writePlcAssignmentIndexEntry } from '@/hooks/usePlcAssignmentIndex';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
+import { audienceSessionFields } from '@/utils/staffAudience';
 import { isSandboxId } from '@/utils/tourSandbox';
 import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
@@ -221,6 +222,7 @@ export async function assignVideoActivity(
     createdAt: nowTs,
     updatedAt: nowTs,
     className: assignmentName,
+    ...audienceSessionFields(extras?.audience),
     sessionSettings,
     ...(sessionOptions ? { sessionOptions } : {}),
     ...(derived.periodNames.length > 0

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { VideoActivityAssignment } from '@/types';
+import type { Plc, VideoActivityAssignment } from '@/types';
 import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assignStepperTestRosters';
 import { VideoAssignmentSettingsModal } from './VideoAssignmentSettingsModal';
 
@@ -90,5 +90,100 @@ describe('VideoAssignmentSettingsModal', () => {
     expect(
       screen.getByText('Starts paused. You start and pause each class.')
     ).toBeInTheDocument();
+  });
+
+  describe('linking a group', () => {
+    const PLC = { id: 'plc-1', name: 'Grade 7 Science' } as Plc;
+    const renderLinkable = (assignment = ASSIGNMENT) => {
+      const onSave = vi.fn(() => Promise.resolve());
+      const onClose = vi.fn();
+      const onLinkPlc = vi.fn(() => Promise.resolve());
+      render(
+        <VideoAssignmentSettingsModal
+          assignment={assignment}
+          rosters={SAMPLE_ROSTERS}
+          onClose={onClose}
+          onSave={onSave}
+          plcs={[PLC]}
+          onLinkPlc={onLinkPlc}
+        />
+      );
+      return { onSave, onClose, onLinkPlc };
+    };
+
+    it('hides Sharing without the link handler', () => {
+      render(
+        <VideoAssignmentSettingsModal
+          assignment={ASSIGNMENT}
+          rosters={SAMPLE_ROSTERS}
+          onClose={vi.fn()}
+          onSave={vi.fn()}
+          plcs={[PLC]}
+        />
+      );
+      expect(screen.queryByRole('button', { name: /^\dSharing/ })).toBeNull();
+    });
+
+    it('links the picked group on Save', async () => {
+      const { onSave, onClose, onLinkPlc } = renderLinkable();
+      fireEvent.click(stepHeader('Sharing'));
+      fireEvent.click(
+        screen.getByRole('switch', {
+          name: 'Share results with Grade 7 Science',
+        })
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+      expect(onLinkPlc).toHaveBeenCalledWith(PLC);
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('stays open when the link fails', async () => {
+      const { onClose, onLinkPlc } = renderLinkable();
+      onLinkPlc.mockRejectedValueOnce(new Error('nope'));
+      fireEvent.click(stepHeader('Sharing'));
+      fireEvent.click(
+        screen.getByRole('switch', {
+          name: 'Share results with Grade 7 Science',
+        })
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onLinkPlc).toHaveBeenCalledOnce());
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('re-links an already linked group on Save', async () => {
+      const { onClose, onLinkPlc } = renderLinkable({
+        ...ASSIGNMENT,
+        plc: { id: 'plc-1', name: 'Grade 7 Science', memberEmails: [] },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+      expect(onLinkPlc).toHaveBeenCalledWith(PLC);
+    });
+
+    it('skips the re-link when the linked group is not listed', async () => {
+      const { onClose, onLinkPlc } = renderLinkable({
+        ...ASSIGNMENT,
+        plc: { id: 'plc-gone', name: 'Old PLC', memberEmails: [] },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+      expect(onLinkPlc).not.toHaveBeenCalled();
+    });
+
+    it('names the linked group without a link control', () => {
+      renderLinkable({
+        ...ASSIGNMENT,
+        plc: { id: 'plc-1', name: 'Grade 7 Science', memberEmails: [] },
+      });
+      fireEvent.click(stepHeader('Sharing'));
+      expect(
+        screen.getByText('Sharing results with Grade 7 Science')
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('switch', { name: /Share results/ })
+      ).toBeNull();
+    });
   });
 });

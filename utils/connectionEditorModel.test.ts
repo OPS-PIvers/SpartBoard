@@ -123,7 +123,7 @@ describe('widgetNames', () => {
 
 describe('connectionWidgetTitle', () => {
   it('uses the admin name over the built-in one, and the teacher title over both', () => {
-    expect(connectionWidgetTitle(w('r', 'random'))).toBe('Selector');
+    expect(connectionWidgetTitle(w('r', 'random'))).toBe('Random');
     expect(connectionWidgetTitle(w('r', 'random'), ' Group Maker ')).toBe(
       'Group Maker'
     );

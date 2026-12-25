@@ -3,6 +3,7 @@ import {
   QuizPasswordRequiredError,
 } from '@/utils/quizPasswords';
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
+import { quizPinLogin } from '@/hooks/quizSession/pinLogin';
 import { contentReviewKey } from '@/utils/quizResultsVisibility';
 import {
   warningTakeBack,
@@ -900,6 +901,7 @@ export interface UseQuizSessionStudentResult {
     sessionId: string;
     anonymousJoinBlocked: boolean;
     staffAudience: boolean;
+    viewOnly: boolean;
   } | null>;
   joinQuizSession: (
     code: string,
@@ -975,8 +977,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   const sessionDistrictRef = useRef<{ orgId?: string }>({});
   const isAnonymousRef = useRef<boolean | null>(null);
   const myResponseRef = useRef<QuizResponse | null>(null);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  myResponseRef.current = myResponse;
+  useLayoutEffect(() => {
+    myResponseRef.current = myResponse;
+  }, [myResponse]);
   const committedAnswersRef = useRef<CommittedAnswers | null>(null);
   const inFlightDraftsRef = useRef<Set<Promise<unknown>>>(new Set());
   const inFlightTxRef = useRef<Set<Promise<unknown>>>(new Set());
@@ -1007,11 +1010,13 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   );
 
   const mediaResponseEnabledRef = useRef(false);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
+  useLayoutEffect(() => {
+    mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
+  }, [session?.mediaResponseEnabled]);
   const paperWrittenIdsRef = useRef<readonly string[]>([]);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
+  useLayoutEffect(() => {
+    paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
+  }, [session?.paperWrittenQuestionIds]);
   const isPaperAnswered = useCallback(
     (existing: QuizResponse, questionId: string) =>
       !!existing.answers?.some(
@@ -1310,6 +1315,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       sessionId: string;
       anonymousJoinBlocked: boolean;
       staffAudience: boolean;
+      viewOnly: boolean;
     } | null> => {
       try {
         const normCode = normalizeQuizCode(code);
@@ -1332,6 +1338,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           sessionId,
           anonymousJoinBlocked: isAnonymousJoinBlocked(sessionData),
           staffAudience: isStaffAudience(sessionData),
+          viewOnly: sessionData.mode === 'view-only',
         };
       } catch (err) {
         const msg =
@@ -1381,9 +1388,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         let isAnonymous = currentUser.isAnonymous;
 
         const sanitizedPin = (pin ?? '').trim().substring(0, 10);
-        if (isAnonymous && !sanitizedPin) {
-          throw new Error('PIN is required');
-        }
 
         const matches = await findQuizSessionsByCode(
           normCode,
@@ -1407,6 +1411,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         );
         const sessionDoc = joinable[0];
         const sessionData = sessionDoc.data;
+        const viewOnly = sessionData.mode === 'view-only';
+        if (isAnonymous && !sanitizedPin && !viewOnly)
+          throw new Error('PIN is required');
 
         if (!isAnonymous) {
           const user = await dropPinLoginFromOtherSession(auth, sessionDoc.id);
@@ -1414,7 +1421,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             currentUser = user;
             studentUid = user.uid;
             isAnonymous = user.isAnonymous;
-            if (isAnonymous && !sanitizedPin)
+            if (isAnonymous && !sanitizedPin && !viewOnly)
               throw new Error('PIN is required');
           }
         }
@@ -1431,45 +1438,16 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           isAnonymous &&
           sanitizedPin &&
           sessionHasRosters &&
+          !viewOnly &&
           !claimRejoinRef.current
         ) {
           try {
-            const callable = httpsCallable<
-              {
-                kind: 'quiz';
-                code: string;
-                sessionId: string;
-                pin: string;
-                period?: string;
-              },
-              { matched: boolean; customToken?: string; reason?: string }
-            >(functions, 'pinLoginV1');
-            const callBridge = () =>
-              callable({
-                kind: 'quiz',
-                code: normCode,
-                sessionId: sessionDoc.id,
-                pin: sanitizedPin,
-                period: classPeriod,
-              });
-            let res;
-            try {
-              res = await callBridge();
-            } catch (err) {
-              const code = getErrorCode(err);
-              const transient =
-                code === 'unavailable' ||
-                code === 'deadline-exceeded' ||
-                code === 'internal' ||
-                code === 'aborted';
-              if (!transient) throw err;
-              console.warn(
-                '[useQuizSession] pinLoginV1 bridge transient failure — retrying:',
-                { code }
-              );
-              await new Promise((r) => setTimeout(r, 300));
-              res = await callBridge();
-            }
+            const res = await quizPinLogin({
+              code: normCode,
+              sessionId: sessionDoc.id,
+              pin: sanitizedPin,
+              period: classPeriod,
+            });
             if (res.data.matched && res.data.customToken) {
               await signInWithCustomToken(auth, res.data.customToken);
               if (auth.currentUser) markPinLoginInThisTab(auth.currentUser.uid);
@@ -1516,6 +1494,28 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           ) {
             throw new Error(NOT_IN_CLASS_MESSAGE);
           }
+        }
+
+        if (viewOnly) {
+          if (needsQuizPassword(sessionData, studentUid))
+            throw new QuizPasswordRequiredError(sessionDoc.id);
+          sessionIdRef.current = sessionDoc.id;
+          responseKeyRef.current = null;
+          setPeriodKeys([]);
+          setContent(null);
+          setSessionIdState(sessionDoc.id);
+          setResponseKeyState(null);
+          setMyResponse({
+            studentUid,
+            joinedAt: getServerNow(),
+            status: 'joined',
+            answers: [],
+            score: null,
+            submittedAt: null,
+            completedAttempts: 0,
+          });
+          setSession(normalizeQuizSession(sessionData));
+          return sessionDoc.id;
         }
 
         const deterministicKey = computeQuizResponseKey(

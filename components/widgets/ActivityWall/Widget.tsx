@@ -89,6 +89,7 @@ import { teacherPostTypes } from '@/utils/activityWallTypes';
 import { useSubShareActivityWall } from './useSubShareActivityWall';
 import { useLegacyActivityWallMigration } from './hooks/useLegacyActivityWallMigration';
 import { tourAttr } from '@/config/tourAnchors';
+import { isLightWindow } from '@/config/widgetAppearance';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { ImportWizard } from '@/components/common/library/importer';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
@@ -116,6 +117,12 @@ const toolbarButtonClass =
   'inline-flex items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-40';
 
 const TOOLBAR_COMPACT_WIDTH = 460;
+const LIGHT_EMPTY_TONE = {
+  iconClassName: 'text-slate-500',
+  titleClassName: 'text-slate-800',
+  subtitleClassName: 'text-slate-800',
+};
+const RESIZE_CORNER_CLEARANCE_PX = 28;
 
 const layoutSketch = (entry: ActivityWallLibraryEntry): React.ReactNode =>
   LAYOUT_OPTIONS.find((option) => option.layout === entry.layout)?.sketch ??
@@ -157,6 +164,12 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     config.fontFamily ?? 'global',
     globalStyle.fontFamily
   );
+  const emptyTone = isLightWindow(
+    widget.backgroundColor,
+    widget.transparency ?? globalStyle.windowTransparency
+  )
+    ? LIGHT_EMPTY_TONE
+    : undefined;
   const cardColor = config.cardColor ?? '#0f172a';
   const cardStyle = useMemo(
     () => ({
@@ -774,7 +787,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
       style={{
         paddingBlock: 'min(8px, 2cqmin)',
         paddingLeft: 'min(10px, 2.5cqmin)',
-        paddingRight: connectionsOn && hasTab ? 40 : 'min(10px, 2.5cqmin)',
+        paddingRight: connectionsOn && hasTab ? 40 : RESIZE_CORNER_CLEARANCE_PX,
         gap: 'min(8px, 2cqmin)',
       }}
     >
@@ -851,7 +864,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             aria-pressed={isOpenWall}
             className={`rounded-full font-black uppercase tracking-wider transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-40 ${
               isOpenWall
-                ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                ? 'bg-emerald-700 text-white hover:bg-emerald-800'
                 : 'bg-slate-600 text-slate-100 hover:bg-slate-500'
             }`}
             style={{
@@ -876,7 +889,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             }
             className={`rounded-full font-black uppercase tracking-wider transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-40 ${
               isVisibleWall
-                ? 'bg-sky-500 text-white hover:bg-sky-600'
+                ? 'bg-sky-700 text-white hover:bg-sky-800'
                 : 'bg-slate-600 text-slate-100 hover:bg-slate-500'
             }`}
             style={{
@@ -990,12 +1003,14 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
   const body = !activeEntry ? (
     inSubShare ? (
       <ScaledEmptyState
+        {...emptyTone}
         icon={LayoutGrid}
         title="No wall"
         subtitle="This wall did not come along with the share."
       />
     ) : (
       <ScaledEmptyState
+        {...emptyTone}
         icon={LayoutGrid}
         title="Choose a wall"
         subtitle="Open the library to pick or create an Activity Wall."
@@ -1023,14 +1038,16 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     )
   ) : inSubShare && visibleCount === 0 ? (
     <ScaledEmptyState
+      {...emptyTone}
       icon={LayoutGrid}
       title="No posts"
       subtitle="This wall had no approved posts when your teacher shared it."
     />
   ) : !canModerate && visibleCount === 0 ? (
-    <ScaledEmptyState icon={LayoutGrid} title="No posts yet" />
+    <ScaledEmptyState {...emptyTone} icon={LayoutGrid} title="No posts yet" />
   ) : visibleCount === 0 ? (
     <ScaledEmptyState
+      {...emptyTone}
       icon={LayoutGrid}
       title={
         pendingCount > 0

@@ -13,7 +13,10 @@ vi.mock('../WidgetLayout', () => ({
   ),
 }));
 
-vi.mock('@/context/dashboardCanvasStore');
+vi.mock('@/context/dashboardCanvasStore', async () => ({
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
+  useGlobalStyle: vi.fn(),
+}));
 
 const buildWidget = (config: Partial<CountdownConfig>): WidgetData => ({
   id: 'countdown-widget',

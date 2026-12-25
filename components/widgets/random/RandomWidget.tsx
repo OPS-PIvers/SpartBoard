@@ -7,6 +7,7 @@ import React, {
   useLayoutEffect,
 } from 'react';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
+import { prefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
 import { useDashboardCanvasStateGetter } from '@/context/dashboardCanvasStore';
@@ -84,6 +85,10 @@ import { RandomSlots } from './RandomSlots';
 import { RandomFlash, RANDOM_FLASH_PLACEHOLDER } from './RandomFlash';
 
 const PLACEHOLDER_LENGTH = RANDOM_FLASH_PLACEHOLDER.length;
+import {
+  useFaceEditEnabled,
+  useWidgetFaceEdit,
+} from '@/components/widgets/faceEdit/useWidgetFaceEdit';
 import { RandomGroups } from './RandomGroups';
 import { buildNameFormatter, type NameParts } from './displayNames';
 import {
@@ -172,6 +177,13 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     setViewerRoster,
   } = useDashboard();
   const getCanvasState = useDashboardCanvasStateGetter();
+  const faceEditOn = useFaceEditEnabled();
+  const { editing: faceEditing } = useWidgetFaceEdit(widget);
+  const groupControls = !faceEditOn
+    ? 'always'
+    : faceEditing
+      ? 'selected'
+      : 'hidden';
   const rosterGroupsEnabled = useRosterGroupsGate();
   const config = widget.config as RandomConfig;
   const {
@@ -1238,7 +1250,12 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       };
       pendingFinishRef.current = finish;
 
-      if (visualStyle === 'flash') {
+      if (visualStyle !== 'wheel' && prefersReducedMotion()) {
+        setDisplayResult(winnerName);
+        if (soundEnabledRef.current) playWinner();
+        endSpin();
+        finish();
+      } else if (visualStyle === 'flash') {
         let count = 0;
         const stop = repeat(() => {
           const liveStudents = studentsRef.current;
@@ -1269,7 +1286,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
         setRotation(targetRotation);
 
-        const duration = 4000;
+        const duration = prefersReducedMotion() ? 0 : 4000;
         const startTime = Date.now();
 
         const tickSequence = (count: number) => {
@@ -2029,6 +2046,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
+                      groupControls={groupControls}
                       formatName={formatName}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}
                     />
@@ -2064,6 +2082,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
+                      groupControls={groupControls}
                       groupLooks
                       formatName={formatName}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}

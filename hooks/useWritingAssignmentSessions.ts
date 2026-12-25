@@ -20,6 +20,7 @@ export interface UpdateWritingSessionInput extends PeriodAccessPatch {
     openAt?: number | null;
     closeAt?: number | null;
     dueAt?: number | null;
+    dueAtByClassId?: Record<string, number> | null;
   };
   record?: {
     targetGroupIds?: string[];

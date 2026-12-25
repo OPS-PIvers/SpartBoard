@@ -74,7 +74,7 @@ export const BankSlotRow = React.memo(function BankSlotRow({
         <GripVertical className="w-4 h-4" />
       </button>
       <span className="w-[13px] shrink-0" aria-hidden />
-      <span className="text-slate-400 font-mono font-bold text-xs w-5 shrink-0 text-center">
+      <span className="text-slate-500 font-mono font-bold text-xs w-5 shrink-0 text-center">
         ×{slot.count ?? 0}
       </span>
       <StatusBadge tone="info" shape="tag" className="shrink-0">
@@ -138,13 +138,18 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
 }) => {
   const source = findSlotSource(bankApi?.sources, slot);
   const sourceKey = source?.key ?? null;
-  const [load, setLoad] = useState<LoadState>({ status: 'idle' });
+  const [load, setLoad] = useState<LoadState>(() =>
+    bankApi && source ? { status: 'loading' } : { status: 'idle' }
+  );
+  const [loadSourceKey, setLoadSourceKey] = useState(sourceKey);
+  if (sourceKey !== loadSourceKey) {
+    setLoadSourceKey(sourceKey);
+    if (bankApi && source) setLoad({ status: 'loading' });
+  }
 
   useEffect(() => {
     if (!bankApi || !source) return;
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading state for the bank fetch
-    setLoad({ status: 'loading' });
     bankApi
       .loadBankContent(source)
       .then((content) => {

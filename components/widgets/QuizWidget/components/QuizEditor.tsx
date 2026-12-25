@@ -246,14 +246,14 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
     () => new Map(sections.map((s) => [s.id, s])),
     [sections]
   );
-  const sectionCounts = useMemo(
-    () =>
-      sectionQuestionCounts(
-        order,
-        new Map(bankSlots.map((s) => [s.id, s.count ?? 0]))
-      ),
-    [order, bankSlots]
-  );
+  const [sectionCounts, sectionPartCounts] = useMemo(() => {
+    const slotCounts = new Map(bankSlots.map((s) => [s.id, s.count ?? 0]));
+    const groups = new Map(questions.map((q) => [q.id, q.partGroup]));
+    return [
+      sectionQuestionCounts(order, slotCounts, groups),
+      sectionQuestionCounts(order, slotCounts),
+    ];
+  }, [order, bankSlots, questions]);
   const lastSectionId = [...order]
     .reverse()
     .find((e) => e.kind === 'section')?.id;
@@ -514,6 +514,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
                   <SectionRow
                     section={section}
                     questionCount={sectionCounts.get(section.id) ?? 0}
+                    partCount={sectionPartCounts.get(section.id) ?? 0}
                     canStop={section.id !== lastSectionId}
                     scoringOn={sectionScoringOn}
                     onUpdate={updateSection}
@@ -703,7 +704,7 @@ const QuestionRow = React.memo(function QuestionRow({
         }`}
       />
       {/* An imported question shows the number the test printed, so the list matches the paper. */}
-      <span className="text-slate-400 font-mono font-bold text-xs min-w-5 shrink-0 text-center whitespace-nowrap">
+      <span className="text-slate-500 font-mono font-bold text-xs min-w-5 shrink-0 text-center whitespace-nowrap">
         {shownNumber}
       </span>
       {partLabel && (
@@ -751,7 +752,7 @@ const QuestionRow = React.memo(function QuestionRow({
               {AUDIO_QUESTION_LABEL}
             </span>
           ) : (
-            <span className="italic text-slate-400">Untitled question</span>
+            <span className="italic text-slate-500">Untitled question</span>
           )}
         </span>
         {(question.targets?.length ?? 0) + mutedTargets.length > 0 && (
@@ -1813,7 +1814,7 @@ const ModifiedRubricRow: React.FC<{
     ) : (
       <>
         {emptyValue && (
-          <span className="text-sm text-slate-400">{emptyValue}</span>
+          <span className="text-sm text-slate-500">{emptyValue}</span>
         )}
         <button
           onClick={onOpen}

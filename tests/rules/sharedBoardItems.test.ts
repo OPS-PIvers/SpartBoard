@@ -267,13 +267,17 @@ describe('a share re-created at an old id', () => {
     );
   });
 
-  it('a previous-release tab writes a no-nonce copy, and a member reads it', async () => {
+  it('a no-nonce copy on a share with a nonce is denied, even published after the share', async () => {
     await seed();
     await nonceShare();
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(asTeacher(HOST_UID), ITEM_PATH), item(HOST_UID))
     );
-    await assertSucceeds(getDoc(doc(asTeacher(VIEWER_UID), ITEM_PATH)));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), ITEM_PATH), item(HOST_UID));
+    });
+    await assertFails(getDoc(doc(asTeacher(VIEWER_UID), ITEM_PATH)));
+    await assertSucceeds(getDoc(doc(asTeacher(HOST_UID), ITEM_PATH)));
   });
 
   it('a share made before nonces existed keeps working with no-nonce copies', async () => {

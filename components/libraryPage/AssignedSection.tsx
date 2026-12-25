@@ -8,6 +8,7 @@ import {
   useUnifiedAssignments,
   type UnifiedAssignmentRow,
 } from '@/components/assignmentsHub/useUnifiedAssignments';
+import { useLibraryPageChrome } from '@/components/common/library/LibraryPageChromeContext';
 import { useLibraryPageItem } from './useLibraryPageItem';
 import { AssignmentPageHost } from './AssignmentPageHost';
 
@@ -17,6 +18,7 @@ export const AssignedSection: React.FC<{
   onInitialOpened?: () => void;
 }> = ({ pageFixture, initialOpenId, onInitialOpened }) => {
   const { t } = useTranslation();
+  const framed = useLibraryPageChrome()?.framed;
   const { user, canAccessWidget } = useAuth();
   const { rosters } = useDashboard();
   const writingEnabled = canAccessWidget('writing');
@@ -50,7 +52,11 @@ export const AssignedSection: React.FC<{
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-white">
       <div className="relative z-10 flex min-h-13 items-center px-4 py-2">
-        <h2 className="text-lg font-bold text-slate-800">Assignments</h2>
+        <h2
+          className={`font-bold ${framed ? 'text-xl text-slate-900' : 'text-lg text-slate-800'}`}
+        >
+          Assignments
+        </h2>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-10">
         {/* The shared rows lay out by their container's width. */}
@@ -72,6 +78,7 @@ export const AssignedSection: React.FC<{
               rosters={rosters}
               selectedId={null}
               onSelect={(id) => setOpenId(id)}
+              opensPages
               kindLabel={(kind) =>
                 t(KIND_META[kind].labelKey, {
                   defaultValue: KIND_META[kind].fallback,

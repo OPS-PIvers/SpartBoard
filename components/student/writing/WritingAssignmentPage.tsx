@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { useDialog } from '@/context/useDialog';
 import { useStudentAuth } from '@/context/useStudentAuth';
 import { studentPeriodKeys } from '@/utils/periodAccess';
 import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
@@ -20,6 +21,7 @@ import {
   deriveWritingView,
   writingClosed,
   writingPaused,
+  type WritingPageMode,
 } from '@/utils/writingStudentView';
 import { LiveViewNotice } from '@/components/quiz/LiveViewNotice';
 import { syncServerTime } from '@/utils/serverTime';
@@ -46,6 +48,13 @@ type View =
 
 const NO_TAB_STRIKES: TabStrikeRules = { threshold: 'off', rule: null };
 
+const PAUSABLE_MODES = new Set<WritingPageMode>([
+  'loading',
+  'not-started',
+  'writing',
+  'taken-over',
+]);
+
 const goBack = () => {
   window.location.href = '/my-assignments';
 };
@@ -65,6 +74,7 @@ const WritingPiecePage: React.FC<{
   signedIn: boolean;
 }> = ({ session, studentUid, signedIn }) => {
   const now = useMinuteClock();
+  const { showConfirm } = useDialog();
   const pointer = useStudentAssignmentPointer(studentUid, session.id, true, {
     sessionId: session.id,
     teacherUid: session.teacherUid,
@@ -105,10 +115,23 @@ const WritingPiecePage: React.FC<{
       html: piece.html,
     },
     now,
+    paused: piece.paused,
   });
   const flushBeforeLeave = piece.flushBeforeLeave;
   const onDone = () => {
     void flushBeforeLeave().finally(goBack);
+  };
+
+  const submit = async () => {
+    if (
+      view.submitIsFinal &&
+      !(await showConfirm("You can't change it after this.", {
+        title: 'Submit your writing?',
+        confirmLabel: 'Submit',
+      }))
+    )
+      return;
+    await piece.turnIn();
   };
 
   const protections = effectivePageProtections(session, override);
@@ -229,9 +252,17 @@ const WritingPiecePage: React.FC<{
           unsent: piece.unsent,
           notice: piece.notice,
           busy: piece.busy,
+          deadlineAt:
+            piece.timeUp || view.mode === 'closed' ? null : piece.deadlineAt,
+          timeUp:
+            view.mode === 'turned-in' && response?.turnedInBy === 'timer'
+              ? 'sent'
+              : piece.timeUp && piece.deadlineAt != null
+                ? 'sending'
+                : null,
           contextMenuOff: override?.spellingHelp !== true,
           onStart: () => void piece.start(),
-          onTurnIn: () => void piece.turnIn(),
+          onTurnIn: () => void submit(),
           onTakeBack: () => void piece.takeBack(),
           onContinueHere: () => void piece.start(),
           onDismissUnsent: piece.dismissUnsent,
@@ -252,10 +283,12 @@ const WritingPiecePage: React.FC<{
           ),
         }}
       />
-      {writing && typeof session.pausedStudents?.[studentUid] === 'number' && (
-        <div className="fixed inset-0 z-50">
-          <StudentPeriodPausedOverlay alone />
-        </div>
+      {piece.paused && PAUSABLE_MODES.has(view.mode) && (
+        <StudentPeriodPausedOverlay
+          alone={typeof session.pausedStudents?.[studentUid] === 'number'}
+          wholePage
+          writing
+        />
       )}
       {writing && (
         <PageProtectionGuards

@@ -43,11 +43,9 @@ import { canTeacherSubmit, isTabLockedOut } from '@/utils/quizTeacherSubmit';
 import { MonitorStudent } from './useMonitorData';
 import { BucketKey } from './StatusBuckets';
 import {
-  MonitorFilterBy,
-  MonitorSortBy,
   isClaimedPaperRow,
   monitorAttemptCount,
-  orderRoster,
+  rosterListOrder,
 } from './monitorUtils';
 import {
   BAND_TINT,
@@ -80,6 +78,10 @@ import {
 import { partsDoneOf } from '@/utils/quizParts';
 import { isResponseWaiting } from './openPart';
 import type { NotJoinedStudent } from './rosterNotJoined';
+import {
+  namedSupportMark,
+  type SupportActors,
+} from '@/utils/supportStaff/contract';
 
 interface RosterListProps {
   bucket: BucketKey;
@@ -108,6 +110,7 @@ interface RosterListProps {
   onStartHeld?: (studentUid: string) => void;
   onOpenPart?: (response: QuizResponse, part: number) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
+  supportActors?: SupportActors | null;
   targetRefKeyByStudentUid?: Map<string, string> | null;
   boardViewChip?: boolean;
   onLiveView?: (key: string) => void;
@@ -167,6 +170,7 @@ const RowMenu: React.FC<{
   onOpenPart?: (response: QuizResponse, part: number) => void;
   onPrintCopy?: (key: string) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
+  supportActors?: SupportActors | null;
   targetRefKeyByStudentUid?: Map<string, string> | null;
   tourRow: number;
   hideLetIn?: boolean;
@@ -190,6 +194,7 @@ const RowMenu: React.FC<{
   onOpenPart,
   onPrintCopy,
   overridesBySourcedId,
+  supportActors,
   targetRefKeyByStudentUid,
 }) => {
   const r = student.response;
@@ -359,7 +364,10 @@ const RowMenu: React.FC<{
           `row-${tourRow}`
         )}
         items={items}
-        supportMark={r.supportAction}
+        supportMark={namedSupportMark(
+          r.supportAction,
+          supportActors?.[r.studentUid]
+        )}
       />
     </>
   );
@@ -392,6 +400,7 @@ export const RosterList: React.FC<RosterListProps> = ({
   onStartHeld,
   onOpenPart,
   overridesBySourcedId = null,
+  supportActors = null,
   targetRefKeyByStudentUid = null,
   boardViewChip = false,
   onLiveView,
@@ -407,8 +416,6 @@ export const RosterList: React.FC<RosterListProps> = ({
     (config.monitorShowTabWarnings ?? false) && tabWarningsAllowed;
   const showProf =
     (config.monitorShowProficiency ?? false) && bucket === 'done';
-  const sortBy: MonitorSortBy = config.monitorSortBy ?? 'first';
-  const filterBy: MonitorFilterBy = config.monitorFilterBy ?? 'all';
   const absent = [...notJoined].sort(
     (a, b) =>
       Number(a.absent) - Number(b.absent) || a.name.localeCompare(b.name)
@@ -422,24 +429,7 @@ export const RosterList: React.FC<RosterListProps> = ({
 
   const showFlags =
     bucket === 'inProgress' && !(config.monitorBoardView ?? true);
-  const handRaiseOn = session.handRaiseEnabled === true;
-  const hands =
-    showFlags && handRaiseOn ? students.filter((s) => s.hand != null) : [];
-  const handKeys = new Set(hands.map((s) => s.key));
-  const rest = orderRoster(
-    students.filter((s) => !handKeys.has(s.key)),
-    (s) => ({
-      name: s.name,
-      sortName: s.sortName,
-      status: s.response.status,
-      score: s.bandScore,
-      tabWarnings: s.tabWarnings,
-    }),
-    sortBy,
-    filterBy,
-    showToolbar
-  );
-
+  const { hands, rest } = rosterListOrder(students, bucket, config, session);
   return (
     <div
       className="flex flex-col animate-in fade-in slide-in-from-top-1 duration-200"
@@ -882,6 +872,7 @@ export const RosterList: React.FC<RosterListProps> = ({
               onUnlockResults={onUnlockResults}
               onAllowAnyBrowser={onAllowAnyBrowser}
               overridesBySourcedId={overridesBySourcedId}
+              supportActors={supportActors}
               targetRefKeyByStudentUid={targetRefKeyByStudentUid}
             />
           </RosterRow>

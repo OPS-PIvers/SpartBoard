@@ -216,6 +216,12 @@ export function resolveStimuli(
   return out;
 }
 
+export const stimulusAltText = (
+  s: Pick<QuizStimulus, 'alt' | 'tabLabel'>
+): string =>
+  [s.alt, s.tabLabel].map((text) => text?.trim()).find(Boolean) ??
+  'Question stimulus';
+
 export function stimulusPlayKey(attemptIndex: number, stimulusId: string) {
   return `a${attemptIndex}:${stimulusId}`;
 }
@@ -304,13 +310,18 @@ export function isDefaultStimulusLabel(
 }
 
 export function stimulusDisplayName(
-  s: Pick<QuizStimulus, 'label' | 'text' | 'url' | 'type' | 'driveFileId'>
+  s: Pick<
+    QuizStimulus,
+    'label' | 'text' | 'url' | 'type' | 'driveFileId' | 'passage'
+  >
 ): string {
   const typeLabel = STIMULUS_TYPE_LABELS[s.type];
   const label = s.label.trim();
   if (label && !isDefaultStimulusLabel(s.type, label)) return label;
-  const passage = s.text?.replace(/\s+/g, ' ').trim();
-  if (passage) return clip(passage);
+  const title = s.passage?.title?.trim();
+  if (title) return clip(title);
+  const text = s.text?.replace(/\s+/g, ' ').trim();
+  if (text) return clip(text);
   if (s.driveFileId || /^data:/i.test(s.url)) return typeLabel;
   if (/(^|\.)(google\.com|youtube\.com|youtu\.be)$/i.test(hostOf(s.url)))
     return typeLabel;

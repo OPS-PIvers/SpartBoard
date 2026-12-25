@@ -421,7 +421,7 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                           : m.role === 'coLead'
                             ? 'text-brand-blue-primary'
                             : m.role === 'viewer'
-                              ? 'text-slate-400'
+                              ? 'text-slate-500'
                               : 'text-slate-500'
                       }`}
                     >

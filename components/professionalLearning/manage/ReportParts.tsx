@@ -5,6 +5,9 @@ import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageTitleRow } from '@/components/common/PageFrame';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { logError } from '@/utils/logError';
 import { createReportSheet } from '@/utils/reportSheet';
 import { share } from './useReport';
@@ -100,6 +103,7 @@ export const ReportFrame: React.FC<{
   children,
 }) => {
   const auth = useContext(AuthContext);
+  const framed = usePageFrame();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [sheetUrl, setSheetUrl] = useState<string | null>(null);
@@ -126,38 +130,36 @@ export const ReportFrame: React.FC<{
     }
   };
 
-  return (
-    <div className="flex flex-col gap-6 pb-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
-          {title}
-        </h2>
-        {actions}
-        {sheetUrl ? (
-          <a
-            href={sheetUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue-primary hover:underline"
-            {...tourAttr('learning.report-open')}
-          >
-            Open sheet
-            <ExternalLink className="h-4 w-4" aria-hidden />
-          </a>
-        ) : (
-          <Button
-            variant="outline"
-            textCase="sentence"
-            icon={<Sheet className="h-4 w-4" />}
-            onClick={() => void exportSheet()}
-            disabled={!loaded || exporting}
-            {...tourAttr('learning.report-export')}
-          >
-            {exporting ? 'Exporting' : 'Export to Sheets'}
-          </Button>
-        )}
-      </div>
-
+  const tools = (
+    <>
+      {actions}
+      {sheetUrl ? (
+        <a
+          href={sheetUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue-primary hover:underline"
+          {...tourAttr('learning.report-open')}
+        >
+          Open sheet
+          <ExternalLink className="h-4 w-4" aria-hidden />
+        </a>
+      ) : (
+        <Button
+          variant="outline"
+          textCase="sentence"
+          icon={<Sheet className="h-4 w-4" />}
+          onClick={() => void exportSheet()}
+          disabled={!loaded || exporting}
+          {...tourAttr('learning.report-export')}
+        >
+          {exporting ? 'Exporting' : 'Export to Sheets'}
+        </Button>
+      )}
+    </>
+  );
+  const body = (
+    <>
       {error && (
         <p role="alert" className="text-sm font-medium text-brand-red-primary">
           {error}
@@ -166,11 +168,39 @@ export const ReportFrame: React.FC<{
 
       {loaded
         ? children
-        : !loadError && (
+        : !loadError &&
+          (framed ? (
+            <PageSkeleton toolbar={false} padded={false} />
+          ) : (
             <div className="flex justify-center py-12">
               <Spinner />
             </div>
-          )}
+          ))}
+    </>
+  );
+
+  if (framed)
+    return (
+      <>
+        <PageTitleRow
+          title={title}
+          actions={
+            <div className="flex flex-wrap items-center gap-3">{tools}</div>
+          }
+        />
+        <div className="flex flex-col gap-6">{body}</div>
+      </>
+    );
+  return (
+    <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
+          {title}
+        </h2>
+        {tools}
+      </div>
+
+      {body}
     </div>
   );
 };

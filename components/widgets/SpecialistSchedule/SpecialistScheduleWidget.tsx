@@ -17,6 +17,7 @@ import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { hexToRgba } from '@/utils/styles';
 import { startFreshClock } from '@/utils/timeToolClock';
+import { useSpecialistFaceEdit } from './useSpecialistFaceEdit';
 import {
   parseTime,
   computeIsPast,
@@ -145,6 +146,15 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
       ),
     [currentDayNumber, cycleDays, isSchoolDay, recurringItems, dayOfWeek]
   );
+
+  const face = useSpecialistFaceEdit(widget, {
+    dayNumber: currentDayNumber,
+    dayLabel: currentDayLabel,
+    dayOfWeek,
+    nameDay: (dayNumber) =>
+      formatRotationDayLabel(dayNumber, customDayNames, dayLabel),
+    activities: buildingConfig.specialistOptions ?? [],
+  });
 
   const activeIndex = useMemo(() => {
     if (!currentItems.length) return -1;
@@ -365,7 +375,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                 >
                   {isActive && (
                     <div
-                      className="absolute top-0 right-0 bg-teal-600 text-white font-black uppercase tracking-widest rounded-bl-xl z-20"
+                      className="absolute top-0 right-0 bg-teal-700 text-white font-black uppercase tracking-widest rounded-bl-xl z-20"
                       style={{
                         fontSize: `calc(min(${Math.round(10 * textScale)}px, ${(2.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                         paddingLeft: 'min(8px, 2cqmin)',
@@ -398,7 +408,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
                     <span
-                      className={`font-black leading-none ${isPast ? 'text-slate-400' : ''}`}
+                      className={`font-black leading-none ${isPast ? 'text-slate-500' : ''}`}
                       style={{
                         fontSize: `calc(min(${Math.round(14 * textScale)}px, ${(3.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                         color: isPast ? undefined : fontColor,
@@ -410,7 +420,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                         : ''}
                     </span>
                     <span
-                      className={`font-black leading-tight w-full wrap-anywhere ${isPast ? 'text-slate-400 line-through' : 'text-slate-700'}`}
+                      className={`font-black leading-tight w-full wrap-anywhere ${isPast ? 'text-slate-500 line-through' : 'text-slate-700'}`}
                       style={{
                         fontSize: `calc(min(${Math.round(20 * textScale)}px, ${(5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                       }}
@@ -441,6 +451,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                       />
                     </button>
                   )}
+                  {face.pencil(item, !!item.endTime, isActive)}
                 </div>
               );
             })}
@@ -449,15 +460,23 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
               <ScaledEmptyState
                 icon={Clock}
                 title="Empty Schedule"
+                action={face.addButton}
                 subtitle={
                   isSchoolDay
                     ? `No items added for ${currentDayLabel}.`
                     : 'Non-school day. Only recurring items would show here.'
                 }
-                className="opacity-40"
+                className={face.addButton ? '' : 'opacity-40'}
+                {...(face.addButton
+                  ? {
+                      titleClassName: 'text-slate-600',
+                      subtitleClassName: 'text-slate-500',
+                    }
+                  : {})}
               />
             )}
           </div>
+          {face.layer}
         </div>
       }
     />

@@ -46,13 +46,20 @@ const useToggle = () => {
   return [on, () => setOn((v) => !v)] as const;
 };
 
-export const NoResults: React.FC = () => {
+export const NoResults: React.FC<{ tooFew?: boolean }> = ({
+  tooFew = false,
+}) => {
   const { t } = useTranslation();
   return (
     <p className="text-sm text-slate-500">
-      {t('plcDashboard.assessmentDetail.noQuestions', {
-        defaultValue: 'No results yet.',
-      })}
+      {tooFew
+        ? t('plcDashboard.assessmentDetail.tooFewStudents', {
+            defaultValue:
+              'Results for each question show after 5 students submit.',
+          })
+        : t('plcDashboard.assessmentDetail.noQuestions', {
+            defaultValue: 'No results yet.',
+          })}
     </p>
   );
 };
@@ -272,7 +279,7 @@ export const AssessmentHeroView: React.FC<AssessmentHeroViewProps> = ({
           )}
         </SectionHead>
         {ordered.length === 0 ? (
-          <NoResults />
+          <NoResults tooFew={ia.hiddenLowSampleCount > 0} />
         ) : table ? (
           <DataTable
             caption={t('plcDataOverview.itemAnalysis', {

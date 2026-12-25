@@ -27,6 +27,7 @@ import {
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
 import { usePeriodGate } from '@/hooks/usePeriodGate';
+import { canRetakeVideoNow } from '@/hooks/quizSession/retakeGate';
 import { auth, db } from '@/config/firebase';
 import { useStudentAuthBootstrap } from '@/hooks/useStudentAuthBootstrap';
 import { logError } from '@/utils/logError';
@@ -772,9 +773,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     isStudentRole &&
     !isViewOnly &&
     !isLive &&
-    session?.status !== 'ended' &&
-    !(windowGated && studentWindow.state === 'closed') &&
-    !(gated && !canEnter) &&
+    session != null &&
+    session.status !== 'ended' &&
+    canRetakeVideoNow(session, periodKeys, authedUid, pointer) &&
     myResponse != null &&
     isVaResponseCompleted(myResponse)
       ? remainingAttempts(
@@ -831,6 +832,13 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       !scoreIsStale && typeof myResponse?.score === 'number'
         ? myResponse.score
         : null;
+    const answeredSincePublish =
+      typeof published.publishedAt === 'number' &&
+      lastAnsweredAt > published.publishedAt + 5000;
+    const shownPercent =
+      withheldScore !== null && !answeredSincePublish
+        ? withheldScore
+        : Math.round((correct / correctTotal) * 100);
     const questionsHidden =
       showScore && totalQuestions === 0 && withheldScore !== null;
 
@@ -890,7 +898,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                     correctTotal > 0 && (
                       <div className="bg-brand-blue-lighter border border-brand-blue-primary/15 rounded-2xl p-5">
                         <p className="text-5xl font-black text-brand-blue-primary">
-                          {Math.round((correct / correctTotal) * 100)}%
+                          {shownPercent}%
                         </p>
                         <p className="text-slate-500 text-sm font-medium mt-1">
                           {correct} of {correctTotal} correct
@@ -1050,7 +1058,8 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
           anything. */}
       {showResumeModal && (
         <AlertOverlay
-          className="absolute z-overlay bg-emerald-900/95"
+          layer="panel"
+          className="bg-emerald-900/95"
           icon={<UnlockIcon className="w-20 h-20 text-emerald-300 mb-6" />}
           title="Attempt Unlocked"
           body={

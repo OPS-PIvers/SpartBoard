@@ -513,7 +513,7 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
             );
           })}
           {shownRows.length === 0 && (
-            <p className="px-3 py-2 text-sm text-slate-400">
+            <p className="px-3 py-2 text-sm text-slate-500">
               {t('supportStaff.noStudents', {
                 defaultValue: 'No students match.',
               })}
@@ -637,14 +637,14 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
       {loadError}
     </p>
   ) : entries === null ? (
-    <p className="text-sm text-slate-400">
+    <p className="text-sm text-slate-500">
       {t('common.loading', { defaultValue: 'Loading…' })}
     </p>
   ) : null;
 
   const emptyLine =
     entries !== null && staffColumns.length === 0 ? (
-      <p className="text-sm text-slate-400 py-2">
+      <p className="text-sm text-slate-500 py-2">
         {t('supportStaff.none', { defaultValue: 'No support staff yet.' })}
       </p>
     ) : null;
@@ -893,11 +893,11 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
         {showLog && (
           <div className="mt-2">
             {log === null ? (
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-500">
                 {t('common.loading', { defaultValue: 'Loading…' })}
               </p>
             ) : log.length === 0 ? (
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-500">
                 {t('supportStaff.noHistory', {
                   defaultValue: 'No changes yet this school year.',
                 })}

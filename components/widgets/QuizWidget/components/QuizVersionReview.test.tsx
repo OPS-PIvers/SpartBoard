@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import {
+  buildVersionImport,
   initialVersionPlan,
   type VersionPlan,
 } from '@/utils/quizDocumentImport/versionPlan';
@@ -143,5 +144,54 @@ describe('QuizVersionReview rubrics', () => {
   it('has no rubric section for a test without rubrics', async () => {
     render(<Harness set={await importedMc()} />);
     expect(screen.queryByText('Rubrics')).toBeNull();
+  });
+
+  const twoQuestionVersions = async (
+    answer: string
+  ): Promise<ImportedTestSet> => {
+    const set = await importedMc();
+    const question = (text: string) => ({
+      ...set.versions[0].questions[0],
+      type: 'MC' as const,
+      text,
+      options: [
+        { letter: 'A', text: '7' },
+        { letter: 'B', text: '9' },
+      ],
+      correctAnswer: answer,
+    });
+    return {
+      ...set,
+      groups: [{ kind: 'parallel', name: 'Math', versions: [0, 1] }],
+      versions: ['A', 'B'].map((letter) => ({
+        label: `Version ${letter}`,
+        title: `Version ${letter}`,
+        warnings: [],
+        questions: [question(`One ${letter}`), question(`Two ${letter}`)],
+      })),
+    };
+  };
+  const PER_VERSION = 'Each version becomes its own quiz.';
+
+  it('says when each version becomes its own quiz', async () => {
+    const set = await twoQuestionVersions('7');
+    render(<Harness set={set} />);
+    expect(screen.getByText(PER_VERSION)).toBeInTheDocument();
+    expect(
+      buildVersionImport(set, initialVersionPlan(set), {
+        folderTitle: 'Math',
+      }).quizzes.map((q) => q.quiz.title)
+    ).toEqual(['Math (Version A)', 'Math (Version B)']);
+    expect(screen.queryByText(/an answer/)).toBeNull();
+  });
+
+  it('says nothing about it when one quiz picks a version', async () => {
+    render(<Harness set={await importedFrq()} />);
+    expect(screen.queryByText(PER_VERSION)).toBeNull();
+  });
+
+  it('counts the questions with no answer in each version', async () => {
+    render(<Harness set={await twoQuestionVersions('')} />);
+    expect(screen.getAllByText('2 still need an answer')).toHaveLength(2);
   });
 });

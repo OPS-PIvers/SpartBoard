@@ -60,6 +60,8 @@ import {
   ActivityWallsSection,
   type ActivityWallsSource,
 } from './ActivityWallsSection';
+import { PageFrame } from '@/components/common/PageFrame';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
@@ -116,6 +118,12 @@ const sectionFromUrl = (
   return sections.find((s) => s.id === asked)?.id ?? 'rubrics';
 };
 
+const rememberSection = (id: LibrarySection): void => {
+  const url = new URL(window.location.href);
+  url.searchParams.set('section', id);
+  window.history.replaceState(window.history.state, '', url);
+};
+
 export const LibraryPage: React.FC<{
   onClose: () => void;
   rubricsSource?: UseRubricsResult;
@@ -148,10 +156,15 @@ export const LibraryPage: React.FC<{
   initialSection,
   assignmentPageFixture,
 }) => {
+  const framed = usePageFrame();
   const sections = SECTIONS;
-  const [section, setSection] = useState<LibrarySection>(
+  const [section, showSection] = useState<LibrarySection>(
     () => initialSection ?? sectionFromUrl(sections)
   );
+  const setSection = useCallback((id: LibrarySection) => {
+    rememberSection(id);
+    showSection(id);
+  }, []);
   const [navFolderSlot, setFolderSlot] = useState<HTMLElement | null>(null);
   const [phoneFolderSlot, setPhoneFolderSlot] = useState<HTMLElement | null>(
     null
@@ -164,13 +177,22 @@ export const LibraryPage: React.FC<{
   const sectionLabel =
     sections.find((entry) => entry.id === section)?.label ?? 'Library';
   const [assignmentToOpen, setAssignmentToOpen] = useState<string | null>(null);
-  const openAssignment = useCallback((assignmentId: string) => {
-    setAssignmentToOpen(assignmentId);
-    setSection('assigned');
-  }, []);
+  const openAssignment = useCallback(
+    (assignmentId: string) => {
+      setAssignmentToOpen(assignmentId);
+      setSection('assigned');
+    },
+    [setSection]
+  );
   const chrome = useMemo<LibraryPageChrome>(
-    () => ({ title: sectionLabel, folderSlot, setRootHandler, openAssignment }),
-    [sectionLabel, folderSlot, setRootHandler, openAssignment]
+    () => ({
+      title: sectionLabel,
+      framed,
+      folderSlot,
+      setRootHandler,
+      openAssignment,
+    }),
+    [framed, sectionLabel, folderSlot, setRootHandler, openAssignment]
   );
   const selectSection = (id: LibrarySection) => {
     if (id === section) rootHandler.current?.();
@@ -185,8 +207,92 @@ export const LibraryPage: React.FC<{
   const quizTab = QUIZ_TAB[section];
   const showQuizTab = useCallback(
     (tab: QuizLibraryTab) => setSection(tab === 'banks' ? 'banks' : 'quizzes'),
-    []
+    [setSection]
   );
+  const rail = (
+    <PageNavRail label="Library sections" navRef={navRef}>
+      {sections.map(({ id, label, icon }) => {
+        const selected = section === id;
+        return (
+          <React.Fragment key={id}>
+            <PageNavButton
+              label={label}
+              icon={icon}
+              selected={selected}
+              onClick={() => selectSection(id)}
+              anchor={tourFieldAttr('library-page.nav', 'library-page', id)}
+            />
+            {id === 'assigned' && <PageNavSeparator />}
+            {selected && (
+              <div
+                ref={setFolderSlot}
+                data-folder-slot
+                className={`hidden empty:hidden md:mb-2 md:ml-4 md:block ${framed ? 'md:max-h-[max(11rem,calc(100dvh-36rem))] md:shrink-0 md:overflow-y-auto' : ''}`}
+              />
+            )}
+          </React.Fragment>
+        );
+      })}
+    </PageNavRail>
+  );
+  const content = (
+    <>
+      {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
+      {section === 'comment-bank' && (
+        <CommentBankSection source={commentBankSource} />
+      )}
+      {section === 'assigned' && (
+        <AssignedSection
+          pageFixture={assignmentPageFixture}
+          initialOpenId={assignmentToOpen}
+          onInitialOpened={() => setAssignmentToOpen(null)}
+        />
+      )}
+      {quizTab &&
+        (renderQuizzes ? (
+          renderQuizzes(quizTab, showQuizTab)
+        ) : (
+          <Suspense fallback={sectionLoading}>
+            <QuizzesSection tab={quizTab} onTabChange={showQuizTab} />
+          </Suspense>
+        ))}
+      {section === 'video-activities' && (
+        <VideoActivitiesSection source={videoActivitiesSource} />
+      )}
+      {section === 'flashcards' && (
+        <FlashcardsSection source={flashcardsSource} />
+      )}
+      {section === 'guided-learning' && (
+        <GuidedLearningSection
+          source={guidedLearningSource}
+          onCloseLibrary={onClose}
+        />
+      )}
+      {section === 'mini-apps' && <MiniAppsSection source={miniAppsSource} />}
+      {section === 'activity-walls' && (
+        <ActivityWallsSection onLeave={onClose} source={activityWallsSource} />
+      )}
+      {section === 'writing' && <WritingSection sources={writingSources} />}
+      {section === 'projects' && <ProjectsSection sources={projectsSources} />}
+    </>
+  );
+  if (framed)
+    return (
+      <PageFrame
+        title="Library"
+        icon={Library}
+        onBack={onClose}
+        backAnchor={tourAttr('library-page.close')}
+        backLabel="Back to board"
+        rail={rail}
+        fill
+      >
+        <PhoneFolderSheet setSlot={setPhoneFolderSlot} />
+        <LibraryPageChromeContext.Provider value={chrome}>
+          {content}
+        </LibraryPageChromeContext.Provider>
+      </PageFrame>
+    );
   return (
     <FullPageDialog
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
@@ -212,79 +318,11 @@ export const LibraryPage: React.FC<{
         </h1>
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <PageNavRail label="Library sections" navRef={navRef}>
-          {sections.map(({ id, label, icon }) => {
-            const selected = section === id;
-            return (
-              <React.Fragment key={id}>
-                <PageNavButton
-                  label={label}
-                  icon={icon}
-                  selected={selected}
-                  onClick={() => selectSection(id)}
-                  anchor={tourFieldAttr('library-page.nav', 'library-page', id)}
-                />
-                {id === 'assigned' && <PageNavSeparator />}
-                {selected && (
-                  <div
-                    ref={setFolderSlot}
-                    data-folder-slot
-                    className="hidden empty:hidden md:mb-2 md:ml-4 md:block"
-                  />
-                )}
-              </React.Fragment>
-            );
-          })}
-        </PageNavRail>
+        {rail}
         <PhoneFolderSheet setSlot={setPhoneFolderSlot} />
         <LibraryPageChromeContext.Provider value={chrome}>
           <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
-            {section === 'comment-bank' && (
-              <CommentBankSection source={commentBankSource} />
-            )}
-            {section === 'assigned' && (
-              <AssignedSection
-                pageFixture={assignmentPageFixture}
-                initialOpenId={assignmentToOpen}
-                onInitialOpened={() => setAssignmentToOpen(null)}
-              />
-            )}
-            {quizTab &&
-              (renderQuizzes ? (
-                renderQuizzes(quizTab, showQuizTab)
-              ) : (
-                <Suspense fallback={sectionLoading}>
-                  <QuizzesSection tab={quizTab} onTabChange={showQuizTab} />
-                </Suspense>
-              ))}
-            {section === 'video-activities' && (
-              <VideoActivitiesSection source={videoActivitiesSource} />
-            )}
-            {section === 'flashcards' && (
-              <FlashcardsSection source={flashcardsSource} />
-            )}
-            {section === 'guided-learning' && (
-              <GuidedLearningSection
-                source={guidedLearningSource}
-                onCloseLibrary={onClose}
-              />
-            )}
-            {section === 'mini-apps' && (
-              <MiniAppsSection source={miniAppsSource} />
-            )}
-            {section === 'activity-walls' && (
-              <ActivityWallsSection
-                onLeave={onClose}
-                source={activityWallsSource}
-              />
-            )}
-            {section === 'writing' && (
-              <WritingSection sources={writingSources} />
-            )}
-            {section === 'projects' && (
-              <ProjectsSection sources={projectsSources} />
-            )}
+            {content}
           </main>
         </LibraryPageChromeContext.Provider>
       </div>

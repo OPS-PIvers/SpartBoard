@@ -3,6 +3,7 @@ import {
   applyAvailability,
   applyWhen,
   applyWindowEdit,
+  windowRowEdits,
   availabilityFromStored,
   changedWindow,
   availabilityBackwards,
@@ -1206,5 +1207,107 @@ describe('a default window carried past midnight', () => {
         new Date(2026, 9, 3, 7, 30)
       )
     ).toBe(false);
+  });
+});
+
+describe('one shared time edited for a run with class rows', () => {
+  const old = at('2026-10-02', '10:00');
+  const own = at('2026-10-02', '09:00');
+  const later = at('2026-10-05', '15:00');
+  const row = (state: 'open' | 'closed', closeAt: number | null) => ({
+    state,
+    openAt: null,
+    closeAt,
+    bellPeriodId: null,
+    verified: true,
+    label: 'P',
+    ...(state === 'closed' ? { closedAt: own } : {}),
+  });
+  const edited = (
+    stored: Parameters<typeof windowRowEdits>[1],
+    time: string,
+    day = '2026-10-05'
+  ) => {
+    const availability = storedWhenAvailability(stored, [], undefined);
+    const value = {
+      ...EMPTY_ASSIGN_TARGETING_VALUE,
+      closeAt: stored.closeAt ?? undefined,
+      dueAt: stored.dueAt ?? undefined,
+      availability: {
+        ...availability,
+        all: { ...availability.all, closes: { day, time } },
+      },
+    };
+    return {
+      rows: windowRowEdits(value, stored),
+      run: applyWindowEdit(value, stored, true),
+    };
+  };
+  const base = { createdAt: at('2026-10-01', '08:00'), dueAt: old };
+
+  it('moves every class on the shared time and never its state', () => {
+    const { rows, run } = edited(
+      {
+        ...base,
+        closeAt: old,
+        periodAccess: {
+          a: row('open', old + 30_000),
+          b: row('closed', old),
+          c: row('open', own),
+        },
+      },
+      '15:00'
+    );
+    expect(rows).toEqual({ a: { closeAt: later }, b: { closeAt: later } });
+    expect(run).toMatchObject({ closeAt: later, dueAt: later });
+  });
+
+  it('keeps the run open for a class scheduled later than the new time', () => {
+    const { rows, run } = edited(
+      {
+        ...base,
+        closeAt: old,
+        periodAccess: {
+          a: row('open', old),
+          b: row('open', old),
+          c: row('open', own),
+        },
+      },
+      '08:00',
+      '2026-10-02'
+    );
+    const moved = { closeAt: at('2026-10-02', '08:00') };
+    expect(rows).toEqual({ a: moved, b: moved });
+    expect(run.closeAt).toBe(own);
+  });
+
+  it('moves every class when each one closes at its own bell', () => {
+    const { rows, run } = edited(
+      {
+        ...base,
+        closeAt: old,
+        periodAccess: {
+          a: row('open', old - 7_200_000),
+          b: row('closed', old - 3_600_000),
+          c: row('open', old),
+        },
+      },
+      '15:00'
+    );
+    expect(rows).toEqual({
+      a: { closeAt: later },
+      b: { closeAt: later },
+      c: { closeAt: later },
+    });
+    expect(run).toMatchObject({ closeAt: later, dueAt: later });
+  });
+
+  it('writes only the rows when the run itself has no close', () => {
+    const { rows, run } = edited(
+      { ...base, periodAccess: { a: row('open', old), c: row('open', old) } },
+      '15:00'
+    );
+    expect(rows).toEqual({ a: { closeAt: later }, c: { closeAt: later } });
+    expect(run.closeAt).toBeUndefined();
   });
 });

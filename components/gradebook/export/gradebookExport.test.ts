@@ -129,3 +129,35 @@ describe('exportTitle', () => {
     );
   });
 });
+
+describe('video activity column headers', () => {
+  const headers = (...titles: string[]) =>
+    buildGradebookExportRows(
+      {
+        ...view,
+        columns: titles.map((title, i) => ({
+          sessionId: `v${i}`,
+          title,
+          kind: 'video-activity' as const,
+          max: 10,
+        })),
+        cell: () => blank,
+      },
+      DEFAULT_EXPORT_OPTIONS
+    )[0].slice(1, -1);
+
+  it('drops the assigned time from one column', () => {
+    expect(headers('Phase Changes - Dec 24, 7:14 AM')).toEqual([
+      expect.stringMatching(/^Phase Changes \((%|10)\)$/),
+    ]);
+  });
+
+  it('keeps the time on two runs of the same video', () => {
+    const [first, second] = headers(
+      'Phase Changes - Dec 24, 7:14 AM',
+      'Phase Changes - Dec 23, 1:02 PM'
+    );
+    expect(first).toContain('Dec 24, 7:14 AM');
+    expect(second).toContain('Dec 23, 1:02 PM');
+  });
+});

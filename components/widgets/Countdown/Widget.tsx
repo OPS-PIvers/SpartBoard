@@ -3,6 +3,8 @@ import { WidgetData, CountdownConfig } from '@/types';
 import { WidgetLayout } from '../WidgetLayout';
 import { getFontClass, hexToRgba } from '@/utils/styles';
 import { useGlobalStyle } from '@/context/dashboardCanvasStore';
+import { InlineText } from '@/components/widgets/faceEdit/InlineText';
+import { useCountdownFaceEdit } from './useCountdownFaceEdit';
 import { countDaysBetween, parseConfigDate } from './utils';
 
 interface CountdownDay {
@@ -64,6 +66,8 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
     fontFamily = 'global',
     eventColor = '#2d3f89',
   } = config;
+
+  const face = useCountdownFaceEdit(widget);
 
   const fontClass = getFontClass(fontFamily, globalStyle.fontFamily);
   const titleWordEm = longestWordEm(title ?? '');
@@ -192,10 +196,11 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
                 >
                   day{calculatedDays !== 1 ? 's' : ''} until
                 </div>
-                <div
+                <InlineText
+                  {...face.title}
                   className="font-bold wrap-anywhere [font-size:var(--title-std)] [@container(max-width:200px)]:[font-size:var(--title-small)] [@container(min-aspect-ratio:2)]:[font-size:var(--title-wide)]"
-                  style={
-                    {
+                  style={(_text, typing) =>
+                    ({
                       '--title-small': `min(20cqh, 30cqw, ${(TEXT_CQW / titleWordEm).toFixed(2)}cqw)`,
                       '--title-std': `min(13cqh, 30cqw, ${(TEXT_CQW / titleWordEm).toFixed(2)}cqw)`,
                       '--title-wide': `min(24cqh, ${(46 / titleWordEm).toFixed(2)}cqw)`,
@@ -203,16 +208,16 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
                       paddingLeft: 'min(16px, 4cqmin)',
                       paddingRight: 'min(16px, 4cqmin)',
                       color: eventColor,
-                    } as React.CSSProperties
+                      ...(typing ? { fontSize: 'var(--title-std)' } : {}),
+                    }) as React.CSSProperties
                   }
-                >
-                  {title}
-                </div>
+                />
               </div>
             </div>
           ) : (
             <div className="flex flex-col items-center justify-start w-full h-full">
-              <div
+              <InlineText
+                {...face.title}
                 className="font-bold shrink-0 text-center w-full truncate"
                 style={{
                   fontSize:
@@ -220,9 +225,7 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
                   marginBottom: 'min(8px, 2cqmin)',
                   color: eventColor,
                 }}
-              >
-                {title}
-              </div>
+              />
               <div className="flex-1 w-full overflow-hidden flex items-center justify-center">
                 <div
                   className="flex flex-wrap justify-center items-center h-full w-full content-center overflow-y-auto"
@@ -276,7 +279,7 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
                         </svg>
                       ) : (
                         <span
-                          className={`font-bold ${item.isPast ? 'text-slate-400' : 'text-slate-700'}`}
+                          className={`font-bold ${item.isPast ? 'text-slate-500' : 'text-slate-700'}`}
                           style={{
                             fontSize:
                               'calc(clamp(11px, 6cqmin, 20px) * var(--widget-text-scale, 1))',
@@ -291,6 +294,7 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
               </div>
             </div>
           )}
+          {face.layer}
         </div>
       }
     />

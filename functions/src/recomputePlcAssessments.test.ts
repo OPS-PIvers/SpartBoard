@@ -281,6 +281,24 @@ describe('parseCompletedResponse manual grades', () => {
     ).toEqual({ q2: { pointsAwarded: 1, scoredCriterionIds: [] } });
   });
 
+  it('lists excused primary slots so a blank there is not a zero', () => {
+    const parsed = parseCompletedResponse({
+      answers: [],
+      grading: {
+        q1: { pointsAwarded: 0, excused: true },
+        'q2::addendum': { pointsAwarded: 0, excused: true },
+        q3: { pointsAwarded: 1 },
+      },
+    });
+    expect(parsed.excusedQuestionIds).toEqual(['q1']);
+    expect(
+      parseCompletedResponse({
+        answers: [],
+        grading: { q3: { pointsAwarded: 1 } },
+      })
+    ).not.toHaveProperty('excusedQuestionIds');
+  });
+
   it('drops a video short-answer mark left from an earlier attempt', () => {
     const parsed = parseCompletedResponse({
       answers: [

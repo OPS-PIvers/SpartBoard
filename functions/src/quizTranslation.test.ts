@@ -1202,7 +1202,7 @@ describe('translateQuizV1 / translateResponseV1 — gemini-functions kill switch
       translateQuizV1Handler({ auth: VERIFIED, data: baseRequest() })
     ).rejects.toMatchObject({
       code: 'permission-denied',
-      message: 'Gemini functions are currently disabled by an administrator.',
+      message: 'AI is turned off by an administrator.',
     });
   });
 
@@ -1215,7 +1215,7 @@ describe('translateQuizV1 / translateResponseV1 — gemini-functions kill switch
       })
     ).rejects.toMatchObject({
       code: 'permission-denied',
-      message: 'Gemini functions are currently disabled by an administrator.',
+      message: 'AI is turned off by an administrator.',
     });
   });
 });

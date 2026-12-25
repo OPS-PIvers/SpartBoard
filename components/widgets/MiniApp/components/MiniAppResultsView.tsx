@@ -176,7 +176,7 @@ export const MiniAppResultsView: React.FC<{
   onBack: () => void;
   onExport?: () => Promise<string>;
   periodControls?: React.ReactNode;
-  pageViews?: React.ReactNode;
+  classControls?: React.ReactNode;
   uid?: string;
   studentResults?: MiniAppStudentResults;
 }> = ({
@@ -188,7 +188,7 @@ export const MiniAppResultsView: React.FC<{
   onBack,
   onExport,
   periodControls,
-  pageViews,
+  classControls,
   uid,
   studentResults,
 }) => {
@@ -376,20 +376,16 @@ export const MiniAppResultsView: React.FC<{
             <Eye aria-hidden style={HEADER_ICON} />
           )}
         </button>
-        {!pageViews && (
-          <span
-            className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
-            style={{
-              fontSize:
-                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-            }}
-          >
-            Results
-          </span>
-        )}
+        <span
+          className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+          }}
+        >
+          Results
+        </span>
       </div>
-      {screen === 'home' && pageViews}
 
       {periodControls && (
         <div
@@ -397,6 +393,15 @@ export const MiniAppResultsView: React.FC<{
           style={{ padding: 'min(6px, 1.6cqmin) min(12px, 3cqmin)' }}
         >
           {periodControls}
+        </div>
+      )}
+
+      {screen === 'home' && classControls && (
+        <div
+          className="shrink-0"
+          style={{ padding: 'min(12px, 3cqmin) min(12px, 3cqmin) 0' }}
+        >
+          {classControls}
         </div>
       )}
 

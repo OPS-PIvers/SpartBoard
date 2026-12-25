@@ -144,6 +144,7 @@ describe('submitErrorMessage', () => {
     'functions/unavailable',
     'functions/aborted',
     'functions/permission-denied',
+    'functions/resource-exhausted',
   ])('shows the server message for %s', (code) => {
     expect(
       submitErrorMessage(Object.assign(new Error('Say this'), { code }))

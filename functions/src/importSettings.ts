@@ -88,6 +88,6 @@ export function importAiAccess(
     on: switchOn && offered,
     limit,
     usageKey: IMPORT_AI_USAGE_KEYS[target],
-    limitMessage: `${LABELS[target]} with AI limit reached (${limit} per day). Try again tomorrow.`,
+    limitMessage: `${LABELS[target]} import AI limit reached (${limit} per day). Try again tomorrow.`,
   };
 }

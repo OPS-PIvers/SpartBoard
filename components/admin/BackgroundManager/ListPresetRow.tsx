@@ -268,7 +268,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
 
         {/* Active Toggle */}
         <div className="flex flex-col items-center gap-0.5 shrink-0">
-          <span className="text-xxs font-bold text-slate-400 uppercase">
+          <span className="text-xxs font-bold text-slate-500 uppercase">
             Active
           </span>
           <Toggle
@@ -417,7 +417,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
                 className={`px-2 py-1 rounded-md text-xxs font-bold border transition-all ${
                   assigned
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
-                    : 'bg-white text-slate-400 border-slate-200 hover:border-slate-300'
+                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
                 }`}
                 title={`${assigned ? 'Remove from' : 'Assign to'} ${b.name}`}
               >
@@ -426,7 +426,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
             );
           })}
           {(preset.buildingIds ?? []).length === 0 && (
-            <span className="text-xxs text-slate-400 italic">All</span>
+            <span className="text-xxs text-slate-500 italic">All</span>
           )}
         </div>
 

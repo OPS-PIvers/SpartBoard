@@ -1,4 +1,5 @@
 import { pageContentBounds } from './pageContentBounds';
+import { openedPdf } from '@/utils/import/pdfOpenError';
 
 export const PDF_RENDER_DPI = 200;
 const PDF_SCALE = PDF_RENDER_DPI / 72;
@@ -62,7 +63,7 @@ export async function openPdfPages(file: Blob): Promise<PdfPages> {
     import.meta.url
   ).toString();
   const task = pdfjs.getDocument({ data: bytes, wasmUrl: '/pdfjs-wasm/' });
-  const doc = await task.promise;
+  const doc = await openedPdf(task.promise);
 
   const draw = async (
     pageNumber: number,

@@ -132,4 +132,24 @@ describe('Video activity Results — Quiz results layout', () => {
     ).toBeDisabled();
     expect(screen.getAllByText('—')[0]).toBeVisible();
   });
+
+  it('opens on the class picked on the row, and can show every class', () => {
+    const onClassChange = vi.fn();
+    render(
+      <Results
+        session={session}
+        responses={RESPONSES.map((r, i) => ({
+          ...r,
+          classPeriod: i === 0 ? 'Period 1' : 'Period 2',
+        }))}
+        onBack={vi.fn()}
+        initialClass="Period 2"
+        onClassChange={onClassChange}
+      />
+    );
+    expect(screen.getByText('1 of 2 students finished')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Class'), { target: { value: '' } });
+    expect(screen.getByText('2 of 3 students finished')).toBeVisible();
+    expect(onClassChange).toHaveBeenCalledWith('');
+  });
 });

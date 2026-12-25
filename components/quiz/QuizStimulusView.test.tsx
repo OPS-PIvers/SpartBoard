@@ -255,6 +255,20 @@ describe('StimulusRenderer image zoom', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
+  it('names the picture with its description and never the teacher-only label', () => {
+    const { rerender } = render(
+      <StimulusRenderer
+        stimulus={{ ...image, alt: 'A map of the Mississippi River' }}
+      />
+    );
+    expect(
+      screen.getByRole('img', { name: 'A map of the Mississippi River' })
+    ).toBeTruthy();
+    rerender(<StimulusRenderer stimulus={image} />);
+    expect(screen.queryByRole('img', { name: 'Map' })).toBeNull();
+    expect(screen.getByRole('img', { name: 'Question stimulus' })).toBeTruthy();
+  });
+
   it('fits the image at 100% and scales it from the original file when zoomed', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
     const { container } = render(<StimulusRenderer stimulus={image} />);

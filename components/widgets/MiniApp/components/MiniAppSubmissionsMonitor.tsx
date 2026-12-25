@@ -12,7 +12,6 @@ import {
 import { EXTEND_MS, type PeriodAccessActions } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import { periodKeyForRoster } from '@/utils/periodPlan';
-import { sameClassId } from '@/utils/districtClassMatch';
 import { compareLastFirst } from '@/utils/studentName';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SubmissionDetails } from './SubmissionDetails';
@@ -33,6 +32,7 @@ import {
   StudentActionMenu,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { isPausedAlone } from '@/hooks/useStudentPause';
+import { miniAppClasses, resolvableClass } from '../utils/miniAppClasses';
 import { useServerNow } from '@/hooks/useServerNow';
 import { needsLetInToResume } from '@/utils/perClassConversion';
 import {
@@ -63,12 +63,6 @@ const ICON = {
   height: 'min(14px, 4.5cqmin)',
 } as const;
 
-const resolvable = (key: string): boolean =>
-  !!key &&
-  !key.startsWith('roster:') &&
-  !key.startsWith('schoology:') &&
-  !key.startsWith('classroom:');
-
 const formatTime = (ms: number): string =>
   ms > 0
     ? new Date(ms).toLocaleString(undefined, {
@@ -89,9 +83,9 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   namesLoading: boolean;
   namesError: boolean;
   periodActions?: PeriodAccessActions;
+  initialClass?: string | null;
   orgId: string | null | undefined;
   onClose: () => void;
-  pageViews?: React.ReactNode;
   uidOf?: (id: string) => string | null;
   onPause?: (
     studentUid: string,
@@ -109,9 +103,9 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   namesLoading,
   namesError,
   periodActions,
+  initialClass,
   orgId,
   onClose,
-  pageViews,
   uidOf = () => null,
   onPause,
   onLetIn,
@@ -193,7 +187,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
     };
   };
   const { rosters } = useDashboard();
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(initialClass ?? '');
   const [openBucket, setOpenBucket] = useState<BucketKey | null>('done');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [screen, setScreen] = useState<'home' | 'questions' | number>('home');
@@ -203,27 +197,10 @@ export const MiniAppSubmissionsMonitor: React.FC<{
 
   const periodAccess =
     periodActions && session.periodAccess ? session.periodAccess : null;
-  const sessionClassKey = (roster: (typeof rosters)[number]): string => {
-    const key = periodKeyForRoster(roster);
-    return session.classIds?.find((id) => sameClassId(id, key, orgId)) ?? key;
-  };
-  const classes: { key: string; label: string }[] = periodAccess
-    ? Object.entries(periodAccess).map(([key, a]) => ({ key, label: a.label }))
-    : rosters
-        .filter((r) => session.rosterIds?.includes(r.id))
-        .map((r) => ({ key: sessionClassKey(r), label: r.name }))
-        // Only classes the name lookup can filter, one per label.
-        .filter(
-          (c, i, all) =>
-            resolvable(c.key) &&
-            all.findIndex((o) => o.key === c.key || o.label === c.label) === i
-        )
-        .sort((a, b) =>
-          a.label.localeCompare(b.label, undefined, { numeric: true })
-        );
+  const classes = miniAppClasses(session, rosters, periodAccess, orgId);
   if (selected && !classes.some((c) => c.key === selected)) setSelected('');
 
-  const classFilter = resolvable(selected) ? selected : '';
+  const classFilter = resolvableClass(selected) ? selected : '';
   const periodKeys = periodAccess ? Object.keys(periodAccess) : [];
   const shownClassId =
     selected || (periodKeys.length === 1 ? periodKeys[0] : null);
@@ -244,7 +221,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
             .filter((r) => session.rosterIds?.includes(r.id))
             .map(periodKeyForRoster),
         ]
-  ).every(resolvable);
+  ).every(resolvableClass);
   const knowRoster =
     (!!classFilter || everyClassKnown) &&
     !membersLoading &&
@@ -344,7 +321,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         }
         backAnchor={tourTypeAttr('mini-app.submissions-close', 'miniApp')}
       />
-      {screen === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto custom-scrollbar"

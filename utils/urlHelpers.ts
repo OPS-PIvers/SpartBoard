@@ -39,6 +39,21 @@ export const ensureProtocol = (url: string): string => {
   return `https://${trimmed}`;
 };
 
+export const isGoogleFileUrl = (raw: string): boolean => {
+  let url: URL;
+  try {
+    url = new URL(ensureProtocol(raw));
+  } catch {
+    return false;
+  }
+  if (!['docs.google.com', 'drive.google.com'].includes(url.hostname))
+    return false;
+  return (
+    extractGoogleFileId(`${url.pathname}${url.search}`) !== null ||
+    /\/folders\/[\w-]+/.test(url.pathname)
+  );
+};
+
 const embedHostname = (url: string): string => {
   try {
     return new URL(ensureProtocol(url)).hostname.toLowerCase();

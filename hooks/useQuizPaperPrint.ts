@@ -17,8 +17,10 @@ import type { PaperCopyStudent } from '@/components/widgets/QuizWidget/component
 import { db } from '@/config/firebase';
 import type { useQuizAutoTranslate } from '@/hooks/useQuizAutoTranslate';
 import { QUIZ_SESSIONS_COLLECTION } from '@/hooks/useQuizSession';
+import { previousRosterIdsFor } from '@/utils/assignmentClassEdit';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 import {
+  getPaperBatch,
   listPaperBatchesForQuiz,
   savePrintedCopyBatch,
 } from '@/utils/paperBatchStore';
@@ -236,7 +238,19 @@ export const useQuizPaperPrint = ({
       name
     );
   };
-  const copyStudentsOf = (assignment: QuizAssignment) => {
+  const rosterIdsOf = async (assignment: QuizAssignment): Promise<string[]> => {
+    if (assignment.rosterIds?.length) return assignment.rosterIds;
+    if (!user?.uid || !assignment.paperBatchId) return [];
+    const stack = await getPaperBatch(user.uid, assignment.paperBatchId).catch(
+      () => null
+    );
+    if (stack?.rosterIds.length) return stack.rosterIds;
+    return previousRosterIdsFor(
+      { ...assignment, rosterIds: undefined },
+      rosters
+    );
+  };
+  const copyStudentsOf = async (assignment: QuizAssignment) => {
     const picked =
       assignment.targetMode === 'students'
         ? new Set((assignment.targetStudents ?? []).map(studentTargetRefKey))
@@ -244,7 +258,7 @@ export const useQuizPaperPrint = ({
     const excluded = new Set(
       (assignment.excludedTargets ?? []).map(studentTargetRefKey)
     );
-    return (assignment.rosterIds ?? []).flatMap((id) => {
+    return (await rosterIdsOf(assignment)).flatMap((id) => {
       const roster = rosters.find((r) => r.id === id);
       if (!roster) return [];
       return [...roster.students].sort(compareLastFirst).flatMap((student) => {
@@ -265,7 +279,7 @@ export const useQuizPaperPrint = ({
     if (!data) return;
     const resolved = await frozenBankPools(assignment);
     if (resolved === false) return;
-    const pickable = copyStudentsOf(assignment).map(
+    const pickable = (await copyStudentsOf(assignment)).map(
       ({ roster, student, override }) => ({
         rosterId: roster.id,
         studentId: student.id,
@@ -294,7 +308,7 @@ export const useQuizPaperPrint = ({
     if (!data) return;
     const resolved = await frozenBankPools(assignment);
     if (resolved === false) return;
-    const all = copyStudentsOf(assignment);
+    const all = await copyStudentsOf(assignment);
     for (const s of students) {
       const hit = all.find(
         (x) => x.roster.id === s.rosterId && x.student.id === s.studentId

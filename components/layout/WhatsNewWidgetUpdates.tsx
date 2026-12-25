@@ -18,7 +18,7 @@ const NoteText: React.FC<{
   const { t } = useTranslation();
   const hasTour = useHasLiveTour(note.tourSetId);
   return (
-    <li className="border-l-2 border-slate-200 pl-3 text-[13px] leading-relaxed text-slate-700">
+    <li className="text-[13px] leading-relaxed text-slate-700">
       {note.text}
       {hasTour && note.tourSetId && (
         <button // no-tour-anchor: tour launcher inside the release notes, which a tour does not walk
@@ -55,7 +55,7 @@ const WidgetRow: React.FC<{
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-slate-800">{label}</p>
-        <ul className="mt-1 flex flex-col gap-1.5">
+        <ul className="mt-1 flex list-disc flex-col gap-1.5 pl-4">
           {shown.map((note) => (
             <NoteText key={note.id} note={note} onShowTour={onShowTour} />
           ))}

@@ -40,8 +40,12 @@ import {
   folderChain,
   folderPathLabel,
   followsFolder,
+  NO_FOLDER_AUDIENCE,
+  sameAudience,
   isInFolder,
   itemFolderId,
+  itemsHiddenByFolderMove,
+  itemsHiddenByMove,
   shortTitle,
   type FolderMap,
 } from '@/utils/districtLibraryFolders';
@@ -49,9 +53,11 @@ import { describeTargeting } from '@/utils/districtLibraryTargeting';
 import {
   createDistrictFolder,
   deleteDistrictFolder,
+  FolderAudienceError,
   moveDistrictFolder,
   moveDistrictItems,
   renameDistrictFolder,
+  repairDistrictFolderAudiences,
   saveDistrictFolderAudience,
   setDistrictItemFollowsFolder,
 } from '@/hooks/useDistrictLibraryFolders';
@@ -80,6 +86,8 @@ const formatDate = (ms: number): string =>
     day: 'numeric',
     year: 'numeric',
   });
+
+const FAILED_SHOWN = 5;
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
@@ -152,6 +160,8 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
   }
 
   const ctx = { folders, audiences, items, uid };
+  const [failedIds, setFailedIds] = useState<readonly string[]>([]);
+  const [showAllFailed, setShowAllFailed] = useState(false);
   const folderId = place !== 'all' && place !== 'drafts' ? place : null;
   const folder = folderId ? folders[folderId] : undefined;
 
@@ -167,15 +177,73 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
   const drafts = items.filter((i) => i.status === 'draft');
   const folderOf = (i: DistrictLibraryItem) => itemFolderId(folders, i);
 
+  const confirmHide = (
+    folderName: string,
+    hidden: readonly DistrictLibraryItem[]
+  ) =>
+    showConfirm(
+      `"${folderName}" has no access set. Teachers will stop seeing ${
+        hidden.length === 1
+          ? `"${shortTitle(hidden[0].title)}"`
+          : `${hidden.length} published items`
+      } until you set the folder's access.`,
+      { title: 'Hide from teachers', confirmLabel: 'Move', variant: 'warning' }
+    );
+
+  const moveFolderTo = async (id: string, target: string | null) => {
+    const hidden = itemsHiddenByFolderMove(
+      items,
+      folders,
+      audiences,
+      id,
+      target
+    );
+    if (
+      hidden.length > 0 &&
+      !(await confirmHide(folders[id]?.name ?? '', hidden))
+    )
+      return;
+    await run(() => moveDistrictFolder(id, target, ctx));
+  };
+
   const moveTo = (ids: string[], target: string | null) => {
     const moved = ids.filter((id) => {
       const item = items.find((i) => i.id === id);
       return item && folderOf(item) !== target;
     });
     if (moved.length === 0) return;
-    selection.clear();
-    void run(() => moveDistrictItems(moved, target, ctx));
+    void (async () => {
+      const hidden = itemsHiddenByMove(
+        items,
+        moved,
+        folders,
+        audiences,
+        target
+      );
+      if (
+        target !== null &&
+        hidden.length > 0 &&
+        !(await confirmHide(folders[target]?.name ?? '', hidden))
+      )
+        return;
+      selection.clear();
+      await run(() => moveDistrictItems(moved, target, ctx));
+    })();
   };
+
+  const failedItems = failedIds.flatMap((id) => {
+    const found = items.find((i) => i.id === id);
+    if (!found || !followsFolder(folders, found)) return [];
+    const audience =
+      folderAudienceFor(folders, audiences, itemFolderId(folders, found))
+        ?.audience ?? NO_FOLDER_AUDIENCE;
+    return sameAudience(audience, found) ? [] : [found];
+  });
+  const addFailedIds = (ids: readonly string[]) =>
+    setFailedIds((prev) => [...new Set([...prev, ...ids])]);
+  const shownFailed = showAllFailed
+    ? failedItems
+    : failedItems.slice(0, FAILED_SHOWN);
 
   const dropProps = (target: AdminPlace) => {
     const folderTarget =
@@ -207,7 +275,8 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
     try {
       await action();
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Save failed');
+      if (err instanceof FolderAudienceError) addFailedIds(err.failedIds);
+      else onError(err instanceof Error ? err.message : 'Save failed');
     } finally {
       setWorking(false);
     }
@@ -308,7 +377,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
             >
               <Folder className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{node.name}</span>
-              <span className="text-xxs tabular-nums text-slate-400">
+              <span className="text-xxs tabular-nums text-slate-500">
                 {counts[node.id] ?? 0}
               </span>
             </button>
@@ -814,12 +883,17 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
               buildings={buildings}
               onCancel={() => setEditing(null)}
               onSave={async (targeting) => {
-                await saveDistrictFolderAudience(
-                  folderId,
-                  targeting,
-                  buildings,
-                  ctx
-                );
+                try {
+                  await saveDistrictFolderAudience(
+                    folderId,
+                    targeting,
+                    buildings,
+                    ctx
+                  );
+                } catch (err) {
+                  if (!(err instanceof FolderAudienceError)) throw err;
+                  addFailedIds(err.failedIds);
+                }
                 setEditing(null);
               }}
             />
@@ -935,7 +1009,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
           <span className="w-3.5 shrink-0" />
           <Library className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
           <span className="flex-1">All items</span>
-          <span className="text-xxs tabular-nums text-slate-400">
+          <span className="text-xxs tabular-nums text-slate-500">
             {items.length}
           </span>
         </button>
@@ -955,12 +1029,63 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
             aria-hidden
           />
           <span className="flex-1">Drafts</span>
-          <span className="text-xxs tabular-nums text-slate-400">
+          <span className="text-xxs tabular-nums text-slate-500">
             {drafts.length}
           </span>
         </button>
       </nav>
       <div className="min-w-0 flex-1">
+        {failedItems.length > 0 && !working && (
+          <div
+            role="alert"
+            className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="flex-1 text-sm font-semibold text-amber-800">
+                {failedItems.length === 1
+                  ? "Access wasn't updated for 1 item."
+                  : `Access wasn't updated for ${failedItems.length} items.`}
+              </p>
+              <Button
+                type="button"
+                onClick={() =>
+                  void run(async () => {
+                    const ids = failedIds;
+                    setFailedIds([]);
+                    setShowAllFailed(false);
+                    await repairDistrictFolderAudiences(ids, ctx);
+                  })
+                }
+                {...tourAttr('admin.district-library.repair-access')}
+                textCase="sentence"
+                size="xs"
+              >
+                Try again
+              </Button>
+            </div>
+            <ul className="mt-1 list-disc pl-5 text-xs text-amber-800">
+              {shownFailed.map((item) => (
+                <li key={item.id}>{item.title}</li>
+              ))}
+            </ul>
+            {failedItems.length > FAILED_SHOWN && (
+              <Button
+                type="button"
+                onClick={() => setShowAllFailed(!showAllFailed)}
+                aria-expanded={showAllFailed}
+                {...tourAttr('admin.district-library.repair-access-more')}
+                variant="quiet"
+                textCase="sentence"
+                size="xs"
+                className="mt-1"
+              >
+                {showAllFailed
+                  ? 'Show less'
+                  : `${failedItems.length - FAILED_SHOWN} more`}
+              </Button>
+            )}
+          </div>
+        )}
         {header}
         {selecting && shownSelected.length > 0 && (
           <div className="mb-2">
@@ -1014,7 +1139,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
             const job = moving;
             setMoving(null);
             if (job.kind === 'items') moveTo(job.ids, target);
-            else void run(() => moveDistrictFolder(job.id, target, ctx));
+            else void moveFolderTo(job.id, target);
           }}
           onClose={() => setMoving(null)}
           rootLabel="Top level"

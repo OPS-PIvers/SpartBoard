@@ -44,9 +44,7 @@ import { LibraryShell } from '@/components/common/library/LibraryShell';
 import { LibraryToolbar } from '@/components/common/library/LibraryToolbar';
 import { LibraryGrid } from '@/components/common/library/LibraryGrid';
 import { LibraryItemCard } from '@/components/common/library/LibraryItemCard';
-import { ViewCountBadge } from '@/components/common/library/ViewCountBadge';
-import { useSessionViewCount } from '@/hooks/useSessionViewCount';
-import { useAuth } from '@/context/useAuth';
+import { ShareViewCount } from '@/components/common/library/ShareViewCount';
 import { RunAssignedTab } from '@/components/common/library/assigned/RunAssignedTab';
 import type { AssignmentLifecycle } from '@/hooks/useAssignmentClassActions';
 import {
@@ -93,6 +91,7 @@ import { pickedStudents } from '@/utils/assignedStudents';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
 import { ExcludedStudentCount } from '@/components/common/library/ExcludedStudentCount';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 interface LibraryEntry {
@@ -190,7 +189,10 @@ export interface GuidedLearningManagerProps {
   onViewResults: (sessionId: string) => void;
 
   onAssignmentCopyLink: (assignment: GuidedLearningAssignment) => void;
-  onAssignmentOpenResults: (assignment: GuidedLearningAssignment) => void;
+  onAssignmentOpenResults: (
+    assignment: GuidedLearningAssignment,
+    classKey?: string | null
+  ) => void;
   onAssignmentArchive: (assignment: GuidedLearningAssignment) => void;
   onAssignmentEditClasses?: (assignment: GuidedLearningAssignment) => void;
   onAssignmentUnarchive: (assignment: GuidedLearningAssignment) => void;
@@ -337,18 +339,6 @@ const formatDate = (ms: number): string =>
     day: 'numeric',
     year: 'numeric',
   });
-
-const ViewCountSubtitle: React.FC<{ sessionId: string }> = ({ sessionId }) => {
-  const { canAccessFeature } = useAuth();
-  const trackingEnabled = canAccessFeature('share-link-tracking');
-  const { count } = useSessionViewCount(
-    'guided_learning_sessions',
-    sessionId,
-    trackingEnabled
-  );
-  if (!trackingEnabled) return null;
-  return <ViewCountBadge count={count} />;
-};
 
 export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   userId,
@@ -1128,7 +1118,12 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
             mode === 'active' ? a.createdAt : (a.archivedAt ?? a.updatedAt)
           )}
         </span>
-        {isViewOnly && <ViewCountSubtitle sessionId={a.sessionId} />}
+        {isViewOnly && (
+          <ShareViewCount
+            collection="guided_learning_sessions"
+            sessionId={a.sessionId}
+          />
+        )}
         {picked && (
           <AssignmentClassNames
             names={(a.rosterIds ?? []).map(
@@ -1195,15 +1190,20 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const renderLibraryTab = () => {
     if (loading || buildingLoading) {
       return (
-        <div
-          className="flex items-center justify-center text-slate-500"
-          style={{ height: 'min(160px, 40cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          />
-        </div>
+        <LibraryListLoading>
+          <div
+            className="flex items-center justify-center text-slate-500"
+            style={{ height: 'min(160px, 40cqmin)' }}
+          >
+            <Spinner
+              size="ml"
+              style={{
+                width: 'min(20px, 5cqmin)',
+                height: 'min(20px, 5cqmin)',
+              }}
+            />
+          </div>
+        </LibraryListLoading>
       );
     }
 
@@ -1256,6 +1256,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
             emptyState={
               <ScaledEmptyState
                 icon={BookOpen}
+                titleClassName="text-slate-700"
+                subtitleClassName="text-slate-500"
                 title="No sets yet"
                 subtitle={
                   isBuildingFiltered
@@ -1274,11 +1276,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
 
   const renderAssignedTab = () => (
     <RunAssignedTab<GuidedLearningAssignment>
-      split={
-        pageOn
-          ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
-          : undefined
-      }
+      page={pageOn}
       makeUp={
         pageOn
           ? {
@@ -1377,6 +1375,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         <div className="flex flex-col">
           <ScaledEmptyState
             icon={mode === 'active' ? Play : ArchiveIcon}
+            titleClassName="text-slate-700"
+            subtitleClassName="text-slate-500"
             title={
               mode === 'active'
                 ? 'No live assignments'

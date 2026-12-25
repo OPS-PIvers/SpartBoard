@@ -11,8 +11,21 @@ vi.mock('./firebaseAdmin', () => ({
 }));
 vi.mock('firebase-functions/v2/https', () => ({
   onRequest: (_o: unknown, h: unknown) => h,
+  onCall: (_o: unknown, h: unknown) => h,
+  HttpsError: class extends Error {
+    constructor(
+      readonly code: string,
+      message: string
+    ) {
+      super(message);
+    }
+  },
 }));
 vi.mock('./functionsInit', () => ({}));
+const viewAs = vi.fn<() => Promise<unknown>>(() => Promise.resolve(null));
+vi.mock('./viewAsGuard', () => ({
+  assertViewAsAllowed: () => viewAs(),
+}));
 vi.mock('./glTours', () => ({
   GL_TOURS_COLLECTION: 'building_guided_learning_tours',
 }));
@@ -30,6 +43,8 @@ import {
   importStatus,
   parseSendRequest,
   receiveSend,
+  logLmsExportFailureV1,
+  recordLmsExportFailure,
   sendId,
   type Importer,
   type ImporterDeps,
@@ -894,5 +909,83 @@ describe('inbox cap counting', () => {
     expect((await run(rows(4))).ok).toBe(false);
     expect((await run(rows(5, { expireAt: ts(10) }))).ok).toBe(true);
     expect((await run(rows(5, { title: '' }))).ok).toBe(true);
+  });
+});
+
+describe('recordLmsExportFailure', () => {
+  it('logs the file route with a fixed reason and no address', async () => {
+    const logFailure = vi.fn().mockResolvedValue(undefined);
+    await recordLmsExportFailure('u1', 'no-questions', { logFailure }, 1000);
+    expect(logFailure).toHaveBeenCalledWith(
+      {
+        uid: 'u1',
+        platform: 'lms-export',
+        reason: 'No questions were found in the export.',
+        url: '',
+        createdAt: 1000,
+      },
+      1000 + 30 * 24 * 60 * 60 * 1000,
+      'no-questions'
+    );
+  });
+
+  it('keeps one document per reason per hour', async () => {
+    const set = vi.fn().mockResolvedValue(undefined);
+    const docFor = vi.fn<(id: string) => { set: typeof set }>(() => ({
+      set,
+    }));
+    const store = defaultStore({
+      collection: () => ({ doc: docFor }),
+    } as never);
+    await recordLmsExportFailure('u1', 'no-questions', store, 1000);
+    await recordLmsExportFailure('u1', 'not-an-export', store, 2000);
+    await recordLmsExportFailure('u1', 'no-questions', store, 3000);
+    expect(docFor.mock.calls.map(([id]) => id)).toEqual([
+      'u1_lms-export_0_no-questions',
+      'u1_lms-export_0_not-an-export',
+      'u1_lms-export_0_no-questions',
+    ]);
+  });
+
+  it.each(['my-test-file.zip', 'toString', 4, undefined])(
+    'refuses %s as a reason',
+    async (reason) => {
+      const logFailure = vi.fn();
+      await expect(
+        recordLmsExportFailure('u1', reason, { logFailure })
+      ).rejects.toThrow('Unknown reason.');
+      expect(logFailure).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe('logLmsExportFailureV1 caller gate', () => {
+  const call = logLmsExportFailureV1 as unknown as (
+    request: unknown
+  ) => Promise<unknown>;
+  const data = { reason: 'no-questions' };
+  const token = { email: 'kid@orono.k12.mn.us', email_verified: true };
+
+  it('refuses a signed-out caller', async () => {
+    await expect(call({ data })).rejects.toMatchObject({
+      code: 'unauthenticated',
+    });
+  });
+
+  it.each([
+    ['a student', { ...token, studentRole: true }],
+    ['a PIN student', { ...token, pinLogin: true }],
+    ['an anonymous user', { firebase: { sign_in_provider: 'anonymous' } }],
+  ])('refuses %s', async (_who, caller) => {
+    await expect(
+      call({ data, auth: { uid: 'u1', token: caller } })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('logs nothing for a view-as caller', async () => {
+    viewAs.mockResolvedValueOnce({ sid: 's1' });
+    await expect(call({ data, auth: { uid: 'u1', token } })).resolves.toEqual({
+      logged: false,
+    });
   });
 });

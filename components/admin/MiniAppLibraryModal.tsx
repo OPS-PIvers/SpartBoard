@@ -239,7 +239,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
             >
               Global Mini App Library
             </SectionLabel>
-            <p className="text-xxs text-slate-400 font-medium">
+            <p className="text-xxs text-slate-500 font-medium">
               {view === 'list'
                 ? `${apps.length} app${apps.length !== 1 ? 's' : ''} published`
                 : editingId
@@ -261,11 +261,11 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
       {view === 'list' ? (
         <div className="flex-1 overflow-y-auto custom-scrollbar">
           {loading ? (
-            <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+            <div className="flex items-center justify-center h-full text-slate-500 text-sm">
               Loading…
             </div>
           ) : apps.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-400 py-16">
+            <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-500 py-16">
               <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
                 <AppWindow className="w-10 h-10 stroke-slate-300" />
               </div>
@@ -319,7 +319,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
                       {app.title}
                     </p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xxs text-slate-400 font-mono">
+                      <span className="text-xxs text-slate-500 font-mono">
                         {(app.html.length / 1024).toFixed(1)} KB
                       </span>
                       <span className="text-slate-200">•</span>
@@ -425,7 +425,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
                       <Building2 className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{building.name}</span>
                       <span
-                        className={`ml-auto text-xxs font-normal ${isSelected ? 'text-violet-200' : 'text-slate-400'}`}
+                        className={`ml-auto text-xxs font-normal ${isSelected ? 'text-violet-200' : 'text-slate-500'}`}
                       >
                         {building.gradeLabel}
                       </span>

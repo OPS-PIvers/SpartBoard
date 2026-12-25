@@ -62,7 +62,7 @@ export interface WritingResultsViewProps {
   onGrade: (studentUid: string) => void;
   sheet?: ResultsSheetExport;
   canExport?: boolean;
-  pageViews?: React.ReactNode;
+  classControls?: React.ReactNode;
   resultsActions?: StudentResultsActions;
   onReturn?: (studentUid: string, revise: boolean) => Promise<void>;
   addToast?: (message: string, type?: Toast['type']) => void;
@@ -144,7 +144,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   onGrade,
   sheet,
   canExport = false,
-  pageViews,
+  classControls,
   resultsActions,
   onReturn,
   addToast = noToast,
@@ -324,20 +324,24 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             <Eye aria-hidden style={headerIcon} />
           )}
         </button>
-        {!pageViews && (
-          <span
-            className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
-            style={{
-              fontSize:
-                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-            }}
-          >
-            Results
-          </span>
-        )}
+        <span
+          className="shrink-0 rounded-full bg-black/25 font-sans font-semibold uppercase tracking-wider text-white"
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+          }}
+        >
+          Results
+        </span>
       </div>
-      {screen === 'home' && pageViews}
+      {screen === 'home' && classControls && (
+        <div
+          className="shrink-0"
+          style={{ padding: 'min(12px, 3cqmin) min(12px, 3cqmin) 0' }}
+        >
+          {classControls}
+        </div>
+      )}
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center text-yellow-800">

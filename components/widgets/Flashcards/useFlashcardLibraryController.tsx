@@ -110,7 +110,8 @@ interface Options {
   onEdit: (set: FlashcardSet) => void;
   onOpenResults: (
     assignment: FlashcardAssignment,
-    screen: 'monitor' | 'results'
+    screen: 'monitor' | 'results',
+    classKey?: string | null
   ) => void;
   lastRosterIds?: (setId: string) => string[];
   onAssigned?: (
@@ -613,10 +614,10 @@ export const useFlashcardLibraryController = ({
     folderDeleteActions: setDelete.folderActions(flashcardSets.sets),
     assignments,
     assignmentsLoading,
-    onAssignmentResults: (a: FlashcardAssignment) =>
-      onOpenResults(a, 'results'),
-    onAssignmentMonitor: (a: FlashcardAssignment) =>
-      onOpenResults(a, 'monitor'),
+    onAssignmentResults: (a: FlashcardAssignment, classKey?: string | null) =>
+      onOpenResults(a, 'results', classKey),
+    onAssignmentMonitor: (a: FlashcardAssignment, classKey?: string | null) =>
+      onOpenResults(a, 'monitor', classKey),
     onAssignmentSettings: setSettingsTarget,
     onBulkDelete: setDelete.deleteMany,
     classLifecycle: assignedOn ? classLifecycle : undefined,

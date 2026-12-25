@@ -575,7 +575,7 @@ export const MaterialsCatalogField: React.FC<{
             </div>
           )}
           {allowTeacherMaterials && atMaterialCap && (
-            <p className="text-xxs italic leading-tight text-slate-400">
+            <p className="text-xxs italic leading-tight text-slate-500">
               {translate(ctx, 'materialCap', { count: MAX_TEACHER_MATERIALS })}
             </p>
           )}

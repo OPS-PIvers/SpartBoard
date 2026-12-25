@@ -1,6 +1,7 @@
+import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
 import { Button } from '@/components/common/Button';
 import { Spinner } from '@/components/common/Spinner';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useContext, useCallback, useMemo, useState } from 'react';
 import { plainPromptText } from '@/utils/promptMath';
 import { BarChart3, Pause, Play, Settings, Square } from 'lucide-react';
 import type { VideoActivityQuestion, VideoActivityResponse } from '@/types';
@@ -60,10 +61,14 @@ import {
   type VaMonitorStudent,
 } from './vaMonitorData';
 import { lastFirst } from '@/utils/studentName';
+import { getLocalIsoDate } from '@/utils/localDate';
+import { notStartedStudents } from '@/components/widgets/QuizWidget/components/monitor/notStartedRows';
 import {
   CLOSE_ALL_LABEL,
   confirmCloseAll,
 } from '@/components/common/library/assigned/closeAll';
+import { RunMakeUp } from '@/components/common/library/assigned/RunMakeUp';
+import { VIDEO_ACTIVITY_CLASS_COLLECTIONS } from '../../videoActivityLifecycle';
 
 const TYPE = 'video-activity';
 
@@ -94,7 +99,8 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   onUnlockStudent,
   onBack,
   onEditSettings,
-  pageViews,
+  initialClass,
+  makeUp,
 }) => {
   const { showConfirm } = useDialog();
   const outward = useViewAsOutward();
@@ -105,6 +111,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const [rosterPrefs, setRosterPrefs] = useState<MonitorRosterPrefs>({});
   const [ending, setEnding] = useState(false);
+  const [makingUp, setMakingUp] = useState(false);
   const [toggling, setToggling] = useState(false);
 
   const periodNames = useMemo(
@@ -113,7 +120,9 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   );
   const openOn = (s: typeof session) =>
     hasPeriodAccess(s) && s.status !== 'ended' ? (periodNames[0] ?? '') : '';
-  const [selected, setSelected] = useState<string>(() => openOn(session));
+  const [selected, setSelected] = useState<string>(() =>
+    initialClass?.length ? initialClass : openOn(session)
+  );
 
   const [prevSessionId, setPrevSessionId] = useState(session.id);
   if (session.id !== prevSessionId) {
@@ -148,6 +157,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   const chipNames = new Set(
     Object.keys(session.periodAccess ?? {}).map(periodNameFor)
   );
+  const closing = useContext(MonitorCloseContext);
   const periodBar = perPeriod && periodNames.every((p) => chipNames.has(p));
   const classPicker = periodNames.length > 1 && !perPeriod;
 
@@ -156,11 +166,12 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
       return session.classIds;
     return session.classId ? [session.classId] : [];
   }, [session.classIds, session.classId]);
-  const { byStudentUid: classLinkNames } = useAssignmentPseudonymsMulti(
+  const classLookup = useAssignmentPseudonymsMulti(
     session.id,
     sessionClassIds,
     orgId
   );
+  const classLinkNames = classLookup.byStudentUid;
   const ltiNames = useLtiSessionNames(
     session.id,
     session.ltiNrps === true,
@@ -220,6 +231,40 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
     return out;
   }, [students]);
 
+  const targets = makeUp?.run;
+  const notStarted = useMemo(
+    () =>
+      notStartedStudents({
+        session,
+        rosters,
+        responses,
+        targets: targets ?? null,
+        byStudentUid,
+        targetRefKeyByStudentUid: classLookup.targetRefKeyByStudentUid,
+        lookup: classLookup,
+        nameFor: (uid) => formatStudentName(byStudentUid.get(uid)),
+        today: session.status === 'ended' ? '' : getLocalIsoDate(),
+        orgId,
+        inClass: (s) =>
+          !selected || periodNames.length <= 1 || s.period === selected,
+      }),
+    [
+      session,
+      rosters,
+      responses,
+      targets,
+      byStudentUid,
+      classLookup,
+      orgId,
+      selected,
+      periodNames,
+    ]
+  );
+  const showBucketList =
+    openBucket !== 'notStarted' ||
+    byBucket.notStarted.length > 0 ||
+    notStarted.rows.length === 0;
+
   const run = deriveRunState('videoActivity', { status: session.status });
   const isLive = run?.phase === 'active';
   const isStopped = run?.phase === 'ended';
@@ -238,6 +283,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
 
   const handleEnd = async () => {
     if (outward.locked) return;
+    if (makeUp) return setMakingUp(true);
     const ok = await confirmCloseAll(showConfirm, session.assignmentName);
     if (!ok) return;
     outward.audit('End assignment', VIEW_AS_WRITES.end);
@@ -425,7 +471,6 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
         }
         backAnchor={tourTypeAttr('video-activity.monitor-back', TYPE)}
       />
-      {onHome && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"
@@ -458,7 +503,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
             )}
             <StatusBuckets
               counts={{
-                notStarted: byBucket.notStarted.length,
+                notStarted: byBucket.notStarted.length + notStarted.present,
                 inProgress: byBucket.inProgress.length,
                 done: byBucket.done.length,
               }}
@@ -472,7 +517,10 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
                 tourFieldAttr('video-activity.monitor-status-bucket', TYPE, key)
               }
             />
-            {openBucket && (
+            {openBucket === 'notStarted' && (
+              <StudentNamesList rows={notStarted.rows} />
+            )}
+            {showBucketList && openBucket && (
               <VaRosterList
                 bucket={openBucket}
                 students={byBucket[openBucket]}
@@ -504,7 +552,9 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
                 }
               />
             )}
-            {!openBucket && <StudentNamesList rows={students} />}
+            {!openBucket && (
+              <StudentNamesList rows={[...students, ...notStarted.rows]} />
+            )}
           </div>
         )}
 
@@ -592,16 +642,18 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
               {isStopped ? 'Resume' : 'Pause'}
             </Button>
           )}
-          <MonitorFooterButton
-            label={CLOSE_ALL_LABEL}
-            icon={Square}
-            tone="danger"
-            onClick={() => void handleEnd()}
-            busy={ending}
-            disabled={outward.locked}
-            title={outward.lockedTitle}
-            anchor={tourAttr('video-activity.monitor-end')}
-          />
+          {!(closing?.onlyClass && periodBar) && (
+            <MonitorFooterButton
+              label={CLOSE_ALL_LABEL}
+              icon={Square}
+              tone="danger"
+              onClick={() => void handleEnd()}
+              busy={ending}
+              disabled={outward.locked}
+              title={outward.lockedTitle}
+              anchor={tourAttr('video-activity.monitor-end')}
+            />
+          )}
           <MonitorFooterButton
             label="Question results"
             icon={BarChart3}
@@ -621,6 +673,24 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
             />
           )}
         </div>
+      )}
+      {makingUp && makeUp && (
+        <RunMakeUp
+          kind="video-activity"
+          run={makeUp.run}
+          title={session.assignmentName}
+          accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+          classKey={null}
+          collections={VIDEO_ACTIVITY_CLASS_COLLECTIONS}
+          lifecycle={makeUp.lifecycle}
+          rosters={rosters}
+          onDone={(closed) => {
+            setMakingUp(false);
+            if (!closed) return;
+            outward.audit('End assignment', VIEW_AS_WRITES.end);
+            makeUp.onClosed();
+          }}
+        />
       )}
     </div>
   );

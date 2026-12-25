@@ -64,6 +64,7 @@ import {
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
@@ -206,6 +207,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
 
   const [widgetEditingId, setWidgetEditingId] = useState<string | null>(null);
   const [pageEditingId, setPageEditingId] = useLibraryPageItem<string>();
+  const [unsavedNew, setUnsavedNew] = useState<ProjectDefinition | null>(null);
   const editingId = libraryPage ? pageEditingId : widgetEditingId;
   const setEditingId = libraryPage ? setPageEditingId : setWidgetEditingId;
   const [folderPickerTarget, setFolderPickerTarget] =
@@ -346,7 +348,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     [reorder, reorderDragActive, view]
   );
 
-  const handleCreate = async (): Promise<void> => {
+  const handleCreate = (): void => {
     const now = Date.now();
     const next: ProjectDefinition = {
       id: crypto.randomUUID(),
@@ -356,18 +358,15 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       createdAt: now,
       updatedAt: now,
     };
-    try {
-      await saveProject(next);
-      setEditingId(next.id);
-    } catch {
-      addToast('That project could not be created.', 'error');
-    }
+    setUnsavedNew(next);
+    setEditingId(next.id);
   };
 
   const handleSaveProject = useCallback(
     async (next: ProjectDefinition): Promise<void> => {
       try {
         await saveProject(next);
+        setUnsavedNew((current) => (current?.id === next.id ? next : current));
         const run = runByProjectId.get(next.id);
         if (run) await syncRunFromProject(db, run, next);
       } catch {
@@ -653,7 +652,10 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     );
   };
 
-  const editingProject = editingId ? projectById.get(editingId) : undefined;
+  const editingProject = editingId
+    ? (projectById.get(editingId) ??
+      (unsavedNew?.id === editingId ? unsavedNew : undefined))
+    : undefined;
   const renderEditor = (
     project: ProjectDefinition,
     asPage?: { backLabel: string }
@@ -707,7 +709,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
           ? {
               label: 'New project',
               icon: Plus,
-              onClick: () => void handleCreate(),
+              onClick: handleCreate,
             }
           : undefined
       }
@@ -851,6 +853,8 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
               emptyState={
                 <ScaledEmptyState
                   icon={ClipboardList}
+                  titleClassName="text-slate-700"
+                  subtitleClassName="text-slate-500"
                   title={
                     libraryProjects.length === 0
                       ? 'No projects yet'
@@ -873,8 +877,10 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
         ) : activeRuns.length === 0 ? (
           <ScaledEmptyState
             icon={LayoutList}
+            titleClassName="text-slate-700"
+            subtitleClassName="text-slate-500"
             title="No projects running"
-            subtitle='Open a project in the Library tab and choose "Set up groups" to start one.'
+            subtitle='Open a project in the Library tab and select "Set up groups" to start one.'
           />
         ) : (
           <div className="flex flex-col">
@@ -890,6 +896,8 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
         ) : archiveEntries.length === 0 ? (
           <ScaledEmptyState
             icon={ArchiveIcon}
+            titleClassName="text-slate-700"
+            subtitleClassName="text-slate-500"
             title="Nothing archived"
             subtitle="Closed projects and anything you archive from the library land here."
           />
@@ -953,21 +961,23 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
 };
 
 const LoadingRow: React.FC<{ label: string }> = ({ label }) => (
-  <div
-    className="flex items-center justify-center text-brand-blue-primary"
-    style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
-  >
-    <Spinner
-      size="ml"
-      style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-    />
-    <span
-      className="font-medium"
-      style={{
-        fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
-      }}
+  <LibraryListLoading>
+    <div
+      className="flex items-center justify-center text-brand-blue-primary"
+      style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
     >
-      {label}
-    </span>
-  </div>
+      <Spinner
+        size="ml"
+        style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
+      />
+      <span
+        className="font-medium"
+        style={{
+          fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
+      >
+        {label}
+      </span>
+    </div>
+  </LibraryListLoading>
 );

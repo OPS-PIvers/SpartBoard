@@ -67,7 +67,11 @@ import {
 } from '@/utils/supportStaff/studentSupports';
 import { AccommodationsDialog } from './AccommodationsDialog';
 import { Spinner } from '@/components/common/Spinner';
-import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { PageFrame, PageTitleRow } from '@/components/common/PageFrame';
+import {
+  PageSkeleton,
+  PageSkeletonRail,
+} from '@/components/common/PageSkeleton';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const ALL = 'all';
@@ -146,6 +150,7 @@ export const StudentSupportsPage: React.FC<{
   onClose: () => void;
 }> = ({ source, rosters, enabled, onClose }) => {
   const { canAccessFeature, orgId } = useAuth();
+  const framed = canAccessFeature('page-frame');
   const { showConfirm, showAlert } = useDialog();
   const { staff: directory, load: loadDirectory } = useStaffDirectory(orgId);
   const eligible = useMemo(() => supportableRosters(rosters), [rosters]);
@@ -502,7 +507,7 @@ export const StudentSupportsPage: React.FC<{
                           'student-supports',
                           `panel-${i}-${ci}-${j}`
                         )}
-                        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-2.5 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-50"
+                        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg bg-amber-700 px-2.5 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
                       >
                         <CircleCheck className="h-3.5 w-3.5" aria-hidden />
                         Approve
@@ -675,7 +680,11 @@ export const StudentSupportsPage: React.FC<{
           'student-supports',
           `row-${i}`
         )}
-        triggerClassName={`mt-1 items-center whitespace-nowrap rounded-full lg:mt-0 px-2.5 py-0.5 text-xs font-semibold ${count === 0 ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-brand-blue-lighter text-brand-blue-dark hover:bg-brand-blue-primary hover:text-white'}`}
+        triggerClassName={
+          framed
+            ? `-mx-1 rounded-md px-1 py-0.5 text-left text-sm hover:bg-brand-blue-lighter/60 ${count === 0 ? 'text-slate-500' : 'text-slate-800'}`
+            : `mt-1 items-center whitespace-nowrap rounded-full lg:mt-0 px-2.5 py-0.5 text-xs font-semibold ${count === 0 ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-brand-blue-lighter text-brand-blue-dark hover:bg-brand-blue-primary hover:text-white'}`
+        }
         width={360}
         padding="none"
         trigger={
@@ -781,62 +790,155 @@ export const StudentSupportsPage: React.FC<{
     );
   };
 
+  const offMessage = (
+    <CaseloadMessage title="Student supports is not available" />
+  );
+  const errorMessage = (
+    <CaseloadMessage
+      title="Student supports didn't load."
+      action={{
+        label: 'Try again',
+        onClick: retry,
+        anchor: tourAttr('student-supports.retry'),
+      }}
+    />
+  );
+  const emptyMessage = (
+    <CaseloadMessage
+      title="No students with support staff yet"
+      body="Add support staff from a class in My Classes."
+    />
+  );
+  const classRail = (
+    <PageNavRail label="Classes">
+      <PageNavButton
+        label="All classes"
+        icon={UsersRound}
+        selected={filter === ALL}
+        onClick={() => setClassFilter(ALL)}
+        count={students.length}
+        anchor={tourFieldAttr(
+          'student-supports.class-filter',
+          'student-supports',
+          'all'
+        )}
+      />
+      <PageNavSeparator />
+      {classes.map((r, i) => (
+        <PageNavButton
+          key={r.id}
+          label={r.name}
+          icon={GraduationCap}
+          selected={filter === r.id}
+          onClick={() => setClassFilter(r.id)}
+          count={countIn(r.id)}
+          anchor={tourFieldAttr(
+            'student-supports.class-filter',
+            'student-supports',
+            `row-${i}`
+          )}
+        />
+      ))}
+    </PageNavRail>
+  );
+  const searchField = (
+    <SearchField
+      value={query}
+      onChange={setQuery}
+      placeholder="Search students"
+      anchor={tourAttr('student-supports.search')}
+      size="md"
+    />
+  );
+  const studentTable = (
+    <>
+      <div role="table" aria-label={filterName} className="w-full">
+        <div
+          role="row"
+          className={`hidden border-b border-slate-300 pb-2 text-xs font-bold text-slate-600 ${COLUMNS}`}
+        >
+          <span role="columnheader">Student</span>
+          <span role="columnheader">Support staff</span>
+          <span role="columnheader">Accommodations</span>
+          {notesOn && <span role="columnheader">Notes</span>}
+          {!notesOn && <span aria-hidden />}
+          <span role="columnheader">Activity log</span>
+        </div>
+        {shown.length === 0 && (
+          <p className="py-4 text-sm text-slate-500">No students match.</p>
+        )}
+        {shown.map((s, i) => (
+          <div
+            key={s.key}
+            role="row"
+            {...tourFieldAttr(
+              'student-supports.student-row',
+              'student-supports',
+              `row-${i}`
+            )}
+            className={`flex flex-col gap-3 border-b border-slate-200 py-3 lg:items-center ${COLUMNS}`}
+          >
+            <div role="cell" className="min-w-0 py-1.5">
+              <p className="break-words text-sm font-semibold text-slate-900">
+                {s.name}
+              </p>
+              {filter === ALL && (
+                <p className="break-words text-xs text-slate-500">
+                  {s.classes.map((c) => c.className).join(' · ')}
+                </p>
+              )}
+            </div>
+            <div role="cell" className="min-w-0">
+              <StackLabel>Support staff</StackLabel>
+              {staffCell(s, i)}
+            </div>
+            <div role="cell" className="min-w-0">
+              <StackLabel>Accommodations</StackLabel>
+              {accommodationsCell(s, i)}
+            </div>
+            {notesOn ? (
+              <div role="cell" className="min-w-0">
+                <StackLabel>Notes</StackLabel>
+                {notesCell(s, i)}
+              </div>
+            ) : (
+              <span aria-hidden className="hidden lg:block" />
+            )}
+            <div role="cell" className="min-w-0">
+              <StackLabel>Activity log</StackLabel>
+              <button
+                type="button"
+                onClick={() => setDialog({ kind: 'log', student: s })}
+                {...tourFieldAttr(
+                  'student-supports.log-cell',
+                  'student-supports',
+                  `row-${i}`
+                )}
+                className={`${LINK} py-1.5`}
+              >
+                View log
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {busy && <Spinner size="sm" tone="muted" label="Saving" />}
+    </>
+  );
+
   let body: React.ReactNode;
   if (!enabled) {
-    body = <CaseloadMessage title="Student supports is not available" />;
+    body = offMessage;
   } else if (state.status === 'loading') {
     body = <PageSkeleton rail />;
   } else if (state.status === 'error') {
-    body = (
-      <CaseloadMessage
-        title="Student supports didn't load."
-        action={{
-          label: 'Try again',
-          onClick: retry,
-          anchor: tourAttr('student-supports.retry'),
-        }}
-      />
-    );
+    body = errorMessage;
   } else if (students.length === 0) {
-    body = (
-      <CaseloadMessage
-        title="No students with support staff yet"
-        body="Add support staff from a class in My Classes."
-      />
-    );
+    body = emptyMessage;
   } else {
     body = (
       <>
-        <PageNavRail label="Classes">
-          <PageNavButton
-            label="All classes"
-            icon={UsersRound}
-            selected={filter === ALL}
-            onClick={() => setClassFilter(ALL)}
-            count={students.length}
-            anchor={tourFieldAttr(
-              'student-supports.class-filter',
-              'student-supports',
-              'all'
-            )}
-          />
-          <PageNavSeparator />
-          {classes.map((r, i) => (
-            <PageNavButton
-              key={r.id}
-              label={r.name}
-              icon={GraduationCap}
-              selected={filter === r.id}
-              onClick={() => setClassFilter(r.id)}
-              count={countIn(r.id)}
-              anchor={tourFieldAttr(
-                'student-supports.class-filter',
-                'student-supports',
-                `row-${i}`
-              )}
-            />
-          ))}
-        </PageNavRail>
+        {classRail}
         <main className="min-w-0 flex-1 overflow-y-auto pb-24">
           <div className="flex w-full flex-col gap-4 px-4 py-5 md:px-8">
             <div className="flex flex-wrap items-center gap-3">
@@ -844,91 +946,11 @@ export const StudentSupportsPage: React.FC<{
                 {filterName}
               </h2>
               <div className="ml-auto flex flex-wrap items-center gap-3">
-                <div className="w-56">
-                  <SearchField
-                    value={query}
-                    onChange={setQuery}
-                    placeholder="Search students"
-                    anchor={tourAttr('student-supports.search')}
-                    size="md"
-                  />
-                </div>
+                <div className="w-56">{searchField}</div>
                 {addStaffButton}
               </div>
             </div>
-            <div role="table" aria-label={filterName} className="w-full">
-              <div
-                role="row"
-                className={`hidden border-b border-slate-300 pb-2 text-xs font-bold text-slate-600 ${COLUMNS}`}
-              >
-                <span role="columnheader">Student</span>
-                <span role="columnheader">Support staff</span>
-                <span role="columnheader">Accommodations</span>
-                {notesOn && <span role="columnheader">Notes</span>}
-                {!notesOn && <span aria-hidden />}
-                <span role="columnheader">Activity log</span>
-              </div>
-              {shown.length === 0 && (
-                <p className="py-4 text-sm text-slate-500">
-                  No students match.
-                </p>
-              )}
-              {shown.map((s, i) => (
-                <div
-                  key={s.key}
-                  role="row"
-                  {...tourFieldAttr(
-                    'student-supports.student-row',
-                    'student-supports',
-                    `row-${i}`
-                  )}
-                  className={`flex flex-col gap-3 border-b border-slate-200 py-3 lg:items-center ${COLUMNS}`}
-                >
-                  <div role="cell" className="min-w-0 py-1.5">
-                    <p className="break-words text-sm font-semibold text-slate-900">
-                      {s.name}
-                    </p>
-                    {filter === ALL && (
-                      <p className="break-words text-xs text-slate-500">
-                        {s.classes.map((c) => c.className).join(' · ')}
-                      </p>
-                    )}
-                  </div>
-                  <div role="cell" className="min-w-0">
-                    <StackLabel>Support staff</StackLabel>
-                    {staffCell(s, i)}
-                  </div>
-                  <div role="cell" className="min-w-0">
-                    <StackLabel>Accommodations</StackLabel>
-                    {accommodationsCell(s, i)}
-                  </div>
-                  {notesOn ? (
-                    <div role="cell" className="min-w-0">
-                      <StackLabel>Notes</StackLabel>
-                      {notesCell(s, i)}
-                    </div>
-                  ) : (
-                    <span aria-hidden className="hidden lg:block" />
-                  )}
-                  <div role="cell" className="min-w-0">
-                    <StackLabel>Activity log</StackLabel>
-                    <button
-                      type="button"
-                      onClick={() => setDialog({ kind: 'log', student: s })}
-                      {...tourFieldAttr(
-                        'student-supports.log-cell',
-                        'student-supports',
-                        `row-${i}`
-                      )}
-                      className={`${LINK} py-1.5`}
-                    >
-                      View log
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {busy && <Spinner size="sm" tone="muted" label="Saving" />}
+            {studentTable}
           </div>
         </main>
       </>
@@ -965,20 +987,61 @@ export const StudentSupportsPage: React.FC<{
     </Modal>
   );
 
+  const loading = enabled && state.status === 'loading';
+  const message = !enabled
+    ? offMessage
+    : state.status === 'error'
+      ? errorMessage
+      : !loading && students.length === 0
+        ? emptyMessage
+        : null;
+  const framedPage = (
+    <PageFrame
+      title="Student supports"
+      icon={HeartHandshake}
+      onBack={onClose}
+      backAnchor={tourAttr('student-supports.close')}
+      rail={message ? undefined : loading ? <PageSkeletonRail /> : classRail}
+    >
+      {message ?? (
+        <>
+          <PageTitleRow
+            title={filterName}
+            actions={
+              <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+                <div className="w-full sm:w-56">{searchField}</div>
+                {addStaffButton}
+              </div>
+            }
+          />
+          {loading ? (
+            <PageSkeleton toolbar={false} padded={false} />
+          ) : (
+            studentTable
+          )}
+        </>
+      )}
+    </PageFrame>
+  );
+
   return (
     <>
-      <FullPageDialog
-        className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
-        aria-labelledby="support-page-title"
-      >
-        <SupportPageHeader
-          title="Student supports"
-          icon={HeartHandshake}
-          onBack={onClose}
-          anchor={tourAttr('student-supports.close')}
-        />
-        <div className="flex min-h-0 flex-1 flex-col md:flex-row">{body}</div>
-      </FullPageDialog>
+      {framed ? (
+        framedPage
+      ) : (
+        <FullPageDialog
+          className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
+          aria-labelledby="support-page-title"
+        >
+          <SupportPageHeader
+            title="Student supports"
+            icon={HeartHandshake}
+            onBack={onClose}
+            anchor={tourAttr('student-supports.close')}
+          />
+          <div className="flex min-h-0 flex-1 flex-col md:flex-row">{body}</div>
+        </FullPageDialog>
+      )}
       {dialog?.kind === 'notes' &&
         studentDialog(
           dialog.student,

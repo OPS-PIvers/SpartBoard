@@ -216,6 +216,9 @@ export const Sidebar: React.FC = () => {
   const plcInvitationsHook = usePlcInvitations({ enabled: plcsEnabled });
 
   const { isConnected: isDriveConnected } = useGoogleDrive();
+  const driveStatusLabel = isDriveConnected
+    ? t('sidebar.settings.connectedSynced', { defaultValue: 'Connected' })
+    : t('sidebar.settings.disconnected', { defaultValue: 'Disconnected' });
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -641,7 +644,10 @@ export const Sidebar: React.FC = () => {
                   />
                   <SidebarNavRow
                     {...tourAttr('sidebar.backgrounds')}
-                    onClick={() => setIsBackgroundsModalOpen(true)}
+                    onClick={() => {
+                      setIsBackgroundsModalOpen(true);
+                      setIsOpen(false);
+                    }}
                     icon={Paintbrush}
                     label={t('sidebar.nav.backgrounds')}
                   />
@@ -805,7 +811,10 @@ export const Sidebar: React.FC = () => {
                   />
                   <SidebarNavRow
                     {...tourAttr('sidebar.quick-access')}
-                    onClick={() => setIsQuickAccessModalOpen(true)}
+                    onClick={() => {
+                      setIsQuickAccessModalOpen(true);
+                      setIsOpen(false);
+                    }}
                     icon={Zap}
                     label={t('sidebar.nav.quickAccess', {
                       defaultValue: 'Quick Access',
@@ -845,9 +854,16 @@ export const Sidebar: React.FC = () => {
                         defaultValue: 'Google Drive',
                       })}
                       trailing={
-                        <div
-                          className={`w-2 h-2 rounded-full shrink-0 ${isDriveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
-                        />
+                        <span
+                          title={driveStatusLabel}
+                          className="flex shrink-0 p-1"
+                        >
+                          <span className="sr-only">{driveStatusLabel}</span>
+                          <span
+                            aria-hidden="true"
+                            className={`w-2 h-2 rounded-full ${isDriveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                          />
+                        </span>
                       }
                     />
                   )}
@@ -859,7 +875,10 @@ export const Sidebar: React.FC = () => {
                   {!isExternalUser && (
                     <SidebarNavRow
                       {...tourAttr('sidebar.whats-new')}
-                      onClick={() => setShowWhatsNew(true)}
+                      onClick={() => {
+                        setShowWhatsNew(true);
+                        setIsOpen(false);
+                      }}
                       icon={Sparkles}
                       dot={hasUnreadWhatsNew}
                       label={t('sidebar.nav.whatsNew', {
@@ -1025,7 +1044,7 @@ export const Sidebar: React.FC = () => {
               </div>
               <div className="px-4 pb-3 flex justify-between items-center">
                 <span
-                  className="text-xxs text-slate-400"
+                  className="text-xxs text-slate-500"
                   title={t('sidebar.header.buildId', {
                     version: __APP_VERSION__,
                     build: __APP_BUILD_ID__,

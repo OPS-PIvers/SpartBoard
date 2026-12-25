@@ -243,7 +243,7 @@ export const WidgetUsersModal: React.FC<{
                     <tr>
                       <td
                         colSpan={3}
-                        className="text-center py-8 text-slate-400 text-sm"
+                        className="text-center py-8 text-slate-500 text-sm"
                       >
                         No users match the current filters.
                       </td>

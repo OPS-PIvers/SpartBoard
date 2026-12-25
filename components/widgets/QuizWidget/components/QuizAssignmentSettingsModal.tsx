@@ -18,6 +18,7 @@ import type {
   ClassRoster,
   QuizData,
   StudentOverride,
+  StudentTargetRef,
 } from '@/types';
 import { changedSessionOptions } from '@/utils/changedSessionOptions';
 import type { QuizAssignmentSettingsPatch } from '@/hooks/useQuizAssignments';
@@ -89,6 +90,7 @@ interface QuizAssignmentSettingsModalProps {
     extra?: {
       overridesByKey?: Record<string, StudentOverride>;
       classes?: AssignClassesValue;
+      excludedStudents?: StudentTargetRef[];
     }
   ) => Promise<void> | void;
   loadEditContext?: () => Promise<SettingsEditContext>;
@@ -174,9 +176,10 @@ export const QuizAssignmentSettingsModal: React.FC<
   const { t } = useTranslation();
   const auth = useContext(AuthContext);
   const user = auth?.user;
-  const [targeting, setTargeting] = useState<AssignTargetingValue>(
-    EMPTY_ASSIGN_TARGETING_VALUE
-  );
+  const [targeting, setTargeting] = useState<AssignTargetingValue>(() => ({
+    ...EMPTY_ASSIGN_TARGETING_VALUE,
+    excludedStudents: assignment.excludedTargets ?? [],
+  }));
   const needsContext =
     (!!givenContext || !!loadEditContext) &&
     getAssignmentWidgetKind(assignment) === 'quiz' &&
@@ -376,12 +379,20 @@ export const QuizAssignmentSettingsModal: React.FC<
       const picksChanged =
         pickEdits !== null &&
         pickKeys(classesValue.studentsByClass) !== pickKeys(savedPicks);
+      const skipKeys = (refs: readonly StudentTargetRef[] | undefined) =>
+        (refs ?? []).map(studentTargetRefKey).sort().join();
+      const skipsChanged =
+        skipKeys(targeting.excludedStudents) !==
+        skipKeys(assignment.excludedTargets);
       await onSave(
         patch,
-        changed || picksChanged
+        changed || picksChanged || skipsChanged
           ? {
               ...(changed ? { overridesByKey: withChoices } : {}),
               ...(picksChanged ? { classes: classesValue } : {}),
+              ...(skipsChanged
+                ? { excludedStudents: targeting.excludedStudents ?? [] }
+                : {}),
             }
           : undefined
       );

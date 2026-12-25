@@ -12,7 +12,8 @@ export const STIMULUS_FOLDER = 'Assets/QuizStimuli';
 export type StimulusDrive = DriveAssetDrive<{ id: string }>;
 
 export function driveStimulusUploader(
-  drive: StimulusDrive | null
+  drive: StimulusDrive | null,
+  compressImage: (file: File) => Promise<File> = (file) => Promise.resolve(file)
 ): StimulusUploader {
   return {
     upload: async (image: ExtractedImage) => {
@@ -26,9 +27,10 @@ export function driveStimulusUploader(
       const file = new File([verified.blob], safeName, {
         type: verified.contentType,
       });
+      const picture = await compressImage(file);
       const driveFile = await uploadDriveAsset(drive, {
-        blob: file,
-        name: `stimulus-${Date.now()}-${safeName}`,
+        blob: picture,
+        name: `stimulus-${Date.now()}-${picture.name}`,
         folder: STIMULUS_FOLDER,
         audience: 'anyone',
       });

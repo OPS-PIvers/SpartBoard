@@ -148,7 +148,9 @@ interface ContextSnapshot {
     }>,
     opts?: { skipHistory?: boolean; joinHistory?: boolean }
   ) => void;
-  removeWidget: (id: string) => void;
+  addWidget: ReturnType<typeof useDashboard>['addWidget'];
+  addWidgets: ReturnType<typeof useDashboard>['addWidgets'];
+  removeWidget: (id: string, opts?: { forget?: boolean }) => void;
   clearAllWidgets: () => void;
   undoWidgets: (boardId?: string) => void;
   redoWidgets: (boardId?: string) => void;
@@ -170,6 +172,8 @@ const TestConsumer: React.FC<{
       loading: ctx.loading,
       updateWidget: ctx.updateWidget,
       updateWidgets: ctx.updateWidgets,
+      addWidget: ctx.addWidget,
+      addWidgets: ctx.addWidgets,
       removeWidget: ctx.removeWidget,
       clearAllWidgets: ctx.clearAllWidgets,
       undoWidgets: ctx.undoWidgets,
@@ -278,6 +282,24 @@ describe('DashboardContext widget undo/redo', () => {
     expect(stateRef.current?.canRedo).toBe(false);
   });
 
+  it('leaves no undo step for a widget a cancelled import added', async () => {
+    const stateRef = setup();
+    await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
+    act(() => stateRef.current?.updateWidget('w1', { x: 100 }));
+    act(() => stateRef.current?.addWidget('text', { id: 'imported' }));
+    act(() => stateRef.current?.updateWidget('imported', { x: 40 }));
+    expect(widgetIds(stateRef)).toEqual(['w1', 'imported']);
+
+    act(() => stateRef.current?.removeWidget('imported', { forget: true }));
+    expect(widgetIds(stateRef)).toEqual(['w1']);
+    act(() => stateRef.current?.undoWidgets());
+    expect(widgetIds(stateRef)).toEqual(['w1']);
+    expect(stateRef.current?.activeDashboard?.widgets[0].x).not.toBe(100);
+    expect(stateRef.current?.canUndo).toBe(false);
+    act(() => stateRef.current?.redoWidgets());
+    expect(widgetIds(stateRef)).toEqual(['w1']);
+  });
+
   it('undoes clear-all in one step', async () => {
     const stateRef = setup();
     await settleSnapshot(stateRef, [
@@ -357,6 +379,163 @@ describe('DashboardContext widget undo/redo', () => {
 
     await pushSnapshot([makeDashboard([reordered])]);
     expect(stateRef.current?.canUndo).toBe(true);
+  });
+
+  it('undoes a just-added widget after its save echo', async () => {
+    const stateRef = setup();
+    await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
+    act(() => stateRef.current?.addWidget('text', { id: 'added' }));
+    expect(widgetIds(stateRef)).toEqual(['w1', 'added']);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+
+    const echoed = stateRef.current?.activeDashboard?.widgets;
+    if (!echoed) throw new Error('missing widgets');
+    await pushSnapshot([makeDashboard(echoed.map((w) => ({ ...w })))]);
+    expect(stateRef.current?.canUndo).toBe(true);
+
+    act(() => stateRef.current?.undoWidgets());
+    expect(widgetIds(stateRef)).toEqual(['w1']);
+  });
+
+  it('undoes a just-added drawing after its save echo', async () => {
+    const stateRef = setup();
+    await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
+    act(() => stateRef.current?.addWidget('drawing', { id: 'sketch' }));
+    expect(widgetIds(stateRef)).toEqual(['w1', 'sketch']);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+
+    const echoed = stateRef.current?.activeDashboard?.widgets;
+    if (!echoed) throw new Error('missing widgets');
+    await pushSnapshot([
+      makeDashboard(JSON.parse(JSON.stringify(echoed)) as WidgetData[]),
+    ]);
+    expect(stateRef.current?.canUndo).toBe(true);
+
+    act(() => stateRef.current?.undoWidgets());
+    expect(widgetIds(stateRef)).toEqual(['w1']);
+  });
+
+  it('keeps undo for a batch-added drawing across a snapshot that predates its save', async () => {
+    const stateRef = setup();
+    await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
+    act(() => stateRef.current?.addWidgets([{ type: 'drawing' }]));
+    expect(widgetIds(stateRef)).toHaveLength(2);
+
+    await pushSnapshot([makeDashboard([makeWidget('w1')])]);
+    expect(widgetIds(stateRef)).toHaveLength(2);
+    expect(stateRef.current?.canUndo).toBe(true);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    const echoed = stateRef.current?.activeDashboard?.widgets;
+    if (!echoed) throw new Error('missing widgets');
+    await pushSnapshot([
+      makeDashboard(JSON.parse(JSON.stringify(echoed)) as WidgetData[]),
+    ]);
+    expect(stateRef.current?.canUndo).toBe(true);
+
+    act(() => stateRef.current?.undoWidgets());
+    expect(widgetIds(stateRef)).toEqual(['w1']);
+  });
+
+  it('keeps undo when a local poll edit without option ids meets an older snapshot', async () => {
+    const poll: WidgetData = {
+      ...makeWidget('p1'),
+      type: 'poll',
+      version: 1,
+      config: {
+        questions: [
+          {
+            id: 'q1',
+            question: 'Q',
+            options: [{ id: 'o1', label: 'A', votes: 0 }],
+          },
+        ],
+      },
+    };
+    const stateRef = setup();
+    await settleSnapshot(stateRef, [makeDashboard([poll])]);
+    act(() =>
+      stateRef.current?.updateWidget('p1', {
+        config: {
+          questions: [
+            {
+              id: 'q1',
+              question: 'Q',
+              options: [{ label: 'B', votes: 0 }],
+            },
+          ],
+        },
+      })
+    );
+    expect(stateRef.current?.canUndo).toBe(true);
+
+    await pushSnapshot([makeDashboard([poll])]);
+    expect(stateRef.current?.canUndo).toBe(true);
+  });
+
+  it('keeps undo when a saved drawing without pages arrives again', async () => {
+    const drawing: WidgetData = {
+      ...makeWidget('sketch', 2),
+      type: 'drawing',
+      config: {},
+    };
+    const stateRef = setup();
+    await settleSnapshot(stateRef, [
+      makeDashboard([makeWidget('w1'), drawing]),
+    ]);
+    const initialX = stateRef.current?.activeDashboard?.widgets[0].x;
+    act(() => stateRef.current?.updateWidget('w1', { x: 300 }));
+    expect(stateRef.current?.canUndo).toBe(true);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    const editedText = stateRef.current?.activeDashboard?.widgets[0];
+    if (!editedText) throw new Error('missing widget');
+    await pushSnapshot([makeDashboard([{ ...editedText }, { ...drawing }])]);
+    expect(stateRef.current?.canUndo).toBe(true);
+
+    act(() => stateRef.current?.undoWidgets());
+    expect(stateRef.current?.activeDashboard?.widgets[0].x).toBe(initialX);
+  });
+
+  it('keeps undo when a saved poll without ids arrives again', async () => {
+    const poll: WidgetData = {
+      ...makeWidget('p1', 2),
+      type: 'poll',
+      config: {
+        questions: [{ question: 'Q', options: [{ label: 'A', votes: 0 }] }],
+      },
+    };
+    const stateRef = setup();
+    await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1'), poll])]);
+    const initialX = stateRef.current?.activeDashboard?.widgets[0].x;
+    act(() => stateRef.current?.updateWidget('w1', { x: 300 }));
+    expect(stateRef.current?.canUndo).toBe(true);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    const editedText = stateRef.current?.activeDashboard?.widgets[0];
+    if (!editedText) throw new Error('missing widget');
+    await pushSnapshot([
+      makeDashboard([
+        { ...editedText },
+        JSON.parse(JSON.stringify(poll)) as WidgetData,
+      ]),
+    ]);
+    expect(stateRef.current?.canUndo).toBe(true);
+
+    act(() => stateRef.current?.undoWidgets());
+    expect(stateRef.current?.activeDashboard?.widgets[0].x).toBe(initialX);
   });
 
   it('does not record a no-op layer move over the previous entry', async () => {

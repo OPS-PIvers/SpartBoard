@@ -139,7 +139,7 @@ export interface DashboardContextValue {
       placement?: WidgetPlacement;
     }[]
   ) => void;
-  removeWidget: (id: string) => void;
+  removeWidget: (id: string, opts?: { forget?: boolean }) => void;
   duplicateWidget: (id: string) => void;
   removeWidgets: (ids: string[]) => void;
   addTourWidget?: (

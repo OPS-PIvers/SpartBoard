@@ -16,12 +16,12 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { isForeignPointer } from './pointerOwnership';
 import { safeErr } from './safeLog';
+import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloudFeature';
 
 export { ttsLanguageForTranslationLocale };
 
 type Firestore = admin.firestore.Firestore;
 
-export const QUIZ_READ_ALOUD_FEATURE_ID = 'quiz-read-aloud';
 export const QUIZ_READ_ALOUD_SETTINGS_DOC = 'quiz_read_aloud';
 export const QUIZ_TTS_CACHE_ROOT = 'quiz_tts_cache';
 export const DEFAULT_QUIZ_LANGUAGE = 'en-US';

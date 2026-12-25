@@ -68,7 +68,11 @@ describe('ReferenceEmbedStep', () => {
     expect(
       await screen.findByText(/can.t show inside SpartBoard/)
     ).toBeInTheDocument();
-    expect(screen.getByText(/news\.example\.com blocks/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'news.example.com blocks other sites from showing its pages. An Embed would stay blank.'
+      )
+    ).toBeInTheDocument();
     expect(onPlace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Convert instead' }));
     expect(onConvert).toHaveBeenCalled();

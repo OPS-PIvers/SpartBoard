@@ -33,9 +33,21 @@ import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 import {
   applyWindowEdit,
+  windowRowEdits,
   storedWhenAvailability,
   closesBeforeOpens,
+  type AssignAvailability,
 } from '@/utils/assignAvailability';
+import {
+  windowBackwards,
+  type WindowBaseline,
+} from '@/utils/assignmentWindowEdit';
+import {
+  writingClassTimesBaseline,
+  writingClassTimesEdit,
+  writingHasClassTimes,
+} from '@/utils/writingClassTimes';
+import { AssignWhenStep } from '@/components/common/library/assignStepper/AssignWhenStep';
 import { AssignmentStatusChip } from './AssignmentStatusChip';
 import { tourAttr } from '@/config/tourAnchors';
 import { StudentStepProgress } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
@@ -106,13 +118,13 @@ const RosterRow: React.FC<{
           })}
         </StatusBadge>
       ) : row.removed ? (
-        <span className="shrink-0 text-xs font-medium text-slate-400">
+        <span className="shrink-0 text-xs font-medium text-slate-500">
           {t('assignmentsHub.detail.removedStatus', {
             defaultValue: 'Removed — work retained',
           })}
         </span>
       ) : row.manual ? (
-        <span className="shrink-0 text-xs text-slate-400">
+        <span className="shrink-0 text-xs text-slate-500">
           {t('assignmentsHub.detail.manualStatus', {
             defaultValue: 'PIN/manual — no SSO status',
           })}
@@ -138,7 +150,8 @@ function rowWorkKind(row: UnifiedAssignmentRow): WorkKind | undefined {
 export const AssignmentDetailPane: React.FC<{
   row: UnifiedAssignmentRow;
   quizPlcActions?: QuizPlcActions;
-}> = ({ row, quizPlcActions }) => {
+  onEditDone?: () => void;
+}> = ({ row, quizPlcActions, onEditDone }) => {
   const { t } = useTranslation();
   const { user, orgId, canAccessFeature } = useAuth();
   const { rosters, addToast } = useDashboard();
@@ -183,8 +196,12 @@ export const AssignmentDetailPane: React.FC<{
     availability: storedWhenAvailability(r, [], rowWorkKind(r)),
   });
   const [prevRowId, setPrevRowId] = useState(row.id);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(onEditDone !== undefined);
   const [draft, setDraft] = useState<AssignTargetingValue>(() => toDraft(row));
+  const [classTimes, setClassTimes] = useState<{
+    baseline: WindowBaseline;
+    value: AssignAvailability;
+  } | null>(null);
   const [savingRowIds, setSavingRowIds] = useState<ReadonlySet<string>>(
     () => new Set()
   );
@@ -213,6 +230,7 @@ export const AssignmentDetailPane: React.FC<{
     setPrevRowId(row.id);
     setEditing(false);
     setDraft(toDraft(row));
+    setClassTimes(null);
     setSaveError(null);
     setSharePlcRowId(null);
   }
@@ -226,13 +244,35 @@ export const AssignmentDetailPane: React.FC<{
     markSaving(rowId, true);
     setSaveError(null);
     try {
-      const next = applyWindowEdit(
+      const shared = applyWindowEdit(
         draft,
         row,
-        row.kind === 'quiz' || row.kind === 'writing',
+        row.kind === 'quiz' || row.kind === 'writing' || row.dueAt != null,
         rowWorkKind(row)
       );
-      const result = await saveEdit(row, user.uid, next, classContext);
+      const times =
+        perClassTimes && classTimes
+          ? writingClassTimesEdit({
+              stored: row,
+              baseline: classTimes.baseline,
+              availability: classTimes.value,
+              rosters: timedRosters,
+              orgId,
+            })
+          : null;
+      const next = { ...shared };
+      for (const field of ['openAt', 'closeAt', 'dueAt'] as const)
+        if (times && field in times.window)
+          next[field] = times.window[field] ?? undefined;
+      const result = await saveEdit(
+        row,
+        user.uid,
+        next,
+        classContext,
+        undefined,
+        times ? times.rows : windowRowEdits(draft, row, rowWorkKind(row)),
+        times?.classDues
+      );
       if (result.skipped.length > 0) {
         const base = t('assignmentsHub.detail.editSkipped', {
           defaultValue:
@@ -248,7 +288,9 @@ export const AssignmentDetailPane: React.FC<{
         if (isSameEdit()) setSaveError(message);
         else addToast(message, 'error');
       } else if (isSameEdit()) {
+        setClassTimes(null);
         setEditing(false);
+        onEditDone?.();
       }
     } catch {
       const message = t('assignmentsHub.detail.editSaveFailed', {
@@ -355,6 +397,20 @@ export const AssignmentDetailPane: React.FC<{
         : undefined,
     [matchedRosters, rostersFullyResolved]
   );
+
+  const timedRosters = rosters.filter((r) =>
+    (effectiveRosterIds ?? []).includes(r.id)
+  );
+  const perClassTimes =
+    row.kind === 'writing' &&
+    !!classContext &&
+    writingHasClassTimes(row, timedRosters);
+  const storedClassTimes = perClassTimes
+    ? (classTimes?.baseline ?? writingClassTimesBaseline(row, timedRosters))
+    : null;
+  const classTimesValue = perClassTimes
+    ? (classTimes?.value ?? storedClassTimes?.value)
+    : undefined;
 
   const pseudonyms = useAssignmentPseudonymsMulti(
     row.sessionId,
@@ -525,6 +581,108 @@ export const AssignmentDetailPane: React.FC<{
     );
   }
 
+  const editor = row.kind !== 'activity-wall' && (
+    <>
+      {storedClassTimes && classTimesValue && (
+        <AssignWhenStep
+          value={{ mode: 'scheduled', availability: classTimesValue }}
+          onChange={(next) =>
+            setClassTimes({
+              baseline: storedClassTimes,
+              value: next.availability,
+            })
+          }
+          variant="when"
+          rosters={timedRosters}
+          perClass
+        />
+      )}
+      <AssignTargetingSection
+        rosters={matchedRosters}
+        selectedRosterIds={classContext?.selectedRosterIds ?? []}
+        allowModifications={!!classContext}
+        canPickClasses={false}
+        useRosterDefaults={false}
+        value={draft}
+        onChange={setDraft}
+        kind={row.kind}
+        workKind={
+          rowWorkKind(row) ? { default: 'resource', locked: true } : undefined
+        }
+        availabilityEachClass={false}
+        scheduleHidden={perClassTimes}
+        noTopRule
+        readAloudAvailable={readAloudAvailable}
+        speechToTextAvailable={canAccessFeature('speech-to-text')}
+      />
+      {!classContext && (
+        <p className="text-xs text-slate-500">
+          {t('assignmentsHub.detail.classNotResolved', {
+            defaultValue:
+              'This assignment is not linked to a class you can modify here, so only the schedule can be changed.',
+          })}
+        </p>
+      )}
+      {postPublishLocales.map((entry) => (
+        <p
+          key={entry.locale}
+          role="status"
+          className="text-xxs text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5"
+        >
+          {t('quizTranslation.assign.advisory.missing', {
+            count: entry.names.length,
+            others: entry.names.length - 1,
+            name: entry.names[0],
+            language: languageDisplayLabel(entry.locale),
+          })}
+        </p>
+      ))}
+      {saveError && (
+        <p className="text-xs font-medium text-brand-red-primary">
+          {saveError}
+        </p>
+      )}
+      <div className="flex items-center justify-end gap-2">
+        <TextLinkButton
+          onClick={() => {
+            editTokenRef.current += 1;
+            setEditing(false);
+            setDraft(toDraft(row));
+            setClassTimes(null);
+            setSaveError(null);
+            onEditDone?.();
+          }}
+          disabled={saving}
+          anchor={tourAttr('assignments-hub.edit-cancel')}
+          tone="quiet"
+        >
+          {t('assignmentsHub.detail.cancel', { defaultValue: 'Cancel' })}
+        </TextLinkButton>
+        <Button
+          type="button"
+          onClick={handleSave}
+          {...tourAttr('assignments-hub.save')}
+          disabled={
+            saving ||
+            (classTimesValue
+              ? windowBackwards(classTimesValue, timedRosters)
+              : !!draft.availability &&
+                closesBeforeOpens(draft.availability.all, [], undefined))
+          }
+          textCase="sentence"
+          size="sm"
+        >
+          {saving
+            ? t('assignmentsHub.detail.saving', {
+                defaultValue: 'Saving…',
+              })
+            : t('assignmentsHub.detail.save', { defaultValue: 'Save' })}
+        </Button>
+      </div>
+    </>
+  );
+  if (onEditDone) return <div className="space-y-3">{editor}</div>;
+
   const isEmptyRoster = rosterRows.length === 0;
 
   return (
@@ -636,7 +794,7 @@ export const AssignmentDetailPane: React.FC<{
                     defaultValue: 'Schoology section',
                   })}
                 {!s.linkedRoster && (
-                  <span className="ml-1 text-slate-400">
+                  <span className="ml-1 text-slate-500">
                     {t('assignmentsHub.detail.sectionNotLinked', {
                       defaultValue: 'Not linked',
                     })}
@@ -681,7 +839,7 @@ export const AssignmentDetailPane: React.FC<{
               </span>
             ))}
             {counts.manual > 0 && (
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-slate-500">
                 {t('assignmentsHub.detail.manualCount', {
                   defaultValue: '{{count}} manual',
                   count: counts.manual,
@@ -692,84 +850,7 @@ export const AssignmentDetailPane: React.FC<{
         )}
         {editing && row.kind !== 'activity-wall' && (
           <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-3">
-            <AssignTargetingSection
-              rosters={matchedRosters}
-              selectedRosterIds={classContext?.selectedRosterIds ?? []}
-              allowModifications={!!classContext}
-              canPickClasses={false}
-              useRosterDefaults={false}
-              value={draft}
-              onChange={setDraft}
-              kind={row.kind}
-              workKind={
-                rowWorkKind(row)
-                  ? { default: 'resource', locked: true }
-                  : undefined
-              }
-              availabilityEachClass={false}
-              readAloudAvailable={readAloudAvailable}
-              speechToTextAvailable={canAccessFeature('speech-to-text')}
-            />
-            {!classContext && (
-              <p className="text-xs text-slate-500">
-                {t('assignmentsHub.detail.classNotResolved', {
-                  defaultValue:
-                    'This assignment is not linked to a class you can modify here, so only the schedule can be changed.',
-                })}
-              </p>
-            )}
-            {postPublishLocales.map((entry) => (
-              <p
-                key={entry.locale}
-                role="status"
-                className="text-xxs text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5"
-              >
-                {t('quizTranslation.assign.advisory.missing', {
-                  count: entry.names.length,
-                  others: entry.names.length - 1,
-                  name: entry.names[0],
-                  language: languageDisplayLabel(entry.locale),
-                })}
-              </p>
-            ))}
-            {saveError && (
-              <p className="text-xs font-medium text-brand-red-primary">
-                {saveError}
-              </p>
-            )}
-            <div className="flex items-center justify-end gap-2">
-              <TextLinkButton
-                onClick={() => {
-                  editTokenRef.current += 1;
-                  setEditing(false);
-                  setDraft(toDraft(row));
-                  setSaveError(null);
-                }}
-                disabled={saving}
-                anchor={tourAttr('assignments-hub.edit-cancel')}
-                tone="quiet"
-              >
-                {t('assignmentsHub.detail.cancel', { defaultValue: 'Cancel' })}
-              </TextLinkButton>
-              <Button
-                type="button"
-                onClick={handleSave}
-                {...tourAttr('assignments-hub.save')}
-                disabled={
-                  saving ||
-                  (!!draft.availability &&
-                    closesBeforeOpens(draft.availability.all, [], undefined))
-                }
-                textCase="sentence"
-                size="sm"
-              >
-                {saving
-                  ? t('assignmentsHub.detail.saving', {
-                      defaultValue: 'Saving…',
-                    })
-                  : t('assignmentsHub.detail.save', { defaultValue: 'Save' })}
-              </Button>
-            </div>
+            {editor}
           </div>
         )}
       </div>

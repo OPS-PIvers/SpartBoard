@@ -2,12 +2,13 @@ import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import {
   PartAReference,
+  PartGateLine,
   PartLabel,
   SelectHint,
 } from '@/components/quiz/QuizItemParts';
 import { isSelectFull, selectLimit } from '@/utils/quizSelectCount';
 import { answerForReference, partAOf } from '@/utils/quizPartReference';
-import { partLetters } from '@/utils/quizPartGroups';
+import { gatedPartLetter, partLetters } from '@/utils/quizPartGroups';
 import React, {
   useCallback,
   useEffect,
@@ -50,6 +51,7 @@ import {
   chosenQuestionIds,
   effectiveChooseCount,
   sectionOfQuestion,
+  sectionChoices,
   servedSectionQuestionIds,
   shuffleWithinSections,
 } from '@/utils/quizSections';
@@ -571,8 +573,8 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
       <SectionDivider
         title={divider.title}
         directions={divider.directions}
-        questions={servedSectionQuestionIds(divider, servedIds)
-          .map((id) => byId.get(id))
+        questions={sectionChoices(divider, servedIds)
+          .map(([first]) => byId.get(first))
           .filter((q): q is QuizPublicQuestion => !!q)}
         chooseCount={
           picks[divider.id]
@@ -581,7 +583,10 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
         }
         onContinue={(picked) => {
           if (picked) {
-            const next = { ...picks, [divider.id]: picked };
+            const ids = sectionChoices(divider, servedIds)
+              .filter(([first]) => picked.includes(first))
+              .flat();
+            const next = { ...picks, [divider.id]: ids };
             setPicks(next);
             saveGamePicks(session.id, myResponse.studentUid, next);
           }
@@ -600,6 +605,7 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
         })}
         stimuli={resolveStimuli(shownQuestion.stimulusIds, session.stimuli)}
         partLetter={partLetters(passOne).get(shownQuestion.id)}
+        gatedLetter={gatedPartLetter(shownQuestion, passOne)}
         partReference={
           <PartAReference
             question={partA}
@@ -729,6 +735,7 @@ const GameQuestion: React.FC<{
   pictureNumbers?: number[];
   stimuli: ReturnType<typeof resolveStimuli>;
   partLetter?: string;
+  gatedLetter?: string;
   partReference?: React.ReactNode;
   draft: string;
   onDraft: (next: string) => void;
@@ -741,6 +748,7 @@ const GameQuestion: React.FC<{
   pictureNumbers,
   stimuli,
   partLetter,
+  gatedLetter,
   partReference,
   draft,
   onDraft,
@@ -809,6 +817,11 @@ const GameQuestion: React.FC<{
           <PromptText text={question.text} />
         )}
       </h2>
+      <PartGateLine
+        show={!!gatedLetter}
+        letter={gatedLetter}
+        className="text-sm text-slate-600"
+      />
 
       {question.type === 'MC' && (
         <AnswerImageReloadArea light>

@@ -42,7 +42,7 @@ const NoteListItem: React.FC<{ entry: NotesListEntry }> = ({ entry }) => (
       )}
       <span className="min-w-0 truncate">{entry.title}</span>
     </span>
-    <span className="mt-0.5 w-full truncate text-xxs text-slate-500">
+    <span className="mt-0.5 w-full truncate text-xxs text-slate-600">
       {entry.meta}
     </span>
   </button>

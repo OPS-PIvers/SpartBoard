@@ -351,7 +351,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
           <div className="space-y-1">
             <label
               htmlFor={`${fieldId}-routine-name`}
-              className="text-xxxs font-black uppercase text-slate-400 ml-1"
+              className="text-xxxs font-black uppercase text-slate-500 ml-1"
             >
               Routine Name
             </label>
@@ -371,7 +371,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
             />
           </div>
           <div className="space-y-1 text-left">
-            <label className="text-xxxs font-black uppercase text-slate-400 ml-1">
+            <label className="text-xxxs font-black uppercase text-slate-500 ml-1">
               Main Icon & Color
             </label>
             <div className="flex gap-2">
@@ -409,7 +409,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-xxxs font-black uppercase text-slate-400 ml-1">
+            <label className="text-xxxs font-black uppercase text-slate-500 ml-1">
               Structure, Audience & Layout
             </label>
             <div className="flex gap-2">
@@ -466,7 +466,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
           <div className="space-y-1">
             <span
               id={`${fieldId}-grade-levels`}
-              className="text-xxxs font-black uppercase text-slate-400 ml-1"
+              className="text-xxxs font-black uppercase text-slate-500 ml-1"
             >
               Grade Levels
             </span>
@@ -503,7 +503,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                     className={`px-2 py-1 rounded-lg text-xxs font-black uppercase transition-all ${
                       isSelected
                         ? 'bg-blue-600 text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
                     {level}
@@ -618,7 +618,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 <div className="flex items-center gap-2 mt-1 bg-white/50 p-1.5 rounded-lg border border-slate-100">
                   <label
                     htmlFor={`${fieldId}-widget-${i}`}
-                    className="text-xxxs font-black text-slate-400 uppercase tracking-widest"
+                    className="text-xxxs font-black text-slate-500 uppercase tracking-widest"
                   >
                     Connect Widget:
                   </label>
@@ -689,7 +689,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 steps: nextSteps,
               });
             }}
-            className="w-full py-2 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 hover:border-blue-400 hover:text-blue-600 transition-all flex items-center justify-center gap-2 text-xxs font-black uppercase"
+            className="w-full py-2 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 hover:border-blue-400 hover:text-blue-600 transition-all flex items-center justify-center gap-2 text-xxs font-black uppercase"
             {...tourAttr('admin.routines.editor-add-step')}
           >
             <PlusCircle size={14} /> Add Template Step

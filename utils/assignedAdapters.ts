@@ -31,12 +31,19 @@ interface Marks {
 }
 
 export const videoActivityAssignedResponse = (
-  r: Pick<VideoActivityResponse, 'classId' | 'classPeriod' | 'completedAt'>
+  r: Pick<
+    VideoActivityResponse,
+    'classId' | 'classPeriod' | 'completedAt' | 'staffEmail'
+  > &
+    Partial<Pick<VideoActivityResponse, 'studentUid'>>
 ): AssignedResponse => ({
+  uid: r.studentUid,
+  submittedAt: r.completedAt,
   classId: r.classId,
   classPeriod: r.classPeriod,
   started: true,
   submitted: r.completedAt != null,
+  ...(r.staffEmail ? { staff: true } : {}),
 });
 
 export function videoActivityAssignedInput(
@@ -58,8 +65,11 @@ export function videoActivityAssignedInput(
 }
 
 export const guidedLearningAssignedResponse = (
-  r: Pick<GuidedLearningResponse, 'classId' | 'classPeriod' | 'completedAt'>
+  r: Pick<GuidedLearningResponse, 'classId' | 'classPeriod' | 'completedAt'> &
+    Partial<Pick<GuidedLearningResponse, 'studentAnonymousId'>>
 ): AssignedResponse => ({
+  uid: r.studentAnonymousId,
+  submittedAt: r.completedAt,
   classId: r.classId,
   classPeriod: r.classPeriod,
   started: true,
@@ -87,13 +97,15 @@ export function guidedLearningAssignedInput(
 export const miniAppAssignedResponse = (
   classId?: string,
   classPeriod?: string,
-  best?: Pick<MiniAppBestAttempt, 'score' | 'maxScore'> | null
+  best?: Pick<MiniAppBestAttempt, 'score' | 'maxScore'> | null,
+  staffEmail?: string
 ): AssignedResponse => ({
   classId,
   classPeriod,
   started: true,
   submitted: true,
   scorePct: pctOf(best?.score, best?.maxScore),
+  ...(staffEmail ? { staff: true } : {}),
 });
 
 export function miniAppAssignedInput(
@@ -115,8 +127,11 @@ export function miniAppAssignedInput(
 }
 
 export const flashcardAssignedResponse = (
-  r: Pick<FlashcardProgress, 'classId' | 'submittedAt' | 'score' | 'total'>
+  r: Pick<FlashcardProgress, 'classId' | 'submittedAt' | 'score' | 'total'>,
+  uid?: string
 ): AssignedResponse => ({
+  uid,
+  submittedAt: r.submittedAt,
   classId: r.classId,
   started: true,
   submitted: r.submittedAt != null,
@@ -141,8 +156,12 @@ export function flashcardAssignedInput(
 }
 
 export const writingAssignedResponse = (
-  r: Pick<WritingResponse, 'classId' | 'status'>
+  r: Pick<WritingResponse, 'classId' | 'status'> &
+    Partial<Pick<WritingResponse, 'studentUid' | 'turnedInAt'>>
 ): AssignedResponse => ({
+  ...(r.status === 'turned-in'
+    ? { uid: r.studentUid, submittedAt: r.turnedInAt ?? null }
+    : {}),
   classId: r.classId,
   started: true,
   submitted: r.status === 'turned-in' || r.status === 'returned',

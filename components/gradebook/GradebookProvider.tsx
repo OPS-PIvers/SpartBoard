@@ -8,7 +8,6 @@ import {
   type GradebookColumnConfig,
   type GradebookHistoryField,
   type GradebookMark,
-  type GradeIndexRow,
   type OverallCell,
   type OverallResult,
 } from '@/utils/gradebook/gradebookCore';
@@ -17,6 +16,7 @@ import {
   buildColumns,
   columnInPeriod,
   periodForDate,
+  rowLookup,
   sortStudents,
   studentName,
 } from '@/utils/gradebook/gradebookModel';
@@ -194,12 +194,7 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
     []
   );
 
-  const rowsByKey = useMemo(() => {
-    const m = new Map<string, GradeIndexRow>();
-    for (const r of source.rows)
-      m.set(gradebookDocId(r.sessionId, r.studentUid), r);
-    return m;
-  }, [source.rows]);
+  const rowOf = useMemo(() => rowLookup(source.rows).row, [source.rows]);
   const marksByKey = useMemo(() => {
     const m = new Map<string, GradebookMark>();
     for (const k of source.marks)
@@ -241,8 +236,8 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
   const computeCell = useCallback(
     (sessionId: string, studentUid: string): GradebookCell => {
       const key = gradebookDocId(sessionId, studentUid);
-      const row = rowsByKey.get(key) ?? null;
       const mark = marksByKey.get(key) ?? null;
+      const row = rowOf(sessionId, studentUid, mark);
       const column = columnById.get(sessionId);
       const config =
         column?.config ??
@@ -266,7 +261,7 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
         published: row ? isPublishedFor(row, mark) : false,
       };
     },
-    [rowsByKey, marksByKey, columnById, settings, now, uid]
+    [rowOf, marksByKey, columnById, settings, now, uid]
   );
   const cells = useMemo(() => {
     const m = new Map<string, GradebookCell>();
@@ -381,7 +376,7 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
       const key = gradebookDocId(sessionId, studentUid);
       const existing = marksByKey.get(key);
       if (existing) return existing;
-      const row = rowsByKey.get(key);
+      const row = rowOf(sessionId, studentUid, null);
       const kind = row?.kind ?? columnById.get(sessionId)?.kind ?? 'quiz';
       return {
         kind,
@@ -400,7 +395,7 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
         updatedAt: 0,
       };
     },
-    [marksByKey, rowsByKey, columnById, uid, rosterId]
+    [marksByKey, rowOf, columnById, uid, rosterId]
   );
 
   const writeMarks = useCallback(

@@ -21,8 +21,9 @@ import {
   type ExtractedImage,
   type RemoteImageFetcher,
 } from '@/utils/quizDocumentImport';
+import { logLmsExportFailure } from '@/utils/import/logLmsExportFailure';
 import { titleFromFileName } from '@/utils/quizDocumentImport/fileKind';
-import { displayFibAnswer } from '@/utils/quizFibBlanks';
+import { formatQuizAnswerText } from '@/utils/assignmentExportShared';
 import {
   EMPTY_BANK_REASON,
   EMPTY_QUIZ_REASON,
@@ -125,6 +126,7 @@ export const CartridgeBankImportModal: React.FC<
       })
       .catch((err: unknown) => {
         if (cancelled) return;
+        logLmsExportFailure(err);
         setRead({
           kind: 'error',
           message:
@@ -191,6 +193,7 @@ export const CartridgeBankImportModal: React.FC<
         questions: bank.questions,
         images: [],
         warnings: [],
+        ...(bank.texts ? { texts: bank.texts } : {}),
       },
       { title: bank.title }
     );
@@ -596,17 +599,17 @@ export const CartridgeBankImportModal: React.FC<
 };
 
 const QuestionList: React.FC<{ bank: CartridgeBank }> = ({ bank }) => (
-  <ol className="mt-2 space-y-2 border-l-2 border-slate-100 pl-3">
+  <ol className="mt-2 space-y-2 pl-3">
     {bank.questions.map((q) => (
       <li key={q.number} className="text-xs text-slate-700">
         <p className="line-clamp-3 whitespace-pre-line">
           <span className="font-bold text-slate-500">{q.number}. </span>
           {q.text || 'No question text'}
         </p>
-        <p className="text-[11px] text-slate-400">
+        <p className="text-[11px] text-slate-500">
           {TYPE_LABEL[q.type] ?? q.type}
           {q.correctAnswer && q.type !== 'free-response'
-            ? ` · Answer: ${displayFibAnswer(q.correctAnswer)}`
+            ? ` · Answer: ${formatQuizAnswerText(q, { answer: q.correctAnswer })}`
             : ''}
         </p>
         {q.warnings.map((w) => (

@@ -7,6 +7,10 @@ export interface PageSkeletonProps {
   layout?: PageSkeletonLayout;
   rail?: boolean;
   toolbar?: boolean;
+  searchBar?: boolean;
+  padded?: boolean;
+  plain?: boolean;
+  rows?: number;
   label?: string;
   className?: string;
 }
@@ -59,19 +63,24 @@ const TableRows: React.FC = () => (
   </>
 );
 
-const ListRows: React.FC = () => (
+const ListRows: React.FC<{ plain: boolean; rows: number }> = ({
+  plain,
+  rows,
+}) => (
   <>
-    {W1.map((w, i) => (
+    {W1.slice(0, rows).map((w, i) => (
       <div
         key={w + i}
-        className="flex items-center gap-3 border-b border-slate-200 py-3.5"
+        className={`flex items-center gap-3 border-b border-slate-200 py-3.5 ${plain ? 'px-3' : ''}`}
       >
-        <Bone className="size-9 shrink-0 rounded-lg" />
+        {!plain && <Bone className="size-9 shrink-0 rounded-lg" />}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Bone className={`h-4 ${w}`} />
           <Bone className={`h-3 ${W2[i]}`} />
         </div>
-        <Bone className="hidden h-8 w-20 rounded-lg sm:block" />
+        <Bone
+          className={plain ? 'size-5' : 'hidden h-8 w-20 rounded-lg sm:block'}
+        />
       </div>
     ))}
   </>
@@ -104,10 +113,28 @@ const Rail: React.FC = () => (
   </div>
 );
 
+export const PageSkeletonRail: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="flex shrink-0 gap-3 overflow-hidden border-b border-slate-200 bg-white px-4 py-4 md:w-64 md:flex-col md:border-b-0 md:border-r md:px-5 md:pb-6"
+  >
+    {['w-36', 'w-32', 'w-40'].map((w) => (
+      <div key={w} className="flex shrink-0 items-center gap-3 md:py-1.5">
+        <Bone className="size-4 shrink-0" />
+        <Bone className={`h-[19.5px] ${w}`} />
+      </div>
+    ))}
+  </div>
+);
+
 export const PageSkeleton: React.FC<PageSkeletonProps> = ({
   layout = 'table',
   rail = false,
   toolbar = true,
+  searchBar = false,
+  padded = true,
+  plain = false,
+  rows = ROWS,
   label = 'Loading',
   className = '',
 }) => (
@@ -118,10 +145,14 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
     className={`flex min-h-0 w-full flex-1 self-stretch overflow-hidden ${className}`}
   >
     {rail && <Rail />}
-    <div className="min-w-0 flex-1 px-4 py-5 sm:px-8" aria-hidden="true">
+    <div
+      className={`min-w-0 flex-1 ${padded ? 'px-4 py-5 sm:px-8' : ''}`}
+      aria-hidden="true"
+    >
       {toolbar && <Toolbar />}
+      {searchBar && <Bone className="mb-4 h-[38px] w-full rounded-lg" />}
       {layout === 'table' && <TableRows />}
-      {layout === 'list' && <ListRows />}
+      {layout === 'list' && <ListRows plain={plain} rows={rows} />}
       {layout === 'cards' && <Cards />}
     </div>
   </div>

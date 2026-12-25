@@ -85,6 +85,23 @@ describe('DoneRow', () => {
     expect(screen.getByText('Strong evidence in #4.')).toBeInTheDocument();
   });
 
+  it('names a flashcard check the same with and without its assignment', () => {
+    const check = item({
+      kind: 'flashcards',
+      row: {
+        assignment: {
+          ...assignment,
+          kind: 'flashcards',
+          flashcardKind: 'check',
+        },
+        state: 'turned-in',
+      },
+    });
+    renderRow({ item: check, gradebook: true });
+    renderRow({ item: { ...check, row: undefined }, gradebook: true });
+    expect(screen.getAllByText(/^Flashcards · Check/)).toHaveLength(2);
+  });
+
   it('says Awaiting grade when nothing is published', () => {
     renderRow({ gradebook: true });
     expect(screen.getByText('Awaiting grade')).toBeInTheDocument();
@@ -105,6 +122,19 @@ describe('DoneRow', () => {
     });
     expect(screen.getByText('Not submitted')).toBeInTheDocument();
     expect(screen.queryByText('Missing')).not.toBeInTheDocument();
+  });
+
+  it('shows a score given for work never submitted out of its total', () => {
+    renderRow({
+      item: item({
+        missing: true,
+        row: { assignment, state: 'missing' },
+        grade: { ...grade, points: 15, max: 25, flags: [], comment: null },
+      }),
+      gradebook: true,
+    });
+    expect(screen.getByText('Not submitted')).toBeInTheDocument();
+    expect(screen.getByText('15/25')).toBeInTheDocument();
   });
 
   it('explains an expired row instead of opening it', () => {

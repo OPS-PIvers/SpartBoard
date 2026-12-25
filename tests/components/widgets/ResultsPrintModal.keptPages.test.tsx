@@ -2,13 +2,19 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuizResponse } from '@/types';
-import type { ResultsPrintJob } from '@/utils/quizStudentReportPrint';
+import {
+  buildResultsPrintHtml,
+  type ResultsPrintJob,
+} from '@/utils/quizStudentReportPrint';
 import type { KeptPageLoader } from '@/utils/paperPageFetch';
 import { ResultsPrintModal } from '@/components/widgets/QuizWidget/components/ResultsPrintModal';
 import { gradeQuestionForResponse } from '@/utils/quizQuestionStats';
 import { applyPreset } from '@/utils/quizResultsPrintPresets';
 import {
   SCAN_QUIZ,
+  hybridBatch,
+  hybridMarkup,
+  hybridResponse,
   scanBatch,
   scanResponse,
 } from '@/tests/utils/fixtures/scanSheetFixture';
@@ -255,5 +261,194 @@ describe('ResultsPrintModal kept pages', () => {
     runGrace();
     expect(revoked).toHaveBeenCalledTimes(4);
     timers.mockRestore();
+  });
+  describe('hybrid responses', () => {
+    const loadBoth = (id: string) =>
+      Promise.resolve(id === 'batch-hybrid' ? hybridBatch() : scanBatch());
+
+    it('loads the written batch and prints its pages after the report', async () => {
+      saveLayout('sheet');
+      const loadPaperBatch = vi.fn((_uid: string, id: string) => loadBoth(id));
+      const load = vi.fn<KeptPageLoader>(blob);
+      const { dialog } = renderModal(
+        [hybridResponse({ responseKey: 'a', keptPages: [1] })],
+        load,
+        { loadPaperBatch }
+      );
+      await settle();
+      expect(loadPaperBatch).toHaveBeenCalledWith('teacher-1', 'batch-hybrid');
+      expect(load).toHaveBeenCalledTimes(1);
+      const [student] = printNow(dialog).students;
+      expect(student.sheet?.hybrid).toBe(true);
+      expect(student.sheet?.batchId).toBe('batch-hybrid');
+      expect(student.sheet?.seat).toBe(4);
+      expect(student.sheet?.questionCount).toBe(0);
+      expect(Object.keys(student.keptPages ?? {})).toEqual(['1']);
+      expect(Object.keys(student.paperWritten ?? {}).sort()).toEqual([
+        'w1',
+        'w2',
+      ]);
+      expect(student.lettered).toBe(false);
+      expect(within(dialog).queryByText(/took this online/)).toBeNull();
+    });
+
+    it('keeps the bubble sheet of a paper response that still names a written batch', async () => {
+      saveLayout('sheet');
+      const paper = scanResponse({ responseKey: 'a' });
+      const stale = {
+        ...paper,
+        paperWrittenBatchId: 'batch-hybrid',
+        paperWrittenSeat: 4,
+      } as QuizResponse;
+      const loadPaperBatch = (_uid: string, id: string) => loadBoth(id);
+      const first = renderModal([paper], vi.fn<KeptPageLoader>(blob), {
+        loadPaperBatch,
+      });
+      await settle();
+      const [before] = printNow(first.dialog).students;
+      first.unmount();
+      printQuizResults.mockReset();
+      const { dialog } = renderModal([stale], vi.fn<KeptPageLoader>(blob), {
+        loadPaperBatch,
+      });
+      await settle();
+      const [after] = printNow(dialog).students;
+      expect(after.sheet?.batchId).toBe('batch-scan');
+      expect(after.sheet?.hybrid).toBeUndefined();
+      expect(after.sheet).toEqual(before.sheet);
+      expect(after.drilldown).toEqual(before.drilldown);
+    });
+
+    it('prints the report alone when the written batch is missing or fails', async () => {
+      saveLayout('sheet');
+      for (const loadPaperBatch of [
+        () => Promise.resolve(null),
+        () => Promise.reject(new Error('offline')),
+      ]) {
+        printQuizResults.mockReset();
+        const { dialog, onError, unmount } = renderModal(
+          [hybridResponse({ responseKey: 'a', keptPages: [1] })],
+          vi.fn<KeptPageLoader>(blob),
+          { loadPaperBatch }
+        );
+        await settle();
+        const job = printNow(dialog);
+        expect(onError).not.toHaveBeenCalled();
+        expect(job.students[0].sheet).toBeUndefined();
+        const html = buildResultsPrintHtml(job, {
+          ...applyPreset('graded-copy'),
+          layout: 'sheet',
+        });
+        expect(html).toContain('data-print-block="student"');
+        expect(html).not.toContain('data-print-block="sheet"');
+        unmount();
+      }
+    });
+
+    it('prints a redrawn written page when the kept page does not load', async () => {
+      saveLayout('sheet');
+      const { dialog } = renderModal(
+        [hybridResponse({ responseKey: 'a', keptPages: [1] })],
+        vi.fn<KeptPageLoader>(() => Promise.resolve(null)),
+        { loadPaperBatch: (_uid: string, id: string) => loadBoth(id) }
+      );
+      await settle();
+      const job = printNow(dialog);
+      expect(job.students[0].keptPages).toEqual({ 1: null });
+      const html = buildResultsPrintHtml(job, {
+        ...applyPreset('graded-copy'),
+        layout: 'sheet',
+      });
+      expect(html).not.toContain('data-scan-page');
+      expect(html).toContain('data-print-block="sheet"');
+      expect(html).toContain('<div class="sheet">');
+    });
+
+    it('draws no markup when image markup is off', async () => {
+      saveLayout('sheet');
+      const { dialog } = renderModal(
+        [
+          hybridResponse({
+            responseKey: 'a',
+            keptPages: [1],
+            markup: { w1: hybridMarkup() },
+          }),
+        ],
+        vi.fn<KeptPageLoader>(blob),
+        { loadPaperBatch: (_uid: string, id: string) => loadBoth(id) }
+      );
+      await settle();
+      const job = printNow(dialog);
+      expect(job.imageMarkup).toBeFalsy();
+      const html = buildResultsPrintHtml(job, {
+        ...applyPreset('graded-copy'),
+        layout: 'sheet',
+      });
+      expect(html).not.toContain('Which gas do plants take in?');
+      expect(html).not.toContain('class="hw-mk"');
+    });
+
+    it('leaves the device answers of a hybrid response unchanged', async () => {
+      saveLayout('sheet');
+      const response = hybridResponse({ responseKey: 'a' });
+      expect(
+        response.answers.some((a) => a.questionId === 'q1' && a.answer)
+      ).toBe(true);
+      const loadPaperBatch = (_uid: string, id: string) => loadBoth(id);
+      flags = {};
+      const off = renderModal([response], vi.fn<KeptPageLoader>(blob), {
+        loadPaperBatch,
+      });
+      await settle();
+      const [before] = printNow(off.dialog).students;
+      off.unmount();
+      printQuizResults.mockReset();
+      flags = { 'paper-kept-pages': true };
+      const { dialog } = renderModal([response], vi.fn<KeptPageLoader>(blob), {
+        loadPaperBatch,
+      });
+      await settle();
+      const [after] = printNow(dialog).students;
+      expect(after.sheet?.hybrid).toBe(true);
+      expect(after.drilldown).toEqual(before.drilldown);
+      expect(after.lettered).toBe(before.lettered);
+    });
+
+    it('with the flag off, prints a hybrid response as a report only', async () => {
+      flags = {};
+      saveLayout('sheet');
+      const loadPaperBatch = vi.fn((_uid: string, id: string) => loadBoth(id));
+      const { dialog } = renderModal(
+        [hybridResponse({ responseKey: 'a', keptPages: [1] })],
+        vi.fn<KeptPageLoader>(blob),
+        { loadPaperBatch }
+      );
+      await settle();
+      expect(loadPaperBatch).not.toHaveBeenCalled();
+      const [student] = printNow(dialog).students;
+      expect(student.sheet).toBeUndefined();
+      expect(student.paperWritten).toBeUndefined();
+    });
+
+    it('prints a paper response beside a hybrid one with each own batch', async () => {
+      saveLayout('sheet');
+      const { dialog } = renderModal(
+        [
+          hybridResponse({ responseKey: 'a' }),
+          scanResponse({ responseKey: 'b' }),
+        ],
+        vi.fn<KeptPageLoader>(blob),
+        {
+          loadPaperBatch: (_uid: string, id: string) => loadBoth(id),
+        }
+      );
+      await settle();
+      const job = printNow(dialog);
+      const hybrid = job.students.find((s) => s.key === 'a');
+      const paper = job.students.find((s) => s.key === 'b');
+      expect(hybrid?.sheet?.batchId).toBe('batch-hybrid');
+      expect(paper?.sheet?.batchId).toBe('batch-scan');
+      expect(paper?.sheet?.hybrid).toBeUndefined();
+    });
   });
 });

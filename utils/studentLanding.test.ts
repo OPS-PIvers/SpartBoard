@@ -9,14 +9,26 @@ import {
   hasResultsReady,
   recentResults,
   resultsHref,
+  EMPTY_LANDING,
   gradebookItems,
   landingRowState,
   partitionLanding,
   periodLabel,
   periodSquare,
+  previewedWork,
   upNextRows,
   workAvailability,
 } from './studentLanding';
+import {
+  DEFAULT_GRADEBOOK_SETTINGS,
+  DEFAULT_PROFICIENCY_SCALE,
+  type GradebookMark,
+  type GradeIndexRow,
+} from '@/utils/gradebook/gradebookCore';
+import {
+  buildStudentGradesPreview,
+  studentGradeRows,
+} from '@/utils/gradebook/studentGrades';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date(2026, 9, 2, 15, 40).getTime();
@@ -253,6 +265,43 @@ describe('landingRowState for projects', () => {
 });
 
 describe('partitionLanding', () => {
+  it('marks a quiz reopened for this student only while the class is closed', () => {
+    const closed = a({
+      sessionId: 'closed',
+      dueAt: NOW - 2 * DAY,
+      closeAt: NOW - DAY,
+    });
+    const open = a({ sessionId: 'open', dueAt: NOW + DAY });
+    const reopenedCheck = {
+      turnIn: 'in-progress' as const,
+      reopened: true,
+      lockedOut: false,
+      resultsOverride: null,
+    };
+    const p = partitionLanding(
+      [closed, open],
+      {
+        [closed.compositeId]: reopenedCheck,
+        [open.compositeId]: reopenedCheck,
+      },
+      NOW
+    );
+    const bySession = Object.fromEntries(
+      p.work.map((r) => [r.assignment.sessionId, r])
+    );
+    expect(bySession.closed).toMatchObject({
+      state: 'in-progress',
+      reopened: true,
+    });
+    expect(bySession.open.reopened).toBeUndefined();
+    const notReopened = partitionLanding(
+      [closed],
+      { [closed.compositeId]: { ...reopenedCheck, reopened: false } },
+      NOW
+    );
+    expect(notReopened.work).toEqual([]);
+  });
+
   it('sorts Missing still open first, then by due date, then no due date', () => {
     const later = a({ sessionId: 'later', dueAt: NOW + 3 * DAY });
     const none = a({ sessionId: 'none' });
@@ -513,6 +562,36 @@ describe('gradebookItems', () => {
       ['new', false],
       ['old', false],
     ]);
+  });
+});
+
+describe('gradebookItems for an Excused student', () => {
+  it('does not call closed work Missing', () => {
+    const closed = a({
+      sessionId: 'x1',
+      channel: 'ended',
+      dueAt: NOW - 5 * DAY,
+      closeAt: NOW - 5 * DAY,
+    });
+    const p = partitionLanding([closed], checked(closed, 'not-started'), NOW);
+    const missing = (status: 'excluded' | 'hidden') =>
+      gradebookItems(p, [
+        {
+          kind: 'quiz',
+          sessionId: 'x1',
+          title: 'T',
+          dueAt: NOW - 5 * DAY,
+          status,
+          points: null,
+          max: null,
+          pct: null,
+          flags: [],
+          comment: null,
+          updatedAt: 0,
+        },
+      ]).map((i) => i.missing);
+    expect(missing('hidden')).toEqual([true]);
+    expect(missing('excluded')).toEqual([false]);
   });
 });
 
@@ -816,5 +895,235 @@ describe('published results shortcuts', () => {
       },
     };
     expect(hasResultsReady(writing, hiddenChecks, NOW)).toBe(false);
+  });
+});
+
+describe('partitionLanding once the class is closed', () => {
+  const gated = (closedAt: number | null) =>
+    a({
+      sessionId: 's1',
+      attemptLimit: 3,
+      periodGate: {
+        accessMode: 'assessment',
+        periodKeys: ['c1'],
+        periodAccess: {
+          c1: {
+            state: 'closed',
+            openAt: null,
+            closeAt: null,
+            closedAt,
+            bellPeriodId: null,
+            verified: true,
+            label: 'P1',
+          },
+        },
+        studentAccess: { back: NOW + DAY },
+      },
+    });
+
+  it('lists submitted work as submitted, not as another attempt', () => {
+    const row = gated(NOW - 1);
+    const p = partitionLanding([row], checked(row, 'turned-in'), NOW, 's1');
+    expect(p.done.map((r) => r.state)).toEqual(['turned-in']);
+    expect(p.work).toEqual([]);
+  });
+
+  it('keeps the attempt for a student let back in, or a class not opened yet', () => {
+    const closed = gated(NOW - 1);
+    const letIn = partitionLanding(
+      [closed],
+      checked(closed, 'turned-in'),
+      NOW,
+      'back'
+    );
+    expect(letIn.work.map((r) => r.state)).toEqual(['retake']);
+    const ready = gated(null);
+    const waiting = partitionLanding(
+      [ready],
+      checked(ready, 'turned-in'),
+      NOW,
+      's1'
+    );
+    expect(waiting.work.map((r) => r.state)).toEqual(['retake']);
+  });
+});
+
+describe('the teacher preview and the student page list the same work', () => {
+  const mark = (over: Partial<GradebookMark>): GradebookMark => ({
+    kind: 'quiz',
+    sessionId: 's',
+    studentUid: 'u',
+    ownerUid: 't',
+    editorUids: [],
+    rosterIds: ['r'],
+    override: null,
+    comment: null,
+    flags: [],
+    suppressedAuto: [],
+    publishOverride: null,
+    updatedAt: 0,
+    ...over,
+  });
+  interface Case {
+    id: string;
+    turnIn: 'turned-in' | 'in-progress' | 'not-started';
+    dueAt: number;
+    closeAt: number | null;
+    mark?: Partial<GradebookMark>;
+    shown: 'missing' | 'plain' | 'no';
+  }
+  const cases: Case[] = [
+    {
+      id: 'later',
+      turnIn: 'not-started',
+      dueAt: NOW + DAY,
+      closeAt: NOW + 2 * DAY,
+      shown: 'no',
+    },
+    {
+      id: 'started',
+      turnIn: 'in-progress',
+      dueAt: NOW + DAY,
+      closeAt: NOW + 2 * DAY,
+      shown: 'no',
+    },
+    {
+      id: 'late-open',
+      turnIn: 'not-started',
+      dueAt: NOW - DAY,
+      closeAt: NOW + DAY,
+      shown: 'no',
+    },
+    {
+      id: 'closed',
+      turnIn: 'not-started',
+      dueAt: NOW - 2 * DAY,
+      closeAt: NOW - DAY,
+      shown: 'missing',
+    },
+    {
+      id: 'flag-removed',
+      turnIn: 'not-started',
+      dueAt: NOW - 3 * DAY,
+      closeAt: NOW - DAY,
+      mark: { suppressedAuto: ['missing'] },
+      shown: 'missing',
+    },
+    {
+      id: 'given-score',
+      turnIn: 'not-started',
+      dueAt: NOW - 4 * DAY,
+      closeAt: NOW - DAY,
+      mark: { override: { points: 15, at: 1 } },
+      shown: 'missing',
+    },
+    {
+      id: 'excused',
+      turnIn: 'not-started',
+      dueAt: NOW - 5 * DAY,
+      closeAt: NOW - DAY,
+      mark: { flags: ['excused'] },
+      shown: 'plain',
+    },
+    {
+      id: 'submitted',
+      turnIn: 'turned-in',
+      dueAt: NOW - 6 * DAY,
+      closeAt: NOW - DAY,
+      shown: 'plain',
+    },
+  ];
+  const rows = cases.map((c): GradeIndexRow => ({
+    kind: 'video-activity',
+    sessionId: c.id,
+    studentUid: 'u',
+    ownerUid: 't',
+    editorUids: [],
+    rosterIds: ['r'],
+    classIds: ['c1'],
+    title: `${c.id} - Dec 24, 7:14 AM`,
+    studentTitle: c.id,
+    rawPct: null,
+    points: null,
+    max: 25,
+    state: c.turnIn === 'turned-in' ? 'awaiting-grade' : 'not-attempted',
+    submittedAt: c.turnIn === 'turned-in' ? c.dueAt - 1 : null,
+    dueAt: c.dueAt,
+    openAt: null,
+    closeAt: c.closeAt,
+    createdAt: 0,
+    attempts: [],
+    targetEvidence: [],
+    published: true,
+    assigned: true,
+    ...(c.turnIn === 'not-started' ? { unopened: true as const } : {}),
+    updatedAt: 0,
+  }));
+  const grades = studentGradeRows(
+    buildStudentGradesPreview({
+      rows,
+      marksBySession: Object.fromEntries(
+        cases.flatMap((c) =>
+          c.mark
+            ? [
+                [
+                  c.id,
+                  mark({
+                    ...c.mark,
+                    kind: 'video-activity',
+                    sessionId: c.id,
+                  }),
+                ],
+              ]
+            : []
+        )
+      ),
+      columnsBySession: {},
+      settings: DEFAULT_GRADEBOOK_SETTINGS,
+      scale: DEFAULT_PROFICIENCY_SCALE,
+      now: NOW,
+    })
+  );
+  const view = (items: ReturnType<typeof gradebookItems>) =>
+    items.map((i) => ({
+      id: i.sessionId,
+      title: i.title,
+      missing: i.missing,
+      status: i.grade?.status ?? null,
+      points: i.grade?.points ?? null,
+    }));
+
+  it('matches item for item', () => {
+    const listed = cases.map((c) =>
+      a({
+        kind: 'video-activity',
+        compositeId: `video-activity:${c.id}`,
+        sessionId: c.id,
+        title: c.id,
+        dueAt: c.dueAt,
+        closeAt: c.closeAt ?? undefined,
+      })
+    );
+    const checks = Object.assign(
+      {},
+      ...listed.map((row, i) => checked(row, cases[i].turnIn))
+    ) as TurnInMap;
+    const real = view(
+      gradebookItems(partitionLanding(listed, checks, NOW), grades)
+    );
+    const preview = view(
+      gradebookItems(EMPTY_LANDING, grades, previewedWork(rows, NOW))
+    );
+    expect(preview).toEqual(real);
+    expect(preview.map((i) => [i.id, i.missing])).toEqual(
+      cases
+        .filter((c) => c.shown !== 'no')
+        .sort(
+          (x, y) =>
+            Number(y.shown === 'missing') - Number(x.shown === 'missing') ||
+            y.dueAt - x.dueAt
+        )
+        .map((c) => [c.id, c.shown === 'missing'])
+    );
   });
 });

@@ -1,0 +1,2 @@
+- [ ] **PT-569 🤖 Plan self-building admin widget settings.** Replace the 48 hand-built `*ConfigurationPanel.tsx` files with one screen that builds itself from a schema. After PT-568. You lean yes (2026-12-24), but no code moves until you've approved a plan.
+  > Do not change any code. For PT-569, survey the *ConfigurationPanel.tsx files and which ones a schema-driven screen could replace, then grill me on it. Write the plan in docs/plans/ and, once I approve it, file the slices in the agent backlog and delete PT-569.

@@ -60,6 +60,7 @@ import { attemptLabel } from './deleteAttemptMenu';
 import { deleteQuizAttempt } from '@/utils/deleteQuizAttempt';
 import { setQuizStudentPaused } from '@/utils/quizStudentPause';
 import { getServerNow } from '@/utils/serverTime';
+import { QuizMakeUp } from '../QuizMakeUp';
 import { ReopenStudentsDialog } from '../ReopenStudentsDialog';
 import { buildReopenOptions } from './reopenOptions';
 import {
@@ -101,6 +102,7 @@ import { GameBoard } from '@/components/widgets/QuizWidget/components/game/GameB
 import { useServerNow } from '@/hooks/useServerNow';
 import { readGameClock, summarizeGameBoard } from '@/utils/quizGame';
 import { StatusBuckets, BucketKey } from './StatusBuckets';
+import { rosterListOrder } from './monitorUtils';
 import { StudentNamesList } from './StudentNamesList';
 import { OpenPartControl } from './OpenPartControl';
 import { openQuizPart } from './openPart';
@@ -124,10 +126,13 @@ import {
   deriveAssignedStatus,
   heldStudents,
   quizAssignedInput,
+  quizAssignedResponse,
+  submittedTimes,
   type AssignedClass,
   type ClassStatus,
 } from '@/utils/assignedStatus';
-import { HeldStudentsDialog } from '@/components/common/library/assigned/HeldStudents';
+import { runClassIds } from '@/utils/resolveAssignmentTargets';
+import { AssignedHeldDialog } from '@/components/common/library/assigned/HeldStudents';
 import {
   CLOSE_ALL_LABEL,
   confirmCloseAll,
@@ -163,6 +168,7 @@ import {
 } from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
 import { Spinner } from '@/components/common/Spinner';
+import type { SupportActors } from '@/utils/supportStaff/contract';
 
 const isMissingAttempt = (err: unknown): boolean => {
   const code = (err as { code?: unknown } | null)?.code;
@@ -205,6 +211,7 @@ export interface QuizLiveMonitorProps {
   liveScoreboardLink?: LiveScoreboardLink;
   assessmentOnly?: boolean;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
+  supportActors?: SupportActors | null;
   localizedFibAnswers?: LocalizedFibAnswers | null;
   lenientFibLocales?: readonly string[] | null;
   overridesByStudentUid?: Record<string, StudentOverride> | null;
@@ -214,13 +221,15 @@ export interface QuizLiveMonitorProps {
   responsesLoaded?: boolean;
   loadPaperBatch?: LoadPaperBatch;
   assignedTab?: { assignment: QuizAssignment; lifecycle: QuizLifecycle } | null;
-  pageViews?: React.ReactNode;
+  assignmentPage?: boolean;
+  initialClass?: string | null;
   reopenPicker?: {
+    classKey?: string | null;
     onClose: () => void;
     onDone: () => void;
     onStart: () => Promise<void>;
     onAbort: () => Promise<void>;
-    onConfirm: (uids: string[]) => Promise<void>;
+    onConfirm: (uids: string[], until: number) => Promise<void>;
   } | null;
 }
 
@@ -297,6 +306,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     liveScoreboardLink,
     assessmentOnly: assessmentOnlyProp = false,
     overridesBySourcedId = null,
+    supportActors = null,
     localizedFibAnswers = null,
     lenientFibLocales = null,
     overridesByStudentUid = null,
@@ -307,7 +317,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     reopenPicker = null,
     loadPaperBatch,
     assignedTab = null,
-    pageViews,
+    assignmentPage = false,
+    initialClass = null,
   } = props;
   const assessmentOnly = assessmentOnlyProp || !isReviewGame(session);
   const fibGrading = useMemo<FibGradingContext>(
@@ -391,8 +402,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [printSeats]
   );
   const reopenOptions = useMemo(
-    () => buildReopenOptions(data.allNames, data.allNotJoined, session),
-    [data.allNames, data.allNotJoined, session]
+    () =>
+      buildReopenOptions(
+        data.allNames,
+        data.allNotJoined,
+        session,
+        reopenPicker?.classKey
+      ),
+    [data.allNames, data.allNotJoined, session, reopenPicker?.classKey]
   );
 
   const absentCount = data.notJoined.filter((s) => s.absent).length;
@@ -482,6 +499,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     !outward.locked;
   const [liveViewKey, setLiveViewKey] = useState<string | null>(null);
   const [heldNotice, setHeldNotice] = useState<{
+    classKey: string | null;
     classLabel: string | null;
     hold: PassHold;
   } | null>(null);
@@ -580,6 +598,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     (hold: PassHold, key: string | null) => {
       if (heldStudents(hold, Date.now()).length === 0) return;
       setHeldNotice({
+        classKey: key,
         classLabel: key ? (periodLabels?.[key]?.label ?? null) : null,
         hold,
       });
@@ -595,7 +614,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const assignedNow = useServerNow(assignedOn ? 10_000 : null);
   const noticeHold = session.passHold ?? heldNotice?.hold ?? null;
   const noticeStudents = heldNotice
-    ? heldStudents(noticeHold, assignedNow)
+    ? heldStudents(
+        noticeHold,
+        assignedNow,
+        submittedTimes(responses.map(quizAssignedResponse))
+      ).filter((s) => s.uid in heldNotice.hold.students)
     : [];
   const featurePermissions = authContext?.featurePermissions;
   const assigned = useMemo(
@@ -641,7 +664,15 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     setDefaultedFor(session.id);
     setLocalClassKey('');
     const { kind, classKey } = assigned.action;
-    if (
+    const asked =
+      perClassBar && initialClass
+        ? assigned.classes.find(
+            (c) =>
+              c.key === initialClass || periodNameFor(c.key) === initialClass
+          )
+        : undefined;
+    if (asked) pickClass(asked.key);
+    else if (
       perClassBar &&
       classKey &&
       (kind === 'open' || kind === 'resume' || kind === 'monitor')
@@ -683,6 +714,25 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       extendMs: EXTEND_MS,
     };
 
+  const closeOffersMakeUp =
+    assignmentPage &&
+    !!assignedAssignment?.periodAccess &&
+    !assignedAssignment.paper &&
+    assignedAssignment.mode !== 'view-only';
+  const [closing, setClosing] = useState<{ key: string | null } | null>(null);
+  const closingKey =
+    closing?.key ?? Object.keys(assignedAssignment?.periodAccess ?? {})[0];
+  const closeForMakeUp = async () => {
+    if (!closing) return;
+    try {
+      await classActions.closeClass(closing.key);
+      outward.audit('Close class', VIEW_AS_WRITES.end);
+    } catch (err) {
+      logError('QuizLiveMonitor.makeUpClose', err);
+      addToast('Could not close the class. Try again.', 'error');
+      throw err;
+    }
+  };
   const confirmClose = (name: string | null) =>
     showConfirm(
       name
@@ -699,19 +749,21 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     key: string | null,
     name: string | null
   ): AssignedBarAction[] => {
+    const shown = assignmentPage ? null : name;
     const open: AssignedBarAction = {
       kind: 'open',
-      label: name ? `Open for ${name}` : 'Open',
+      label: shown ? `Open for ${shown}` : 'Open',
       primary: true,
       anchor: tourTypeAttr('quiz-monitor.period-start', 'quiz'),
       onClick: () => startPeriods(() => classActions.openClass(key)),
     };
     const close = (primary: boolean): AssignedBarAction => ({
       kind: 'close',
-      label: name ? `Close ${name}` : 'Close',
-      primary,
+      label: shown ? `Close ${shown}` : 'Close',
+      primary: primary && !assignmentPage,
       anchor: tourTypeAttr('quiz-monitor.class-close', 'quiz'),
       onClick: async () => {
+        if (closeOffersMakeUp) return setClosing({ key });
         if (!(await confirmClose(name))) return;
         outward.audit('Close class', VIEW_AS_WRITES.end);
         await runPeriod(() => classActions.closeClass(key));
@@ -744,7 +796,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         return [
           {
             kind: 'reopen',
-            label: name ? `Reopen for ${name}` : 'Reopen',
+            label: shown ? `Reopen for ${shown}` : 'Reopen',
             primary: true,
             anchor: tourTypeAttr('quiz-monitor.class-reopen', 'quiz'),
             onClick: () => startPeriods(() => classActions.reopenClass(key)),
@@ -766,7 +818,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       return 'Late';
     if (c.status === 'open' && c.closesAt != null)
       return `Open until ${formatClock(c.closesAt)}`;
-    if (pageViews && c.status === 'ready')
+    if (assignmentPage && c.status === 'ready')
       return c.inSession ? 'In class now' : '';
     return CLASS_STATUS_WORD[c.status];
   };
@@ -1107,7 +1159,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   const sessionEnded = session.status === 'ended';
   const handleReopenPicked = useCallback(
-    async (keys: string[]) => {
+    async (keys: string[], until: number) => {
       if (!reopenPicker) return;
       const wanted = new Set(keys);
       const picks = reopenOptions.filter((o) => wanted.has(o.key));
@@ -1129,7 +1181,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           (_, i) => outcomes[i].status === 'fulfilled'
         );
         if (reopened.length === 0) throw new Error('No student reopened');
-        await reopenPicker.onConfirm(reopened.map((p) => p.uid));
+        await reopenPicker.onConfirm(
+          reopened.map((p) => p.uid),
+          until
+        );
         if (failed.length > 0)
           addToast(
             `Could not reopen for ${failed.length} student${failed.length === 1 ? '' : 's'}.`,
@@ -1467,11 +1522,35 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           onConfirm={handleReopenPicked}
         />
       )}
+      {closing && assignedAssignment && closingKey && (
+        <QuizMakeUp
+          assignment={assignedAssignment}
+          classKey={closingKey}
+          classLabel={
+            assigned?.classes.find((c) => c.key === closingKey)?.label ??
+            assignedAssignment.quizTitle
+          }
+          rosters={rosters}
+          close={closeForMakeUp}
+          onDone={(closed) => {
+            setClosing(null);
+            if (closed) onBack?.();
+          }}
+        />
+      )}
       {heldNotice && noticeStudents.length > 0 && assignedAssignment && (
-        <HeldStudentsDialog
+        <AssignedHeldDialog
+          run={{
+            id: assignedAssignment.id,
+            classIds: runClassIds(assignedAssignment, rosters),
+            targetMode: assignedAssignment.targetMode,
+            targetStudents: assignedAssignment.targetStudents,
+          }}
+          classKey={heldNotice.classKey}
           classLabel={heldNotice.classLabel}
+          periodAccess={assignedAssignment.periodAccess}
+          rosters={rosters}
           students={noticeStudents}
-          names={data.byStudentUid}
           accent={LIBRARY_HEADER_ACCENTS.quiz}
           edit={
             authContext?.user?.uid === assignedAssignment.teacherUid
@@ -1518,7 +1597,15 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         <Suspense fallback={null}>
           <LiveViewPanel
             session={session}
-            students={data.byBucket.inProgress}
+            students={Object.values(
+              rosterListOrder(
+                data.byBucket.inProgress,
+                'inProgress',
+                config,
+                session,
+                liveViewKey
+              )
+            ).flat()}
             studentKey={liveViewKey}
             onSelect={setLiveViewKey}
             onClose={() => setLiveViewKey(null)}
@@ -1537,7 +1624,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         }
         classStatus={assignedOn ? headerClassStatus : undefined}
         hidePill={
-          !!pageViews &&
+          assignmentPage &&
           (headerClassStatus === 'ready' || headerClassStatus === 'scheduled')
         }
         onBack={
@@ -1556,7 +1643,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         accent={LIBRARY_HEADER_ACCENTS[tourType]}
         paddingRight={liveScoreboardLink ? 40 : undefined}
       />
-      {screen.name === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"
@@ -1825,6 +1911,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                     : undefined
                 }
                 overridesBySourcedId={overridesBySourcedId}
+                supportActors={supportActors}
                 targetRefKeyByStudentUid={data.targetRefKeyByStudentUid}
                 boardViewChip={!!assignmentSettings}
                 onLiveView={

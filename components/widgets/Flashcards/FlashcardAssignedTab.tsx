@@ -5,8 +5,6 @@ import type { ClassRoster, FlashcardAssignment } from '@/types';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { useAuth } from '@/context/useAuth';
 import { RunAssignedTab } from '@/components/common/library/assigned/RunAssignedTab';
-import { flashcardSettings } from '@/components/common/library/assigned/assignmentSettings';
-import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
 import {
   flashcardAssignedInput,
   flashcardAssignedResponse,
@@ -18,8 +16,8 @@ import {
 import { flashcardAssignmentSubtitle } from './utils/flashcardAssignmentRow';
 
 export interface FlashcardAssignedHandlers {
-  onMonitor: (a: FlashcardAssignment) => void;
-  onResults: (a: FlashcardAssignment) => void;
+  onMonitor: (a: FlashcardAssignment, classKey?: string | null) => void;
+  onResults: (a: FlashcardAssignment, classKey?: string | null) => void;
   onPublish: (a: FlashcardAssignment) => void;
   menu: (a: FlashcardAssignment) => LibraryMenuAction[];
 }
@@ -39,12 +37,15 @@ const isCheck = (a: FlashcardAssignment) => a.kind === 'check';
 
 const toResponses = (_a: FlashcardAssignment, docs: DocumentData[]) =>
   docs.map((d) =>
-    flashcardAssignedResponse({
-      classId: d.classId as string,
-      submittedAt: d.submittedAt as number | undefined,
-      score: d.score as number | undefined,
-      total: d.total as number | undefined,
-    })
+    flashcardAssignedResponse(
+      {
+        classId: d.classId as string,
+        submittedAt: d.submittedAt as number | undefined,
+        score: d.score as number | undefined,
+        total: d.total as number | undefined,
+      },
+      d.docId as string
+    )
   );
 
 export const FlashcardAssignedTab: React.FC<FlashcardAssignedTabProps> = ({
@@ -60,14 +61,9 @@ export const FlashcardAssignedTab: React.FC<FlashcardAssignedTabProps> = ({
   onBulkPublish,
 }) => {
   const { canAccessFeature } = useAuth();
-  const gates = useQuizRuleGates();
   return (
     <RunAssignedTab<FlashcardAssignment>
-      split={
-        canAccessFeature('assignment-page')
-          ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
-          : undefined
-      }
+      page={canAccessFeature('assignment-page')}
       makeUp={
         canAccessFeature('assignment-page')
           ? { kind: 'flashcards', accent: LIBRARY_HEADER_ACCENTS.flashcards }
@@ -97,7 +93,6 @@ export const FlashcardAssignedTab: React.FC<FlashcardAssignedTabProps> = ({
       publishes={isCheck}
       submits={isCheck}
       footerLead={flashcardAssignmentSubtitle}
-      settingsOf={(a) => flashcardSettings(a, gates)}
       onBulkDelete={onBulkDelete}
       onBulkPublish={onBulkPublish}
     />

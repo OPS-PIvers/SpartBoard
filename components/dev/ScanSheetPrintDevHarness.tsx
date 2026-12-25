@@ -11,6 +11,9 @@ import {
   SCAN_QUIZ,
   bubbleBatch,
   bubbleResponse,
+  hybridBatch,
+  hybridMarkup,
+  hybridResponse,
   scanBatch,
   scanMarkup,
   scanResponse,
@@ -78,7 +81,11 @@ function readParams() {
   };
   return {
     sheet:
-      q.get('sheet') === 'bubble' ? ('bubble' as const) : ('written' as const),
+      q.get('sheet') === 'bubble'
+        ? ('bubble' as const)
+        : q.get('sheet') === 'hybrid'
+          ? ('hybrid' as const)
+          : ('written' as const),
     students: Math.max(1, num('students', 30)),
     missing: num('missing', 0),
     onePage: q.get('onePage') === '1',
@@ -109,7 +116,16 @@ function buildFixture(p: ReturnType<typeof readParams>): Fixture {
     );
     const keeps =
       i >= p.students - p.missing ? [] : p.onePage && i === 0 ? [1] : [1, 2];
-    if (p.sheet === 'bubble') {
+    if (p.sheet === 'hybrid') {
+      responses.push(
+        hybridResponse({
+          responseKey: key,
+          period,
+          keptPages: keeps.filter((n) => n === 1),
+          markup: { w1: hybridMarkup() },
+        })
+      );
+    } else if (p.sheet === 'bubble') {
       responses.push(
         bubbleResponse({
           responseKey: key,
@@ -128,6 +144,8 @@ function buildFixture(p: ReturnType<typeof readParams>): Fixture {
     }
   }
   names.set('paper-01', 'Maya Okafor');
+  if (p.sheet === 'hybrid')
+    return { quiz: SCAN_QUIZ, batch: hybridBatch(), responses, names };
   return p.sheet === 'bubble'
     ? { quiz: BUBBLE_QUIZ, batch: bubbleBatch(), responses, names }
     : { quiz: SCAN_QUIZ, batch: scanBatch(), responses, names };

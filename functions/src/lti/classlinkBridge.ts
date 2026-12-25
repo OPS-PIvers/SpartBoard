@@ -162,6 +162,35 @@ export async function oneRosterUidsByEmail(
   return out;
 }
 
+export async function oneRosterUidsByUniqueEmail(
+  classlink: ClasslinkCredentials,
+  classlinkClassId: string,
+  hmacSecret: string
+): Promise<Map<string, string>> {
+  const students = await classroomAddonNet.fetchClassStudents(
+    classlink.tenantUrl,
+    classlink.clientId,
+    classlink.clientSecret,
+    classlinkClassId
+  );
+  const out = new Map<string, string>();
+  const shared = new Set<string>();
+  for (const s of students) {
+    const email = (s.email ?? '').toLowerCase();
+    if (!email || shared.has(email)) continue;
+    const uid = s.sourcedId
+      ? computeStudentUid(s.sourcedId, hmacSecret, DEFAULT_CLASSLINK_ORG_ID)
+      : null;
+    if (uid === null || (out.has(email) && out.get(email) !== uid)) {
+      out.delete(email);
+      shared.add(email);
+      continue;
+    }
+    out.set(email, uid);
+  }
+  return out;
+}
+
 async function persistSticky(
   db: admin.firestore.Firestore,
   subUid: string,

@@ -162,6 +162,67 @@ export function pickAttemptNumber(
   return top.closed ? top.n + 1 : top.n;
 }
 
+export const EARLIER_SUBMISSIONS_FIELD = 'earlierSubmissions';
+export const COPY_BYTE_BUDGET = 800_000;
+
+const listedScore = (
+  entries: unknown,
+  n: number
+): { points: unknown; max: unknown; state: unknown } | null => {
+  if (!Array.isArray(entries)) return null;
+  const hit = (entries as IndexAttempt[]).find((a) => a?.n === n);
+  return hit ? { points: hit.points, max: hit.max, state: hit.state } : null;
+};
+
+export function earlierSubmissionsFor(
+  prev: Doc | undefined,
+  next: Doc,
+  n: number,
+  replacedAt: number,
+  scores: unknown,
+  resubmittedAfterUnlock: boolean
+): Doc[] {
+  const raw: unknown = prev?.[EARLIER_SUBMISSIONS_FIELD];
+  const kept = Array.isArray(raw)
+    ? raw.filter((e): e is Doc => !!e && typeof e === 'object')
+    : [];
+  if (!prev || !attemptHasAnswers(prev)) return kept;
+  const prevAt = trustedTurnInMs(prev, 'submittedAt');
+  const nextAt = trustedTurnInMs(next, 'submittedAt');
+  if (prevAt === null || nextAt === null || prevAt === nextAt) return kept;
+  if (!resubmittedAfterUnlock && !unlockedSince(next, prevAt)) return kept;
+  if (stableStringify(prev.answers) === stableStringify(next.answers))
+    return kept;
+  if (kept.some((e) => trustedTurnInMs(e, 'submittedAt') === prevAt))
+    return kept;
+  const eventAt = typeof prev.eventAt === 'number' ? prev.eventAt : replacedAt;
+  const score = listedScore(scores, n);
+  return [
+    ...kept,
+    {
+      ...attemptCopy(prev, n, eventAt),
+      replacedAt,
+      ...(score ? { attemptScore: score } : {}),
+    },
+  ];
+}
+
+function unlockedSince(next: Doc, prevAt: number): boolean {
+  const unlockedAt = toMillis(next.unlockedAt);
+  return unlockedAt !== null && unlockedAt > prevAt;
+}
+
+const utf8Bytes = (value: unknown): number =>
+  Buffer.byteLength(JSON.stringify(value), 'utf8');
+
+export function withinCopyBudget(copy: Doc, earlier: Doc[]): Doc[] {
+  const base = utf8Bytes(copy);
+  const fitted = [...earlier];
+  while (fitted.length > 0 && base + utf8Bytes(fitted) > COPY_BYTE_BUDGET)
+    fitted.shift();
+  return fitted;
+}
+
 export type SaveResult = 'written' | 'newer' | 'skipped';
 
 async function saveAttempt(
@@ -212,9 +273,30 @@ async function saveAttempt(
     if (prev?.closed === true) return 'newer';
     if (typeof prev?.eventAt === 'number' && prev.eventAt > w.eventAt)
       return 'newer';
-    tx.set(attemptRef, {
+    const copy: Doc = {
       ...attemptCopy(data, target, w.eventAt),
-      ...(close || prev?.closed === true ? { closed: true } : {}),
+      ...(close ? { closed: true } : {}),
+    };
+    const earlier = earlierSubmissionsFor(
+      prev,
+      data,
+      target,
+      w.eventAt,
+      list.data()?.attempts,
+      w.before?.unlocked === true && !isCompleted(w.before)
+    );
+    const fitted = withinCopyBudget(copy, earlier);
+    if (fitted.length < earlier.length) {
+      logger.warn('quizAttemptHistory: earlier submissions trimmed', {
+        sessionId: w.sessionId,
+        responseKey: w.responseKey,
+        n: target,
+        dropped: earlier.length - fitted.length,
+      });
+    }
+    tx.set(attemptRef, {
+      ...copy,
+      ...(fitted.length > 0 ? { [EARLIER_SUBMISSIONS_FIELD]: fitted } : {}),
     });
     if (score) {
       const entries: unknown = list.data()?.attempts;

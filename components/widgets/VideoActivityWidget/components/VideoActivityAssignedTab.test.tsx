@@ -1,3 +1,4 @@
+import { openAssignedPage } from '@/components/common/library/assigned/assignedPlace';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fireEvent,
@@ -160,6 +161,34 @@ describe('VideoActivityAssignedTab', () => {
       .filter((t) => t.startsWith('menu:'))
       .map((t) => t.slice(5));
 
+  it('names the class, not the timed video name, under an open run', () => {
+    render(
+      <VideoActivityAssignedTab
+        assignments={[
+          base({
+            id: 'a1',
+            className: 'Cells - Dec 24, 7:14 AM',
+            periodNames: ['Period 2'],
+            sessionSettings: {
+              autoPlay: false,
+              requireCorrectAnswer: false,
+              allowSkipping: false,
+            },
+          }),
+        ]}
+        loading={false}
+        rosters={[]}
+        lifecycle={lifecycle}
+        emptyTitle="Nothing active"
+        emptySub="Assign a video activity from the Library."
+        page
+        {...handlers()}
+      />
+    );
+    expect(screen.getAllByText(/Open in Period 2/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/7:14/)).toBeNull();
+  });
+
   it('an open row menu holds whole-assignment items only', () => {
     renderTab([base({ id: 'a1' })]);
     expect(menuOf('Cells')).toEqual([
@@ -170,6 +199,46 @@ describe('VideoActivityAssignedTab', () => {
     ]);
     fireEvent.click(screen.getByText('panel:Close'));
     expect(actions.closeAll).toHaveBeenCalled();
+  });
+
+  it('opens the monitor on the class of the row it was selected on', () => {
+    openAssignedPage('video-activity', 'a1');
+    const h = handlers();
+    const open = (label: string) => ({
+      state: 'open' as const,
+      openAt: null,
+      closeAt: null,
+      bellPeriodId: null,
+      verified: true,
+      label,
+    });
+    render(
+      <VideoActivityAssignedTab
+        assignments={[
+          base({
+            id: 'a1',
+            periodAccess: { p1: open('P1'), p2: open('P2') },
+            sessionSettings: {
+              autoPlay: false,
+              requireCorrectAnswer: false,
+              allowSkipping: false,
+            },
+          }),
+        ]}
+        loading={false}
+        rosters={[]}
+        lifecycle={lifecycle}
+        emptyTitle="Nothing active"
+        emptySub="Assign a video activity from the Library."
+        page
+        {...h}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Monitor, P2' }));
+    expect(h.onMonitor).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a1' }),
+      'p2'
+    );
   });
 
   it('an all-closed row drops links and settings and offers one publish item', () => {
@@ -304,5 +373,33 @@ describe('VideoActivityAssignedTab', () => {
       }),
     ]);
     expect(await screen.findByText('Grade (1)')).toBeTruthy();
+  });
+});
+
+describe('VideoActivityAssignedTab old list Monitor', () => {
+  it('opens the monitor on the current class from a row for several classes', () => {
+    const access = (label: string, state: 'open' | 'closed') => ({
+      state,
+      openAt: null,
+      closeAt: null,
+      bellPeriodId: null,
+      verified: true,
+      label,
+      ...(state === 'closed' ? { closedAt: NOW - 1000 } : {}),
+    });
+    const h = renderTab([
+      base({
+        id: 'a1',
+        periodAccess: {
+          p1: access('Period 1', 'closed'),
+          p2: access('Period 2', 'open'),
+        },
+      }),
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Monitor' }));
+    expect(h.onMonitor).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a1' }),
+      'p2'
+    );
   });
 });

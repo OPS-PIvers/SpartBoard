@@ -122,10 +122,10 @@ describe('leftOutSummary', () => {
   it('lists what was left out in one sentence', () => {
     expect(leftOutSummary({})).toBe(null);
     expect(leftOutSummary({ voiceover: 1 })).toBe(
-      'Left out: voiceover narration.'
+      'Skipped: voiceover narration.'
     );
     expect(leftOutSummary({ cut: 1, question: 2, feedback: 3 })).toBe(
-      'Left out: 2 questions SpartBoard has no kind for, answer feedback and 1 cut in the middle of the video (students see that part).'
+      'Skipped: 2 questions SpartBoard has no kind for, answer feedback and 1 cut in the middle of the video (students see that part).'
     );
   });
 
@@ -134,7 +134,7 @@ describe('leftOutSummary', () => {
       '200 question and note limit reached. 5 were skipped.'
     );
     expect(leftOutSummary({ overLimit: 1, voiceover: 1 })).toBe(
-      '200 question and note limit reached. 1 was skipped. Left out: voiceover narration.'
+      '200 question and note limit reached. 1 was skipped. Skipped: voiceover narration.'
     );
   });
 
@@ -148,7 +148,7 @@ describe('leftOutSummary', () => {
       ],
       leftOut: { voiceover: 1 },
     });
-    expect(out.leftOut).toBe('Left out: voiceover narration.');
+    expect(out.leftOut).toBe('Skipped: voiceover narration.');
     expect(videoContentFromLesson(LESSON).leftOut).toBe(null);
   });
   it('counts answer choices past what a keyless question can hold', () => {
@@ -167,7 +167,7 @@ describe('leftOutSummary', () => {
       ],
     });
     expect(out.leftOut).toBe(
-      'Left out: 2 answer choices past the most a question can hold.'
+      'Skipped: 2 answer choices past the most a question can hold.'
     );
   });
 });

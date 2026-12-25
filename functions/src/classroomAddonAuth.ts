@@ -2,7 +2,7 @@ import { studentFirstName } from './studentFirstName';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
-import * as CryptoJS from 'crypto-js';
+import { hmacSha256Hex } from './cryptoHelpers';
 import axios from 'axios';
 import {
   ALLOWED_ORIGINS,
@@ -932,10 +932,7 @@ export const classroomAddonLoginV1 = onCall(
     }
 
     if (!uid) {
-      uid = CryptoJS.HmacSHA256(
-        `classroom-sub:${info.sub}`,
-        hmacSecret
-      ).toString(CryptoJS.enc.Hex);
+      uid = hmacSha256Hex(`classroom-sub:${info.sub}`, hmacSecret);
     }
     if (!displayName && typeof info.name === 'string') {
       displayName = info.name.trim() || null;

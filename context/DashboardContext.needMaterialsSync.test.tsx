@@ -255,6 +255,122 @@ describe('Need column matches the Materials widget', () => {
     expect(needOf(stateRef)).toEqual(['notebook', '-pencil']);
   });
 
+  const legacyNeed = [
+    { id: 'tile-1', label: 'Red folder', icon: 'Folder', color: '#ef4444' },
+    { id: 'pencil', label: 'Pencil', icon: 'Pencil', color: '#facc15' },
+    { id: 'paper', label: 'Paper', icon: 'FileText', color: '#334155' },
+  ];
+  const legacyIds = ['paper', 'pencil', 'tile-1'];
+
+  it('keeps an older Need list when its Materials widget closes', async () => {
+    const stateRef = setup();
+    await load(
+      stateRef,
+      board([ndpt(legacyNeed), materials(['calculator'], ['calculator'])])
+    );
+    act(() => {
+      stateRef.current?.removeWidget('m');
+    });
+    expect(needOf(stateRef)?.sort()).toEqual(['calculator', ...legacyIds]);
+    act(() => {
+      stateRef.current?.undoWidgets();
+    });
+    expect(needOf(stateRef)).toEqual(['tile-1', 'pencil', 'paper']);
+    expect(widgetsOf(stateRef).find((w) => w.id === 'm')?.config).toMatchObject(
+      { activeItems: ['calculator'] }
+    );
+    act(() => {
+      stateRef.current?.redoWidgets();
+    });
+    expect(needOf(stateRef)?.sort()).toEqual(['calculator', ...legacyIds]);
+  });
+
+  it('keeps an older Need list through an undone Materials change', async () => {
+    const stateRef = setup();
+    await load(
+      stateRef,
+      board([ndpt(legacyNeed), materials(['calculator'], ['calculator'])])
+    );
+    act(() => {
+      stateRef.current?.updateWidget('m', { x: 10 });
+    });
+    act(() => {
+      stateRef.current?.updateWidget('m', { config: { activeItems: [] } });
+    });
+    expect(needOf(stateRef)).toEqual(['tile-1', 'pencil', 'paper']);
+    expect(widgetsOf(stateRef).find((w) => w.id === 'm')?.config).toMatchObject(
+      { selectedItems: ['calculator'], activeItems: [] }
+    );
+    act(() => {
+      stateRef.current?.undoWidgets();
+    });
+    expect(needOf(stateRef)).toEqual(['tile-1', 'pencil', 'paper']);
+    act(() => {
+      stateRef.current?.removeWidgets(['m']);
+    });
+    expect(needOf(stateRef)?.sort()).toEqual(['calculator', ...legacyIds]);
+  });
+
+  it('keeps an older Need list when Materials closes after a change', async () => {
+    const stateRef = setup();
+    await load(
+      stateRef,
+      board([
+        ndpt(legacyNeed),
+        materials(['calculator', 'pencil'], ['calculator', 'pencil']),
+      ])
+    );
+    act(() => {
+      stateRef.current?.updateWidget('m', {
+        config: { activeItems: ['calculator'] },
+      });
+    });
+    act(() => {
+      stateRef.current?.removeWidget('m');
+    });
+    expect(needOf(stateRef)?.sort()).toEqual([
+      '-pencil',
+      'calculator',
+      'paper',
+      'tile-1',
+    ]);
+  });
+
+  it('changes no Need tile when the Materials widget is minimized', async () => {
+    const stateRef = setup();
+    await load(
+      stateRef,
+      board([ndpt(legacyNeed), materials(['calculator'], ['calculator'])])
+    );
+    act(() => {
+      stateRef.current?.updateWidget('m', { minimized: true });
+    });
+    expect(needOf(stateRef)).toEqual(['tile-1', 'pencil', 'paper']);
+  });
+
+  it('keeps the closed list when a filled Materials widget is added', async () => {
+    const stateRef = setup();
+    await load(stateRef, board([ndpt([]), materials(['pencil'], ['pencil'])]));
+    act(() => {
+      stateRef.current?.removeWidget('m');
+    });
+    act(() => {
+      stateRef.current?.addWidget('materials', {
+        config: { selectedItems: ['calculator'], activeItems: ['calculator'] },
+      });
+    });
+    const added = widgetsOf(stateRef).find((w) => w.type === 'materials');
+    act(() => {
+      stateRef.current?.updateWidget(added?.id ?? '', {
+        config: { title: 'Bring' },
+      });
+    });
+    act(() => {
+      stateRef.current?.removeWidget(added?.id ?? '');
+    });
+    expect(needOf(stateRef)?.sort()).toEqual(['calculator', 'pencil']);
+  });
+
   it('starts a new Materials widget with the Need list', async () => {
     const stateRef = setup();
     await load(

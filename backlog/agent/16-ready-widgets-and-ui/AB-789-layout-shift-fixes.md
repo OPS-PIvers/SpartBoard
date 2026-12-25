@@ -1,0 +1,1 @@
+- **AB-789 Layout shift fixes** (M). `docs/plans/UI_CONSISTENCY.md` step 5, with the list under "Findings: layout shift". Order: selection bars, student quiz pictures and errors, Assignments hub detail, then buttons. Measure the shift before and after in the browser (`verify-spartboard`) and put the numbers in the PR.

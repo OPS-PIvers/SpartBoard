@@ -1,4 +1,9 @@
-import React from 'react';
+import React, { Suspense, lazy, useState } from 'react';
+import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
+import {
+  hasGradebookResultsView,
+  resultsClassFor,
+} from '@/utils/gradebook/resultsView';
 import { spaNavigate } from '@/utils/plcPath';
 import { buildGradebookPath } from '@/utils/gradebookPath';
 import { useGradebook, type GradebookColumn } from './GradebookContext';
@@ -22,15 +27,64 @@ const columnRef = (c: GradebookColumn): GradebookColumnRef => ({
   completionOnly: c.completionOnly,
 });
 
-export const GradebookPopovers: React.FC<{
+const GradebookResultsModal = lazy(() =>
+  import('./GradebookResultsModal').then((m) => ({
+    default: m.GradebookResultsModal,
+  }))
+);
+
+interface OpenResults {
+  sessionId: string;
+  gradeStudentUid?: string;
+}
+
+interface GradebookPopoversProps {
   onCellClose: (reason?: 'enter') => void;
-}> = ({ onCellClose }) => {
+}
+
+export const GradebookPopovers: React.FC<GradebookPopoversProps> = ({
+  onCellClose,
+}) => {
+  const { allColumns, roster, students, getCell } = useGradebook();
+  const [results, setResults] = useState<OpenResults | null>(null);
+  const column = allColumns.find((c) => c.sessionId === results?.sessionId);
+  return (
+    <>
+      <OpenPopover onCellClose={onCellClose} onOpenResults={setResults} />
+      {results && column && hasGradebookResultsView(column.kind) && (
+        <LazyChunkErrorBoundary>
+          <Suspense fallback={null}>
+            <GradebookResultsModal
+              kind={column.kind}
+              sessionId={column.sessionId}
+              title={column.title}
+              gradeStudentUid={results.gradeStudentUid}
+              initialClass={resultsClassFor(
+                roster,
+                students.map((s) => getCell(column.sessionId, s.uid).row),
+                results.gradeStudentUid
+                  ? getCell(column.sessionId, results.gradeStudentUid).row
+                  : null
+              )}
+              onClose={() => setResults(null)}
+            />
+          </Suspense>
+        </LazyChunkErrorBoundary>
+      )}
+    </>
+  );
+};
+
+const OpenPopover: React.FC<
+  GradebookPopoversProps & { onOpenResults: (results: OpenResults) => void }
+> = ({ onCellClose, onOpenResults }) => {
   const gb = useGradebook();
   const { popover, closePopover, allColumns, students, getCell } = gb;
   if (!popover) return null;
   const column = allColumns.find((c) => c.sessionId === popover.sessionId);
   if (!column) return null;
   const ctx = { rosterId: gb.rosterId, settings: gb.settings, now: gb.now };
+  const hasResults = hasGradebookResultsView(column.kind);
   const columnCells: GradebookCellData[] = students.map((s) => {
     const cell = getCell(column.sessionId, s.uid);
     return {
@@ -59,6 +113,12 @@ export const GradebookPopovers: React.FC<{
         prefill={popover.prefill ?? undefined}
         onClose={onCellClose}
         onNotify={gb.toast}
+        onOpenGrader={
+          hasResults
+            ? (sessionId, gradeStudentUid) =>
+                onOpenResults({ sessionId, gradeStudentUid })
+            : undefined
+        }
       />
     );
   }
@@ -91,6 +151,14 @@ export const GradebookPopovers: React.FC<{
       }
       sortedByColumn={
         gb.view.sort.key === 'column' && gb.view.sort.ref === column.sessionId
+      }
+      onOpenResults={
+        hasResults
+          ? (c) => {
+              closePopover();
+              onOpenResults({ sessionId: c.sessionId });
+            }
+          : undefined
       }
       onAnalyze={(c) =>
         spaNavigate(buildGradebookPath(gb.rosterId, 'assignment', c.sessionId))

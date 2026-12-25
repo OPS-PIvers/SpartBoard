@@ -1552,6 +1552,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "getting-started.more",
+    "label": "More options button on the Getting Started page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.getting-started",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.getting-started"
+        ]
+      }
+    ]
+  },
+  {
     "id": "getting-started.resume",
     "label": "Start or Resume button on the Getting Started page",
     "scope": "board",
@@ -3000,6 +3015,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.link-classroom:classes#row-*"
         ],
         "reveal": "classes.link-classroom:classes#row-*"
@@ -3018,6 +3034,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.link-classroom:classes#row-*"
         ],
         "reveal": "classes.link-classroom:classes#row-*"
@@ -3037,6 +3054,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.link-classroom:classes#row-*"
         ],
         "reveal": "classes.link-classroom:classes#row-*"
@@ -3055,6 +3073,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.link-classroom:classes#row-*"
         ],
         "reveal": "classes.link-classroom:classes#row-*"
@@ -9098,6 +9117,115 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-mods.skip",
+    "label": "Skip students menu in the Quiz Assign dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications"
+        ],
+        "reveal": "assign-step.modifications"
+      }
+    ]
+  },
+  {
+    "id": "assign-mods.skip-search",
+    "label": "Search box in the Skip students menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications",
+          "assign-mods.skip"
+        ],
+        "reveal": "assign-mods.skip"
+      }
+    ]
+  },
+  {
+    "id": "assign-mods.skip-pick",
+    "label": "Student checkbox in the Skip students menu",
+    "scope": "field",
+    "panel": true,
+    "key_pattern": "assign#row-[1-9]\\d*",
+    "key_hint": "assign#row-1 for the first row",
+    "row_wildcard": true,
+    "row_list": "assign-mods-skip",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications",
+          "assign-mods.skip"
+        ],
+        "reveal": "assign-mods.skip"
+      }
+    ]
+  },
+  {
+    "id": "assign-mods.skip-group",
+    "label": "Class group button in the Skip students menu",
+    "scope": "field",
+    "panel": true,
+    "key_pattern": "assign#row-[1-9]\\d*",
+    "key_hint": "assign#row-1 for the first row",
+    "row_wildcard": true,
+    "row_list": "assign-mods-skip-groups",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications",
+          "assign-mods.skip"
+        ],
+        "reveal": "assign-mods.skip"
+      }
+    ]
+  },
+  {
+    "id": "assign-mods.skip-clear",
+    "label": "Clear button in the Skip students menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications",
+          "assign-mods.skip"
+        ],
+        "reveal": "assign-mods.skip"
+      }
+    ]
+  },
+  {
+    "id": "assign-mods.skip-done",
+    "label": "Done button that closes the Skip students menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications",
+          "assign-mods.skip"
+        ],
+        "reveal": "assign-mods.skip"
+      }
+    ]
+  },
+  {
     "id": "assign-mods.questions",
     "label": "Questions button that opens the question picker for a modification group",
     "scope": "board",
@@ -9308,6 +9436,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "assign-mods.speech-to-text",
     "label": "Speech to text switch for a modification group",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications"
+        ],
+        "reveal": "assign-step.modifications"
+      }
+    ]
+  },
+  {
+    "id": "assign-mods.any-browser",
+    "label": "Allow any browser switch for a modification group",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -20393,6 +20537,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "quiz-editor.tab-stimuli:quiz"
         ],
         "reveal": "quiz-editor.tab-stimuli:quiz",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-stimuli.image-alt",
+    "label": "Image description box on a stimulus in the Quiz widget",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -32772,6 +32935,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.assigned-menu-settings",
+    "label": "Settings, in an Assigned row menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.archive-menu:quiz#row-*"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-*"
+      }
+    ]
+  },
+  {
     "id": "library-shell.assigned-move-to-done",
     "label": "Move to Finished, in an Assigned row menu",
     "scope": "board",
@@ -33043,22 +33223,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-shell.assigned-view",
-    "label": "Quiz or Class switch on the Assigned tab",
-    "scope": "field",
-    "key_pattern": "[a-z-]+#(quiz|class)",
-    "key_hint": "quiz#class is Class on the Quiz widget Assigned tab",
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "library-shell.assigned-rail-item",
-    "label": "A quiz or class in the list on the left of the Assigned tab",
+    "id": "library-shell.assigned-open-page",
+    "label": "Assignment on the Assigned tab; opens its classes",
     "scope": "field",
     "row_wildcard": true,
     "routes": [
@@ -33070,8 +33236,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-shell.assigned-settings",
-    "label": "Settings card under an assignment title on the Assigned tab",
+    "id": "library-shell.assigned-back",
+    "label": "Back button on an assignment in the Assigned tab",
     "scope": "board",
     "routes": [
       {
@@ -33082,20 +33248,70 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-shell.assigned-rail-select",
-    "label": "Quiz or class picker on a narrow Assigned tab",
+    "id": "library-shell.assigned-see-results",
+    "label": "Results item in an assignment’s More actions menu",
     "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "library.shell",
         "kind": "shared",
         "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-schedule-students",
+    "label": "Schedule item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-pause-class",
+    "label": "Pause item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.monitor-class-close",
+    "label": "Close button for the picked class in a monitor",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
       }
     ]
   },
   {
     "id": "library-shell.assigned-class-main",
-    "label": "Monitor, Results or Grade button on one class of an assignment",
+    "label": "Monitor, Grade or Publish scores button on an assignment",
     "scope": "field",
     "persists": true,
     "row_wildcard": true,
@@ -33109,7 +33325,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-class-start",
-    "label": "Open, Pause, Resume or Reopen button on one class of an assignment",
+    "label": "Open or Resume button on one class of an assignment",
     "scope": "field",
     "persists": true,
     "row_wildcard": true,
@@ -33123,10 +33339,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-class-close",
-    "label": "Close button on one open class of an assignment",
-    "scope": "field",
+    "label": "Close item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
     "persists": true,
-    "row_wildcard": true,
     "routes": [
       {
         "surface": "library.shell",
@@ -33176,46 +33392,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "widget-on-stage"
         ]
-      }
-    ]
-  },
-  {
-    "id": "assignment-page.view",
-    "label": "Students or Results switch on an assignment page",
-    "scope": "field",
-    "key_pattern": "[a-zA-Z-]+#(students|results)",
-    "key_hint": "quiz#results is Results on a quiz assignment page",
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "assignment-page.menu",
-    "label": "More actions menu on an assignment page",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "assignment-page.menu-item",
-    "label": "Item inside the More actions menu on an assignment page",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
       }
     ]
   },
@@ -34187,8 +34363,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "sidebar",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes"
-        ]
+          "sidebar.classes",
+          "classes.course-actions:classes#row-*"
+        ],
+        "reveal": "classes.course-actions:classes#row-*"
       }
     ]
   },
@@ -34205,8 +34383,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "sidebar",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes"
-        ]
+          "sidebar.classes",
+          "classes.course-actions:classes#row-*"
+        ],
+        "reveal": "classes.course-actions:classes#row-*"
       }
     ]
   },
@@ -34443,11 +34623,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar",
+        "surface": "board.sidebar-classes",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu"
-        ]
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*"
+        ],
+        "reveal": "classes.row-actions:classes#row-*"
       }
     ]
   },
@@ -34460,11 +34643,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar",
+        "surface": "board.sidebar-classes",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu"
-        ]
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*"
+        ],
+        "reveal": "classes.row-actions:classes#row-*"
       }
     ]
   },
@@ -34477,11 +34663,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar",
+        "surface": "board.sidebar-classes",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu"
-        ]
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*"
+        ],
+        "reveal": "classes.row-actions:classes#row-*"
       }
     ]
   },
@@ -34494,11 +34683,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar",
+        "surface": "board.sidebar-classes",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu"
-        ]
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*"
+        ],
+        "reveal": "classes.row-actions:classes#row-*"
       }
     ]
   },
@@ -34531,6 +34723,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34550,6 +34744,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34569,6 +34765,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34588,6 +34786,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34607,6 +34807,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34628,6 +34830,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34648,6 +34852,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34667,6 +34873,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34688,6 +34896,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34709,6 +34919,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34731,6 +34943,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34753,6 +34967,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34772,6 +34988,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34792,6 +35010,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.support-staff:classes#row-*"
         ],
         "needs": [
@@ -34808,11 +35028,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "destructive": true,
     "routes": [
       {
-        "surface": "board.sidebar",
+        "surface": "board.sidebar-classes",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu"
-        ]
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.row-actions:classes#row-*"
+        ],
+        "reveal": "classes.row-actions:classes#row-*"
       }
     ]
   },
@@ -34847,6 +35070,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
+          "classes.row-actions:classes#row-*",
           "classes.link-classroom:classes#row-*"
         ],
         "reveal": "classes.link-classroom:classes#row-*"
@@ -42331,6 +42555,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "routes": [
       {
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*"
+        ],
+        "needs": [
+          "plc"
+        ]
+      },
+      {
         "surface": "plc.teams.header-panels",
         "kind": "menu",
         "path": [
@@ -43089,6 +43326,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Back button in the team header",
     "scope": "board",
     "routes": [
+      {
+        "surface": "plc.not-found",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": []
+      },
       {
         "surface": "plc.teams.shell",
         "kind": "page",
@@ -56220,6 +56463,44 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.district-library.repair-access",
+    "label": "Try again button on the District library access banner",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.district-library",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#district-library"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.district-library.repair-access-more",
+    "label": "More or Show less toggle on the District library access banner",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.district-library",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#district-library"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.district-library.move",
     "label": "Move to folder in a District library row menu",
     "scope": "field",
@@ -65658,6 +65939,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "mini-app.results-class-picker",
+    "label": "Class picker select in Mini App results",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "miniApp"
+    ],
+    "routes": [
+      {
+        "surface": "library.mini-app.submissions",
+        "kind": "modal",
+        "path": [
+          "mini-app.card-run:miniApp",
+          "mini-app.toolbar-sessions:miniApp",
+          "mini-app.session-submissions:miniApp#row-1"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "mini-app.results-hide-names",
     "label": "Hide student names button in the Mini App results view",
     "scope": "widget type",
@@ -66933,6 +67239,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "video-activity.live-captions",
+    "label": "Captions button in the live video controls",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.video-activity.live",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:video-activity#active",
+          "library-shell.archive-primary-action:video-activity#row-1"
+        ],
+        "needs": [
+          "live-session",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "video-activity.live-list-toggle",
     "label": "Question list toggle in the live video controls",
     "scope": "board",
@@ -68129,6 +68454,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.tour-editor",
         "kind": "panel"
+      }
+    ]
+  },
+  {
+    "id": "web-tours.back",
+    "label": "Back to board button on the Web tours page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.web-tours-page",
+        "kind": "page",
+        "url": "/web-tours",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
       }
     ]
   },
@@ -76415,6 +76756,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Edit classes item in an In Progress assignment row menu",
     "scope": "widget type",
     "panel": true,
+    "keys": [
+      "guided-learning",
+      "miniApp",
+      "video-activity"
+    ],
     "routes": [
       {
         "surface": "guidedLearning.face",
@@ -76439,11 +76785,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "widget-on-stage"
         ]
-      },
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
       },
       {
         "surface": "library.video-activity",
@@ -78141,6 +78482,799 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "url",
         "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.add-link",
+    "label": "Add link button on the Links widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.url.face",
+        "kind": "widget",
+        "widget_type": "url",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.edit-link",
+    "label": "Edit pencil on a link in the Links widget",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.url.face",
+        "kind": "widget",
+        "widget_type": "url",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.edit-title",
+    "label": "Title box in the link editor on the Links widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.url.link-editor",
+        "kind": "panel",
+        "widget_type": "url",
+        "path": [
+          "url.add-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.edit-url",
+    "label": "URL box in the link editor on the Links widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.url.link-editor",
+        "kind": "panel",
+        "widget_type": "url",
+        "path": [
+          "url.add-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.edit-done",
+    "label": "Done button in the link editor on the Links widget",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.url.link-editor",
+    "closes_path": [
+      "url.add-link"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.url.link-editor",
+        "kind": "panel",
+        "widget_type": "url",
+        "path": [
+          "url.add-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "url.edit-delete",
+    "label": "Delete button in the link editor on the Links widget",
+    "scope": "widget",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.url.link-editor",
+        "kind": "panel",
+        "widget_type": "url",
+        "path": [
+          "url.add-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.add-station",
+    "label": "Add station button on the Stations widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.stations.face",
+        "kind": "widget",
+        "widget_type": "stations",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-station",
+    "label": "Edit pencil on a station in the Stations widget",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.stations.face",
+        "kind": "widget",
+        "widget_type": "stations",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-title",
+    "label": "Title box in the station editor on the Stations widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.stations.station-editor",
+        "kind": "panel",
+        "widget_type": "stations",
+        "path": [
+          "stations.add-station"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-description",
+    "label": "Description box in the station editor on the Stations widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.stations.station-editor",
+        "kind": "panel",
+        "widget_type": "stations",
+        "path": [
+          "stations.add-station"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-max",
+    "label": "Max students box in the station editor on the Stations widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.stations.station-editor",
+        "kind": "panel",
+        "widget_type": "stations",
+        "path": [
+          "stations.add-station"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-done",
+    "label": "Done button in the station editor on the Stations widget",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.stations.station-editor",
+    "closes_path": [
+      "stations.add-station"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.stations.station-editor",
+        "kind": "panel",
+        "widget_type": "stations",
+        "path": [
+          "stations.add-station"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.edit-delete",
+    "label": "Delete button in the station editor on the Stations widget",
+    "scope": "widget",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.stations.station-editor",
+        "kind": "panel",
+        "widget_type": "stations",
+        "path": [
+          "stations.add-station"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.add-event",
+    "label": "Add event button on the Schedule widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.schedule.face",
+        "kind": "widget",
+        "widget_type": "schedule",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-event",
+    "label": "Edit pencil on an event in the Schedule widget",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.schedule.face",
+        "kind": "widget",
+        "widget_type": "schedule",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-name",
+    "label": "Event name box in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-start",
+    "label": "Start time box in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-end",
+    "label": "End time box in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-minutes",
+    "label": "Minutes box in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-seconds",
+    "label": "Seconds box in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-today-only",
+    "label": "Today only checkbox in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-done",
+    "label": "Done button in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.schedule.event-editor",
+    "closes_path": [
+      "schedule.add-event"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "schedule.edit-delete",
+    "label": "Delete button in the event editor on the Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.schedule.event-editor",
+        "kind": "panel",
+        "widget_type": "schedule",
+        "path": [
+          "schedule.add-event"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.add-item",
+    "label": "Add item button on the Specialist Schedule widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.face",
+        "kind": "widget",
+        "widget_type": "specialist-schedule",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-item",
+    "label": "Edit pencil on an item in the Specialist Schedule widget",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.face",
+        "kind": "widget",
+        "widget_type": "specialist-schedule",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-activity",
+    "label": "Activity box in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-start",
+    "label": "Start time box in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-end",
+    "label": "End time box in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-repeats",
+    "label": "Repeats menu in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-done",
+    "label": "Done button in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.specialist-schedule.item-editor",
+    "closes_path": [
+      "specialist-schedule.add-item"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "specialist-schedule.edit-delete",
+    "label": "Delete button in the item editor on the Specialist Schedule widget",
+    "scope": "widget",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.specialist-schedule.item-editor",
+        "kind": "panel",
+        "widget_type": "specialist-schedule",
+        "path": [
+          "specialist-schedule.add-item"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.title",
+    "label": "Title on the Countdown widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.countdown.face",
+        "kind": "widget",
+        "widget_type": "countdown",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.edit",
+    "label": "Edit countdown button on the Countdown widget",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.countdown.face",
+        "kind": "widget",
+        "widget_type": "countdown",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.edit-title",
+    "label": "Title box in the countdown editor",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.countdown.editor",
+        "kind": "panel",
+        "widget_type": "countdown",
+        "path": [
+          "countdown.edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.edit-event-date",
+    "label": "Event date box in the countdown editor",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.countdown.editor",
+        "kind": "panel",
+        "widget_type": "countdown",
+        "path": [
+          "countdown.edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.edit-start-date",
+    "label": "Start date box in the countdown editor",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.countdown.editor",
+        "kind": "panel",
+        "widget_type": "countdown",
+        "path": [
+          "countdown.edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "countdown.edit-done",
+    "label": "Done button in the countdown editor",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.countdown.editor",
+    "closes_path": [
+      "countdown.edit"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.countdown.editor",
+        "kind": "panel",
+        "widget_type": "countdown",
+        "path": [
+          "countdown.edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "embed.paste-link",
+    "label": "Paste a link box on an empty Embed widget",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.embed.face",
+        "kind": "widget",
+        "widget_type": "embed",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "embed.add-link",
+    "label": "Add link button on an empty Embed widget",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.embed.face",
+        "kind": "widget",
+        "widget_type": "embed",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "embed.edit-link",
+    "label": "Edit link pencil in the Embed toolbar",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.embed.face",
+        "kind": "widget",
+        "widget_type": "embed",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "embed.edit-url",
+    "label": "URL box in the link editor on the Embed widget",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.embed.link-editor",
+        "kind": "panel",
+        "widget_type": "embed",
+        "path": [
+          "embed.edit-link"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "embed.edit-done",
+    "label": "Done button in the link editor on the Embed widget",
+    "scope": "widget",
+    "panel": true,
+    "closes": "widgets.embed.link-editor",
+    "closes_path": [
+      "embed.edit-link"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.embed.link-editor",
+        "kind": "panel",
+        "widget_type": "embed",
+        "path": [
+          "embed.edit-link"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -83331,6 +84465,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "video-activity.live-note-continue",
+    "label": "Continue button on a note in a live video activity",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.video-activity.live",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:video-activity#active",
+          "library-shell.archive-primary-action:video-activity#row-1"
+        ],
+        "needs": [
+          "live-session",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "video-activity.monitor-pause-toggle",
     "label": "Pause or Resume button in the video activity monitor",
     "scope": "board",
@@ -83376,6 +84529,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "video-activity.results-back",
     "label": "Back button in video activity results",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.video-activity.results",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:video-activity#archive",
+          "library-shell.archive-primary-action:video-activity#row-1"
+        ],
+        "needs": [
+          "student-data",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "video-activity.results-class-picker",
+    "label": "Class picker select in video activity results",
     "scope": "board",
     "routes": [
       {
@@ -90419,22 +91591,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "gradebook.student-view.grade-row",
-    "label": "Graded assignment row on the student Grades page",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "student-assignments.page",
-        "kind": "page",
-        "url": "/my-assignments",
-        "path": [],
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
     "id": "gradebook.student-view.done-row",
     "label": "Done assignment row on the student home page",
     "scope": "field",
@@ -92638,6 +93794,29 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "writing-results.back",
     "label": "Back button in Writing results",
+    "scope": "widget type",
+    "keys": [
+      "writing"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.writing.results",
+        "kind": "panel",
+        "widget_type": "writing",
+        "path": [
+          "library-shell.archive-primary-action:writing#row-1"
+        ],
+        "needs": [
+          "library-item",
+          "student-data",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "writing-results.class-picker",
+    "label": "Class picker select in Writing results",
     "scope": "widget type",
     "keys": [
       "writing"
@@ -95680,6 +96859,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student.quiz.ordering-keep",
+    "label": "Keep this order button under an ordering list",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "student.quiz.ordering-reset",
     "label": "Reset or Undo in an ordering word bank",
     "scope": "board",
@@ -97973,6 +99165,40 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-reopen-students.search",
     "label": "Search box in the reopen for selected students dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-reopen-students.closes-date",
+    "label": "Closes date in the reopen for selected students dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-reopen-students.closes-time",
+    "label": "Closes time in the reopen for selected students dialog",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -100938,6 +102164,38 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student.video-activity.play-toggle",
+    "label": "Play and pause button under the student Video Activity video",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-video.page",
+        "kind": "page",
+        "url": "/activity/{sessionId}",
+        "path": [],
+        "needs": [
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student.video-activity.captions",
+    "label": "Captions button under the student Video Activity video",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-video.page",
+        "kind": "page",
+        "url": "/activity/{sessionId}",
+        "path": [],
+        "needs": [
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
     "id": "student.video-activity.video-retry",
     "label": "Try again button when the student Video Activity video fails",
     "scope": "board",
@@ -101090,7 +102348,9 @@ export const TOUR_PATH_STAND_INS: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
   'board.sidebar-classes': {
+    'classes.row-actions:classes#row-*': 'classes.row-actions:classes',
     'classes.link-classroom:classes#row-*': 'classes.link-classroom:classes',
+    'classes.course-actions:classes#row-*': 'classes.course-actions:classes',
   },
   'plc.notes': {
     'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
@@ -101162,6 +102422,7 @@ export const TOUR_PATH_STAND_INS: Readonly<
     'library-shell.folder-menu:quiz#row-*': 'library-shell.folder-menu',
   },
   'board.support-staff': {
+    'classes.row-actions:classes#row-*': 'classes.row-actions:classes',
     'classes.support-staff:classes#row-*': 'classes.support-staff:classes',
   },
   'board.sidebar-plcs': {

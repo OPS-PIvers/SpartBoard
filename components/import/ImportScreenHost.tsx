@@ -69,6 +69,7 @@ const CourseImportHost = lazy(() =>
 );
 
 const QUIZ_DOCUMENT = /\.(pdf|docx|odt|rtf|tst)$/i;
+const LMS_EXPORT_ZIP = /\.zip$/i;
 
 const withoutForm = (item: ImportInboxItem): ImportInboxItem => {
   if (!item.form) return item;
@@ -280,6 +281,7 @@ const OpenImportScreen: React.FC<
     const name = source.file?.name ?? '';
     if (target === 'quiz' && (QUIZ_DOCUMENT.test(name) || isForm(source)))
       return canReadQuizDocuments;
+    if (LMS_EXPORT_ZIP.test(name)) return canReadQuizDocuments;
     return true;
   };
 
@@ -329,7 +331,7 @@ const OpenImportScreen: React.FC<
       if (refuseReadOnly()) return;
       const addedId = crypto.randomUUID();
       widgetId = addedId;
-      onCancelled = () => removeWidget(addedId);
+      onCancelled = () => removeWidget(addedId, { forget: true });
       const defaults = WIDGET_DEFAULTS[widgetType];
       addWidget(widgetType, {
         id: widgetId,

@@ -28,7 +28,7 @@ export interface ImportRoute {
   ai?: (source: PendingSource) => boolean;
 }
 
-const QUIZ_DOCUMENT = /\.(pdf|docx|odt|rtf|tst|imscc)$/i;
+const QUIZ_DOCUMENT = /\.(pdf|docx|odt|rtf|tst|imscc|zip)$/i;
 
 const hasExt = (s: PendingSource, re: RegExp): boolean =>
   re.test(s.file?.name ?? '');
@@ -88,7 +88,7 @@ export const IMPORT_ROUTES: Partial<Record<ImportTarget, ImportRoute>> = {
     label: 'Question bank',
     widgetType: 'quiz',
     landing: 'review',
-    accepts: (s) => isCsv(s) || hasExt(s, /\.imscc$/i),
+    accepts: (s) => isCsv(s) || hasExt(s, /\.(imscc|zip)$/i),
   },
   flashcards: {
     label: 'Flashcards',
@@ -313,6 +313,25 @@ const isGoogleSlides = (url: string | undefined): boolean => {
     return false;
   }
 };
+
+const LMS_EXPORT_ZIP = /\.zip$/i;
+
+export interface BoardDropGates {
+  courseImport: boolean;
+  quizDocuments: boolean;
+}
+
+export function boardDropOffers(
+  file: File,
+  allowed: (target: ImportTarget, source: PendingSource) => boolean,
+  gates: BoardDropGates
+): boolean {
+  if (LMS_EXPORT_ZIP.test(file.name) && !gates.quizDocuments) return false;
+  return (
+    targetChoices({ file }, allowed).targets.length > 0 ||
+    (/\.imscc$/i.test(file.name) && gates.courseImport)
+  );
+}
 
 export function importSourceKind(source: PendingSource): ImportSourceKind {
   const file = source.file;

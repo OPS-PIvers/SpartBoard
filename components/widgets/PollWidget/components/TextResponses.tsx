@@ -96,7 +96,7 @@ export const TextResponses: React.FC<TextResponsesProps> = ({
     >
       {empty ? (
         <p
-          className="flex-1 flex items-center justify-center font-bold text-slate-400"
+          className="flex-1 flex items-center justify-center font-bold text-slate-500"
           style={{
             fontSize: 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}

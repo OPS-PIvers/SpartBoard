@@ -745,8 +745,18 @@ export const PollSettings: React.FC<{
                     { count: idx + 1 }
                   )}
                   title={
-                    q.question ||
-                    t('widgetSettings.poll.questionNumber', { count: idx + 1 })
+                    idx === projectedIndex
+                      ? t('widgetSettings.poll.questionShowing', {
+                          question:
+                            q.question ||
+                            t('widgetSettings.poll.questionNumber', {
+                              count: idx + 1,
+                            }),
+                        })
+                      : q.question ||
+                        t('widgetSettings.poll.questionNumber', {
+                          count: idx + 1,
+                        })
                   }
                   className={`relative w-8 h-8 rounded-lg text-xs font-bold transition-colors ${
                     idx === editIndex
@@ -784,7 +794,7 @@ export const PollSettings: React.FC<{
                 <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
-            <p className="text-xxs text-slate-400 font-medium mt-1.5">
+            <p className="text-xxs text-slate-500 font-medium mt-1.5">
               {t('widgetSettings.poll.showingMarkerHelp')}
             </p>
 
@@ -1060,7 +1070,7 @@ export const PollSettings: React.FC<{
           <SettingsLabel icon={Radio}>
             {t('widgetSettings.poll.liveVoting')}
           </SettingsLabel>
-          <p className="text-xxs text-slate-400 font-medium mb-3">
+          <p className="text-xxs text-slate-500 font-medium mb-3">
             {t('widgetSettings.poll.liveVotingHelp')}
           </p>
 

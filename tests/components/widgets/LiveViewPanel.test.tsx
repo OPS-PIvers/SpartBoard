@@ -134,6 +134,38 @@ describe('LiveViewPanel switches', () => {
   });
 });
 
+describe('LiveViewPanel when the watched student submits', () => {
+  it('keeps the name and goes on to the next student', () => {
+    const named = (key: string, name: string) => ({ ...student, key, name });
+    const all = [named('r1', 'Ada'), named('r2', 'Bo'), named('r3', 'Cy')];
+    const onSelect = vi.fn();
+    const panel = (students: MonitorStudent[]) => (
+      <LiveViewPanel
+        session={session}
+        students={students}
+        studentKey="r2"
+        onSelect={onSelect}
+        onClose={vi.fn()}
+      />
+    );
+    const { rerender } = render(panel(all));
+    rerender(panel([all[0], all[2]]));
+    expect(
+      screen.getByText('This student is no longer in progress')
+    ).toBeTruthy();
+    expect(screen.getByText('Bo')).toBeTruthy();
+    screen.getByRole('button', { name: 'Next' }).click();
+    expect(onSelect).toHaveBeenLastCalledWith('r3');
+    screen.getByRole('button', { name: 'Previous' }).click();
+    expect(onSelect).toHaveBeenLastCalledWith('r1');
+    rerender(panel([all[2]]));
+    expect(screen.getByRole('button', { name: 'Previous' })).toHaveProperty(
+      'disabled',
+      true
+    );
+  });
+});
+
 describe('LiveViewPanel attempt', () => {
   const panel = (sess: QuizSession) => (
     <AuthContext.Provider
