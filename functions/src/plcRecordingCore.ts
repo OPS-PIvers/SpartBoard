@@ -2,7 +2,12 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
-import { withDuration } from './webmDuration';
+import {
+  firstClusterTime,
+  shiftClusterTimes,
+  webmHeader,
+  withDuration,
+} from './webmDuration';
 import { refundAiUsage } from './aiGeneration';
 import { isLiveCaller } from './authz';
 
@@ -401,36 +406,104 @@ export function withPlayableDuration(spliced: {
   };
 }
 
+const TIME_BASE_META = 'timeBase';
+const HEADER_INDEX = -1;
+const MAX_HEADER_BYTES = 8192;
+
+type IncomingSegment = { index: number; data: Buffer };
+
+function timeBaseOf(existing: StoredObject | null): number | null {
+  const raw = existing?.metadata[TIME_BASE_META];
+  return raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : null;
+}
+
+export function withBorrowedHeader(
+  incoming: IncomingSegment[],
+  existing: StoredObject | null,
+  header: Buffer | null
+): { incoming: IncomingSegment[]; timeBase: number | null } {
+  const known = timeBaseOf(existing);
+  const shifted = (base: number) =>
+    incoming.map((s) => ({
+      index: s.index,
+      data: shiftClusterTimes(s.data, base),
+    }));
+  if (existing) {
+    return known === null
+      ? { incoming, timeBase: null }
+      : { incoming: shifted(known), timeBase: known };
+  }
+  const first = [...incoming].sort((a, b) => a.index - b.index)[0];
+  if (!header || !first || first.index === 0) {
+    return { incoming, timeBase: null };
+  }
+  const base = firstClusterTime(first.data);
+  if (base === null) return { incoming, timeBase: null };
+  return {
+    incoming: [{ index: HEADER_INDEX, data: header }, ...shifted(base)],
+    timeBase: base,
+  };
+}
+
+async function headerOfPart(
+  bucket: AudioBucket,
+  plcId: string,
+  recordingId: string,
+  rec: Data,
+  part: number
+): Promise<Buffer | null> {
+  const saved = (rec.audioHeaders as Data | undefined)?.[String(part)];
+  if (typeof saved === 'string') return Buffer.from(saved, 'base64');
+  const stored = await bucket.read(partPath(plcId, recordingId, part));
+  return stored ? webmHeader(stored.data) : null;
+}
+
 async function mergePendingSegments(
   bucket: AudioBucket,
   plcId: string,
   source: string,
-  target: string
-): Promise<{ counts: Map<number, number>; merged: number }> {
+  target: string,
+  headerFor?: (part: number) => Promise<Buffer | null>
+): Promise<{
+  counts: Map<number, number>;
+  merged: number;
+  headers: Map<number, string>;
+}> {
   const sourcePrefix = recordingPrefix(plcId, source);
   const listed = classifyListing(sourcePrefix, await bucket.list(sourcePrefix));
   const counts = new Map<number, number>();
+  const headers = new Map<number, string>();
   let merged = 0;
   for (const [part, segs] of listed.segments) {
-    const incoming: Array<{ index: number; data: Buffer }> = [];
+    const raw: IncomingSegment[] = [];
     for (const s of segs) {
       const obj = await bucket.read(s.path);
-      if (obj) incoming.push({ index: s.index, data: obj.data });
+      if (obj) raw.push({ index: s.index, data: obj.data });
     }
     const dest = partPath(plcId, target, part);
     const existing = await bucket.read(dest);
+    const { incoming, timeBase } = withBorrowedHeader(
+      raw,
+      existing,
+      headerFor && !existing ? await headerFor(part) : null
+    );
     const spliced = spliceSegments(existing, incoming);
     if (spliced.added > 0 || !existing) {
       const playable = withPlayableDuration(spliced);
       await bucket.write(dest, playable.data, {
         [SEGMENT_INDEX_META]: encodeSegmentIndex(playable.index),
+        ...(timeBase !== null ? { [TIME_BASE_META]: String(timeBase) } : {}),
       });
+      const header = webmHeader(playable.data);
+      if (header && header.length <= MAX_HEADER_BYTES) {
+        headers.set(part, header.toString('base64'));
+      }
     }
     for (const s of segs) await bucket.remove(s.path);
     counts.set(part, spliced.index.filter((e) => e.index >= 0).length);
     merged += spliced.added;
   }
-  return { counts, merged };
+  return { counts, merged, headers };
 }
 
 async function claimForFinalize(
@@ -461,7 +534,7 @@ async function completeFinalize(
   reason: FinalizeReason
 ): Promise<void> {
   const ref = recordingRef(deps.db, plcId, recordingId);
-  const { counts, merged } = await mergePendingSegments(
+  const { counts, merged, headers } = await mergePendingSegments(
     deps.bucket,
     plcId,
     recordingId,
@@ -475,6 +548,9 @@ async function completeFinalize(
     finalizedAt: admin.firestore.Timestamp.fromMillis(deps.now()),
     finalizingAt: admin.firestore.FieldValue.delete(),
   };
+  for (const [part, header] of headers) {
+    update[`audioHeaders.${part}`] = header;
+  }
   if (reason === 'interrupted') update.interruptedAtMs = num(rec.durationMs);
   if (rec.audioExpiresAt == null && rec.audioDeletedAt == null) {
     const created = toMillis(rec.createdAt) || deps.now();
@@ -623,11 +699,13 @@ async function recoverOnce(
   if (!targetId) return false;
   const targetRef = recordingRef(deps.db, plcId, targetId);
   const target = (await targetRef.get()).data() ?? {};
+  const parent = (await parentRef.get()).data() ?? {};
   const { counts } = await mergePendingSegments(
     deps.bucket,
     plcId,
     parentId,
-    targetId
+    targetId,
+    (part) => headerOfPart(deps.bucket, plcId, parentId, parent, part)
   );
   const { parts, durationMs } = mergeParts(target.parts, counts);
   await targetRef.update({

@@ -433,4 +433,19 @@ describe('CalendarWidget day view', () => {
       );
     });
   });
+
+  it('stops asking Google once a token is refused, then retries with a new one', async () => {
+    vi.useRealTimers();
+    ensureGoogleScopeMock.mockResolvedValue('stale-token');
+    getEventsMock.mockRejectedValue({ status: 403 });
+    const widget = buildWidget({ personalCalendarIds: ['me@example.com'] });
+    render(<CalendarWidget widget={widget} />);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(getEventsMock).toHaveBeenCalledTimes(1);
+
+    ensureGoogleScopeMock.mockResolvedValue('new-token');
+    getEventsMock.mockResolvedValue([]);
+    act(() => screen.getByRole('button', { name: /connect/i }).click());
+    await waitFor(() => expect(getEventsMock).toHaveBeenCalledTimes(2));
+  });
 });

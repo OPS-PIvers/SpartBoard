@@ -458,6 +458,7 @@ const TextStimulusEditor: React.FC<{
     return (
       <div className="h-full min-h-[12rem] overflow-y-auto pr-1">
         <PassageEditor
+          key={stimulus.id}
           passage={stimulus.passage}
           onChange={onChange}
           onRemoveStructure={() => onChange({ passage: undefined })}

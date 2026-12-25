@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -40,6 +40,11 @@ export const PassageEditor: React.FC<{
   const compressImage = useImageCompression();
   const { showAlert, showConfirm } = useDialog();
 
+  const latest = useRef({ passage, onChange });
+  useLayoutEffect(() => {
+    latest.current = { passage, onChange };
+  });
+
   const save = (patch: Partial<QuizPassage>) =>
     onChange(passageUpdates({ ...passage, ...patch }));
   const setBlocks = (blocks: QuizPassageBlock[]) => save({ blocks });
@@ -73,15 +78,21 @@ export const PassageEditor: React.FC<{
       folder: 'Assets/QuizStimuli',
       audience: 'anyone',
     });
-    setBlocks([
-      ...passage.blocks,
-      {
-        id: crypto.randomUUID(),
-        kind: 'image',
-        url: driveViewUrl(uploaded.id),
-        driveFileId: uploaded.id,
-      },
-    ]);
+    const now = latest.current;
+    now.onChange(
+      passageUpdates({
+        ...now.passage,
+        blocks: [
+          ...now.passage.blocks,
+          {
+            id: crypto.randomUUID(),
+            kind: 'image',
+            url: driveViewUrl(uploaded.id),
+            driveFileId: uploaded.id,
+          },
+        ],
+      })
+    );
     return true;
   };
 

@@ -1,0 +1,12 @@
+- **AB-835 Small script and test fixes** (M). Low-severity bugs from the 2026-12-25 whole-repo audit, confirmed by reading the code only. Reproduce each with a failing test before you fix it, and drop any that doesn't reproduce. Line numbers are from commit d151aef2. A changed screen or wording needs Paul's screenshot OK before merge, so put those in their own PR.
+  - `.claude/skills/grade-widget/page/index.html:574`: Paul types a note on the grading page, then clicks a level or another card: the note saves but the click does nothing, so he must click again.
+  - `.claude/workflows/optimize-pass.js:31`: An agent run through the optimize-pass workflow is told to assign refs while rendering, writes code lint rejects, and has to redo it.
+  - `.claude/workflows/perf-ux-pass.js:30`: Same as optimize-pass, for agents run through perf-ux-pass.
+  - `functions/scripts/run-migrate-plcs.cjs:117`: Someone running the PLC migration by hand passes both --dry-run and --commit, expecting a safe run, and it writes to the database (prod by default).
+  - `scripts/checkRulesSize.mjs:125`: A developer whose rules file is over the source size cap is told to shorten comments, does it, and the check still fails.
+  - `scripts/inspect-paper-quiz-scores.mjs:149`: Someone runs the paper-quiz inspection script without --out and a file of students' answers, scores and the answer key lands in the folder they ran it from, normally the repo, where a broad git add would pick it up.
+  - `scripts/lti-keygen.mjs:46`: An operator rotates the Schoology signing key by running the script. The old public key vanishes from the published list unless they paste it back, so sign-ins already in flight fail.
+  - `scripts/pronunciation-corpus/voice-refs.mjs:88`: A developer runs voice-refs.mjs --set heldout and the committed voice-refs.json loses every main-set word (or the reverse).
+  - `scripts/setup-organization.js:252`: A developer re-runs the org setup script on an existing organization and the user counts shown to admins go to 0, creation dates change, and edited system roles are reset.
+  - `tests/rules/activityWallMergedPage.test.ts:305`: No user impact now: if someone removed the allowLikes, allowComments, reply, guest-like, like-id or closed-wall check from the rules, these tests would still pass.
+  - `tests/rules/plcUnreadState.test.ts:98`: No user impact now: dropping the extra-field lock on the PLC unread cursor would not turn any test red.

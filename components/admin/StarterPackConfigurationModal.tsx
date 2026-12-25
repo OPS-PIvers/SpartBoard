@@ -294,12 +294,13 @@ export const StarterPackConfigurationModal: React.FC<
       if (e.key !== 'Escape') return;
       if (isEscapeFromWidgetInput(e)) return;
       e.stopImmediatePropagation();
-      void handleBack();
+      if (view === 'list') onClose();
+      else void handleBack();
     };
     window.addEventListener('keydown', onEscape, { capture: true });
     return () =>
       window.removeEventListener('keydown', onEscape, { capture: true });
-  }, [handleBack, isOpen]);
+  }, [handleBack, isOpen, onClose, view]);
 
   useEffect(() => {
     if (!isOpen) return;
