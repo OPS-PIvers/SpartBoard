@@ -1,7 +1,9 @@
 import type { ContextType } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach, Mock } from 'vitest';
+import { useTranslation } from 'react-i18next';
 import { QRWidget } from './Widget';
+import { QRDestinationField, QRTextSyncField } from './settingsFields';
 import { WidgetData, QRConfig } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useFeaturePermissions } from '@/hooks/useFeaturePermissions';
@@ -250,6 +252,48 @@ describe('QRWidget', () => {
   });
 });
 
+const QRSettings = ({ widget }: { widget: WidgetData }) => {
+  const { updateWidget } = useDashboard();
+  const { t } = useTranslation();
+  const config = widget.config as QRConfig;
+  const updateConfig = (patch: Record<string, unknown>) =>
+    updateWidget(widget.id, { config: { ...config, ...patch } });
+  const baseCtx = {
+    config: config as Record<string, unknown>,
+    widget,
+    isAdmin: false,
+    canAccessFeature: () => false,
+    t,
+    updateConfig,
+    describedBy: undefined,
+  };
+
+  return (
+    <div className="space-y-4">
+      <label id="qr-test-url-label" className="text-xs font-semibold">
+        {t('widgetSettings.qr.destinationUrl')}
+      </label>
+      <QRDestinationField
+        ctx={{
+          ...baseCtx,
+          id: 'qr-test-url',
+          labelId: 'qr-test-url-label',
+        }}
+      />
+      <span id="qr-test-sync-label" className="sr-only">
+        {t('widgetSettings.qr.linkRepeater')}
+      </span>
+      <QRTextSyncField
+        ctx={{
+          ...baseCtx,
+          id: 'qr-test-sync',
+          labelId: 'qr-test-sync-label',
+        }}
+      />
+    </div>
+  );
+};
+
 describe('QRSettings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -260,6 +304,68 @@ describe('QRSettings', () => {
     });
   });
 
+  it('updates URL when input changes', () => {
+    const widget = createMockWidget();
+    render(<QRSettings widget={widget} />);
+
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'https://new-url.com' } });
+
+    expect(mockUpdateWidget).toHaveBeenCalledWith('test-widget-id', {
+      config: expect.objectContaining({
+        url: 'https://new-url.com',
+      }) as unknown,
+    });
+  });
+
+  it('disables input when synced', () => {
+    const widget = createMockWidget({ syncWithTextWidget: true });
+    render(<QRSettings widget={widget} />);
+
+    const input = screen.getByRole('textbox');
+    expect(input).toBeDisabled();
+  });
+
+  it('toggles sync setting', () => {
+    const widget = createMockWidget({ syncWithTextWidget: false });
+    render(<QRSettings widget={widget} />);
+
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Sync with Text widget' })
+    );
+
+    expect(mockUpdateWidget).toHaveBeenCalledWith('test-widget-id', {
+      config: expect.objectContaining({ syncWithTextWidget: true }) as unknown,
+    });
+  });
+
+  it('shows warning when synced but no text widget exists', () => {
+    mockActiveDashboard.widgets = [];
+    const widget = createMockWidget({ syncWithTextWidget: true });
+    render(<QRSettings widget={widget} />);
+
+    expect(screen.getByText(/No Text Widget found/i)).toBeInTheDocument();
+  });
+
+  it('shows the live synced text content in the disabled input when sync is on', () => {
+    const syncedText = 'https://from-text-widget.example';
+    mockActiveDashboard.widgets = [
+      {
+        id: 'text-widget-1',
+        type: 'text',
+        config: { content: syncedText },
+      } as WidgetData,
+    ];
+    const widget = createMockWidget({
+      syncWithTextWidget: true,
+      url: 'https://stale-stored.example',
+    });
+    render(<QRSettings widget={widget} />);
+
+    const input = screen.getByRole('textbox');
+    expect(input).toBeDisabled();
+    expect(input).toHaveValue(syncedText);
+  });
   describe('with Connections on', () => {
     const textWidget = {
       id: 'text-widget-1',
@@ -293,6 +399,22 @@ describe('QRSettings', () => {
       renderWithConnections(createMockWidget({ syncWithTextWidget: true }));
       expect(urlOf()).toContain(encodeURIComponent('https://example.com'));
       expect(screen.queryByText('Linked')).not.toBeInTheDocument();
+    });
+
+    it('shows the settings URL box enabled for an unconverted sync with no Text widget', () => {
+      mockActiveDashboard.widgets = [];
+      render(
+        <AuthContext.Provider
+          value={
+            {
+              canAccessFeature: () => true,
+            } as unknown as ContextType<typeof AuthContext>
+          }
+        >
+          <QRSettings widget={createMockWidget({ syncWithTextWidget: true })} />
+        </AuthContext.Provider>
+      );
+      expect(screen.getByRole('textbox')).not.toBeDisabled();
     });
 
     it('ignores the old toggle once the widget is migrated', () => {
