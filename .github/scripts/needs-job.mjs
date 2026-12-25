@@ -47,6 +47,7 @@ const EXTENSIONS = [
 ];
 
 function resolveSpec(repoRoot, from, spec) {
+  spec = spec.replace(/\?.*$/, '');
   let base;
   if (spec.startsWith('@/')) base = join(repoRoot, spec.slice(2));
   else if (spec.startsWith('.')) base = resolve(dirname(from), spec);
@@ -83,28 +84,51 @@ function walkFiles(dir) {
   });
 }
 
-/** Repo paths of every app file the rules tests import, directly or through other files. */
-export function rulesImports(repoRoot) {
+/**
+ * Repo paths of the start files and every app file they import, directly or through other files.
+ * @param {string} repoRoot
+ * @param {string[]} startFiles
+ * @param {(path: string) => boolean} [ignore]
+ * @returns {Set<string>}
+ */
+function importsFrom(repoRoot, startFiles, ignore = () => false) {
   const seen = new Set();
-  const queue = walkFiles(join(repoRoot, 'tests/rules')).filter((f) =>
-    /\.(ts|tsx|mjs|js)$/.test(f)
-  );
+  const queue = [...startFiles];
   while (queue.length) {
     const file = queue.pop();
-    if (seen.has(file)) continue;
-    seen.add(file);
+    const path = relative(repoRoot, file).split('\\').join('/');
+    if (seen.has(path) || ignore(path)) continue;
+    seen.add(path);
     if (!/\.(ts|tsx|mts|js|mjs|jsx)$/.test(file)) continue;
     for (const spec of specifiers(readFileSync(file, 'utf-8'))) {
       const target = resolveSpec(repoRoot, file, spec);
       if (target) queue.push(target);
     }
   }
-  return new Set(
-    [...seen].map((f) => relative(repoRoot, f).split('\\').join('/'))
+  return seen;
+}
+
+/** Repo paths of every app file the rules tests import, directly or through other files. */
+export function rulesImports(repoRoot) {
+  const start = walkFiles(join(repoRoot, 'tests/rules')).filter((f) =>
+    /\.(ts|tsx|mjs|js)$/.test(f)
+  );
+  return importsFrom(repoRoot, start);
+}
+
+/** Repo paths of every file the extension and its scripts import, leaving out types and wording. */
+export function extensionImports(repoRoot) {
+  const start = ['extension/src', 'extension/scripts']
+    .flatMap((dir) => walkFiles(join(repoRoot, dir)))
+    .filter((f) => /\.(ts|tsx|mjs|js)$/.test(f) && !/\.test\.[^./]+$/.test(f));
+  return importsFrom(
+    repoRoot,
+    start,
+    (path) => path === 'types.ts' || path.startsWith('locales/')
   );
 }
 
-/** @param {'rules'} job @param {string[]} changed @param {string} repoRoot */
+/** @param {'rules' | 'extension'} job @param {string[]} changed @param {string} repoRoot */
 export function needsJob(job, changed, repoRoot) {
   const code = changed.filter((path) => !isDoc(path));
   if (code.length === 0) return false;
@@ -115,11 +139,17 @@ export function needsJob(job, changed, repoRoot) {
     const imports = rulesImports(repoRoot);
     return code.some((path) => imports.has(path));
   }
+  if (job === 'extension') {
+    if (code.some((path) => /^(extension|components\/tours)\//.test(path)))
+      return true;
+    const imports = extensionImports(repoRoot);
+    return code.some((path) => imports.has(path));
+  }
   throw new Error(`unknown job ${job}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const job = /** @type {'rules'} */ (process.argv[2]);
+  const job = /** @type {'rules' | 'extension'} */ (process.argv[2]);
   const changed = readFileSync(0, 'utf-8')
     .split('\n')
     .map((s) => s.trim())
