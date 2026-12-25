@@ -891,6 +891,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'video-activity-live-launch': {
+    label: 'Video Activity live from the library and subs',
+    icon: Cast,
+    description:
+      'Teachers start live mode from the Library page. Subs start it from a shared board.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'video-activity',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'quiz-student-view': {
     label: 'Quiz student view',
     icon: Eye,

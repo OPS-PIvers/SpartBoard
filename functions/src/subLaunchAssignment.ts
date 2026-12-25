@@ -60,6 +60,8 @@ const LAUNCHABLE_KINDS = [
 type LaunchKind = (typeof LAUNCHABLE_KINDS)[number];
 
 const MAX_ROSTERS = 20;
+export const VA_LIVE_FEATURE = 'video-activity-live';
+export const VA_LIVE_LAUNCH_FEATURE = 'video-activity-live-launch';
 const STIMULUS_QUOTES_FEATURE = 'quiz-stimulus-quotes';
 const PASSAGE_TOOLS_FEATURE = 'quiz-passage-tools';
 const INPUT_SIGNALS_FEATURE = 'input-signals';
@@ -1116,6 +1118,65 @@ interface VaLaunchArgs {
   sessionId: string;
   now: number;
   stamp: Record<string, unknown>;
+  hostHasLiveLaunch: () => Promise<boolean>;
+}
+
+export function liveVaSessionFields(
+  sessionOptions: unknown,
+  now: number
+): Record<string, unknown> {
+  const options =
+    sessionOptions && typeof sessionOptions === 'object'
+      ? (sessionOptions as Record<string, unknown>)
+      : {};
+  return {
+    sessionMode: 'teacher',
+    status: 'waiting',
+    settings: {
+      autoPlay: false,
+      requireCorrectAnswer: false,
+      allowSkipping: true,
+    },
+    sessionOptions: {
+      ...options,
+      rewindOnIncorrectSeconds: 0,
+      pointPenaltyOnIncorrect: 0,
+      attemptLimit: 1,
+    },
+    live: {
+      currentQuestionId: null,
+      questionPhase: 'closed',
+      resultsShown: false,
+      answerRevealed: false,
+      askedQuestionIds: [],
+      skippedQuestionIds: [],
+      playheadSeconds: 0,
+      updatedAt: now,
+    },
+  };
+}
+
+function vaPacing(
+  rawSession: Record<string, unknown>,
+  rawAssignment: Record<string, unknown>
+): {
+  live: boolean;
+  session: Record<string, unknown>;
+  assignment: Record<string, unknown>;
+} {
+  const { sessionMode, ...session } = rawSession;
+  const { sessionMode: assignmentMode, ...assignment } = rawAssignment;
+  if (
+    sessionMode !== undefined &&
+    sessionMode !== 'student' &&
+    sessionMode !== 'teacher'
+  ) {
+    bad('sessionMode must be student or teacher.');
+  }
+  if (assignmentMode !== undefined && assignmentMode !== sessionMode) {
+    bad('The assignment pacing must match the session.');
+  }
+  return { live: sessionMode === 'teacher', session, assignment };
 }
 
 async function launchVideoActivity(
@@ -1141,13 +1202,17 @@ async function launchVideoActivity(
   }
   if (activity.id !== itemId) denied('That activity does not match the share.');
 
-  const session = pickAllowed(
+  const pacing = vaPacing(
     args.rawSession as Record<string, unknown>,
+    args.rawAssignment as Record<string, unknown>
+  );
+  const session = pickAllowed(
+    pacing.session,
     ALLOWED_VA_SESSION_FIELDS,
     'session'
   );
   const assignment = pickAllowed(
-    args.rawAssignment as Record<string, unknown>,
+    pacing.assignment,
     ALLOWED_VA_ASSIGNMENT_FIELDS,
     'assignment'
   );
@@ -1172,12 +1237,16 @@ async function launchVideoActivity(
   const { key, publicQuestions } = vaQuestionsFromKey(activity.questions);
   const clip = vaClipFrom(activity.clip);
   const notes = vaNotesFrom(activity.notes);
+  if (pacing.live && !(await args.hostHasLiveLaunch())) {
+    denied('Live mode is not on for this teacher.');
+  }
 
   const batch = db.batch();
   batch.set(db.doc(`video_activity_sessions/${sessionId}`), {
     ...session,
     ...stamp,
     ...targeting,
+    ...(pacing.live ? liveVaSessionFields(session.sessionOptions, now) : {}),
     classId: targeting.classIds[0],
     rosterIds: args.pickedRosters,
     id: sessionId,
@@ -1200,6 +1269,7 @@ async function launchVideoActivity(
       ...assignment,
       ...stamp,
       ...targeting,
+      ...(pacing.live ? { sessionMode: 'teacher' } : {}),
       classId: targeting.classIds[0],
       rosterIds: args.pickedRosters,
       id: sessionId,
@@ -1560,6 +1630,9 @@ export async function handleLaunchSubAssignment(
       sessionId,
       now,
       stamp,
+      hostHasLiveLaunch: async () =>
+        (await deps.hostHasFeature(db, hostUid, VA_LIVE_FEATURE)) &&
+        (await deps.hostHasFeature(db, hostUid, VA_LIVE_LAUNCH_FEATURE)),
     });
   }
 

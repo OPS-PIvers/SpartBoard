@@ -183,6 +183,33 @@ describe('subLaunchRunSettings for a video activity', () => {
   });
 });
 
+describe('subLaunchRunSettings for a live video activity', () => {
+  const { session, assignment } = subLaunchRunSettings(
+    'videoActivity',
+    'Period 5',
+    NOW,
+    { live: true }
+  );
+
+  it('asks for board pacing on the session and the assignment', () => {
+    expect(session.sessionMode).toBe('teacher');
+    expect(assignment.sessionMode).toBe('teacher');
+  });
+
+  it('sends nothing else the callable would refuse', () => {
+    const paced = (fields: Set<string>) => new Set([...fields, 'sessionMode']);
+    expect(outside(session, paced(VA_SESSION_FIELDS))).toEqual([]);
+    expect(outside(assignment, paced(VA_ASSIGNMENT_FIELDS))).toEqual([]);
+  });
+
+  it('ignores the live option for a quiz', () => {
+    expect(
+      subLaunchRunSettings('quiz', 'Period 5', NOW, { live: true }).session
+        .sessionMode
+    ).toBe('student');
+  });
+});
+
 describe('subLaunchRunSettings for a guided activity', () => {
   const { session, assignment } = subLaunchRunSettings(
     'guidedLearning',

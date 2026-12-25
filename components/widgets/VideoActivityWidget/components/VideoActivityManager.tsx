@@ -468,7 +468,9 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         kindOf: (a) => (a.sessionMode === 'teacher' ? 'teacher' : 'student'),
       }
     );
-  const canAssignLive = !libraryOnly && canAccessFeature('video-activity-live');
+  const canAssignLive =
+    canAccessFeature('video-activity-live') &&
+    (!libraryOnly || canAccessFeature('video-activity-live-launch'));
   const lastPacing = useLastVideoAssignPacing(userId, canAssignLive);
   const lastRules = useLastVideoAssignSettings(userId, true);
   const claudeReview = useClaudeReview('video_activities');

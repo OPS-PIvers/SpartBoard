@@ -1,6 +1,7 @@
 import { Button } from '@/components/common/Button';
-import React, { useState } from 'react';
-import { Play } from 'lucide-react';
+import React, { useContext, useState } from 'react';
+import { Cast, Play } from 'lucide-react';
+import { AuthContext } from '@/context/AuthContextValue';
 import { useSubLaunch } from '@/hooks/useSubLaunch';
 import { useSubControl } from '@/hooks/useSubControl';
 import { useSubLaunchAsTeacherSettings } from '@/hooks/useSubLaunchAsTeacherSettings';
@@ -14,6 +15,7 @@ interface SubLaunchPanelProps {
   widgetId: string;
   itemId: string | null | undefined;
   label: string;
+  onOpenLive?: (sessionId: string) => void;
 }
 
 const PAD = 'min(8px, 2cqmin) min(12px, 3cqmin)';
@@ -145,17 +147,58 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
   widgetId,
   itemId,
   label,
+  onOpenLive,
 }) => {
   const rosters = useSubShareRosters();
+  const auth = useContext(AuthContext);
   const { enabled } = useSubLaunchAsTeacherSettings();
-  const { status, result, error, launch, reset } = useSubLaunch(
+  const { status, result, live, error, launch, reset } = useSubLaunch(
     kind,
     widgetId,
     itemId
   );
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<'self-paced' | 'live' | null>(null);
 
   if (!enabled || !itemId || rosters.length === 0) return null;
+
+  const canStartLive =
+    !!onOpenLive &&
+    auth?.canAccessFeature('video-activity-live') === true &&
+    auth.canAccessFeature('video-activity-live-launch');
+
+  const start = (rosterIds: string[], pacing: 'self-paced' | 'live') => {
+    if (pacing === 'self-paced') {
+      void launch(rosterIds);
+      return;
+    }
+    void launch(rosterIds, { live: true }).then((started) => {
+      if (started) onOpenLive?.(started.sessionId);
+    });
+  };
+
+  if (status === 'launched' && result && live && onOpenLive) {
+    return (
+      <div className="text-center" style={{ padding: PAD }}>
+        <Button
+          type="button"
+          onClick={() => onOpenLive(result.sessionId)}
+          {...tourAttr('sub-launch.open-live')}
+          textCase="sentence"
+          size="sm"
+          fullWidth
+          style={{
+            gap: 'min(8px, 2cqmin)',
+            padding: PAD,
+            fontSize: `calc(${BODY} * var(--widget-text-scale, 1))`,
+          }}
+        >
+          <Cast style={{ width: ICON, height: ICON }} aria-hidden="true" />
+          Open live mode
+        </Button>
+        <RunControls kind={kind} sessionId={result.sessionId} label={label} />
+      </div>
+    );
+  }
 
   if (status === 'launched' && result && !result.code) {
     return (
@@ -256,13 +299,16 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
 
   if (!picking) {
     return (
-      <div style={{ padding: PAD }}>
+      <div
+        className="flex flex-col"
+        style={{ padding: PAD, gap: 'min(6px, 1.5cqmin)' }}
+      >
         <Button
           type="button"
           onClick={() =>
             rosters.length === 1
-              ? void launch([rosters[0].id])
-              : setPicking(true)
+              ? start([rosters[0].id], 'self-paced')
+              : setPicking('self-paced')
           }
           {...tourAttr('sub-launch.start')}
           variant="success"
@@ -280,9 +326,36 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
             ? `Start ${label} with ${rosters[0].name}`
             : `Start ${label}`}
         </Button>
+        {canStartLive && (
+          <Button
+            type="button"
+            onClick={() =>
+              rosters.length === 1
+                ? start([rosters[0].id], 'live')
+                : setPicking('live')
+            }
+            {...tourAttr('sub-launch.start-live')}
+            variant="outline"
+            textCase="sentence"
+            size="sm"
+            fullWidth
+            style={{
+              gap: 'min(8px, 2cqmin)',
+              padding: PAD,
+              fontSize: `calc(${BODY} * var(--widget-text-scale, 1))`,
+            }}
+          >
+            <Cast style={{ width: ICON, height: ICON }} aria-hidden="true" />
+            {rosters.length === 1
+              ? `Start live with ${rosters[0].name}`
+              : 'Start live'}
+          </Button>
+        )}
       </div>
     );
   }
+
+  const pacing = picking;
 
   return (
     <div style={{ padding: PAD }}>
@@ -300,7 +373,7 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
           <button
             key={roster.id}
             type="button"
-            onClick={() => void launch([roster.id])}
+            onClick={() => start([roster.id], pacing)}
             {...tourFieldAttr(
               'sub-launch.class',
               'sub-launch',
@@ -318,7 +391,7 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
       </div>
       <button
         type="button"
-        onClick={() => setPicking(false)}
+        onClick={() => setPicking(null)}
         {...tourAttr('sub-launch.cancel')}
         className="font-medium text-slate-600 underline hover:text-slate-900"
         style={{

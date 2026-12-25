@@ -100078,6 +100078,32 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "sub-launch.start-live",
+    "label": "Start live button in the substitute launch panel (video activity)",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.sub-launch",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "sub-launch.open-live",
+    "label": "Open live mode button for a substitute-started live video activity",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.sub-launch",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "sub-launch.class",
     "label": "Class choice in the substitute launch panel, keyed class-N",
     "scope": "field",

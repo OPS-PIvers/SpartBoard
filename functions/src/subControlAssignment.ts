@@ -22,6 +22,11 @@ import {
   type ControlKind,
   type ControlState,
 } from './subControlPatches';
+import {
+  liveEventPatch,
+  parseLiveEvent,
+  type LiveEvent,
+} from './subLivePacing';
 
 export { controlPatches };
 
@@ -55,7 +60,8 @@ export interface ControlSubAssignmentInput {
   shareId: string;
   sessionId: string;
   kind: ControlKind;
-  action: ControlAction;
+  action: ControlAction | 'live';
+  event?: unknown;
 }
 
 export interface ControlSubAssignmentResult {
@@ -111,6 +117,31 @@ async function refreshIdleResponses(
   }
 }
 
+async function applyLiveEvent(
+  db: admin.firestore.Firestore,
+  hostUid: string,
+  sessionId: string,
+  event: LiveEvent,
+  now: number
+): Promise<ControlSubAssignmentResult> {
+  const patch = liveEventPatch(event, now, {
+    arrayUnion: (...values) => admin.firestore.FieldValue.arrayUnion(...values),
+    arrayRemove: (...values) =>
+      admin.firestore.FieldValue.arrayRemove(...values),
+  });
+  if (!patch) return { state: 'active' };
+  const batch = db.batch();
+  batch.update(db.doc(`${SESSIONS.videoActivity}/${sessionId}`), patch);
+  if (event.type === 'end') {
+    batch.update(
+      db.doc(`users/${hostUid}/${ASSIGNMENTS.videoActivity}/${sessionId}`),
+      controlPatches('videoActivity', 'end', now).assignment
+    );
+  }
+  await batch.commit();
+  return { state: event.type === 'end' ? 'ended' : 'active' };
+}
+
 export async function handleControlSubAssignment(
   db: admin.firestore.Firestore,
   caller: SubShareCaller | null,
@@ -126,7 +157,12 @@ export async function handleControlSubAssignment(
   if (!CONTROLLABLE_KINDS.includes(kind)) {
     bad('That activity cannot be controlled from a share.');
   }
-  const action = input.action as ControlAction;
+  let liveEvent: LiveEvent | null = null;
+  if (input.action === 'live') {
+    if (kind !== 'videoActivity') bad('Only a video activity runs live.');
+    liveEvent = parseLiveEvent(input.event);
+  }
+  const action = (liveEvent ? 'end' : input.action) as ControlAction;
   if (!ACTIONS.includes(action)) bad('action must be pause, resume or end.');
   if (action !== 'end' && kind !== 'quiz') {
     bad('Only a quiz can be paused and resumed.');
@@ -170,6 +206,14 @@ export async function handleControlSubAssignment(
     (kind === 'guidedLearning' &&
       typeof session.closeAt === 'number' &&
       session.closeAt <= now);
+  if (liveEvent) {
+    if (session.sessionMode !== 'teacher') denied('That run is not live.');
+    if (over && liveEvent.type !== 'end') {
+      denied('That run has already ended.');
+    }
+    if (over) return { state: 'ended' };
+    return applyLiveEvent(db, hostUid, sessionId, liveEvent, now);
+  }
   if (over && action !== 'end') denied('That run has already ended.');
   if (over) return { state: 'ended' };
   const patches = controlPatches(kind, action, now);

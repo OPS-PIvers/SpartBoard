@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 import type { VideoActivityData, VideoActivityMetadata } from '@/types';
 import { useAuth } from '@/context/useAuth';
@@ -12,6 +12,7 @@ import {
 } from '@/hooks/useVideoActivity';
 import { useVideoActivityAssignments } from '@/hooks/useVideoActivityAssignments';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
+import { useVideoActivityGradedResponses } from '@/hooks/useVideoActivityGradedResponses';
 import { useFolders } from '@/hooks/useFolders';
 import { usePlcs } from '@/hooks/usePlcs';
 import { useLibraryDuplicate } from '@/components/common/library/useLibraryDuplicate';
@@ -19,6 +20,8 @@ import { addToOpenAssignment } from '@/utils/openAssignmentClasses';
 import { getVideoActivityBehavior } from '@/utils/videoActivityBehavior';
 import { logError } from '@/utils/logError';
 import { VideoActivityManager } from '@/components/widgets/VideoActivityWidget/components/VideoActivityManager';
+import { VideoActivityLivePlayer } from '@/components/widgets/VideoActivityWidget/components/VideoActivityLivePlayer';
+import { markVideoRunClosed } from '@/components/widgets/VideoActivityWidget/videoActivityLifecycle';
 import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidget/components/VideoActivityEditorModal';
 import { Creator } from '@/components/widgets/VideoActivityWidget/components/Creator';
 import { useVideoActivityDelete } from '@/components/widgets/VideoActivityWidget/useVideoActivityDelete';
@@ -68,8 +71,24 @@ export const VideoActivitiesSection: React.FC<{
     assignments,
     loading: assignmentsLoading,
     setAssignmentClasses,
+    deactivateAssignment,
   } = useVideoActivityAssignments(uid);
-  const { createSession } = useVideoActivitySessionTeacher();
+  const {
+    createSession,
+    liveSession,
+    responses: rawResponses,
+    subscribeToSession,
+    unsubscribeFromSession,
+  } = useVideoActivitySessionTeacher();
+  const liveResponses = useVideoActivityGradedResponses(
+    liveSession?.id,
+    rawResponses
+  );
+  const [liveRunId, setLiveRunId] = useState<string | null>(null);
+  const closeLiveRun = () => {
+    unsubscribeFromSession();
+    setLiveRunId(null);
+  };
   const { folders, moveItem } = useFolders(uid, 'video_activity');
   const { plcs } = usePlcs();
   const mode = getAssignmentMode('videoActivity');
@@ -100,6 +119,43 @@ export const VideoActivitiesSection: React.FC<{
       );
     }
   };
+
+  if (liveRunId) {
+    const runSession = liveSession?.id === liveRunId ? liveSession : null;
+    return (
+      <FullPageDialog
+        className="fixed inset-0 z-modal flex flex-col bg-white"
+        aria-label="Live video activity"
+        style={{ containerType: 'size' }}
+      >
+        {runSession ? (
+          <VideoActivityLivePlayer
+            session={runSession}
+            responses={liveResponses}
+            onEnd={async () => {
+              await deactivateAssignment(liveRunId);
+              if (user?.uid) {
+                try {
+                  await markVideoRunClosed(user.uid, liveRunId);
+                } catch (err) {
+                  logError('VideoActivitiesSection.closeMark', err, {
+                    assignmentId: liveRunId,
+                  });
+                }
+              }
+              addToast('Session ended.', 'success');
+              closeLiveRun();
+            }}
+            onBack={closeLiveRun}
+          />
+        ) : (
+          <div className="grid h-full place-items-center">
+            <Spinner size="lg" tone="brand" label="Loading" />
+          </div>
+        )}
+      </FullPageDialog>
+    );
+  }
 
   if (open?.kind === 'import') {
     return (
@@ -243,6 +299,11 @@ export const VideoActivitiesSection: React.FC<{
                   sessionMode,
                   extras
                 );
+                if (sessionMode === 'teacher') {
+                  subscribeToSession(sessionId);
+                  setLiveRunId(sessionId);
+                  return sessionId;
+                }
                 await announceVideoAssignment(
                   sessionId,
                   mode,

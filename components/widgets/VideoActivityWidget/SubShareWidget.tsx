@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Film, Lock } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SubLaunchPanel } from '@/components/subs/SubLaunchPanel';
 import { useShareKey } from '@/hooks/useShareContent';
 import { VideoActivityPreview } from './components/VideoActivityPreview';
+import { SubLiveVideoRun } from './SubLiveVideoRun';
 import type {
   SubShareVideoActivityPayload,
   VideoActivityConfig,
@@ -14,12 +15,21 @@ export const SubShareVideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
   const config = widget.config as VideoActivityConfig;
+  const [liveRunId, setLiveRunId] = useState<string | null>(null);
   const { status, payload } = useShareKey<SubShareVideoActivityPayload>(
     'videoActivity',
     config.selectedActivityId
   );
 
   if (status === 'ready' && payload) {
+    if (liveRunId) {
+      return (
+        <SubLiveVideoRun
+          sessionId={liveRunId}
+          onBack={() => setLiveRunId(null)}
+        />
+      );
+    }
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1">
@@ -30,6 +40,7 @@ export const SubShareVideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
           widgetId={widget.id}
           itemId={config.selectedActivityId}
           label="video activity"
+          onOpenLive={setLiveRunId}
         />
       </div>
     );

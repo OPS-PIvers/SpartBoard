@@ -399,6 +399,105 @@ describe('handleControlSubAssignment — the other three kinds', () => {
   });
 });
 
+describe('handleControlSubAssignment — a live video activity', () => {
+  const liveSession = (over: Record<string, unknown> = {}) =>
+    stamped({ sessionMode: 'teacher', status: 'waiting', ...over });
+  const live = (event: unknown, session = liveSession()) =>
+    control(
+      { collection: 'video_activity_sessions', session },
+      input({ kind: 'videoActivity', action: 'live', event })
+    );
+
+  it('starts the run', async () => {
+    const { run, written } = live({ type: 'start' });
+
+    expect(await run()).toEqual({ state: 'active' });
+    expect(written).toEqual([
+      {
+        path: `video_activity_sessions/${SESSION}`,
+        data: { status: 'active', 'live.updatedAt': NOW },
+        precondition: undefined,
+      },
+    ]);
+  });
+
+  it('opens a question at the playhead', async () => {
+    const { run, written } = live({
+      type: 'open',
+      questionId: 'q1',
+      playheadSeconds: 42,
+    });
+
+    await run();
+
+    expect(written).toHaveLength(1);
+    expect(written[0].data).toMatchObject({
+      'live.currentQuestionId': 'q1',
+      'live.questionPhase': 'open',
+      'live.playheadSeconds': 42,
+    });
+  });
+
+  it('ends the run and the teacher\u2019s row with it', async () => {
+    const { run, written } = live({ type: 'end', playheadSeconds: 90 });
+
+    expect(await run()).toEqual({ state: 'ended' });
+    expect(written[0].data).toMatchObject({
+      status: 'ended',
+      endedAt: NOW,
+      'live.currentQuestionId': null,
+    });
+    expect(written[1].path).toBe(
+      `users/${HOST}/video_activity_assignments/${SESSION}`
+    );
+    expect(written[1].data.status).toBe('inactive');
+  });
+
+  it('writes nothing for an empty skip', async () => {
+    const { run, written } = live({
+      type: 'skip',
+      questionIds: [],
+      playheadSeconds: 5,
+    });
+
+    await run();
+
+    expect(written).toEqual([]);
+  });
+
+  it('refuses a self-paced run', async () => {
+    const { run, written } = live(
+      { type: 'start' },
+      stamped({ status: 'active' })
+    );
+
+    await expect(run()).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(written).toEqual([]);
+  });
+
+  it('refuses a step after the run ended, and treats a second end as done', async () => {
+    const ended = liveSession({ status: 'ended' });
+    await expect(live({ type: 'start' }, ended).run()).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    const again = live({ type: 'end', playheadSeconds: 1 }, ended);
+    expect(await again.run()).toEqual({ state: 'ended' });
+    expect(again.written).toEqual([]);
+  });
+
+  it('refuses a step it does not know, a bad playhead, and another kind', async () => {
+    await expect(live({ type: 'rewind' }).run()).rejects.toMatchObject({
+      code: 'invalid-argument',
+    });
+    await expect(
+      live({ type: 'resume', playheadSeconds: -1 }).run()
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    await expect(
+      control({}, input({ action: 'live', event: { type: 'start' } })).run()
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+});
+
 describe('handleControlSubAssignment — who may act', () => {
   it('refuses anyone but a verified district staff account', async () => {
     await expect(control({}, input(), null).run()).rejects.toThrow(
