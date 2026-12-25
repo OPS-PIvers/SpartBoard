@@ -2,12 +2,20 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 56330;
 
+const shard = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD ?? '');
+if (process.env.E2E_SHARD && !shard) {
+  throw new Error(`Invalid E2E_SHARD ${process.env.E2E_SHARD}: expected I/N`);
+}
+
 export default defineConfig({
   testDir: './tests/e2e-emulator',
   timeout: process.env.CI ? 240000 : 120000,
   expect: { timeout: process.env.CI ? 30000 : 15000 },
-  fullyParallel: false,
+  fullyParallel: true,
   workers: 1,
+  shard: shard
+    ? { current: Number(shard[1]), total: Number(shard[2]) }
+    : undefined,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['html', { open: 'never' }], ['list']] : 'list',
