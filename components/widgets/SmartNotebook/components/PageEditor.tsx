@@ -13,7 +13,16 @@ import {
   ORIG_TRANSFORM_ATTR,
   EditableObjectInfo,
 } from '@/utils/notebookSvgEdit';
-import { PEN_COLORS, PEN_WIDTHS, Tool, isShapeTool } from './pageEditorTypes';
+import {
+  OBJECT_CLIPBOARD_MIME,
+  PEN_COLORS,
+  PEN_WIDTHS,
+  createObjectClipboard,
+  isShapeTool,
+  type ClipboardEntry,
+  type ObjectClipboard,
+  type Tool,
+} from './pageEditorTypes';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import {
@@ -50,13 +59,9 @@ export type PageBackgroundChange =
   | { kind: 'pattern'; pattern: 'lines' | 'grid' | 'dots'; color: string }
   | { kind: 'image'; dataUrl: string };
 
-interface ClipboardEntry {
-  svg: string;
-  targetPage: number | null;
-}
-
 interface PageEditorProps {
   svg: string;
+  objectClipboard?: ObjectClipboard;
   tool?: Tool;
   penColor?: string;
   penWidth?: number;
@@ -211,6 +216,7 @@ const transformedBox = (svgEl: SVGSVGElement, obj: SVGGraphicsElement): Box => {
 
 export const PageEditor: React.FC<PageEditorProps> = ({
   svg,
+  objectClipboard,
   tool = 'select',
   penColor = PEN_COLORS[0],
   penWidth = PEN_WIDTHS[1],
@@ -293,7 +299,9 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   const LARGE_ENTRY_UNDO_DEPTH = 5;
   const pastSvgStackRef = useRef<string[]>([]);
   const futureSvgStackRef = useRef<string[]>([]);
-  const clipboardRef = useRef<ClipboardEntry[]>([]);
+  const [ownClipboard] = useState(createObjectClipboard);
+  const clipboard = objectClipboard ?? ownClipboard;
+  const copyKeyPendingRef = useRef(false);
   const lastEditingCloseAtRef = useRef<number>(0);
 
   const onSelRef = useRef(onSelectionChange);
@@ -737,8 +745,10 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         targetPage: linkMap[id] ?? null,
       });
     }
-    if (entries.length > 0) clipboardRef.current = entries;
-  }, [selectedIds]);
+    if (entries.length === 0) return;
+    clipboard.copy(entries);
+    copyKeyPendingRef.current = true;
+  }, [selectedIds, clipboard]);
 
   const insertNewObject = useCallback(
     (innerEl: SVGElement): string | null => {
@@ -835,13 +845,13 @@ export const PageEditor: React.FC<PageEditorProps> = ({
 
   const pasteFromClipboard = useCallback(() => {
     const svgEl = svgRef.current;
-    if (!svgEl || clipboardRef.current.length === 0) return;
+    if (!svgEl || clipboard.read().entries.length === 0) return;
     const fg = findForeground(svgEl);
     if (!fg) return;
     const parser = new DOMParser();
     const newIds: string[] = [];
     const newLinks: ClonedLinkInfo[] = [];
-    for (const entry of clipboardRef.current) {
+    for (const entry of clipboard.read().entries) {
       const doc = parser.parseFromString(
         `<svg xmlns="${SVG_NS}">${entry.svg}</svg>`,
         'image/svg+xml'
@@ -876,7 +886,7 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     setSelectedIds(newIds);
     emitChange();
     if (newLinks.length > 0) onClonedLinksRef.current?.(newLinks);
-  }, [emitChange, normalizedBoxFor]);
+  }, [emitChange, normalizedBoxFor, clipboard]);
 
   const reorderSelected = useCallback(
     (direction: 'forward' | 'backward' | 'front' | 'back') => {
@@ -1091,7 +1101,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         e.stopPropagation();
         duplicateSelected();
       } else if ((e.metaKey || e.ctrlKey) && (e.key === 'c' || e.key === 'C')) {
-        e.preventDefault();
         e.stopPropagation();
         copySelected();
       } else if ((e.metaKey || e.ctrlKey) && e.key === ']') {
@@ -1138,6 +1147,28 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   }, []);
 
   useEffect(() => {
+    const onCopy = (e: ClipboardEvent) => {
+      if (!copyKeyPendingRef.current) return;
+      copyKeyPendingRef.current = false;
+      if (!e.clipboardData) return;
+      const token = crypto.randomUUID();
+      e.clipboardData.setData(OBJECT_CLIPBOARD_MIME, token);
+      clipboard.linkToSystemCopy(token);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const onKeyUp = () => {
+      copyKeyPendingRef.current = false;
+    };
+    window.addEventListener('copy', onCopy, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    return () => {
+      window.removeEventListener('copy', onCopy, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+    };
+  }, [clipboard]);
+
+  useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       if (editing) return;
       if (!engagedRef.current) return;
@@ -1148,13 +1179,17 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         '[role="dialog"][aria-modal="true"]'
       );
       if (Array.from(dialogs).some((d) => !d.contains(svgEl))) return;
-      if (clipboardRef.current.length > 0) {
+      const data = e.clipboardData;
+      const { entries, systemToken } = clipboard.read();
+      const copiedElsewhereSince =
+        systemToken !== null &&
+        data?.getData(OBJECT_CLIPBOARD_MIME) !== systemToken;
+      if (entries.length > 0 && !copiedElsewhereSince) {
         e.preventDefault();
         e.stopImmediatePropagation();
         pasteFromClipboard();
         return;
       }
-      const data = e.clipboardData;
       if (data) {
         for (let i = 0; i < data.items.length; i++) {
           const item = data.items[i];
@@ -1179,7 +1214,7 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     };
     window.addEventListener('paste', onPaste, true);
     return () => window.removeEventListener('paste', onPaste, true);
-  }, [editing, pasteFromClipboard, pasteImageFile, pasteTextString]);
+  }, [editing, clipboard, pasteFromClipboard, pasteImageFile, pasteTextString]);
 
   useEffect(() => {
     const ta = textareaRef.current;

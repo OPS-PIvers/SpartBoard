@@ -44,6 +44,7 @@ import {
   PEN_COLORS,
   PEN_WIDTHS,
   Tool,
+  createObjectClipboard,
 } from './pageEditorTypes';
 import { PageJumpMenu } from './PageJumpMenu';
 import { LinkTargetPicker } from './LinkTargetPicker';
@@ -124,6 +125,7 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
   const [hasSelection, setHasSelection] = useState(false);
   const [backgroundPickerOpen, setBackgroundPickerOpen] = useState(false);
   const editorApiRef = useRef<PageEditorImperativeApi | null>(null);
+  const [objectClipboard] = useState(createObjectClipboard);
   const zoom = useNotebookZoom(`${activeNotebookId}:${currentPage}`);
 
   const editorKey = `${activeNotebookId}:${currentPage}:${pageKey}`;
@@ -415,6 +417,7 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               <PageEditor
                 key={editorKey}
                 zoom={zoom}
+                objectClipboard={objectClipboard}
                 svg={svgToEdit}
                 tool={tool}
                 penColor={penColor}
