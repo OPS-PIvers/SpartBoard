@@ -87,7 +87,7 @@ interface StubState {
   docs: Map<string, Record<string, unknown>>;
   writes: {
     path: string;
-    op: 'set' | 'delete';
+    op: 'set' | 'delete' | 'update';
     data?: Record<string, unknown>;
   }[];
   queryPages?: number;
@@ -231,15 +231,22 @@ function makeDb(state: StubState) {
           data: Record<string, unknown>
         ) => void;
       }) => Promise<unknown>
-    ) =>
-      fn({
-        get: (ref) =>
-          '__path' in ref ? Promise.resolve(snapFor(ref.__path)) : ref.get(),
+    ) => {
+      let wrote = false;
+      return fn({
+        get: (ref) => {
+          if (wrote) throw new Error('Transaction read after a write');
+          return '__path' in ref
+            ? Promise.resolve(snapFor(ref.__path))
+            : ref.get();
+        },
         update: (ref, data) => {
-          state.writes.push({ path: ref.__path, op: 'set', data });
+          wrote = true;
+          state.writes.push({ path: ref.__path, op: 'update', data });
           applyMerge(state, ref.__path, data);
         },
         set: (ref, data, options) => {
+          wrote = true;
           state.writes.push({ path: ref.__path, op: 'set', data });
           if (options?.mergeFields) {
             const next = { ...(state.docs.get(ref.__path) ?? {}) };
@@ -268,10 +275,12 @@ function makeDb(state: StubState) {
           } else applyMerge(state, ref.__path, data);
         },
         delete: (ref) => {
+          wrote = true;
           state.writes.push({ path: ref.__path, op: 'delete' });
           state.docs.delete(ref.__path);
         },
-      }),
+      });
+    },
     batch: () => {
       const ops: (() => void)[] = [];
       return {
@@ -3583,6 +3592,11 @@ describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated q
       unlocked: true,
       unlockKind: 'reopen',
     });
+    state.docs.set(`${responses}/m`, {
+      studentUid: uidA(),
+      unlocked: true,
+      unlockKind: 'manual',
+    });
     state.docs.set(`${responses}/o`, {
       studentUid: 'other',
       unlocked: true,
@@ -3602,6 +3616,11 @@ describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated q
     expect(state.docs.get(`${responses}/a`)).toEqual({
       studentUid: uidA(),
       unlocked: false,
+    });
+    expect(state.docs.get(`${responses}/m`)).toEqual({
+      studentUid: uidA(),
+      unlocked: true,
+      unlockKind: 'manual',
     });
     expect(state.docs.get(`${responses}/o`)).toEqual({
       studentUid: 'other',
