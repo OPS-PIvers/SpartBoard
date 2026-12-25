@@ -1,5 +1,3 @@
-import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
-import { videoSettings } from '@/components/common/library/assigned/assignmentSettings';
 import { heldOf } from '@/utils/assignedStatus';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { RunMakeUp } from '@/components/common/library/assigned/RunMakeUp';
@@ -24,8 +22,8 @@ import {
   type ClassActionKind,
   mainActionLabel,
 } from '@/components/common/library/assigned';
-import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
-import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
+import { AssignedHome } from '@/components/common/library/assigned/AssignedHome';
+import { AssignedHomeRow } from '@/components/common/library/assigned/AssignedHomeRow';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
@@ -88,7 +86,7 @@ interface VideoActivityAssignedTabProps extends VideoActivityAssignedHandlers {
   onBulkPublish?: (
     assignments: VideoActivityAssignment[]
   ) => void | Promise<boolean>;
-  split?: boolean;
+  page?: boolean;
 }
 
 const TICK_MS = 30_000;
@@ -131,7 +129,7 @@ export const VideoActivityAssignedTab: React.FC<
   emptySub,
   onBulkDelete,
   onBulkPublish,
-  split,
+  page,
   ...handlers
 }) => {
   const { featurePermissions, user } = useAuth();
@@ -243,29 +241,26 @@ export const VideoActivityAssignedTab: React.FC<
       ? pinned.id
       : null;
 
-  if (split)
+  if (page)
     return (
       <AssignedCountsRequest.Provider value={askCounts}>
-        <AssignedSplitTab<RowModel>
+        <AssignedHome<RowModel>
           rows={rows}
           titleOf={vaTitleOf}
           rosters={rosters}
           now={now}
           loading={loading}
-          kindLabel="Activity"
-          searchPlaceholder="Search activities"
           emptyTitle={emptyTitle}
           emptySub={emptySub}
           tourWidgetType="video-activity"
-          host={(row, index, classKey) => (
+          host={(row) => (
             <VideoActivityAssignedRowHost
-              key={`${row.id}:${classKey ?? ''}`}
               row={row}
-              index={index}
+              index={0}
               now={now}
               rosters={rosters}
               lifecycle={lifecycle}
-              classKey={classKey}
+              asPage
               {...handlers}
             />
           )}
@@ -357,7 +352,7 @@ interface RowHostProps extends VideoActivityAssignedHandlers {
   now: number;
   rosters: ClassRoster[];
   lifecycle: VideoActivityLifecycle;
-  classKey?: string | null;
+  asPage?: boolean;
 }
 
 const vaTitleOf = (r: RowModel) => r.assignment.activityTitle;
@@ -417,12 +412,11 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
   onPublish,
   onCopyLink,
   menu,
-  classKey,
+  asPage = false,
 }) => {
   const { assignment: a, status, needsGrading, bells } = row;
-  const split = classKey !== undefined;
+  const page = asPage;
   const { user } = useAuth();
-  const { pageProtectionsOn } = useQuizRuleGates();
   const { addToast } = useDashboard();
   const actions = useAssignmentClassActions(a, COLLECTIONS, lifecycle, rosters);
   const run = usePeriodRunner('VideoActivityAssignedTab.class');
@@ -458,7 +452,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        if (split && !viewOnly && !live && a.periodAccess)
+        if (page && !viewOnly && !live && a.periodAccess)
           return setMakeUp({ key });
         if (key == null)
           return withUndo(
@@ -544,14 +538,14 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         () => actions.closeAll(),
         `${a.activityTitle} is closed for all classes.`
       ),
-    onMoveToDone: split
+    onMoveToDone: page
       ? undefined
       : () =>
           withUndo(
             () => actions.moveToDone(),
             `${a.activityTitle} moved to Finished.`
           ),
-    page: split,
+    page,
     onReopen: live
       ? undefined
       : viewOnly
@@ -607,37 +601,31 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
     />
   );
 
-  if (split)
+  if (page)
     return (
       <>
         {reopenDialog}
         {makeUpDialog}
-        <AssignedSplitRows
+        <AssignedHomeRow
           assignment={a}
           title={a.activityTitle}
           status={status}
           now={now}
-          classKey={classKey}
-          index={index}
           tourWidgetType="video-activity"
-          viewOnly={viewOnly}
           busy={busy}
+          onPublish={onPublish ? () => onPublish(a) : undefined}
           override={
             copyMain ? { label: 'Copy link', onClick: () => copyMain(a) } : null
           }
           canPause={!viewOnly}
-          canReopen={!live}
+          closesInMonitor={
+            !viewOnly && Object.keys(a.periodAccess ?? {}).length > 0
+          }
           onMonitor={(key) => onMonitor(a, key)}
           onResults={(key) => onResults(a, key)}
           gradeCount={needsGrading}
           onClassAction={onClassAction}
-          detail={detail}
           meta={views}
-          settings={
-            classKey == null
-              ? videoSettings(a, pageProtectionsOn === true)
-              : undefined
-          }
           menuActions={menuActions}
           held={
             status.line.kind === 'students-scheduled'

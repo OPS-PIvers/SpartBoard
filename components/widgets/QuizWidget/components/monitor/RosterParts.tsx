@@ -428,10 +428,8 @@ export const RosterScorePill: React.FC<{
 }> = ({ score, suffix, awaitingGrade = false, points }) =>
   score != null ? (
     <span
-      className={`rounded-full font-sans font-semibold tabular-nums ${
-        awaitingGrade
-          ? 'bg-amber-100 text-amber-800'
-          : 'bg-brand-blue-lighter text-brand-blue-dark'
+      className={`font-sans font-bold tabular-nums ${
+        awaitingGrade ? 'text-amber-700' : 'text-brand-gray-darkest'
       }`}
       title={
         awaitingGrade
@@ -439,8 +437,7 @@ export const RosterScorePill: React.FC<{
           : undefined
       }
       style={{
-        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-        padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+        fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {points &&

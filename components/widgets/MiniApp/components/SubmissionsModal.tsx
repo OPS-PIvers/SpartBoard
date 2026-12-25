@@ -39,10 +39,6 @@ import { ClassPicker } from '@/components/widgets/QuizWidget/components/monitor/
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { miniAppClasses, resolvableClass } from '../utils/miniAppClasses';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
-import {
-  AssignmentPageViews,
-  type AssignmentPageView,
-} from '@/components/common/library/assigned/AssignmentPageViews';
 import { Spinner } from '@/components/common/Spinner';
 
 interface SubmissionRow extends StaffResponseFields {
@@ -62,7 +58,6 @@ interface SubmissionsModalProps {
   session: MiniAppSession;
   view?: 'monitor' | 'results';
   onClose: () => void;
-  onView?: (view: 'monitor' | 'results') => void;
   initialClass?: string | null;
 }
 
@@ -73,7 +68,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
   session,
   view = 'results',
   onClose,
-  onView,
   initialClass,
 }) => {
   const {
@@ -249,18 +243,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
       />
     ) : undefined;
 
-  const pageViews = (current: AssignmentPageView) =>
-    onView && isV2 ? (
-      <AssignmentPageViews
-        view={current}
-        onView={(next) => {
-          if (next !== current)
-            onView(next === 'students' ? 'monitor' : 'results');
-        }}
-        tourWidgetType="miniApp"
-      />
-    ) : undefined;
-
   if (!isV2 || view === 'monitor') {
     return (
       <MiniAppSubmissionsMonitor
@@ -281,7 +263,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         initialClass={initialClass}
         orgId={orgId}
         onClose={onClose}
-        pageViews={pageViews('students')}
         uidOf={(id) => studentUidByAssignmentPseudonym?.get(id) ?? null}
         onPause={
           pauseOn
@@ -379,7 +360,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
               />
             ) : undefined
           }
-          pageViews={pageViews('results')}
           studentResults={
             session.status === 'ended'
               ? {

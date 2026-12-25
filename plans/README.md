@@ -9,11 +9,11 @@ edit the same file, so they can run in parallel as separate PRs into `dev-paul`.
 
 | Plan                                                       | Title                                                                | Priority | Effort | Executor       | Depends on | Status |
 | ---------------------------------------------------------- | -------------------------------------------------------------------- | -------- | ------ | -------------- | ---------- | ------ |
-| [001](001-class-list-saves-cannot-lose-students.md)        | Class list saves can't silently lose students                        | P1       | M      | Opus at medium | none       | TODO   |
-| [002](002-video-activity-student-score-matches-teacher.md) | Students see the same Video Activity percent as their teacher        | P1       | S      | Sonnet at high | none       | TODO   |
-| [003](003-extension-benchmark-runs-only-when-needed.md)    | The extension benchmark runs only when its inputs change             | P2       | S      | Sonnet at high | none       | TODO   |
-| [004](004-account-deletion-stops-when-files-remain.md)     | Account deletion stops and can be retried when files weren't deleted | P2       | S      | Sonnet at high | none       | TODO   |
-| [005](005-writing-log-purge-remembers-failures.md)         | The yearly writing-log purge remembers failures between nights       | P2       | S      | Sonnet at high | none       | TODO   |
+| [001](001-class-list-saves-cannot-lose-students.md)        | Class list saves can't silently lose students                        | P1       | M      | Opus at medium | none       | DONE   |
+| [002](002-video-activity-student-score-matches-teacher.md) | Students see the same Video Activity percent as their teacher        | P1       | S      | Sonnet at high | none       | DONE   |
+| [003](003-extension-benchmark-runs-only-when-needed.md)    | The extension benchmark runs only when its inputs change             | P2       | S      | Sonnet at high | none       | DONE   |
+| [004](004-account-deletion-stops-when-files-remain.md)     | Account deletion stops and can be retried when files weren't deleted | P2       | S      | Sonnet at high | none       | DONE   |
+| [005](005-writing-log-purge-remembers-failures.md)         | The yearly writing-log purge remembers failures between nights       | P2       | S      | Sonnet at high | none       | DONE   |
 
 Status values: TODO, IN PROGRESS, DONE, BLOCKED (with a reason), REJECTED (with a reason).
 

@@ -413,4 +413,71 @@ describe('carryQuizSupports', () => {
 
     expect(deps.prepareReadAloud).not.toHaveBeenCalled();
   });
+
+  it('hands each carried student’s language to the translations before read-aloud', async () => {
+    const stub = seeded({
+      [supportAccommodationsId('stu-1', null)]: set({
+        readAloud: true,
+        language: 'es',
+      }),
+    });
+    const order: string[] = [];
+    const applyTranslations = vi.fn(
+      (counts: Record<string, number>, readAloudPlanned: boolean) => {
+        order.push(`translate ${JSON.stringify(counts)} ${readAloudPlanned}`);
+        return Promise.resolve();
+      }
+    );
+    const deps = makeDeps({
+      prepareReadAloud: vi.fn(() => {
+        order.push('read-aloud');
+        return Promise.resolve();
+      }),
+    });
+
+    await carryQuizSupports(
+      stub.db as never,
+      { ...args, applyTranslations },
+      deps
+    );
+
+    expect(order).toEqual(['translate {"es":1} true', 'read-aloud']);
+  });
+
+  it('skips translations when no carried student has a language', async () => {
+    const stub = seeded({
+      [supportAccommodationsId('stu-1', null)]: set({ readAloud: true }),
+    });
+    const applyTranslations = vi.fn(() => Promise.resolve());
+
+    await carryQuizSupports(
+      stub.db as never,
+      { ...args, applyTranslations },
+      makeDeps()
+    );
+
+    expect(applyTranslations).not.toHaveBeenCalled();
+  });
+
+  it('still prepares read-aloud when the translations fail', async () => {
+    const stub = seeded({
+      [supportAccommodationsId('stu-1', null)]: set({
+        readAloud: true,
+        language: 'es',
+      }),
+    });
+    const deps = makeDeps();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await carryQuizSupports(
+      stub.db as never,
+      {
+        ...args,
+        applyTranslations: () => Promise.reject(new Error('write failed')),
+      },
+      deps
+    );
+
+    expect(deps.prepareReadAloud).toHaveBeenCalledWith(SESSION, HOST);
+  });
 });

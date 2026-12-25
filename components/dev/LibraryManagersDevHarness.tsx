@@ -1,5 +1,4 @@
 import { AuthContext } from '@/context/AuthContextValue';
-import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import { BellReminderCard } from '@/components/common/library/assigned/BellReminderCard';
 import type {
   BellCard,
@@ -891,15 +890,6 @@ export const MiniAppView: React.FC<{ assigned?: boolean }> = ({
       {edit.dialog}
       {monitoring && (
         <MiniAppSubmissionsMonitor
-          pageViews={
-            new URLSearchParams(window.location.search).has('page') ? (
-              <AssignmentPageViews
-                view="students"
-                onView={() => undefined}
-                tourWidgetType="miniApp"
-              />
-            ) : undefined
-          }
           session={
             {
               id: monitoring.sessionId,
@@ -1267,7 +1257,7 @@ export const WritingAssignedView: React.FC = () => {
           assignedLayout
         >
           <WritingAssignedTab
-            split={canAccessFeature('assignment-page')}
+            page={canAccessFeature('assignment-page')}
             records={WRITING_ASSIGNED_FIXTURES}
             loading={false}
             rosters={ASSIGNED_ROSTERS}

@@ -14,7 +14,14 @@ import type { PathReport as Report } from '@/config/professionalLearningReports'
 
 const render = (ui: ReactElement) =>
   rtlRender(
-    <AuthContext.Provider value={{ ensureGoogleScope: mocks.scope } as never}>
+    <AuthContext.Provider
+      value={
+        {
+          ensureGoogleScope: mocks.scope,
+          canAccessFeature: () => false,
+        } as never
+      }
+    >
       {ui}
     </AuthContext.Provider>
   );

@@ -146,6 +146,7 @@ export interface ClassRosterMeta {
   classlinkSubject?: string;
   classlinkOrgId?: string;
   classlinkSyncedAt?: number;
+  contentRev?: string;
   classlinkPeriods?: string[];
   classlinkSyncSummary?: RosterSyncCounts;
   classlinkSyncBlocked?: {
@@ -8118,11 +8119,13 @@ export type GlobalFeature =
   | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
   | 'widget-links'
+  | 'page-frame'
   | 'prompt-live-italic'
   | 'excluded-student-count'
   | 'schoology-unopened-scores'
   | 'quiz-skip-students'
-  | 'flashcard-matching';
+  | 'flashcard-matching'
+  | 'starter-board';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';
@@ -9027,7 +9030,13 @@ export type SubShareQuizView = Pick<
   sessionSections?: QuizSessionSection[];
   sessionBankSlots?: QuizSessionBankSlot[];
   resolvedDriveFileId?: string;
+  translations?: Record<string, SubShareQuizTranslation>;
 };
+
+export interface SubShareQuizTranslation {
+  title?: string;
+  questions: Record<string, Omit<QuestionTranslation, 'rubricSnapshot'>>;
+}
 
 export interface SubShareQuizPayload {
   quiz: SubShareQuizView;

@@ -1552,6 +1552,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "getting-started.more",
+    "label": "More options button on the Getting Started page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.getting-started",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.getting-started"
+        ]
+      }
+    ]
+  },
+  {
     "id": "getting-started.resume",
     "label": "Start or Resume button on the Getting Started page",
     "scope": "board",
@@ -33208,22 +33223,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-shell.assigned-view",
-    "label": "Quiz or Class switch on the Assigned tab",
-    "scope": "field",
-    "key_pattern": "[a-z-]+#(quiz|class)",
-    "key_hint": "quiz#class is Class on the Quiz widget Assigned tab",
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "library-shell.assigned-rail-item",
-    "label": "A quiz or class in the list on the left of the Assigned tab",
+    "id": "library-shell.assigned-open-page",
+    "label": "Assignment on the Assigned tab; opens its classes",
     "scope": "field",
     "row_wildcard": true,
     "routes": [
@@ -33235,8 +33236,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-shell.assigned-settings",
-    "label": "Details card under an assignment title on the Assigned tab",
+    "id": "library-shell.assigned-back",
+    "label": "Back button on an assignment in the Assigned tab",
     "scope": "board",
     "routes": [
       {
@@ -33247,20 +33248,70 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-shell.assigned-rail-select",
-    "label": "Quiz or class picker on a narrow Assigned tab",
+    "id": "library-shell.assigned-see-results",
+    "label": "Results item in an assignment’s More actions menu",
     "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "library.shell",
         "kind": "shared",
         "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-schedule-students",
+    "label": "Schedule item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-pause-class",
+    "label": "Pause item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.monitor-class-close",
+    "label": "Close button for the picked class in a monitor",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
       }
     ]
   },
   {
     "id": "library-shell.assigned-class-main",
-    "label": "Monitor, Results or Grade button on one class of an assignment",
+    "label": "Monitor, Grade or Publish scores button on an assignment",
     "scope": "field",
     "persists": true,
     "row_wildcard": true,
@@ -33274,7 +33325,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-class-start",
-    "label": "Open, Pause, Resume or Reopen button on one class of an assignment",
+    "label": "Open or Resume button on one class of an assignment",
     "scope": "field",
     "persists": true,
     "row_wildcard": true,
@@ -33288,10 +33339,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-class-close",
-    "label": "Close button on one open class of an assignment",
-    "scope": "field",
+    "label": "Close item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
     "persists": true,
-    "row_wildcard": true,
     "routes": [
       {
         "surface": "library.shell",
@@ -33341,46 +33392,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "widget-on-stage"
         ]
-      }
-    ]
-  },
-  {
-    "id": "assignment-page.view",
-    "label": "Students or Results switch on an assignment page",
-    "scope": "field",
-    "key_pattern": "[a-zA-Z-]+#(students|results)",
-    "key_hint": "quiz#results is Results on a quiz assignment page",
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "assignment-page.menu",
-    "label": "More actions menu on an assignment page",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "assignment-page.menu-item",
-    "label": "Item inside the More actions menu on an assignment page",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
       }
     ]
   },
@@ -38263,9 +38274,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "plc-home.members-avatars",
-    "label": "Members avatars button in the PLC home",
+    "label": "Members avatars button in the PLC home (or Members in the side menu)",
     "scope": "board",
     "routes": [
+      {
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*"
+        ],
+        "needs": [
+          "plc"
+        ]
+      },
       {
         "surface": "plc.teams.shell",
         "kind": "page",
@@ -42422,10 +42446,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "teams.members.manage",
-    "label": "Manage button in the team members popover",
+    "label": "Manage button in the team members popover (or Members in the side menu)",
     "scope": "board",
     "panel": true,
     "routes": [
+      {
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*"
+        ],
+        "needs": [
+          "plc"
+        ]
+      },
       {
         "surface": "plc.teams.header-panels",
         "kind": "menu",
@@ -42543,6 +42580,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "panel": true,
     "routes": [
+      {
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*"
+        ],
+        "needs": [
+          "plc"
+        ]
+      },
       {
         "surface": "plc.teams.header-panels",
         "kind": "menu",
@@ -43302,6 +43352,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Back button in the team header",
     "scope": "board",
     "routes": [
+      {
+        "surface": "plc.not-found",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": []
+      },
       {
         "surface": "plc.teams.shell",
         "kind": "page",
@@ -58734,6 +58790,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.templates.starter-preview",
+    "label": "Preview starter board button in Dashboard templates",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.templates",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.templates.save",
     "label": "Save button in a template row",
     "scope": "field",
@@ -68428,6 +68503,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "web-tours.back",
+    "label": "Back to board button on the Web tours page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.web-tours-page",
+        "kind": "page",
+        "url": "/web-tours",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "web-tours.new",
     "label": "New web tour button on the Web tours page",
     "scope": "board",
@@ -74505,6 +74596,46 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "starter-board.option",
+    "label": "Board option in the starter board dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.starter-board",
+        "kind": "modal",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates",
+          "admin.templates.starter-preview"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "starter-board.start",
+    "label": "Start button in the starter board dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.starter-board",
+        "kind": "modal",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates",
+          "admin.templates.starter-preview"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "boards-modal.move-to-root",
     "label": "Root option in the move to collection dialog",
     "scope": "board",
@@ -76710,6 +76841,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Edit classes item in an In Progress assignment row menu",
     "scope": "widget type",
     "panel": true,
+    "keys": [
+      "guided-learning",
+      "miniApp",
+      "video-activity"
+    ],
     "routes": [
       {
         "surface": "guidedLearning.face",
@@ -76734,11 +76870,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "widget-on-stage"
         ]
-      },
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
       },
       {
         "surface": "library.video-activity",

@@ -7,7 +7,7 @@ export const SURFACES: TourSurfaceMap = {
   'plc.index': {
     label: 'PLC index hub (your PLCs)',
     kind: 'page',
-    files: [`${P}PlcIndexHub.tsx`],
+    files: [`${P}PlcIndexHub.tsx`, `${P}PlcIndexFramed.tsx`],
     url: '/plc',
   },
   'plc.not-found': {
@@ -19,7 +19,12 @@ export const SURFACES: TourSurfaceMap = {
   'plc.dashboard': {
     label: 'PLC dashboard (header, section rail, search)',
     kind: 'page',
-    files: [`${P}PlcDashboard.tsx`, `${P}PlcDashboardRail.tsx`, `${P}search/`],
+    files: [
+      `${P}PlcDashboard.tsx`,
+      `${P}PlcDashboardRail.tsx`,
+      `${P}teams/shell/TeamFrameRail.tsx`,
+      `${P}search/`,
+    ],
     opensWith: 'plcs.open-plc:plcs',
     url: '/plc/<plcId>',
     needs: ['plc'],

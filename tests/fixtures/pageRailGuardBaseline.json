@@ -8,7 +8,6 @@
   "components/classes/RosterEditorModal.tsx": 1,
   "components/common/library/AssignStudentPicker.tsx": 2,
   "components/common/library/LibraryShell.tsx": 1,
-  "components/common/library/assigned/AssignedSplit.tsx": 1,
   "components/help/HelpCenterModal.tsx": 2,
   "components/help/HelpGuidesTab.tsx": 1,
   "components/playground/PlaygroundLeftPanel.tsx": 2,

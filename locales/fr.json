@@ -1835,6 +1835,11 @@
     "kindBoard": "Tableau",
     "kindCollection": "Dossier · {{count}} tableau(x)"
   },
+  "starterBoard": {
+    "title": "Commencer avec un tableau",
+    "blank": "Tableau vide",
+    "start": "Commencer"
+  },
   "backgrounds": {
     "presets": "Préréglages",
     "colors": "Couleurs",

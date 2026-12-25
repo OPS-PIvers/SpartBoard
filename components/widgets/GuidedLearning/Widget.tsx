@@ -1,3 +1,6 @@
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { MonitorClose } from '@/components/common/library/assigned/MonitorClose';
+import { GL_CLASS_COLLECTIONS } from './utils/glClassLifecycle';
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { Button } from '@/components/common/Button';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
@@ -1269,15 +1272,25 @@ const TeacherGuidedLearningWidget: React.FC<{
                 ) : null;
                 return (
                   <Suspense fallback={<LazySpinner />}>
-                    <GuidedLearningResults
-                      set={resultsSet ?? activeSet}
-                      sessionId={config.resultsSessionId}
-                      initialClass={classOf(config.resultsSessionId)}
-                      onClose={closeResults}
-                      viewOnly={isViewOnlyResults}
-                      viewOnlyFallback={viewOnlyNotice}
-                      ended={resultsAssignment?.status === 'archived'}
-                    />
+                    <MonitorClose
+                      kind="guided-learning"
+                      run={isViewOnlyResults ? null : resultsAssignment}
+                      title={(resultsSet ?? activeSet).title}
+                      accent={LIBRARY_HEADER_ACCENTS['guided-learning']}
+                      collections={GL_CLASS_COLLECTIONS}
+                      lifecycle={classLifecycle}
+                      onClosed={closeResults}
+                    >
+                      <GuidedLearningResults
+                        set={resultsSet ?? activeSet}
+                        sessionId={config.resultsSessionId}
+                        initialClass={classOf(config.resultsSessionId)}
+                        onClose={closeResults}
+                        viewOnly={isViewOnlyResults}
+                        viewOnlyFallback={viewOnlyNotice}
+                        ended={resultsAssignment?.status === 'archived'}
+                      />
+                    </MonitorClose>
                   </Suspense>
                 );
               })()}

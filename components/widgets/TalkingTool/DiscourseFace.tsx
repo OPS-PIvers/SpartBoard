@@ -207,7 +207,7 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
                 {starters.map((starter) => (
                   <li
                     key={starter.id}
-                    className="flex items-center rounded-r-lg border-l-4 border-brand-blue-primary bg-slate-50 font-medium leading-snug text-slate-700 shadow-xs"
+                    className="flex items-center rounded-lg bg-brand-blue-lighter/50 font-medium leading-snug text-slate-700 shadow-xs"
                     style={{ padding: '0.3em 0.6em', gap: '0.6em' }}
                   >
                     {reserveIcon && (

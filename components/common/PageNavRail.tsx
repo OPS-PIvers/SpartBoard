@@ -34,7 +34,7 @@ export const PageNavRail: React.FC<PageNavRailProps> = ({
     <div
       className={
         phone === 'strip'
-          ? 'flex gap-1 overflow-x-auto px-2 py-2 md:min-h-0 md:flex-1 md:flex-col md:gap-0.5 md:overflow-y-auto md:pb-6 md:pt-3'
+          ? 'flex gap-1 overflow-x-auto px-2 py-2 max-md:items-center md:min-h-0 md:flex-1 md:flex-col md:gap-0.5 md:overflow-y-auto md:pb-6 md:pt-3'
           : 'flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-24 pt-3'
       }
     >
@@ -90,6 +90,7 @@ interface PageNavButtonProps {
   selected: boolean;
   onClick: () => void;
   anchor: TourAnchorAttrs;
+  overlayAnchor?: TourAnchorAttrs;
   count?: number;
   dot?: boolean;
   nowrapOnPhone?: boolean;
@@ -105,6 +106,7 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
   selected,
   onClick,
   anchor,
+  overlayAnchor,
   count,
   dot = false,
   nowrapOnPhone = true,
@@ -137,7 +139,7 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
       aria-label={ariaLabel}
       aria-current={selected ? 'page' : undefined}
       {...anchor}
-      className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${tone}`}
+      className={`relative flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${tone}`}
     >
       {leading ?? (Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />)}
       {status ? (
@@ -176,6 +178,9 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
           role="img"
           aria-label="New"
         />
+      )}
+      {overlayAnchor && (
+        <span {...overlayAnchor} aria-hidden className="absolute inset-0" />
       )}
     </button>
   );

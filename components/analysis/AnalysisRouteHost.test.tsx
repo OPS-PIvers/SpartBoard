@@ -5,6 +5,7 @@ import {
   DEFAULT_PROFICIENCY_SCALE,
   type GradeIndexRow,
 } from '@/utils/gradebook/gradebookCore';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { AnalysisRouteHost } from './AnalysisRouteHost';
 
 const nav = vi.hoisted(() => vi.fn());
@@ -132,14 +133,23 @@ vi.mock('@/hooks/analysis/useAnalysisSource', () => ({
   }),
 }));
 
-describe('AnalysisRouteHost', () => {
+const show = (framed: boolean) =>
+  render(
+    <AuthContext.Provider
+      value={{ canAccessFeature: () => framed } as unknown as AuthContextType}
+    >
+      <AnalysisRouteHost />
+    </AuthContext.Provider>
+  );
+
+describe.each([true, false])('AnalysisRouteHost, page frame %s', (framed) => {
   beforeEach(() => {
     nav.mockClear();
     gradebookOn.value = false;
   });
 
   it('opens on All classes and narrows to one Class', () => {
-    render(<AnalysisRouteHost />);
+    show(framed);
     const picker = screen.getByLabelText<HTMLSelectElement>('Class');
     expect(picker.value).toBe('all');
     expect(screen.getByText('2 students · 2 assignments')).toBeTruthy();
@@ -150,14 +160,14 @@ describe('AnalysisRouteHost', () => {
   });
 
   it('filters to an assignment from its bar with the Gradebook off', () => {
-    render(<AnalysisRouteHost />);
+    show(framed);
     fireEvent.click(screen.getByRole('button', { name: 'Quiz 2' }));
     expect(screen.getByText('2 students · 1 assignments')).toBeTruthy();
     expect(nav).not.toHaveBeenCalled();
   });
 
   it('saves a Class proficiency on every class in its Course', () => {
-    render(<AnalysisRouteHost />);
+    show(framed);
     expect(screen.queryByRole('button', { name: 'Proficiency' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Class'), {
       target: { value: 'r1' },
@@ -175,8 +185,15 @@ describe('AnalysisRouteHost', () => {
     });
   });
 
+  it('prints as a whole page', () => {
+    show(framed);
+    expect(screen.getByRole('dialog', { name: 'Analysis' })).toHaveAttribute(
+      'data-print-flow'
+    );
+  });
+
   it('closes back to the board', () => {
-    render(<AnalysisRouteHost />);
+    show(framed);
     fireEvent.click(screen.getByRole('button', { name: 'Back to board' }));
     expect(nav).toHaveBeenCalledWith('/');
   });

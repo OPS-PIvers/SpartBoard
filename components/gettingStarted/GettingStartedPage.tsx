@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Circle,
   Link2,
+  Rocket,
   RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
@@ -32,21 +33,71 @@ import { resetGettingStartedProgress } from '@/utils/gettingStartedProgress';
 import { spaNavigate } from '@/utils/plcPath';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
+import {
+  PageFrame,
+  PageList,
+  PageTitleRow,
+} from '@/components/common/PageFrame';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+
+const useCopyPageLink = () => {
+  const { state, copy } = useCopyShortLink('GettingStartedPage');
+  return {
+    state,
+    copy: () =>
+      void copy({
+        destination: `${window.location.origin}${GETTING_STARTED_PATH}`,
+        code: GETTING_STARTED_SHORT_CODE,
+        label: 'Getting Started',
+      }),
+  };
+};
+
+const PageMenu: React.FC<{ onRestart: () => void }> = ({ onRestart }) => {
+  const { t } = useTranslation();
+  const { state, copy } = useCopyPageLink();
+  return (
+    <OverflowMenu
+      triggerAnchor={tourAttr('getting-started.more')}
+      triggerClassName="touch-target-expand rounded-lg text-white hover:bg-white/20"
+      items={[
+        {
+          id: 'copy-page-link',
+          label:
+            state === 'done'
+              ? t('helpCenter.guides.linkCopied')
+              : t('gettingStarted.copyPageLink', {
+                  defaultValue: 'Copy page link',
+                }),
+          icon: state === 'done' ? Check : Link2,
+          loading: state === 'working',
+          keepOpen: true,
+          onClick: copy,
+          anchor: tourAttr('getting-started.copy-page-link'),
+        },
+        {
+          id: 'restart',
+          label: t('gettingStarted.restart', {
+            defaultValue: 'Restart Getting Started',
+          }),
+          icon: RotateCcw,
+          onClick: onRestart,
+          anchor: tourAttr('getting-started.restart'),
+        },
+      ]}
+    />
+  );
+};
 
 const CopyPageLinkButton: React.FC = () => {
   const { t } = useTranslation();
-  const { state, copy } = useCopyShortLink('GettingStartedPage');
+  const { state, copy } = useCopyPageLink();
   return (
     <Button
       {...tourAttr('getting-started.copy-page-link')}
       type="button"
-      onClick={() =>
-        void copy({
-          destination: `${window.location.origin}${GETTING_STARTED_PATH}`,
-          code: GETTING_STARTED_SHORT_CODE,
-          label: 'Getting Started',
-        })
-      }
+      onClick={copy}
       variant="quiet"
       textCase="sentence"
       className="min-h-11"
@@ -69,10 +120,17 @@ const TourRow: React.FC<{
   tour: GettingStartedTour;
   canRun: boolean;
   onStart: (tour: GettingStartedTour) => void;
-}> = ({ tour, canRun, onStart }) => {
+  framed?: boolean;
+}> = ({ tour, canRun, onStart, framed = false }) => {
   const { t } = useTranslation();
   return (
-    <li className="flex items-center gap-3 py-3">
+    <li
+      className={`flex items-center gap-3 py-3 ${
+        framed
+          ? `relative bg-white px-3 ${canRun ? 'hover:bg-slate-50' : ''}`
+          : ''
+      }`}
+    >
       {tour.done ? (
         <CheckCircle2
           className="w-5 h-5 shrink-0 text-emerald-600"
@@ -98,7 +156,9 @@ const TourRow: React.FC<{
           </p>
         )}
       </div>
-      <HelpCopyLinkButton item={tour.item} variant="icon" />
+      <span className={framed ? 'relative z-10' : 'contents'}>
+        <HelpCopyLinkButton item={tour.item} variant="icon" />
+      </span>
       {canRun && (
         <button
           {...tourFieldAttr(
@@ -108,11 +168,19 @@ const TourRow: React.FC<{
           )}
           type="button"
           onClick={() => onStart(tour)}
-          className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold transition-colors ${
-            tour.done
-              ? 'border-slate-200 text-slate-700 hover:bg-slate-100'
-              : 'border-brand-blue-primary text-brand-blue-primary hover:bg-brand-blue-lighter/40'
-          }`}
+          className={
+            framed
+              ? `min-h-11 min-w-20 shrink-0 rounded-lg px-4 text-sm font-semibold transition-colors after:absolute after:inset-0 ${
+                  tour.done
+                    ? 'text-slate-700 hover:bg-slate-100'
+                    : 'bg-brand-blue-lighter text-brand-blue-dark'
+                }`
+              : `min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold transition-colors ${
+                  tour.done
+                    ? 'border-slate-200 text-slate-700 hover:bg-slate-100'
+                    : 'border-brand-blue-primary text-brand-blue-primary hover:bg-brand-blue-lighter/40'
+                }`
+          }
         >
           {tour.done
             ? t('gettingStarted.replay', { defaultValue: 'Replay' })
@@ -125,7 +193,7 @@ const TourRow: React.FC<{
 
 export const GettingStartedPage: React.FC = () => {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, canAccessFeature } = useAuth();
   const { showConfirm, currentDialog } = useDialog();
   const dialogOpen = currentDialog !== null;
   const { addToast } = useDashboard();
@@ -183,6 +251,112 @@ export const GettingStartedPage: React.FC = () => {
   const total = essentials.length;
   const allDone = total > 0 && essentialsDone === total;
   const isEmpty = !loading && total === 0 && nextSteps.length === 0;
+
+  if (canAccessFeature('page-frame')) {
+    const essentialsTitle = t('gettingStarted.essentials', {
+      defaultValue: 'Essentials',
+    });
+    const nextStepsTitle = t('gettingStarted.nextSteps', {
+      defaultValue: 'Next steps',
+    });
+    const leadsWithEssentials = loading || total > 0;
+    const tourList = (tours: GettingStartedTour[]) => (
+      <PageList>
+        {tours.map((tour) => (
+          <TourRow
+            key={tour.itemId}
+            tour={tour}
+            canRun={canRun}
+            onStart={startTour}
+            framed
+          />
+        ))}
+      </PageList>
+    );
+    return (
+      <PageFrame
+        title={t('gettingStarted.title', { defaultValue: 'Getting Started' })}
+        icon={Rocket}
+        onBack={close}
+        backAnchor={tourAttr('getting-started.close')}
+        backLabel={t('gettingStarted.back', { defaultValue: 'Back to board' })}
+        headerActions={
+          isAdmin === true && <PageMenu onRestart={() => void restart()} />
+        }
+        narrow
+      >
+        {isEmpty ? (
+          <p className="py-16 text-center text-sm text-slate-600">
+            {t('gettingStarted.empty', { defaultValue: 'No tours yet.' })}
+          </p>
+        ) : (
+          <>
+            <PageTitleRow
+              title={leadsWithEssentials ? essentialsTitle : nextStepsTitle}
+              subtitle={
+                loading
+                  ? '\u00a0'
+                  : total > 0
+                    ? t('gettingStarted.progressShort', {
+                        defaultValue: '{{done}} of {{total}} done',
+                        done: essentialsDone,
+                        total,
+                      })
+                    : undefined
+              }
+              media={
+                showSparty && (
+                  <Sparty
+                    pose={allDone ? 'cheer' : 'wave'}
+                    size={56}
+                    decorative
+                    className="shrink-0"
+                  />
+                )
+              }
+              actions={
+                canRun &&
+                nextEssential && (
+                  <Button
+                    {...tourAttr('getting-started.resume')}
+                    onClick={() => startTour(nextEssential)}
+                    textCase="sentence"
+                    className="min-h-11 shrink-0"
+                  >
+                    {essentialsDone > 0
+                      ? t('gettingStarted.resume', { defaultValue: 'Resume' })
+                      : t('gettingStarted.start', { defaultValue: 'Start' })}
+                  </Button>
+                )
+              }
+            />
+            {!canRun && (
+              <p className="pb-4 text-sm text-slate-600">
+                {t('gettingStarted.biggerScreen', {
+                  defaultValue: 'Tours need a bigger screen.',
+                })}
+              </p>
+            )}
+            {loading ? (
+              <PageSkeleton layout="list" toolbar={false} padded={false} />
+            ) : (
+              <>
+                {tourList(leadsWithEssentials ? essentials : nextSteps)}
+                {leadsWithEssentials && nextSteps.length > 0 && (
+                  <section className="mt-8">
+                    <h2 className="pb-3 text-lg font-bold text-slate-900">
+                      {nextStepsTitle}
+                    </h2>
+                    {tourList(nextSteps)}
+                  </section>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </PageFrame>
+    );
+  }
 
   return (
     <FullPageDialog

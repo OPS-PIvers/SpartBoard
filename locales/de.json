@@ -1835,6 +1835,11 @@
     "kindBoard": "Tafel",
     "kindCollection": "Ordner · {{count}} Tafel(n)"
   },
+  "starterBoard": {
+    "title": "Mit einer Tafel beginnen",
+    "blank": "Leere Tafel",
+    "start": "Start"
+  },
   "backgrounds": {
     "presets": "Voreinstellungen",
     "colors": "Farben",

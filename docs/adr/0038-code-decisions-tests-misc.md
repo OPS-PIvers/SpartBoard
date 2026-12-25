@@ -540,7 +540,7 @@ Status: accepted. 287 entries.
 ## `tests/hooks/useRosters.test.ts`
 
 - **roster-cache-rollback-clobber**: A later save writes the whole file from the cache. Rolling back to the pre-call cache would drop g2 here — the clobber this path exists to stop.
-- **roster-cache-no-driveid-blanking**: addRoster and updateRoster both cache real students without a driveFileId when Drive is unavailable. Treating that as "empty" would blank the roster out.
+- **roster-cache-no-driveid-blanking**: updateRoster caches real students without a driveFileId when Drive is unavailable. Treating that as "empty" would blank the roster out.
 - **roster-pii-free-firestore**: The nightly ClassLink sync records what it added/removed in the roster's Drive file (names can't go on the PII-free Firestore doc). A teacher edit must carry that block through instead of silently erasing it.
 
 ## `tests/hooks/useScreenRecord.test.ts`
