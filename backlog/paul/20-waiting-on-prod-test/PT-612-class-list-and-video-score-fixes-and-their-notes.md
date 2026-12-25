@@ -1,7 +1,3 @@
-- [ ] **PT-612 You: try two fixes from release 2026.12.25 and OK three notes** (#8215, #8216, #8214; the fixes had automated tests only).
+- [ ] **PT-612 You: try two fixes from release 2026.12.25** (#8215, #8216; automated tests only).
   1. Class lists: open the same class in two windows on spartboard.web.app. Refresh both. Add a student in one, then change something else and save in the other. Both changes should be there.
   2. Video Activity: publish scores for an activity whose questions have different points. The student's page should show the same percent as yours.
-  3. What's New wording. "Safer class list saves": "Changes you make to a class on one device now stay when you edit the same class on another device. Refresh SpartBoard on both devices first." and "You now see a message when a new class can't be saved to Google Drive. Connect Google Drive before you add or import students."
-  4. "Video Activity scores match": "Students now see the same published score that you see. Question points and partial credit are included."
-  5. "Small fixes across SpartBoard": "Pages you open from the menu show a loading screen right away." "Messages no longer cover a widget's settings when the settings are open on the right." "Press Enter on a library item to open it. Press Space to move it." "Sentence starters and question starters sit on a card tinted with the category color."
-  6. Blank answers now count as wrong in quiz question results and PLC question percents (#8196, #8222), so some past percents drop. There is no note about it. Say so if teachers should get one.
