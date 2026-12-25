@@ -385,7 +385,11 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.quiz_e2e == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    name: Quiz Flow E2E (emulator)
+    name: Quiz Flow E2E (emulator ${{ matrix.shard }}/5)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -407,16 +411,18 @@ jobs:
           restore-keys: firebase-emulators-${{ runner.os }}-
 
       - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --only-shell chromium
 
       - name: Run the Quiz flow
         run: pnpm run test:e2e:emulator
+        env:
+          E2E_SHARD: ${{ matrix.shard }}/5
 
       - name: Upload Playwright Report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-emulator
+          name: playwright-report-emulator-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
