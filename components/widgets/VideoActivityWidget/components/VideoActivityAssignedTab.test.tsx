@@ -1,3 +1,4 @@
+import { openAssignedPage } from '@/components/common/library/assigned/assignedPlace';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fireEvent,
@@ -180,10 +181,11 @@ describe('VideoActivityAssignedTab', () => {
         lifecycle={lifecycle}
         emptyTitle="Nothing active"
         emptySub="Assign a video activity from the Library."
-        split
+        page
         {...handlers()}
       />
     );
+    fireEvent.click(screen.getByRole('button', { name: 'All activities' }));
     expect(screen.getAllByText(/Open for Period 2/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/7:14/)).toBeNull();
   });
@@ -201,6 +203,7 @@ describe('VideoActivityAssignedTab', () => {
   });
 
   it('opens the monitor on the class of the row it was selected on', () => {
+    openAssignedPage('video-activity', 'a1');
     const h = handlers();
     const open = (label: string) => ({
       state: 'open' as const,
@@ -228,11 +231,11 @@ describe('VideoActivityAssignedTab', () => {
         lifecycle={lifecycle}
         emptyTitle="Nothing active"
         emptySub="Assign a video activity from the Library."
-        split
+        page
         {...h}
       />
     );
-    fireEvent.click(screen.getAllByRole('button', { name: /^Monitor/ })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Monitor, P2' }));
     expect(h.onMonitor).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'a1' }),
       'p2'

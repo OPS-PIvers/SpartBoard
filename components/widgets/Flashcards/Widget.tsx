@@ -53,7 +53,7 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
   useLayoutEffect(() => {
     configRef.current = config;
   }, [config]);
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const { updateWidget } = useDashboard();
   const shared = useSubShareFlashcards(config.presentSetId);
   const inShare = shared.active;
@@ -285,14 +285,6 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
                   updateWidget(widget.id, { config: updates })
                 }
                 onEditSettings={() => controller.setSettingsTarget(openResults)}
-                onScreen={
-                  canAccessFeature('assignment-page')
-                    ? (resultsScreen) =>
-                        updateWidget(widget.id, {
-                          config: { resultsScreen },
-                        })
-                    : undefined
-                }
               />
             ) : view === 'present' && presentSet ? (
               inShare ? (

@@ -1383,7 +1383,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       {tab === 'library' && renderLibraryTab()}
       {tab === 'active' && assignedOn && classLifecycle && (
         <VideoActivityAssignedTab
-          split={pageOn}
+          page={pageOn}
           assignments={assignments}
           loading={assignmentsLoading}
           rosters={rosters}

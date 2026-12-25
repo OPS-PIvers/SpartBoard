@@ -171,7 +171,7 @@ function renderAssigned(opts: {
   periodNames: string[];
   status?: QuizSession['status'];
   assignedTab?: boolean;
-  pageViews?: boolean;
+  assignmentPage?: boolean;
   initialClass?: string | null;
 }) {
   const session = makeSession({
@@ -214,7 +214,7 @@ function renderAssigned(opts: {
       initialClass={opts.initialClass}
       assessmentOnly
       rosterTargets={{}}
-      pageViews={opts.pageViews ? <nav>Views</nav> : undefined}
+      assignmentPage={opts.assignmentPage}
       assignedTab={
         opts.assignedTab === false ? null : { assignment, lifecycle }
       }
@@ -295,7 +295,7 @@ describe('Quiz monitor on the Assigned tab', () => {
     renderAssigned({
       periodAccess: twoClasses(),
       periodNames: ['P1', 'P2'],
-      pageViews: true,
+      assignmentPage: true,
     });
     fireEvent.click(screen.getByRole('button', { name: 'Close P1' }));
     expect(

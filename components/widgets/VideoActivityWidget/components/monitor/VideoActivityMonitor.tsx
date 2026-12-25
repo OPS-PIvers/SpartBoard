@@ -98,7 +98,6 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   onUnlockStudent,
   onBack,
   onEditSettings,
-  pageViews,
   initialClass,
   makeUp,
 }) => {
@@ -470,7 +469,6 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
         }
         backAnchor={tourTypeAttr('video-activity.monitor-back', TYPE)}
       />
-      {onHome && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"

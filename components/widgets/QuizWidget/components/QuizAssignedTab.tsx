@@ -89,16 +89,17 @@ import {
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import { runClassIds } from '@/utils/resolveAssignmentTargets';
-import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
-import { quizSettings } from '@/components/common/library/assigned/assignmentSettings';
 import {
   getResponseScoreBreakdown,
   isResponseAwaitingGrade,
 } from '../utils/quizScoreboard';
 import { AssignedResponsesFixture } from './assignedResponsesFixture';
 import { Merge, PowerOff } from 'lucide-react';
-import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
-import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
+import {
+  AssignedHome,
+  type HomeSlot,
+} from '@/components/common/library/assigned/AssignedHome';
+import { AssignedHomeRow } from '@/components/common/library/assigned/AssignedHomeRow';
 import {
   AssignedCountsRequest,
   useAskedCounts,
@@ -516,7 +517,7 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
     return (
       <AssignedCountsRequest.Provider value={askCounts}>
         {mergeDialog}
-        <QuizAssignedSplit
+        <QuizAssignedHome
           rows={rows}
           now={now}
           loading={loading}
@@ -587,7 +588,7 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   );
 };
 
-const QuizAssignedSplit: React.FC<{
+const QuizAssignedHome: React.FC<{
   rows: QuizAssignedRowModel[];
   now: number;
   loading: boolean;
@@ -608,27 +609,23 @@ const QuizAssignedSplit: React.FC<{
   metaFor,
   handlers,
 }) => (
-  <AssignedSplitTab<QuizAssignedRowModel>
+  <AssignedHome<QuizAssignedRowModel>
     rows={rows}
     titleOf={quizTitleOf}
     rosters={rosters}
     now={now}
     loading={loading}
-    kindLabel="Quiz"
-    searchPlaceholder="Search quizzes"
     emptyTitle={emptyTitle}
     emptySub={emptySub}
     tourWidgetType="quiz"
-    host={(r, index, classKey) => (
+    host={(r, index, slot) => (
       <QuizAssignedRowHost
-        key={`${r.id}:${classKey ?? ''}`}
         row={r}
         index={index}
         now={now}
         rosters={rosters}
         lifecycle={lifecycle}
-        page
-        split={{ classKey }}
+        slot={slot}
         meta={metaFor?.(r.assignment)}
         {...handlers}
       />
@@ -720,8 +717,7 @@ export interface QuizAssignedRowHostProps extends QuizAssignedHandlers {
   selected?: boolean;
   onSelect?: () => void;
   selectAnchor?: TourAnchorAttrs;
-  page?: boolean;
-  split?: { classKey: string | null };
+  slot?: HomeSlot;
 }
 
 async function undoClose(
@@ -775,14 +771,13 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   selected,
   onSelect,
   selectAnchor,
-  page = false,
-  split,
+  slot,
 }) => {
+  const page = slot !== undefined;
   const { assignment: a, status, needsGrading, bells, picked } = row;
   const auth = useAuth();
   const { user } = auth;
   const showJoinCode = canShowJoinCode(auth, classBuildingIds(a, rosters));
-  const ruleGates = useQuizRuleGates();
   const { addToast } = useDashboard();
   const [heldNotice, setHeldNotice] = useState<{
     classKey: string | null;
@@ -858,7 +853,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   const [scheduling, setScheduling] = useState<{ key: string | null } | null>(
     null
   );
-  const endScheduling = useCallback(() => setScheduling(null), []);
+  const endScheduling = useCallback(() => setScheduling(null), [setScheduling]);
   const ended = a.status === 'inactive';
   const bringBack = useCallback(
     () => (ended ? bringBackEndedRun(a, lifecycle) : Promise.resolve()),
@@ -970,7 +965,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         : () => setReopening(true),
     reopenAnchor: tourTypeAttr('quiz-library.archive-reopen', 'quiz'),
     onScheduleLater:
-      onPaper || viewOnly || !a.periodAccess
+      page || onPaper || viewOnly || !a.periodAccess
         ? undefined
         : (key) => setScheduling({ key }),
     tourWidgetType,
@@ -1132,35 +1127,38 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   );
   const heldElsewhere = (heldPeople ?? []).filter((p) => p.classKey == null);
 
-  if (split)
+  if (slot)
     return (
       <>
         {dialogs}
-        <AssignedSplitRows
+        <AssignedHomeRow
+          slot={slot}
           assignment={a}
           title={a.quizTitle}
           status={status}
           now={now}
-          classKey={split.classKey}
           index={index}
           tourWidgetType={tourWidgetType}
-          viewOnly={viewOnly}
           busy={busy}
-          override={legacy}
+          publishes
+          override={legacy && paper ? { ...legacy, label: 'Import' } : legacy}
           noClassControls={onPaper}
           canPause
+          onPublish={onPublish ? () => onPublish(a) : undefined}
+          onSchedule={
+            onPaper || viewOnly || !a.periodAccess
+              ? undefined
+              : (key) => setScheduling({ key })
+          }
+          onDismiss={() =>
+            withUndo(() => actions.moveToDone(), `${a.quizTitle} is dismissed.`)
+          }
           onMonitor={(key) => onMonitor(a, key)}
           onResults={(key) => onResults(a, key)}
           gradeCount={needsGrading}
           onClassAction={onClassAction}
           detail={paper && detail ? detail : undefined}
-          settings={
-            split.classKey == null
-              ? quizSettings(showJoinCode ? a : { ...a, code: '' }, ruleGates)
-              : undefined
-          }
           menuActions={menuActions}
-          onEditClasses={menuActions.find((m) => m.id === 'settings')?.onClick}
           meta={rowMeta}
           held={
             heldNow.length > 0

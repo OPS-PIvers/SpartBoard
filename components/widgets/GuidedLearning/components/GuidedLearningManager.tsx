@@ -1270,11 +1270,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
 
   const renderAssignedTab = () => (
     <RunAssignedTab<GuidedLearningAssignment>
-      split={
-        pageOn
-          ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
-          : undefined
-      }
+      page={pageOn}
       makeUp={
         pageOn
           ? {

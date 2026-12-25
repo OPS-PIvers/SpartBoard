@@ -67,22 +67,3 @@ export function useGrading(ids: readonly string[]) {
   }, [key]);
   return fixture?.grading ?? byId;
 }
-
-export function useSessionRules(id: string | null): SessionRules | null {
-  const fixture = useContext(WritingAssignedFixture);
-  const key = fixture ? null : id;
-  const [got, setGot] = useState<{ id: string; rules: SessionRules } | null>(
-    null
-  );
-  useEffect(() => {
-    if (!key) return undefined;
-    let cancelled = false;
-    void readSession(key).then((rules) => {
-      if (!cancelled && rules) setGot({ id: key, rules });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [key]);
-  return got && got.id === key ? got.rules : null;
-}

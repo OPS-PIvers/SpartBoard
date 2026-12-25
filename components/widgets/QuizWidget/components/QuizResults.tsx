@@ -356,7 +356,6 @@ function buildSchemaMismatchMessage(
 }
 
 interface QuizResultsProps {
-  pageViews?: React.ReactNode;
   openGraderOnEnter?: boolean | GraderTarget;
   onGraderClose?: () => void;
   quiz: QuizData;
@@ -456,7 +455,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   responses: rawResponses,
   config,
   onBack,
-  pageViews,
   openGraderOnEnter,
   onGraderClose,
   tabWarningsEnabled,
@@ -2382,20 +2380,16 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             />
           )}
         </button>
-        {!pageViews && (
-          <span
-            className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
-            style={{
-              fontSize:
-                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-            }}
-          >
-            Results
-          </span>
-        )}
+        <span
+          className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+          }}
+        >
+          Results
+        </span>
       </div>
-      {effectiveScreen === 'home' && pageViews}
 
       {session?.launchedBy && (
         <div

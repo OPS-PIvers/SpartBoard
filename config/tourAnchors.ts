@@ -8084,31 +8084,45 @@ export const TOUR_ANCHORS = {
     rowList: 'assignment-rows',
   },
 
-  'library-shell.assigned-view': {
-    label: 'Quiz or Class switch on the Assigned tab',
-    perField: true,
-    keyPattern: '[a-z-]+#(quiz|class)',
-    keyHint: 'quiz#class is Class on the Quiz widget Assigned tab',
-  },
-  'library-shell.assigned-rail-item': {
-    label: 'A quiz or class in the list on the left of the Assigned tab',
+  'library-shell.assigned-open-page': {
+    label: 'Assignment title on the Assigned tab; opens its steps',
     perField: true,
     rows: true,
   },
-  'library-shell.assigned-settings': {
-    label: 'Details card under an assignment title on the Assigned tab',
+  'library-shell.assigned-all': {
+    label: 'All quizzes button at the bottom of the Assigned tab',
   },
-  'library-shell.assigned-rail-select': {
-    label: 'Quiz or class picker on a narrow Assigned tab',
+  'library-shell.assigned-back': {
+    label: 'Back button on an assignment or the full list in the Assigned tab',
+  },
+  'library-shell.assigned-see-results': {
+    label: 'Results button on an assignment in the Assigned tab',
+  },
+  'library-shell.assigned-schedule-students': {
+    label: 'Schedule students button on a closed class of an assignment',
+    persists: true,
+    perField: true,
+    rows: true,
+  },
+  'library-shell.assigned-dismiss': {
+    label: 'Dismiss button under Grading on the Assigned tab',
+    persists: true,
+    perField: true,
+    rows: true,
+  },
+  'library-shell.assigned-pause-class': {
+    label: 'Pause item in an assignment’s More actions menu',
+    persists: true,
+    panel: true,
   },
   'library-shell.assigned-class-main': {
-    label: 'Monitor, Results or Grade button on one class of an assignment',
+    label: 'Monitor, Grade or Publish scores button on an assignment',
     persists: true,
     perField: true,
     rows: true,
   },
   'library-shell.assigned-class-start': {
-    label: 'Open, Pause, Resume or Reopen button on one class of an assignment',
+    label: 'Open or Resume button on one class of an assignment',
     persists: true,
     perField: true,
     rows: true,
@@ -8134,21 +8148,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     rows: true,
     rowList: 'library-cards',
-  },
-  'assignment-page.view': {
-    label: 'Students or Results switch on an assignment page',
-    perField: true,
-    keyPattern: '[a-zA-Z-]+#(students|results)',
-    keyHint: 'quiz#results is Results on a quiz assignment page',
-  },
-  'assignment-page.menu': {
-    label: 'More actions menu on an assignment page',
-  },
-  'assignment-page.menu-item': {
-    label: 'Item inside the More actions menu on an assignment page',
-    persists: true,
-    perField: true,
-    panel: true,
   },
   'library-shell.assigned-search': {
     label: 'Search box above the Assigned tab list',

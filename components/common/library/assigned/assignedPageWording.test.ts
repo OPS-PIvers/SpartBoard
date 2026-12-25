@@ -179,7 +179,7 @@ describe('rowSentence', () => {
     expect(rowSentence(closed(12), NOW)).toEqual({
       word: 'Closed',
       lead: 'Closed',
-      detail: ['12 answers to grade'],
+      detail: ['12 students to grade'],
     });
     expect(rowSentence(closed(0), NOW).detail).toEqual([
       'scores not published',

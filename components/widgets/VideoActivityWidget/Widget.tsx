@@ -1,10 +1,6 @@
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 
-import {
-  AssignmentPageViews,
-  type AssignmentPageView,
-} from '@/components/common/library/assigned/AssignmentPageViews';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import {
@@ -784,30 +780,6 @@ const TeacherVideoActivityWidget: React.FC<{
     );
   }
 
-  const pageAssignment = selectedSession
-    ? assignments.find((a) => a.id === selectedSession.id)
-    : undefined;
-  const pageViews = (current: AssignmentPageView) =>
-    canAccessFeature('assignment-page') &&
-    pageAssignment &&
-    pageAssignment.status !== 'inactive' &&
-    pageAssignment.mode !== 'view-only' &&
-    pageAssignment.sessionMode !== 'teacher' ? (
-      <AssignmentPageViews
-        view={current}
-        onView={(next) => {
-          if (next === current) return;
-          updateWidget(widget.id, {
-            config: {
-              ...config,
-              view: next === 'students' ? 'monitor' : 'results',
-            },
-          });
-        }}
-        tourWidgetType="video-activity"
-      />
-    ) : undefined;
-
   if (view === 'results' && selectedSession) {
     const resultsAssignment = assignments.find(
       (a) => a.id === selectedSession.id
@@ -837,7 +809,6 @@ const TeacherVideoActivityWidget: React.FC<{
         )}
         onClassChange={(name) => setClass(selectedSession.id, name || null)}
         onBack={exitResults}
-        pageViews={pageViews('results')}
         onAssignMakeUp={(targetStudents) => {
           const meta = activities.find(
             (a) =>
@@ -953,7 +924,6 @@ const TeacherVideoActivityWidget: React.FC<{
             classOf(selectedSession.id),
             sessionForMonitor
           )}
-          pageViews={pageViews('students')}
           onEditSettings={
             monitorAssignment &&
             monitorAssignment.mode !== 'view-only' &&

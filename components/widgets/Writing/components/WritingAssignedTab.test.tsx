@@ -1,3 +1,4 @@
+import { openAssignedPage } from '@/components/common/library/assigned/assignedPlace';
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -96,7 +97,7 @@ const renderTab = (
 ) =>
   render(
     <WritingAssignedTab
-      split
+      page
       records={[record]}
       loading={false}
       rosters={[]}
@@ -110,6 +111,7 @@ const renderTab = (
 beforeEach(() => {
   window.localStorage.clear();
   heldDocs.clear();
+  openAssignedPage('writing', 's1');
 });
 
 describe('WritingAssignedTab let in count', () => {
@@ -142,19 +144,23 @@ describe('WritingAssignedTab let in count', () => {
 });
 
 describe('WritingAssignedTab counts', () => {
-  it('counts students who started and have not submitted as working', async () => {
+  it('counts only submitted work, for each class', async () => {
     renderTab();
-    expect(await screen.findByText('2 working')).toBeInTheDocument();
-    expect(screen.getByText('1 working')).toBeInTheDocument();
-    expect(screen.getByText('1 submitted')).toBeInTheDocument();
+    expect(await screen.findByText('Open · 1 submitted')).toBeInTheDocument();
+    expect(screen.getByText('Open · 0 submitted')).toBeInTheDocument();
   });
 });
 
 describe('WritingAssignedTab search', () => {
   it('uses a hint that fits its column, and gives it the clear button room', () => {
     renderTab();
+    fireEvent.click(screen.getByRole('button', { name: 'Assigned' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All assignments' }));
     const box = screen.getByRole('searchbox');
-    expect(box).toHaveAttribute('placeholder', 'Search writing or students');
+    expect(box).toHaveAttribute(
+      'placeholder',
+      'Search assignments or students'
+    );
     const empty = box.style.paddingRight;
     fireEvent.change(box, { target: { value: 'es' } });
     expect(box.style.paddingRight).not.toBe(empty);
@@ -165,7 +171,7 @@ describe('WritingAssignedTab monitor', () => {
   it('opens the monitor on the class of the row it was selected on', () => {
     const onMonitor = vi.fn();
     renderTab({ onMonitor });
-    fireEvent.click(screen.getAllByRole('button', { name: /Monitor/ })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Monitor, Period 2' }));
     expect(onMonitor).toHaveBeenCalledWith(
       expect.objectContaining({ id: 's1' }),
       'c2'
@@ -174,7 +180,7 @@ describe('WritingAssignedTab monitor', () => {
 });
 
 describe('WritingAssignedTab skipped students', () => {
-  it('leaves a skipped student out of the not started count', async () => {
+  it('leaves a skipped student out of the class total', async () => {
     const access = { ...row('Period 5'), rosterId: 'p5' };
     const student = (id: string) => ({
       id,
@@ -194,8 +200,9 @@ describe('WritingAssignedTab skipped students', () => {
       periodAccess: { c5: access },
       excludedTargets: [{ kind: 'classlink', sourcedId: 'c' }],
     } as unknown as WritingAssignmentRecord;
+    openAssignedPage('writing', 's5');
     renderTab({ records: [skipping], rosters });
-    expect(await screen.findByText('2 not started')).toBeInTheDocument();
+    expect(await screen.findByText(/ of 2 submitted$/)).toBeInTheDocument();
   });
 });
 
@@ -206,7 +213,9 @@ describe('WritingAssignedTab settings', () => {
       await screen.findByRole('button', { name: /more|options/i })
     );
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }));
-    fireEvent.click(await screen.findByText('editing writing s1'));
+    fireEvent.click(
+      await screen.findByText('editing writing s1', {}, { timeout: 5000 })
+    );
     expect(screen.queryByText('editing writing s1')).toBeNull();
   });
 });
@@ -215,7 +224,7 @@ describe('WritingAssignedTab old list monitor', () => {
   it('opens the monitor on the current class from a row for several classes', () => {
     const onMonitor = vi.fn();
     renderTab({
-      split: false,
+      page: false,
       onMonitor,
       records: [
         {

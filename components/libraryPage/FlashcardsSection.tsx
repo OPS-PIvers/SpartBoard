@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import type { FlashcardAssignment, FlashcardSet } from '@/types';
 import type { UseFoldersResult } from '@/hooks/useFolders';
 import type { MonitorRosterPrefs } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
-import { useAuth } from '@/context/useAuth';
 import { FlashcardLibrary } from '@/components/widgets/Flashcards/FlashcardLibrary';
 import { FlashcardSetEditorModal } from '@/components/widgets/Flashcards/FlashcardSetEditorModal';
 import { FlashcardResultsView } from '@/components/widgets/Flashcards/results';
@@ -49,7 +48,6 @@ const Page: React.FC<{ label: string; children: React.ReactNode }> = ({
 export const FlashcardsSection: React.FC<{
   source?: FlashcardsSectionSource;
 }> = ({ source }) => {
-  const { canAccessFeature } = useAuth();
   const [open, setOpen] = useLibraryPageItem<OpenItem>();
   const [monitorPrefs, setMonitorPrefs] = useState<MonitorRosterPrefs>({});
   const presentAdapter = useMemo(() => new MemoryFlashcardAdapter(), []);
@@ -123,11 +121,6 @@ export const FlashcardsSection: React.FC<{
               setMonitorPrefs((prev) => ({ ...prev, ...updates }))
             }
             onEditSettings={() => controller.setSettingsTarget(results)}
-            onScreen={
-              canAccessFeature('assignment-page')
-                ? (screen) => setOpen({ ...open, screen })
-                : undefined
-            }
           />
         </div>
       </Page>

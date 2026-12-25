@@ -1209,11 +1209,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   if (tab === 'active' && assignedOn) {
     tabContent = (
       <RunAssignedTab<MiniAppAssignment>
-        split={
-          pageOn
-            ? { kindLabel: 'App', searchPlaceholder: 'Search mini-apps' }
-            : undefined
-        }
+        page={pageOn}
         makeUp={
           pageOn
             ? { kind: 'mini-app', accent: LIBRARY_HEADER_ACCENTS.miniApp }

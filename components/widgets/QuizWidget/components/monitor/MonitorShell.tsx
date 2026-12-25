@@ -221,7 +221,7 @@ export interface QuizLiveMonitorProps {
   responsesLoaded?: boolean;
   loadPaperBatch?: LoadPaperBatch;
   assignedTab?: { assignment: QuizAssignment; lifecycle: QuizLifecycle } | null;
-  pageViews?: React.ReactNode;
+  assignmentPage?: boolean;
   initialClass?: string | null;
   reopenPicker?: {
     classKey?: string | null;
@@ -317,7 +317,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     reopenPicker = null,
     loadPaperBatch,
     assignedTab = null,
-    pageViews,
+    assignmentPage = false,
     initialClass = null,
   } = props;
   const assessmentOnly = assessmentOnlyProp || !isReviewGame(session);
@@ -715,7 +715,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     };
 
   const closeOffersMakeUp =
-    !!pageViews &&
+    assignmentPage &&
     !!assignedAssignment?.periodAccess &&
     !assignedAssignment.paper &&
     assignedAssignment.mode !== 'view-only';
@@ -817,7 +817,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       return 'Late';
     if (c.status === 'open' && c.closesAt != null)
       return `Open until ${formatClock(c.closesAt)}`;
-    if (pageViews && c.status === 'ready')
+    if (assignmentPage && c.status === 'ready')
       return c.inSession ? 'In class now' : '';
     return CLASS_STATUS_WORD[c.status];
   };
@@ -1620,7 +1620,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         }
         classStatus={assignedOn ? headerClassStatus : undefined}
         hidePill={
-          !!pageViews &&
+          assignmentPage &&
           (headerClassStatus === 'ready' || headerClassStatus === 'scheduled')
         }
         onBack={
@@ -1639,7 +1639,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         accent={LIBRARY_HEADER_ACCENTS[tourType]}
         paddingRight={liveScoreboardLink ? 40 : undefined}
       />
-      {screen.name === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"

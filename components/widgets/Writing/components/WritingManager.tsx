@@ -700,7 +700,7 @@ export const WritingManager: React.FC<
         </div>
       ) : tab === 'active' && assignedOn ? (
         <WritingAssignedTab
-          split={pageOn}
+          page={pageOn}
           records={sessions.records}
           loading={sessions.loading}
           rosters={rosters}

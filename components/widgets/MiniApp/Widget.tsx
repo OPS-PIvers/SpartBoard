@@ -897,11 +897,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 view={monitoring.view}
                 initialClass={monitoring.initialClass}
                 onClose={() => setMonitoring(null)}
-                onView={
-                  canAccessFeature('assignment-page')
-                    ? (view) => setMonitoring({ ...monitoring, view })
-                    : undefined
-                }
                 onMissing={() => {
                   setMonitoring(null);
                   addToast("Couldn't open this assignment.", 'error');

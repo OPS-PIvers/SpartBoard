@@ -90,7 +90,6 @@ interface FlashcardMonitorProps {
   onEnd?: (onConfirmed: () => void) => Promise<void>;
   classControls: React.ReactNode;
   launchedBy: React.ReactNode;
-  pageViews?: React.ReactNode;
   prefs?: MonitorRosterPrefs;
   onUpdatePrefs?: (updates: Partial<MonitorRosterPrefs>) => void;
 }
@@ -177,7 +176,6 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   onPause,
   onEnd,
   classControls,
-  pageViews,
   launchedBy,
   prefs = NO_PREFS,
   onUpdatePrefs = noop,
@@ -572,7 +570,6 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
         }
         backAnchor={tourTypeAttr('flashcards.results-back', 'flashcards')}
       />
-      {screen === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"

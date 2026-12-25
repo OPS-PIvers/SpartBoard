@@ -1,3 +1,4 @@
+import { openAssignedPage, rememberAssignedPlace } from './assignedPlace';
 import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -208,6 +209,7 @@ describe('RunAssignedTab', () => {
     'Monitor on a list row for several classes carries the current class through %s',
     async (via) => {
       const open = vi.fn();
+      openAssignedPage('miniApp', 'a1');
       renderTab(
         [
           ma({
@@ -234,6 +236,7 @@ describe('RunAssignedTab', () => {
     'Monitor on a class row carries that class through %s',
     async (via) => {
       const open = vi.fn();
+      openAssignedPage('miniApp', 'a1');
       renderTab(
         [
           ma({
@@ -247,13 +250,13 @@ describe('RunAssignedTab', () => {
         undefined,
         undefined,
         {
-          split: { kindLabel: 'App', searchPlaceholder: 'Search' },
+          page: true,
           onMonitor: undefined,
           [via]: open,
         }
       );
       await userEvent.click(
-        screen.getAllByRole('button', { name: /^Monitor/ })[1]
+        screen.getByRole('button', { name: 'Monitor, P2' })
       );
       expect(open).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'a1' }),
@@ -427,10 +430,11 @@ describe('RunAssignedTab', () => {
 
   it.each([
     ['list', {}],
-    ['page', { split: { kindLabel: 'App', searchPlaceholder: 'Search' } }],
+    ['page', { page: true }],
   ])(
     'a published run with no class gates never reads 0 submitted (%s)',
-    (_view, extra) => {
+    (view, extra) => {
+      if (view === 'page') openAssignedPage('miniApp', 'a1');
       const a = ma({
         status: 'inactive',
         resultsVersion: 2,
@@ -454,10 +458,11 @@ describe('RunAssignedTab', () => {
 
   it.each([
     ['list', {}],
-    ['page', { split: { kindLabel: 'App', searchPlaceholder: 'Search' } }],
+    ['page', { page: true }],
   ])(
     'a finished run with published scores counts its real submissions per class (%s)',
     async (view, extra) => {
+      if (view === 'page') openAssignedPage('miniApp', 'a1');
       const a = ma({
         status: 'inactive',
         scoreVisibility: 'score-only',
@@ -482,7 +487,6 @@ describe('RunAssignedTab', () => {
         await userEvent.click(
           screen.getByRole('button', { name: /Details for/ })
         );
-      else await userEvent.click(screen.getAllByText('Fractions app')[0]);
       expect(await screen.findByText(/\b3 submitted/)).toBeTruthy();
       expect(screen.getByText(/\b2 submitted/)).toBeTruthy();
       expect(screen.queryByText(/\b0 submitted/)).toBeNull();
@@ -671,7 +675,7 @@ describe('RunAssignedTab skipped students', () => {
     rosterIds: ['p3'],
     excludedTargets: [skippedRefs.ada, skippedRefs.cy],
   });
-  const renderSkipped = (split: boolean) =>
+  const renderSkipped = (page: boolean) =>
     render(
       <AuthContext.Provider
         value={{ canAccessFeature: () => true } as unknown as AuthContextType}
@@ -704,21 +708,92 @@ describe('RunAssignedTab skipped students', () => {
               fallbackPrimary={() => ({ label: 'Copy link', onClick: vi.fn() })}
               menu={() => []}
               replacedMenuIds={[]}
-              split={
-                split
-                  ? { kindLabel: 'App', searchPlaceholder: 'Search apps' }
-                  : undefined
-              }
+              page={page}
             />
           </RunAssignedResponsesFixture.Provider>
         </DashboardContext.Provider>
       </AuthContext.Provider>
     );
 
-  it.each([false, true])('shows the count (split view %s)', (split) => {
-    renderSkipped(split);
+  it.each([false, true])('shows the count (page %s)', (page) => {
+    if (page) openAssignedPage('miniApp', 'a1');
+    renderSkipped(page);
     expect(screen.getByTestId('excluded-student-count')).toHaveTextContent(
       '1 student skipped'
     );
+  });
+});
+
+describe('RunAssignedTab home', () => {
+  const closed = (id: string, name: string) =>
+    ma({
+      id,
+      sessionId: id,
+      assignmentName: name,
+      status: 'inactive',
+      resultsVersion: 2,
+      periodAccess: { p1: row('P1', { closedAt: NOW - 1000 }) },
+    });
+  const home = () => {
+    rememberAssignedPlace('miniApp', null);
+    const onPublish = vi.fn();
+    const done = closed('done', 'Closed app');
+    renderTab(
+      [
+        ma({
+          id: 'ready',
+          assignmentName: 'New app',
+          periodAccess: { p1: row('P1') },
+        }),
+        ma({
+          id: 'open',
+          assignmentName: 'Open app',
+          periodAccess: { p1: row('P1', { state: 'open' }) },
+        }),
+        done,
+      ],
+      { done: miniAppRowResponses(done, [{}]), open: [], ready: [] },
+      undefined,
+      undefined,
+      { page: true, onPublish, onResults: vi.fn() }
+    );
+    return onPublish;
+  };
+
+  it('gives every row button one width and each meaning its own color', () => {
+    home();
+    const look = (name: string) => {
+      const b = screen.getByRole('button', { name });
+      const piece = JSON.parse(b.dataset.pieceProps ?? '{}') as {
+        variant?: string;
+      };
+      return [piece.variant, b.style.minWidth];
+    };
+    const width = look('Close P1')[1];
+    expect(width).toBeTruthy();
+    expect(look('Close P1')).toEqual(['outline', width]);
+    expect(look('Monitor, P1')).toEqual(['outline', width]);
+    expect(look('Open, P1')).toEqual(['success', width]);
+    expect(look('Publish scores, Closed app')).toEqual(['primary', width]);
+  });
+
+  it('opens a class and publishes from the first screen', async () => {
+    const onPublish = home();
+    await userEvent.click(screen.getByRole('button', { name: 'Open, P1' }));
+    expect(actions.openClass).toHaveBeenCalledWith(null);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Publish scores, Closed app' })
+    );
+    expect(onPublish).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'done' })
+    );
+  });
+
+  it('opens the steps from a title and goes back', async () => {
+    home();
+    await userEvent.click(screen.getByRole('button', { name: 'Closed app' }));
+    expect(screen.getByRole('heading', { name: 'Use app' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Assigned' }));
+    expect(screen.getByRole('heading', { name: 'Grading' })).toBeTruthy();
   });
 });

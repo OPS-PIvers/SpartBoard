@@ -77,8 +77,8 @@ function leftText(s: AssignedStatus): string | null {
     case 'needs-grading': {
       const n = s.line.kind === 'needs-grading' ? s.line.count : 0;
       return n > 0
-        ? `${plural(n, 'answer', 'answers')} to grade`
-        : 'Answers to grade';
+        ? `${plural(n, 'student', 'students')} to grade`
+        : 'needs grading';
     }
     case 'scores-unpublished':
       return 'scores not published';
