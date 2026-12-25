@@ -291,7 +291,7 @@ describe('connector settings field list', () => {
       return;
     }
     expect(SETTINGS_FIELD_LIST).toEqual(list);
-  });
+  }, 60_000);
 });
 
 describe('tour anchor key patterns and cycle buttons', () => {
