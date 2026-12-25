@@ -267,7 +267,10 @@ import {
   defaultTakeRecoveryStore,
   takeRecoveryKey,
 } from '@/utils/takeRecoveryStore';
-import { commitActiveTake } from './recording/activeTake';
+import {
+  commitActiveTake,
+  lastCutoffLeftTakeUnsaved,
+} from './recording/activeTake';
 import {
   selectPlaybackTake,
   selectWhiteboardTake,
@@ -1111,7 +1114,12 @@ const QuizJoinFlow: React.FC<{
       const sessionId = session?.id;
       const responseKey = myResponse?._responseKey;
       if (sessionId && responseKey) clearQuizDrafts(sessionId, responseKey);
-      if (sessionId && responseKey && session?.mediaResponseEnabled === true) {
+      if (
+        sessionId &&
+        responseKey &&
+        session?.mediaResponseEnabled === true &&
+        !lastCutoffLeftTakeUnsaved()
+      ) {
         void defaultTakeRecoveryStore()
           .removeForResponse(sessionId, responseKey)
           .catch(() => undefined);

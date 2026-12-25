@@ -123,7 +123,8 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
 
   const reviewOn = recordingReviewEnabled(config);
 
-  const commitInFlightRef = useRef<Promise<boolean> | null>(null);
+  const commitsInFlightRef = useRef(new Map<AudioTake, Promise<boolean>>());
+  const savedTakesRef = useRef(new WeakSet<AudioTake>());
   const releaseTakeRef = useRef<(take: AudioTake) => void>(() => undefined);
   const commitTake = useCallback(
     (take: AudioTake) => {
@@ -133,6 +134,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
         const markSaved = () => {
           if (saved) return;
           saved = true;
+          savedTakesRef.current.add(take);
           releaseTakeRef.current(take);
         };
         try {
@@ -147,11 +149,11 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
         } catch {
           setCommitState(saved ? 'archive-failed' : 'not-saved');
         } finally {
-          commitInFlightRef.current = null;
+          commitsInFlightRef.current.delete(take);
         }
         return saved;
       })();
-      commitInFlightRef.current = run;
+      commitsInFlightRef.current.set(take, run);
       return run;
     },
     [onCommit]
@@ -178,8 +180,10 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
   });
 
   const handleCommit = useCallback(async (): Promise<boolean> => {
-    if (commitInFlightRef.current) return commitInFlightRef.current;
     if (!heldTake) return true;
+    const inFlight = commitsInFlightRef.current.get(heldTake);
+    if (inFlight) return inFlight;
+    if (savedTakesRef.current.has(heldTake)) return true;
     return commitTake(heldTake);
   }, [commitTake, heldTake]);
 
@@ -190,9 +194,14 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     discard();
   }, [addRedo, discard]);
 
-  const canRecover = acknowledged && !takeBudgetReached && !slotClosed;
+  const canRecover = acknowledged && !slotClosed;
   const checkedRecoveryKeyRef = useRef<string | null>(null);
   const restoreRecovered = useEffectEvent((take: AudioTake) => {
+    if (take.takeId && take.takeId === latestArtifact?.id) {
+      void commitTake(take);
+      return;
+    }
+    if (takeBudgetReached) return;
     if (!restore(take)) return;
     if (reviewOn) {
       setRecoveredTake(true);
@@ -248,16 +257,17 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     () =>
       registerActiveTake({
         commitNow: async () => {
-          if (commitInFlightRef.current) return commitInFlightRef.current;
           if (phaseRef.current === 'recording') {
             await new Promise<void>((resolve) => {
               takeStoppedRef.current = resolve;
               stopRef.current();
             });
           }
-          if (commitInFlightRef.current) return commitInFlightRef.current;
-          if (phaseRef.current !== 'reviewing') return true;
-          return handleCommitRef.current();
+          if (phaseRef.current === 'reviewing') void handleCommitRef.current();
+          const results = await Promise.all(
+            commitsInFlightRef.current.values()
+          );
+          return results.every(Boolean);
         },
       }),
     []

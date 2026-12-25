@@ -580,6 +580,65 @@ describe('AudioResponseCapture — the answer could not be saved', () => {
     );
   });
 
+  it.each([true, false])(
+    'saves a second take at a cutoff while the first still uploads (review %s)',
+    async (review) => {
+      const clock = { now: Date.now() };
+      const uploads: (() => void)[] = [];
+      const onCommit = vi.fn((_take: { blob: Blob }, onSaved: () => void) => {
+        onSaved();
+        return new Promise<void>((resolve) => uploads.push(resolve));
+      });
+      renderCapture({
+        config: { ...config, review },
+        recorderDeps: liveDeps(clock),
+        latestArtifact: undefined,
+        takesCommitted: 0,
+        onCommit,
+      });
+      fireEvent.click(screen.getByRole('button', { name: RECORD }));
+      fireEvent.click(await screen.findByRole('button', { name: /^Stop/i }));
+      if (review)
+        fireEvent.click(
+          await screen.findByRole('button', { name: /^Submit$/i })
+        );
+      await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1));
+
+      fireEvent.click(await screen.findByRole('button', { name: RECORD }));
+      await screen.findByRole('button', { name: /^Stop/i });
+      const cutoff = commitActiveTake();
+      await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(2));
+      expect(onCommit.mock.calls[1][0]).not.toBe(onCommit.mock.calls[0][0]);
+      await act(async () => {
+        uploads.forEach((finish) => finish());
+        await cutoff;
+      });
+    }
+  );
+
+  it('finishes a stored take whose upload a reload cut off', async () => {
+    const store = memoryTakeRecoveryStore();
+    const startedAt = Date.now() - 5000;
+    await store.begin(key, 'audio/webm', startedAt, { takeId: 'take-1' });
+    await store.appendChunk(key, new Blob(['saved']), startedAt + 4000);
+    const onCommit = vi.fn<(take: { takeId?: string }) => Promise<void>>(() =>
+      Promise.resolve()
+    );
+    renderCapture({
+      config: { ...config, takeLimit: 1 },
+      takesCommitted: 1,
+      latestArtifact: {
+        ...failedArtifact,
+        id: 'take-1',
+        uploadState: 'pending',
+      },
+      onCommit,
+      recovery: { store, key },
+    });
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1));
+    expect(onCommit.mock.calls[0][0].takeId).toBe('take-1');
+  });
+
   it('tries again by itself at a cutoff', async () => {
     const clock = { now: Date.now() };
     const onCommit = vi

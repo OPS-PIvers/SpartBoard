@@ -367,7 +367,9 @@ export const WhiteboardResponseCapture: React.FC<
     phase === 'recording' || phase === 'stopping' || phase === 'reviewing';
   const stopRef = useRef(recorder.stop);
   const takeRef = useRef(recorder.take);
+  const commitTakeRef = useRef(commitTake);
   useLayoutEffect(() => {
+    commitTakeRef.current = commitTake;
     stopRef.current = recorder.stop;
     takeRef.current = recorder.take;
   });
@@ -377,10 +379,10 @@ export const WhiteboardResponseCapture: React.FC<
       commitNow: async () => {
         const captured = takeRef.current ?? (await stopRef.current('cutoff'));
         if (!captured) return true;
-        return commitTake(captured);
+        return commitTakeRef.current(captured);
       },
     });
-  }, [commitTake, liveTake]);
+  }, [liveTake]);
 
   useEffect(() => {
     return () => {

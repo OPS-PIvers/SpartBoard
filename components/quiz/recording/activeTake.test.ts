@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { commitActiveTake, registerActiveTake } from './activeTake';
+import {
+  commitActiveTake,
+  lastCutoffLeftTakeUnsaved,
+  registerActiveTake,
+} from './activeTake';
 
 let cleanup: (() => void) | null = null;
 afterEach(() => {
@@ -36,6 +40,11 @@ describe('activeTake registry', () => {
     await vi.advanceTimersByTimeAsync(5_000);
     await done;
     expect(commitNow).toHaveBeenCalledTimes(3);
+    expect(lastCutoffLeftTakeUnsaved()).toBe(true);
+
+    commitNow.mockResolvedValue(true);
+    await commitActiveTake();
+    expect(lastCutoffLeftTakeUnsaved()).toBe(false);
   });
 
   it('stops waiting at the cap', async () => {
