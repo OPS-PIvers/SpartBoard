@@ -43,6 +43,7 @@ import {
 import { AssignedHome } from '@/components/common/library/assigned/AssignedHome';
 import { AssignedHomeRow } from '@/components/common/library/assigned/AssignedHomeRow';
 import { todaysBell } from '@/hooks/usePeriodAccess';
+import { usePageVisible } from '@/hooks/usePageVisible';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import {
   restoreRun,
@@ -109,14 +110,15 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
     () => new Map<string, { sig: string; at: number }>()
   );
   const [tick, setTick] = useState(0);
-  const active = !fixture && records.length > 0;
+  const visible = usePageVisible();
+  const active = !fixture && visible && records.length > 0;
   useEffect(() => {
     if (!active) return undefined;
     const t = setInterval(() => setTick((n) => n + 1), COUNT_MS);
     return () => clearInterval(t);
   }, [active]);
   useEffect(() => {
-    if (fixture) return;
+    if (fixture || !visible) return;
     const now = Date.now();
     for (const r of records) {
       const sig = JSON.stringify([
@@ -168,7 +170,7 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
     }
     // byId is read only to see which ended rows still wait; tick drives the minute recount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fixture, records, tick, fetched]);
+  }, [fixture, visible, records, tick, fetched]);
   return fixture?.counts ?? byId;
 }
 
