@@ -388,6 +388,8 @@
     let db = null;
     let index = 0;
     let finished = false;
+    let pressed = false;
+    let stale = false;
     const grades = {};
     const DIMENSIONS = {
       layout: 'Layout & Scaling',
@@ -632,6 +634,11 @@
 
     const render = () => {
       if (!deck) return;
+      if (pressed) {
+        stale = true;
+        return;
+      }
+      stale = false;
       const total = deck.cards.length;
       const toGrade = deck.cards.filter(gradable);
       const done = toGrade.filter((c) => grades[c.id]).length;
@@ -652,6 +659,16 @@
       main.replaceChildren(el('div', { class: 'card' }, renderShots(c), renderScoring(c)));
     };
 
+    const release = () => {
+      pressed = false;
+      setTimeout(() => {
+        if (stale) render();
+      }, 0);
+    };
+    document.addEventListener('pointerdown', () => (pressed = true), true);
+    document.addEventListener('pointerup', release, true);
+    document.addEventListener('pointercancel', release, true);
+    window.addEventListener('blur', release);
     $('prev').addEventListener('click', () => go(index - 1));
     $('next').addEventListener('click', () => go(index + 1));
     $('done').addEventListener('click', async () => {

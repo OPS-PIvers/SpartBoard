@@ -57,7 +57,9 @@ async function dryRun() {
     else withoutOrg++;
     if (!x.leadUid) missingLead++;
     if (hasMap) {
-      const leads = Object.values(m).filter((e) => e && e.role === 'lead').length;
+      const leads = Object.values(m).filter(
+        (e) => e && e.role === 'lead'
+      ).length;
       if (leads > 1) multiLead++;
     }
     if (sample.length < 25) {
@@ -106,15 +108,15 @@ async function commit() {
     );
     process.exit(2);
   }
-  console.log(`=== COMMIT — running migratePlcs against project "${PROJECT}" ===`);
-  const result = await runMigratePlcs(db, () =>
-    FieldValue.serverTimestamp()
+  console.log(
+    `=== COMMIT — running migratePlcs against project "${PROJECT}" ===`
   );
+  const result = await runMigratePlcs(db, () => FieldValue.serverTimestamp());
   console.log('Migration complete:', JSON.stringify(result, null, 2));
 }
 
 (async () => {
-  if (DRY && !COMMIT) await dryRun();
+  if (DRY) await dryRun();
   else await commit();
   process.exit(0);
 })().catch((e) => {

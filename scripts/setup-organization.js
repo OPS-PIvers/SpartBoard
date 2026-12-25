@@ -6,8 +6,9 @@
  *   - buildings, domains, system roles, studentPageConfig/default
  *   - members for every current /admins/* email (roleId: domain_admin)
  *
- * All writes use `{ merge: true }` so the script is idempotent — running it
- * twice produces no diff.
+ * All writes use `{ merge: true }`. On a re-run, existing docs keep their user
+ * counts, dates, domain status, system role permissions and student page
+ * settings, so running it twice produces no diff.
  *
  * Usage:
  *   node scripts/setup-organization.js [--dry-run] [--seed <path>]
@@ -197,11 +198,22 @@ class Writer {
     this.queued = [];
   }
 
-  set(refPath, data) {
-    this.queued.push({ path: refPath, data });
+  set(refPath, data, onCreate = {}) {
+    this.queued.push({ path: refPath, data, onCreate });
+  }
+
+  async resolve() {
+    const resolved = await Promise.all(
+      this.queued.map(async ({ path, data, onCreate }) => {
+        const { exists } = await this.db.doc(path).get();
+        return { path, data: exists ? data : { ...onCreate, ...data } };
+      })
+    );
+    this.queued = resolved.filter((q) => Object.keys(q.data).length > 0);
   }
 
   async flush() {
+    await this.resolve();
     if (this.dryRun) {
       console.log(`\n[dry-run] Would write ${this.queued.length} documents:`);
       for (const q of this.queued) {
@@ -251,66 +263,97 @@ async function run() {
 
   const nowIso = new Date().toISOString();
   const buildings = seed.buildings ?? [];
-  writer.set(`organizations/${orgId}`, {
-    id: orgId,
-    name: seed.org.name,
-    shortName: seed.org.shortName ?? seed.org.name,
-    shortCode: seed.org.shortCode,
-    state: seed.org.state ?? '',
-    plan: seed.org.plan ?? 'basic',
-    aiEnabled: Boolean(seed.org.aiEnabled),
-    primaryAdminEmail: seed.org.primaryAdminEmail?.toLowerCase() ?? '',
-    status: seed.org.status ?? 'active',
-    seedColor: seed.org.seedColor ?? 'bg-indigo-600',
-    ...(seed.org.supportUrl ? { supportUrl: seed.org.supportUrl } : {}),
-    createdAt: nowIso,
-    users: 0,
-    buildings: buildings.length,
-  });
+  const given = (source, keys) =>
+    Object.fromEntries(
+      keys.filter((k) => source[k] !== undefined).map((k) => [k, source[k]])
+    );
+  writer.set(
+    `organizations/${orgId}`,
+    {
+      id: orgId,
+      name: seed.org.name,
+      shortCode: seed.org.shortCode,
+      ...given(seed.org, ['shortName', 'state', 'plan', 'status', 'seedColor']),
+      ...(seed.org.aiEnabled === undefined
+        ? {}
+        : { aiEnabled: Boolean(seed.org.aiEnabled) }),
+      ...(seed.org.primaryAdminEmail === undefined
+        ? {}
+        : { primaryAdminEmail: seed.org.primaryAdminEmail.toLowerCase() }),
+      ...(seed.org.supportUrl ? { supportUrl: seed.org.supportUrl } : {}),
+    },
+    {
+      shortName: seed.org.name,
+      state: '',
+      plan: 'basic',
+      aiEnabled: false,
+      primaryAdminEmail: '',
+      status: 'active',
+      seedColor: 'bg-indigo-600',
+      createdAt: nowIso,
+      users: 0,
+      buildings: buildings.length,
+    }
+  );
 
   for (const b of buildings) {
     if (!b.id) throw new Error('Every building must have an "id".');
-    writer.set(`organizations/${orgId}/buildings/${b.id}`, {
-      id: b.id,
-      orgId,
-      name: b.name,
-      type: b.type ?? 'other',
-      address: b.address ?? '',
-      grades: b.grades ?? '',
-      adminEmails: (b.adminEmails ?? []).map((e) => e.toLowerCase()),
-      users: 0,
-    });
+    writer.set(
+      `organizations/${orgId}/buildings/${b.id}`,
+      {
+        id: b.id,
+        orgId,
+        name: b.name,
+        ...given(b, ['type', 'address', 'grades']),
+        ...(b.adminEmails?.length
+          ? { adminEmails: b.adminEmails.map((e) => e.toLowerCase()) }
+          : {}),
+      },
+      { type: 'other', address: '', grades: '', adminEmails: [], users: 0 }
+    );
   }
 
   const domains = seed.domains ?? [];
   for (const d of domains) {
     if (!d.id) throw new Error('Every domain must have an "id".');
-    writer.set(`organizations/${orgId}/domains/${d.id}`, {
-      id: d.id,
-      orgId,
-      domain: d.domain,
-      authMethod: d.authMethod ?? 'google',
-      status: d.status ?? 'pending',
-      role: d.role ?? 'staff',
-      addedAt: nowIso,
-      users: 0,
-    });
+    writer.set(
+      `organizations/${orgId}/domains/${d.id}`,
+      {
+        id: d.id,
+        orgId,
+        domain: d.domain,
+        ...given(d, ['authMethod', 'role']),
+      },
+      {
+        authMethod: 'google',
+        status: d.status ?? 'pending',
+        role: 'staff',
+        addedAt: nowIso,
+        users: 0,
+      }
+    );
   }
 
   for (const role of SYSTEM_ROLES) {
-    writer.set(`organizations/${orgId}/roles/${role.id}`, role);
+    writer.set(`organizations/${orgId}/roles/${role.id}`, {}, role);
   }
 
-  writer.set(`organizations/${orgId}/studentPageConfig/default`, {
-    orgId,
-    showAnnouncements: seed.studentPage?.showAnnouncements ?? true,
-    showTeacherDirectory: seed.studentPage?.showTeacherDirectory ?? true,
-    showLunchMenu: seed.studentPage?.showLunchMenu ?? false,
-    accentColor: seed.studentPage?.accentColor ?? '#2d3f89',
-    heroText:
-      seed.studentPage?.heroText ??
-      `Welcome, ${seed.org.shortName ?? seed.org.name ?? ''}!`.trim(),
-  });
+  const studentPage = seed.studentPage ?? {};
+  writer.set(
+    `organizations/${orgId}/studentPageConfig/default`,
+    {
+      orgId,
+    },
+    {
+      showAnnouncements: studentPage.showAnnouncements ?? true,
+      showTeacherDirectory: studentPage.showTeacherDirectory ?? true,
+      showLunchMenu: studentPage.showLunchMenu ?? false,
+      accentColor: studentPage.accentColor ?? '#2d3f89',
+      heroText:
+        studentPage.heroText ??
+        `Welcome, ${seed.org.shortName ?? seed.org.name ?? ''}!`.trim(),
+    }
+  );
 
   console.log('👥 Scanning /admins/* for domain admins…');
   const adminsSnap = await db.collection('admins').get();
