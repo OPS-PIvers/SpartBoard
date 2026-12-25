@@ -1,6 +1,6 @@
 import { defineConfig, mergeConfig, configDefaults } from 'vitest/config';
-import viteConfig from './vite.config';
 import { weightedShardSequencer } from './scripts/weightedShardSequencer.ts';
+import viteConfig from './vite.config';
 
 process.env.TZ = 'UTC';
 
@@ -11,7 +11,6 @@ export default mergeConfig(
       globals: true,
       environment: 'jsdom',
       pool: 'threads',
-      sequence: { sequencer: weightedShardSequencer('root') },
       setupFiles: [
         './tests/setTz.ts',
         './tests/setup.ts',
@@ -37,6 +36,7 @@ export default mergeConfig(
           branches: 30,
         },
       },
+      sequence: { sequencer: weightedShardSequencer('root') },
     },
   })
 );
