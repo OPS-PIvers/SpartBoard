@@ -613,6 +613,7 @@ export class QuizDriveService {
       ) => import('@/types').GradeResult;
       fibGrading?: FibGradingContext | null;
       countBlanks?: boolean;
+      unshownQuestionIds?: ReadonlySet<string>;
       timeAway?: boolean;
       sections?: readonly QuizSessionSection[];
       notAskedQuestionIds?: string[];
@@ -694,7 +695,8 @@ export class QuizDriveService {
       dedupedQuestions,
       responses,
       (q, answer, r) => gradeFn(q, answer, r),
-      countBlanks ? 'zero' : 'skip'
+      countBlanks ? 'zero' : 'skip',
+      options?.unshownQuestionIds
     );
 
     const notScored = new Set(
