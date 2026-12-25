@@ -306,6 +306,7 @@ import {
 } from '@/utils/quizFibAnswers';
 import { displayFibAnswer } from '@/utils/quizFibBlanks';
 import { computeDokStats, quizHasDok } from '@/utils/quizDok';
+import { unshownQuestionIds } from '@/utils/quizShownQuestions';
 import { explanationsForQuestion } from '@/utils/quizExplanations';
 import { QuizTargetResults } from './QuizTargetResults';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
@@ -1210,15 +1211,17 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     [isReview, filteredResponses, quiz.questions, session, fibGrading]
   );
   const questionsLabel = isGame ? 'First-attempt results' : 'Question results';
+  const unshown = useMemo(() => unshownQuestionIds(session), [session]);
   const targetStats = useMemo(
     () =>
       computeTargetStats(
         quiz.questions,
         filteredResponses,
         DEFAULT_MASTERY_CUTOFFS,
-        fibGrading
+        fibGrading,
+        unshown
       ),
-    [quiz.questions, filteredResponses, fibGrading]
+    [quiz.questions, filteredResponses, fibGrading, unshown]
   );
   const hasTargetResults = targetStats.targets.some(
     (row) => row.servedCount > 0
@@ -1234,10 +1237,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             quiz.questions,
             filteredResponses,
             DEFAULT_MASTERY_CUTOFFS,
-            fibGrading
+            fibGrading,
+            unshown
           )
         : null,
-    [dokOn, quiz.questions, filteredResponses, fibGrading]
+    [dokOn, quiz.questions, filteredResponses, fibGrading, unshown]
   );
   const hasDokResults =
     dokStats?.targets.some((row) => row.servedCount > 0) ?? false;
@@ -1754,6 +1758,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcSheetUrl: sharedSheetUrl ?? undefined,
         fibGrading,
         countBlanks: true,
+        unshownQuestionIds: unshown,
         paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
         timeAway: canAccessFeature('tab-away-timer'),
         sections: subtotalSections(
@@ -1875,6 +1880,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           plcSheetUrl: undefined,
           fibGrading,
           countBlanks: true,
+          unshownQuestionIds: unshown,
           paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
           timeAway: canAccessFeature('tab-away-timer'),
         }
@@ -2612,6 +2618,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               questions={quiz.questions}
               responses={filteredResponses}
               fibGrading={fibGrading}
+              unshown={unshown}
               resolveStudentName={resolveTargetStudentName}
               formatStudentName={formatStudentName}
               showStudentNames={!plcView}
@@ -3809,6 +3816,7 @@ const QuestionsScreen: React.FC<{
   questions: QuizData['questions'];
   responses: QuizResponse[];
   fibGrading?: FibGradingContext | null;
+  unshown: ReadonlySet<string>;
   resolveStudentName: (response: QuizResponse) => string;
   formatStudentName: (student: DrilldownStudent) => string;
   showStudentNames: boolean;
@@ -3819,6 +3827,7 @@ const QuestionsScreen: React.FC<{
   questions,
   responses,
   fibGrading,
+  unshown,
   resolveStudentName,
   formatStudentName,
   showStudentNames,
@@ -3839,8 +3848,8 @@ const QuestionsScreen: React.FC<{
     [fibGrading]
   );
   const questionStats = React.useMemo(
-    () => computeQuestionStats(questions, responses, gradeFn),
-    [responses, questions, gradeFn]
+    () => computeQuestionStats(questions, responses, gradeFn, 'zero', unshown),
+    [responses, questions, gradeFn, unshown]
   );
   const drilldowns = React.useMemo(
     () =>

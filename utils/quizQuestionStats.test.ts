@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { NOT_CHOSEN, type QuizQuestion, type QuizResponse } from '@/types';
 import {
   computeQuestionStats,
+  countBlankZeros,
   gradeQuestionForResponse,
   type QuestionStat,
 } from '@/utils/quizQuestionStats';
@@ -314,6 +315,28 @@ describe('computeQuestionStats — blank answers', () => {
       scoredCount: 4,
       averagePct: 75,
     });
+  });
+
+  it('leaves out blanks on questions a paced quiz never showed', () => {
+    const ended = response(
+      'd',
+      answers(answer('q1', 'a'), blank('q2', 'abandoned'))
+    );
+    const unshown = new Set(['q2']);
+    expect(
+      statFor(
+        computeQuestionStats(
+          [mc('q1'), mc('q2')],
+          [ended],
+          undefined,
+          'zero',
+          unshown
+        ),
+        'q2'
+      )
+    ).toMatchObject({ autoTotal: 0, noAnswer: 0, averagePct: null });
+    expect(countBlankZeros(mc('q2'), [ended], unshown)).toBe(0);
+    expect(countBlankZeros(mc('q2'), [ended])).toBe(1);
   });
 
   it('keeps blanks out when asked to skip them', () => {

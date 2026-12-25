@@ -104,6 +104,8 @@ function openedQuiz(response: QuizResponse): boolean {
   return response.answers.some((a) => a.unresponded !== 'abandoned');
 }
 
+const NONE_UNSHOWN: ReadonlySet<string> = new Set();
+
 function servedTo(response: QuizResponse, questionId: string): boolean {
   const served = response.servedQuestionIds;
   return !served?.length || served.includes(questionId);
@@ -112,9 +114,11 @@ function servedTo(response: QuizResponse, questionId: string): boolean {
 export function blankCountsAsZero(
   question: QuizQuestion,
   response: QuizResponse,
-  entry: QuizResponseAnswer | undefined
+  entry: QuizResponseAnswer | undefined,
+  unshown: ReadonlySet<string> = NONE_UNSHOWN
 ): boolean {
   if (entry && !entry.unresponded) return false;
+  if (unshown.has(question.id)) return false;
   if (entry?.unresponded === 'paper-unclear') return false;
   if (response.status !== 'completed' || !openedQuiz(response)) return false;
   if (!servedTo(response, question.id)) return false;
@@ -128,13 +132,15 @@ export function blankCountsAsZero(
 
 export function countBlankZeros(
   question: QuizQuestion,
-  responses: readonly QuizResponse[]
+  responses: readonly QuizResponse[],
+  unshown: ReadonlySet<string> = NONE_UNSHOWN
 ): number {
   return responses.filter((r) =>
     blankCountsAsZero(
       question,
       r,
-      gradableAnswers(r, [question]).get(question.id)
+      gradableAnswers(r, [question]).get(question.id),
+      unshown
     )
   ).length;
 }
@@ -164,7 +170,8 @@ export function computeQuestionStats(
   questions: QuizQuestion[],
   responses: QuizResponse[],
   gradeFn: QuestionGradeFn = gradeQuestionForResponse,
-  blanks: 'zero' | 'skip' = 'zero'
+  blanks: 'zero' | 'skip' = 'zero',
+  unshown: ReadonlySet<string> = NONE_UNSHOWN
 ): Map<string, QuestionStat> {
   const stats = new Map<string, QuestionStat>();
   const questionsById = new Map<string, QuizQuestion>();
@@ -181,7 +188,7 @@ export function computeQuestionStats(
       if (!qStats || r[NOT_CHOSEN]?.includes(questionId)) return;
       const entry = representative.get(questionId);
       if (!entry || entry.unresponded) {
-        if (blanks === 'zero' && blankCountsAsZero(q, r, entry))
+        if (blanks === 'zero' && blankCountsAsZero(q, r, entry, unshown))
           addBlankZero(qStats, q, r, gradeFn);
         return;
       }

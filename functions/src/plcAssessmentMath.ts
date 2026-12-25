@@ -24,7 +24,7 @@ import {
   type FibExtras,
 } from './quizFibMatch';
 
-export const AGGREGATE_SCHEMA_VERSION = 10;
+export const AGGREGATE_SCHEMA_VERSION = 11;
 
 export const SCORE_BAND_MINS = [90, 80, 60, 0] as const;
 
@@ -166,6 +166,7 @@ export interface SessionInput {
   sections?: ChooseSection[];
   paperWrittenQuestionIds?: string[];
   extraPickScoring?: boolean;
+  unshownQuestionIds?: string[];
 }
 
 export const ANY_LOCALE = '*';
@@ -511,6 +512,30 @@ export function publicQuestionIds(publicQuestions: unknown[]): string[] {
     .map(parsePublicQuestion)
     .filter((q): q is GroupQuestion => q !== null)
     .map((q) => q.id);
+}
+
+const PACED_MODES = new Set(['teacher', 'auto', 'game']);
+
+export function unshownQuizQuestionIds(
+  session: Record<string, unknown>
+): string[] {
+  if (session.status !== 'ended') return [];
+  if (!PACED_MODES.has(session.sessionMode as string)) return [];
+  if (Array.isArray(session.bankSlots) && session.bankSlots.length > 0)
+    return [];
+  const index = session.currentQuestionIndex;
+  const questions = Array.isArray(session.publicQuestions)
+    ? (session.publicQuestions as unknown[])
+    : [];
+  if (typeof index !== 'number' || !Number.isFinite(index)) return [];
+  if (index >= questions.length - 1) return [];
+  return questions
+    .slice(Math.max(0, Math.floor(index) + 1))
+    .map((q) => {
+      const id = (q as Record<string, unknown> | null)?.id;
+      return typeof id === 'string' ? id : '';
+    })
+    .filter((id) => id.length > 0);
 }
 
 function publicCalcSeeds(publicQuestions: unknown[]): Map<string, string> {
@@ -1362,6 +1387,7 @@ export function computeAssessmentAggregate(
 
     const mappedGroupIds = new Set(alignment.map.values());
     const servedSeeds = publicCalcSeeds(session.publicQuestions);
+    const unshown = new Set(session.unshownQuestionIds ?? []);
     for (const r of completed) {
       studentCount++;
       teacher.studentCount++;
@@ -1378,7 +1404,9 @@ export function computeAssessmentAggregate(
         r.servedQuestionIds,
         r.countedChoices
       );
-      const servedSet = new Set(servedIds.filter((id) => !notChosen.has(id)));
+      const servedSet = new Set(
+        servedIds.filter((id) => !notChosen.has(id) && !unshown.has(id))
+      );
       for (const sessionQid of servedSet) {
         const groupQid = alignment.map.get(sessionQid);
         const q = groupQid ? acc.get(groupQid) : undefined;
@@ -1473,7 +1501,11 @@ export function computeAssessmentAggregate(
       const blankZeros =
         input.kind === 'quiz'
           ? blankZeroGrades(
-              total.questions.filter((t) => !scoredGrades.has(t.question.id)),
+              total.questions.filter(
+                (t) =>
+                  !scoredGrades.has(t.question.id) &&
+                  !unshown.has(t.question.id)
+              ),
               {
                 answers,
                 notScored: notScoredIds(session.sections),

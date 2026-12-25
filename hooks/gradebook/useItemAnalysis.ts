@@ -18,6 +18,11 @@ import {
   gradeVideoActivityAnswer,
 } from '@/utils/videoActivityGrading';
 import { withNotChosen } from '@/utils/quizSections';
+import { unshownQuestionIds } from '@/utils/quizShownQuestions';
+import {
+  QUIZ_CONTENT_COLLECTION,
+  QUIZ_CONTENT_DOC,
+} from '@/utils/quizSessionContent';
 import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { logError } from '@/utils/logError';
 import { readQuizGrade } from '@/utils/readQuizGrade';
@@ -58,15 +63,41 @@ function rowLabel(
   return code ? `${ref} · ${code}` : ref;
 }
 
+async function contentQuestions(
+  sessionId: string
+): Promise<QuizSession['publicQuestions']> {
+  try {
+    const snap = await getDoc(
+      doc(
+        db,
+        'quiz_sessions',
+        sessionId,
+        QUIZ_CONTENT_COLLECTION,
+        QUIZ_CONTENT_DOC
+      )
+    );
+    const questions: unknown = snap.data()?.publicQuestions;
+    return Array.isArray(questions)
+      ? (questions as QuizSession['publicQuestions'])
+      : [];
+  } catch (err) {
+    logError('useItemAnalysis.content', err, { sessionId });
+    return [];
+  }
+}
+
 export function quizItemRows(
   questions: QuizQuestion[],
   responses: QuizResponse[],
-  fibGrading?: FibGradingContext | null
+  fibGrading?: FibGradingContext | null,
+  unshown?: ReadonlySet<string>
 ): ItemAnalysisRow[] {
   const stats = computeQuestionStats(
     questions,
     responses,
-    makeQuestionGradeFn(fibGrading)
+    makeQuestionGradeFn(fibGrading),
+    'zero',
+    unshown
   );
   const partLabels = questionPartLabels(questions);
   return questions.flatMap((q, i) => {
@@ -191,8 +222,17 @@ export function useItemAnalysis(
         const gradeByKey = new Map(
           grades?.docs.map((d) => [d.id, d.data()]) ?? []
         );
-        const sections = (session.data() as Partial<QuizSession> | undefined)
-          ?.sections;
+        const sessionData = session.data() as Partial<QuizSession> | undefined;
+        const sections = sessionData?.sections;
+        const shownFrom =
+          sessionData?.questionsInContent === true &&
+          sessionData.status === 'ended' &&
+          sessionData.sessionMode !== 'student'
+            ? {
+                ...sessionData,
+                publicQuestions: await contentQuestions(sessionId),
+              }
+            : sessionData;
         const responses = withNotChosen(
           snap.docs
             .map((d) =>
@@ -207,7 +247,8 @@ export function useItemAnalysis(
           quizItemRows(
             quiz.questions,
             responses,
-            fibGradingFromAssignment(assignment, quiz.questions)
+            fibGradingFromAssignment(assignment, quiz.questions),
+            unshownQuestionIds(shownFrom)
           )
         );
       })().catch(fail);

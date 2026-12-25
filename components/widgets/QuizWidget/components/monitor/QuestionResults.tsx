@@ -12,6 +12,7 @@ import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { QuizSession, QuizData, QuizResponse, QuizQuestion } from '@/types';
 import { gradeAnswer } from '@/hooks/useQuizSession';
 import { countBlankZeros } from '@/utils/quizQuestionStats';
+import { unshownQuestionIds } from '@/utils/quizShownQuestions';
 import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import {
   fibAcceptedAnswers,
@@ -289,7 +290,11 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
           gradeAnswer(questionForResponse(question, r, fibGrading), a).isCorrect
       : undefined
   );
-  const blanks = countBlankZeros(question, responses);
+  const blanks = countBlankZeros(
+    question,
+    responses,
+    unshownQuestionIds(session)
+  );
   const shownRows =
     blanks > 0
       ? [
