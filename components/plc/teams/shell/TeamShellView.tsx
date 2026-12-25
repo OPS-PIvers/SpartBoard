@@ -14,6 +14,8 @@ import {
   HomeAvatarStack,
   type HomeAvatarPerson,
 } from '@/components/plc/home/HomeAvatarCluster';
+import { usePageFrame } from '@/hooks/usePageFrame';
+import { TeamFrameView } from './TeamFrameView';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -53,11 +55,21 @@ export interface TeamShellViewProps {
   fullBleed?: boolean;
   showMobileMenu?: boolean;
   onMobileMenu?: () => void;
+  onMembers?: () => void;
+  membersActive?: boolean;
+  ownTitle?: boolean;
   panelId: string;
   children: React.ReactNode;
 }
 
-export const TeamShellView: React.FC<TeamShellViewProps> = ({
+export const TeamShellView: React.FC<TeamShellViewProps> = (props) =>
+  usePageFrame() ? (
+    <TeamFrameView {...props} />
+  ) : (
+    <ClassicShellView {...props} />
+  );
+
+const ClassicShellView: React.FC<TeamShellViewProps> = ({
   name,
   typeLabel,
   whatsNew,

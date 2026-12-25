@@ -11,6 +11,12 @@ import { PlcIndexHub } from './PlcIndexHub';
 import { spaNavigate, type ParsedPlcPath } from '@/utils/plcPath';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { PageFrame } from '@/components/common/PageFrame';
+import {
+  PageSkeleton,
+  PageSkeletonRail,
+} from '@/components/common/PageSkeleton';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 interface PlcRouteHostProps {
@@ -44,7 +50,22 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
     [plcs, plcId]
   );
 
+  const framed = usePageFrame();
   const goHome = () => spaNavigate('/');
+  const teamsPage = (content: React.ReactNode, rail?: React.ReactNode) => (
+    <PageFrame
+      title={t('plcRoute.groupsHubTitle', { defaultValue: 'My Teams' })}
+      icon={Users2}
+      onBack={goHome}
+      backLabel={t('teams.header.backToBoard', {
+        defaultValue: 'Back to board',
+      })}
+      backAnchor={tourAttr('teams.shell.close')}
+      rail={rail}
+    >
+      {content}
+    </PageFrame>
+  );
 
   if (!plcId) {
     return (
@@ -59,6 +80,11 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
   }
 
   if (loading && !activePlc) {
+    if (framed)
+      return teamsPage(
+        <PageSkeleton toolbar={false} padded={false} />,
+        <PageSkeletonRail />
+      );
     return (
       <FullScreenSurface>
         <Spinner
@@ -73,38 +99,43 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
   }
 
   if (!activePlc) {
-    return (
-      <FullScreenSurface>
-        <div className="max-w-md w-full mx-4 bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
-          <div className="w-14 h-14 mx-auto rounded-full bg-slate-100 flex items-center justify-center mb-4">
-            <Users2 className="w-7 h-7 text-slate-300" aria-hidden="true" />
-          </div>
-          <h1 className="text-lg font-bold text-slate-800">
-            {t('plcRoute.groupNotFoundTitle', {
-              defaultValue: 'Team not found',
-            })}
-          </h1>
-          <p className="text-sm text-slate-500 mt-2">
-            {t('plcRoute.notFoundBody', {
-              defaultValue:
-                "This PLC doesn't exist or you're no longer a member of it.",
-            })}
-          </p>
-          <Button
-            {...tourAttr('plc-dashboard.home')}
-            type="button"
-            onClick={goHome}
-            size="sm"
-            shape="xl"
-            className="mt-6"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('plcRoute.backToBoard', {
-              defaultValue: 'Back to my board',
-            })}
-          </Button>
+    const notFound = (
+      <div
+        className={`max-w-md w-full p-8 text-center ${framed ? 'mx-auto' : 'mx-4 bg-white rounded-2xl shadow-lg border border-slate-200'}`}
+      >
+        <div className="w-14 h-14 mx-auto rounded-full bg-slate-100 flex items-center justify-center mb-4">
+          <Users2 className="w-7 h-7 text-slate-300" aria-hidden="true" />
         </div>
-      </FullScreenSurface>
+        <h1 className="text-lg font-bold text-slate-800">
+          {t('plcRoute.groupNotFoundTitle', {
+            defaultValue: 'Team not found',
+          })}
+        </h1>
+        <p className="text-sm text-slate-500 mt-2">
+          {t('plcRoute.notFoundBody', {
+            defaultValue:
+              "This PLC doesn't exist or you're no longer a member of it.",
+          })}
+        </p>
+        <Button
+          {...tourAttr('plc-dashboard.home')}
+          type="button"
+          onClick={goHome}
+          size="sm"
+          shape="xl"
+          className={`mt-6 ${framed ? 'mx-auto' : ''}`}
+        >
+          <ArrowLeft className="w-4 h-4" />
+          {t('plcRoute.backToBoard', {
+            defaultValue: 'Back to my board',
+          })}
+        </Button>
+      </div>
+    );
+    return framed ? (
+      teamsPage(notFound)
+    ) : (
+      <FullScreenSurface>{notFound}</FullScreenSurface>
     );
   }
 

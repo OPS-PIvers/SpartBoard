@@ -13,8 +13,13 @@ const mocks = vi.hoisted(() => ({
   spaReplace: vi.fn(),
   spaNavigate: vi.fn(),
   addToast: vi.fn(),
+  framed: false,
+  here: [] as { uid: string; section: string }[],
 }));
 
+vi.mock('@/hooks/usePageFrame', () => ({
+  usePageFrame: () => mocks.framed,
+}));
 vi.mock('@/hooks/useTeamLayout', () => ({
   useTeamTypeDefaultsState: () => mocks.defaults,
   saveTeamLayout: mocks.saveTeamLayout,
@@ -37,9 +42,12 @@ vi.mock('@/context/usePlcContext', () => ({
   usePlcActions: () => ({ updateNote: vi.fn() }),
   usePlcActivity: () => [],
   usePlcMeetingsData: () => ({ data: [] }),
-  usePlcMembers: () => [],
+  usePlcMembers: () => [
+    { uid: 'lead-1', displayName: 'Ada Lee', role: 'lead' },
+    { uid: 'm-2', displayName: 'Ben Ortiz', role: 'member' },
+  ],
   usePlcNotesData: () => ({ data: [] }),
-  usePlcWhoIsHere: () => [],
+  usePlcWhoIsHere: () => mocks.here,
 }));
 vi.mock('@/hooks/useGoogleTasksPull', () => ({ useGoogleTasksPull: vi.fn() }));
 vi.mock('@/hooks/usePlcUnread', () => ({
@@ -145,7 +153,19 @@ beforeEach(() => {
   mocks.addToast.mockClear();
 });
 
-describe('TeamDashboard', () => {
+describe.each([true, false])('TeamDashboard, page frame %s', (framed) => {
+  beforeEach(() => {
+    mocks.framed = framed;
+    mocks.here = [];
+  });
+
+  it('names the dialog after the team', () => {
+    render(<TeamDashboard plc={plc()} activeSection="home" {...props} />);
+    expect(
+      screen.getByRole('dialog', { name: 'Grade 7 Math' })
+    ).toBeInTheDocument();
+  });
+
   it('opens Learning Targets at its deep link', () => {
     render(<TeamDashboard plc={plc()} activeSection="targets" {...props} />);
     expect(screen.getByTestId('targets-body')).toBeTruthy();
@@ -258,5 +278,32 @@ describe('TeamDashboard', () => {
     openEditor();
     expect(screen.getByTestId('layout-editor')).toBeTruthy();
     expect(mocks.saveTeamLayout).not.toHaveBeenCalled();
+  });
+});
+
+describe('TeamDashboard members in the page frame', () => {
+  beforeEach(() => {
+    mocks.framed = true;
+    mocks.spaNavigate.mockClear();
+  });
+
+  it('opens Members from the side menu and not from the team menu', () => {
+    mocks.here = [];
+    render(<TeamDashboard plc={plc()} activeSection="home" {...props} />);
+    expect(screen.queryByText(/here now/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Team menu' }));
+    expect(
+      screen.queryByRole('menuitem', { name: 'Members' })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Members/ }));
+    expect(mocks.spaNavigate).toHaveBeenCalledWith('/plc/p1/members');
+  });
+
+  it('names the people who are here now', () => {
+    mocks.here = [{ uid: 'm-2', section: 'home' }];
+    render(<TeamDashboard plc={plc()} activeSection="home" {...props} />);
+    const list = screen.getByRole('list', { name: 'Here now' });
+    expect(within(list).getByText('Ben Ortiz')).toBeInTheDocument();
+    expect(within(list).queryByText('Ada Lee')).not.toBeInTheDocument();
   });
 });

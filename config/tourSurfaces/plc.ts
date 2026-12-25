@@ -19,7 +19,12 @@ export const SURFACES: TourSurfaceMap = {
   'plc.dashboard': {
     label: 'PLC dashboard (header, section rail, search)',
     kind: 'page',
-    files: [`${P}PlcDashboard.tsx`, `${P}PlcDashboardRail.tsx`, `${P}search/`],
+    files: [
+      `${P}PlcDashboard.tsx`,
+      `${P}PlcDashboardRail.tsx`,
+      `${P}teams/shell/TeamFrameRail.tsx`,
+      `${P}search/`,
+    ],
     opensWith: 'plcs.open-plc:plcs',
     url: '/plc/<plcId>',
     needs: ['plc'],

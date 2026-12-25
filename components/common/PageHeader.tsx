@@ -38,7 +38,10 @@ export const PageHeader: React.FC<{
       className={`hidden h-5 w-5 text-white/70 md:block ${printable ? 'print:hidden' : ''}`}
       aria-hidden
     />
-    <h1 id={titleId} className="min-w-0 flex-1 text-base font-bold md:text-lg">
+    <h1
+      id={titleId}
+      className="min-w-0 flex-1 truncate text-base font-bold md:text-lg"
+    >
       {title}
     </h1>
     {printable && (

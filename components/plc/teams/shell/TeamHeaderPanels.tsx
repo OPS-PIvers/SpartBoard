@@ -28,7 +28,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const GearMenuView: React.FC<{
   isLead: boolean;
-  onMembers: () => void;
+  onMembers?: () => void;
   onSettings: () => void;
   onLayout: () => void;
 }> = ({ isLead, onMembers, onSettings, onLayout }) => {
@@ -37,14 +37,16 @@ export const GearMenuView: React.FC<{
     <MenuPanel
       aria-label={t('teams.header.teamMenu', { defaultValue: 'Team menu' })}
       data-team-overlay
-      className="absolute right-14 top-full z-popover mt-1 w-48"
+      className={`absolute top-full z-popover mt-1 w-48 ${onMembers ? 'right-14' : 'right-0'}`}
     >
-      <MenuRow
-        icon={Users2}
-        label={t('plcDashboard.tabs.members', { defaultValue: 'Members' })}
-        onClick={onMembers}
-        {...tourAttr('teams.menu.members')}
-      />
+      {onMembers && (
+        <MenuRow
+          icon={Users2}
+          label={t('plcDashboard.tabs.members', { defaultValue: 'Members' })}
+          onClick={onMembers}
+          {...tourAttr('teams.menu.members')}
+        />
+      )}
       <MenuRow
         icon={Settings}
         label={t('plcDashboard.tabs.settings', { defaultValue: 'Settings' })}
