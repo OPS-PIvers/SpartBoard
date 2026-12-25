@@ -59261,7 +59261,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "admin.org.add-domain-submit",
-    "label": "Send verification button in Organization add domain dialog",
+    "label": "Add domain button in Organization add domain dialog",
     "scope": "board",
     "panel": true,
     "persists": true,

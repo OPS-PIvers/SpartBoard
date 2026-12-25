@@ -14209,7 +14209,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'admin.org.add-domain-submit': {
-    label: 'Send verification button in Organization add domain dialog',
+    label: 'Add domain button in Organization add domain dialog',
     persists: true,
     panel: true,
   },

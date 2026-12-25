@@ -304,7 +304,7 @@ const AddDomainModal: React.FC<{
               });
             }}
           >
-            Send verification
+            Add domain
           </Btn>
         </>
       }

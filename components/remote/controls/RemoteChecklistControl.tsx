@@ -84,7 +84,7 @@ export const RemoteChecklistControl: React.FC<RemoteChecklistControlProps> = ({
         <div className="flex-1 flex items-center justify-center text-white/30 text-sm italic">
           {config.mode === 'roster'
             ? 'No students. Select a class in the widget settings.'
-            : 'No items — add them in the widget settings.'}
+            : 'No items. Add them in the widget settings.'}
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
