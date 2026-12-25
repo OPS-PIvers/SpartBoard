@@ -5247,14 +5247,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           new Set(failedPairs.map((p) => p.email))
         );
         warn(
-          `Share created, but roster access could not be granted to: ${missedEmails.join(
+          `Share created. Some class lists did not reach: ${missedEmails.join(
             ', '
-          )}. Reconnect Google Drive and create a new share, or share the roster file manually.`,
+          )}. Reconnect Google Drive. Then update the share.`,
           'error'
         );
       } else if (subEmails.length > 0 && fileIds.length === 0) {
         warn(
-          'Share created, but your active roster has no linked Drive file — sub(s) will not get roster access. Share the roster file manually if they need it.',
+          'Share created. Your sub did not get a class list. If a class is missing, reconnect Google Drive. Then update the share.',
           'warning'
         );
       }
