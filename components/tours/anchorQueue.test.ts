@@ -4,19 +4,21 @@ import type { TourAnchorDef } from '@/config/tourAnchors';
 import {
   COPY_INSTRUCTION,
   anchorFingerprint,
-  canRebind,
-  needsTypeToRebind,
   fingerprintSource,
   formatUnmappedAnchors,
   isFingerprint,
   parseQueueItem,
-  queueDisplayState,
-  reboundAnchorRef,
   rebindSteps,
   removedOccurrences,
   type TourAnchorQueueItem,
   type UnmappedAnchorContext,
 } from './anchorQueue';
+import {
+  canRebind,
+  needsTypeToRebind,
+  queueDisplayState,
+  reboundAnchorRef,
+} from './anchorQueueRegistry';
 
 const context = (
   extra: Partial<UnmappedAnchorContext> = {}

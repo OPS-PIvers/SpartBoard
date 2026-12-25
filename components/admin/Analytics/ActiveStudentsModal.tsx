@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useEffect, useMemo, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { httpsCallable } from 'firebase/functions';
@@ -12,7 +13,6 @@ import {
   type StudentKpiCategory,
 } from './activeStudents';
 import { SearchField } from '@/components/common/SearchField';
-import { Spinner } from '@/components/common/Spinner';
 
 const TITLES: Record<StudentKpiCategory, string> = {
   monthlyStudents: 'Monthly Active Students',
@@ -132,10 +132,14 @@ export const ActiveStudentsModal: React.FC<{
             {error}
           </p>
         ) : !result ? (
-          <p className="flex items-center gap-2 text-sm text-slate-500 py-8 justify-center">
-            <Spinner size="sm" />
-            Loading students…
-          </p>
+          <PageSkeleton
+            layout="list"
+            toolbar={false}
+            padded={false}
+            plain
+            rows={5}
+            label="Loading students…"
+          />
         ) : (
           <>
             <SearchField

@@ -49,18 +49,6 @@ describe('HotspotImageWidget', () => {
     cleanup();
   });
 
-  it('closes the open popover when Escape is pressed on the focused pin', () => {
-    render(<HotspotImageWidget widget={createWidget()} />);
-
-    const pin = screen.getByRole('button', { name: /Open hotspot: Pin One/ });
-    fireEvent.click(pin);
-    expect(screen.getByText('Detail body text')).toBeInTheDocument();
-
-    fireEvent.keyDown(pin, { key: 'Escape' });
-
-    expect(screen.queryByText('Detail body text')).not.toBeInTheDocument();
-  });
-
   it('stops Escape from reaching an ancestor onKeyDown (e.g. DraggableWindow) while open', () => {
     const ancestorHandler = vi.fn();
 

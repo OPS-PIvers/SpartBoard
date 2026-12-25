@@ -20,6 +20,26 @@ const resolveSource = (spec: string, from: string): string | null => {
   return hit && /\.tsx?$/.test(hit) ? hit : null;
 };
 
+const REGISTRY = join(root, 'config/tourAnchors.ts');
+const REGISTRY_FREE = ['config/tourAttrs.ts', 'config/tourRefs.ts'].map(
+  (file) => {
+    const path = join(root, file);
+    const names = [
+      ...readFileSync(path, 'utf8').matchAll(
+        /^export (?:const|type|interface) (\w+)/gm
+      ),
+    ].map((m) => m[1]);
+    return { path, names: new Set(names) };
+  }
+);
+
+const reExportedFrom = (names: string[]): string[] | null => {
+  const owners = names.map(
+    (name) => REGISTRY_FREE.find((file) => file.names.has(name))?.path
+  );
+  return owners.every((owner) => owner !== undefined) ? owners : null;
+};
+
 const loadedImports = (path: string): string[] => {
   const source = ts.createSourceFile(
     path,
@@ -29,6 +49,7 @@ const loadedImports = (path: string): string[] => {
   return source.statements.flatMap((statement) => {
     let typeOnly = false;
     let spec: ts.Expression | undefined;
+    let names: string[] | null = null;
     if (ts.isImportDeclaration(statement)) {
       const clause = statement.importClause;
       const named = clause?.namedBindings;
@@ -38,6 +59,10 @@ const loadedImports = (path: string): string[] => {
           !clause?.name &&
           ts.isNamedImports(named) &&
           named.elements.every((e) => e.isTypeOnly));
+      if (named && ts.isNamedImports(named))
+        names = named.elements
+          .filter((e) => !e.isTypeOnly)
+          .map((e) => (e.propertyName ?? e.name).text);
       spec = statement.moduleSpecifier;
     } else if (ts.isExportDeclaration(statement)) {
       typeOnly = statement.isTypeOnly;
@@ -45,6 +70,10 @@ const loadedImports = (path: string): string[] => {
     }
     if (typeOnly || !spec || !ts.isStringLiteral(spec)) return [];
     const target = resolveSource(spec.text, path);
+    if (target === REGISTRY && names) {
+      const owners = reExportedFrom(names);
+      if (owners) return owners;
+    }
     return target ? [target] : [];
   });
 };
@@ -83,6 +112,22 @@ describe('code every student and staff page downloads first', () => {
 
   it('leaves out the live tour registry (use config/tourAttrs)', () => {
     expect(chainTo('config/tourAnchors.ts')).toBeNull();
+  });
+});
+
+describe('code every teacher board downloads first', () => {
+  it.each([
+    'components/layout/DashboardView.tsx',
+    'components/layout/TeacherApp.tsx',
+    'components/layout/Dock.tsx',
+    'components/layout/sidebar/Sidebar.tsx',
+  ])('%s leaves out the live tour player and registry', (entry) => {
+    const chains = importChains([entry]);
+    const chainTo = (file: string) => chains.get(join(root, file)) ?? null;
+    expect(chains.size).toBeGreaterThan(50);
+    expect(chainTo('config/tourAttrs.ts')).not.toBeNull();
+    expect(chainTo('config/tourAnchors.ts')).toBeNull();
+    expect(chainTo('components/tours/LiveTourRunner.tsx')).toBeNull();
   });
 });
 

@@ -453,14 +453,4 @@ describe('EmbedWidget', () => {
       );
     });
   });
-
-  it('has no generate mini app button', () => {
-    renderEmbedWidget({
-      ...baseWidget,
-      config: { mode: 'url', url: 'https://example.com', isEmbeddable: true },
-    });
-    expect(
-      screen.queryByRole('button', { name: /generate interactive mini app/i })
-    ).not.toBeInTheDocument();
-  });
 });

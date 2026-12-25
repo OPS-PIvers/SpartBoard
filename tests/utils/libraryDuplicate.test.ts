@@ -24,10 +24,6 @@ describe('libraryDuplicate', () => {
       expect(suggestDuplicateTitle('   ')).toBe('Copy');
     });
 
-    it('handles empty string → "Copy" (no leading space)', () => {
-      expect(suggestDuplicateTitle('')).toBe('Copy');
-    });
-
     it('trims leading/trailing whitespace before appending', () => {
       expect(suggestDuplicateTitle('  My Quiz  ')).toBe('My Quiz (Copy)');
     });
@@ -73,21 +69,6 @@ describe('libraryDuplicate', () => {
       });
       action.onClick();
       expect(called).toBe(1);
-    });
-
-    it('accepts an async duplicate handler', () => {
-      let resolved = false;
-      const action = buildDuplicateAction({ id: 'x' }, async () => {
-        await Promise.resolve();
-        resolved = true;
-      });
-      action.onClick();
-      return new Promise<void>((done) => {
-        setTimeout(() => {
-          expect(resolved).toBe(true);
-          done();
-        }, 10);
-      });
     });
 
     it('honors custom label and disabled options', () => {

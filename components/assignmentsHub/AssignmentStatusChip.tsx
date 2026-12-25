@@ -5,10 +5,10 @@ export type AssignmentStudentStatus =
   'not-started' | 'in-progress' | 'submitted' | 'graded';
 
 const STATUS_STYLES: Record<AssignmentStudentStatus, string> = {
-  'not-started': 'bg-slate-100 text-slate-500',
-  'in-progress': 'bg-amber-50 text-amber-600',
-  submitted: 'bg-brand-blue-lighter text-brand-blue-primary',
-  graded: 'bg-emerald-50 text-emerald-600',
+  'not-started': 'text-slate-500',
+  'in-progress': 'text-amber-700',
+  submitted: 'text-brand-blue-primary',
+  graded: 'text-emerald-700',
 };
 
 const STATUS_LABEL_KEYS: Record<
@@ -33,9 +33,7 @@ export const AssignmentStatusChip: React.FC<{
   const { t } = useTranslation();
   const { key, fallback } = STATUS_LABEL_KEYS[status];
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xxs font-bold ${STATUS_STYLES[status]}`}
-    >
+    <span className={`text-xxs font-bold ${STATUS_STYLES[status]}`}>
       {t(key, { defaultValue: fallback })}
     </span>
   );

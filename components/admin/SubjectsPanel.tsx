@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useState } from 'react';
@@ -19,7 +20,6 @@ import {
 } from '@/config/subjects';
 import { useSubjects } from '@/hooks/useSubjects';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 const inputClass =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
@@ -87,10 +87,14 @@ export const SubjectsPanel: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading…
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading…"
+        />
       ) : (
         <>
           <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">

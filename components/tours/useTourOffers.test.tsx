@@ -49,6 +49,10 @@ const writeTour = (id: string, data: unknown) => {
 };
 
 const quiet = vi.hoisted(() => ({ on: false }));
+const preload = vi.hoisted(() => vi.fn());
+vi.mock('./liveTourRunnerLoader', () => ({
+  preloadLiveTourRunner: preload,
+}));
 vi.mock('@/hooks/useFirstRun', () => ({
   useFirstRun: () => ({
     quiet: quiet.on,
@@ -258,6 +262,7 @@ describe('WidgetHelpButton', () => {
     );
     fireEvent.click(button);
     expect(screen.getByRole('menuitem', { name: 'Open guides' })).toBeVisible();
+    expect(preload).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Show me live' }));
     expect(
       (started.mock.calls[0][0] as CustomEvent<{ setId: string }>).detail

@@ -140,14 +140,6 @@ describe('Studio properties panel', () => {
     expect(screen.queryByTestId('gl-studio-set-settings')).toBeNull();
   });
 
-  it('names steps "Step N", never "Hotspot N"', () => {
-    renderStudio({ initialStepId: 'step-1' });
-    expect(
-      within(stepSection()).getByRole('heading', { name: 'Step 1' })
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Hotspot \d/)).toBeNull();
-  });
-
   it('shows the activity settings and the current slide with nothing selected', () => {
     renderStudio();
     expect(

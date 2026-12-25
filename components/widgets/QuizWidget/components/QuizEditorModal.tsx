@@ -28,6 +28,10 @@ import {
 } from './QuizEditor';
 import { StimulusManagerPanel } from './StimulusManagerPanel';
 import { AnswerKeyFillModal } from './AnswerKeyFill';
+import {
+  PromptAudioTakesContext,
+  usePromptAudioTakeCleanup,
+} from './promptAudioTakes';
 import { useQuizEditorState } from './useQuizEditorState';
 import { DEFAULT_QUIZ_BEHAVIOR } from '@/utils/quizBehavior';
 import { QuizLanguageField } from './QuizLanguageField';
@@ -333,6 +337,23 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
     originalSections,
   } = editorState;
 
+  const { ledger, saving: promptAudioSaving } = usePromptAudioTakeCleanup({
+    questions,
+    stimuli,
+    bankSlots,
+  });
+  const editorBankApi = useMemo<QuizEditorBankApi | undefined>(
+    () =>
+      bankApi && {
+        ...bankApi,
+        appendQuestionsToBank: (...args) => {
+          ledger.keep(args);
+          return bankApi.appendQuestionsToBank(...args);
+        },
+      },
+    [bankApi, ledger]
+  );
+
   const [editorTab, setEditorTab] = useState<
     'questions' | 'stimuli' | 'languages'
   >('questions');
@@ -453,26 +474,25 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
         cleanOrder.filter((e) => e.kind === 'section').map((e) => e.id)
       );
       const cleanSections = sections.filter((s) => placedSections.has(s.id));
-      await onSave(
-        {
-          ...quiz,
-          title: title.trim(),
-          questions: cleanQuestions,
-          ...(stimuli.length > 0 ? { stimuli } : { stimuli: undefined }),
-          ...(language ? { language } : { language: undefined }),
-          ...(cleanSlots.length > 0
-            ? { bankSlots: cleanSlots }
-            : { bankSlots: undefined }),
-          ...(bankSlots.length > 0 || cleanSections.length > 0
-            ? { order: cleanOrder }
-            : { order: undefined }),
-          ...(cleanSections.length > 0
-            ? { sections: cleanSections }
-            : { sections: undefined }),
-          updatedAt: Date.now(),
-        },
-        isBank ? DEFAULT_QUIZ_BEHAVIOR : behavior
-      );
+      const saved: QuizData = {
+        ...quiz,
+        title: title.trim(),
+        questions: cleanQuestions,
+        ...(stimuli.length > 0 ? { stimuli } : { stimuli: undefined }),
+        ...(language ? { language } : { language: undefined }),
+        ...(cleanSlots.length > 0
+          ? { bankSlots: cleanSlots }
+          : { bankSlots: undefined }),
+        ...(bankSlots.length > 0 || cleanSections.length > 0
+          ? { order: cleanOrder }
+          : { order: undefined }),
+        ...(cleanSections.length > 0
+          ? { sections: cleanSections }
+          : { sections: undefined }),
+        updatedAt: Date.now(),
+      };
+      promptAudioSaving(saved);
+      await onSave(saved, isBank ? DEFAULT_QUIZ_BEHAVIOR : behavior);
       if (!autosave) onClose();
     } finally {
       setSaving(false);
@@ -495,6 +515,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
     onSave,
     setSaving,
     setError,
+    promptAudioSaving,
   ]);
 
   const oversized = isBank && questions.length > QUESTION_BANK_SIZE_WARN;
@@ -587,156 +608,163 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   const activeTab = resolvedTab;
 
   return (
-    <EditorWorkspace
-      headerAccent={LIBRARY_HEADER_ACCENTS.quiz}
-      key={quiz.id}
-      isOpen={isOpen}
-      title={title}
-      onTitleChange={setTitle}
-      titlePlaceholder={isBank ? 'Bank title' : 'Quiz title'}
-      tourScope="quiz"
-      headerExtras={headerExtras}
-      subtitle={subtitle}
-      isDirty={isDirty}
-      isSaving={saving}
-      onSave={persistDraft}
-      autosave={autosave ? { draftToken, resetKey: quiz?.id } : undefined}
-      incompleteNotice={incompleteNotice}
-      onClose={onClose}
-      saveLabel={isBank ? 'Save Bank' : 'Save Quiz'}
-      saveAnchor={tourTypeAttr('editor.save', 'quiz')}
-      asPage={asPage}
-      contextPane={
-        <div className="flex flex-col h-full">
-          <EditorTabs
-            ariaLabel="Quiz editor sections"
-            value={activeTab}
-            onChange={setEditorTab}
-            tabs={editorTabs.map((tab) => {
-              const disabled =
-                tab === 'languages' &&
-                translationBlockedByBank &&
-                !readAloudAvailable;
-              return {
-                key: tab,
-                label:
-                  tab === 'languages'
-                    ? t('quizTranslation.editor.tab')
-                    : tab.charAt(0).toUpperCase() + tab.slice(1),
-                anchor: EDITOR_TAB_ANCHORS[tab],
-                disabled,
-                title: disabled
-                  ? t('quizTranslation.editor.disabled.bankSlots')
-                  : undefined,
-              };
-            })}
-          />
+    <PromptAudioTakesContext value={ledger}>
+      <EditorWorkspace
+        headerAccent={LIBRARY_HEADER_ACCENTS.quiz}
+        key={quiz.id}
+        isOpen={isOpen}
+        title={title}
+        onTitleChange={setTitle}
+        titlePlaceholder={isBank ? 'Bank title' : 'Quiz title'}
+        tourScope="quiz"
+        headerExtras={headerExtras}
+        subtitle={subtitle}
+        isDirty={isDirty}
+        isSaving={saving}
+        onSave={persistDraft}
+        autosave={autosave ? { draftToken, resetKey: quiz?.id } : undefined}
+        incompleteNotice={incompleteNotice}
+        onClose={onClose}
+        saveLabel={isBank ? 'Save Bank' : 'Save Quiz'}
+        saveAnchor={tourTypeAttr('editor.save', 'quiz')}
+        asPage={asPage}
+        contextPane={
+          <div className="flex flex-col h-full">
+            <EditorTabs
+              ariaLabel="Quiz editor sections"
+              value={activeTab}
+              onChange={setEditorTab}
+              tabs={editorTabs.map((tab) => {
+                const disabled =
+                  tab === 'languages' &&
+                  translationBlockedByBank &&
+                  !readAloudAvailable;
+                return {
+                  key: tab,
+                  label:
+                    tab === 'languages'
+                      ? t('quizTranslation.editor.tab')
+                      : tab.charAt(0).toUpperCase() + tab.slice(1),
+                  anchor: EDITOR_TAB_ANCHORS[tab],
+                  disabled,
+                  title: disabled
+                    ? t('quizTranslation.editor.disabled.bankSlots')
+                    : undefined,
+                };
+              })}
+            />
 
-          {activeTab === 'questions' ? (
-            <QuizEditorContextPane
+            {activeTab === 'questions' ? (
+              <QuizEditorContextPane
+                state={editorState}
+                aiEnabled={aiEnabled}
+                bankApi={isBank ? undefined : editorBankApi}
+                titleSlot={bankTargetsStrip}
+                inheritedTargets={isBank ? bankTargets : undefined}
+                allowSections={!isBank}
+                onAddAnswerKey={
+                  answerKeyFill && !isBank ? openKeyFill : undefined
+                }
+                rescoredAssignmentCount={
+                  isBank ? undefined : rescoredAssignmentCount
+                }
+              />
+            ) : activeTab === 'stimuli' ? (
+              <StimulusManagerPanel
+                state={editorState}
+                readAloudAvailable={readAloudAvailable}
+                calculatorAvailable={canAccessFeature(
+                  'quiz-calculator-stimulus'
+                )}
+                wordBankAvailable={canAccessFeature('quiz-word-bank')}
+              />
+            ) : (
+              <>
+                {readAloudAvailable && (
+                  <div className="px-5 py-4 bg-white border-b border-slate-200 shrink-0">
+                    <QuizLanguageField
+                      value={language}
+                      onChange={setLanguage}
+                    />
+                  </div>
+                )}
+                {translationAvailable && !translationBlockedByBank && (
+                  <QuizLanguagesContextPane
+                    quiz={quiz}
+                    metadata={metadata ?? null}
+                    api={translations}
+                    selectedLocale={selectedLocale}
+                    onSelectLocale={setSelectedLocale}
+                    selectedQuestionId={selectedTranslationQuestionId}
+                    onSelectQuestion={setSelectedTranslationQuestionId}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        }
+        detailPane={
+          activeTab === 'questions' ? (
+            <QuizEditorDetailPane
               state={editorState}
               aiEnabled={aiEnabled}
-              bankApi={isBank ? undefined : bankApi}
-              titleSlot={bankTargetsStrip}
-              inheritedTargets={isBank ? bankTargets : undefined}
+              bankApi={isBank ? undefined : editorBankApi}
               allowSections={!isBank}
-              onAddAnswerKey={
-                answerKeyFill && !isBank ? openKeyFill : undefined
-              }
-              rescoredAssignmentCount={
-                isBank ? undefined : rescoredAssignmentCount
-              }
             />
-          ) : activeTab === 'stimuli' ? (
-            <StimulusManagerPanel
-              state={editorState}
-              readAloudAvailable={readAloudAvailable}
-              calculatorAvailable={canAccessFeature('quiz-calculator-stimulus')}
-              wordBankAvailable={canAccessFeature('quiz-word-bank')}
-            />
-          ) : (
-            <>
-              {readAloudAvailable && (
-                <div className="px-5 py-4 bg-white border-b border-slate-200 shrink-0">
-                  <QuizLanguageField value={language} onChange={setLanguage} />
-                </div>
-              )}
-              {translationAvailable && !translationBlockedByBank && (
-                <QuizLanguagesContextPane
-                  quiz={quiz}
-                  metadata={metadata ?? null}
-                  api={translations}
-                  selectedLocale={selectedLocale}
-                  onSelectLocale={setSelectedLocale}
-                  selectedQuestionId={selectedTranslationQuestionId}
-                  onSelectQuestion={setSelectedTranslationQuestionId}
-                />
-              )}
-            </>
-          )}
-        </div>
-      }
-      detailPane={
-        activeTab === 'questions' ? (
-          <QuizEditorDetailPane
-            state={editorState}
-            aiEnabled={aiEnabled}
-            bankApi={isBank ? undefined : bankApi}
-            allowSections={!isBank}
-          />
-        ) : activeTab === 'languages' ? (
-          translationAvailable && !translationBlockedByBank ? (
-            <QuizLanguagesDetailPane
-              quiz={quiz}
-              api={translations}
-              selectedLocale={selectedLocale}
-              onSelectLocale={setSelectedLocale}
-              selectedQuestionId={selectedTranslationQuestionId}
-              onSelectQuestion={setSelectedTranslationQuestionId}
-            />
+          ) : activeTab === 'languages' ? (
+            translationAvailable && !translationBlockedByBank ? (
+              <QuizLanguagesDetailPane
+                quiz={quiz}
+                api={translations}
+                selectedLocale={selectedLocale}
+                onSelectLocale={setSelectedLocale}
+                selectedQuestionId={selectedTranslationQuestionId}
+                onSelectQuestion={setSelectedTranslationQuestionId}
+              />
+            ) : null
           ) : null
-        ) : null
-      }
-      overlay={
-        <>
-          <QuizAiOverlay state={editorState} />
-          {keyFillOpen && answerKeyFill && (
-            <AnswerKeyFillModal
-              quiz={{ ...quiz, title, questions }}
-              onApply={(result) => {
-                const filled = new Set(result.filled);
-                for (const q of result.questions) {
-                  if (!filled.has(q.id)) continue;
-                  editorState.updateQuestion(q.id, {
-                    correctAnswer: q.correctAnswer,
-                    incorrectAnswers: q.incorrectAnswers,
-                    needsKey: undefined,
-                  });
-                }
-              }}
-              onPickFromDrive={answerKeyFill.onPickFromDrive}
-              onClose={() => setKeyFillOpen(false)}
-              onError={answerKeyFill.onError}
-            />
-          )}
-          {targetPickerOpen && onBankTargetsChange && (
-            <TargetPicker
-              open
-              initial={bankTargets ?? []}
-              title="Bank targets"
-              onApply={(tags) => {
-                const seen = new Set((bankTargets ?? []).map((t) => t.id));
-                onBankTargetsChange([
-                  ...(bankTargets ?? []),
-                  ...tags.filter((t) => !seen.has(t.id)),
-                ]);
-                setTargetPickerOpen(false);
-              }}
-              onClose={() => setTargetPickerOpen(false)}
-            />
-          )}
-        </>
-      }
-    />
+        }
+        overlay={
+          <>
+            <QuizAiOverlay state={editorState} />
+            {keyFillOpen && answerKeyFill && (
+              <AnswerKeyFillModal
+                quiz={{ ...quiz, title, questions }}
+                onApply={(result) => {
+                  const filled = new Set(result.filled);
+                  for (const q of result.questions) {
+                    if (!filled.has(q.id)) continue;
+                    editorState.updateQuestion(q.id, {
+                      correctAnswer: q.correctAnswer,
+                      incorrectAnswers: q.incorrectAnswers,
+                      needsKey: undefined,
+                    });
+                  }
+                }}
+                onPickFromDrive={answerKeyFill.onPickFromDrive}
+                onClose={() => setKeyFillOpen(false)}
+                onError={answerKeyFill.onError}
+              />
+            )}
+            {targetPickerOpen && onBankTargetsChange && (
+              <TargetPicker
+                open
+                initial={bankTargets ?? []}
+                title="Bank targets"
+                onApply={(tags) => {
+                  const seen = new Set((bankTargets ?? []).map((t) => t.id));
+                  onBankTargetsChange([
+                    ...(bankTargets ?? []),
+                    ...tags.filter((t) => !seen.has(t.id)),
+                  ]);
+                  setTargetPickerOpen(false);
+                }}
+                onClose={() => setTargetPickerOpen(false)}
+              />
+            )}
+          </>
+        }
+      />
+    </PromptAudioTakesContext>
   );
 };

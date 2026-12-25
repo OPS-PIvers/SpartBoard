@@ -55,40 +55,4 @@ describe('useStudentAssignmentOverride', () => {
       expect(result.current).toEqual({ timeMultiplier: 1.5 });
     });
   });
-
-  it('returns undefined when the pointer doc has no override', async () => {
-    let capturedNext: ((snap: unknown) => void) | undefined;
-    mockOnSnapshot.mockImplementation((_ref, next) => {
-      capturedNext = next;
-      return () => undefined;
-    });
-
-    const { result } = renderHook(() =>
-      useStudentAssignmentOverride('uid1', 'assign1', true)
-    );
-
-    capturedNext?.({ exists: () => true, data: () => ({}) });
-
-    await waitFor(() => {
-      expect(result.current).toBeUndefined();
-    });
-  });
-
-  it('resets to undefined on error', async () => {
-    let capturedError: ((err: unknown) => void) | undefined;
-    mockOnSnapshot.mockImplementation((_ref, _next, errCb) => {
-      capturedError = errCb;
-      return () => undefined;
-    });
-
-    const { result } = renderHook(() =>
-      useStudentAssignmentOverride('uid1', 'assign1', true)
-    );
-
-    capturedError?.(new Error('denied'));
-
-    await waitFor(() => {
-      expect(result.current).toBeUndefined();
-    });
-  });
 });

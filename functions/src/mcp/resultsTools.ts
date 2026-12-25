@@ -129,12 +129,14 @@ export async function quizSessionSummary(
     { parseChooseSections },
     { sessionClassPredicate },
     gradeDocs,
+    { unshownQuizQuestionIds },
   ] = await Promise.all([
     import('../quizSessionContent'),
     import('../recomputePlcAssessments'),
     import('../quizSectionsChosen'),
     import('../sessionClassFilter'),
     import('../quizGradeDocs'),
+    import('../plcAssessmentMath'),
   ]);
   const sessionData: Data = sessionDoc.data() ?? {};
   const s = await withQuizSessionContent(sessionDoc.ref, sessionData);
@@ -201,6 +203,7 @@ export async function quizSessionSummary(
           s.paperWrittenQuestionIds
         ),
         extraPickScoring: s.extraPickScoring === true,
+        unshownQuestionIds: unshownQuizQuestionIds(s),
       }
     )),
   };

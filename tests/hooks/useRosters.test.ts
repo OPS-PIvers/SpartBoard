@@ -20,7 +20,7 @@ import {
   deleteField,
 } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
-import { useRosters, ROSTER_DRIVE_CONCURRENCY } from '@/hooks/useRosters';
+import { useRosters } from '@/hooks/useRosters';
 import { resolveStudentTargetRef } from '@/utils/studentTargetRef';
 import type { ClassRoster, ClassRosterMeta, Student } from '@/types';
 
@@ -191,14 +191,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-});
-
-describe('ROSTER_DRIVE_CONCURRENCY', () => {
-  it('is a small positive integer bound for the Drive fan-out', () => {
-    expect(ROSTER_DRIVE_CONCURRENCY).toBe(4);
-    expect(Number.isInteger(ROSTER_DRIVE_CONCURRENCY)).toBe(true);
-    expect(ROSTER_DRIVE_CONCURRENCY).toBeGreaterThan(0);
-  });
 });
 
 describe('useRosters — subscription', () => {

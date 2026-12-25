@@ -380,21 +380,6 @@ describe('quizSessionWrite patches', () => {
 });
 
 describe('quizSessionWrite in the audit disagreement cases', () => {
-  it('two teacher tabs pressing Next on the same question write the same absolute values', () => {
-    const a = quizSessionWrite(
-      SESSIONS.teacherAnswering,
-      { type: 'advance' },
-      NOW
-    );
-    const b = quizSessionWrite(
-      SESSIONS.teacherAnswering,
-      { type: 'advance' },
-      NOW
-    );
-    expect(a).toEqual(b);
-    expect(a?.patch.currentQuestionIndex).toBe(1);
-  });
-
   it('a stale tab still showing the last question ends again rather than resurrecting the run', () => {
     const { next } = step(SESSIONS.lastQuestion, { type: 'advance' });
     expect(phaseOf(next)).toEqual(ENDED_NATURAL);

@@ -60,10 +60,6 @@ const REQUIRED_CLOTHING_KEYS = [
 ] as const;
 
 describe('EN locale — widgets.weather baseline', () => {
-  it('has a widgets.weather section', () => {
-    expect(en).toHaveProperty(['widgets', 'weather']);
-  });
-
   it('has all required top-level weather keys', () => {
     for (const key of REQUIRED_WEATHER_TOP_KEYS) {
       expect(
@@ -73,13 +69,6 @@ describe('EN locale — widgets.weather baseline', () => {
     }
   });
 
-  it('has a widgets.weather.conditions sub-section', () => {
-    expect(
-      en.widgets.weather,
-      'en.widgets.weather.conditions is missing'
-    ).toHaveProperty('conditions');
-  });
-
   it('has all required widgets.weather.conditions keys', () => {
     for (const key of REQUIRED_CONDITIONS_KEYS) {
       expect(
@@ -87,13 +76,6 @@ describe('EN locale — widgets.weather baseline', () => {
         `en.widgets.weather.conditions.${key} is missing from EN`
       ).toHaveProperty(key);
     }
-  });
-
-  it('has a widgets.weather.clothing sub-section', () => {
-    expect(
-      en.widgets.weather,
-      'en.widgets.weather.clothing is missing'
-    ).toHaveProperty('clothing');
   });
 
   it('has all required widgets.weather.clothing keys', () => {
@@ -111,13 +93,6 @@ describe.each([
   { code: 'es', locale: es },
   { code: 'fr', locale: fr },
 ])('$code locale — widgets.weather parity with EN', ({ code, locale }) => {
-  it(`${code}: has a widgets.weather section`, () => {
-    expect(
-      locale,
-      `${code}.widgets.weather section is entirely missing`
-    ).toHaveProperty(['widgets', 'weather']);
-  });
-
   it(`${code}: has all required top-level weather keys (no defaultValue — loud bugs)`, () => {
     for (const key of REQUIRED_WEATHER_TOP_KEYS) {
       expect(
@@ -127,13 +102,6 @@ describe.each([
     }
   });
 
-  it(`${code}: has a widgets.weather.conditions sub-section`, () => {
-    expect(
-      locale,
-      `${code}.widgets.weather.conditions section is missing`
-    ).toHaveProperty(['widgets', 'weather', 'conditions']);
-  });
-
   it(`${code}: has all required widgets.weather.conditions keys`, () => {
     for (const key of REQUIRED_CONDITIONS_KEYS) {
       expect(
@@ -141,13 +109,6 @@ describe.each([
         `${code}.widgets.weather.conditions.${key} is missing`
       ).toHaveProperty(['widgets', 'weather', 'conditions', key]);
     }
-  });
-
-  it(`${code}: has a widgets.weather.clothing sub-section`, () => {
-    expect(
-      locale,
-      `${code}.widgets.weather.clothing section is missing`
-    ).toHaveProperty(['widgets', 'weather', 'clothing']);
   });
 
   it(`${code}: has all required widgets.weather.clothing keys`, () => {

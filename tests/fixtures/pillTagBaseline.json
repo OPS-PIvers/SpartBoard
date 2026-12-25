@@ -13,7 +13,6 @@
   "components/admin/StarterPackConfigurationModal.tsx": 2,
   "components/analysis/AnalysisView.tsx": 1,
   "components/announcements/AnnouncementOverlay.tsx": 2,
-  "components/assignmentsHub/AssignmentStatusChip.tsx": 1,
   "components/classroomAddon/TeacherReviewRoute.tsx": 1,
   "components/common/library/assignStepper/ModificationsView.tsx": 1,
   "components/common/library/importer/ImportWizard.tsx": 1,

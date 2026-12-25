@@ -16,6 +16,7 @@ import {
   type QuestionTargetSnapshot,
   type RawAnswer,
   type SessionInput,
+  unshownQuizQuestionIds,
 } from './plcAssessmentMath';
 import { withQuizSessionContent } from './quizSessionContent';
 import {
@@ -574,6 +575,7 @@ export async function recomputeOnePlcAssessment(
         s.paperWrittenQuestionIds
       ),
       extraPickScoring: s.extraPickScoring === true,
+      ...(isVideo ? {} : { unshownQuestionIds: unshownQuizQuestionIds(s) }),
     });
   }
 

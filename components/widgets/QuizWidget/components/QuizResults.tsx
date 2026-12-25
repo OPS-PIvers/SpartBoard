@@ -45,7 +45,6 @@ import {
   Trash2,
   RefreshCw,
   Lock,
-  FileScan,
   GraduationCap,
   Paperclip,
   Send,
@@ -306,6 +305,7 @@ import {
 } from '@/utils/quizFibAnswers';
 import { displayFibAnswer } from '@/utils/quizFibBlanks';
 import { computeDokStats, quizHasDok } from '@/utils/quizDok';
+import { unshownQuestionIds } from '@/utils/quizShownQuestions';
 import { explanationsForQuestion } from '@/utils/quizExplanations';
 import { QuizTargetResults } from './QuizTargetResults';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
@@ -314,10 +314,7 @@ import { readLmsLink, schoologyLinkedTargets } from '@/utils/gradebook/lmsPush';
 import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import {
-  ModificationLevelBadge,
-  ModToggle,
-} from './results/ModificationLevelBadge';
+import { ModToggle } from './results/ModificationLevelBadge';
 import { modificationLevelForResponse } from '@/utils/quizCalcResponse';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -1210,15 +1207,20 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     [isReview, filteredResponses, quiz.questions, session, fibGrading]
   );
   const questionsLabel = isGame ? 'First-attempt results' : 'Question results';
+  const unshown = useMemo(
+    () => unshownQuestionIds(session, rawResponses),
+    [session, rawResponses]
+  );
   const targetStats = useMemo(
     () =>
       computeTargetStats(
         quiz.questions,
         filteredResponses,
         DEFAULT_MASTERY_CUTOFFS,
-        fibGrading
+        fibGrading,
+        unshown
       ),
-    [quiz.questions, filteredResponses, fibGrading]
+    [quiz.questions, filteredResponses, fibGrading, unshown]
   );
   const hasTargetResults = targetStats.targets.some(
     (row) => row.servedCount > 0
@@ -1234,10 +1236,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             quiz.questions,
             filteredResponses,
             DEFAULT_MASTERY_CUTOFFS,
-            fibGrading
+            fibGrading,
+            unshown
           )
         : null,
-    [dokOn, quiz.questions, filteredResponses, fibGrading]
+    [dokOn, quiz.questions, filteredResponses, fibGrading, unshown]
   );
   const hasDokResults =
     dokStats?.targets.some((row) => row.servedCount > 0) ?? false;
@@ -1754,6 +1757,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcSheetUrl: sharedSheetUrl ?? undefined,
         fibGrading,
         countBlanks: true,
+        unshownQuestionIds: unshown,
         paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
         timeAway: canAccessFeature('tab-away-timer'),
         sections: subtotalSections(
@@ -1875,6 +1879,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           plcSheetUrl: undefined,
           fibGrading,
           countBlanks: true,
+          unshownQuestionIds: unshown,
           paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
           timeAway: canAccessFeature('tab-away-timer'),
         }
@@ -2612,6 +2617,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               questions={quiz.questions}
               responses={filteredResponses}
               fibGrading={fibGrading}
+              unshown={unshown}
               resolveStudentName={resolveTargetStudentName}
               formatStudentName={formatStudentName}
               showStudentNames={!plcView}
@@ -3809,6 +3815,7 @@ const QuestionsScreen: React.FC<{
   questions: QuizData['questions'];
   responses: QuizResponse[];
   fibGrading?: FibGradingContext | null;
+  unshown: ReadonlySet<string>;
   resolveStudentName: (response: QuizResponse) => string;
   formatStudentName: (student: DrilldownStudent) => string;
   showStudentNames: boolean;
@@ -3819,6 +3826,7 @@ const QuestionsScreen: React.FC<{
   questions,
   responses,
   fibGrading,
+  unshown,
   resolveStudentName,
   formatStudentName,
   showStudentNames,
@@ -3839,8 +3847,8 @@ const QuestionsScreen: React.FC<{
     [fibGrading]
   );
   const questionStats = React.useMemo(
-    () => computeQuestionStats(questions, responses, gradeFn),
-    [responses, questions, gradeFn]
+    () => computeQuestionStats(questions, responses, gradeFn, 'zero', unshown),
+    [responses, questions, gradeFn, unshown]
   );
   const drilldowns = React.useMemo(
     () =>
@@ -4991,6 +4999,24 @@ const StudentsScreen: React.FC<{
                 }
               : undefined;
           const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+          const level = view.levels
+            ? modificationLevelForResponse(r, fibGrading)
+            : 0;
+          const onPaper =
+            r.answers?.some((a) => isPaperWrittenAnswer(a)) ||
+            (!!r.paperBatchId && !!paperCopyBatchIds?.includes(r.paperBatchId));
+          const rowDetails = [
+            reducedQuestionsLabel(
+              r.servedQuestionIds,
+              questions,
+              (session?.bankSlots?.length ?? 0) > 0
+            ),
+            level > 0 ? `Level ${level}` : null,
+            ...servedVersionLabels(session?.bankSlots, r.servedQuestionIds),
+            onPaper ? t('quizMediaResponse.grading.paper.badge') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
 
           if (isConfirming) {
             return (
@@ -5137,38 +5163,16 @@ const StudentsScreen: React.FC<{
                   {resultsActions && (
                     <ResultsOverrideBadge override={r.resultsOverride} />
                   )}
-                  {(() => {
-                    const label = reducedQuestionsLabel(
-                      r.servedQuestionIds,
-                      questions,
-                      (session?.bankSlots?.length ?? 0) > 0
-                    );
-                    return label ? (
-                      <span className="shrink-0">
-                        <SessionBadge tone="neutral" label={label} />
-                      </span>
-                    ) : null;
-                  })()}
-                  {view.levels && (
-                    <ModificationLevelBadge response={r} source={fibGrading} />
-                  )}
-                  {servedVersionLabels(
-                    session?.bankSlots,
-                    r.servedQuestionIds
-                  ).map((label) => (
-                    <span key={label} className="shrink-0">
-                      <SessionBadge tone="neutral" label={label} />
-                    </span>
-                  ))}
-                  {(r.answers?.some((a) => isPaperWrittenAnswer(a)) ||
-                    (!!r.paperBatchId &&
-                      !!paperCopyBatchIds?.includes(r.paperBatchId))) && (
-                    <span className="shrink-0">
-                      <SessionBadge
-                        tone="neutral"
-                        icon={FileScan}
-                        label={t('quizMediaResponse.grading.paper.badge')}
-                      />
+                  {rowDetails && (
+                    <span
+                      className="font-sans text-brand-gray-primary truncate shrink-[2]"
+                      title={rowDetails}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      }}
+                    >
+                      {rowDetails}
                     </span>
                   )}
                   {tabWarningsEnabled && warnings > 0 && (

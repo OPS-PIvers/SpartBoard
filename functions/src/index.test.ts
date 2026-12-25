@@ -3570,7 +3570,6 @@ describe('index barrel — deployed export set', () => {
     'groupReminderEmails',
     'prepareQuizReadAloudV1',
     'markPlcAssessmentDirtyOnSession',
-    'markPlcAssessmentDirtyOnResponse',
     'markPlcAssessmentDirtyOnQuizGrade',
     'markPlcAssessmentDirtyOnVideoGrade',
     'markPlcAssessmentDirtyOnVideoSession',

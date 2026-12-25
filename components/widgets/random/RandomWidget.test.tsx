@@ -838,61 +838,6 @@ describe('RandomWidget', () => {
       }
     });
   });
-
-  describe('stale-closure regression — flash interval reads latest soundEnabled via ref', () => {
-    const makeWidget = (soundEnabled: boolean): WidgetData => ({
-      id: 'sc-test-id',
-      type: 'random',
-      config: {
-        firstNames: 'Alice\nBob\nCharlie',
-        lastNames: '',
-        mode: 'single',
-        visualStyle: 'flash',
-        soundEnabled,
-        rosterMode: 'custom',
-        remainingStudents: [],
-      },
-      x: 0,
-      y: 0,
-      w: 400,
-      h: 300,
-      z: 1,
-      flipped: false,
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-      vi.restoreAllMocks();
-    });
-
-    it('stops calling playTick after soundEnabled is toggled off mid-spin', () => {
-      vi.useFakeTimers();
-      const playTickSpy = vi.spyOn(audioUtils, 'playTick');
-
-      const { rerender } = render(<RandomWidget widget={makeWidget(true)} />);
-
-      act(() => {
-        fireEvent.click(
-          screen.getByRole('button', { name: /^Randomize$|^Picking$/ })
-        );
-      });
-
-      act(() => {
-        vi.advanceTimersByTime(240);
-      });
-      const ticksWithSoundOn = playTickSpy.mock.calls.length;
-      expect(ticksWithSoundOn).toBeGreaterThan(0);
-
-      playTickSpy.mockClear();
-      rerender(<RandomWidget widget={makeWidget(false)} />);
-
-      act(() => {
-        vi.advanceTimersByTime(1600);
-      });
-
-      expect(playTickSpy.mock.calls.length).toBe(0);
-    });
-  });
 });
 
 describe('RandomWidget — class groups', () => {

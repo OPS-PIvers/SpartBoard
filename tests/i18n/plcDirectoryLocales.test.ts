@@ -32,13 +32,6 @@ describe.each([
   { code: 'es', locale: es },
   { code: 'fr', locale: fr },
 ])('$code locale — plcDirectory parity with EN', ({ code, locale }) => {
-  it(`${code}: has a plcDirectory section`, () => {
-    expect(
-      locale,
-      `${code}.plcDirectory section is entirely missing`
-    ).toHaveProperty('plcDirectory');
-  });
-
   it(`${code}: has all required plcDirectory keys`, () => {
     const ns = (locale as Record<string, unknown>).plcDirectory as
       Record<string, unknown> | undefined;

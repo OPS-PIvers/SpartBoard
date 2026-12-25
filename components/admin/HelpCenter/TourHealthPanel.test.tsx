@@ -262,10 +262,4 @@ describe('TourHealthPanel', () => {
       origin: 'help-center',
     });
   });
-
-  it('has no record buttons', async () => {
-    renderPanel();
-    await screen.findByRole('region', { name: 'Clock tour' });
-    expect(screen.queryByRole('button', { name: /Record/ })).toBeNull();
-  });
 });

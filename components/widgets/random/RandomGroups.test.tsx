@@ -43,11 +43,6 @@ describe('GroupDropZone — rename input', () => {
     );
   }
 
-  it('renders the group name and pencil icon', () => {
-    renderEditable();
-    expect(screen.getByText('Team Alpha')).toBeInTheDocument();
-  });
-
   it('opens the rename input when the pencil button is clicked', () => {
     renderEditable();
     const pencil = screen.getByRole('button', { name: /Rename Team Alpha/i });

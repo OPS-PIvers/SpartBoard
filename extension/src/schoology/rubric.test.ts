@@ -83,11 +83,6 @@ describe('readSchoologyRubric', () => {
     });
   });
 
-  it('never reads a typed score', () => {
-    const read = readSchoologyRubric(doc(FIXTURE));
-    expect(JSON.stringify(read)).not.toContain('grade');
-  });
-
   it('fails on a page with two rubrics or none', () => {
     const two = doc(
       `<div class="rubric">${FIXTURE}</div><table class="rubric-table"><tr><td>A</td><td>1 pt</td></tr></table>`

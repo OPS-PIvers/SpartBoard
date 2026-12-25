@@ -74,8 +74,6 @@ import {
   liveTourStepsOf,
   missingSetupWidgets,
   planTourSetup,
-  autopilotGate,
-  replayGate,
   DEFAULT_TOUR_AUTOPILOT_POLICY,
   resolveTourAutopilotPolicy,
   tourLayoutOverridesAt,
@@ -87,6 +85,7 @@ import {
   tourClickedTypes,
   tourQuickAccess,
 } from './tourSession';
+import { autopilotGate, replayGate } from './tourGates';
 import { endTourFrame, startTourFrame, useTourFrameHold } from './tourFrame';
 import { ANCHOR_SEARCH_MS, inRow, useAnchorElement } from './useAnchorElement';
 import {
@@ -418,7 +417,9 @@ function fullRunIndex(index: number, dropped: readonly number[] = []): number {
   return at;
 }
 
-export const LiveTourRunner: React.FC = () => {
+export const LiveTourRunner: React.FC<{
+  firstStart?: TourStartRequest | null;
+}> = ({ firstStart = null }) => {
   const { t } = useTranslation();
   const { canAccessFeature, user, featurePermissions } = useAuth();
   const dashboard = useDashboard();
@@ -1164,6 +1165,10 @@ export const LiveTourRunner: React.FC = () => {
     window.addEventListener(TOUR_START_EVENT, onStart);
     return () => window.removeEventListener(TOUR_START_EVENT, onStart);
   }, []);
+
+  useEffect(() => {
+    if (firstStart) launchRef.current(firstStart);
+  }, [firstStart]);
 
   const resumeTour = () => {
     if (!resumeOffer) return;

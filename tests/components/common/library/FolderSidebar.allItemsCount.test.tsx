@@ -47,21 +47,4 @@ describe('FolderSidebar — "All items" badge count', () => {
     const allItemsRow = screen.getByRole('button', { name: /all items/i });
     expect(within(allItemsRow).queryByText('0')).not.toBeInTheDocument();
   });
-
-  it('matches the single-bucket count when every item is unfoldered', () => {
-    render(
-      <FolderSidebar
-        widget="quiz"
-        folders={[]}
-        selectedFolderId={null}
-        onSelectFolder={vi.fn()}
-        itemCounts={{ root: 4 }}
-      />
-    );
-
-    const allItemsRow = screen.getByRole('button', { name: /all items/i });
-    expect(
-      within(allItemsRow).getByText('4', { selector: 'span' })
-    ).toBeInTheDocument();
-  });
 });

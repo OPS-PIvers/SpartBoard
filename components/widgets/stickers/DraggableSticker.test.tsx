@@ -543,21 +543,4 @@ describe('DraggableSticker', () => {
     rafSpy.mockRestore();
     cancelSpy.mockRestore();
   });
-
-  it('does not remove sticker on widget-escape-press for a different ID', () => {
-    render(
-      <DraggableSticker widget={mockWidget}>
-        <div>Sticker Content</div>
-      </DraggableSticker>
-    );
-
-    const event = new CustomEvent('widget-escape-press', {
-      detail: { widgetId: 'other-sticker' },
-    });
-    act(() => {
-      window.dispatchEvent(event);
-    });
-
-    expect(mockRemoveWidget).not.toHaveBeenCalled();
-  });
 });

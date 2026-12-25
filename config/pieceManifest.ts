@@ -1270,6 +1270,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   PageLoader: 'Fills the whole window while a page loads.',
   LoaderMark: 'The moving mark inside PageLoader.',
   PageSkeleton: 'Fills the page area under a header while it loads.',
+  WidgetSkeleton: 'The loading look that fills a widget face.',
   CountStepper: 'Sizes itself from the widget face it sits on.',
   AbsentButton: 'Reads the live roster and absences.',
   ShareViewCount: 'Loads the live count that ViewCountBadge draws.',

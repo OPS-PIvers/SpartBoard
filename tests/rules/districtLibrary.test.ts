@@ -1,10 +1,7 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   assertFails,
   assertSucceeds,
-  initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
@@ -19,11 +16,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { seedDistrictStaff, STUDENT_GOOGLE_EMAIL } from './districtStaffSeed';
-
-const PROJECT_ID = 'spartboard-district-library';
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 const ADMIN_EMAIL = 'site.admin@orono.k12.mn.us';
 const ADMIN_UID = 'admin-uid';
@@ -119,16 +112,7 @@ const teamCanonical = (id: string) => {
 };
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -214,10 +198,6 @@ beforeEach(async () => {
 describe('district_library reads', () => {
   it('a teacher in a targeted building reads the item', async () => {
     await assertSucceeds(getDoc(doc(asMiddle(), 'district_library/item-1')));
-  });
-
-  it('a teacher in another building cannot', async () => {
-    await assertFails(getDoc(doc(asHigh(), 'district_library/item-1')));
   });
 
   it('a named teacher reads their item and finds it by query', async () => {

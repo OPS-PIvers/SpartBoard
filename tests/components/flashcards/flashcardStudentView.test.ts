@@ -3,7 +3,6 @@ import {
   deriveFlashcardStudentView,
   initialProgressListen,
   initialSeat,
-  initialSubmit,
   nextWindowBoundary,
   progressListenReducer,
   seatReducer,
@@ -41,10 +40,6 @@ const ALL_SEATS: SeatState[] = [
 ];
 
 describe('seatReducer', () => {
-  it('starts idle', () => {
-    expect(initialSeat).toEqual({ kind: 'idle' });
-  });
-
   it.each([
     [{ type: 'seated' } as const, { kind: 'seated', entered: false }],
     [{ type: 'noSeat' } as const, { kind: 'none' }],
@@ -102,14 +97,6 @@ const run = (state: ProgressListenState, ...events: ProgressListenEvent[]) =>
   events.reduce(progressListenReducer, state);
 
 describe('progressListenReducer', () => {
-  it('starts loading with no resets', () => {
-    expect(initialProgressListen).toEqual({
-      progress: { kind: 'loading' },
-      existed: false,
-      resetCount: 0,
-    });
-  });
-
   it('becomes ready on the first snapshot, with or without a doc', () => {
     expect(
       run(initialProgressListen, {
@@ -192,10 +179,6 @@ describe('submitReducer', () => {
   const failed: SubmitState = { kind: 'failed' };
   const started: SubmitEvent = { type: 'submitStarted' };
   const fail: SubmitEvent = { type: 'submitFailed' };
-
-  it('starts idle', () => {
-    expect(initialSubmit).toEqual(idle);
-  });
 
   it('submits from idle or after a failure, and fails only while submitting', () => {
     expect(submitReducer(idle, started)).toEqual(submitting);

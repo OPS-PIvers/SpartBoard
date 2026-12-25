@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import {
   mkdirSync,
   mkdtempSync,
@@ -136,7 +136,12 @@ const LIB_FILES: Record<string, string> = {
 };
 
 let tmp: string | undefined;
+beforeEach(() => {
+  vi.stubEnv('FUNCTION_TARGET', undefined);
+  vi.stubEnv('FUNCTION_DEBUG_MODE', undefined);
+});
 afterEach(() => {
+  vi.unstubAllEnvs();
   if (tmp) rmSync(tmp, { recursive: true, force: true });
   tmp = undefined;
 });
@@ -218,6 +223,91 @@ describe('build-codebases.mjs', () => {
       'init',
       'a',
     ]);
+  });
+
+  describe('loading one function', () => {
+    const LOADED = {
+      'b.js':
+        '"use strict";\n(globalThis.__order ??= []).push("b");\nexports.fnB = () => "b";\n',
+      'pronunciation/lookup.js':
+        '"use strict";\n(globalThis.__order ??= []).push("speak");\nexports.lookupV1 = () => "speak";\n',
+    };
+    const EVERY_DEFAULT_EXPORT = ['fnA', '__testOnly', 'fnB', 'fnSpeak'];
+    const EVERY_MODULE = ['init', 'a', 'b', 'speak'];
+    const loadIndex = (codebases: Record<string, string[]>, name: string) => {
+      const dir = fixture({ codebases }, LOADED);
+      const run = build(dir);
+      expect(run.status, run.stderr).toBe(0);
+      const loaded = load(join(dir, 'deploy', name, 'index.js'));
+      return {
+        loaded,
+        order: (globalThis as { __order?: string[] }).__order,
+      };
+    };
+
+    it('loads functionsInit, then only the module FUNCTION_TARGET names', () => {
+      vi.stubEnv('FUNCTION_TARGET', 'fnB');
+      const { loaded, order } = loadIndex({}, 'default');
+      expect(order).toEqual(['init', 'b']);
+      expect(Object.keys(loaded)).toEqual(['fnB']);
+      expect((loaded.fnB as () => string)()).toBe('b');
+    });
+
+    it('keeps every export of a module that has several', () => {
+      vi.stubEnv('FUNCTION_TARGET', 'fnA');
+      const { loaded, order } = loadIndex({}, 'default');
+      expect(order).toEqual(['init', 'a']);
+      expect(Object.keys(loaded)).toEqual(['fnA', '__testOnly']);
+    });
+
+    it('resolves an export renamed in index.ts', () => {
+      vi.stubEnv('FUNCTION_TARGET', 'fnSpeak');
+      const { loaded, order } = loadIndex({}, 'default');
+      expect(order).toEqual(['init', 'speak']);
+      expect((loaded.fnSpeak as () => string)()).toBe('speak');
+    });
+
+    it.each([undefined, '', 'nope', 'fnB.nested', 'constructor'])(
+      'loads everything when FUNCTION_TARGET is %j',
+      (target) => {
+        vi.stubEnv('FUNCTION_TARGET', target);
+        const { loaded, order } = loadIndex({}, 'default');
+        expect(order).toEqual(EVERY_MODULE);
+        expect(Object.keys(loaded)).toEqual(EVERY_DEFAULT_EXPORT);
+      }
+    );
+
+    it('loads everything when the target belongs to another codebase', () => {
+      vi.stubEnv('FUNCTION_TARGET', 'fnB');
+      const { order } = loadIndex({ admin: ['fnB'] }, 'default');
+      expect(order).toEqual(['init', 'a', 'speak']);
+    });
+
+    it('loads everything in debug mode', () => {
+      vi.stubEnv('FUNCTION_TARGET', 'fnB');
+      vi.stubEnv('FUNCTION_DEBUG_MODE', 'true');
+      const { loaded, order } = loadIndex({}, 'default');
+      expect(order).toEqual(EVERY_MODULE);
+      expect(Object.keys(loaded)).toEqual(EVERY_DEFAULT_EXPORT);
+    });
+
+    it.each(['admin', 'content', 'integrations', 'plc'])(
+      'filters %s',
+      (name) => {
+        vi.stubEnv('FUNCTION_TARGET', 'fnB');
+        const { order } = loadIndex({ [name]: ['fnA', 'fnB'] }, name);
+        expect(order).toEqual(['init', 'b']);
+      }
+    );
+
+    it.each(['gradebook', 'student'])('leaves %s unfiltered', (name) => {
+      vi.stubEnv('FUNCTION_TARGET', 'fnB');
+      const { order } = loadIndex({ [name]: ['fnA', 'fnB'] }, name);
+      expect(order).toEqual(['init', 'a', 'b']);
+      expect(
+        readFileSync(join(tmp as string, 'deploy', name, 'index.js'), 'utf8')
+      ).not.toContain('FUNCTION_TARGET');
+    });
   });
 
   it('copies only each codebase import closure, plus data a module reads', async () => {

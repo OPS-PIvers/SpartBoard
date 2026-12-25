@@ -43,14 +43,6 @@ describe('getQuizBehavior', () => {
       true
     );
   });
-  it('DEFAULT leaves copy/paste allowed (blockCopyPaste false)', () => {
-    expect(DEFAULT_QUIZ_BEHAVIOR.sessionOptions.blockCopyPaste).toBe(false);
-  });
-  it('DEFAULT keeps learning-target grouping off', () => {
-    expect(DEFAULT_QUIZ_BEHAVIOR.sessionOptions.showLearningTargets).toBe(
-      false
-    );
-  });
 });
 
 describe('toAssessmentBehavior (Review split D8/D9)', () => {

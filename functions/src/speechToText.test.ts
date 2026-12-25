@@ -50,7 +50,6 @@ import {
   TRANSCRIBE_MAX_CALLS_PER_MINUTE,
   __resetSpeechRateLimits,
   dailySpeechUsageDocId,
-  getSpeechToTextAccessV1,
   monthlySpeechToTextUsageShardIds,
   speechUsageShard,
   webmDurationMs,
@@ -1491,9 +1490,5 @@ describe('speechToTextAccess', () => {
     expect(parseAccessRequest({ assignmentId: 'a1' })).toEqual(ASK);
     for (const bad of [{}, { assignmentId: '' }, { assignmentId: 'a/b' }])
       expect(() => parseAccessRequest(bad)).toThrow();
-  });
-
-  it('exports the callable', () => {
-    expect(typeof getSpeechToTextAccessV1).toBe('function');
   });
 });

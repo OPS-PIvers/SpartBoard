@@ -63,10 +63,6 @@ const REQUIRED_PLCS_KEYS = [
 type LocaleFile = typeof en;
 
 describe('EN locale — sidebar.plcs baseline', () => {
-  it('has a sidebar.plcs section', () => {
-    expect(en.sidebar).toHaveProperty('plcs');
-  });
-
   it('has all required sidebar.plcs keys', () => {
     for (const key of REQUIRED_PLCS_KEYS) {
       expect(
@@ -82,13 +78,6 @@ describe.each([
   { code: 'es', locale: es as unknown as LocaleFile },
   { code: 'fr', locale: fr as unknown as LocaleFile },
 ])('$code locale — sidebar.plcs parity with EN', ({ code, locale }) => {
-  it(`${code}: has a sidebar.plcs section`, () => {
-    expect(
-      locale.sidebar,
-      `${code}.sidebar.plcs section is entirely missing`
-    ).toHaveProperty('plcs');
-  });
-
   it(`${code}: has all required sidebar.plcs keys`, () => {
     const plcs = (locale.sidebar as Record<string, unknown>).plcs as
       Record<string, unknown> | undefined;
