@@ -117,6 +117,8 @@ export function createPlcStore(
 export const PlcStoreContext = createContext<PlcStore | null>(null);
 export const PlcActionsContext = createContext<PlcActions | null>(null);
 
+export const PlcStartSearchContext = createContext<() => void>(() => undefined);
+
 const noopSubscribe = (): (() => void) => () => undefined;
 const getNullSnapshot = (): null => null;
 
@@ -221,7 +223,8 @@ export function usePlcActivity(): PlcActivityEntry[] {
 export interface PlcSearchState {
   groups: PlcSearchGroup[];
   flat: PlcSearchResult[];
-  loadingBoards: boolean;
+  loading: boolean;
+  startSearch: () => void;
 }
 
 const EMPTY_SEARCH_GROUPS: PlcSearchGroup[] = [];
@@ -299,7 +302,13 @@ export function usePlcSearch(plcId: string, query: string): PlcSearchState {
   const docs = usePlcDocsData();
   const notes = usePlcNotesData();
 
+  const startSearch = useContext(PlcStartSearchContext);
   const { boards, loading: loadingBoards } = usePlcSharedBoards(plcId);
+  const loading =
+    loadingBoards ||
+    assessments.loading ||
+    quizzes.loading ||
+    videoActivities.loading;
 
   const boardRecords = useMemo(
     () => boards.map((b) => ({ id: b.id, name: b.name })),
@@ -336,9 +345,10 @@ export function usePlcSearch(plcId: string, query: string): PlcSearchState {
     () => ({
       groups: groups.length > 0 ? groups : EMPTY_SEARCH_GROUPS,
       flat: flat.length > 0 ? flat : EMPTY_SEARCH_FLAT,
-      loadingBoards,
+      loading,
+      startSearch,
     }),
-    [groups, flat, loadingBoards]
+    [groups, flat, loading, startSearch]
   );
 }
 

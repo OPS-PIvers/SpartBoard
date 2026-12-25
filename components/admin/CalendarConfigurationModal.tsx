@@ -134,15 +134,12 @@ export const CalendarConfigurationModal: React.FC<
       const existing = snap.exists()
         ? (snap.data() as Partial<FeaturePermission>)
         : undefined;
-      await setDoc(
-        docRef,
-        {
-          ...permissionIdentityFields('calendar', existing),
-          config: updatedConfig ?? config,
-          updatedAt: Date.now(),
-        },
-        { merge: true }
-      );
+      const next = {
+        ...permissionIdentityFields('calendar', existing),
+        config: updatedConfig ?? config,
+        updatedAt: Date.now(),
+      };
+      await setDoc(docRef, next, { mergeFields: Object.keys(next) });
       if (!updatedConfig) {
         addToast('Calendar configuration saved!', 'success');
       }

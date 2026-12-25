@@ -2293,6 +2293,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     cancelPendingWrite();
     editSourceRef.current = 'none';
     setPointsInput('');
+    setDraftRubricScores([]);
     enqueue(
       info.writeKey,
       info.key,

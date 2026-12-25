@@ -2521,6 +2521,7 @@ export interface ScheduleConfig {
   isBuildingSyncEnabled?: boolean;
   lastSyncedBuildingId?: string;
   warningsFired?: Record<string, string>;
+  autoLaunched?: Record<string, string>;
   warningAlert?: ScheduleWarningAlert;
   fontFamily?: string;
   fontColor?: string;

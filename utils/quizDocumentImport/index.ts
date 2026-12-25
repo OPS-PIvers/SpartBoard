@@ -236,12 +236,19 @@ async function readDocumentAs(
     warnings.push(
       'The photos were read by eye, so check the questions and answers below.'
     );
-    const { questions, texts } = parse(lines, reader);
+    const {
+      questions,
+      texts,
+      warnings: keyWarnings,
+      keySummary,
+    } = parse(lines, reader);
+    warnings.push(...keyWarnings);
     return {
       title: titleFromFileName(fileName),
       questions,
       images: [],
       ...(texts.length > 0 ? { texts } : {}),
+      ...(keySummary ? { keySummary } : {}),
       warnings,
     };
   }

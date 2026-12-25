@@ -52,6 +52,7 @@ import type {
 } from '@/types';
 import {
   PlcActionsContext,
+  PlcStartSearchContext,
   PlcStoreContext,
   createPlcStore,
   emptyPlcSlice,
@@ -93,6 +94,12 @@ const SLICE_SECTIONS: Record<
   ]),
   meetings: new Set<PlcSectionId>(['meeting']),
 };
+
+const SEARCHED_SLICES: ReadonlySet<keyof typeof SLICE_SECTIONS> = new Set([
+  'quizzes',
+  'videoActivities',
+  'assessments',
+]);
 
 interface PlcProviderProps {
   plcId: string;
@@ -331,8 +338,12 @@ export function PlcProvider({
 }: PlcProviderProps) {
   const { user } = useAuth();
 
+  const [searchPlcId, setSearchPlcId] = useState<string | null>(null);
+  const startSearch = useCallback(() => setSearchPlcId(plcId), [plcId]);
+
   const isSectionActive = (slice: keyof typeof SLICE_SECTIONS): boolean =>
     SLICE_SECTIONS[slice].has(activeSection) ||
+    (searchPlcId === plcId && SEARCHED_SLICES.has(slice)) ||
     slice === 'notes' ||
     slice === 'docs';
 
@@ -482,7 +493,9 @@ export function PlcProvider({
   return (
     <PlcStoreContext.Provider value={store}>
       <PlcActionsContext.Provider value={actions}>
-        {children}
+        <PlcStartSearchContext.Provider value={startSearch}>
+          {children}
+        </PlcStartSearchContext.Provider>
       </PlcActionsContext.Provider>
     </PlcStoreContext.Provider>
   );

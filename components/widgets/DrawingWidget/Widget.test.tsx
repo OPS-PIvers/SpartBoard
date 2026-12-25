@@ -1665,6 +1665,39 @@ describe('DrawingWidget shape polish (whiteboard-pro)', () => {
     expect(calls.some((c) => c.activeTool === 'select')).toBe(true);
   });
 
+  it('a shape pasted while another tool is on stays on the board', () => {
+    const { container } = setup(true, { activeTool: 'pen' });
+    const wrapper = container.querySelector('[data-selected-id]') as Element;
+    const text = JSON.stringify({
+      spartboardDrawing: 1,
+      objects: [
+        {
+          id: 'copied',
+          kind: 'rect',
+          z: 0,
+          x: 50,
+          y: 50,
+          w: 60,
+          h: 40,
+          stroke: '#000000',
+          strokeWidth: 4,
+        },
+      ],
+    });
+    fireEvent.paste(wrapper, {
+      clipboardData: { getData: () => text, items: [], files: [] },
+    });
+    const saved = mockUpdateWidget.mock.calls.reduce<Partial<DrawingConfig>>(
+      (config, call) => ({
+        ...config,
+        ...((call[1] as Partial<WidgetData>).config as DrawingConfig),
+      }),
+      {}
+    );
+    expect(saved.activeTool).toBe('select');
+    expect(objectsFromConfig(saved)).toHaveLength(1);
+  });
+
   it('flag off: Ctrl+D does nothing', () => {
     const { container } = setup(false, {
       activeTool: 'select',

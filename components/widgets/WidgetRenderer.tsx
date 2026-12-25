@@ -260,6 +260,8 @@ const WidgetRendererComponent: React.FC<WidgetRendererProps> = ({
       widget.isLive,
       widget.transparency,
       widget.annotation,
+      widget.baseTextSize,
+      widget.backgroundColor,
       positionKey,
       isStudentView,
       isSpotlighted,
@@ -433,6 +435,8 @@ const InnerWidgetRenderer = memo(
     if (pw.isLive !== nw.isLive) return false;
     if (pw.transparency !== nw.transparency) return false;
     if (pw.annotation !== nw.annotation) return false;
+    if (pw.baseTextSize !== nw.baseTextSize) return false;
+    if (pw.backgroundColor !== nw.backgroundColor) return false;
     if (pw.config !== nw.config) return false;
 
     return true;

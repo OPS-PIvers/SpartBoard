@@ -420,6 +420,14 @@ const hydrateDashboardForViewport = (
   return { ...d, widgets: hydrated };
 };
 
+const announceWidgetsRemoved = (boardId: string, ids: string[]): void => {
+  for (const id of ids) {
+    window.dispatchEvent(
+      new CustomEvent('spart-widget-removed', { detail: { id, boardId } })
+    );
+  }
+};
+
 const syncWidgetProportionsFromPixels = (
   w: WidgetData,
   vpW: number,
@@ -7214,13 +7222,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       lastUpdateWasSettingsOnly.current = false;
       recordHistory();
       const idSet = new Set(ids);
-      ids.forEach((id) =>
-        window.dispatchEvent(
-          new CustomEvent('spart-widget-removed', {
-            detail: { id, boardId: activeId },
-          })
-        )
-      );
+      announceWidgetsRemoved(activeId, ids);
       setDashboards((prev) =>
         prev.map((d) => {
           if (d.id !== activeId) return d;
@@ -7298,6 +7300,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
     lastUpdateWasSettingsOnly.current = false;
     recordHistory();
+    announceWidgetsRemoved(
+      activeId,
+      dashboardsRef.current
+        .find((d) => d.id === activeId)
+        ?.widgets.map((w) => w.id) ?? []
+    );
     setDashboards((prev) =>
       prev.map((d) => (d.id === activeId ? { ...d, widgets: [] } : d))
     );
@@ -7856,6 +7864,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
     lastUpdateWasSettingsOnly.current = false;
     recordHistory();
+    announceWidgetsRemoved(
+      activeId,
+      dashboardsRef.current
+        .find((d) => d.id === activeId)
+        ?.widgets.map((w) => w.id) ?? []
+    );
     setDashboards((prev) =>
       prev.map((d) => (d.id === activeId ? { ...d, widgets: [] } : d))
     );
@@ -7874,6 +7888,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
       lastUpdateWasSettingsOnly.current = false;
       recordHistory();
+      const { vpW, vpH } = getCurrentViewport();
       setDashboards((prev) =>
         prev.map((d) => {
           if (d.id !== activeId) return d;
@@ -7882,11 +7897,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             widgets: d.widgets.map((w) => {
               if (w.id !== id) return w;
               const defaults = WIDGET_DEFAULTS[w.type] ?? {};
-              return {
-                ...w,
-                w: defaults.w ?? w.w,
-                h: defaults.h ?? w.h,
-              };
+              return syncWidgetProportionsFromPixels(
+                { ...w, w: defaults.w ?? w.w, h: defaults.h ?? w.h },
+                vpW,
+                vpH
+              );
             }),
           };
         })

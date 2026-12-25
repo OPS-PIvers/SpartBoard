@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { QuizMetadata, QuizData, QuizQuestion } from '@/types';
 import { quizQuestionDedupeKey } from '@/utils/quizSearchText';
 import { logError } from '@/utils/logError';
+import { mergeQuizContent } from '@/utils/quizMerge';
 
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 import type { DialogContextValue } from '@/context/DialogContextValue';
@@ -45,17 +46,16 @@ export const useQuizMerge = ({
         return false;
       }
 
-      let questions: QuizQuestion[] = sources.flatMap((s) => s.questions);
+      const questions: QuizQuestion[] = sources.flatMap((s) => s.questions);
+      let removed: ReadonlySet<QuizQuestion> = new Set();
       const seen = new Set<string>();
-      const deduped: QuizQuestion[] = [];
+      const repeats = new Set<QuizQuestion>();
       for (const q of questions) {
         const key = quizQuestionDedupeKey(q);
-        if (!seen.has(key)) {
-          seen.add(key);
-          deduped.push(q);
-        }
+        if (seen.has(key)) repeats.add(q);
+        else seen.add(key);
       }
-      const dupCount = questions.length - deduped.length;
+      const dupCount = repeats.size;
       if (dupCount > 0) {
         const removeDupes = await showConfirm(
           `${dupCount} duplicate question${dupCount === 1 ? '' : 's'} found across the selected quizzes. Remove ${dupCount === 1 ? 'it' : 'them'} from the merged quiz, or keep every copy?`,
@@ -66,7 +66,7 @@ export const useQuizMerge = ({
             cancelLabel: 'Keep All',
           }
         );
-        if (removeDupes) questions = deduped;
+        if (removeDupes) removed = repeats;
       }
 
       const now = Date.now();
@@ -76,7 +76,7 @@ export const useQuizMerge = ({
           .map((m) => m.title || 'Untitled')
           .join(' + ')
           .slice(0, 120),
-        questions: questions.map((q) => ({ ...q, id: crypto.randomUUID() })),
+        ...mergeQuizContent(sources, removed),
         createdAt: now,
         updatedAt: now,
       };

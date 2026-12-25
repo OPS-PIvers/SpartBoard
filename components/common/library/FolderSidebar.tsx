@@ -13,7 +13,11 @@ import type { LibraryFolder, LibraryFolderColor } from '@/types';
 import type { FolderDeleteUndo } from '@/hooks/useFolderTree';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { FolderTree } from './FolderTree';
-import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
+import {
+  tourAliasAttr,
+  tourAttr,
+  type TourAnchorId,
+} from '@/config/tourAnchors';
 import { folderDroppableId, type FolderDropData } from './folderDropTargets';
 import { useFolderPanelMode } from './LibraryFolderPanelContext';
 import {
@@ -181,10 +185,10 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
     return { itemCount, subfolderCount };
   }, [confirmDelete, folders, itemCounts]);
 
-  const newFolderAnchor = {
-    ...anchors?.newFolderInput,
-    ...tourAttr('library-shell.new-folder-input'),
-  };
+  const newFolderAnchor = sharedAnchor(
+    tourAttr('library-shell.new-folder-input'),
+    anchors?.newFolderInput
+  );
 
   const handleCreate = async (
     parentId: string | null,
@@ -373,7 +377,6 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
           </SectionLabel>
           {onCreateFolder && (
             <button
-              {...anchors?.newFolder}
               type="button"
               onClick={() => {
                 setCreatingUnder(null);
@@ -381,7 +384,10 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
               className="p-1 rounded-lg hover:bg-white text-brand-blue-primary transition-colors"
               title="New folder"
               aria-label="New folder"
-              {...tourAttr('library-shell.new-folder')}
+              {...sharedAnchor(
+                tourAttr('library-shell.new-folder'),
+                anchors?.newFolder
+              )}
             >
               <FolderPlus
                 style={{
@@ -669,6 +675,12 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
   );
 };
 
+const sharedAnchor = (
+  shared: ReturnType<typeof tourAttr>,
+  own: TourAnchorAttrs | undefined
+): TourAnchorAttrs =>
+  own ? { ...own, ...tourAliasAttr(shared['data-tour'], 'shared') } : shared;
+
 const SidebarNavButton: React.FC<{
   icon: LucideIcon;
   label: string;
@@ -693,14 +705,13 @@ const SidebarNavButton: React.FC<{
   tourId,
 }) => (
   <button
-    {...anchor}
     ref={dropRef}
     type="button"
     onClick={onClick}
     title={isRail ? label : undefined}
     aria-label={isRail ? label : undefined}
     aria-current={selected ? 'location' : undefined}
-    {...(tourId ? tourAttr(tourId) : {})}
+    {...(tourId ? sharedAnchor(tourAttr(tourId), anchor) : anchor)}
     className={`flex items-center rounded-lg font-semibold text-left transition-colors ${
       isRail ? 'justify-center' : ''
     } ${
@@ -761,12 +772,11 @@ const PageNavButton: React.FC<{
   tourId,
 }) => (
   <button
-    {...anchor}
     type="button"
     onClick={onClick}
     aria-current={selected ? 'location' : undefined}
     data-closes-sheet={muted ? undefined : true}
-    {...tourAttr(tourId)}
+    {...sharedAnchor(tourAttr(tourId), anchor)}
     className={`flex h-8 items-center gap-2.5 rounded-md pl-6 pr-2 text-left text-[13px] transition-colors ${
       selected
         ? 'bg-brand-blue-primary/10 font-semibold text-brand-blue-primary'

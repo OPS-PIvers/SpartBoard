@@ -36,6 +36,24 @@ const GAP = 'min(16px, 4cqmin)';
 
 const CARD_STYLE: React.CSSProperties = { containerType: 'size' };
 
+const playableCards = (cards: RevealGridConfig['cards']) =>
+  cards.filter((c) => c.frontContent && c.backContent);
+
+const deckMatches = (
+  deck: MemoryCard[] | undefined,
+  cards: RevealGridConfig['cards']
+): boolean => {
+  if (!deck) return false;
+  const expected = playableCards(cards).flatMap((c) => [
+    JSON.stringify([c.id, 'term', c.frontContent, c.bgColor ?? '']),
+    JSON.stringify([c.id, 'definition', c.backContent, c.bgColor ?? '']),
+  ]);
+  const dealt = deck.map((c) =>
+    JSON.stringify([c.originalId, c.type, c.content, c.bgColor ?? ''])
+  );
+  return expected.sort().join() === dealt.sort().join();
+};
+
 export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
@@ -88,9 +106,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   };
 
   const handleStartMemoryGame = React.useCallback(() => {
-    const validCards = cards.filter((c) => c.frontContent && c.backContent);
-
-    const shuffledValid = shuffleArray(validCards);
+    const shuffledValid = shuffleArray(playableCards(cards));
 
     const memoryDeck: MemoryCard[] = [];
     shuffledValid.forEach((card) => {
@@ -173,10 +189,10 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   const revealMode = config.revealMode ?? 'flip';
 
   useEffect(() => {
-    if (isMemoryMode && config.memoryCards === undefined) {
+    if (isMemoryMode && !deckMatches(config.memoryCards, cards)) {
       handleStartMemoryGame();
     }
-  }, [isMemoryMode, config.memoryCards, handleStartMemoryGame]);
+  }, [isMemoryMode, config.memoryCards, cards, handleStartMemoryGame]);
 
   return (
     <WidgetLayout
