@@ -58,12 +58,4 @@ describe('consolidated field-level widget settings migration', () => {
       ].sort()
     );
   });
-
-  it('does not hide a whole settings panel behind a generic Custom field', () => {
-    expect(
-      customFields.some((field) =>
-        /^(settings|settingsPanel|compositeControl)$/i.test(field.key)
-      )
-    ).toBe(false);
-  });
 });

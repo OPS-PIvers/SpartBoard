@@ -42,9 +42,6 @@ export const expandAnswerRows = (text: string, language: string): string[] => {
   return rows.length > 0 ? [...new Set(rows)] : [text];
 };
 
-export const hasAnswerShorthand = (text: string, language: string): boolean =>
-  expandAnswerRows(text, language).length > 1;
-
 export const answerDisplayLines = (text: string): string[] => {
   if (!ROW_SEPARATOR.test(text) || spacedSlashSwapVariants(text).length > 0) {
     return [text];

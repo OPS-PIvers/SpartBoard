@@ -1,7 +1,6 @@
-import type { QuizPublicQuestion, QuizQuestion, QuizStimulus } from '@/types';
+import type { QuizQuestion, QuizStimulus } from '@/types';
 import { blankTypeOf, dropdownChoices, wordBankWords } from './quizBlankTypes';
 import { printsBlankBubbles, seededRandom } from './paperSheetPlan';
-import type { PaperTestStimulus } from './paperTestStimuli';
 import type { PaperPrintWords } from './paperPrintWords';
 
 type BlankFields = Pick<
@@ -59,36 +58,7 @@ export function paperBlankBanks(
   return [];
 }
 
-export function publicPaperBlankBanks(
-  q: Pick<
-    QuizPublicQuestion,
-    'type' | 'blankType' | 'blankChoices' | 'wordBank'
-  >,
-  words: PaperPrintWords
-): PaperBlankBank[] {
-  if (q.type !== 'FIB') return [];
-  if (q.blankType === 'dropdown')
-    return banksOf(
-      (q.blankChoices ?? []).map((b) => b.choices ?? []),
-      null,
-      words
-    );
-  if (q.blankType === 'drag') return banksOf(null, q.wordBank ?? [], words);
-  return [];
-}
-
 const columnsFor = (n: number): 1 | 2 | 3 => (n >= 3 ? 3 : n === 2 ? 2 : 1);
-
-export function paperBlankTestStimuli(
-  banks: readonly PaperBlankBank[]
-): PaperTestStimulus[] {
-  return banks.map((b) => ({
-    kind: 'word-bank',
-    title: b.title,
-    groups: [b.words],
-    columns: columnsFor(b.words.length),
-  }));
-}
 
 const BANK_ID_PREFIX = 'paper-blank:';
 

@@ -93,13 +93,6 @@ beforeEach(() => {
 });
 
 describe('parsePlcAggregate — tolerant parsing', () => {
-  it('carries the Flashcards check kind', () => {
-    expect(
-      parsePlcAggregate('a', validAggregateData({ kind: 'flashcard-check' }))
-        ?.kind
-    ).toBe('flashcard-check');
-  });
-
   it('parses a fully valid doc and keys assessmentId off the doc id', () => {
     const parsed = parsePlcAggregate('assess-7', validAggregateData());
     expect(parsed).not.toBeNull();

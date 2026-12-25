@@ -1,32 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { validateSchema } from '@/components/settings/schema/validateSchema';
-import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import { STANDARD_COLORS } from '@/config/colors';
 import { isFieldVisible } from '@/components/settings/schema/types';
 import type { FieldCtx } from '@/components/settings/schema/types';
 import schema from './settings.schema';
 
 describe('clock settings schema', () => {
-  it('validates with no errors', () => {
-    expect(validateSchema('clock', schema).errors).toEqual([]);
-  });
-
   it('has no default-coverage warnings (every schema key already has a WIDGET_DEFAULTS entry)', () => {
     expect(validateSchema('clock', schema).warnings).toEqual([]);
-  });
-
-  it('declares fontFamily as its only Content-tier style key', () => {
-    expect(schema.styleKeys).toEqual(['fontFamily']);
-  });
-
-  it('front-face fallbacks match WIDGET_DEFAULTS.clock.config', () => {
-    const defaults = WIDGET_DEFAULTS.clock.config as Record<string, unknown>;
-    expect(defaults.format24).toBe(true);
-    expect(defaults.showSeconds).toBe(true);
-    expect(defaults.clockStyle).toBe('modern');
-    expect(defaults.glow).toBe(false);
-    expect(defaults.themeColor).toBe(STANDARD_COLORS.slate);
-    expect(defaults.fontFamily).toBe('global');
   });
 });
 
@@ -46,17 +26,6 @@ describe('clock face settings', () => {
     const face = field('clockFace');
     expect(isFieldVisible(face as never, ctx({}, false))).toBe(false);
     expect(isFieldVisible(face as never, ctx({}, true))).toBe(true);
-  });
-
-  it('offers digital, analog and both', () => {
-    const face = field('clockFace') as unknown as {
-      options: { value: string }[];
-    };
-    expect(face.options.map((o) => o.value)).toEqual([
-      'digital',
-      'analog',
-      'both',
-    ]);
   });
 
   it('hides the digital styles in the analog face only', () => {

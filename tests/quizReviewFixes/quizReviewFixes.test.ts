@@ -162,7 +162,10 @@ describe('part gates follow the first part', () => {
       const [a, b, c] = result.current.questions;
       if (how === 'delete') result.current.deleteQuestion('a');
       else if (how === 'unlink') result.current.unlinkQuestionPart('a');
-      else result.current.reorderQuestions([b, a, c]);
+      else
+        result.current.reorderEntries(
+          [b, a, c].map((q) => ({ kind: 'question' as const, id: q.id }))
+        );
     });
     expect(gates(result)).toEqual([]);
   });
@@ -171,7 +174,9 @@ describe('part gates follow the first part', () => {
     const result = open();
     act(() => {
       const [a, b, c] = result.current.questions;
-      result.current.reorderQuestions([a, c, b]);
+      result.current.reorderEntries(
+        [a, c, b].map((q) => ({ kind: 'question' as const, id: q.id }))
+      );
     });
     expect(gates(result)).toHaveLength(2);
   });

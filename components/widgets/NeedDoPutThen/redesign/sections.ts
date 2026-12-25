@@ -11,11 +11,6 @@ export const SECTION_ORDER: readonly NeedDoPutThenSectionId[] = [
   'then',
 ];
 
-export const DEFAULT_VISIBLE_SECTIONS: readonly NeedDoPutThenSectionId[] = [
-  'need',
-  'do',
-];
-
 export const DEFAULT_SECTION_TITLES: Record<NeedDoPutThenSectionId, string> = {
   need: 'Need',
   do: 'Do',

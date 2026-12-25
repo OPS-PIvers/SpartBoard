@@ -22,7 +22,6 @@ import React, {
   useContext,
 } from 'react';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { TabExitsPopover } from '@/components/common/TabExitsPopover';
 import { Popover } from '@/components/common/Popover';
 import { LiveLogList } from './monitor/LiveLogList';
@@ -46,7 +45,6 @@ import {
   Trash2,
   RefreshCw,
   Lock,
-  FileScan,
   GraduationCap,
   Paperclip,
   Send,
@@ -159,6 +157,7 @@ import {
   StudentResultsControl,
 } from './results/StudentResultsControl';
 import { StudentResultsBulkBar } from './results/StudentResultsBulkBar';
+import { SelectionSwapRow } from './results/SelectionSwapRow';
 import { DrilldownNameList } from './results/DrilldownNameList';
 import {
   ResultsDrillRow,
@@ -307,6 +306,7 @@ import {
 } from '@/utils/quizFibAnswers';
 import { displayFibAnswer } from '@/utils/quizFibBlanks';
 import { computeDokStats, quizHasDok } from '@/utils/quizDok';
+import { unshownQuestionIds } from '@/utils/quizShownQuestions';
 import { explanationsForQuestion } from '@/utils/quizExplanations';
 import { QuizTargetResults } from './QuizTargetResults';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
@@ -315,10 +315,7 @@ import { readLmsLink, schoologyLinkedTargets } from '@/utils/gradebook/lmsPush';
 import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import {
-  ModificationLevelBadge,
-  ModToggle,
-} from './results/ModificationLevelBadge';
+import { ModToggle } from './results/ModificationLevelBadge';
 import { modificationLevelForResponse } from '@/utils/quizCalcResponse';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -357,7 +354,6 @@ function buildSchemaMismatchMessage(
 }
 
 interface QuizResultsProps {
-  pageViews?: React.ReactNode;
   openGraderOnEnter?: boolean | GraderTarget;
   onGraderClose?: () => void;
   quiz: QuizData;
@@ -400,7 +396,6 @@ interface QuizResultsProps {
     import('@/types').StudentOverride
   > | null;
   servedLanguageByStudentUid?: Record<string, string> | null;
-  plcView?: boolean;
   paperSheetsEnabled?: boolean;
   countedChoicesSaver?: SaveCountedChoices;
   fibAnswerAccepter?: AcceptFibAnswer;
@@ -457,7 +452,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   responses: rawResponses,
   config,
   onBack,
-  pageViews,
   openGraderOnEnter,
   onGraderClose,
   tabWarningsEnabled,
@@ -483,7 +477,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   lenientFibLocales = null,
   overridesByStudentUid = null,
   servedLanguageByStudentUid = null,
-  plcView = false,
   paperSheetsEnabled = false,
   studentResultsActions,
   onPublishScores,
@@ -583,7 +576,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     !!session &&
     !isReview &&
     !isGame &&
-    !plcView &&
     ((session.attemptLimit ?? null) !== 1 || hasRetakes);
   const changeFinalScore = async (policy: AttemptPolicy) => {
     if (!user?.uid || !session?.id || policy === shownPolicy || outward.locked)
@@ -877,7 +869,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
 
   const canUploadStudentAudio =
     showMediaGrading &&
-    !plcView &&
     !isReview &&
     !!session &&
     !!user?.uid &&
@@ -992,7 +983,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     const sessionId = session?.id;
     if (
       !sessionId ||
-      plcView ||
       isReview ||
       !user?.uid ||
       user.uid !== session?.teacherUid ||
@@ -1005,14 +995,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       ((responseKey, sectionId, picked) =>
         saveCountedChoices({ sessionId, responseKey, sectionId, picked, quiz }))
     );
-  }, [session, plcView, isReview, user?.uid, quiz, countedChoicesSaver]);
+  }, [session, isReview, user?.uid, quiz, countedChoicesSaver]);
 
   const viewerUid = user?.uid;
   const acceptFibAnswerFor = useMemo<AcceptFibAnswer | undefined>(() => {
     const sessionId = session?.id;
     if (
       !sessionId ||
-      plcView ||
       isReview ||
       !viewerUid ||
       viewerUid !== session?.teacherUid
@@ -1023,7 +1012,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       ((questionId, answer) =>
         acceptFibAnswer({ sessionId, questionId, answer, quiz }))
     );
-  }, [session, plcView, isReview, viewerUid, quiz, fibAnswerAccepter]);
+  }, [session, isReview, viewerUid, quiz, fibAnswerAccepter]);
 
   const saveBackTranslation = useCallback(
     async (
@@ -1203,15 +1192,20 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     [isReview, filteredResponses, quiz.questions, session, fibGrading]
   );
   const questionsLabel = isGame ? 'First-attempt results' : 'Question results';
+  const unshown = useMemo(
+    () => unshownQuestionIds(session, rawResponses),
+    [session, rawResponses]
+  );
   const targetStats = useMemo(
     () =>
       computeTargetStats(
         quiz.questions,
         filteredResponses,
         DEFAULT_MASTERY_CUTOFFS,
-        fibGrading
+        fibGrading,
+        unshown
       ),
-    [quiz.questions, filteredResponses, fibGrading]
+    [quiz.questions, filteredResponses, fibGrading, unshown]
   );
   const hasTargetResults = targetStats.targets.some(
     (row) => row.servedCount > 0
@@ -1227,10 +1221,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             quiz.questions,
             filteredResponses,
             DEFAULT_MASTERY_CUTOFFS,
-            fibGrading
+            fibGrading,
+            unshown
           )
         : null,
-    [dokOn, quiz.questions, filteredResponses, fibGrading]
+    [dokOn, quiz.questions, filteredResponses, fibGrading, unshown]
   );
   const hasDokResults =
     dokStats?.targets.some((row) => row.servedCount > 0) ?? false;
@@ -1278,13 +1273,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
 
   const handleSelectStudents = useMemo(
     () =>
-      selection && studentResultsActions && !plcView
+      selection && studentResultsActions
         ? (keys: string[]) => {
             selection.setSelection(keys);
             setScreen('students');
           }
         : undefined,
-    [selection, studentResultsActions, plcView, setScreen]
+    [selection, studentResultsActions, setScreen]
   );
 
   const [expandedStudentKey, setExpandedStudentKey] = useState<string | null>(
@@ -1292,18 +1287,15 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   );
   const [focusStudentKey, setFocusStudentKey] = useState<string | null>(null);
   const handleOpenStudent = useMemo(
-    () =>
-      !plcView
-        ? (responseKey: string) => {
-            setExpandedStudentKey(responseKey);
-            setFocusStudentKey(responseKey);
-            setScreen('students');
-          }
-        : undefined,
-    [plcView, setScreen]
+    () => (responseKey: string) => {
+      setExpandedStudentKey(responseKey);
+      setFocusStudentKey(responseKey);
+      setScreen('students');
+    },
+    [setScreen]
   );
 
-  const canPrintResults = !plcView && !isReview;
+  const canPrintResults = !isReview;
 
   const handleReopenStudents = async (keys: string[]): Promise<boolean> => {
     if (!onReopenStudent) return false;
@@ -1747,6 +1739,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcSheetUrl: sharedSheetUrl ?? undefined,
         fibGrading,
         countBlanks: true,
+        unshownQuestionIds: unshown,
         paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
         timeAway: canAccessFeature('tab-away-timer'),
         sections: subtotalSections(
@@ -1868,6 +1861,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           plcSheetUrl: undefined,
           fibGrading,
           countBlanks: true,
+          unshownQuestionIds: unshown,
           paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
           timeAway: canAccessFeature('tab-away-timer'),
         }
@@ -2373,20 +2367,16 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             />
           )}
         </button>
-        {!pageViews && (
-          <span
-            className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
-            style={{
-              fontSize:
-                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-            }}
-          >
-            Results
-          </span>
-        )}
+        <span
+          className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+          }}
+        >
+          Results
+        </span>
       </div>
-      {effectiveScreen === 'home' && pageViews}
 
       {session?.launchedBy && (
         <div
@@ -2609,13 +2599,14 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               questions={quiz.questions}
               responses={filteredResponses}
               fibGrading={fibGrading}
+              unshown={unshown}
               resolveStudentName={resolveTargetStudentName}
               formatStudentName={formatStudentName}
-              showStudentNames={!plcView}
+              showStudentNames={true}
               onSelectStudents={handleSelectStudents}
               onOpenStudent={handleOpenStudent}
               teacherScore={
-                canOpenGrader && !plcView && user?.uid
+                canOpenGrader && user?.uid
                   ? {
                       teacherUid: user.uid,
                       keyOf: responseDocKeyString,
@@ -2669,15 +2660,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               studentResultsActions={studentResultsActions}
               onPrintStudents={canPrintResults ? openPrint : undefined}
               onReopenStudents={
-                !plcView && !isReview && onReopenStudent
-                  ? handleReopenStudents
-                  : undefined
+                !isReview && onReopenStudent ? handleReopenStudents : undefined
               }
               reopenBlockedReason={reopenBlockedReason}
               onSubmitStudents={
-                !plcView && !isReview && onSubmitStudent
-                  ? handleSubmitStudents
-                  : undefined
+                !isReview && onSubmitStudent ? handleSubmitStudents : undefined
               }
               expandedKey={expandedStudentKey}
               onExpandedKeyChange={setExpandedStudentKey}
@@ -3090,7 +3077,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             }).catch(() => undefined)
           }
           onSaveRubric={saveRubricAndRescore}
-          onAttachRubric={plcView || isReview ? undefined : onAttachRubric}
+          onAttachRubric={isReview ? undefined : onAttachRubric}
           classFilter={periodFilter}
           classOptions={availablePeriods}
           onClassFilterChange={setPeriodFilter}
@@ -3201,10 +3188,8 @@ const SMALL_ICON = {
 const SelectStudentsButton: React.FC<{
   students: DrilldownStudent[];
   onSelect: (keys: string[]) => void;
-  anchor?: TourAnchorAttrs;
-}> = ({ students, onSelect, anchor }) => (
+}> = ({ students, onSelect }) => (
   <button
-    {...anchor}
     type="button"
     onClick={() => onSelect(students.map((s) => s.responseKey))}
     {...tourTypeAttr('quiz-results.select-students', 'quiz')}
@@ -3806,6 +3791,7 @@ const QuestionsScreen: React.FC<{
   questions: QuizData['questions'];
   responses: QuizResponse[];
   fibGrading?: FibGradingContext | null;
+  unshown: ReadonlySet<string>;
   resolveStudentName: (response: QuizResponse) => string;
   formatStudentName: (student: DrilldownStudent) => string;
   showStudentNames: boolean;
@@ -3816,6 +3802,7 @@ const QuestionsScreen: React.FC<{
   questions,
   responses,
   fibGrading,
+  unshown,
   resolveStudentName,
   formatStudentName,
   showStudentNames,
@@ -3836,8 +3823,8 @@ const QuestionsScreen: React.FC<{
     [fibGrading]
   );
   const questionStats = React.useMemo(
-    () => computeQuestionStats(questions, responses, gradeFn),
-    [responses, questions, gradeFn]
+    () => computeQuestionStats(questions, responses, gradeFn, 'zero', unshown),
+    [responses, questions, gradeFn, unshown]
   );
   const drilldowns = React.useMemo(
     () =>
@@ -4711,6 +4698,36 @@ const StudentsScreen: React.FC<{
   const allSelected =
     allKeys.length > 0 &&
     allKeys.every((k) => selection?.selectedResponseKeys.has(k));
+  const anySelected = allKeys.some((k) =>
+    selection?.selectedResponseKeys.has(k)
+  );
+  const selectAllBox = (withLabel: boolean) => (
+    <label
+      className="flex items-center font-sans text-brand-gray-primary cursor-pointer"
+      style={{
+        gap: 'min(6px, 1.5cqmin)',
+        fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+      }}
+    >
+      <Checkbox
+        checked={allSelected}
+        indeterminate={anySelected && !allSelected}
+        ariaLabel={withLabel ? undefined : 'Select all'}
+        onChange={() =>
+          allSelected
+            ? selection?.clearSelection()
+            : selection?.addToSelection(allKeys)
+        }
+        anchor={
+          withLabel && anySelected
+            ? undefined
+            : tourTypeAttr('quiz-results.students-select-all', 'quiz')
+        }
+        style={checkboxStyle}
+      />
+      {withLabel && 'Select all'}
+    </label>
+  );
   const checkboxStyle = {
     width: 'min(14px, 4.5cqmin)',
     height: 'min(14px, 4.5cqmin)',
@@ -4783,96 +4800,78 @@ const StudentsScreen: React.FC<{
           No students in this period yet.
         </p>
       )}
-      {selection && resultsActions && responses.length > 0 && (
-        <StudentResultsBulkBar
-          responses={responses}
-          selection={selection}
-          actions={resultsActions}
-          classVisibility={classVisibility}
-          resolveName={resolveCopyName}
-          addToast={addToast}
-          onPrint={onPrintStudents}
-          onReopen={onReopenStudents}
-          reopenBlockedReason={reopenBlockedReason}
-          onSubmit={onSubmitStudents}
-        />
-      )}
       {responses.length > 0 && (
-        <div
-          className="flex flex-wrap items-center"
-          style={{
-            gap: 'min(8px, 2cqmin)',
-            paddingLeft: 'min(10px, 2.5cqmin)',
-          }}
+        <SelectionSwapRow
+          bar={
+            selection && resultsActions && anySelected ? (
+              <StudentResultsBulkBar
+                responses={responses}
+                selection={selection}
+                actions={resultsActions}
+                classVisibility={classVisibility}
+                resolveName={resolveCopyName}
+                addToast={addToast}
+                onPrint={onPrintStudents}
+                onReopen={onReopenStudents}
+                reopenBlockedReason={reopenBlockedReason}
+                onSubmit={onSubmitStudents}
+                leading={selectAllBox(false)}
+              />
+            ) : null
+          }
         >
-          {selection && resultsActions && (
-            <label
-              className="flex items-center font-sans text-brand-gray-primary cursor-pointer"
-              style={{
-                gap: 'min(6px, 1.5cqmin)',
-                fontSize:
-                  'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              }}
-            >
-              <Checkbox
-                checked={allSelected}
-                onChange={() =>
-                  allSelected
-                    ? selection.clearSelection()
-                    : selection.addToSelection(allKeys)
-                }
-                anchor={tourTypeAttr(
-                  'quiz-results.students-select-all',
-                  'quiz'
-                )}
-                style={checkboxStyle}
-              />
-              Select all
-            </label>
-          )}
           <div
-            className="ml-auto flex flex-wrap items-center justify-end"
-            style={{ gap: 'min(8px, 2cqmin)' }}
+            className="flex flex-wrap items-center"
+            style={{
+              gap: 'min(8px, 2cqmin)',
+              paddingLeft: 'min(10px, 2.5cqmin)',
+            }}
           >
-            {hasLevels && (
-              <ModToggle
-                on={view.levels}
-                onChange={(levels) => onViewChange({ ...view, levels })}
-                anchor={tourTypeAttr('quiz-results.students-levels', 'quiz')}
-              />
-            )}
-            <SegmentedToggle
-              label="Sort students"
-              value={view.sort}
-              options={[
-                ['score', 'Score'],
-                ['lastName', 'Last name'],
-              ]}
-              onChange={(sort) => onViewChange({ ...view, sort })}
-              anchor={(v) =>
-                tourFieldAttr('quiz-results.students-sort', 'quiz', v)
-              }
-            />
-            {!gamified && (
+            {selection && resultsActions && selectAllBox(true)}
+            <div
+              className="ml-auto flex flex-wrap items-center justify-end"
+              style={{ gap: 'min(8px, 2cqmin)' }}
+            >
+              {hasLevels && (
+                <ModToggle
+                  on={view.levels}
+                  onChange={(levels) => onViewChange({ ...view, levels })}
+                  anchor={tourTypeAttr('quiz-results.students-levels', 'quiz')}
+                />
+              )}
               <SegmentedToggle
-                label="Show scores as"
-                value={view.display}
+                label="Sort students"
+                value={view.sort}
                 options={[
-                  ['percent', '%'],
-                  ['points', 'Points'],
+                  ['score', 'Score'],
+                  ['lastName', 'Last name'],
                 ]}
-                onChange={(display) => onViewChange({ ...view, display })}
+                onChange={(sort) => onViewChange({ ...view, sort })}
                 anchor={(v) =>
-                  tourFieldAttr(
-                    'quiz-results.students-score-display',
-                    'quiz',
-                    v
-                  )
+                  tourFieldAttr('quiz-results.students-sort', 'quiz', v)
                 }
               />
-            )}
+              {!gamified && (
+                <SegmentedToggle
+                  label="Show scores as"
+                  value={view.display}
+                  options={[
+                    ['percent', '%'],
+                    ['points', 'Points'],
+                  ]}
+                  onChange={(display) => onViewChange({ ...view, display })}
+                  anchor={(v) =>
+                    tourFieldAttr(
+                      'quiz-results.students-score-display',
+                      'quiz',
+                      v
+                    )
+                  }
+                />
+              )}
+            </div>
           </div>
-        </div>
+        </SelectionSwapRow>
       )}
       {responses
         .map((response) => ({
@@ -4988,6 +4987,24 @@ const StudentsScreen: React.FC<{
                 }
               : undefined;
           const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+          const level = view.levels
+            ? modificationLevelForResponse(r, fibGrading)
+            : 0;
+          const onPaper =
+            r.answers?.some((a) => isPaperWrittenAnswer(a)) ||
+            (!!r.paperBatchId && !!paperCopyBatchIds?.includes(r.paperBatchId));
+          const rowDetails = [
+            reducedQuestionsLabel(
+              r.servedQuestionIds,
+              questions,
+              (session?.bankSlots?.length ?? 0) > 0
+            ),
+            level > 0 ? `Level ${level}` : null,
+            ...servedVersionLabels(session?.bankSlots, r.servedQuestionIds),
+            onPaper ? t('quizMediaResponse.grading.paper.badge') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
 
           if (isConfirming) {
             return (
@@ -5134,38 +5151,16 @@ const StudentsScreen: React.FC<{
                   {resultsActions && (
                     <ResultsOverrideBadge override={r.resultsOverride} />
                   )}
-                  {(() => {
-                    const label = reducedQuestionsLabel(
-                      r.servedQuestionIds,
-                      questions,
-                      (session?.bankSlots?.length ?? 0) > 0
-                    );
-                    return label ? (
-                      <span className="shrink-0">
-                        <SessionBadge tone="neutral" label={label} />
-                      </span>
-                    ) : null;
-                  })()}
-                  {view.levels && (
-                    <ModificationLevelBadge response={r} source={fibGrading} />
-                  )}
-                  {servedVersionLabels(
-                    session?.bankSlots,
-                    r.servedQuestionIds
-                  ).map((label) => (
-                    <span key={label} className="shrink-0">
-                      <SessionBadge tone="neutral" label={label} />
-                    </span>
-                  ))}
-                  {(r.answers?.some((a) => isPaperWrittenAnswer(a)) ||
-                    (!!r.paperBatchId &&
-                      !!paperCopyBatchIds?.includes(r.paperBatchId))) && (
-                    <span className="shrink-0">
-                      <SessionBadge
-                        tone="neutral"
-                        icon={FileScan}
-                        label={t('quizMediaResponse.grading.paper.badge')}
-                      />
+                  {rowDetails && (
+                    <span
+                      className="font-sans text-brand-gray-primary truncate shrink-[2]"
+                      title={rowDetails}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      }}
+                    >
+                      {rowDetails}
                     </span>
                   )}
                   {tabWarningsEnabled && warnings > 0 && (

@@ -54,6 +54,7 @@ import {
   sessionRowId,
   type SessionRowDeps,
 } from './gradeSessionRow';
+import { asRecord, nonEmptyStringsIn } from '../utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -81,13 +82,7 @@ export const STUDENT_SUBCOLLECTION: Record<GradeKind, string> = {
   writing: 'responses',
 };
 
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
-const asStrings = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.filter((x): x is string => typeof x === 'string' && x.length > 0)
-    : [];
 
 export interface SessionContext {
   kind: GradeKind;
@@ -154,7 +149,7 @@ async function readSessionContext(
       ),
       fibAnswersByStudent: (uid) => servedFibAnswersByLocale(assignment, uid),
       overrideQuestionIds: (uid) =>
-        asStrings(
+        nonEmptyStringsIn(
           asRecord(asRecord(assignment.overridesByStudentUid)[uid]).questionIds
         ),
       modificationLevel: (uid, response) =>
@@ -164,7 +159,9 @@ async function readSessionContext(
               asRecord(asRecord(assignment.overridesByStudentUid)[uid])
             )
           : 0,
-      paperCopyBatchIds: new Set(asStrings(assignment.paperCopyBatchIds)),
+      paperCopyBatchIds: new Set(
+        nonEmptyStringsIn(assignment.paperCopyBatchIds)
+      ),
     };
     const s = session;
     return {
@@ -582,7 +579,7 @@ async function projectRows(
     .doc(groupId)
     .get();
   const group = groupSnap.data() ?? {};
-  const memberUids = asStrings(group.memberUids);
+  const memberUids = nonEmptyStringsIn(group.memberUids);
   if (!grade) return { upserts: [], memberUids, denied: [] };
   const overrideSnap = await db
     .collection(SESSION_COLLECTION.projects)

@@ -381,3 +381,24 @@ describe('seeding and encoding', () => {
     expect(noteBody(target).toJSON()).toBe('hello');
   });
 });
+
+describe('replacing text that touches an emoji', () => {
+  it.each([
+    ['a😀', 'b😀'],
+    ['teh😀', 'the😀'],
+    ['ab 🎉 end', 'abc🎉 end'],
+    ['😀a', '😀b'],
+    ['x😀', 'x😁'],
+    ['😀', '😀😀'],
+    ['a😀b', 'a🎉b'],
+    ['😀😁', '😁'],
+  ])('%s to %s arrives intact for a teammate', (before, after) => {
+    const { a, b, sync } = peers();
+    applyTextEdit(noteBody(a), before);
+    sync();
+    applyTextEdit(noteBody(a), after);
+    sync();
+    expect(noteBody(a).toJSON()).toBe(after);
+    expect(noteBody(b).toJSON()).toBe(after);
+  });
+});

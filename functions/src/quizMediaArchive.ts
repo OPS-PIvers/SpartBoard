@@ -1,3 +1,4 @@
+import { sanitizeDriveNameSegment } from './utils/driveNames';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
@@ -6,14 +7,7 @@ import * as os from 'os';
 import * as path from 'path';
 import ffmpegStatic from 'ffmpeg-static';
 import ffmpeg from 'fluent-ffmpeg';
-import {
-  deriveTeacherTier,
-  isBetaTeacher,
-  isGlobalFeatureGranted,
-  loadTeacherBuildings,
-  meetsMinTierServer,
-  permissionAudienceAllows,
-} from './featureGrant';
+import { isGlobalFeatureGranted } from './featureGrant';
 import { isNeedsConsentError } from './needsConsent';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import {
@@ -45,7 +39,6 @@ import {
 import './functionsInit';
 import { withQuizSessionContent } from './quizSessionContent';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { canonicalizeBuildingIdsServer } from './buildingIds';
 import { safeErr } from './safeLog';
 import { isSafeArtifactMapKey } from './pendingTakes';
 
@@ -364,30 +357,6 @@ export function exceedsTakeLimit(
   return existingTakes + 1 > takeLimit;
 }
 
-const FORBIDDEN_DRIVE_NAME_CHARS = new Set([
-  '\\',
-  '/',
-  ':',
-  '*',
-  '?',
-  '"',
-  '<',
-  '>',
-  '|',
-]);
-
-export function sanitizeDriveNameSegment(raw: string): string {
-  const cleaned = Array.from(raw)
-    .filter(
-      (ch) => ch.charCodeAt(0) >= 0x20 && !FORBIDDEN_DRIVE_NAME_CHARS.has(ch)
-    )
-    .join('')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^\.+/, '');
-  return cleaned.slice(0, 60);
-}
-
 function archivePersonLabel(
   name: StudentNameParts | null,
   fallbackLabel: string
@@ -648,16 +617,7 @@ export async function transcodeBufferToM4a(
   }
 }
 
-export {
-  canonicalizeBuildingIdsServer,
-  isNeedsConsentError,
-  deriveTeacherTier,
-  isBetaTeacher,
-  isGlobalFeatureGranted,
-  loadTeacherBuildings,
-  meetsMinTierServer,
-  permissionAudienceAllows,
-};
+export { isNeedsConsentError, isGlobalFeatureGranted };
 
 export async function isQuizMediaResponseGranted(
   db: Firestore,

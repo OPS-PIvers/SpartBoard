@@ -1,0 +1,12 @@
+- **AB-822 Small admin organization and staff fixes** (M). Low-severity bugs from the 2026-12-25 whole-repo audit, confirmed by reading the code only. Reproduce each with a failing test before you fix it, and drop any that doesn't reproduce. Line numbers are from commit d151aef2. A changed screen or wording needs Paul's screenshot OK before merge, so put those in their own PR.
+  - `components/admin/Organization/views/AllOrganizationsView.tsx:202`: A super admin clicks Archive on an organization's row, or Export list, and nothing happens.
+  - `components/admin/Organization/views/AllOrganizationsView.tsx:288`: A super admin types 'Orono' as a new organization's name and the short code sticks at 'OX'.
+  - `components/admin/Organization/views/DomainsView.tsx:199`: An admin picks Edit, Set as primary or Resend verification on a domain and nothing happens.
+  - `components/admin/Organization/views/DomainsView.tsx:350`: An admin picks SAML, pastes the metadata URL and saves. The URL is thrown away.
+  - `components/admin/Organization/views/UsersView.tsx:1179`: An admin sends invites, then opens Invite users again: the old emails, role, buildings and message are still there with Send enabled.
+  - `components/admin/PlcResourcesManager/PlcRecoveryPanel.tsx:65`: An admin changes a member in PLC recovery and the message reads 'X is now a coLead of ...'.
+  - `components/admin/SupportStaff/SupportStaffAdminPanel.tsx:430`: An admin adds several support staff, one person's student lookup fails, and Save all adds the rest: the failed person vanishes from the list with their error and nothing says they were skipped.
+  - `functions/src/supportStaff/adminRouteCallables.ts:247`: During a ClassLink outage a building admin opens the caseload list and sees an empty or partly empty list with no error.
+  - `config/professionalLearning.ts:207`: An admin pastes a list with a position named "Teacher, Grade 1": the line is listed as skipped even though the position exists.
+  - `config/professionalLearningPaths.ts:314`: An author removes the first module of a path and picks the option to keep the Finish route. The menu says it removes only this module, but the whole path is emptied. Undo brings it back.
+  - `components/professionalLearning/ProfessionalLearningPage.tsx:121`: Staff member opens Professional Learning; assignments or progress listener is refused or errors while modules load fine. They see the loading skeleton forever and no message.

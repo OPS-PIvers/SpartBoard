@@ -317,7 +317,6 @@ const DeptScreen: React.FC<{ lead: boolean }> = ({ lead }) => {
       }}
       onChangeHero={noop}
       nextMeeting={{
-        title: 'Department meeting Oct 14',
         dateLabel: 'Tue, Oct 14',
         agenda: agenda.map((a) => ({
           ...a,
@@ -488,7 +487,6 @@ const PanelScreen: React.FC = () => {
           members={PANEL_MEMBERS}
           canEdit
           currentUid="me"
-          panel
           onChange={setItems}
         />
       </div>

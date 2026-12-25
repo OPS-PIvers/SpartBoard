@@ -3,12 +3,9 @@ import type { PaperMarkupItem } from '@/types';
 import {
   FULL_PAGE_VIEWPORT_MM,
   cropPxToSheetMm,
-  cropRectPxToSheetMm,
   cropViewportMm,
   numberMarkupComments,
   renderPaperMarkup,
-  sheetMmToCropPx,
-  sheetRectMmToCropPx,
 } from '@/utils/paperMarkupRender';
 
 const box = { x: 38, y: 70, w: 140, h: 64 };
@@ -36,20 +33,14 @@ describe('crop pixel and sheet millimetre conversion', () => {
     expect(far.y).toBeCloseTo(136, 6);
   });
 
-  it('round-trips points and rects', () => {
-    const mm = { x: 100.25, y: 90.5 };
-    const back = cropPxToSheetMm(sheetMmToCropPx(mm, box, image), box, image);
-    expect(back.x).toBeCloseTo(mm.x, 9);
-    expect(back.y).toBeCloseTo(mm.y, 9);
-    const rect = { x: 50, y: 80, w: 20, h: 6 };
-    const r = cropRectPxToSheetMm(
-      sheetRectMmToCropPx(rect, box, image),
+  it('maps a point inside the crop', () => {
+    const p = cropPxToSheetMm(
+      { x: image.width / 4, y: image.height / 2 },
       box,
       image
     );
-    expect(r.x).toBeCloseTo(rect.x, 9);
-    expect(r.w).toBeCloseTo(rect.w, 9);
-    expect(r.h).toBeCloseTo(rect.h, 9);
+    expect(p.x).toBeCloseTo(72, 6);
+    expect(p.y).toBeCloseTo(102, 6);
   });
 
   it('still maps a crop the encoder halved', () => {

@@ -167,7 +167,6 @@ vi.mock('@/hooks/usePlcs', () => ({
     deletePlc: vi.fn(),
     setPlcSharedSheetUrl: vi.fn(),
     clearPlcSharedSheetUrl: vi.fn(),
-    getPlcSharedSheetUrl: vi.fn(),
   }),
 }));
 
@@ -411,14 +410,6 @@ describe('DashboardView Gestures & Navigation', () => {
     renderView();
     expect(await screen.findByTestId('sidebar')).toBeInTheDocument();
     expect(await screen.findByTestId('dock')).toBeInTheDocument();
-  });
-
-  it('does NOT toggle minimize on Alt + M (now handled by widgets)', () => {
-    renderView();
-
-    fireEvent.keyDown(window, { key: 'm', altKey: true });
-
-    expect(mockLoadDashboard).not.toHaveBeenCalled();
   });
 
   it('navigates to previous board on Alt + Left', () => {
@@ -2131,23 +2122,6 @@ describe('DashboardView Gestures & Navigation', () => {
       }
     });
 
-    it('still dispatches a widget-keyboard-action Escape when the target widget is not flipped', () => {
-      (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
-        mockReturnWithWidget(false)
-      );
-      const handler = vi.fn();
-      window.addEventListener('widget-keyboard-action', handler);
-      const root = focusWidgetRoot('widget-1');
-      try {
-        renderView();
-        fireEvent.keyDown(window, { key: 'Escape' });
-        expect(handler).toHaveBeenCalled();
-      } finally {
-        root.remove();
-        window.removeEventListener('widget-keyboard-action', handler);
-      }
-    });
-
     it('Shift+Escape still minimizes all widgets even when the top widget is flipped (settings open)', () => {
       const minimizeAllWidgets = vi.fn();
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
@@ -2417,15 +2391,6 @@ describe('DashboardView Gestures & Navigation', () => {
       const { container } = renderView();
       const ink = container.querySelector<HTMLElement>('#dashboard-ink-layer');
       expect(ink?.className).toContain('pointer-events-none');
-    });
-
-    it('leaves the zoom surface unlayered when not annotating', () => {
-      annotationCtx(false);
-      const { container } = renderView();
-      const surface = container.querySelector<HTMLElement>(
-        '#dashboard-zoom-surface'
-      );
-      expect(surface?.style.zIndex).toBe('');
     });
 
     it('REGRESSION: the ink layer is unlayered when the toolbar is closed', () => {

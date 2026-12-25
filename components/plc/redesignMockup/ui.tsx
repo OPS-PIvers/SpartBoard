@@ -11,8 +11,6 @@ export const INPUT =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
 export const POPOVER_PANEL =
   'bg-white border border-slate-200 rounded-xl shadow-lg py-1';
-export const CHECKBOX =
-  'h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40';
 export const META = 'text-xs text-slate-500';
 export const PAGE = 'mx-auto w-full max-w-6xl px-6 pb-16';
 
@@ -89,20 +87,13 @@ export const Row: React.FC<{
   title: React.ReactNode;
   meta?: React.ReactNode;
   trailing?: React.ReactNode;
-  leading?: React.ReactNode;
-  muted?: boolean;
-}> = ({ icon: Icon, title, meta, trailing, leading, muted = false }) => (
+}> = ({ icon: Icon, title, meta, trailing }) => (
   <li className="flex items-center gap-3 py-2.5">
-    {leading}
     {Icon && (
       <Icon className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
     )}
     <div className="min-w-0 flex-1">
-      <p
-        className={`truncate text-sm ${muted ? 'text-slate-500 line-through' : 'text-slate-800'}`}
-      >
-        {title}
-      </p>
+      <p className="truncate text-sm text-slate-800">{title}</p>
       {meta && <p className={`${META} mt-0.5 truncate`}>{meta}</p>}
     </div>
     {trailing}

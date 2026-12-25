@@ -28,25 +28,17 @@ import {
   type SessionProgressInfo,
 } from './progress';
 import { withGradeDocs } from '../gradebook/gradeReaders';
+import { asRecord } from '../utils/guards';
+import {
+  ASSIGNMENT_COLLECTION_BY_KIND,
+  SESSION_COLLECTION_BY_KIND,
+  STUDENT_ASSIGNMENT_KINDS,
+} from '../studentAssignmentTargets';
 
-export const CASELOAD_KINDS = [
-  'quiz',
-  'video-activity',
-  'guided-learning',
-  'mini-app',
-  'flashcards',
-  'writing',
-] as const;
+export const CASELOAD_KINDS = STUDENT_ASSIGNMENT_KINDS;
 export type CaseloadKind = (typeof CASELOAD_KINDS)[number];
 
-export const SESSION_COLLECTION: Record<CaseloadKind, string> = {
-  quiz: 'quiz_sessions',
-  'video-activity': 'video_activity_sessions',
-  'guided-learning': 'guided_learning_sessions',
-  'mini-app': 'mini_app_sessions',
-  flashcards: 'flashcard_sessions',
-  writing: 'writing_assignment_sessions',
-};
+export const SESSION_COLLECTION = SESSION_COLLECTION_BY_KIND;
 
 const STUDENT_SUBCOLLECTION: Record<CaseloadKind, string> = {
   quiz: 'responses',
@@ -117,8 +109,6 @@ export const SESSION_FIELDS = [
 
 type Doc = Record<string, unknown>;
 
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
 const asStrings = (v: unknown): string[] =>
   Array.isArray(v)
@@ -341,15 +331,6 @@ async function loadPointers(
   return new Map(snap.docs.map((d) => [d.id, d.data()]));
 }
 
-const ASSIGNMENT_COLLECTION: Record<CaseloadKind, string> = {
-  quiz: 'quiz_assignments',
-  'video-activity': 'video_activity_assignments',
-  'guided-learning': 'guided_learning_assignments',
-  'mini-app': 'miniapp_assignments',
-  flashcards: 'flashcard_assignments',
-  writing: 'writing_assignment_records',
-};
-
 export async function loadTeacherSessions(
   db: Firestore,
   kind: CaseloadKind,
@@ -359,7 +340,7 @@ export async function loadTeacherSessions(
   const col = db
     .collection('users')
     .doc(teacherUid)
-    .collection(ASSIGNMENT_COLLECTION[kind]);
+    .collection(ASSIGNMENT_COLLECTION_BY_KIND[kind]);
   const snaps = await Promise.all(
     [since, Timestamp.fromMillis(since)].map((bound) =>
       col.where('createdAt', '>=', bound).select('sessionId', 'createdAt').get()

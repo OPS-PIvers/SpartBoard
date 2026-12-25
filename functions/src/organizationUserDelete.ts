@@ -2,11 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import './functionsInit';
-import {
-  OPERATOR_ORG_ID,
-  STRICT_SUPER_ADMIN_ROLE_IDS,
-  isStrictSuperAdmin,
-} from './authz';
+import { STRICT_SUPER_ADMIN_ROLE_IDS, isStrictSuperAdmin } from './authz';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { deleteAllCourseCopies } from './course/saveCourse';
 import { safeErr } from './safeLog';
@@ -18,8 +14,6 @@ if (!admin.apps.length) {
 type Firestore = admin.firestore.Firestore;
 
 export const DELETE_ROLE_IDS: readonly string[] = STRICT_SUPER_ADMIN_ROLE_IDS;
-
-export { OPERATOR_ORG_ID };
 
 export const MAX_BLOCKERS_REPORTED = 50;
 
@@ -290,6 +284,10 @@ export const deleteOrganizationUser = onCall(
         console.error(
           '[deleteOrganizationUser] Storage delete failed',
           safeErr(err)
+        );
+        throw new HttpsError(
+          'internal',
+          `Removed ${email}'s data. Their files could not be deleted. They are still on the roster. Run Delete again.`
         );
       }
     }

@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
@@ -17,7 +18,6 @@ import { useImportBlockList, useReaderFailures } from './useImportBlockList';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 const inputClass =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -56,10 +56,15 @@ const ReaderProblems: React.FC = () => {
         pages, SpartBoard used the general page read instead.
       </p>
       {loading ? (
-        <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading…
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading…"
+          className="mt-3"
+        />
       ) : error ? (
         <p role="alert" className="mt-3 text-sm text-red-600">
           Couldn&apos;t load reader problems.
@@ -164,10 +169,14 @@ export const ImportBlockListPanel: React.FC = () => {
       </p>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading…
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading…"
+        />
       ) : (
         <>
           {patterns.length === 0 ? (

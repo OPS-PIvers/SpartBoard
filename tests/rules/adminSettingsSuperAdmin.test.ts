@@ -1,24 +1,17 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-admin-settings-super-admin-rules-test';
 const BUILDING_ADMIN_EMAIL = 'principal@school.edu';
 const DOMAIN_ADMIN_EMAIL = 'district@school.edu';
 const MEMBER_SUPER_EMAIL = 'boss@school.edu';
 const LEGACY_SUPER_EMAIL = 'legacy@school.edu';
 const TEACHER_EMAIL = 'teacher@school.edu';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 const PROTECTED_DOCS = [
   'admin_settings/user_roles',
@@ -52,16 +45,7 @@ const asLegacySuper = () => as('legacy-super-uid', LEGACY_SUPER_EMAIL);
 const asTeacher = () => as('teacher-uid', TEACHER_EMAIL);
 
 beforeAll(async () => {
-  const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
-  const [hostPart, portPart] = emulatorHost ? emulatorHost.split(':') : [];
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: hostPart || '127.0.0.1',
-      port: portPart ? Number(portPart) : 8080,
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

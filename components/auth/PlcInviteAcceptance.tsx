@@ -80,7 +80,7 @@ const ErrorCard: React.FC<{
   </AuthShell>
 );
 
-const SignInPromptCard: React.FC<{ plcName?: string }> = ({ plcName }) => {
+const SignInPromptCard: React.FC = () => {
   const { signInWithGoogle } = useAuth();
   const [signingIn, setSigningIn] = React.useState(false);
 
@@ -104,9 +104,7 @@ const SignInPromptCard: React.FC<{ plcName?: string }> = ({ plcName }) => {
           You&rsquo;re invited to a PLC
         </h1>
         <p className="text-slate-600 mb-7 text-sm sm:text-base leading-relaxed">
-          {plcName
-            ? `Sign in to accept your invitation to "${plcName}" on ${APP_NAME}.`
-            : `Sign in to accept your invitation to ${APP_NAME}.`}
+          {`Sign in to accept your invitation to ${APP_NAME}.`}
         </p>
         <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
           onClick={handleSignIn}

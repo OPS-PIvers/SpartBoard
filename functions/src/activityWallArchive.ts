@@ -1,3 +1,4 @@
+import { cleanDriveName, sanitizeDriveNameSegment } from './utils/driveNames';
 import { HttpsError } from 'firebase-functions/v2/https';
 import * as fs from 'fs/promises';
 import { createReadStream } from 'fs';
@@ -227,33 +228,6 @@ export function teacherUidFromSessionId(sessionId: string): string {
 export function activityIdFromSessionId(sessionId: string): string {
   const index = sessionId.indexOf('_');
   return index >= 0 ? sessionId.slice(index + 1) : sessionId;
-}
-
-const FORBIDDEN_DRIVE_NAME_CHARS = new Set([
-  '\\',
-  '/',
-  ':',
-  '*',
-  '?',
-  '"',
-  '<',
-  '>',
-  '|',
-]);
-
-function cleanDriveName(raw: string): string {
-  return Array.from(raw)
-    .filter(
-      (ch) => ch.charCodeAt(0) >= 0x20 && !FORBIDDEN_DRIVE_NAME_CHARS.has(ch)
-    )
-    .join('')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^\.+/, '');
-}
-
-export function sanitizeDriveNameSegment(raw: string): string {
-  return cleanDriveName(raw).slice(0, 60);
 }
 
 const capCodePoints = (s: string, max: number): string =>
@@ -488,12 +462,6 @@ export function isNeedsConsentError(error: unknown): boolean {
   if (details?.reason === 'needs-consent') return true;
   const message = error instanceof Error ? error.message : '';
   return message.includes('needs-consent');
-}
-
-export function isLostArchiveError(error: unknown): boolean {
-  const details = (error as { details?: { submissionLost?: unknown } })
-    ?.details;
-  return details?.submissionLost === true;
 }
 
 export type ArchiveClaim =

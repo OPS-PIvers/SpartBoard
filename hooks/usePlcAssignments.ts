@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
@@ -9,10 +9,7 @@ import {
 } from '@/types';
 import { logError } from '@/utils/logError';
 import { notifyPlcWriteFailure } from '@/utils/plcWriteNotifications';
-import {
-  deletePlcContentDoc,
-  setPlcContentDoc,
-} from '@/utils/plcContentWrites';
+import { setPlcContentDoc } from '@/utils/plcContentWrites';
 
 const PLCS_COLLECTION = 'plcs';
 const ASSIGNMENTS_SUBCOLLECTION = 'assignments';
@@ -39,10 +36,6 @@ interface UsePlcAssignmentsResult {
   templates: PlcAssignmentTemplate[];
   loading: boolean;
   error: Error | null;
-  shareAssignmentTemplate: (
-    input: ShareAssignmentTemplateInput
-  ) => Promise<void>;
-  deleteAssignmentTemplate: (plcAssignmentId: string) => Promise<void>;
 }
 
 function parseTemplate(
@@ -141,61 +134,13 @@ export const usePlcAssignments = (
     return () => unsub();
   }, [plcId, user]);
 
-  const shareAssignmentTemplate = useCallback(
-    async (input: ShareAssignmentTemplateInput): Promise<void> => {
-      if (!plcId || !user) throw new Error('Not signed in');
-      const now = Date.now();
-      const entry: PlcAssignmentTemplate = {
-        id: input.plcAssignmentId,
-        quizTitle: input.quizTitle,
-        quizId: input.quizId,
-        syncGroupId: input.syncGroupId,
-        sessionMode: input.sessionMode,
-        sessionOptions: input.sessionOptions,
-        attemptLimit: input.attemptLimit,
-        sharedBy: user.uid,
-        sharedByEmail: input.sharedByEmail,
-        sharedByName: input.sharedByName,
-        sharedAt: now,
-        updatedAt: now,
-      };
-      await setPlcContentDoc(
-        plcId,
-        ASSIGNMENTS_SUBCOLLECTION,
-        input.plcAssignmentId,
-        entry
-      );
-    },
-    [plcId, user]
-  );
-
-  const deleteAssignmentTemplate = useCallback(
-    async (plcAssignmentId: string): Promise<void> => {
-      if (!plcId || !user) throw new Error('Not signed in');
-      await deletePlcContentDoc(
-        plcId,
-        ASSIGNMENTS_SUBCOLLECTION,
-        plcAssignmentId
-      );
-    },
-    [plcId, user]
-  );
-
   return useMemo(
     () => ({
       templates,
       loading,
       error,
-      shareAssignmentTemplate,
-      deleteAssignmentTemplate,
     }),
-    [
-      templates,
-      loading,
-      error,
-      shareAssignmentTemplate,
-      deleteAssignmentTemplate,
-    ]
+    [templates, loading, error]
   );
 };
 

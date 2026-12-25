@@ -1,3 +1,4 @@
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import {
   EMPTY_ASSIGN_PASSWORDS,
   hasAssignPasswords,
@@ -187,15 +188,17 @@ import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { quizNeedsManualGrading } from '@/utils/quizScoreOnSubmit';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import { QuizAssignedTab } from './QuizAssignedTab';
+import { openAssignedPage } from '@/components/common/library/assigned/assignedPlace';
 import { useQuizFolderShare } from './quizFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
-import { libraryLinkText } from '@/components/common/library/assigned';
+import { homeLine } from '@/components/common/library/assigned/assignedHomeModel';
 import { quizExportAction } from '../useQuizExport';
 import {
   deriveAssignedStatus,
   quizAssignedInput,
 } from '@/utils/assignedStatus';
+import { QuizLibraryLoading } from './QuizLibraryLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 interface QuizAssignOptions {
@@ -1227,13 +1230,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       }),
       linkNow
     );
-    const allClosed = status.classes.every((c) => c.status === 'closed');
     return {
-      label: libraryLinkText(status, linkNow),
-      open: () =>
-        void (allClosed
-          ? (onArchiveResults ?? noop)(a)
-          : (onArchiveMonitor ?? noop)(a)),
+      label: homeLine(status, linkNow).text,
+      open: () => {
+        openAssignedPage('quiz', a.id);
+        onTabChange?.('active');
+      },
     };
   };
 
@@ -1407,20 +1409,18 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   const buildArchiveActionsRaw = (
     a: QuizAssignment,
     mode: 'active' | 'archive'
-  ): {
-    primary: {
-      label: string;
-      icon: React.ComponentType<{ size?: number; className?: string }>;
-      onClick: () => void;
-      badgeCount?: number;
-      badgeAriaLabel?: string;
-      anchor?: TourAnchorAttrs;
-    } | null;
-    secondaries: LibraryMenuAction[];
-  } => {
+  ): QuizArchiveActions => {
     const isActive = a.status === 'active';
     const urlLive = a.status !== 'inactive';
     const assignmentIsViewOnly = a.mode === 'view-only';
+    const openRow = (live: boolean) =>
+      assignmentRowOpen(
+        { live, viewOnly: assignmentIsViewOnly },
+        {
+          monitor: onArchiveMonitor && (() => void onArchiveMonitor(a)),
+          results: onArchiveResults && (() => onArchiveResults(a)),
+        }
+      );
 
     const secondaries: LibraryMenuAction[] = [];
     const resultsAction = (x: QuizAssignment): LibraryMenuAction => ({
@@ -1535,7 +1535,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       if (onPrintPaperCopies)
         secondaries.push(printCopiesAction(a, onPrintPaperCopies));
       secondaries.push(resultsAction(a), endAction(a), deleteAction(a));
-      return { primary, secondaries };
+      return { primary, secondaries, open: openRow(false) };
     }
 
     if (mode === 'active') {
@@ -1664,6 +1664,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       return {
         primary,
         secondaries: secondaries.filter((m) => m.label !== primary.label),
+        open: openRow(isActive),
       };
     }
 
@@ -1781,6 +1782,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     return {
       primary,
       secondaries: secondaries.filter((m) => m.label !== primary.label),
+      open: openRow(false),
     };
   };
 
@@ -2180,7 +2182,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   const folderSidebarSlot =
     (managerTab === 'library' || banksOpen) && userId ? (
       <FolderSidebar
-        widget="quiz"
         folders={libraryFolders}
         loading={folderState.loading}
         error={folderState.error}
@@ -2624,26 +2625,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       folderView={libraryLoading ? undefined : libraryView.folderView}
       folderViewMode={libraryView.state.viewMode}
     >
-      {libraryLoading && (
-        <div
-          className="flex flex-col items-center justify-center h-full text-brand-blue-primary"
-          style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-          />
-          <span
-            className="font-medium"
-            style={{
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Loading quizzes…
-          </span>
-        </div>
-      )}
+      {libraryLoading && <QuizLibraryLoading />}
       {managerTab === 'library' && !libraryLoading && (
         <LibraryTabContent
           tourWidgetType={variant}
@@ -3114,17 +3096,15 @@ const LibraryTabContent: React.FC<{
         )}
 
         {selectionMode && selection.count > 0 && (
-          <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-            <BulkActionBar
-              count={selection.count}
-              onClear={() => selection.clear()}
-              actions={extraBulkActions}
-              folders={folders}
-              onMove={onBulkMove}
-              onDelete={onBulkDelete}
-              busy={bulkBusy}
-            />
-          </div>
+          <BulkActionBar
+            count={selection.count}
+            onClear={() => selection.clear()}
+            actions={extraBulkActions}
+            folders={folders}
+            onMove={onBulkMove}
+            onDelete={onBulkDelete}
+            busy={bulkBusy}
+          />
         )}
 
         <LibraryGrid<QuizMetadata>
@@ -3183,17 +3163,7 @@ const AssignmentsList: React.FC<{
   buildActions: (
     a: QuizAssignment,
     mode: 'active' | 'archive'
-  ) => {
-    primary: {
-      label: string;
-      icon: React.ComponentType<{ size?: number; className?: string }>;
-      onClick: () => void;
-      badgeCount?: number;
-      badgeAriaLabel?: string;
-      anchor?: TourAnchorAttrs;
-    } | null;
-    secondaries: LibraryMenuAction[];
-  };
+  ) => QuizArchiveActions;
   syncedGroups?: Map<string, SyncedQuizGroup>;
   quizUpdatedAtById?: ReadonlyMap<string, number>;
   onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
@@ -3272,17 +3242,7 @@ interface QuizArchiveRowProps {
   buildActions: (
     a: QuizAssignment,
     mode: 'active' | 'archive'
-  ) => {
-    primary: {
-      label: string;
-      icon: React.ComponentType<{ size?: number; className?: string }>;
-      onClick: () => void;
-      badgeCount?: number;
-      badgeAriaLabel?: string;
-      anchor?: TourAnchorAttrs;
-    } | null;
-    secondaries: LibraryMenuAction[];
-  };
+  ) => QuizArchiveActions;
   syncedGroups?: Map<string, SyncedQuizGroup>;
   quizUpdatedAtById?: ReadonlyMap<string, number>;
   onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
@@ -3413,7 +3373,7 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
   const picked = useMemo(() => pickedStudents(a, rosters), [a, rosters]);
   const assignmentIsViewOnly = a.mode === 'view-only';
   const skippedCount = skippedTargets?.length ?? a.targetSkippedCount ?? 0;
-  const { primary, secondaries } = buildActions(a, mode);
+  const { primary, secondaries, open } = buildActions(a, mode);
   const status = resolveStatus(a.status, assignmentIsViewOnly, !!a.paper);
   const periods = a.periodNames ?? (a.periodName ? [a.periodName] : []);
   const urlLive = a.status !== 'inactive';
@@ -3550,23 +3510,24 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
       title={a.quizTitle}
       subtitle={a.className?.trim() ? a.className : undefined}
       meta={meta}
-      primaryAction={
-        primary
-          ? {
-              label: primary.label,
-              icon: primary.icon,
-              onClick: primary.onClick,
-              badgeCount: primary.badgeCount,
-              badgeAriaLabel: primary.badgeAriaLabel,
-              anchor: primary.anchor,
-            }
-          : undefined
-      }
+      primaryAction={primary ?? undefined}
       secondaryActions={secondaries}
+      onOpen={open}
       tourIndex={tourIndex}
       tourWidgetType={tourWidgetType}
     />
   );
 };
 
-export type { LibraryBadgeTone };
+interface QuizArchiveActions {
+  primary: {
+    label: string;
+    icon: React.ComponentType<{ size?: number; className?: string }>;
+    onClick: () => void;
+    badgeCount?: number;
+    badgeAriaLabel?: string;
+    anchor?: TourAnchorAttrs;
+  } | null;
+  secondaries: LibraryMenuAction[];
+  open?: () => void;
+}

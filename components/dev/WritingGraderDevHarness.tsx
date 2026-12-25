@@ -1,4 +1,3 @@
-import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
   Rubric,
@@ -628,15 +627,6 @@ export const WritingGraderDevHarness: React.FC<{
               >
                 <WritingResultsView
                   title={session.title}
-                  pageViews={
-                    new URLSearchParams(window.location.search).has('page') ? (
-                      <AssignmentPageViews
-                        view="results"
-                        onView={() => undefined}
-                        tourWidgetType="writing"
-                      />
-                    ) : undefined
-                  }
                   rows={rows}
                   maxPoints={max}
                   loading={false}
@@ -689,7 +679,6 @@ export const WritingGraderDevHarness: React.FC<{
           )}
           {view === 'builder' && (
             <RubricBuilderPanel
-              questionId="q1"
               existingSnapshot={BUILDER_RUBRICS[params.get('rubric') ?? '']}
               onAttach={noop}
               onDetach={noop}

@@ -93,12 +93,6 @@ describe('GradebookResultsModal', () => {
       expect(screen.getByText(/ u2$/)).toBeVisible();
   });
 
-  it('covers every kind a teacher can grade', () => {
-    expect(kinds).toEqual(
-      expect.arrayContaining(['flashcards', 'mini-app', 'writing'])
-    );
-  });
-
   it('sits on the same layer as the grader it opens', () => {
     render(
       <GradebookResultsModal

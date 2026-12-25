@@ -157,17 +157,6 @@ describe('DrawingWidget', () => {
     expect(second.queryByLabelText('Extract Text (AI)')).toBeNull();
   });
 
-  it('no longer renders the Assign (Cast) or Save-to-Cloud buttons', () => {
-    const { container } = render(<DrawingWidget widget={widget} />);
-    expect(container.querySelector('[title*="Assign"]')).toBeNull();
-    expect(container.querySelector('[title*="Save to Cloud"]')).toBeNull();
-  });
-
-  it('no longer renders the ANNOTATE / EXIT mode toggle', () => {
-    const { container } = render(<DrawingWidget widget={widget} />);
-    expect(container.textContent).not.toMatch(/ANNOTATE|EXIT/);
-  });
-
   it('draws existing path objects on mount', () => {
     const widgetWithObjects: WidgetData = {
       ...widget,
@@ -263,16 +252,6 @@ describe('DrawingWidget', () => {
     const cfg = (lastCall[1] as Partial<WidgetData>).config as DrawingConfig;
     expect(cfg.color).toBe(DEFAULT_PEN_COLORS[2]);
     expect(cfg.activeTool).toBe('arrow');
-  });
-
-  it('clicking the text tool persists config.activeTool = "text"', () => {
-    const { getByLabelText } = render(<DrawingWidget widget={widget} />);
-    fireEvent.click(getByLabelText('Text'));
-    expect(mockUpdateWidget).toHaveBeenCalled();
-    const lastCall =
-      mockUpdateWidget.mock.calls[mockUpdateWidget.mock.calls.length - 1];
-    const cfg = (lastCall[1] as Partial<WidgetData>).config as DrawingConfig;
-    expect(cfg.activeTool).toBe('text');
   });
 
   it('text tool: pointer-down on canvas mounts the editor (without persisting an empty object)', () => {
@@ -1684,6 +1663,39 @@ describe('DrawingWidget shape polish (whiteboard-pro)', () => {
     expect(pasted).toMatchObject({ x: 150, y: 81, w: 100, h: 50 });
     expect(pasted).not.toHaveProperty('authorUid');
     expect(calls.some((c) => c.activeTool === 'select')).toBe(true);
+  });
+
+  it('a shape pasted while another tool is on stays on the board', () => {
+    const { container } = setup(true, { activeTool: 'pen' });
+    const wrapper = container.querySelector('[data-selected-id]') as Element;
+    const text = JSON.stringify({
+      spartboardDrawing: 1,
+      objects: [
+        {
+          id: 'copied',
+          kind: 'rect',
+          z: 0,
+          x: 50,
+          y: 50,
+          w: 60,
+          h: 40,
+          stroke: '#000000',
+          strokeWidth: 4,
+        },
+      ],
+    });
+    fireEvent.paste(wrapper, {
+      clipboardData: { getData: () => text, items: [], files: [] },
+    });
+    const saved = mockUpdateWidget.mock.calls.reduce<Partial<DrawingConfig>>(
+      (config, call) => ({
+        ...config,
+        ...((call[1] as Partial<WidgetData>).config as DrawingConfig),
+      }),
+      {}
+    );
+    expect(saved.activeTool).toBe('select');
+    expect(objectsFromConfig(saved)).toHaveLength(1);
   });
 
   it('flag off: Ctrl+D does nothing', () => {

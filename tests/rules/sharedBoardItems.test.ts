@@ -1,16 +1,13 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-shared-board-items';
 const HOST_UID = 'host-uid';
 const COLLAB_UID = 'collab-uid';
 const VIEWER_UID = 'viewer-uid';
@@ -22,10 +19,6 @@ const itemPath = (ownerUid: string) =>
   `shared_boards/${SHARE_ID}/items/quiz_${ownerUid}_${QUIZ_ID}`;
 const ITEM_PATH = itemPath(HOST_UID);
 const COLLAB_PATH = itemPath(COLLAB_UID);
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -113,16 +106,7 @@ const seed = async ({
 };
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -267,13 +251,17 @@ describe('a share re-created at an old id', () => {
     );
   });
 
-  it('a previous-release tab writes a no-nonce copy, and a member reads it', async () => {
+  it('a no-nonce copy on a share with a nonce is denied, even published after the share', async () => {
     await seed();
     await nonceShare();
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(asTeacher(HOST_UID), ITEM_PATH), item(HOST_UID))
     );
-    await assertSucceeds(getDoc(doc(asTeacher(VIEWER_UID), ITEM_PATH)));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), ITEM_PATH), item(HOST_UID));
+    });
+    await assertFails(getDoc(doc(asTeacher(VIEWER_UID), ITEM_PATH)));
+    await assertSucceeds(getDoc(doc(asTeacher(HOST_UID), ITEM_PATH)));
   });
 
   it('a share made before nonces existed keeps working with no-nonce copies', async () => {

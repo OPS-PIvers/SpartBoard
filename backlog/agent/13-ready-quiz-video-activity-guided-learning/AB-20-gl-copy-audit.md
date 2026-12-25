@@ -1,1 +1,0 @@
-- **AB-20 GL copy audit** (M). Apply the remaining SHORTEN/DELETE/MOVE verdicts (3 rows left) in `docs/plans/copy-audit/guided-learning.md`, spot-checking each first; update all four locales. Settled 2026-11-28: run it through the `ui-copy` skill in batches of about 10 strings per PR; delete rows that are moot.

@@ -439,7 +439,8 @@ describe('Quiz Assigned class row', () => {
         />
       </AssignedResponsesFixture.Provider>
     );
-    fireEvent.click(screen.getAllByRole('button', { name: /^Monitor/ })[1]);
+    fireEvent.click(screen.getByRole('button', { name: /^Fractions/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Monitor, P2' }));
     expect(onMonitor).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'a1' }),
       'p2'

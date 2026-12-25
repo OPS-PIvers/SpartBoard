@@ -8,7 +8,7 @@ import { hexToRgba, collectionTextColor } from '@/utils/collectionColor';
 import { DropInsertionBar } from './DropInsertionBar';
 import { FolderNameInput } from '@/components/common/library/FolderNameInput';
 import { useDropMode } from './dropIndicator';
-import { openOnEnter } from './openOnEnter';
+import { openOnEnter } from '@/components/common/openOnEnter';
 import { Spinner } from '@/components/common/Spinner';
 
 interface CollectionCardProps {

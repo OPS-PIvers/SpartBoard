@@ -125,7 +125,6 @@ export const WritingMonitor: React.FC<{
   showWordCounts?: boolean;
   onShowWordCounts?: (on: boolean) => void;
   onBack: () => void;
-  pageViews?: React.ReactNode;
   initialClass?: string | null;
 }> = ({
   sessionId,
@@ -133,7 +132,6 @@ export const WritingMonitor: React.FC<{
   showWordCounts,
   onShowWordCounts,
   onBack,
-  pageViews,
   initialClass,
 }) => {
   const { orgId } = useAuth();
@@ -372,7 +370,6 @@ export const WritingMonitor: React.FC<{
       classId={classId}
       onClassChange={setClassId}
       onBack={onBack}
-      pageViews={pageViews}
       onRowAction={
         pauseOn ? (row, action) => void handleRowAction(row, action) : undefined
       }
@@ -405,7 +402,6 @@ export const WritingMonitorView: React.FC<{
   classId: string;
   onClassChange: (classId: string) => void;
   onBack: () => void;
-  pageViews?: React.ReactNode;
   onPause?: (row: WritingMonitorRow, paused: boolean) => void;
   onRowAction?: (row: WritingMonitorRow, action: StudentRowAction) => void;
   canLetIn?: boolean;
@@ -429,7 +425,6 @@ export const WritingMonitorView: React.FC<{
   onClassChange,
   onBack,
   peerControl,
-  pageViews,
   onPause,
 }) => {
   const now = useServerNow(15_000);
@@ -599,7 +594,6 @@ export const WritingMonitorView: React.FC<{
         onBack={onBack}
         backAnchor={tourTypeAttr('writing-monitor.back', TYPE)}
       />
-      {pageViews}
       {body}
       {session && canLiveView && watching && (
         <Suspense fallback={null}>
@@ -668,7 +662,24 @@ const WritingRosterList: React.FC<{
         const doorResume = pauseShown && act.action === 'let-in';
         const pausedNow = isPausedAlone(session, row.key) || doorResume;
         return (
-          <RosterRow key={row.key} name={row.name} muted={!row.response}>
+          <RosterRow
+            key={row.key}
+            name={row.name}
+            muted={!row.response}
+            onOpen={
+              canWatch
+                ? {
+                    onClick: () => onLiveView?.(row.key),
+                    title: 'Live view',
+                    anchor: tourFieldAttr(
+                      'writing-monitor.student-name',
+                      TYPE,
+                      `row-${index + 1}`
+                    ),
+                  }
+                : undefined
+            }
+          >
             {row.status === 'revising' && (
               <span className="font-sans text-brand-gray-primary" style={fact}>
                 Revising

@@ -204,7 +204,6 @@ const PreviewTesters: React.FC<{
           betaUsers={permission.betaUsers}
           onChange={(betaUsers) => saveNow(editor, featureId, { betaUsers })}
           showMessage={editor.showMessage}
-          variant="expanded"
         />
       )}
       {(permission.accessLevel !== 'admin' ||
@@ -216,7 +215,6 @@ const PreviewTesters: React.FC<{
             saveNow(editor, featureId, { excludedUsers })
           }
           showMessage={editor.showMessage}
-          variant="expanded"
         />
       )}
     </div>
@@ -348,7 +346,7 @@ const WidgetRow: React.FC<{
       </div>
       {flag && <PreviewTesters featureId={flag} editor={editor} />}
       {ai && checked && (
-        <div className="ml-7 mt-2 flex items-center gap-3 border-l-2 border-slate-200 pl-3">
+        <div className="ml-7 mt-2 flex items-center gap-3 pl-3">
           <Sparkles className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-slate-800">

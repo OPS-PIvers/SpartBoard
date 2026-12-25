@@ -4,6 +4,7 @@ import { logError } from '@/utils/logError';
 import { subShareContentId } from '@/utils/subShareContent';
 import { resolveQuizAssignContent } from '@/utils/quizAssignBankDraw';
 import type { BankContent } from '@/utils/questionBanks';
+import { subShareQuizTranslations } from '@/utils/subShareQuizTranslations';
 import { sessionSectionsFor } from '@/utils/quizSections';
 import { RUNS_COLLECTION, runIdFor } from '@/utils/projectRunWrites';
 import { normalizeActivityWallLibraryEntry } from '@/utils/activityWallNormalize';
@@ -30,6 +31,7 @@ import type {
   QuizConfig,
   QuizData,
   QuizMetadata,
+  QuizTranslation,
   SmartNotebookConfig,
   SubShareActivityWallPayload,
   SubShareActivityWallView,
@@ -85,6 +87,7 @@ export interface SubShareBundleServices {
     quiz: Pick<QuizData, 'bankSlots'>
   ) => Promise<Map<string, BankContent>>;
   saveDriveSnapshot?: (quiz: QuizData) => Promise<string>;
+  loadTranslation?: (fileId: string) => Promise<QuizTranslation>;
   loadVideoActivity?: (driveFileId: string) => Promise<VideoActivityData>;
   loadGuidedLearningSet?: (driveFileId: string) => Promise<GuidedLearningSet>;
 }
@@ -424,6 +427,10 @@ function openQuizIds(board: Dashboard): string[] {
 }
 
 const MAX_BANK_QUIZ_BYTES = 900_000;
+const MAX_QUIZ_KEY_BYTES = 900_000;
+
+const keyBytes = (value: unknown): number =>
+  new TextEncoder().encode(JSON.stringify(value)).length;
 
 const noBankReader = (): Promise<never> =>
   Promise.reject(new Error('no Drive reader for question banks'));
@@ -465,12 +472,22 @@ async function bundleQuiz(
     ...(bankSlots?.length ? { sessionBankSlots: bankSlots } : {}),
     ...(resolvedDriveFileId ? { resolvedDriveFileId } : {}),
   };
-  if (
-    bankSlots?.length &&
-    new TextEncoder().encode(JSON.stringify(quiz)).length > MAX_BANK_QUIZ_BYTES
-  )
+  if (bankSlots?.length && keyBytes(quiz) > MAX_BANK_QUIZ_BYTES)
     throw new Error('quiz and its question banks are too large to share');
-  return { quiz };
+  if (bankSlots?.length || !services.loadTranslation) return { quiz };
+  const loadTranslation = services.loadTranslation;
+  const translations = await subShareQuizTranslations(
+    { loadTranslation },
+    meta.translations,
+    questions,
+    MAX_QUIZ_KEY_BYTES - keyBytes(quiz)
+  ).catch((err: unknown) => {
+    logError('bundleSubShareContent.quizTranslations', err, { quizId });
+    return {};
+  });
+  return Object.keys(translations).length > 0
+    ? { quiz: { ...quiz, translations } }
+    : { quiz };
 }
 
 function openVideoActivityIds(board: Dashboard): string[] {

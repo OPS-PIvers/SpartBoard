@@ -1,11 +1,14 @@
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import type { CallableRequest } from 'firebase-functions/v2/https';
-import type {
-  DocumentReference,
-  Firestore,
-  Transaction,
+import {
+  onCall,
+  HttpsError,
+  type CallableRequest,
+} from 'firebase-functions/v2/https';
+import {
+  type DocumentReference,
+  type Firestore,
+  type Transaction,
+  FieldValue,
 } from 'firebase-admin/firestore';
-import { FieldValue } from 'firebase-admin/firestore';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -37,6 +40,10 @@ import {
   type RescoreRubric,
   type RescoreScore,
 } from './rubricRescore.gen';
+import { nonEmptyStringsIn, isFiniteNumber } from './utils/guards';
+import { isDocumentId } from './utils/ids';
+import { sessionIdOf } from './writingSessionId';
+import { sessionClassIds, windowField } from './utils/sessionWindow';
 
 export const WRITING_SESSIONS = 'writing_assignment_sessions';
 export const WRITING_RESPONSES = 'responses';
@@ -72,18 +79,6 @@ const SUMMARY_KEYS = [
   'logStoppedAt',
 ] as const;
 
-const isDocumentId = (v: unknown): v is string =>
-  typeof v === 'string' &&
-  v.length > 0 &&
-  v.length <= 1500 &&
-  !v.includes('/') &&
-  v !== '.' &&
-  v !== '..' &&
-  !/^__.*__$/.test(v);
-
-const isNum = (v: unknown): v is number =>
-  typeof v === 'number' && Number.isFinite(v);
-
 const utf8Bytes = (s: string): number => Buffer.byteLength(s, 'utf8');
 
 function requireCaller(caller: WritingCaller | null): WritingCaller {
@@ -98,13 +93,6 @@ function requireStudent(caller: WritingCaller | null): WritingCaller {
   return c;
 }
 
-function sessionIdOf(data: unknown): string {
-  const id = (data as Data | null)?.sessionId;
-  if (!isDocumentId(id))
-    throw new HttpsError('invalid-argument', 'sessionId is required.');
-  return id;
-}
-
 function tabIdOf(data: unknown): string {
   const id = (data as Data | null)?.tabId;
   if (typeof id !== 'string' || id.length === 0 || id.length > TAB_ID_MAX)
@@ -112,7 +100,7 @@ function tabIdOf(data: unknown): string {
   return id;
 }
 
-const sessionRef = (db: Firestore, sid: string) =>
+export const sessionRef = (db: Firestore, sid: string) =>
   db.collection(WRITING_SESSIONS).doc(sid);
 const responseRef = (db: Firestore, sid: string, uid: string) =>
   sessionRef(db, sid).collection(WRITING_RESPONSES).doc(uid);
@@ -120,26 +108,6 @@ const draftRef = (response: DocumentReference, id: string) =>
   response.collection(WRITING_DRAFTS).doc(id);
 const pointerRef = (db: Firestore, uid: string, sid: string) =>
   db.collection('student_assignments').doc(uid).collection('items').doc(sid);
-
-function sessionClassIds(session: Data): string[] {
-  const ids = Array.isArray(session.classIds)
-    ? session.classIds.filter((c): c is string => typeof c === 'string')
-    : [];
-  if (typeof session.classId === 'string' && !ids.includes(session.classId))
-    ids.push(session.classId);
-  return ids;
-}
-
-const windowField = (
-  pointer: Data,
-  session: Data,
-  field: 'openAt' | 'closeAt' | 'dueAt'
-): number | null =>
-  isNum(pointer[field])
-    ? pointer[field]
-    : isNum(session[field])
-      ? session[field]
-      : null;
 
 const emptySummary = (now: number) => ({
   wordCount: 0,
@@ -157,7 +125,7 @@ const emptySummary = (now: number) => ({
 function cleanSummary(raw: unknown): Data {
   const src = typeof raw === 'object' && raw !== null ? (raw as Data) : {};
   const out: Data = {};
-  for (const k of SUMMARY_KEYS) if (isNum(src[k])) out[k] = src[k];
+  for (const k of SUMMARY_KEYS) if (isFiniteNumber(src[k])) out[k] = src[k];
   return out;
 }
 
@@ -172,7 +140,7 @@ function flushOf(data: unknown): Flush | null {
   if (d.html === undefined) return null;
   if (typeof d.html !== 'string' || utf8Bytes(d.html) > WRITING_HTML_MAX_BYTES)
     throw new HttpsError('invalid-argument', 'html is too long.');
-  if (!isNum(d.saveCount))
+  if (!isFiniteNumber(d.saveCount))
     throw new HttpsError('invalid-argument', 'saveCount is required.');
   return {
     html: d.html,
@@ -193,7 +161,7 @@ function freshFlush(
       { reason: 'stale-tab' }
     );
   if (!flush) return null;
-  const saved = isNum(response.saveCount) ? response.saveCount : 0;
+  const saved = isFiniteNumber(response.saveCount) ? response.saveCount : 0;
   if (flush.saveCount === saved) return null;
   if (flush.saveCount < saved)
     throw new HttpsError('failed-precondition', 'A newer save exists.', {
@@ -209,9 +177,9 @@ function timedFlush(
   now: number
 ): Flush | null {
   if (!flush || tabId === null || response.tabId !== tabId) return null;
-  if (!isNum(response.deadlineAt)) return null;
+  if (!isFiniteNumber(response.deadlineAt)) return null;
   if (now > response.deadlineAt + WRITING_TIMED_FLUSH_GRACE_MS) return null;
-  const saved = isNum(response.saveCount) ? response.saveCount : 0;
+  const saved = isFiniteNumber(response.saveCount) ? response.saveCount : 0;
   return flush.saveCount > saved ? flush : null;
 }
 
@@ -266,9 +234,9 @@ function assertPeriodOpen(
 }
 
 const draftSeqOf = (response: Data): number =>
-  isNum(response.draftSeq)
+  isFiniteNumber(response.draftSeq)
     ? response.draftSeq
-    : isNum(response.draftCount)
+    : isFiniteNumber(response.draftCount)
       ? response.draftCount
       : 0;
 
@@ -288,7 +256,8 @@ function freezeDraft(
     });
   const seq = draftSeqOf(response) + 1;
   const draftId = String(seq);
-  const number = (isNum(response.draftCount) ? response.draftCount : 0) + 1;
+  const number =
+    (isFiniteNumber(response.draftCount) ? response.draftCount : 0) + 1;
   tx.set(draftRef(ref, draftId), {
     number,
     seq,
@@ -300,7 +269,7 @@ function freezeDraft(
     turnedInAt: now,
     turnedInBy: by,
     logMark: {
-      chunk: isNum(response.logChunk) ? response.logChunk : 0,
+      chunk: isFiniteNumber(response.logChunk) ? response.logChunk : 0,
       length: logLength,
     },
   });
@@ -323,7 +292,7 @@ async function openLogLength(
   ref: DocumentReference,
   response: Data
 ): Promise<number> {
-  const chunk = isNum(response.logChunk) ? response.logChunk : 0;
+  const chunk = isFiniteNumber(response.logChunk) ? response.logChunk : 0;
   const snap = await tx.get(ref.collection(WRITING_LOG).doc(String(chunk)));
   const log: unknown = snap.exists ? snap.get('log') : '';
   return typeof log === 'string' ? log.length : 0;
@@ -386,7 +355,7 @@ export async function handleOpenWriting(
     const snap = await tx.get(ref);
     if (snap.exists) {
       const r: Data = snap.data() ?? {};
-      const logChunk = isNum(r.logChunk) ? Math.min(r.logChunk, 9) : 0;
+      const logChunk = isFiniteNumber(r.logChunk) ? Math.min(r.logChunk, 9) : 0;
       const chunks = await Promise.all(
         Array.from({ length: logChunk + 1 }, (_, i) =>
           tx.get(ref.collection(WRITING_LOG).doc(String(i)))
@@ -399,8 +368,8 @@ export async function handleOpenWriting(
       return {
         created: false,
         status: deriveWritingStatus(r),
-        saveCount: isNum(r.saveCount) ? r.saveCount : 0,
-        deadlineAt: isNum(r.deadlineAt) ? r.deadlineAt : null,
+        saveCount: isFiniteNumber(r.saveCount) ? r.saveCount : 0,
+        deadlineAt: isFiniteNumber(r.deadlineAt) ? r.deadlineAt : null,
         logChunk,
         logs,
       };
@@ -431,7 +400,8 @@ export async function handleOpenWriting(
       tabAt: FieldValue.serverTimestamp(),
       logChunk: 0,
       startedAt: now,
-      ...(isNum(session.timeLimitMinutes) && session.timeLimitMinutes > 0
+      ...(isFiniteNumber(session.timeLimitMinutes) &&
+      session.timeLimitMinutes > 0
         ? { timerStartedAt: now }
         : {}),
       ...(deadlineAt !== null ? { deadlineAt } : {}),
@@ -480,7 +450,7 @@ export async function handleTurnInWriting(
         reason: 'closed',
       });
     if (
-      isNum(r.deadlineAt) &&
+      isFiniteNumber(r.deadlineAt) &&
       timedTurnInDue(now, r.deadlineAt) &&
       (status === 'draft' || status === 'revising')
     )
@@ -499,8 +469,8 @@ export async function handleTurnInWriting(
       now,
       closeAt,
       wordCount: countWritingWords(html),
-      minWords: isNum(session.minWords) ? session.minWords : undefined,
-      maxWords: isNum(session.maxWords) ? session.maxWords : undefined,
+      minWords: isFiniteNumber(session.minWords) ? session.minWords : undefined,
+      maxWords: isFiniteNumber(session.maxWords) ? session.maxWords : undefined,
       enforceWordLimit: session.enforceWordLimit === true,
     });
     if (block)
@@ -526,7 +496,7 @@ export async function handleTakeBackWriting(
     if (!snap.exists)
       throw new HttpsError('not-found', 'Nothing to take back.');
     const r: Data = snap.data() ?? {};
-    const count = isNum(r.draftCount) ? r.draftCount : 0;
+    const count = isFiniteNumber(r.draftCount) ? r.draftCount : 0;
     const latest =
       typeof r.latestDraftId === 'string'
         ? draftRef(ref, r.latestDraftId)
@@ -542,9 +512,9 @@ export async function handleTakeBackWriting(
       ),
       hasFeedback:
         draft.feedback != null ||
-        isNum(draft.feedbackAt) ||
+        isFiniteNumber(draft.feedbackAt) ||
         draft.grade != null,
-      timed: isNum(r.deadlineAt),
+      timed: isFiniteNumber(r.deadlineAt),
       closeAt: resolveWritingCloseAt(session, pointer.closeAt),
     };
     const status = deriveWritingStatus(r);
@@ -620,7 +590,7 @@ export async function handleTimedTurnIn(
     if (!snap.exists) throw new HttpsError('not-found', 'No response.');
     const r: Data = snap.data() ?? {};
     const status = deriveWritingStatus(r);
-    const count = isNum(r.draftCount) ? r.draftCount : 0;
+    const count = isFiniteNumber(r.draftCount) ? r.draftCount : 0;
     if (status === 'turned-in' || status === 'returned')
       return {
         status,
@@ -629,7 +599,7 @@ export async function handleTimedTurnIn(
           ? { latestDraftId: r.latestDraftId }
           : {}),
       };
-    if (!isNum(r.deadlineAt))
+    if (!isFiniteNumber(r.deadlineAt))
       throw new HttpsError('failed-precondition', 'This piece is not timed.');
     if (!timedTurnInDue(now, r.deadlineAt))
       throw new HttpsError('failed-precondition', 'Time is not up yet.', {
@@ -666,7 +636,7 @@ export async function staffRunWriting(
     const status = deriveWritingStatus(r);
     const same = {
       status,
-      draftCount: isNum(r.draftCount) ? r.draftCount : 0,
+      draftCount: isFiniteNumber(r.draftCount) ? r.draftCount : 0,
       ...(typeof r.latestDraftId === 'string'
         ? { latestDraftId: r.latestDraftId }
         : {}),
@@ -680,7 +650,7 @@ export async function staffRunWriting(
       return result;
     }
     if (action.type === 'add-time') {
-      if (!isNum(r.deadlineAt)) throw refuse('not-timed');
+      if (!isFiniteNumber(r.deadlineAt)) throw refuse('not-timed');
       tx.update(ref, {
         deadlineAt: Math.max(r.deadlineAt, now) + action.ms,
         supportAction: mark,
@@ -691,7 +661,8 @@ export async function staffRunWriting(
     }
     if (status !== 'turned-in' && status !== 'returned')
       throw refuse('not-submitted');
-    if (isNum(r.deadlineAt) && r.deadlineAt <= now) throw refuse('time-up');
+    if (isFiniteNumber(r.deadlineAt) && r.deadlineAt <= now)
+      throw refuse('time-up');
     tx.update(ref, { status: 'revising', supportAction: mark, updatedAt: now });
     saveRecord();
     return { ...same, status: 'revising' };
@@ -722,7 +693,7 @@ function returnedGrade(
   for (const d of chain)
     if (
       d.data.grade != null &&
-      (d.id === returningId || isNum(d.data.returnedAt))
+      (d.id === returningId || isFiniteNumber(d.data.returnedAt))
     )
       return d.data.grade as Data;
   return null;
@@ -737,14 +708,17 @@ const shownActive = (o: unknown, now: number): o is Data =>
   typeof o === 'object' &&
   o !== null &&
   (o as Data).mode === 'shown' &&
-  !(isNum((o as Data).expiresAt) && ((o as Data).expiresAt as number) <= now);
+  !(
+    isFiniteNumber((o as Data).expiresAt) &&
+    ((o as Data).expiresAt as number) <= now
+  );
 
 const isRescoreScore = (s: unknown): s is RescoreScore =>
   typeof s === 'object' &&
   s !== null &&
   typeof (s as Data).criterionId === 'string' &&
   typeof (s as Data).levelId === 'string' &&
-  isNum((s as Data).points);
+  isFiniteNumber((s as Data).points);
 
 function rescoredGrade(
   raw: unknown,
@@ -756,7 +730,7 @@ function rescoredGrade(
   const scores = Array.isArray(grade.rubricScores) ? grade.rubricScores : [];
   const rubricScores = scores.filter(isRescoreScore);
   if (
-    !isNum(grade.pointsAwarded) ||
+    !isFiniteNumber(grade.pointsAwarded) ||
     rubricScores.length === 0 ||
     rubricScores.length !== scores.length
   )
@@ -861,7 +835,7 @@ export async function handleReturnWriting(
     if (!snap.exists) throw new HttpsError('not-found', 'No response.');
     const r: Data = snap.data() ?? {};
     const status = deriveWritingStatus(r);
-    const count = isNum(r.draftCount) ? r.draftCount : 0;
+    const count = isFiniteNumber(r.draftCount) ? r.draftCount : 0;
     const chain = await draftChain(tx, ref, r.latestDraftId);
     const latest = chain[0];
     if (!latest || !writingEventAllowed(status, event))
@@ -904,7 +878,7 @@ function sanitizeFeedback(raw: unknown, caller: WritingCaller, now: number) {
   const f = raw as Data;
   const out: Data = { gradedBy: caller.uid, gradedAt: now };
   if (f.pointsAwarded !== undefined) {
-    if (!isNum(f.pointsAwarded) || f.pointsAwarded < 0)
+    if (!isFiniteNumber(f.pointsAwarded) || f.pointsAwarded < 0)
       throw new HttpsError('invalid-argument', 'pointsAwarded is invalid.');
     out.pointsAwarded = f.pointsAwarded;
   }
@@ -956,7 +930,7 @@ export async function handleSaveWritingFeedback(
       'invalid-argument',
       'studentUid and draftId are required.'
     );
-  if (!isNum(d.turnedInAt))
+  if (!isFiniteNumber(d.turnedInAt))
     throw new HttpsError('invalid-argument', 'turnedInAt is required.');
   const draftId = d.draftId;
   const session = await sessionForTeacher(db, caller, sid);
@@ -971,7 +945,7 @@ export async function handleSaveWritingFeedback(
     throw new HttpsError('invalid-argument', 'This piece is ungraded.');
   if (
     maxPoints !== undefined &&
-    isNum(feedback.pointsAwarded) &&
+    isFiniteNumber(feedback.pointsAwarded) &&
     feedback.pointsAwarded > maxPoints
   )
     throw new HttpsError(
@@ -997,15 +971,17 @@ export async function handleSaveWritingFeedback(
           { reason: 'taken-back' }
         );
       const scored =
-        isNum(feedback.pointsAwarded) ||
+        isFiniteNumber(feedback.pointsAwarded) ||
         Array.isArray(feedback.rubricScores) ||
         feedback.excused === true;
-      const number = isNum(draft.number) ? draft.number : Number(draftId);
+      const number = isFiniteNumber(draft.number)
+        ? draft.number
+        : Number(draftId);
       const grade = scored
         ? {
             draftId,
             draftNumber: number,
-            ...(isNum(feedback.pointsAwarded)
+            ...(isFiniteNumber(feedback.pointsAwarded)
               ? { pointsAwarded: feedback.pointsAwarded }
               : {}),
             ...(maxPoints !== undefined ? { maxPoints } : {}),
@@ -1027,7 +1003,7 @@ export async function handleSaveWritingFeedback(
         i === at ? { id: c.id, data: { ...c.data, grade } } : c
       );
       const patch: Data = {};
-      if (isNum(draft.returnedAt))
+      if (isFiniteNumber(draft.returnedAt))
         patch.grade = returnedGrade(after, null) ?? FieldValue.delete();
       if (shownActive(r.resultsOverride, now)) {
         const { grade: _old, ...shown } = r.resultsOverride;
@@ -1103,7 +1079,7 @@ export async function handleSetWritingResults(
           mode: 'shown',
           visibility: d.visibility,
           publishedAt: now,
-          expiresAt: isNum(d.expiresAt) ? d.expiresAt : null,
+          expiresAt: isFiniteNumber(d.expiresAt) ? d.expiresAt : null,
           ...(grade ? { grade } : {}),
         },
         updatedAt: now,
@@ -1120,12 +1096,6 @@ export async function handleSetWritingResults(
   return { responsesUpdated, skipped };
 }
 
-function claimClassIds(raw: unknown): string[] {
-  return Array.isArray(raw)
-    ? raw.filter((c): c is string => typeof c === 'string' && c.length > 0)
-    : [];
-}
-
 export function writingCallerFrom(
   auth: CallableRequest['auth']
 ): WritingCaller | null {
@@ -1135,7 +1105,7 @@ export function writingCallerFrom(
   return {
     uid: auth.uid,
     student: auth.token.studentRole === true && auth.token.pinLogin !== true,
-    classIds: claimClassIds(auth.token.classIds),
+    classIds: nonEmptyStringsIn(auth.token.classIds),
   };
 }
 

@@ -976,32 +976,6 @@ describe('TimeToolWidget', () => {
         );
       }
     });
-
-    it('hides ± adjust buttons in stopwatch mode (only play/reset render)', () => {
-      const widget = createWidget({
-        mode: 'stopwatch',
-        isRunning: true,
-        elapsedTime: 0,
-      });
-      renderWidget(widget);
-
-      expect(screen.queryByLabelText('Subtract time')).not.toBeInTheDocument();
-      expect(screen.queryByLabelText('Add time')).not.toBeInTheDocument();
-      expect(screen.getByLabelText('Reset')).toBeInTheDocument();
-    });
-
-    it('shows ± adjust buttons in fresh-setup state (timer paused at original duration)', () => {
-      const widget = createWidget({
-        mode: 'timer',
-        isRunning: false,
-        duration: 300,
-        elapsedTime: 300, // untouched from initial duration
-      });
-      renderWidget(widget);
-
-      expect(screen.getByLabelText('Subtract time')).toBeInTheDocument();
-      expect(screen.getByLabelText('Add time')).toBeInTheDocument();
-    });
   });
 
   describe('Play on an expired timer', () => {

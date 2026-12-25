@@ -13,7 +13,7 @@ import {
 import { ArtsLettersFace } from './ArtsLettersFace';
 import { DiscourseFace } from './DiscourseFace';
 import { getIcon } from './constants';
-import { hexToRgba } from '@/utils/styles';
+import { categoryTint, hexToRgba } from '@/utils/styles';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -212,9 +212,9 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
             {activeCat.stems.map((stem) => (
               <li
                 key={stem.id}
-                className="font-medium text-slate-700 border-l-4 leading-relaxed shadow-xs bg-slate-50 rounded-r-lg"
+                className="font-medium text-slate-700 leading-relaxed shadow-xs rounded-lg"
                 style={{
-                  borderLeftColor: activeCat.color,
+                  backgroundColor: categoryTint(activeCat.color),
                   paddingLeft: '1.14em',
                   paddingTop: '0.57em',
                   paddingBottom: '0.57em',

@@ -1,3 +1,6 @@
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { MonitorClose } from '@/components/common/library/assigned/MonitorClose';
+import { GL_CLASS_COLLECTIONS } from './utils/glClassLifecycle';
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { Button } from '@/components/common/Button';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
@@ -26,7 +29,6 @@ import {
 import { db } from '@/config/firebase';
 import { copyText } from '@/utils/copyText';
 import { useDashboard } from '@/context/useDashboard';
-import {} from '@/utils/assignTargets';
 import { useInSubShare } from '@/hooks/useShareContent';
 import { SubShareGuidedLearningWidget } from './SubShareWidget';
 import { SharedBoardGuidedLearningView } from './SharedBoardGuidedLearningView';
@@ -64,7 +66,6 @@ import { useBusyIdSet } from '@/hooks/useBusyIdSet';
 import { useGuidedLearningLibrary } from './useGuidedLearningLibrary';
 import { useGuidedLearningAssignFlow } from './useGuidedLearningAssignFlow';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
-import {} from '@/components/common/library';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
 import {
   assignmentCount,
@@ -72,11 +73,8 @@ import {
   sharedVisibility,
 } from '@/components/common/library/assigned/bulkPublish';
 import { AssignmentClassesModal } from '@/components/common/library/AssignmentClassesModal';
-import {} from '@/utils/openAssignmentClasses';
 import { logError } from '@/utils/logError';
-import {} from '@/components/common/AssignClassPicker.helpers';
 import { mapLegacyClassIdsToRosterIds } from '@/utils/resolveAssignmentTargets';
-import {} from '@/utils/studentTargetRef';
 import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -112,7 +110,6 @@ import {
 } from '@/utils/guidedLearningMedia';
 import { withFrozenAnswerKeys } from './utils/resultsScoring';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
-import {} from './components/GuidedLearningAssignStepper';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -1269,15 +1266,25 @@ const TeacherGuidedLearningWidget: React.FC<{
                 ) : null;
                 return (
                   <Suspense fallback={<LazySpinner />}>
-                    <GuidedLearningResults
-                      set={resultsSet ?? activeSet}
-                      sessionId={config.resultsSessionId}
-                      initialClass={classOf(config.resultsSessionId)}
-                      onClose={closeResults}
-                      viewOnly={isViewOnlyResults}
-                      viewOnlyFallback={viewOnlyNotice}
-                      ended={resultsAssignment?.status === 'archived'}
-                    />
+                    <MonitorClose
+                      kind="guided-learning"
+                      run={isViewOnlyResults ? null : resultsAssignment}
+                      title={(resultsSet ?? activeSet).title}
+                      accent={LIBRARY_HEADER_ACCENTS['guided-learning']}
+                      collections={GL_CLASS_COLLECTIONS}
+                      lifecycle={classLifecycle}
+                      onClosed={closeResults}
+                    >
+                      <GuidedLearningResults
+                        set={resultsSet ?? activeSet}
+                        sessionId={config.resultsSessionId}
+                        initialClass={classOf(config.resultsSessionId)}
+                        onClose={closeResults}
+                        viewOnly={isViewOnlyResults}
+                        viewOnlyFallback={viewOnlyNotice}
+                        ended={resultsAssignment?.status === 'archived'}
+                      />
+                    </MonitorClose>
                   </Suspense>
                 );
               })()}

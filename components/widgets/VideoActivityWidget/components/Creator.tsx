@@ -32,7 +32,6 @@ interface CreatorProps {
   backLabel?: string;
   onSave: (activity: VideoActivityData) => Promise<void>;
   aiEnabled: boolean;
-  audioTranscriptionEnabled: boolean;
   createTemplateSheet: (title: string) => Promise<string>;
 }
 

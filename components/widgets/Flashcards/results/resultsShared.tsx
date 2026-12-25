@@ -50,9 +50,8 @@ export const SectionEmpty: React.FC<{ message: string }> = ({ message }) => (
 export const ResultsSection: React.FC<{
   title: string;
   count?: number;
-  actions?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ title, count, actions, children }) => (
+}> = ({ title, count, children }) => (
   <section className="rounded-2xl border border-slate-200/70 bg-white/70">
     <header
       className="flex items-center justify-between border-b border-slate-200/70"
@@ -70,7 +69,6 @@ export const ResultsSection: React.FC<{
         {title}
         {count !== undefined && ` (${count})`}
       </SectionLabel>
-      {actions}
     </header>
     {children}
   </section>

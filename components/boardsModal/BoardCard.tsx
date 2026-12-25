@@ -10,7 +10,7 @@ import { hexToRgba, pickReadableForeground } from '@/utils/collectionColor';
 import { BoardThumbnail } from './BoardThumbnail';
 import { DropInsertionBar } from './DropInsertionBar';
 import { useDropMode } from './dropIndicator';
-import { openOnEnter } from './openOnEnter';
+import { openOnEnter } from '@/components/common/openOnEnter';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 

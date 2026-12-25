@@ -23,6 +23,8 @@ import {
   carryQuizSupports,
   LIVE_CHECK_BUDGET_MS,
   loadCarriedSupports,
+  loadRosterStandingSupports,
+  rosterStandingSupportsOf,
   savedReadAloudAll,
   stimulusReadAloudText,
   type CarryQuizSupportsDeps,
@@ -282,6 +284,257 @@ describe('loadCarriedSupports', () => {
   });
 });
 
+describe('rosterStandingSupportsOf', () => {
+  it('keeps read-aloud and a language for the launched rosters only', () => {
+    const out = rosterStandingSupportsOf(
+      {
+        byRosterId: {
+          [ROSTER]: {
+            'stu-1': { readAloud: true, language: 'es', timeMultiplier: 2 },
+            'stu-2': { readAloud: 'yes' },
+            'stu-3': { language: 'x'.repeat(36) },
+          },
+          'roster-9': { 'stu-9': { readAloud: true } },
+        },
+      },
+      new Map([[ROSTER, CLASS]])
+    );
+    expect(out).toEqual([
+      {
+        sid: 'stu-1',
+        rosterId: ROSTER,
+        classId: CLASS,
+        override: { readAloud: true, language: 'es' },
+      },
+    ]);
+  });
+
+  it('reads nothing from a malformed doc', () => {
+    expect(rosterStandingSupportsOf(null, new Map([[ROSTER, CLASS]]))).toEqual(
+      []
+    );
+    expect(
+      rosterStandingSupportsOf({ byRosterId: 'x' }, new Map([[ROSTER, CLASS]]))
+    ).toEqual([]);
+  });
+});
+
+describe('loadRosterStandingSupports', () => {
+  it('maps each shared roster to its launched class', async () => {
+    const stub = makeStubFirestore({
+      [`shared_collections/share-1/keys/roster_supports`]: {
+        byRosterId: {
+          [ROSTER]: { 'stu-1': { language: 'so' } },
+          'roster-2': { 'stu-2': { readAloud: true } },
+        },
+      },
+      [`users/${HOST}/rosters/${ROSTER}`]: { classlinkClassId: CLASS },
+      [`users/${HOST}/rosters/roster-2`]: { classlinkClassId: 'class-B' },
+    });
+
+    const out = await loadRosterStandingSupports(
+      stub.db as never,
+      HOST,
+      'share-1',
+      [ROSTER, 'roster-2'],
+      [CLASS]
+    );
+
+    expect(out).toEqual([
+      {
+        sid: 'stu-1',
+        rosterId: ROSTER,
+        classId: CLASS,
+        override: { language: 'so' },
+      },
+    ]);
+  });
+
+  it('reads nothing when the share has no class list supports', async () => {
+    const stub = makeStubFirestore({
+      [`users/${HOST}/rosters/${ROSTER}`]: { classlinkClassId: CLASS },
+    });
+    expect(
+      await loadRosterStandingSupports(
+        stub.db as never,
+        HOST,
+        'share-1',
+        [ROSTER],
+        [CLASS]
+      )
+    ).toEqual([]);
+  });
+});
+
+describe('loadCarriedSupports with class list supports', () => {
+  const fromRoster = (sid: string, override: Record<string, unknown>) => ({
+    sid,
+    rosterId: ROSTER,
+    classId: CLASS,
+    override,
+  });
+
+  it('carries a class list language for a student with no support staff', async () => {
+    const { db } = stubDb([], {});
+    const out = await loadCarriedSupports(
+      db,
+      HOST,
+      [CLASS],
+      [ROSTER],
+      NOW,
+      true,
+      live,
+      [fromRoster('stu-7', { language: 'es', readAloud: true })]
+    );
+    expect(out).toEqual([
+      {
+        ref: { kind: 'classlink', sourcedId: 'stu-7' },
+        classId: CLASS,
+        override: { readAloud: true, language: 'es' },
+      },
+    ]);
+  });
+
+  it('skips a class list student who has left the class', async () => {
+    const { db } = stubDb([], {});
+    const checked: unknown[] = [];
+    const out = await loadCarriedSupports(
+      db,
+      HOST,
+      [CLASS],
+      [ROSTER],
+      NOW,
+      true,
+      (g) => {
+        checked.push(g);
+        return Promise.resolve(false);
+      },
+      [fromRoster('stu-7', { readAloud: true })]
+    );
+    expect(checked).toEqual([
+      {
+        teacherUid: HOST,
+        rosterId: ROSTER,
+        classlinkClassId: CLASS,
+        studentSourcedId: 'stu-7',
+      },
+    ]);
+    expect(out).toEqual([]);
+  });
+
+  it('carries nothing when the class list check runs past its time limit', async () => {
+    vi.useFakeTimers();
+    try {
+      const { db } = stubDb([], {});
+      const pending = loadCarriedSupports(
+        db,
+        HOST,
+        [CLASS],
+        [ROSTER],
+        NOW,
+        true,
+        () => new Promise<boolean>(() => undefined),
+        [fromRoster('stu-7', { readAloud: true })]
+      );
+      await vi.advanceTimersByTimeAsync(LIVE_CHECK_BUDGET_MS);
+      expect(await pending).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets the class list fill in what support staff left unchanged', async () => {
+    const { db } = stubDb([grant()], {
+      [supportAccommodationsId('stu-1', null)]: set({ language: 'es' }),
+      [supportAccommodationsId('stu-1', CLASS)]: set(
+        {},
+        { changes: { language: { byEmail: 'a', at: 2 } } }
+      ),
+    });
+    const out = await loadCarriedSupports(
+      db,
+      HOST,
+      [CLASS],
+      [ROSTER],
+      NOW,
+      true,
+      live,
+      [fromRoster('stu-1', { language: 'so', readAloud: true })]
+    );
+    expect(out).toEqual([
+      {
+        ref: { kind: 'classlink', sourcedId: 'stu-1' },
+        classId: CLASS,
+        override: { readAloud: true, language: 'es' },
+      },
+    ]);
+  });
+
+  it('lets the class list turn off read-aloud that support staff set wide', async () => {
+    const { db } = stubDb([grant()], {
+      [supportAccommodationsId('stu-1', null)]: set({
+        readAloud: true,
+        language: 'es',
+      }),
+    });
+    const out = await loadCarriedSupports(
+      db,
+      HOST,
+      [CLASS],
+      [ROSTER],
+      NOW,
+      true,
+      live,
+      [fromRoster('stu-1', { readAloud: false })]
+    );
+    expect(out[0].override).toEqual({ language: 'es' });
+  });
+
+  it('carries nothing for a class list row that only turns read-aloud off', async () => {
+    const { db } = stubDb([], {});
+    expect(
+      await loadCarriedSupports(db, HOST, [CLASS], [ROSTER], NOW, true, live, [
+        fromRoster('stu-7', { readAloud: false }),
+      ])
+    ).toEqual([]);
+  });
+
+  it('ignores the class list once support staff carried it in', async () => {
+    const { db } = stubDb([grant()], {
+      [supportAccommodationsId('stu-1', CLASS)]: set(
+        { language: 'es' },
+        { carriedIn: true }
+      ),
+    });
+    const out = await loadCarriedSupports(
+      db,
+      HOST,
+      [CLASS],
+      [ROSTER],
+      NOW,
+      true,
+      live,
+      [fromRoster('stu-1', { readAloud: true })]
+    );
+    expect(out[0].override).toEqual({ language: 'es' });
+  });
+
+  it('skips class list rows for rosters outside the launch', async () => {
+    const { db } = stubDb([], {});
+    const out = await loadCarriedSupports(
+      db,
+      HOST,
+      [CLASS],
+      [ROSTER],
+      NOW,
+      true,
+      live,
+      [{ ...fromRoster('stu-7', { readAloud: true }), rosterId: 'roster-9' }]
+    );
+    expect(out).toEqual([]);
+  });
+});
+
 describe('carryQuizSupports', () => {
   const SESSION = 'sess-1';
   const ASSIGNMENT_PATH = `users/${HOST}/quiz_assignments/${SESSION}`;
@@ -376,6 +629,40 @@ describe('carryQuizSupports', () => {
     expect(deps.prepareReadAloud).not.toHaveBeenCalled();
   });
 
+  it('gives a student their class list language and read-aloud', async () => {
+    const stub = makeStubFirestore({
+      [`quiz_sessions/${SESSION}`]: {
+        teacherUid: HOST,
+        classId: CLASS,
+        classIds: [CLASS],
+        status: 'waiting',
+      },
+      [ASSIGNMENT_PATH]: { id: SESSION, targetMode: 'class' },
+      [`users/${HOST}/rosters/${ROSTER}`]: { classlinkClassId: CLASS },
+      'shared_collections/share-1/keys/roster_supports': {
+        byRosterId: {
+          [ROSTER]: { 'stu-5': { readAloud: true, language: 'es' } },
+        },
+      },
+    });
+    const applyTranslations = vi.fn(() => Promise.resolve());
+    const deps = makeDeps();
+
+    const res = await carryQuizSupports(
+      stub.db as never,
+      { ...args, shareId: 'share-1', applyTranslations },
+      deps
+    );
+
+    expect(res).toEqual({ carried: 1 });
+    const uid = uidForRef({ kind: 'classlink', sourcedId: 'stu-5' }, 'secret');
+    expect(
+      stub.get(`student_assignments/${uid}/items/${SESSION}`)?.override
+    ).toEqual({ readAloud: true, language: 'es' });
+    expect(applyTranslations).toHaveBeenCalledWith({ es: 1 }, true);
+    expect(deps.prepareReadAloud).toHaveBeenCalledWith(SESSION, HOST);
+  });
+
   it('prepares class read-aloud with no support students', async () => {
     const stub = makeStubFirestore({});
     const deps = makeDeps();
@@ -412,5 +699,72 @@ describe('carryQuizSupports', () => {
     );
 
     expect(deps.prepareReadAloud).not.toHaveBeenCalled();
+  });
+
+  it('hands each carried student’s language to the translations before read-aloud', async () => {
+    const stub = seeded({
+      [supportAccommodationsId('stu-1', null)]: set({
+        readAloud: true,
+        language: 'es',
+      }),
+    });
+    const order: string[] = [];
+    const applyTranslations = vi.fn(
+      (counts: Record<string, number>, readAloudPlanned: boolean) => {
+        order.push(`translate ${JSON.stringify(counts)} ${readAloudPlanned}`);
+        return Promise.resolve();
+      }
+    );
+    const deps = makeDeps({
+      prepareReadAloud: vi.fn(() => {
+        order.push('read-aloud');
+        return Promise.resolve();
+      }),
+    });
+
+    await carryQuizSupports(
+      stub.db as never,
+      { ...args, applyTranslations },
+      deps
+    );
+
+    expect(order).toEqual(['translate {"es":1} true', 'read-aloud']);
+  });
+
+  it('skips translations when no carried student has a language', async () => {
+    const stub = seeded({
+      [supportAccommodationsId('stu-1', null)]: set({ readAloud: true }),
+    });
+    const applyTranslations = vi.fn(() => Promise.resolve());
+
+    await carryQuizSupports(
+      stub.db as never,
+      { ...args, applyTranslations },
+      makeDeps()
+    );
+
+    expect(applyTranslations).not.toHaveBeenCalled();
+  });
+
+  it('still prepares read-aloud when the translations fail', async () => {
+    const stub = seeded({
+      [supportAccommodationsId('stu-1', null)]: set({
+        readAloud: true,
+        language: 'es',
+      }),
+    });
+    const deps = makeDeps();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await carryQuizSupports(
+      stub.db as never,
+      {
+        ...args,
+        applyTranslations: () => Promise.reject(new Error('write failed')),
+      },
+      deps
+    );
+
+    expect(deps.prepareReadAloud).toHaveBeenCalledWith(SESSION, HOST);
   });
 });

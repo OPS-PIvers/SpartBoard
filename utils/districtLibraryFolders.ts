@@ -109,22 +109,6 @@ export const sameAudience = (
   sameList(a.targetEmails, b.targetEmails) &&
   sameList(a.gradeBuildings, b.gradeBuildings);
 
-export function itemsNeedingFolderAudience(
-  items: readonly DistrictLibraryItem[],
-  folders: FolderMap,
-  audiences: DistrictLibraryFolderAudiences['folders']
-): { item: DistrictLibraryItem; audience: FolderAudience }[] {
-  const out: { item: DistrictLibraryItem; audience: FolderAudience }[] = [];
-  for (const item of items) {
-    if (!followsFolder(folders, item)) continue;
-    const found = folderAudienceFor(folders, audiences, item.folderId ?? null);
-    if (found && !sameAudience(found.audience, item)) {
-      out.push({ item, audience: found.audience });
-    }
-  }
-  return out;
-}
-
 export function itemsHiddenByMove(
   items: readonly DistrictLibraryItem[],
   itemIds: readonly string[],

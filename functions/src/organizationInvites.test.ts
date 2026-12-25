@@ -25,9 +25,6 @@ vi.mock('firebase-functions/v2/https', () => {
 });
 
 const tokenQueue: string[] = [];
-function enqueueToken(tok: string) {
-  tokenQueue.push(tok);
-}
 vi.mock('crypto', async () => {
   const actual = await vi.importActual<typeof import('crypto')>('crypto');
   return {
@@ -61,7 +58,6 @@ import {
   buildClaimUrl,
   generateToken,
   buildInvitationEmail,
-  escapeHtml,
   formatRoleLabel,
   CLAIM_URL_ORIGIN,
   DEFAULT_EXPIRES_IN_DAYS,
@@ -71,6 +67,7 @@ import {
   type InvitationRecord,
   type MemberRecord,
 } from './organizationInvites';
+import { escapeHtml } from './utils/escapeHtml';
 
 beforeEach(() => {
   tokenQueue.length = 0;
@@ -337,17 +334,6 @@ describe('parseCreateInvitesPayload', () => {
     });
     expect(payload.orgId).toBe('orono');
   });
-
-  it('discards message field silently', () => {
-    const { payload } = parseCreateInvitesPayload({
-      orgId: 'orono',
-      invitations: [
-        { email: 'user@ex.com', roleId: 'teacher', buildingIds: [] },
-      ],
-      message: 'welcome!',
-    });
-    expect(payload).toBeDefined();
-  });
 });
 
 describe('parseClaimInvitePayload', () => {
@@ -373,13 +359,6 @@ describe('parseClaimInvitePayload', () => {
 });
 
 describe('generateToken', () => {
-  it('is deterministic under mocked crypto', () => {
-    enqueueToken('tok-one');
-    enqueueToken('tok-two');
-    expect(generateToken()).toBe('tok-one');
-    expect(generateToken()).toBe('tok-two');
-  });
-
   it('produces unique tokens across calls (unmocked fallback)', () => {
     const a = generateToken();
     const b = generateToken();

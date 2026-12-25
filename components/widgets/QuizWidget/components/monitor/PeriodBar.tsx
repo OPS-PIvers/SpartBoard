@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { ChevronDown, Pause, Play, RotateCcw, Square } from 'lucide-react';
 import type { PeriodAccess, QuizSessionStatus } from '@/types';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { useServerNow } from '@/hooks/useServerNow';
-import { tourTypeAttr } from '@/config/tourAnchors';
+import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
   effectivePeriodState,
   type EffectivePeriodState,
 } from '@/utils/periodAccess';
 import { Spinner } from '@/components/common/Spinner';
+import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
 
 const STATE_LABEL: Record<EffectivePeriodState, string> = {
   open: 'Live',
@@ -17,6 +18,14 @@ const STATE_LABEL: Record<EffectivePeriodState, string> = {
   closed: 'Closed',
   scheduled: 'Scheduled',
   ended: 'Closed',
+};
+
+const START_LABEL: Record<EffectivePeriodState, string> = {
+  open: 'Open',
+  paused: 'Resume',
+  closed: 'Reopen',
+  scheduled: 'Open',
+  ended: 'Reopen',
 };
 
 const formatClock = (ms: number): string =>
@@ -304,6 +313,7 @@ const PeriodAction: React.FC<
   Omit<PeriodBarProps, 'onSelect' | 'periodAccess'> & { rows: Row[] }
 > = ({ rows, selected, onStart, onPause, onExtend, extendMs, anchors }) => {
   const [busy, setBusy] = useState(false);
+  const closing = useContext(MonitorCloseContext);
   const current = rows.find((r) => r.key === selected);
 
   const run = async (fn: () => Promise<void>) => {
@@ -361,12 +371,21 @@ const PeriodAction: React.FC<
             anchors?.pause
           )
         : button(
-            'Start',
+            closing ? START_LABEL[current.state] : 'Start',
             <Play style={iconStyle} />,
             () => void run(() => onStart(current.key)),
             true,
             anchors?.start
           )}
+      {closing &&
+        (live || current.state === 'paused') &&
+        button(
+          'Close',
+          <Square style={iconStyle} />,
+          () => closing.close(current.key),
+          false,
+          tourAttr('library-shell.monitor-class-close')
+        )}
     </div>
   );
 };
@@ -486,13 +505,15 @@ export const PeriodBar: React.FC<PeriodBarProps> = ({
   ...props
 }) => {
   const rows = useEntries(periodAccess, props.dueAt);
+  const closing = useContext(MonitorCloseContext);
+  const selected = closing && rows.length === 1 ? rows[0].key : props.selected;
   return (
     <div
       className="flex flex-wrap items-center justify-between"
       style={{ gap: 'min(8px, 2cqmin)' }}
     >
-      <PeriodPicker rows={rows} {...props} />
-      <PeriodAction rows={rows} {...props} />
+      <PeriodPicker rows={rows} {...props} selected={selected} />
+      <PeriodAction rows={rows} {...props} selected={selected} />
     </div>
   );
 };

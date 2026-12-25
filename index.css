@@ -308,12 +308,6 @@ body.is-dragging-widget video {
   pointer-events: none !important;
 }
 
-/* Smart Adaptive Text */
-.smart-text {
-  color: white;
-  mix-blend-mode: difference;
-}
-
 /* Dashboard Transitions */
 @keyframes slideLeftIn {
   from {
@@ -661,14 +655,6 @@ body:has([data-testid='live-tour']) [data-max-bar] {
 }
 .quiz-pdf-page .textLayer br::selection {
   background: transparent;
-}
-.quiz-pdf-page .textLayer .endOfContent {
-  display: block;
-  position: absolute;
-  inset: 100% 0 0;
-  z-index: 0;
-  cursor: default;
-  user-select: none;
 }
 
 /* Steps view: the article prints alone, on a layer made only while Print is pressed. */

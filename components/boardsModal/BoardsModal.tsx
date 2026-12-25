@@ -624,6 +624,7 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
                 boards={filteredBoards}
                 selectedCollectionId={selectedCollectionId}
                 onSelectCollection={setSelectedCollectionId}
+                onOpenBoard={handleOpenBoard}
               />
               <BoardGrid
                 selectedCollectionId={selectedCollectionId}

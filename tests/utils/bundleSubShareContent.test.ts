@@ -4,9 +4,12 @@ import {
   bundleSubShareContent,
   subShareNeedsDrive,
 } from '@/utils/bundleSubShareContent';
+import { hashQuestionForTranslation } from '@/utils/quizTranslationHash';
 import type {
   Dashboard,
   DrawableObject,
+  QuizQuestion,
+  QuizTranslation,
   WidgetData,
   WidgetType,
 } from '@/types';
@@ -1056,6 +1059,90 @@ describe('bundleSubShareContent', () => {
           createdAt: 1,
           updatedAt: 2,
           language: 'es-MX',
+        },
+      });
+    });
+
+    it('bundles only reviewed, current translations into the key', async () => {
+      const questions = [
+        {
+          id: 'q1',
+          type: 'MC',
+          text: 'Nucleus?',
+          correctAnswer: 'yes',
+          incorrectAnswers: ['no'],
+          timeLimit: 30,
+        },
+        {
+          id: 'q2',
+          type: 'MC',
+          text: 'Wall?',
+          correctAnswer: 'yes',
+          incorrectAnswers: ['no'],
+          timeLimit: 30,
+        },
+        {
+          id: 'q3',
+          type: 'MC',
+          text: 'Edited since?',
+          correctAnswer: 'yes',
+          incorrectAnswers: ['no'],
+          timeLimit: 30,
+        },
+      ] as unknown as QuizQuestion[];
+      const fresh = {
+        q1: await hashQuestionForTranslation(questions[0]),
+        q2: await hashQuestionForTranslation(questions[1]),
+        q3: 'stale-hash',
+      };
+      mockGetDoc.mockResolvedValue(
+        metaDoc({
+          translations: {
+            es: { driveFileId: 'tr-es' },
+            vi: { driveFileId: 'tr-vi' },
+          },
+        })
+      );
+      const loadTranslation = vi.fn(
+        (fileId: string): Promise<QuizTranslation> =>
+          fileId === 'tr-es'
+            ? Promise.resolve({
+                locale: 'es',
+                title: 'Células',
+                sourceHashes: fresh,
+                reviewedQuestionIds: ['q1', 'q3'],
+                questions: {
+                  q1: {
+                    text: '¿Núcleo?',
+                    choices: ['sí', 'no'],
+                    rubricSnapshot: { id: 'r' },
+                  },
+                  q2: { text: '¿Pared?' },
+                  q3: { text: '¿Editado?' },
+                },
+              } as unknown as QuizTranslation)
+            : Promise.reject(new Error('sidecar missing'))
+      );
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      const bundle = await bundleSubShareContent({
+        hostUid: 'teacher-1',
+        boards: quizBoards,
+        services: {
+          loadQuiz: vi
+            .fn()
+            .mockResolvedValue({ id: 'q-1', title: 'Cells', questions }),
+          loadTranslation,
+        },
+      });
+
+      expect(
+        (bundle.keys[0].doc.payload as { quiz: Record<string, unknown> }).quiz
+          .translations
+      ).toEqual({
+        es: {
+          title: 'Células',
+          questions: { q1: { text: '¿Núcleo?', choices: ['sí', 'no'] } },
         },
       });
     });

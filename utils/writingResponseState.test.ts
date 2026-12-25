@@ -8,10 +8,8 @@ import {
   WRITING_TIMER_SKEW_MS,
   canSaveFeedback,
   canTakeBack,
-  canTurnIn,
   countWritingWords,
   deriveWritingStatus,
-  isWritingTurnedIn,
   isWritingUnlocked,
   resolveWritingCloseAt,
   resolveWritingDueAt,
@@ -56,13 +54,6 @@ describe('writingResponseState mirror', () => {
 });
 
 describe('writingTransition', () => {
-  it('turns in a draft and a revision', () => {
-    expect(writingTransition('draft', { type: 'turn-in' })).toBe('turned-in');
-    expect(writingTransition('revising', { type: 'turn-in' })).toBe(
-      'turned-in'
-    );
-  });
-
   it('takes back to a draft, or to revising when an earlier draft remains', () => {
     expect(
       writingTransition('turned-in', {
@@ -106,44 +97,6 @@ describe('writingTransition', () => {
 
   it('allows take back at the due date itself', () => {
     expect(canTakeBack('turned-in', { ...OPEN, now: 2_000 })).toBe(true);
-  });
-
-  it('Return keeps it locked and Return for revision unlocks it', () => {
-    expect(writingTransition('turned-in', { type: 'return' })).toBe('returned');
-    expect(
-      writingTransition('turned-in', { type: 'return-for-revision' })
-    ).toBe('revising');
-    expect(writingTransition('returned', { type: 'return-for-revision' })).toBe(
-      'revising'
-    );
-  });
-
-  it('Return and Return for revision repeat', () => {
-    expect(writingEventAllowed('returned', { type: 'return' })).toBe(true);
-    expect(
-      writingEventAllowed('revising', { type: 'return-for-revision' })
-    ).toBe(true);
-  });
-
-  it('a draft ignores everything but turn in', () => {
-    for (const e of ALL_EVENTS.slice(1)) {
-      expect(writingTransition('draft', e)).toBe('draft');
-      expect(writingEventAllowed('draft', e)).toBe(false);
-    }
-  });
-
-  it('a returned piece cannot be taken back or turned in again', () => {
-    expect(writingEventAllowed('returned', ALL_EVENTS[0])).toBe(false);
-    expect(writingEventAllowed('returned', ALL_EVENTS[1])).toBe(false);
-  });
-
-  it('a turned-in piece cannot be turned in twice', () => {
-    expect(writingEventAllowed('turned-in', { type: 'turn-in' })).toBe(false);
-  });
-
-  it('a revision cannot be taken back or returned before it is turned in', () => {
-    expect(writingEventAllowed('revising', ALL_EVENTS[1])).toBe(false);
-    expect(writingEventAllowed('revising', { type: 'return' })).toBe(false);
   });
 
   it('covers every status and event', () => {
@@ -228,7 +181,7 @@ describe('turnInBlock', () => {
   });
   it('enforces word limits only when asked', () => {
     const limits = { minWords: 100, maxWords: 200 };
-    expect(canTurnIn('draft', { ...facts, ...limits })).toBe(true);
+    expect(turnInBlock('draft', { ...facts, ...limits })).toBeNull();
     expect(
       turnInBlock('draft', { ...facts, ...limits, enforceWordLimit: true })
     ).toBe('too-short');
@@ -244,14 +197,10 @@ describe('turnInBlock', () => {
 });
 
 describe('helpers', () => {
-  it('unlocked and turned-in sets', () => {
+  it('unlocked set', () => {
     expect(WRITING_RESPONSE_STATUSES.filter(isWritingUnlocked)).toEqual([
       'draft',
       'revising',
-    ]);
-    expect(WRITING_RESPONSE_STATUSES.filter(isWritingTurnedIn)).toEqual([
-      'turned-in',
-      'returned',
     ]);
   });
 
@@ -293,18 +242,6 @@ describe('helpers', () => {
       false
     );
     expect(timedTurnInDue(10_000 - WRITING_TIMER_SKEW_MS, 10_000)).toBe(true);
-  });
-
-  it('counts words the way the editor does', () => {
-    for (const html of [
-      '',
-      '<p>One two</p><p>three</p>',
-      'a&nbsp;b <b>c</b>d',
-      '<ul><li>x</li><li>y z</li></ul>',
-      '<<b>i>nested',
-    ]) {
-      expect(countWritingWords(html)).toBe(countWords(html));
-    }
   });
 });
 

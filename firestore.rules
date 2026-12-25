@@ -1753,8 +1753,7 @@ service cloud.firestore {
             && (sb.originalAuthor == u
                 || sb.get('participants', {}).get(u, {}).get('role', '') == 'collaborator')
             && d.keys().hasOnly(['kind', 'itemId', 'ownerUid', 'title', 'version', 'publishedAt', 'payload', 'shareNonce'])
-            // A no-nonce copy is a previous-release tab's write; accepted for one release (see sbItemNonceOk).
-            && (d.get('shareNonce', null) == sb.get('createdNonce', null) || !('shareNonce' in d))
+            && d.get('shareNonce', null) == sb.get('createdNonce', null)
             && isStr('kind') && isStr('itemId') && itemDocId == d.kind + '_' + u + '_' + d.itemId
             && sbItemCollection(d.kind) != ''
             && isStr('title') && d.title.size() <= 500
@@ -1765,11 +1764,9 @@ service cloud.firestore {
         function sbItemMember(uid) {
           return sbItemShare().originalAuthor == uid || uid in sbItemShare().get('participants', {});
         }
-        // This share instance's copy: its createdNonce, or (previous-release tabs, one release only) no nonce
-        // and published after this share was made. Re-tighten to the nonce alone afterwards.
+        // This share instance's copy carries its createdNonce (neither has one on a share made before nonces).
         function sbItemNonceOk(sb) {
-          return existing().get('shareNonce', null) == sb.get('createdNonce', null)
-            || (!('shareNonce' in existing()) && existing().get('publishedAt', 0) >= sb.get('sharedAt', 0));
+          return existing().get('shareNonce', null) == sb.get('createdNonce', null);
         }
         // The owner must still belong and the copy must be this instance's, so a share recreated at an
         // old id can't read copies the deleted share left behind. Its owner always reads it, to overwrite it.
@@ -3603,7 +3600,7 @@ service cloud.firestore {
         }
 
         // Student status moves: answering (to in-progress), turning in with exactly
-        // one more attempt, a retake (completed -> joined, answers cleared) under the
+        // one more attempt, a retake (completed -> joined, answers and the published key cleared) under the
         // cap, or resuming a teacher unlock. Never completed -> completed.
         // Only the turn-in moves the attempt count.
         function statusMoveOk(e, d, limit, s) {
@@ -3614,7 +3611,7 @@ service cloud.firestore {
                  (to == 'completed' && from != 'completed' && d.get('completedAttempts', 0) == done + 1 &&
                   nearServerNow(d.get('submittedAt', null)) && d.get('unlocked', false) == false) ||
                  (to == 'joined' && from == 'completed' && d.get('answers', []).size() == 0 &&
-                  d.get('score', null) == null &&
+                  d.get('score', null) == null && keyGone(d) &&
                   (d.get('attemptStartedAt', null) == request.time || !timedRun(s)) &&
                   // Blank retakes the server dropped (discardedAttempts) still used a slot.
                   (limit == null || (done + e.get('discardedAttempts', 0) < limit && limit > 1)));
@@ -3851,8 +3848,9 @@ service cloud.firestore {
            // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
            (!k.hasAny(['profileBlocked']) || incoming().get('profileBlocked', null) in [true, null]) &&
            // Only a retake (completed -> joined) strips the key, grades, picks and added time, re-adds none, and the override keeps everything else.
+           // statusMoveOk's retake branch runs keyGone for every retake, so this clause skips it (expression limit).
            (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'grading', 'countedChoices', 'supportRun']) ||
-            (re && keyGone(request.resource.data) &&
+            (re &&
              // Grades, picks and added time a retake touches are deleted, never written.
              !k.intersection(['grading', 'countedChoices', 'supportRun'].toSet()).hasAny(request.resource.data.keys()) &&
              // A missing or non-map override errors in diff(), which denies.

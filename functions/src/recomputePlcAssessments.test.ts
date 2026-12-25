@@ -18,7 +18,6 @@ vi.mock('firebase-functions/logger', () => ({
 }));
 
 import {
-  isSingleDocId,
   liveVideoResponseData,
   parseCompletedResponse,
   parseLocalizedFibAnswers,
@@ -34,6 +33,7 @@ import {
 import { activePlcMemberUids } from './plcActiveMembers';
 import { AGGREGATE_SCHEMA_VERSION } from './plcAssessmentMath';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
+import { isDocumentId } from './utils/ids';
 
 type Db = Parameters<typeof runRecomputePlcAssessments>[0];
 
@@ -279,6 +279,24 @@ describe('parseCompletedResponse manual grades', () => {
       parseCompletedResponse({ completedAt: 1, answers: [], grading })
         .manualGrades
     ).toEqual({ q2: { pointsAwarded: 1, scoredCriterionIds: [] } });
+  });
+
+  it('lists excused primary slots so a blank there is not a zero', () => {
+    const parsed = parseCompletedResponse({
+      answers: [],
+      grading: {
+        q1: { pointsAwarded: 0, excused: true },
+        'q2::addendum': { pointsAwarded: 0, excused: true },
+        q3: { pointsAwarded: 1 },
+      },
+    });
+    expect(parsed.excusedQuestionIds).toEqual(['q1']);
+    expect(
+      parseCompletedResponse({
+        answers: [],
+        grading: { q3: { pointsAwarded: 1 } },
+      })
+    ).not.toHaveProperty('excusedQuestionIds');
   });
 
   it('drops a video short-answer mark left from an earlier attempt', () => {
@@ -1285,11 +1303,11 @@ describe('recomputeOnePlcAssessment assignmentId check', () => {
   });
 });
 
-describe('isSingleDocId', () => {
+describe('isDocumentId', () => {
   it('accepts one document id and refuses paths and reserved ids', () => {
-    expect(isSingleDocId('set-1')).toBe(true);
+    expect(isDocumentId('set-1')).toBe(true);
     for (const bad of ['', 'x/y', 'x//y', '__x__', '.', '..', 'a'.repeat(1501)])
-      expect(isSingleDocId(bad)).toBe(false);
+      expect(isDocumentId(bad)).toBe(false);
   });
 });
 

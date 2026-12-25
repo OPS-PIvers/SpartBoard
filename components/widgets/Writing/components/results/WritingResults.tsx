@@ -37,14 +37,12 @@ import type { StudentResultsActions } from '@/components/widgets/QuizWidget/comp
 export const WritingResults: React.FC<{
   sessionId: string;
   onBack: () => void;
-  pageViews?: React.ReactNode;
   initialClass?: string | null;
   onClassChange?: (classKey: string | null) => void;
   gradeStudentUid?: string;
 }> = ({
   sessionId,
   onBack,
-  pageViews,
   initialClass = null,
   onClassChange,
   gradeStudentUid,
@@ -196,7 +194,6 @@ export const WritingResults: React.FC<{
         onGrade={setGrading}
         sheet={sheet}
         canExport={responses.length > 0}
-        pageViews={pageViews}
         classControls={
           classKeys.length > 1 ? (
             <ClassPicker

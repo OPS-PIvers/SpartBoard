@@ -3826,14 +3826,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
     expect(findSessionSet().mediaResponseEnabled).toBeUndefined();
   });
 
-  it('never writes a quiz assignment_index entry, even when settings.plc is set', async () => {
-    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
-    await act(async () => {
-      await result.current.createAssignment(QUIZ, plcSettings());
-    });
-    expect(writePlcAssignmentIndexEntryMock).not.toHaveBeenCalled();
-  });
-
   it('does NOT write an index entry when settings.plc is absent (solo assignment)', async () => {
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
     await act(async () => {

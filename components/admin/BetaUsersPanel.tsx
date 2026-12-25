@@ -9,7 +9,6 @@ interface BetaUsersPanelProps {
   betaUsers: string[];
   onChange: (betaUsers: string[]) => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
-  variant?: 'card' | 'expanded';
   kind?: 'beta' | 'excluded';
 }
 
@@ -39,7 +38,6 @@ export const BetaUsersPanel: React.FC<BetaUsersPanelProps> = ({
   betaUsers,
   onChange,
   showMessage,
-  variant = 'card',
   kind = 'beta',
 }) => {
   const text = KIND_TEXT[kind];
@@ -62,23 +60,20 @@ export const BetaUsersPanel: React.FC<BetaUsersPanelProps> = ({
     return true;
   };
 
-  const containerClass = variant === 'card' ? 'mb-3' : 'p-4 bg-blue-50/50';
-  const itemClass =
-    variant === 'card'
-      ? 'flex items-center justify-between p-2 bg-blue-50 rounded-lg'
-      : 'flex items-center justify-between p-2 bg-white rounded-lg border border-blue-100';
-
   return (
-    <div className={containerClass}>
+    <div className="p-4 bg-blue-50/50">
       <label className="text-sm font-medium text-slate-700 mb-2 block">
         {text.title}
       </label>
       {text.hint && (
         <p className="text-xs text-slate-500 -mt-1 mb-2">{text.hint}</p>
       )}
-      <div className={`space-y-2 ${variant === 'expanded' ? 'max-w-md' : ''}`}>
+      <div className="space-y-2 max-w-md">
         {betaUsers.map((email) => (
-          <div key={email} className={itemClass}>
+          <div
+            key={email}
+            className="flex items-center justify-between p-2 bg-white rounded-lg border border-blue-100"
+          >
             <span className="text-sm text-slate-700">{email}</span>
             <button
               onClick={() => onChange(betaUsers.filter((e) => e !== email))}

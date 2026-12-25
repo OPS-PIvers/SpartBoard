@@ -14,7 +14,14 @@ import type { PathReport as Report } from '@/config/professionalLearningReports'
 
 const render = (ui: ReactElement) =>
   rtlRender(
-    <AuthContext.Provider value={{ ensureGoogleScope: mocks.scope } as never}>
+    <AuthContext.Provider
+      value={
+        {
+          ensureGoogleScope: mocks.scope,
+          canAccessFeature: () => false,
+        } as never
+      }
+    >
       {ui}
     </AuthContext.Provider>
   );
@@ -69,7 +76,6 @@ describe('PathReport', () => {
         path={path}
         modules={modules}
         config={{ positions: [{ id: 'para', name: 'Para' }], tags: [] }}
-        onClose={vi.fn()}
       />
     );
     expect(await screen.findByText('6 of 7 finished')).toBeTruthy();

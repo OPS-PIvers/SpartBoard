@@ -1,7 +1,15 @@
 import React, { useMemo } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
-import { WidgetData, ChecklistConfig, ChecklistItem } from '@/types';
+import { WidgetData, ChecklistConfig } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { useWidgetRoster } from '@/components/common/useWidgetRoster';
+import { checklistStudents } from '@/components/widgets/Checklist/checklistStudents';
+import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
+import { rosterGroupMemberIds } from '@/utils/rosterGroups';
+import {
+  checklistCompletion,
+  remoteChecklistRows,
+} from './remoteChecklistRows';
 
 interface RemoteChecklistControlProps {
   widget: WidgetData;
@@ -13,30 +21,34 @@ export const RemoteChecklistControl: React.FC<RemoteChecklistControlProps> = ({
   updateWidget,
 }) => {
   const config = widget.config as ChecklistConfig;
-  const items: ChecklistItem[] = config.items ?? [];
-
-  const toggleItem = (itemId: string) => {
-    const updated = items.map((item) =>
-      item.id === itemId ? { ...item, completed: !item.completed } : item
-    );
-    updateWidget(widget.id, { config: { ...config, items: updated } });
-  };
-
-  const resetAll = () => {
-    const updated = items.map((item) => ({ ...item, completed: false }));
-    updateWidget(widget.id, { config: { ...config, items: updated } });
-  };
-
-  const checkAll = () => {
-    const updated = items.map((item) => ({ ...item, completed: true }));
-    updateWidget(widget.id, { config: { ...config, items: updated } });
-  };
-
-  const completedCount = useMemo(
+  const roster = useWidgetRoster(widget).roster;
+  const rosterGroupsEnabled = useRosterGroupsGate();
+  const students = useMemo(
     () =>
-      (config.items ?? []).reduce((acc, i) => acc + (i.completed ? 1 : 0), 0),
-    [config.items]
+      checklistStudents(
+        config,
+        roster?.students ?? null,
+        roster
+          ? rosterGroupMemberIds(
+              roster,
+              config.rosterPoolGroupId ?? null,
+              rosterGroupsEnabled
+            )
+          : null
+      ),
+    [config, roster, rosterGroupsEnabled]
   );
+  const items = remoteChecklistRows(config, students);
+  const completedCount = items.filter((i) => i.completed).length;
+
+  const mark = (isDone: (id: string, was: boolean) => boolean) =>
+    updateWidget(widget.id, {
+      config: { ...config, ...checklistCompletion(config, isDone, students) },
+    });
+  const toggleItem = (itemId: string) =>
+    mark((id, was) => (id === itemId ? !was : was));
+  const resetAll = () => mark(() => false);
+  const checkAll = () => mark(() => true);
 
   return (
     <div className="flex flex-col h-full">
@@ -70,7 +82,9 @@ export const RemoteChecklistControl: React.FC<RemoteChecklistControlProps> = ({
 
       {items.length === 0 ? (
         <div className="flex-1 flex items-center justify-center text-white/30 text-sm italic">
-          No items — add them in the widget settings.
+          {config.mode === 'roster'
+            ? 'No students. Select a class in the widget settings.'
+            : 'No items. Add them in the widget settings.'}
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2">

@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  parseQuestionLines,
-  isTrueFalse,
-} from '@/utils/quizDocumentImport/parseQuestions';
+import { parseQuestionLines } from '@/utils/quizDocumentImport/parseQuestions';
 import type { DocLine } from '@/utils/quizDocumentImport/types';
 
 const lines = (text: string): DocLine[] =>
@@ -139,7 +136,7 @@ A. True
 B. False`)
     );
     expect(q.type).toBe('MC');
-    expect(isTrueFalse(q)).toBe(true);
+    expect(q.options.map((o) => o.text)).toEqual(['True', 'False']);
   });
 
   it('warns when only one option was found', () => {

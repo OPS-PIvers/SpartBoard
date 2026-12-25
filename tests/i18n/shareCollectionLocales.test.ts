@@ -60,10 +60,6 @@ function getShareCollection(
 }
 
 describe('EN locale — shareCollection baseline', () => {
-  it('has a shareCollection section', () => {
-    expect(en).toHaveProperty('shareCollection');
-  });
-
   it('has all required shareCollection keys', () => {
     const sc = en.shareCollection;
     for (const key of REQUIRED_KEYS) {
@@ -81,13 +77,6 @@ describe.each([
 ])('$code locale — shareCollection parity with EN', ({ code, locale }) => {
   const sc = getShareCollection(locale);
   const enSc = en.shareCollection;
-
-  it(`${code}: has a shareCollection section`, () => {
-    expect(
-      locale,
-      `${code}.shareCollection section is entirely missing`
-    ).toHaveProperty('shareCollection');
-  });
 
   it(`${code}: has all required shareCollection keys`, () => {
     for (const key of REQUIRED_KEYS) {

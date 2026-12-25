@@ -28,13 +28,15 @@ export function computeDokStats(
   questions: QuizQuestion[],
   responses: QuizResponse[],
   cutoffs: MasteryCutoffs,
-  fibGrading?: FibGradingContext | null
+  fibGrading?: FibGradingContext | null,
+  unshown?: ReadonlySet<string>
 ): QuizTargetStats {
   const stats = computeTargetStats(
     questionsTaggedByDok(questions),
     responses,
     cutoffs,
-    fibGrading
+    fibGrading,
+    unshown
   );
   return {
     ...stats,

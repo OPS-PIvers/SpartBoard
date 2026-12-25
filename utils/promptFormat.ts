@@ -7,7 +7,6 @@ export type PromptLine =
   | { kind: 'bullet'; text: string }
   | { kind: 'number'; n: number; text: string };
 
-export const PROMPT_BULLET = '• ';
 const BULLET_RE = /^• (.*)$/;
 const NUMBER_RE = /^(\d{1,3})\. (.*)$/;
 const MARKS: { mark: string; tags: PromptFormatTag[] }[] = [

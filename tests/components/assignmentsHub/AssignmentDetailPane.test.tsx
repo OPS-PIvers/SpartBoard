@@ -111,7 +111,6 @@ describe('AssignmentDetailPane — D3 edit-in-place', () => {
     ).mockReturnValue({
       saveEdit: mockSaveEdit,
       closeNow: mockCloseNow,
-      toTargetingValue: vi.fn(),
     });
   });
 
@@ -337,7 +336,6 @@ describe('AssignmentDetailPane — row switch mid-save', () => {
     ).mockReturnValue({
       saveEdit: mockSaveEdit,
       closeNow: mockCloseNow,
-      toTargetingValue: vi.fn(),
     });
   });
 
@@ -471,7 +469,6 @@ describe('AssignmentDetailPane — Schoology section resolution', () => {
     ).mockReturnValue({
       saveEdit: mockSaveEdit,
       closeNow: mockCloseNow,
-      toTargetingValue: vi.fn(),
     });
   });
 
@@ -549,7 +546,6 @@ describe('AssignmentDetailPane — PLC results sharing (D12)', () => {
     ).mockReturnValue({
       saveEdit: mockSaveEdit,
       closeNow: mockCloseNow,
-      toTargetingValue: vi.fn(),
     });
   });
 
@@ -633,7 +629,6 @@ describe('AssignmentDetailPane — pseudonym loading state', () => {
     ).mockReturnValue({
       saveEdit: mockSaveEdit,
       closeNow: mockCloseNow,
-      toTargetingValue: vi.fn(),
     });
   });
 
@@ -650,6 +645,9 @@ describe('AssignmentDetailPane — pseudonym loading state', () => {
     const { container } = render(<AssignmentDetailPane row={makeRow()} />);
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByText('Not started')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: makeRow().title })
+    ).toBeInTheDocument();
     expect(screen.queryByText('Student')).not.toBeInTheDocument();
   });
 

@@ -17,6 +17,7 @@ import {
   recordPinLoginMiss,
 } from './studentIdentity';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { stringsIn } from './utils/guards';
 
 const CLOSE_GRACE_MS = 120000;
 
@@ -41,9 +42,6 @@ interface ClaimCaller {
   uid: string;
   anonymous: boolean;
 }
-
-const strList = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
 const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 
@@ -109,7 +107,7 @@ export async function handleClaimPaperResponse(
     return { claimed: false, reason: 'session-not-found' };
   const s = sessionSnap.data() ?? {};
   const teacherUid = typeof s.teacherUid === 'string' ? s.teacherUid : '';
-  if (!teacherUid || strList(s.paperWrittenQuestionIds).length === 0) {
+  if (!teacherUid || stringsIn(s.paperWrittenQuestionIds).length === 0) {
     return { claimed: false, reason: 'not-hybrid' };
   }
   if ((s.mode ?? 'submissions') !== 'submissions') {
@@ -133,12 +131,12 @@ export async function handleClaimPaperResponse(
   if (s.periodAccess != null && s.accessMode === 'assessment') {
     return { claimed: false, reason: 'assessment' };
   }
-  const periodNames = strList(s.periodNames);
+  const periodNames = stringsIn(s.periodNames);
   if (periodNames.length > 0 && !periodNames.includes(period)) {
     return { claimed: false, reason: 'period' };
   }
-  const rosterIds = strList(s.rosterIds);
-  const pinOpen = strList(s.classIds).length === 0;
+  const rosterIds = stringsIn(s.rosterIds);
+  const pinOpen = stringsIn(s.classIds).length === 0;
   if (!pinOpen && encodeResponseKeySegment(pin).replace(/_/g, '').length >= 6) {
     return { claimed: false, reason: 'pin-login-required' };
   }
@@ -151,7 +149,7 @@ export async function handleClaimPaperResponse(
   const retiredData = retired.exists ? (retired.data() ?? {}) : null;
   const isRetired =
     retiredData !== null &&
-    (strList(retiredData.rosterIds).some((id) => rosterIds.includes(id)) ||
+    (stringsIn(retiredData.rosterIds).some((id) => rosterIds.includes(id)) ||
       (typeof retiredData.rosterId === 'string' &&
         rosterIds.includes(retiredData.rosterId)));
   const periodAccess =

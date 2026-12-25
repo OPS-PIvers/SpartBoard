@@ -2,16 +2,17 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { isRecord } from './miniAppGrading';
+
 import {
   isHiddenOverride,
   resultForSubmission,
   type MiniAppScoreVisibility,
 } from './miniAppPublish';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { isRecord } from './utils/guards';
+import { isShortId } from './utils/ids';
 
 const SESSIONS = 'mini_app_sessions';
-const MAX_ID_LENGTH = 128;
 const MAX_KEYS = 200;
 const SHOWN_LEVELS: readonly Exclude<MiniAppScoreVisibility, 'none'>[] = [
   'score-only',
@@ -28,25 +29,19 @@ export type StudentResultsAction =
   | { action: 'hide' }
   | { action: 'clear' };
 
-const validId = (v: unknown): v is string =>
-  typeof v === 'string' &&
-  v.length > 0 &&
-  v.length <= MAX_ID_LENGTH &&
-  !v.includes('/');
-
 export function parseStudentResultsInput(raw: unknown): {
   sessionId: string;
   keys: string[];
 } & StudentResultsAction {
   const data = isRecord(raw) ? raw : {};
-  if (!validId(data.sessionId))
+  if (!isShortId(data.sessionId))
     throw new HttpsError('invalid-argument', 'sessionId is required.');
   const keys = data.keys;
   if (
     !Array.isArray(keys) ||
     keys.length === 0 ||
     keys.length > MAX_KEYS ||
-    !keys.every(validId)
+    !keys.every(isShortId)
   )
     throw new HttpsError('invalid-argument', 'keys are not valid.');
   const base = { sessionId: data.sessionId, keys: [...new Set(keys)] };

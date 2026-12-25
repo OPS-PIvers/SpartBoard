@@ -41,6 +41,7 @@ describe('useFirstRun', () => {
     };
     expect(renderHook(() => useFirstRun()).result.current).toEqual({
       welcomePending: true,
+      starterBoardPending: false,
       quiet: true,
       firstRun: true,
     });
@@ -56,6 +57,29 @@ describe('useFirstRun', () => {
       .current;
     expect(welcomePending).toBe(false);
     expect(quiet).toBe(false);
+  });
+
+  it('offers the starter board only in the first week', () => {
+    h.progress = {
+      finished: {},
+      starterBoard: 'pending',
+      firstSignInAt: Date.now() - 1000,
+    };
+    expect(
+      renderHook(() => useFirstRun()).result.current.starterBoardPending
+    ).toBe(true);
+    h.progress = { ...h.progress, firstSignInAt: Date.now() - QUIET_START_MS };
+    expect(
+      renderHook(() => useFirstRun()).result.current.starterBoardPending
+    ).toBe(false);
+    h.progress = {
+      finished: {},
+      starterBoard: 'done',
+      firstSignInAt: Date.now() - 1000,
+    };
+    expect(
+      renderHook(() => useFirstRun()).result.current.starterBoardPending
+    ).toBe(false);
   });
 
   it('holds alerts while the doc loads', () => {

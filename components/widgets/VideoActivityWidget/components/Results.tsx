@@ -19,7 +19,6 @@ import {
   PenLine,
 } from 'lucide-react';
 import {
-  PlcLinkage,
   QuizQuestion,
   StudentTargetRef,
   VideoActivityQuestion,
@@ -145,9 +144,7 @@ interface ResultsProps {
   initialClass?: string;
   onClassChange?: (name: string) => void;
   onBack: () => void;
-  plc?: PlcLinkage;
   onAssignMakeUp?: (targetStudents: StudentTargetRef[]) => void;
-  pageViews?: React.ReactNode;
   gradeStudentUid?: string;
 }
 
@@ -163,9 +160,7 @@ export const Results: React.FC<ResultsProps> = ({
   initialClass = '',
   onClassChange,
   onBack,
-  plc: _plc,
   onAssignMakeUp,
-  pageViews,
   gradeStudentUid,
 }) => {
   const outward = useViewAsOutward();
@@ -677,7 +672,6 @@ export const Results: React.FC<ResultsProps> = ({
         }
         status={session.status === 'ended' ? 'ended' : 'live'}
         label={session.status === 'ended' ? 'Results' : undefined}
-        hidePill={!!pageViews}
         accent={LIBRARY_HEADER_ACCENTS['video-activity']}
         onBack={() =>
           activeTab === 'overview' ? onBack() : setActiveTab('overview')
@@ -685,7 +679,6 @@ export const Results: React.FC<ResultsProps> = ({
         backAnchor={tourAttr('video-activity.results-back')}
         actions={toolColumnPush.dialog}
       />
-      {activeTab === 'overview' && pageViews}
 
       {session.launchedBy && (
         <div

@@ -1,3 +1,7 @@
+import { MonitorClose } from '@/components/common/library/assigned/MonitorClose';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { WRITING_CLASS_COLLECTIONS } from './utils/writingClassLifecycle';
+import { useWritingLifecycle } from './utils/useWritingLifecycle';
 import React, { use } from 'react';
 import {
   AssignmentPageIntentContext,
@@ -12,37 +16,6 @@ import { WritingManager } from './components/WritingManager';
 import { WritingMonitor } from './components/monitor/WritingMonitor';
 import { WritingResults } from './components/results/WritingResults';
 import { useResultsClass } from '@/components/common/library/assigned/resultsClass';
-import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
-
-const usePageViews = (
-  widget: WidgetData,
-  sessionId: string,
-  current: 'students' | 'results'
-): React.ReactNode => {
-  const { canAccessFeature } = useAuth();
-  const { updateWidget } = useDashboard();
-  if (!canAccessFeature('assignment-page')) return undefined;
-  const {
-    monitorSessionId: _m,
-    resultsSessionId: _r,
-    ...rest
-  } = widget.config as WritingConfig;
-  return (
-    <AssignmentPageViews
-      view={current}
-      onView={(next) => {
-        if (next === current) return;
-        updateWidget(widget.id, {
-          config:
-            next === 'students'
-              ? { ...rest, view: 'monitor', monitorSessionId: sessionId }
-              : { ...rest, view: 'results', resultsSessionId: sessionId },
-        });
-      }}
-      tourWidgetType="writing"
-    />
-  );
-};
 
 const WritingMonitorView: React.FC<{
   widget: WidgetData;
@@ -54,25 +27,37 @@ const WritingMonitorView: React.FC<{
   const { records } = useWritingAssignmentSessions(user?.uid);
   const { monitorSessionId: _closed, ...config } =
     widget.config as WritingConfig;
-  const pageViews = usePageViews(widget, sessionId, 'students');
+  const { lifecycle } = useWritingLifecycle();
+  const record = records.find((r) => r.id === sessionId);
+  const name = record?.title.trim() ?? '';
+  const title = name === '' ? 'Untitled writing assignment' : name;
+  const back = () =>
+    updateWidget(widget.id, {
+      config: { ...config, view: 'manager' },
+    });
   return (
-    <WritingMonitor
-      sessionId={sessionId}
-      record={records.find((r) => r.id === sessionId)}
-      showWordCounts={config.monitorShowWordCounts ?? false}
-      onShowWordCounts={(on) =>
-        updateWidget(widget.id, {
-          config: { ...widget.config, monitorShowWordCounts: on },
-        })
-      }
-      onBack={() =>
-        updateWidget(widget.id, {
-          config: { ...config, view: 'manager' },
-        })
-      }
-      pageViews={pageViews}
-      initialClass={initialClass}
-    />
+    <MonitorClose
+      kind="writing"
+      run={record}
+      title={title}
+      accent={LIBRARY_HEADER_ACCENTS.writing}
+      collections={WRITING_CLASS_COLLECTIONS}
+      lifecycle={lifecycle}
+      onClosed={back}
+    >
+      <WritingMonitor
+        sessionId={sessionId}
+        record={record}
+        showWordCounts={config.monitorShowWordCounts ?? false}
+        onShowWordCounts={(on) =>
+          updateWidget(widget.id, {
+            config: { ...widget.config, monitorShowWordCounts: on },
+          })
+        }
+        onBack={back}
+        initialClass={initialClass}
+      />
+    </MonitorClose>
   );
 };
 
@@ -84,10 +69,8 @@ const WritingResultsFace: React.FC<{
 }> = ({ widget, sessionId, initialClass, onClassChange }) => {
   const { updateWidget } = useDashboard();
   const config = widget.config as WritingConfig;
-  const pageViews = usePageViews(widget, sessionId, 'results');
   return (
     <WritingResults
-      pageViews={pageViews}
       sessionId={sessionId}
       initialClass={initialClass}
       onClassChange={onClassChange}

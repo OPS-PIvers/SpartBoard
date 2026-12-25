@@ -1,4 +1,4 @@
-import { writingSettings } from '@/components/common/library/assigned/assignmentSettings';
+import { useWritingLifecycle } from '../utils/useWritingLifecycle';
 import { heldOf } from '@/utils/assignedStatus';
 import React, {
   Suspense,
@@ -40,20 +40,16 @@ import {
   type ClassActionKind,
   mainActionLabel,
 } from '@/components/common/library/assigned';
-import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
-import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
+import { AssignedHome } from '@/components/common/library/assigned/AssignedHome';
+import { AssignedHomeRow } from '@/components/common/library/assigned/AssignedHomeRow';
 import { todaysBell } from '@/hooks/usePeriodAccess';
+import { usePageVisible } from '@/hooks/usePageVisible';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import {
   restoreRun,
   useAssignmentClassActions,
-  type AssignmentLifecycle,
 } from '@/hooks/useAssignmentClassActions';
-import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
-import {
-  WRITING_CLASS_COLLECTIONS,
-  writingLifecycle,
-} from '../utils/writingClassLifecycle';
+import { WRITING_CLASS_COLLECTIONS } from '../utils/writingClassLifecycle';
 import { writingAssignedInput } from '@/utils/assignedAdapters';
 import {
   deriveAssignedStatus,
@@ -67,7 +63,7 @@ import {
   WritingAssignedFixture,
   type WritingClassCounts,
 } from './writingAssignedFixture';
-import { useGrading, useSessionRules } from './writingAssignedRules';
+import { useGrading } from './writingAssignedRules';
 import { useHeldTurnedIn } from './writingAssignedHeld';
 import {
   AssignedCountsRequest,
@@ -79,20 +75,6 @@ const WritingAssignmentSettings = lazy(() =>
     default: m.WritingAssignmentSettings,
   }))
 );
-
-function useWritingLifecycle(): {
-  uid: string;
-  lifecycle: AssignmentLifecycle;
-} {
-  const { user } = useAuth();
-  const { setAssignmentTargets } = useSetAssignmentTargets();
-  const uid = user?.uid ?? '';
-  const lifecycle = useMemo(
-    () => writingLifecycle(uid, { setAssignmentTargets }),
-    [uid, setAssignmentTargets]
-  );
-  return { uid, lifecycle };
-}
 
 export interface WritingAssignedHandlers {
   onMonitor: (r: WritingAssignmentRecord, classKey?: string | null) => void;
@@ -106,7 +88,7 @@ interface WritingAssignedTabProps extends WritingAssignedHandlers {
   rosters: ClassRoster[];
   pinnedId?: string | null;
   onBulkDelete?: (records: WritingAssignmentRecord[]) => Promise<number>;
-  split?: boolean;
+  page?: boolean;
 }
 
 const TICK_MS = 30_000;
@@ -128,14 +110,15 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
     () => new Map<string, { sig: string; at: number }>()
   );
   const [tick, setTick] = useState(0);
-  const active = !fixture && records.length > 0;
+  const visible = usePageVisible();
+  const active = !fixture && visible && records.length > 0;
   useEffect(() => {
     if (!active) return undefined;
     const t = setInterval(() => setTick((n) => n + 1), COUNT_MS);
     return () => clearInterval(t);
   }, [active]);
   useEffect(() => {
-    if (fixture) return;
+    if (fixture || !visible) return;
     const now = Date.now();
     for (const r of records) {
       const sig = JSON.stringify([
@@ -187,7 +170,7 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
     }
     // byId is read only to see which ended rows still wait; tick drives the minute recount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fixture, records, tick, fetched]);
+  }, [fixture, visible, records, tick, fetched]);
   return fixture?.counts ?? byId;
 }
 
@@ -217,7 +200,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   rosters,
   pinnedId,
   onBulkDelete,
-  split,
+  page,
   ...handlers
 }) => {
   const { featurePermissions } = useAuth();
@@ -340,28 +323,25 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
       ? pinned.id
       : null;
 
-  if (split)
+  if (page)
     return (
       <AssignedCountsRequest.Provider value={askCounts}>
-        <AssignedSplitTab<RowModel>
+        <AssignedHome<RowModel>
           rows={rows}
           titleOf={writingTitleOf}
           rosters={rosters}
           now={now}
           loading={loading}
-          kindLabel="Assignment"
-          searchPlaceholder="Search writing"
           emptyTitle="Nothing assigned yet"
           emptySub="Assign one from the Library."
           tourWidgetType="writing"
-          host={(row, index, classKey) => (
+          host={(row) => (
             <WritingAssignedRowHost
-              key={`${row.id}:${classKey ?? ''}`}
               row={row}
-              index={index}
+              index={0}
               now={now}
               rosters={rosters}
-              classKey={classKey}
+              asPage
               {...handlers}
             />
           )}
@@ -450,7 +430,7 @@ interface RowHostProps extends WritingAssignedHandlers {
   index: number;
   now: number;
   rosters: ClassRoster[];
-  classKey?: string | null;
+  asPage?: boolean;
 }
 
 const writingTitleOf = (r: RowModel) =>
@@ -464,11 +444,10 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
   onMonitor,
   onResults,
   onDelete,
-  classKey,
+  asPage = false,
 }) => {
   const { record: r, status, needsGrading, bells, picked } = row;
-  const split = classKey !== undefined;
-  const rules = useSessionRules(split && classKey == null ? r.id : null);
+  const page = asPage;
   const { addToast } = useDashboard();
   const { uid, lifecycle } = useWritingLifecycle();
   const actions = useAssignmentClassActions(
@@ -499,7 +478,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        if (split && r.periodAccess) return setMakeUp({ key });
+        if (page && r.periodAccess) return setMakeUp({ key });
         if (key == null)
           return withUndo(() => actions.closeAll(), `${title} is closed.`);
         return void exec(() => actions.closeClass(key));
@@ -585,11 +564,11 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
     published: false,
     onCloseAll: () =>
       withUndo(() => actions.closeAll(), `${title} is closed for all classes.`),
-    onMoveToDone: split
+    onMoveToDone: page
       ? undefined
       : () =>
           withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
-    page: split,
+    page,
     onReopen: () => setReopening(true),
     tourWidgetType: 'writing',
     busy,
@@ -632,28 +611,25 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
     </Suspense>
   );
 
-  if (split)
+  if (page)
     return (
       <>
         {reopenDialog}
         {settingsDialog}
         {makeUpDialog}
-        <AssignedSplitRows
+        <AssignedHomeRow
           assignment={r}
           title={title}
           status={status}
           now={now}
-          classKey={classKey}
-          index={index}
           tourWidgetType="writing"
-          viewOnly={false}
           busy={busy}
           canPause
+          closesInMonitor={Object.keys(r.periodAccess ?? {}).length > 0}
           onMonitor={(key) => onMonitor(r, key)}
           onResults={(key) => onResults(r, key)}
           gradeCount={needsGrading}
           onClassAction={onClassAction}
-          settings={classKey == null ? writingSettings(r, rules) : undefined}
           menuActions={menuActions}
           held={
             status.line.kind === 'students-scheduled'

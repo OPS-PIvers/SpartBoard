@@ -12,8 +12,7 @@ import {
 } from './config';
 import { ALLOWED_ORIGINS } from '../classlinkShared';
 import { listLineItems } from './lineItems';
-import { oneRosterUidsByUniqueEmail } from './classlinkBridge';
-import { readTeacherLink } from './courseLinkStore';
+import { readTeacherLink, isActiveInstructor } from './courseLinkStore';
 import { isGlobalFeatureGranted } from '../featureGrant';
 import {
   UNLAUNCHED_MIN_REMAINING_MS,
@@ -40,27 +39,20 @@ import { fetchCompleteNrpsMembers, fetchNrpsMembers } from './nrps';
 import { ltiStudentUid } from './identity';
 import { LTI_IDENTITY_BRIDGE_COLLECTION } from './classlinkBridge';
 import {
-  QUIZ_SESSIONS_COLLECTION,
-  VIDEO_ACTIVITY_SESSIONS_COLLECTION,
   LTI_SESSION_MEMBERSHIPS_COLLECTION,
   type LtiSessionKind,
   contextOwnedBy,
+  sessionCollectionForKind,
 } from './nrpsStore';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { isDistrictTeacher } from './teacherAuth';
-import { isActiveInstructor } from './courseLinkStore';
 import { safeErr } from '../safeLog';
 import {
   finalScorePushPlan,
   parseScopeUids,
   wantsFinalScores,
 } from '../gradebook/finalScorePush';
-
-function sessionCollectionForKind(kind: LtiSessionKind): string {
-  return kind === 'va'
-    ? VIDEO_ACTIVITY_SESSIONS_COLLECTION
-    : QUIZ_SESSIONS_COLLECTION;
-}
+import { classlinkUidLookups } from './bridgedUids';
 
 const LTI_TOOL_PRIVATE_KEY = defineSecret('LTI_TOOL_PRIVATE_KEY');
 const STUDENT_PSEUDONYM_HMAC_SECRET = defineSecret(
@@ -229,28 +221,15 @@ function unlaunchedDeps(
     nrpsMembers: fetchCompleteNrpsMembers,
     listLineItems,
     subUid: (sub) => ltiStudentUid(sub, hmac),
-    bridgeUids: async (subUids) => {
-      const out = new Map<string, string>();
-      if (subUids.length === 0) return out;
-      const snaps = await db.getAll(
-        ...subUids.map((u) => db.doc(`${LTI_IDENTITY_BRIDGE_COLLECTION}/${u}`))
-      );
-      snaps.forEach((snap, i) => {
-        const uid = snap.data()?.classlinkUid as unknown;
-        if (typeof uid === 'string' && uid) out.set(subUids[i], uid);
-      });
-      return out;
-    },
-    oneRosterUids: (classId) =>
-      oneRosterUidsByUniqueEmail(
-        {
-          tenantUrl: CLASSLINK_TENANT_URL.value(),
-          clientId: CLASSLINK_CLIENT_ID.value(),
-          clientSecret: CLASSLINK_CLIENT_SECRET.value(),
-        },
-        classId,
-        hmac
-      ),
+    ...classlinkUidLookups(
+      db,
+      {
+        tenantUrl: CLASSLINK_TENANT_URL.value(),
+        clientId: CLASSLINK_CLIENT_ID.value(),
+        clientSecret: CLASSLINK_CLIENT_SECRET.value(),
+      },
+      hmac
+    ),
   };
 }
 

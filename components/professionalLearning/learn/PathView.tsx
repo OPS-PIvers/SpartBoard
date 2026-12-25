@@ -29,7 +29,6 @@ interface Props {
   facts: LearnerFacts;
   dueAt: number | null;
   now: number;
-  onClose: () => void;
   onOpenModule: (moduleId: string) => void;
 }
 

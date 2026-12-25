@@ -28,7 +28,6 @@ import { detachPlan } from '../seatingPlans';
 import {
   alignPieces,
   clampToRoom,
-  distributePieces,
   duplicatePieces,
   isSeatPiece,
   seatCapacity,
@@ -266,8 +265,6 @@ export function useSeatingEditor(widget: WidgetData) {
 
   const align = (m: AlignMode) =>
     commitRoom(alignPieces(furniture, selectedIds, m));
-  const distribute = (axis: 'x' | 'y') =>
-    commitRoom(distributePieces(furniture, selectedIds, axis));
 
   const updatePiece = (id: string, change: Partial<FurnitureItem>) =>
     commitRoom(
@@ -461,16 +458,6 @@ export function useSeatingEditor(widget: WidgetData) {
     }
   };
 
-  const removePhoto = async (studentId: string) => {
-    const s = allStudents.find((x) => x.id === studentId);
-    if (!s) return;
-    await photos
-      .remove(s.photoKey)
-      .catch(() =>
-        addToast('The photo could not be removed. Try again.', 'error')
-      );
-  };
-
   const randomTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(
     () => () => {
@@ -553,7 +540,6 @@ export function useSeatingEditor(widget: WidgetData) {
     roster,
     widgetRoster,
     noClass,
-    groupsOn,
     students,
     allStudents,
     unseated,
@@ -577,7 +563,6 @@ export function useSeatingEditor(widget: WidgetData) {
     rotateSelected,
     nudgeSelected,
     align,
-    distribute,
     updatePiece,
     setRoomSize,
     roomShape,
@@ -590,9 +575,7 @@ export function useSeatingEditor(widget: WidgetData) {
     shuffleAll,
     clearSeats,
     savePhoto,
-    removePhoto,
     pickRandom,
-    rules,
     addToast,
   };
 }

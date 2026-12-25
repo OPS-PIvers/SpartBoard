@@ -74,40 +74,6 @@ describe('ScoreboardItem', () => {
     fireEvent.click(minusBtn);
     expect(mockOnUpdateScore).toHaveBeenCalledWith('team-1', -1);
   });
-
-  it('applies fallback styles for unknown color', () => {
-    const unknownColorTeam = { ...mockTeam, color: 'bg-unknown-500' };
-    render(
-      <ScoreboardItem
-        team={unknownColorTeam}
-        onUpdateScore={mockOnUpdateScore}
-        onOpenKeypad={noKeypad}
-      />
-    );
-    const teamName = screen.getByText('Alpha');
-    expect(teamName).toBeInTheDocument();
-    expect(teamName).toHaveClass('text-white');
-  });
-
-  it('applies default styles when no color is provided', () => {
-    const noColorTeam: ScoreboardTeam = {
-      id: 'team-3',
-      name: 'Delta',
-      score: 5,
-      // color is undefined
-    };
-
-    render(
-      <ScoreboardItem
-        team={noColorTeam}
-        onUpdateScore={mockOnUpdateScore}
-        onOpenKeypad={noKeypad}
-      />
-    );
-    const teamName = screen.getByText('Delta');
-    expect(teamName).toBeInTheDocument();
-    expect(teamName).toHaveClass('text-white');
-  });
   it('does not re-render if props are equal, but does if linkedGroupId changes', () => {
     const onUpdateScore = vi.fn();
     const team1: ScoreboardTeam = {

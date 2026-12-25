@@ -1,7 +1,5 @@
 import { MaterialDefinition, MaterialsGlobalConfig } from '@/types';
 
-export const MATERIAL_ICON_FALLBACK = 'Package';
-
 export const BUILT_IN_MATERIALS: MaterialDefinition[] = [
   {
     id: 'computer',

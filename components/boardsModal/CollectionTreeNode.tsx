@@ -5,7 +5,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/core';
 import type { Collection, Dashboard } from '@/types';
 import { DropInsertionBar } from './DropInsertionBar';
 import { useDropMode } from './dropIndicator';
-import { openOnEnter } from './openOnEnter';
+import { openOnEnter } from '@/components/common/openOnEnter';
 
 interface CollectionTreeNodeProps {
   node: Collection;

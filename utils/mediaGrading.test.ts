@@ -5,7 +5,6 @@ import {
   gradingKey,
   isQuestionExcused,
   isSlotExcused,
-  parseGradingKey,
   questionPointsFor,
   readSlotGrade,
   resolveSlotState,
@@ -73,7 +72,7 @@ const GRADING_KEY_CONTRACT: [string, ArtifactSlot, string][] = [
   ['q1', 'addendum', 'q1::addendum'],
 ];
 
-describe('gradingKey / parseGradingKey', () => {
+describe('gradingKey', () => {
   it.each(GRADING_KEY_CONTRACT)(
     'agrees with the server contract for %s / %s',
     (questionId, slot, expected) => {
@@ -83,26 +82,11 @@ describe('gradingKey / parseGradingKey', () => {
 
   it('leaves the primary slot unsuffixed so old grades keep their meaning', () => {
     expect(gradingKey('q1', 'primary')).toBe('q1');
-    expect(parseGradingKey('q1')).toEqual({
-      questionId: 'q1',
-      slot: 'primary',
-    });
   });
 
-  it('round-trips the addendum slot', () => {
+  it('suffixes the addendum slot', () => {
     const key = gradingKey('q1', 'addendum');
     expect(key).toBe('q1::addendum');
-    expect(parseGradingKey(key)).toEqual({
-      questionId: 'q1',
-      slot: 'addendum',
-    });
-  });
-
-  it('treats a question id that itself contains :: as a primary key', () => {
-    expect(parseGradingKey('a::b')).toEqual({
-      questionId: 'a::b',
-      slot: 'primary',
-    });
   });
 
   it('reads a grade through the key helper', () => {

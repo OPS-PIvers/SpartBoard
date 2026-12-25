@@ -157,13 +157,6 @@ const isValidLegacyPath = (p: unknown): p is Path => {
   );
 };
 
-export const emptyDrawingConfig = (): MigratedDrawingConfig => ({
-  pages: [{ id: crypto.randomUUID(), objects: [], background: 'blank' }],
-  currentPage: 0,
-  activeTool: 'pen',
-  shapeFill: false,
-});
-
 export const nextZ = (objects: readonly DrawableObject[]): number => {
   if (objects.length === 0) return 0;
   let max = objects[0].z;

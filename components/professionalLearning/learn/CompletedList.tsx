@@ -5,6 +5,7 @@ import { PELSB_CATEGORIES } from '@/config/professionalLearningModules';
 import { matchesSearch } from '@/config/professionalLearning';
 import { ListFilterBar } from '../ListFilterBar';
 import { Button } from '@/components/common/Button';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { copyText } from '@/utils/copyText';
 import { logError } from '@/utils/logError';
 import { printHtmlDocument } from '@/utils/printHtmlDocument';
@@ -28,6 +29,7 @@ const RecordRow: React.FC<{
   record: LearningRecord;
   onOpen: (() => void) | null;
 }> = ({ record, onOpen }) => {
+  const framed = usePageFrame();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
@@ -82,7 +84,9 @@ const RecordRow: React.FC<{
   );
 
   return (
-    <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+    <li
+      className={`flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3 ${framed ? 'px-3' : 'px-4'}`}
+    >
       {onOpen ? (
         <button
           type="button"

@@ -45,9 +45,12 @@ vi.mock('@/components/widgets/QuizWidget/components/QuizMakeUp', () => ({
     classKey: string;
     classLabel: string;
     close: () => Promise<void>;
+    onDone: (closed: boolean) => void;
   }) => (
     <div role="dialog" aria-label={`Make-up ${p.classLabel} ${p.classKey}`}>
-      <button onClick={() => void p.close()}>Skip and close</button>
+      <button onClick={() => void p.close().then(() => p.onDone(true))}>
+        Skip and close
+      </button>
     </div>
   ),
 }));
@@ -166,12 +169,13 @@ const lifecycle = {
   reopenAssignment: vi.fn(() => Promise.resolve()),
 };
 
+const onBack = vi.fn();
 function renderAssigned(opts: {
   periodAccess?: Record<string, PeriodAccess>;
   periodNames: string[];
   status?: QuizSession['status'];
   assignedTab?: boolean;
-  pageViews?: boolean;
+  assignmentPage?: boolean;
   initialClass?: string | null;
 }) {
   const session = makeSession({
@@ -210,11 +214,11 @@ function renderAssigned(opts: {
       config={makeConfig({ periodNames: opts.periodNames })}
       rosters={rosters}
       onUpdateConfig={vi.fn()}
-      onBack={vi.fn()}
+      onBack={onBack}
       initialClass={opts.initialClass}
       assessmentOnly
       rosterTargets={{}}
-      pageViews={opts.pageViews ? <nav>Views</nav> : undefined}
+      assignmentPage={opts.assignmentPage}
       assignedTab={
         opts.assignedTab === false ? null : { assignment, lifecycle }
       }
@@ -292,12 +296,13 @@ describe('Quiz monitor on the Assigned tab', () => {
   });
 
   it('closes through the same make-up step as the list on the assignment page', async () => {
+    onBack.mockClear();
     renderAssigned({
       periodAccess: twoClasses(),
       periodNames: ['P1', 'P2'],
-      pageViews: true,
+      assignmentPage: true,
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Close P1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(
       await screen.findByRole('dialog', { name: 'Make-up P1 p1' })
     ).toBeInTheDocument();
@@ -307,6 +312,7 @@ describe('Quiz monitor on the Assigned tab', () => {
     await waitFor(() =>
       expect(classActions.closeClass).toHaveBeenCalledWith('p1')
     );
+    await waitFor(() => expect(onBack).toHaveBeenCalledOnce());
   });
 
   it('shows no class actions beside All classes', () => {

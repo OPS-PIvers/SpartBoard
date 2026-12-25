@@ -33,9 +33,10 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
+const flag = vi.hoisted(() => ({ framed: false }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
-    canAccessFeature: () => false,
+    canAccessFeature: (id: string) => id === 'page-frame' && flag.framed,
   }),
 }));
 
@@ -101,6 +102,7 @@ const renderHub = (over?: { plcs?: Plc[]; loading?: boolean }) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  flag.framed = false;
   setDirectory({});
 });
 
@@ -222,5 +224,60 @@ describe('PlcIndexHub — PLCs in my building directory', () => {
     );
 
     expect(screen.getByText('Ask to join')).not.toHaveAttribute('title');
+  });
+});
+
+describe('PlcIndexHub in the page frame', () => {
+  beforeEach(() => {
+    flag.framed = true;
+  });
+
+  const neighbor: PlcDirectoryEntry = {
+    id: 'd1',
+    name: 'Neighbor Science',
+    memberCount: 4,
+    orgId: 'org-1',
+    buildingId: 'bldg-1',
+  };
+
+  it('opens a team from its row and shows its details as plain text', () => {
+    renderHub({
+      plcs: [
+        makePlc({ id: 'p1', name: 'Led Team', memberUids: [USER_UID, 'x'] }),
+        makePlc({ id: 'p2', name: 'Other', leadUid: 'x' }),
+      ],
+    });
+    expect(
+      screen.getByRole('dialog', { name: 'My Teams' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('PLC · 2 members · Lead')).toBeInTheDocument();
+    expect(screen.getByText('PLC · 1 member')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Led Team'));
+    expect(mockSpaNavigate).toHaveBeenCalledWith('/plc/p1');
+  });
+
+  it('says once how to join a team in the building', () => {
+    setDirectory({ entries: [neighbor, { ...neighbor, id: 'd2' }] });
+    renderHub();
+    expect(
+      screen.getAllByText(`Ask a member to invite ${USER_EMAIL}.`)
+    ).toHaveLength(1);
+    expect(screen.queryByText('Ask to join')).not.toBeInTheDocument();
+  });
+
+  it('waits for your teams before showing the building list', () => {
+    setDirectory({ entries: [neighbor] });
+    renderHub({ loading: true });
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.queryByText('Teams in my building')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty and no-school messages', () => {
+    setDirectory({ orgId: null });
+    renderHub();
+    expect(screen.getByText('No teams yet')).toBeInTheDocument();
+    expect(
+      screen.getByText('Your account has no school yet.')
+    ).toBeInTheDocument();
   });
 });

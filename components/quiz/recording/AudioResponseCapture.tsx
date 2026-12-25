@@ -45,7 +45,8 @@ import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
-export type CommitState = 'idle' | 'committing' | 'retrying' | 'archive-failed';
+export type CommitState =
+  'idle' | 'committing' | 'retrying' | 'archive-failed' | 'not-saved';
 
 export interface AudioResponseCaptureProps {
   config: RecordingConfig;
@@ -53,7 +54,7 @@ export interface AudioResponseCaptureProps {
   noticeAckedAt: number | null;
   onAcknowledgeNotice: () => void;
   noticeRequired?: boolean;
-  onCommit: (take: AudioTake) => Promise<void>;
+  onCommit: (take: AudioTake, onSaved: () => void) => Promise<void>;
   onRetryUpload?: () => Promise<void>;
   onPrepExpired?: (expiry: RecordingConfig['prepExpiry']) => void;
   onCaptureUnavailable?: () => void;
@@ -122,13 +123,23 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
 
   const reviewOn = recordingReviewEnabled(config);
 
-  const commitInFlightRef = useRef<Promise<void> | null>(null);
+  const commitsInFlightRef = useRef(new Map<AudioTake, Promise<boolean>>());
+  const savedTakesRef = useRef(new WeakSet<AudioTake>());
+  const releaseTakeRef = useRef<(take: AudioTake) => void>(() => undefined);
   const commitTake = useCallback(
     (take: AudioTake) => {
       setCommitState('committing');
       const run = (async () => {
+        let saved = false;
+        const markSaved = () => {
+          if (saved) return;
+          saved = true;
+          savedTakesRef.current.add(take);
+          releaseTakeRef.current(take);
+        };
         try {
-          await onCommit(take);
+          await onCommit(take, markSaved);
+          markSaved();
           if (submittedUrlRef.current)
             URL.revokeObjectURL(submittedUrlRef.current);
           const url = URL.createObjectURL(take.blob);
@@ -136,12 +147,13 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
           setSubmitted({ url, durationMs: take.durationMs });
           setCommitState('idle');
         } catch {
-          setCommitState('archive-failed');
+          setCommitState(saved ? 'archive-failed' : 'not-saved');
         } finally {
-          commitInFlightRef.current = null;
+          commitsInFlightRef.current.delete(take);
         }
+        return saved;
       })();
-      commitInFlightRef.current = run;
+      commitsInFlightRef.current.set(take, run);
       return run;
     },
     [onCommit]
@@ -153,37 +165,49 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     onPrepExpired,
     onCaptureUnavailable,
     onTakeReady: reviewOn ? undefined : (take) => void commitTake(take),
+    holdTake: true,
     deps: recorderDeps,
     recovery,
   });
 
-  const { phase, commit, restore, discard } = recorder;
+  const { phase, take: heldTake, commit, restore, discard } = recorder;
   const [recoveredTake, setRecoveredTake] = useState(false);
+  useLayoutEffect(() => {
+    releaseTakeRef.current = (take) => {
+      setRecoveredTake(false);
+      commit(take);
+    };
+  });
 
-  const handleCommit = useCallback(async () => {
-    if (commitInFlightRef.current) return commitInFlightRef.current;
-    setRecoveredTake(false);
-    const take = commit();
-    if (!take) return;
-    return commitTake(take);
-  }, [commit, commitTake]);
+  const handleCommit = useCallback(async (): Promise<boolean> => {
+    if (!heldTake) return true;
+    const inFlight = commitsInFlightRef.current.get(heldTake);
+    if (inFlight) return inFlight;
+    if (savedTakesRef.current.has(heldTake)) return true;
+    return commitTake(heldTake);
+  }, [commitTake, heldTake]);
 
   const handleRedo = useCallback(() => {
     setRecoveredTake(false);
+    setCommitState('idle');
     addRedo();
     discard();
   }, [addRedo, discard]);
 
-  const canRecover = acknowledged && !takeBudgetReached && !slotClosed;
+  const canRecover = acknowledged && !slotClosed;
   const checkedRecoveryKeyRef = useRef<string | null>(null);
   const restoreRecovered = useEffectEvent((take: AudioTake) => {
+    if (take.takeId && take.takeId === latestArtifact?.id) {
+      void commitTake(take);
+      return;
+    }
+    if (takeBudgetReached) return;
     if (!restore(take)) return;
     if (reviewOn) {
       setRecoveredTake(true);
       return;
     }
-    const restored = commit(take);
-    if (restored) void commitTake(restored);
+    void commitTake(take);
   });
 
   useEffect(() => {
@@ -206,6 +230,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
           mimeType: saved.mimeType,
           durationMs: Math.max(0, saved.updatedAt - saved.startedAt),
           micState: 'on',
+          ...(saved.takeId ? { takeId: saved.takeId } : {}),
         });
       })
       .catch(() => undefined);
@@ -232,16 +257,17 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     () =>
       registerActiveTake({
         commitNow: async () => {
-          if (commitInFlightRef.current) return commitInFlightRef.current;
           if (phaseRef.current === 'recording') {
             await new Promise<void>((resolve) => {
               takeStoppedRef.current = resolve;
               stopRef.current();
             });
           }
-          if (commitInFlightRef.current) return commitInFlightRef.current;
-          if (phaseRef.current !== 'reviewing') return;
-          await handleCommitRef.current();
+          if (phaseRef.current === 'reviewing') void handleCommitRef.current();
+          const results = await Promise.all(
+            commitsInFlightRef.current.values()
+          );
+          return results.every(Boolean);
         },
       }),
     []
@@ -260,6 +286,10 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
   }, [commitState]);
 
   const handleRetryUpload = useCallback(async () => {
+    if (commitState === 'not-saved') {
+      await handleCommit();
+      return;
+    }
     if (!onRetryUpload) return;
     setCommitState('retrying');
     try {
@@ -270,7 +300,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
       focusAfterRetryRef.current = 'retry';
       setCommitState('archive-failed');
     }
-  }, [onRetryUpload]);
+  }, [commitState, handleCommit, onRetryUpload]);
 
   const takeLabel = useMemo(() => {
     if (config.takeLimit == null)
@@ -346,15 +376,21 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     );
   }
 
+  const notSaved = commitState === 'not-saved';
+  const canRetry = notSaved || !!onRetryUpload;
+  const sendingWithoutReview = !reviewOn && commitState === 'committing';
+  const reviewing = phase === 'reviewing' && !sendingWithoutReview;
   const archivePending =
     (latestArtifact?.uploadState === 'pending' &&
-      commitState !== 'archive-failed') ||
+      commitState !== 'archive-failed' &&
+      !notSaved) ||
     commitState === 'committing' ||
     commitState === 'retrying';
   const archiveFailed =
     !archivePending &&
     (latestArtifact?.uploadState === 'failed' ||
-      commitState === 'archive-failed');
+      commitState === 'archive-failed' ||
+      notSaved);
 
   return (
     <>
@@ -479,7 +515,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
             </div>
           )}
 
-          {phase === 'reviewing' && recorder.takeUrl && (
+          {reviewing && recorder.takeUrl && (
             <div className={`rounded-2xl p-4 ${panelCls}`}>
               <SectionLabel
                 as="p"
@@ -566,12 +602,12 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
                 <Spinner size="sm" className="mt-0.5 shrink-0" />
               )}
               {archiveFailed
-                ? onRetryUpload
+                ? canRetry
                   ? t('quizMediaResponse.capture.notSubmittedFailed')
                   : t('quizMediaResponse.capture.notSubmittedFailedFinal')
                 : t('quizMediaResponse.capture.notSubmittedPending')}
             </p>
-            {archiveFailed && onRetryUpload && (
+            {archiveFailed && canRetry && (
               <button
                 {...tourAttr('student.quiz.recording-retry-upload')}
                 ref={retryBtnRef}
@@ -631,25 +667,27 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
             </button>
           )}
 
-          {phase === 'reviewing' && (
+          {reviewing && (
             <>
-              <Button
-                {...tourAttr('student.quiz.recording-submit')}
-                type="button"
-                onClick={() => void handleCommit()}
-                disabled={commitState === 'committing'}
-                textCase="sentence"
-                size="lg"
-                shape="xl"
-                className="outline-brand-blue-primary"
-              >
-                {commitState === 'committing' ? (
-                  <Spinner size="sm" />
-                ) : (
-                  <Check aria-hidden className="h-4 w-4" />
-                )}
-                {t('quizMediaResponse.capture.commit')}
-              </Button>
+              {!notSaved && (
+                <Button
+                  {...tourAttr('student.quiz.recording-submit')}
+                  type="button"
+                  onClick={() => void handleCommit()}
+                  disabled={commitState === 'committing'}
+                  textCase="sentence"
+                  size="lg"
+                  shape="xl"
+                  className="outline-brand-blue-primary"
+                >
+                  {commitState === 'committing' ? (
+                    <Spinner size="sm" />
+                  ) : (
+                    <Check aria-hidden className="h-4 w-4" />
+                  )}
+                  {t('quizMediaResponse.capture.commit')}
+                </Button>
+              )}
               {canRedoInReview && (
                 <button
                   {...tourAttr('student.quiz.recording-redo')}

@@ -1,15 +1,11 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
-
-const PROJECT_ID = 'spartboard-permission-reads-rules-test';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 let testEnv: RulesTestEnvironment;
 const TEACHER = 'teacher@orono.k12.mn.us';
@@ -37,15 +33,7 @@ const asAdmin = () =>
   });
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(
-        fileURLToPath(new URL('../../firestore.rules', import.meta.url)),
-        'utf8'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 afterAll(async () => {
   await testEnv.cleanup();

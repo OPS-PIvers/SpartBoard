@@ -6,6 +6,7 @@ import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isDistrictStaffEmail } from './districtStaff';
 import { memberRole } from './sharedActivityWallEdit';
+import { isRecord } from './utils/guards';
 
 const MAX_ID_LENGTH = 300;
 const MAX_LISTED_SHARES = 3;
@@ -34,9 +35,6 @@ export interface WallMediaDeps {
   isStaff: (email: string) => Promise<boolean>;
   downloadUrl: (storagePath: string) => Promise<string>;
 }
-
-const isRecord = (value: unknown): value is Doc =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const parseId = (value: unknown, name: string): string => {
   if (

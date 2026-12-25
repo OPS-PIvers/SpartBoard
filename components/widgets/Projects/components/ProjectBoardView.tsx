@@ -149,7 +149,6 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
     }
   };
   const [localClassId, setLocalClassId] = useState<string | null>(null);
-  const reviewButtonRef = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const classIds = useMemo(
@@ -521,7 +520,6 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
         >
           {waiting.length > 0 && !readOnly && (
             <button
-              ref={reviewButtonRef}
               type="button"
               onClick={openFirstReview}
               {...tourAttr('projects.review-waiting', widget.id, 'projects')}

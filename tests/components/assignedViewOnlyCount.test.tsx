@@ -1,3 +1,4 @@
+import { openAssignedPage } from '@/components/common/library/assigned/assignedPlace';
 import type React from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,7 +57,7 @@ const empty = { emptyTitle: 'Nothing active', emptySub: 'Assign one.' };
 const fns = (...names: string[]) =>
   Object.fromEntries(names.map((n) => [n, vi.fn()])) as never;
 
-const quiz = (split: boolean) => (
+const quiz = (page: boolean) => (
   <QuizAssignedTab
     assignments={
       [
@@ -77,10 +78,10 @@ const quiz = (split: boolean) => (
     onResults={vi.fn()}
     legacyPrimary={() => null}
     menu={() => []}
-    page={split}
+    page={page}
   />
 );
-const video = (split: boolean) => (
+const video = (page: boolean) => (
   <VideoActivityAssignedTab
     assignments={
       [
@@ -99,10 +100,10 @@ const video = (split: boolean) => (
     onMonitor={vi.fn()}
     onResults={vi.fn()}
     menu={() => []}
-    split={split}
+    page={page}
   />
 );
-const run = (sessionCollection: string, split: boolean) => (
+const run = (sessionCollection: string, page: boolean) => (
   <RunAssignedTab<MiniAppAssignment>
     assignments={
       [
@@ -123,23 +124,18 @@ const run = (sessionCollection: string, split: boolean) => (
     toResponses={() => []}
     menu={() => []}
     replacedMenuIds={[]}
-    split={
-      split ? { kindLabel: 'App', searchPlaceholder: 'Search' } : undefined
-    }
+    page={page}
   />
 );
 
-const kinds: [string, (split: boolean) => React.ReactElement][] = [
+const kinds: [string, (page: boolean) => React.ReactElement][] = [
   ['quiz_sessions', quiz],
   ['video_activity_sessions', video],
-  ['mini_app_sessions', (split) => run('mini_app_sessions', split)],
-  [
-    'guided_learning_sessions',
-    (split) => run('guided_learning_sessions', split),
-  ],
+  ['mini_app_sessions', (page) => run('mini_app_sessions', page)],
+  ['guided_learning_sessions', (page) => run('guided_learning_sessions', page)],
 ];
 const cases = kinds.flatMap(([collection, tab]) =>
-  [false, true].map((split) => ({ collection, split, tab }))
+  [false, true].map((page) => ({ collection, page, tab }))
 );
 
 describe('view-only rows on the Assigned tab', () => {
@@ -147,14 +143,16 @@ describe('view-only rows on the Assigned tab', () => {
     h.tracking = true;
     h.views = 3;
     h.counted = [];
+    for (const kind of ['quiz', 'video-activity', 'miniApp'])
+      openAssignedPage(kind, 'a1');
     for (const { collection } of cases)
       invalidateSessionViewCount(collection as 'quiz_sessions', 'a1');
   });
 
   it.each(cases)(
-    '$collection (page layout $split) shows how often the link was opened',
-    async ({ collection, split, tab }) => {
-      render(tab(split));
+    '$collection (page $page) shows how often the link was opened',
+    async ({ collection, page, tab }) => {
+      render(tab(page));
       expect((await screen.findAllByText('3 views')).length).toBeGreaterThan(0);
       expect(h.counted).toEqual([`${collection}/a1/views`]);
       expect(document.body.textContent).not.toMatch(/\d+ (working|submitted)/);
@@ -162,10 +160,10 @@ describe('view-only rows on the Assigned tab', () => {
   );
 
   it.each(cases)(
-    '$collection (page layout $split) shows and loads no count with tracking off',
-    async ({ split, tab }) => {
+    '$collection (page $page) shows and loads no count with tracking off',
+    async ({ page, tab }) => {
       h.tracking = false;
-      render(tab(split));
+      render(tab(page));
       expect((await screen.findAllByText('Cells')).length).toBeGreaterThan(0);
       expect(document.body.textContent).not.toMatch(
         /\d+ (views?|working|submitted)/

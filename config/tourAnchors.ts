@@ -1,3 +1,5 @@
+import { parseTourAnchorRef } from './tourRefs.ts';
+
 export interface TourAnchorDef {
   label: string;
   perWidget?: true;
@@ -316,6 +318,9 @@ export const TOUR_ANCHORS = {
   },
   'getting-started.close': {
     label: 'Back to board button on the Getting Started page',
+  },
+  'getting-started.more': {
+    label: 'More options button on the Getting Started page',
   },
   'getting-started.resume': {
     label: 'Start or Resume button on the Getting Started page',
@@ -2507,10 +2512,6 @@ export const TOUR_ANCHORS = {
     label:
       'Question Randomization or Answer Feedback section header in the Assign window',
     perField: true,
-    panel: true,
-  },
-  'assign-settings.disclosure': {
-    label: 'Edit settings button in the Assign window',
     panel: true,
   },
   'assign-quiz-behavior.gamification': {
@@ -6367,6 +6368,13 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'quiz-monitor-roster',
   },
+  'quiz-monitor.student-name': {
+    label: 'Student name in the Quiz monitor roster, which opens Live view',
+    perField: true,
+    persists: true,
+    rows: true,
+    rowList: 'quiz-monitor-roster',
+  },
   'quiz-live-view.previous': {
     label: 'Previous student button in Quiz Live view',
     perWidgetType: true,
@@ -7030,11 +7038,6 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.scoreboard.cancel-reset': {
     label: 'No button on the Scoreboard reset prompt',
-    perWidget: true,
-    panel: true,
-  },
-  'widget-settings.scoreboard.layout': {
-    label: 'Layout choice in Scoreboard settings',
     perWidget: true,
     panel: true,
   },
@@ -7941,6 +7944,12 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assignment-rows',
   },
+  'library-shell.archive-open': {
+    label: 'Assignment name on an assignment row (In Progress or Archive tab)',
+    perField: true,
+    rows: true,
+    rowList: 'assignment-rows',
+  },
   'library-shell.archive-menu': {
     label:
       'Kebab menu button on an assignment row (In Progress or Archive tab)',
@@ -8084,40 +8093,48 @@ export const TOUR_ANCHORS = {
     rowList: 'assignment-rows',
   },
 
-  'library-shell.assigned-view': {
-    label: 'Quiz or Class switch on the Assigned tab',
-    perField: true,
-    keyPattern: '[a-z-]+#(quiz|class)',
-    keyHint: 'quiz#class is Class on the Quiz widget Assigned tab',
-  },
-  'library-shell.assigned-rail-item': {
-    label: 'A quiz or class in the list on the left of the Assigned tab',
+  'library-shell.assigned-open-page': {
+    label: 'Assignment on the Assigned tab; opens its classes',
     perField: true,
     rows: true,
   },
-  'library-shell.assigned-settings': {
-    label: 'Details card under an assignment title on the Assigned tab',
+  'library-shell.assigned-back': {
+    label: 'Back button on an assignment in the Assigned tab',
   },
-  'library-shell.assigned-rail-select': {
-    label: 'Quiz or class picker on a narrow Assigned tab',
+  'library-shell.assigned-see-results': {
+    label: 'Results item in an assignment’s More actions menu',
+    panel: true,
+  },
+  'library-shell.assigned-schedule-students': {
+    label: 'Schedule item in an assignment’s More actions menu',
+    persists: true,
+    panel: true,
+  },
+  'library-shell.assigned-pause-class': {
+    label: 'Pause item in an assignment’s More actions menu',
+    persists: true,
+    panel: true,
+  },
+  'library-shell.monitor-class-close': {
+    label: 'Close button for the picked class in a monitor',
+    persists: true,
   },
   'library-shell.assigned-class-main': {
-    label: 'Monitor, Results or Grade button on one class of an assignment',
+    label: 'Monitor, Grade or Publish scores button on an assignment',
     persists: true,
     perField: true,
     rows: true,
   },
   'library-shell.assigned-class-start': {
-    label: 'Open, Pause, Resume or Reopen button on one class of an assignment',
+    label: 'Open or Resume button on one class of an assignment',
     persists: true,
     perField: true,
     rows: true,
   },
   'library-shell.assigned-class-close': {
-    label: 'Close button on one open class of an assignment',
+    label: 'Close item in an assignment’s More actions menu',
     persists: true,
-    perField: true,
-    rows: true,
+    panel: true,
   },
   'library-shell.assigned-quiz-menu': {
     label: 'More actions menu for the quiz picked on the Assigned tab',
@@ -8134,21 +8151,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     rows: true,
     rowList: 'library-cards',
-  },
-  'assignment-page.view': {
-    label: 'Students or Results switch on an assignment page',
-    perField: true,
-    keyPattern: '[a-zA-Z-]+#(students|results)',
-    keyHint: 'quiz#results is Results on a quiz assignment page',
-  },
-  'assignment-page.menu': {
-    label: 'More actions menu on an assignment page',
-  },
-  'assignment-page.menu-item': {
-    label: 'Item inside the More actions menu on an assignment page',
-    persists: true,
-    perField: true,
-    panel: true,
   },
   'library-shell.assigned-search': {
     label: 'Search box above the Assigned tab list',
@@ -9367,7 +9369,8 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'plc-home.members-avatars': {
-    label: 'Members avatars button in the PLC home',
+    label:
+      'Members avatars button in the PLC home (or Members in the side menu)',
   },
   'plc-meeting.export': {
     label: 'Export button in the PLC meeting mode',
@@ -9428,13 +9431,6 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'plc-notes-action-rows',
   },
-  'plc-notes.action-due': {
-    label: 'Action due field in the PLC notes tab',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'plc-notes-action-rows',
-  },
   'plc-notes.action-remove': {
     label: 'Action remove button in the PLC notes tab',
     perField: true,
@@ -9455,10 +9451,6 @@ export const TOUR_ANCHORS = {
     label: 'Toolbar reset button in the PLC notes tab',
     persists: true,
     destructive: true,
-  },
-  'plc-notes.toolbar-select': {
-    label: 'Toolbar select select in the PLC notes tab',
-    perField: true,
   },
   'plc-notes.panel-open': {
     label: 'Panel open button in the PLC notes tab',
@@ -10210,11 +10202,9 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
-  'teams.meeting.join': {
-    label: 'Join button in the live meeting banner',
-  },
   'teams.members.manage': {
-    label: 'Manage button in the team members popover',
+    label:
+      'Manage button in the team members popover (or Members in the side menu)',
     panel: true,
   },
   'teams.mentoring.open-tracker': {
@@ -14096,6 +14086,10 @@ export const TOUR_ANCHORS = {
     label: 'New template button in Dashboard templates',
     panel: true,
   },
+  'admin.templates.starter-preview': {
+    label: 'Preview starter board button in Dashboard templates',
+    panel: true,
+  },
   'admin.templates.save': {
     label: 'Save button in a template row',
     perField: true,
@@ -14209,7 +14203,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'admin.org.add-domain-submit': {
-    label: 'Send verification button in Organization add domain dialog',
+    label: 'Add domain button in Organization add domain dialog',
     persists: true,
     panel: true,
   },
@@ -16311,6 +16305,9 @@ export const TOUR_ANCHORS = {
   'tour-editor.step-more': {
     label: "More toggle on the selected step's card in the tour editor",
   },
+  'web-tours.back': {
+    label: 'Back to board button on the Web tours page',
+  },
   'web-tours.new': {
     label: 'New web tour button on the Web tours page',
     creates: true,
@@ -17540,6 +17537,16 @@ export const TOUR_ANCHORS = {
     panel: true,
     creates: true,
   },
+  'starter-board.option': {
+    label: 'Board option in the starter board dialog',
+    perField: true,
+    panel: true,
+  },
+  'starter-board.start': {
+    label: 'Start button in the starter board dialog',
+    panel: true,
+    creates: true,
+  },
   'boards-modal.move-to-root': {
     label: 'Root option in the move to collection dialog',
     panel: true,
@@ -18503,35 +18510,6 @@ export const TOUR_ANCHORS = {
   'classes-widget.manage': {
     label: 'Open sidebar button on a retired Classes widget',
     perWidget: true,
-  },
-  'classes-widget.editor-back': {
-    label: 'Back button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-name': {
-    label: 'Class name box in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-save': {
-    label: 'Save button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-add-last-name': {
-    label: 'Add Last Name column button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-add-pin': {
-    label: 'Add Quiz PIN column button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-remove-last-name': {
-    label: 'Remove Last Name column button in the Classes roster editor',
-    perWidgetType: true,
-    destructive: true,
-  },
-  'classes-widget.editor-hide-pin': {
-    label: 'Hide Quiz PIN column button in the Classes roster editor',
-    perWidgetType: true,
   },
   'url.open-link': {
     label: 'Link button in Links',
@@ -19534,10 +19512,6 @@ export const TOUR_ANCHORS = {
   },
   'music.spotify-result': {
     label: 'Track, album or playlist row in the Music Spotify player',
-    perWidgetType: true,
-  },
-  'music.spotify-refresh': {
-    label: 'Refresh library button in the Music Spotify player',
     perWidgetType: true,
   },
   'music.spotify-open-library': {
@@ -22067,6 +22041,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     persists: true,
   },
+  'writing-monitor.student-name': {
+    label: 'Student name in the Writing monitor, which opens Live view',
+    perField: true,
+    persists: true,
+  },
   'writing-live-view.previous': {
     label: 'Previous student button in Writing Live view',
     perWidgetType: true,
@@ -24275,12 +24254,11 @@ export const TOUR_ANCHORS = {
 
 export type TourAnchorId = keyof typeof TOUR_ANCHORS;
 
-export const WHOLE_BOARD_ANCHOR: TourAnchorId = 'board.whole';
-
 export const isTourAnchorId = (id: string): id is TourAnchorId =>
   Object.prototype.hasOwnProperty.call(TOUR_ANCHORS, id);
 
 export * from './tourAttrs.ts';
+export * from './tourRefs.ts';
 
 export const tourAnchorRef = (
   id: TourAnchorId,
@@ -24300,18 +24278,6 @@ export const isRowWildcardRef = (ref: string): boolean => {
   if (fieldKey !== ROW_WILDCARD || !isTourAnchorId(id)) return false;
   const def: TourAnchorDef = TOUR_ANCHORS[id];
   return !!def.rows && !def.destructive;
-};
-
-export const parseTourAnchorRef = (
-  ref: string
-): { id: string; widgetType?: string; fieldKey?: string } => {
-  const hash = ref.indexOf('#');
-  const head = hash === -1 ? ref : ref.slice(0, hash);
-  const fieldKey = hash === -1 ? undefined : ref.slice(hash + 1);
-  const sep = head.indexOf(':');
-  return sep === -1
-    ? { id: head, fieldKey }
-    : { id: head.slice(0, sep), widgetType: head.slice(sep + 1), fieldKey };
 };
 
 export const anchorPrerequisite = (

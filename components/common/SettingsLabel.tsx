@@ -1,9 +1,5 @@
-import React, { ReactNode, useContext } from 'react';
+import React, { ReactNode } from 'react';
 import { LucideIcon } from 'lucide-react';
-import {
-  SettingsLabelToneContext,
-  SettingsLabelTone,
-} from './SettingsLabelToneContext';
 import { SectionLabel } from './SectionLabel';
 
 interface SettingsLabelProps {
@@ -13,7 +9,7 @@ interface SettingsLabelProps {
   htmlFor?: string;
   as?: 'label' | 'span';
   id?: string;
-  tone?: SettingsLabelTone;
+  tone?: 'default' | 'drawer';
 }
 
 export const SettingsLabel: React.FC<SettingsLabelProps> = ({
@@ -25,8 +21,6 @@ export const SettingsLabel: React.FC<SettingsLabelProps> = ({
   id,
   tone,
 }) => {
-  const contextTone = useContext(SettingsLabelToneContext);
-  const resolvedTone = tone ?? contextTone;
   return (
     <SectionLabel
       as={as}
@@ -35,7 +29,7 @@ export const SettingsLabel: React.FC<SettingsLabelProps> = ({
       icon={icon}
       className={className}
       weight="black"
-      tone={resolvedTone === 'drawer' ? 'strong' : 'faint'}
+      tone={tone === 'drawer' ? 'strong' : 'faint'}
       space="md"
     >
       {children}

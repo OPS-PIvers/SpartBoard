@@ -234,6 +234,7 @@ export const RosterRow: React.FC<{
   muted?: boolean;
   wrapName?: boolean;
   expand?: { open: boolean; onToggle: () => void; anchor?: TourAnchorAttrs };
+  onOpen?: { onClick: () => void; title: string; anchor: TourAnchorAttrs };
 }> = ({
   name,
   tint = 'bg-white',
@@ -245,6 +246,7 @@ export const RosterRow: React.FC<{
   muted = false,
   wrapName = false,
   expand,
+  onOpen,
 }) => {
   const nameText = (
     <p
@@ -261,7 +263,17 @@ export const RosterRow: React.FC<{
       className="flex items-center min-w-0"
       style={{ gap: 'min(6px, 1.5cqmin)' }}
     >
-      {expand ? (
+      {onOpen && !expand ? (
+        <button
+          type="button"
+          onClick={onOpen.onClick}
+          title={onOpen.title}
+          {...onOpen.anchor}
+          className="min-w-0 text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary hover:underline"
+        >
+          {nameText}
+        </button>
+      ) : expand ? (
         <button
           type="button"
           onClick={expand.onToggle}
@@ -428,10 +440,8 @@ export const RosterScorePill: React.FC<{
 }> = ({ score, suffix, awaitingGrade = false, points }) =>
   score != null ? (
     <span
-      className={`rounded-full font-sans font-semibold tabular-nums ${
-        awaitingGrade
-          ? 'bg-amber-100 text-amber-800'
-          : 'bg-brand-blue-lighter text-brand-blue-dark'
+      className={`font-sans font-bold tabular-nums ${
+        awaitingGrade ? 'text-amber-700' : 'text-brand-gray-darkest'
       }`}
       title={
         awaitingGrade
@@ -439,8 +449,7 @@ export const RosterScorePill: React.FC<{
           : undefined
       }
       style={{
-        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-        padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+        fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {points &&

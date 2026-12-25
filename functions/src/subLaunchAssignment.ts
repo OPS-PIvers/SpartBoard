@@ -1,7 +1,17 @@
 import { parsePartGroups, sectionAward } from './quizSectionsChosen';
 import { parseCalcSpec } from './quizCalculated';
 import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
-import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
+import { editorOrderPermutation, keepsOptionOrder } from './quizChoiceOrder';
+import {
+  entriesFor,
+  keyTranslationsOf,
+  localizedQuestion,
+  servedByteLength,
+  servedTranslations,
+  type KeyTranslations,
+  type PublicLayout,
+  type Shuffled,
+} from './subLaunchTranslations';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { randomUUID } from 'crypto';
@@ -14,7 +24,6 @@ import {
   type VaKeyQuestion,
 } from './videoActivityGrade';
 import {
-  bad,
   denied,
   requireSubLaunchEnabled,
   shortId,
@@ -40,6 +49,9 @@ import {
   stimulusReadAloudText,
   type CarryQuizSupportsArgs,
 } from './subLaunchSupports';
+import { invalid as bad } from './utils/invalid';
+import { shuffled } from './utils/shuffled';
+import { subShareCallerOf } from './callableCaller';
 
 const LAUNCHABLE_KINDS = [
   'quiz',
@@ -427,14 +439,12 @@ export function blankCannotBeAnswered(q: KeyQuestion): boolean {
   return false;
 }
 
-function shuffled<T>(items: T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
+function shuffledLayout(english: string[]): Shuffled {
+  return { english, permutation: shuffled(english.map((_, i) => i)) };
 }
+
+const servedOrder = (layout: Shuffled): string[] =>
+  layout.permutation.map((i) => layout.english[i]);
 
 const ANSWER_KEYBOARDS = new Set(['math', 'es', 'fr', 'de', 'it', 'pt']);
 
@@ -490,7 +500,11 @@ function publicImageOnlyAnswers(
   return out.length > 0 ? out : undefined;
 }
 
-export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
+export function publicQuestionFromKey(
+  q: KeyQuestion,
+  translations: KeyTranslations = {}
+): Record<string, unknown> {
+  const layout: PublicLayout = {};
   const base: Record<string, unknown> = {
     id: q.id,
     type: q.type,
@@ -507,9 +521,10 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
   if (q.type === 'MC') {
     const english = [q.correctAnswer ?? '', ...(q.incorrectAnswers ?? [])];
     const options = english.filter(Boolean);
-    const choices = keepsOptionOrder(q)
-      ? inEditorOrder(q, options)
-      : shuffled(options);
+    layout.choices = keepsOptionOrder(q)
+      ? { english: options, permutation: editorOrderPermutation(q, options) }
+      : shuffledLayout(options);
+    const choices = servedOrder(layout.choices);
     base.choices = choices;
     const images = imagesForLabels(choices, q.answerImages);
     if (images) base.choiceImages = images;
@@ -519,9 +534,11 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
       ...(q.correctAnswer ?? '').split('|').filter(nonBlank),
       ...(q.incorrectAnswers ?? []).filter((s) => !!s && nonBlank(s)),
     ];
-    const choices = keepsOptionOrder(q)
-      ? inEditorOrder(q, options)
-      : shuffled(options);
+    layout.choices = keepsOptionOrder(q)
+      ? { english: options, permutation: editorOrderPermutation(q, options) }
+      : shuffledLayout(options);
+    layout.multiAnswer = true;
+    const choices = servedOrder(layout.choices);
     base.choices = choices;
     const images = imagesForLabels(choices, q.answerImages);
     if (images) base.choiceImages = images;
@@ -541,27 +558,32 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     });
     const left = pairs.map((p) => p.left);
     base.matchingLeft = left;
-    const right = shuffled([
+    layout.matchingLeft = left;
+    layout.matchingRight = shuffledLayout([
       ...pairs.map((p) => p.right),
       ...(q.matchingDistractors ?? []).filter(Boolean),
     ]);
+    const right = servedOrder(layout.matchingRight);
     base.matchingRight = right;
     const leftImages = imagesForLabels(left, q.matchingTermImages);
     if (leftImages) base.matchingLeftImages = leftImages;
     const rightImages = imagesForLabels(right, q.answerImages);
     if (rightImages) base.matchingRightImages = rightImages;
   } else if (q.type === 'Categorize') {
-    const cards = shuffled(
+    layout.categoryCards = shuffledLayout(
       parseCategorizeAnswer(q.correctAnswer ?? '').map((p) => p.card)
     );
+    const cards = servedOrder(layout.categoryCards);
     base.categories = categoriesOf(q).map((c) => c.trim());
+    layout.categories = base.categories as string[];
     base.categoryCards = cards;
     const images = imagesForLabels(cards, q.answerImages);
     if (images) base.categoryCardImages = images;
   } else if (q.type === 'Ordering') {
     const items = (q.correctAnswer ?? '').split('|');
-    const order = shuffled(items.map((_, i) => i));
-    base.orderingItems = order.map((i) => items[i]);
+    layout.orderingItems = shuffledLayout(items);
+    const order = layout.orderingItems.permutation;
+    base.orderingItems = servedOrder(layout.orderingItems);
     const rawImages = Array.isArray(q.orderingImages) ? q.orderingImages : [];
     const images = order.map((i) => {
       const url: unknown = rawImages[i];
@@ -580,6 +602,7 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     }
     if (q.noSpellCheck === true) base.noSpellCheck = true;
     if (q.points && q.points > 0) base.points = q.points;
+    layout.placeholder = !!base.placeholder;
   }
   if (
     (q.type === 'FIB' ||
@@ -602,11 +625,14 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
   if (imageOnly) base.imageOnlyAnswers = imageOnly;
   if (q.stimulusIds?.length) base.stimulusIds = [...q.stimulusIds];
   if (q.passageRef) base.passageRef = q.passageRef;
+  const localized = localizedQuestion(entriesFor(translations, q.id), layout);
+  if (localized) base.localized = localized;
   return base;
 }
 
 export function publicQuestionsFromKey(
-  keyQuestions: unknown
+  keyQuestions: unknown,
+  translations: KeyTranslations = {}
 ): Record<string, unknown>[] {
   if (!Array.isArray(keyQuestions) || keyQuestions.length === 0) {
     denied('The shared quiz has no questions.');
@@ -621,7 +647,7 @@ export function publicQuestionsFromKey(
     seen.add(q.id);
     if (blankCannotBeAnswered(q))
       denied(`Question ${out.length + 1} has a blank that cannot be answered.`);
-    out.push(publicQuestionFromKey(q));
+    out.push(publicQuestionFromKey(q, translations));
   }
   if (out.length === 0) denied('The shared quiz has no usable questions.');
   return out;
@@ -1071,7 +1097,7 @@ export const liveSubLaunchDeps: SubLaunchDeps = {
   carryQuizSupports: liveCarryQuizSupports,
 };
 
-interface VaLaunchArgs {
+interface LaunchArgs {
   db: admin.firestore.Firestore;
   hostUid: string;
   itemId: string;
@@ -1086,7 +1112,7 @@ interface VaLaunchArgs {
 }
 
 async function launchVideoActivity(
-  args: VaLaunchArgs
+  args: LaunchArgs
 ): Promise<LaunchSubAssignmentResult> {
   const { db, hostUid, itemId, keyData, targeting, sessionId, now, stamp } =
     args;
@@ -1182,22 +1208,8 @@ async function launchVideoActivity(
   return { sessionId };
 }
 
-interface GlLaunchArgs {
-  db: admin.firestore.Firestore;
-  hostUid: string;
-  itemId: string;
-  keyData: admin.firestore.DocumentData | undefined;
-  rawSession: unknown;
-  rawAssignment: unknown;
-  targeting: SubLaunchTargeting;
-  pickedRosters: string[];
-  sessionId: string;
-  now: number;
-  stamp: Record<string, unknown>;
-}
-
 async function launchGuidedLearning(
-  args: GlLaunchArgs
+  args: LaunchArgs
 ): Promise<LaunchSubAssignmentResult> {
   const { hostUid, itemId, keyData, targeting, sessionId, now, stamp } = args;
   const set = (keyData?.payload as { set?: GlKeySet } | undefined)?.set;
@@ -1275,26 +1287,12 @@ async function launchGuidedLearning(
   return { sessionId };
 }
 
-interface FcLaunchArgs {
-  db: admin.firestore.Firestore;
-  hostUid: string;
-  itemId: string;
-  bundle: admin.firestore.DocumentData | undefined;
-  rawSession: unknown;
-  rawAssignment: unknown;
-  targeting: SubLaunchTargeting;
-  pickedRosters: string[];
-  sessionId: string;
-  now: number;
-  stamp: Record<string, unknown>;
-}
-
 async function launchFlashcards(
-  args: FcLaunchArgs
+  args: LaunchArgs
 ): Promise<LaunchSubAssignmentResult> {
-  const { hostUid, itemId, bundle, targeting, sessionId, now, stamp } = args;
+  const { hostUid, itemId, keyData, targeting, sessionId, now, stamp } = args;
   const set = (
-    bundle?.payload as
+    keyData?.payload as
       | {
           set?: {
             id?: unknown;
@@ -1306,7 +1304,7 @@ async function launchFlashcards(
         }
       | undefined
   )?.set;
-  if (!bundle || !set) {
+  if (!keyData || !set) {
     denied('The teacher did not leave this activity for a substitute.');
   }
   if (set.id !== itemId) denied('That activity does not match the share.');
@@ -1482,53 +1480,22 @@ export async function handleLaunchSubAssignment(
       : {}),
   };
 
-  if (kind === 'flashcards') {
-    return launchFlashcards({
-      db,
-      hostUid,
-      itemId,
-      bundle: keySnap.exists ? keySnap.data() : undefined,
-      rawSession,
-      rawAssignment,
-      targeting,
-      pickedRosters,
-      sessionId,
-      now,
-      stamp,
-    });
-  }
-
-  if (kind === 'guidedLearning') {
-    return launchGuidedLearning({
-      db,
-      hostUid,
-      itemId,
-      keyData: keySnap.exists ? keySnap.data() : undefined,
-      rawSession,
-      rawAssignment,
-      targeting,
-      pickedRosters,
-      sessionId,
-      now,
-      stamp,
-    });
-  }
-
-  if (kind === 'videoActivity') {
-    return launchVideoActivity({
-      db,
-      hostUid,
-      itemId,
-      keyData: keySnap.exists ? keySnap.data() : undefined,
-      rawSession,
-      rawAssignment,
-      targeting,
-      pickedRosters,
-      sessionId,
-      now,
-      stamp,
-    });
-  }
+  const launchArgs: LaunchArgs = {
+    db,
+    hostUid,
+    itemId,
+    keyData: keySnap.exists ? keySnap.data() : undefined,
+    rawSession,
+    rawAssignment,
+    targeting,
+    pickedRosters,
+    sessionId,
+    now,
+    stamp,
+  };
+  if (kind === 'flashcards') return launchFlashcards(launchArgs);
+  if (kind === 'guidedLearning') return launchGuidedLearning(launchArgs);
+  if (kind === 'videoActivity') return launchVideoActivity(launchArgs);
 
   const keyPayload = keySnap.data()?.payload as
     | {
@@ -1541,6 +1508,7 @@ export async function handleLaunchSubAssignment(
           sessionSections?: unknown;
           sessionBankSlots?: unknown;
           resolvedDriveFileId?: unknown;
+          translations?: unknown;
         };
       }
     | undefined;
@@ -1591,7 +1559,14 @@ export async function handleLaunchSubAssignment(
     keyQuiz.questions,
     keyQuiz.stimuli
   );
-  const publicQuestions = publicQuestionsFromKey(keyQuiz.questions);
+  const keyTranslations = keyTranslationsOf(keyQuiz.translations);
+  const translatedQuestions = publicQuestionsFromKey(
+    keyQuiz.questions,
+    keyTranslations
+  );
+  const publicQuestions = translatedQuestions.map((q) =>
+    Object.fromEntries(Object.entries(q).filter(([k]) => k !== 'localized'))
+  );
   const quizTitle =
     typeof keyQuiz.title === 'string' && keyQuiz.title ? keyQuiz.title : 'Quiz';
   const sections = sessionSectionsFromKey(
@@ -1640,8 +1615,11 @@ export async function handleLaunchSubAssignment(
       ? { readAloudTextByStimulusId: readAloudText }
       : {}),
   };
-  const batch = db.batch();
-  batch.set(db.doc(`quiz_sessions/${sessionId}`), {
+  const sessionRef = db.doc(`quiz_sessions/${sessionId}`);
+  const assignmentRef = db.doc(
+    `users/${hostUid}/quiz_assignments/${sessionId}`
+  );
+  const sessionDoc = {
     ...session,
     ...content,
     ...stamp,
@@ -1650,8 +1628,10 @@ export async function handleLaunchSubAssignment(
     rosterIds: pickedRosters,
     id: sessionId,
     assignmentId: sessionId,
-  });
-  batch.set(db.doc(`users/${hostUid}/quiz_assignments/${sessionId}`), {
+  };
+  const batch = db.batch();
+  batch.set(sessionRef, sessionDoc);
+  batch.set(assignmentRef, {
     ...assignment,
     sessionOptions: {
       ...(assignment.sessionOptions &&
@@ -1687,15 +1667,56 @@ export async function handleLaunchSubAssignment(
   });
   await batch.commit();
 
+  const translatable =
+    bankSlots.length === 0 && Object.keys(keyTranslations).length > 0;
+  const applyTranslations = async (
+    studentsByLocale: Record<string, number>,
+    readAloudPlanned: boolean
+  ): Promise<void> => {
+    const served = servedTranslations({
+      readAloudPlanned,
+      fullQuestions: translatedQuestions,
+      translations: keyTranslations,
+      keyQuestions: keyQuiz.questions,
+      studentsByLocale,
+      quizLanguage:
+        typeof keyQuiz.language === 'string' ? keyQuiz.language : undefined,
+      sessionBytes: (next) =>
+        servedByteLength({
+          ...sessionDoc,
+          publicQuestions: next.publicQuestions,
+          quizTitleLocalized: next.quizTitleLocalized,
+        }),
+    });
+    if (!served) return;
+    const writes = db.batch();
+    writes.update(sessionRef, {
+      publicQuestions: served.publicQuestions,
+      ...(served.quizTitleLocalized
+        ? { quizTitleLocalized: served.quizTitleLocalized }
+        : {}),
+    });
+    if (served.localizedFibAnswers)
+      writes.update(assignmentRef, {
+        localizedFibAnswers: served.localizedFibAnswers,
+        ...(served.lenientFibLocales
+          ? { lenientFibLocales: served.lenientFibLocales }
+          : {}),
+      });
+    await writes.commit();
+  };
+
   if (deps.carryQuizSupports) {
     await deps.carryQuizSupports(db, {
       hostUid,
       sessionId,
+      shareId,
       classIds: targeting.classIds,
       rosterIds: pickedRosters,
       readAloudAll,
       readAloudOn,
       now,
+      ...(translatable ? { applyTranslations } : {}),
     });
   }
 
@@ -1714,16 +1735,7 @@ export const launchSubAssignmentV1 = onCall(
     await assertViewAsAllowed(request, { outward: true });
     return handleLaunchSubAssignment(
       admin.firestore(),
-      request.auth
-        ? {
-            uid: request.auth.uid,
-            email: request.auth.token.email ?? null,
-            emailVerified: request.auth.token.email_verified === true,
-            anonymous:
-              request.auth.token.firebase?.sign_in_provider === 'anonymous',
-            studentRole: request.auth.token.studentRole === true,
-          }
-        : null,
+      subShareCallerOf(request),
       request.data
     );
   }

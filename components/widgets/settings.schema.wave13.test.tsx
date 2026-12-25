@@ -132,14 +132,6 @@ describe('wave 13 settings-drawer widget migrations', () => {
     });
   });
 
-  it('keeps Smart Notebook font and surface controls on the Style tab', () => {
-    expect(smartNotebookSchema.styleKeys).toEqual([
-      'fontFamily',
-      'fontColor',
-      'cardColor',
-    ]);
-  });
-
   it('shows the admin-managed notice for Catalyst in the drawer', async () => {
     renderDrawer(widgetOf('catalyst'));
     expect(

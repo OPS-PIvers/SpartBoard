@@ -86,13 +86,6 @@ export async function consumeOidcStateRecord(
   });
 }
 
-export async function consumeOidcState(
-  db: Db,
-  state: string
-): Promise<string | null> {
-  return (await consumeOidcStateRecord(db, state))?.nonce ?? null;
-}
-
 export interface StoredLaunch {
   role: 'student' | 'teacher' | 'unknown';
   messageType: string;

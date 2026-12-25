@@ -38,12 +38,6 @@ export function getQuizBehavior(
   return meta.behavior ?? DEFAULT_QUIZ_BEHAVIOR;
 }
 
-export function getAssignBehaviorSeed(
-  meta: Pick<QuizMetadata, 'behavior'>
-): QuizBehaviorSettings {
-  return { ...structuredClone(getQuizBehavior(meta)), sessionMode: 'student' };
-}
-
 export function toAssessmentBehavior(
   behavior: QuizBehaviorSettings
 ): QuizBehaviorSettings {

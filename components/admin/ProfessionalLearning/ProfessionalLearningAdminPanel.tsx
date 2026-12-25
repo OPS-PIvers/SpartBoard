@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -9,7 +10,6 @@ import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
 import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import { logError } from '@/utils/logError';
@@ -152,9 +152,15 @@ const RolesSection: React.FC<{ adminEmail: string }> = ({ adminEmail }) => {
       </form>
       {error && errorLine(error)}
       {entries === null ? (
-        <div className="flex justify-center py-6">
-          <Spinner size="ml" tone="muted" label="Loading" />
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading"
+          className="mt-3"
+        />
       ) : entries.length === 0 ? (
         <p className="mt-3 text-sm text-slate-600">
           No authors or managers yet.
@@ -330,12 +336,7 @@ const PositionsSection: React.FC = () => {
   };
 
   if (loadFailed) return errorLine("The positions couldn't load.");
-  if (!config)
-    return (
-      <div className="flex justify-center py-6">
-        <Spinner size="ml" tone="muted" label="Loading" />
-      </div>
-    );
+  if (!config) return <PageSkeleton layout="dialog" label="Loading" />;
 
   return (
     <>

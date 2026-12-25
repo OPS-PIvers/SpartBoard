@@ -36,8 +36,9 @@ import { isViewTracked } from '@/hooks/useSessionViewCount';
 import { ShareViewCount } from '../ShareViewCount';
 import type { LibraryMenuAction } from '../types';
 import { AssignedList } from './AssignedList';
-import { AssignedSplitTab } from './AssignedSplitTab';
-import { AssignedSplitRows } from './AssignedSplitRows';
+import { AssignedHome } from './AssignedHome';
+import { AssignedHomeRow } from './AssignedHomeRow';
+import { homeWords } from './assignedHomeModel';
 import { AssignedLeftOpenFlag } from './AssignedLeftOpenFlag';
 import { AssignedRow } from './AssignedRow';
 import { AssignedReopenDialog } from './AssignedReopenDialog';
@@ -47,8 +48,6 @@ import { assignedMenu } from './assignedMenu';
 import { useAssignedBulkOps } from './assignedBulkContext';
 import { RunAssignedResponsesFixture } from './runAssignedFixture';
 import { AssignedCountsRequest, useAskedCounts } from './assignedCounts';
-import type { SettingItem } from './AssignmentSettingsCard';
-import { commonSettings } from './assignmentSettings';
 import {
   classBellText,
   closeText,
@@ -93,10 +92,9 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   normalize?: (a: A, nowMs: number) => A;
   submits?: (a: A) => boolean;
   footerLead?: (a: A) => string | null;
-  settingsOf?: (a: A) => SettingItem[];
   onBulkDelete?: (assignments: A[]) => Promise<number>;
   onBulkPublish?: (assignments: A[]) => void | Promise<boolean>;
-  split?: { kindLabel: string; searchPlaceholder: string };
+  page?: boolean;
   makeUp?: { kind: AssignmentKind; accent?: string };
 }
 
@@ -215,7 +213,7 @@ export function RunAssignedTab<A extends RunAssignment>(
     normalize,
     onBulkDelete,
     onBulkPublish,
-    split,
+    page = false,
   } = props;
   const { featurePermissions } = useAuth();
   const now = useNow();
@@ -283,27 +281,24 @@ export function RunAssignedTab<A extends RunAssignment>(
     )
     .sort((a, b) => b.assignment.createdAt - a.assignment.createdAt)[0];
 
-  if (split)
+  if (page)
     return (
       <AssignedCountsRequest.Provider value={askCounts}>
-        <AssignedSplitTab<RowModel<A>>
+        <AssignedHome<RowModel<A>>
           rows={rows}
           titleOf={(r) => props.title(r.assignment)}
           rosters={rosters}
           now={now}
           loading={loading}
-          kindLabel={split.kindLabel}
-          searchPlaceholder={split.searchPlaceholder}
           emptyTitle={emptyTitle}
           emptySub={emptySub}
           tourWidgetType={tourWidgetType}
-          host={(row, index, classKey) => (
+          host={(row) => (
             <RunAssignedRowHost<A>
-              key={`${row.id}:${classKey ?? ''}`}
               row={row}
-              index={index}
+              index={0}
               now={now}
-              classKey={classKey}
+              asPage
               {...props}
             />
           )}
@@ -428,15 +423,13 @@ function RunAssignedRowHost<A extends RunAssignment>({
   replacedMenuIds,
   submits,
   footerLead,
-  settingsOf,
-  split,
   makeUp: makeUpKind,
-  classKey: splitKey,
+  asPage = false,
 }: RunAssignedTabProps<A> & {
   row: RowModel<A>;
   index: number;
   now: number;
-  classKey?: string | null;
+  asPage?: boolean;
 }): React.ReactElement {
   const { assignment: a, status, bells } = row;
   const { user } = useAuth();
@@ -465,7 +458,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        if (split && makeUpKind && !viewOnly && a.periodAccess)
+        if (asPage && makeUpKind && !viewOnly && a.periodAccess)
           return setMakeUp({ key });
         if (key == null)
           return withUndo(
@@ -540,11 +533,11 @@ function RunAssignedRowHost<A extends RunAssignment>({
     published: row.published,
     onCloseAll: () =>
       withUndo(() => actions.closeAll(), `${title} is closed for all classes.`),
-    onMoveToDone: split
+    onMoveToDone: asPage
       ? undefined
       : () =>
           withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
-    page: !!split,
+    page: asPage,
     onReopen: viewOnly
       ? () => onClassAction('reopen', null)
       : () => setReopening(true),
@@ -622,35 +615,35 @@ function RunAssignedRowHost<A extends RunAssignment>({
     />
   );
 
-  if (split)
+  if (asPage)
     return (
       <>
         {reopenDialog}
         {makeUpDialog}
-        <AssignedSplitRows
+        <AssignedHomeRow
           assignment={a}
           title={title}
           status={status}
           now={now}
-          classKey={splitKey ?? null}
-          index={index}
           tourWidgetType={tourWidgetType}
-          viewOnly={viewOnly}
           busy={busy}
           override={viewOnly && !allClosed ? fallback : null}
           fallback={viewOnly ? null : fallback}
           canPause={!viewOnly && !!lifecycle.pause}
+          closesInMonitor={
+            !viewOnly && Object.keys(a.periodAccess ?? {}).length > 0
+          }
+          onPublish={onPublish ? () => onPublish(a) : undefined}
           onMonitor={monitor ? (key) => monitor(a, key) : undefined}
           onResults={onResults ? (key) => onResults(a, key) : undefined}
           onClassAction={onClassAction}
           classCounts={counts}
-          summary={detail}
-          meta={views || undefined}
-          settings={
-            splitKey == null
-              ? (settingsOf?.(a) ?? commonSettings(a))
+          total={
+            !counts && !viewOnly && turnsIn && submitted > 0
+              ? `${submitted} submitted`
               : undefined
           }
+          meta={views || undefined}
           menuActions={menuActions}
           held={
             status.line.kind === 'students-scheduled'
@@ -681,7 +674,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
                                 assignmentId: a.id,
                                 teacherUid: a.teacherUid,
                               },
-                              noun: split?.kindLabel.toLowerCase(),
+                              noun: homeWords(tourWidgetType).noun,
                             }
                           : null
                       }

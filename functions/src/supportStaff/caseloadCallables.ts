@@ -30,7 +30,7 @@ import {
   type CaseloadKind,
   type CaseloadStudent,
 } from './caseload';
-import { staffNameForUid } from '../staffName';
+import { authTeacherName } from './authTeacherName';
 
 type Doc = Record<string, unknown>;
 
@@ -91,10 +91,6 @@ async function loadNames(ids: string[]): Promise<Map<string, CaseloadStudent>> {
     });
   }
   return out;
-}
-
-async function teacherName(uid: string): Promise<string> {
-  return staffNameForUid(admin.firestore(), admin.auth(), uid);
 }
 
 export async function frozenQuizQuestions(
@@ -201,7 +197,7 @@ export const getCaseloadV1 = onCall(
       studentUid: (sid) =>
         computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
       names: loadNames,
-      teacherName,
+      teacherName: authTeacherName,
     });
   }
 );
@@ -255,7 +251,7 @@ export const getCaseloadStudentV1 = onCall(
       classLive: classLive(db),
       studentUid: (sid) =>
         computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
-      teacherName,
+      teacherName: authTeacherName,
       scorer: (kind, sessionId) => sessionScorer(db, kind, sessionId),
     });
   }

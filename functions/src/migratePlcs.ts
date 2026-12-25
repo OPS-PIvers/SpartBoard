@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
-import { resolveOrgIdForDomain } from './classlinkShared';
+import { resolveOrgIdForDomain, normalizeEmailDomain } from './classlinkShared';
 import { isSiteSuperAdmin } from './authz';
 import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
@@ -46,12 +46,6 @@ function isNonEmptyString(value: unknown): value is string {
 function emailLocalPart(email: string): string {
   const at = email.indexOf('@');
   return at > 0 ? email.slice(0, at) : email;
-}
-
-function emailDomainWithAt(email: string): string | null {
-  const at = email.lastIndexOf('@');
-  if (at < 0 || at === email.length - 1) return null;
-  return '@' + email.slice(at + 1).toLowerCase();
 }
 
 function isWellFormedMembersMap(value: unknown): boolean {
@@ -220,7 +214,7 @@ async function inferOrgId(
     .sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
   const triedDomains = new Set<string>();
   for (const m of active) {
-    const domain = emailDomainWithAt(m.email);
+    const domain = normalizeEmailDomain(m.email);
     if (!domain || triedDomains.has(domain)) continue;
     triedDomains.add(domain);
     const orgId = await resolveOrgIdForDomain(db, domain);

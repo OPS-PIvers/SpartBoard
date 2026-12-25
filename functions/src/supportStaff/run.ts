@@ -67,10 +67,12 @@ import {
   sessionIssuerOrg,
   startHoldRef,
 } from './startHold';
-import { checkStaffBatch, isDoc } from './paperCopyBatch';
+import { checkStaffBatch } from './paperCopyBatch';
 import { teacherIssuerOrgs } from '../issuerClassId';
 import { quizGradeRef } from '../quizGradeDocs';
 import { ASSIGNMENT_COLLECTION_BY_KIND } from '../studentAssignmentTargets';
+import { isRecord as isDoc } from '../utils/guards';
+import { refuse } from './refuse';
 
 type Doc = Record<string, unknown>;
 
@@ -126,8 +128,6 @@ export function parseRunMinutes(raw: unknown): number {
 
 const denied = () =>
   new HttpsError('permission-denied', 'Not attached to this student.');
-const refuse = (reason: string) =>
-  new HttpsError('failed-precondition', 'Cannot do that now.', { reason });
 
 export interface RunTarget {
   input: RunInput;

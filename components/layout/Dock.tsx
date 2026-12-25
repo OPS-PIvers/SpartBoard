@@ -114,7 +114,7 @@ import { LEGACY_TOOL_FEATURES } from '@/config/featureDefaults';
 import {
   TOUR_DOCK_EVENT,
   type TourDockRequest,
-} from '@/components/tours/tourPrerequisites';
+} from '@/components/tours/tourState';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SPECIAL_DOCK_TOOLS = new Set<string>([
@@ -405,8 +405,7 @@ export const Dock: React.FC = () => {
   const hasCaptured = useRef(false);
   const threshold = 80;
 
-  const collapseSign =
-    dockPosition === 'left' ? -1 : dockPosition === 'right' ? 1 : 1;
+  const collapseSign = dockPosition === 'left' ? -1 : 1;
 
   const handleDockPointerDown = (e: React.PointerEvent) => {
     if (!isExpanded || isEditMode) return;
@@ -1188,7 +1187,6 @@ export const Dock: React.FC = () => {
             ref={scrollContainerRef}
             globalStyle={globalStyle}
             transparency={globalStyle.dockTransparency}
-            allowInvisible={true}
             cornerRadius={
               globalStyle.dockBorderRadius === 'full'
                 ? 'full'

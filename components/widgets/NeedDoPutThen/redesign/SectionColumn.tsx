@@ -43,11 +43,9 @@ interface ColumnShellProps {
   onColor: (hex: string | undefined) => void;
   note?: string;
   rowCount: number;
-  divider: boolean;
   last?: boolean;
   surface?: React.CSSProperties;
   headerSurface?: React.CSSProperties;
-  footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -64,11 +62,9 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
   onColor,
   note,
   rowCount,
-  divider,
   last = false,
   surface,
   headerSurface,
-  footer,
   children,
 }) => {
   const [setScroller, overflows] = useOverflow(rowCount);
@@ -81,7 +77,7 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
     <section
       data-testid={`ndpt-column-${sectionId}`}
       aria-label={style.title}
-      className={`flex min-w-0 flex-1 flex-col ${divider ? 'border-l border-slate-900/10' : ''}`}
+      className="flex min-w-0 flex-1 flex-col "
       style={{
         padding: '0 0.7em',
         gap: '0.35em',
@@ -187,7 +183,6 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
       >
         {children}
       </div>
-      {footer}
     </section>
   );
 };
@@ -275,7 +270,6 @@ interface TileListProps {
   sectionId: NeedDoPutThenSectionId;
   items: NeedDoPutThenTile[];
   editing: boolean;
-  readOnlyItems: boolean;
   textColor: string;
   maxItems: number;
   onChange: (items: NeedDoPutThenTile[]) => void;
@@ -287,7 +281,6 @@ export const TileList: React.FC<TileListProps> = ({
   sectionId,
   items,
   editing,
-  readOnlyItems,
   textColor,
   maxItems,
   onChange,
@@ -297,7 +290,7 @@ export const TileList: React.FC<TileListProps> = ({
     id: string;
     rect: DOMRect;
   } | null>(null);
-  const canEdit = editing && !readOnlyItems;
+  const canEdit = editing;
 
   const update = (id: string, patch: Partial<NeedDoPutThenTile>) =>
     onChange(items.map((t) => (t.id === id ? { ...t, ...patch } : t)));

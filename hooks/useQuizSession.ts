@@ -161,28 +161,21 @@ import {
   settleDraftsWithin,
   shouldSnapshotHistory,
   snapshotAtToMillis,
-  takeArtifacts,
+  buildTakeAnswer,
+  storedTake,
   type CommitRecordingTakeInput,
   type CommittedAnswers,
 } from '@/hooks/quizSession/draftHelpers';
 export {
-  committedFromPatch,
   HISTORY_REMOVAL_WINDOW_SKEW_MS,
-  isAnswerLocked,
   isHistoryDocInRemovalWindow,
   isUnsafeBlankDraft,
   isUnsafeStatusDowngrade,
   isWriteAtAfter,
-  quizLedgerKey,
   servedSnapshotPatch,
   settleDraftsWithin,
   shouldSnapshotHistory,
   snapshotAtToMillis,
-  takeArtifacts,
-} from '@/hooks/quizSession/draftHelpers';
-export type {
-  CommitRecordingTakeInput,
-  CommittedAnswers,
 } from '@/hooks/quizSession/draftHelpers';
 
 import {
@@ -194,7 +187,6 @@ import {
 } from '@/hooks/quizSession/responseKeys';
 export {
   AttemptLimitReachedError,
-  computeQuizResponseKey,
   computeResponseKey,
   getResponseDocKey,
   retakeKeyStrip,
@@ -214,12 +206,7 @@ import {
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
 export {
-  ARCHIVED_RESPONSES_COLLECTION,
-  QUIZ_ATTEMPT_LEDGER_COLLECTION,
-  QUIZ_LIVE_COLLECTION,
-  QUIZ_LIVE_STATE_DOC,
   QUIZ_SESSIONS_COLLECTION,
-  RESPONSE_HISTORY_COLLECTION,
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
 
@@ -232,7 +219,6 @@ export {
   hasSubmittedContent,
   isWrittenAnswerAwaitingGrade,
   isPaperWrittenSlotAwaiting,
-  hasPaperWrittenAwaiting,
   paperAnswerFor,
   gradeAnswer,
 } from '@/hooks/quizSession/grading';
@@ -255,6 +241,13 @@ import {
   seatRef,
   sharesClass,
 } from '@/hooks/quizSession/joinHelpers';
+import {
+  keepLookup,
+  readLedgerCompleted,
+  reusableLookup,
+  startLedgerRead,
+  type LookedUpSession,
+} from '@/hooks/quizSession/signedInJoin';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 
 export interface UseQuizSessionTeacherResult {
@@ -1305,6 +1298,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       : merged;
   }, [session, content, readAloudPaths, names, myCalcKey]);
 
+  const lookupRef = useRef<LookedUpSession | null>(null);
   const lookupSession = useCallback(
     async (
       code: string,
@@ -1317,6 +1311,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       staffAudience: boolean;
       viewOnly: boolean;
     } | null> => {
+      lookupRef.current = null;
+      const uid = auth.currentUser?.uid;
       try {
         const normCode = normalizeQuizCode(code);
         if (!normCode) return null;
@@ -1328,8 +1324,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         joinable.sort(
           (a, b) => (b.data.startedAt ?? 0) - (a.data.startedAt ?? 0)
         );
-        const sessionData = joinable[0].data;
-        const sessionId = joinable[0].id;
+        const { id: sessionId, data: sessionData } = joinable[0];
+        lookupRef.current = keepLookup(normCode, teacherUid, uid, joinable[0]);
         return {
           periodNames: resolvePeriodNames(sessionData),
           classIds: Array.isArray(sessionData.classIds)
@@ -1369,6 +1365,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       classPeriod?: string,
       teacherUid?: string
     ): Promise<string> => {
+      const lookedUp = lookupRef.current;
+      lookupRef.current = null;
       if (studentPreviewBlocksWrite()) throw new Error('View-only');
       setLoading(true);
       setError(null);
@@ -1389,16 +1387,19 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
         const sanitizedPin = (pin ?? '').trim().substring(0, 10);
 
-        const matches = await findQuizSessionsByCode(
-          normCode,
-          teacherUid
-        ).catch((err: unknown) =>
-          logQuizJoinFirestoreError('lookup-sessions', err, {
-            codeNorm: normCode,
-            studentUid,
-            isAnonymous,
-          })
-        );
+        const isLinkJoin = !sanitizedPin && !classPeriod;
+        const matches =
+          (isLinkJoin
+            ? reusableLookup(lookedUp, normCode, teacherUid, currentUser)
+            : null) ??
+          (await findQuizSessionsByCode(normCode, teacherUid).catch(
+            (err: unknown) =>
+              logQuizJoinFirestoreError('lookup-sessions', err, {
+                codeNorm: normCode,
+                studentUid,
+                isAnonymous,
+              })
+          ));
         if (matches.length === 0)
           throw new Error('No active quiz found with that code.');
 
@@ -1524,19 +1525,18 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           sanitizedPin,
           classPeriod
         );
-        const { key: responseKey, snap: existingSnap } =
-          await findExistingResponseDoc(
-            sessionDoc.id,
-            studentUid,
-            isAnonymous,
-            deterministicKey,
-            computeResponseKey(
-              studentUid,
-              isAnonymous,
-              sanitizedPin,
-              classPeriod
-            )
-          );
+        const responseRead = findExistingResponseDoc(
+          sessionDoc.id,
+          studentUid,
+          isAnonymous,
+          deterministicKey,
+          computeResponseKey(studentUid, isAnonymous, sanitizedPin, classPeriod)
+        );
+        const ledgerRead =
+          isLinkJoin && !isAnonymous
+            ? startLedgerRead(sessionDoc.id, studentUid)
+            : null;
+        const { key: responseKey, snap: existingSnap } = await responseRead;
 
         if (
           !existingSnap?.exists() &&
@@ -1567,28 +1567,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           responseKey
         );
 
-        let ledgerCompleted = 0;
-        if (!isAnonymous) {
-          const ledgerRef = doc(
-            db,
-            QUIZ_ATTEMPT_LEDGER_COLLECTION,
-            quizLedgerKey(sessionDoc.id, studentUid)
-          );
-          const ledgerSnap = await getDoc(ledgerRef).catch((err: unknown) => {
-            if (getErrorCode(err) === 'permission-denied') {
-              console.warn(
-                '[useQuizSession] permission-denied reading ledger; treating as 0',
-                { quizId: sessionData.quizId, studentUid, err }
-              );
-              return null;
-            }
-            throw err;
-          });
-          if (ledgerSnap?.exists()) {
-            const ledger = ledgerSnap.data() as QuizAttemptLedger;
-            ledgerCompleted = ledger.completedAttempts ?? 0;
-          }
-        }
+        const ledgerCompleted = isAnonymous
+          ? 0
+          : await (ledgerRead ??
+              readLedgerCompleted(sessionDoc.id, studentUid));
 
         const limit = sessionData.attemptLimit ?? null;
         const hasTimeLimit =
@@ -2242,24 +2224,18 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           const snap = await tx.get(responseRef);
           if (!snap.exists()) return;
           const existing = snap.data() as QuizResponse;
+          const alreadyStored = storedTake(existing.answers, input);
+          if (alreadyStored) {
+            writtenTakeIndex = alreadyStored.uploadTakeIndex;
+            return;
+          }
           if (isAnswerLocked(existing)) return;
           if (isPaperAnswered(existing, input.questionId)) return;
           const existingAnswers = existing.answers ?? [];
           if (isRecordingSlotClosed(existingAnswers, input.questionId)) return;
           const takeIndex = nextTakeIndex(existingAnswers, input.questionId);
 
-          const newAnswer: QuizResponseAnswer = {
-            questionId: input.questionId,
-            answer: '',
-            answeredAt: Date.now(),
-            status: 'submitted',
-            takeIndex,
-            artifacts: takeArtifacts(input),
-          };
-          if (input.noticeAckedAt)
-            newAnswer.noticeAckedAt = input.noticeAckedAt;
-          if (input.locale) newAnswer.locale = input.locale;
-          if (input.micState) newAnswer.micState = input.micState;
+          const newAnswer = buildTakeAnswer(input, takeIndex);
 
           const updated = [...existingAnswers, newAnswer];
           const nextStatus =

@@ -16,7 +16,6 @@ import {
   buildGoalCoachPrompt,
   buildGoalCoachSchema,
   buildTeamContext,
-  clean,
   GOAL_COACH_SYSTEM_PROMPT,
   MAX_GOAL_MEASURE_CHARS,
   MAX_GOAL_PRACTICE_CHARS,
@@ -37,6 +36,7 @@ import { generateAi } from './aiRouter';
 import { isGlobalFeatureGranted } from './featureGrant';
 import { isExcludedFrom } from './permissionExclusion';
 import { safeErr } from './safeLog';
+import { cleanText as clean } from './utils/cleanText';
 
 type Firestore = admin.firestore.Firestore;
 type Data = Record<string, unknown>;

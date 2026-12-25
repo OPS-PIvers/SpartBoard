@@ -289,7 +289,6 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
         sectionId={id}
         items={shownTiles(id)}
         editing={editing}
-        readOnlyItems={false}
         textColor={fontColor}
         maxItems={MAX_TILE_ITEMS - hiddenTiles(key).length}
         onChange={(next) =>
@@ -379,7 +378,6 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                         : undefined
                     }
                     rowCount={rowsFor(id)}
-                    divider={false}
                     last={index === visible.length - 1}
                     surface={{ padding: 0 }}
                     headerSurface={headerSurface(id)}

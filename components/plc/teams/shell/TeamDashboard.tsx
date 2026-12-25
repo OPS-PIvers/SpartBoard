@@ -75,7 +75,7 @@ import {
   type TeamMyItemRow,
 } from './TeamHeaderPanels';
 import { TeamLayoutEditor } from './TeamLayoutEditor';
-import { selectMyItems } from './myItems';
+import { selectMyDoneItems } from './myItems';
 import {
   formatShortDate,
   roleLabel,
@@ -83,6 +83,8 @@ import {
   selectMemberRows,
 } from './teamShellData';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const OLDER_LIMIT = 10;
@@ -114,6 +116,7 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
+  const framed = usePageFrame();
   const { user, canAccessFeature } = useAuth();
   const { addToast } = useDashboard();
   useGoogleTasksPull(plc.id, canAccessFeature('google-tasks-sync'));
@@ -188,7 +191,7 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
   const { data: notes } = usePlcNotesData();
   const teamItems = useTeamMyItems(plc);
   const recentDone = useMemo(
-    () => selectMyItems(notes, uid, now).done,
+    () => selectMyDoneItems(notes, uid, now),
     [notes, uid, now]
   );
   const members = usePlcMembers();
@@ -309,7 +312,9 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
 
   const renderBody = (): React.ReactNode => {
     if (!layoutReady) {
-      return (
+      return framed ? (
+        <PageSkeleton toolbar={false} />
+      ) : (
         <div className="flex justify-center py-16">
           <Spinner
             size="lg"
@@ -424,105 +429,118 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
     openMyItems: () => openOverlay('myitems'),
   };
 
+  const layoutEditor = editorOpen && (
+    <TeamLayoutEditor
+      plc={plc}
+      layout={layout}
+      adminDefaults={adminDefaults}
+      defaultsFailed={defaultsFailed}
+      isLead={isLead}
+      onClose={() => setEditorOpen(false)}
+    />
+  );
+  const shell = (
+    <TeamShellView
+      name={plc.name}
+      typeLabel={teamTypeLabel(t, groupType)}
+      whatsNew={unreadCount}
+      myItems={teamItems.count}
+      people={people}
+      memberCount={memberRows.length}
+      roleLabel={isLead && role ? roleLabel(t, role) : null}
+      pages={railPages}
+      activePage={activePage}
+      activeLabel={activeLabel}
+      overlay={overlay}
+      onOverlay={openOverlay}
+      onPage={(id) =>
+        navigate(
+          id === 'targets'
+            ? 'targets'
+            : id === 'home'
+              ? plcHomeSection(layout)
+              : teamPageSection(id as TeamPageId, layout.landing, plcHome)
+        )
+      }
+      onMembers={() => navigate('members')}
+      membersActive={canonical === 'members'}
+      ownTitle={activePage === 'resources'}
+      onClose={onClose}
+      showMobileMenu={showMobileMenu && route.kind !== 'section'}
+      onMobileMenu={() => setShowMobileMenu(true)}
+      panelId={activePage ?? canonical}
+      fullBleed={fullBleed}
+      searchSlot={
+        <div ref={focusSearch}>
+          <PlcSearchBox plcId={plc.id} onNavigate={navigate} />
+        </div>
+      }
+      headerPopover={
+        overlay === 'gear' ? (
+          <GearMenuView
+            isLead={isLead}
+            onMembers={framed ? undefined : () => navigate('members')}
+            onSettings={() => navigate('settings')}
+            onLayout={openLayoutEditor}
+          />
+        ) : null
+      }
+      subHeaderPopover={
+        overlay === 'members' ? (
+          <MembersPopoverView
+            members={memberRows}
+            memberCount={memberRows.length}
+            isLead={isLead}
+            onManage={() => navigate('members')}
+          />
+        ) : null
+      }
+    >
+      <div
+        key={`${canonical}:${activePage ?? ''}:${activePage === 'docs' ? (docId ?? '') : ''}`}
+        className={`animate-in fade-in slide-in-from-bottom-2 duration-300 ${fullBleed ? 'h-full' : ''}`}
+      >
+        {renderBody()}
+      </div>
+      {drawerTab && (
+        <TeamDrawerView
+          tab={drawerTab}
+          onTab={setOverlay}
+          onClose={() => setOverlay(null)}
+          whatsNew={unreadCount}
+          myItemsCount={teamItems.count}
+          sinceLabel={sinceLabel}
+          since={since}
+          older={older.slice(0, OLDER_LIMIT)}
+          selfUid={uid}
+          onMarkAllSeen={() => {
+            markSeen().catch((err: unknown) =>
+              logError('TeamDashboard.markSeen', err, { plcId: plc.id })
+            );
+            setDrawerCursor(Date.now());
+          }}
+          items={itemRows}
+          onToggleItem={completeItem}
+        />
+      )}
+      {framed && layoutEditor}
+    </TeamShellView>
+  );
+
   return (
     <TeamNavContext.Provider value={nav}>
       <TeamShellActionsContext.Provider value={shellActions}>
-        <FullPageDialog
-          className="fixed inset-0 z-modal flex flex-col overscroll-none bg-white"
-          aria-labelledby="plc-dashboard-title"
-        >
-          <TeamShellView
-            name={plc.name}
-            typeLabel={teamTypeLabel(t, groupType)}
-            whatsNew={unreadCount}
-            myItems={teamItems.count}
-            people={people}
-            memberCount={memberRows.length}
-            roleLabel={isLead && role ? roleLabel(t, role) : null}
-            pages={railPages}
-            activePage={activePage}
-            activeLabel={activeLabel}
-            overlay={overlay}
-            onOverlay={openOverlay}
-            onPage={(id) =>
-              navigate(
-                id === 'targets'
-                  ? 'targets'
-                  : id === 'home'
-                    ? plcHomeSection(layout)
-                    : teamPageSection(id as TeamPageId, layout.landing, plcHome)
-              )
-            }
-            onClose={onClose}
-            showMobileMenu={showMobileMenu && route.kind !== 'section'}
-            onMobileMenu={() => setShowMobileMenu(true)}
-            panelId={activePage ?? canonical}
-            fullBleed={fullBleed}
-            searchSlot={
-              <div ref={focusSearch}>
-                <PlcSearchBox plcId={plc.id} onNavigate={navigate} />
-              </div>
-            }
-            headerPopover={
-              overlay === 'gear' ? (
-                <GearMenuView
-                  isLead={isLead}
-                  onMembers={() => navigate('members')}
-                  onSettings={() => navigate('settings')}
-                  onLayout={openLayoutEditor}
-                />
-              ) : null
-            }
-            subHeaderPopover={
-              overlay === 'members' ? (
-                <MembersPopoverView
-                  members={memberRows}
-                  memberCount={memberRows.length}
-                  isLead={isLead}
-                  onManage={() => navigate('members')}
-                />
-              ) : null
-            }
+        {framed ? (
+          shell
+        ) : (
+          <FullPageDialog
+            className="fixed inset-0 z-modal flex flex-col overscroll-none bg-white"
+            aria-labelledby="plc-dashboard-title"
           >
-            <div
-              key={`${canonical}:${activePage ?? ''}:${activePage === 'docs' ? (docId ?? '') : ''}`}
-              className={`animate-in fade-in slide-in-from-bottom-2 duration-300 ${fullBleed ? 'h-full' : ''}`}
-            >
-              {renderBody()}
-            </div>
-            {drawerTab && (
-              <TeamDrawerView
-                tab={drawerTab}
-                onTab={setOverlay}
-                onClose={() => setOverlay(null)}
-                whatsNew={unreadCount}
-                myItemsCount={teamItems.count}
-                sinceLabel={sinceLabel}
-                since={since}
-                older={older.slice(0, OLDER_LIMIT)}
-                selfUid={uid}
-                onMarkAllSeen={() => {
-                  markSeen().catch((err: unknown) =>
-                    logError('TeamDashboard.markSeen', err, { plcId: plc.id })
-                  );
-                  setDrawerCursor(Date.now());
-                }}
-                items={itemRows}
-                onToggleItem={completeItem}
-              />
-            )}
-          </TeamShellView>
-          {editorOpen && (
-            <TeamLayoutEditor
-              plc={plc}
-              layout={layout}
-              adminDefaults={adminDefaults}
-              defaultsFailed={defaultsFailed}
-              isLead={isLead}
-              onClose={() => setEditorOpen(false)}
-            />
-          )}
-        </FullPageDialog>
+            {shell}
+            {layoutEditor}
+          </FullPageDialog>
+        )}
       </TeamShellActionsContext.Provider>
     </TeamNavContext.Provider>
   );

@@ -32,6 +32,7 @@ import { SelectClassButton } from '@/components/common/SelectClassButton';
 import { ActiveClassChip } from '@/components/common/ActiveClassChip';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { WidgetLayout } from '../WidgetLayout';
+import { checklistStudents } from './checklistStudents';
 import { ChecklistCard } from './components/ChecklistCard';
 import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
 import { tourAttr } from '@/config/tourAnchors';
@@ -69,8 +70,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     items = [],
     mode = 'manual',
     rosterMode = 'class',
-    firstNames = '',
-    lastNames = '',
     completedNames = [],
     rosterPoolGroupId = null,
     scaleMultiplier = 1,
@@ -93,47 +92,21 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   const activeRoster = widgetRoster.roster ?? undefined;
   const rosterGroupsEnabled = useRosterGroupsGate();
 
-  const students = useMemo((): { id: string; label: string }[] => {
-    if (mode !== 'roster') return [];
-
-    if (rosterMode === 'class' && activeRoster) {
-      const inPool = rosterGroupMemberIds(
-        activeRoster,
-        rosterPoolGroupId,
-        rosterGroupsEnabled
-      );
-      return activeRoster.students
-        .filter((s) => !inPool || inPool.has(s.id))
-        .map((s) => ({
-          id: s.id,
-          label: `${s.firstName} ${s.lastName}`.trim(),
-        }));
-    }
-
-    const firsts = firstNames
-      .split('\n')
-      .map((n) => n.trim())
-      .filter((n) => n);
-    const lasts = lastNames
-      .split('\n')
-      .map((n) => n.trim())
-      .filter((n) => n);
-    const count = Math.max(firsts.length, lasts.length);
-    const combined: { id: string; label: string }[] = [];
-    for (let i = 0; i < count; i++) {
-      const name = `${firsts[i] || ''} ${lasts[i] || ''}`.trim();
-      if (name) combined.push({ id: name, label: name });
-    }
-    return combined;
-  }, [
-    firstNames,
-    lastNames,
-    mode,
-    rosterMode,
-    activeRoster,
-    rosterPoolGroupId,
-    rosterGroupsEnabled,
-  ]);
+  const students = useMemo(
+    () =>
+      checklistStudents(
+        config,
+        activeRoster?.students ?? null,
+        activeRoster
+          ? rosterGroupMemberIds(
+              activeRoster,
+              rosterPoolGroupId,
+              rosterGroupsEnabled
+            )
+          : null
+      ),
+    [config, activeRoster, rosterPoolGroupId, rosterGroupsEnabled]
+  );
 
   const connectionsOn = useConnectionsEnabled();
   const inSequence =
@@ -579,7 +552,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
               style={{ padding: 'min(8px, 1.5cqmin) min(12px, 2.5cqmin) 0' }}
             >
               <ActiveClassChip
-                compact
                 className="min-w-0"
                 rosterId={widgetRoster.rosterId}
                 onSelectRoster={(id) => widgetRoster.selectRoster(id)}

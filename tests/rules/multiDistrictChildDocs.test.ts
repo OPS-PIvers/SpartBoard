@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertFails,
   assertSucceeds,
   type RulesTestEnvironment,
@@ -16,11 +13,7 @@ import {
   updateDoc,
   type Firestore,
 } from 'firebase/firestore';
-
-const PROJECT_ID = 'spartboard-multi-district-child-docs';
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 type District = 'orono' | 'lakeview';
 const DISTRICTS: readonly District[] = ['orono', 'lakeview'];
@@ -179,10 +172,7 @@ const CHILD_DOCS: readonly [string, (d: District) => string][] = [
 ];
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: { rules: readFileSync(RULES_PATH, 'utf8') },
-  });
+  testEnv = await startFirestoreRulesEnv();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore() as unknown as Firestore;
     const writes: Promise<void>[] = [

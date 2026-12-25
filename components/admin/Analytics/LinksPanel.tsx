@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useMemo, useState } from 'react';
 import {
   Link2,
@@ -14,7 +15,6 @@ import {
 } from '@/utils/shortLinkValidation';
 import { ShortLink } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -183,8 +183,15 @@ export const LinksPanel: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="px-5 py-12 flex items-center justify-center text-slate-500">
-        <Spinner size="md" className="mr-2" /> Loading link analytics…
+      <div className="px-5">
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={5}
+          label="Loading link analytics…"
+        />
       </div>
     );
   }

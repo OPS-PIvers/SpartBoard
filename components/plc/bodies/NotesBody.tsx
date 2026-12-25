@@ -84,6 +84,8 @@ import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { Spinner } from '@/components/common/Spinner';
 
 interface NotesBodyProps {
@@ -142,6 +144,7 @@ const NotesBodyInner: React.FC<
   actionItemsHeading = null,
   recorder,
 }) => {
+  const framed = usePageFrame();
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
@@ -677,6 +680,9 @@ const NotesBodyInner: React.FC<
     })),
   ].sort((a, b) => b.at - a.at);
 
+  if (loading && framed)
+    return <PageSkeleton layout="list" className="h-full" />;
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[300px] text-slate-400">
@@ -824,7 +830,6 @@ const NotesBodyInner: React.FC<
       members={members}
       canEdit={!editorReadOnly}
       currentUid={currentUid}
-      panel
       onChange={(next) => {
         if (collab) {
           crdt.setActionItems(next);
@@ -851,7 +856,6 @@ const NotesBodyInner: React.FC<
       members={members}
       canEdit={canEdit}
       currentUid={currentUid}
-      panel
       onChange={(next) => handleDocActionItems(selectedDoc.id, next)}
     />
   ) : selectedNote ? (

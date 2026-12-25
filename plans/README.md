@@ -9,11 +9,11 @@ edit the same file, so they can run in parallel as separate PRs into `dev-paul`.
 
 | Plan                                                       | Title                                                                | Priority | Effort | Executor       | Depends on | Status |
 | ---------------------------------------------------------- | -------------------------------------------------------------------- | -------- | ------ | -------------- | ---------- | ------ |
-| [001](001-class-list-saves-cannot-lose-students.md)        | Class list saves can't silently lose students                        | P1       | M      | Opus at medium | none       | TODO   |
-| [002](002-video-activity-student-score-matches-teacher.md) | Students see the same Video Activity percent as their teacher        | P1       | S      | Sonnet at high | none       | TODO   |
-| [003](003-extension-benchmark-runs-only-when-needed.md)    | The extension benchmark runs only when its inputs change             | P2       | S      | Sonnet at high | none       | TODO   |
-| [004](004-account-deletion-stops-when-files-remain.md)     | Account deletion stops and can be retried when files weren't deleted | P2       | S      | Sonnet at high | none       | TODO   |
-| [005](005-writing-log-purge-remembers-failures.md)         | The yearly writing-log purge remembers failures between nights       | P2       | S      | Sonnet at high | none       | TODO   |
+| [001](001-class-list-saves-cannot-lose-students.md)        | Class list saves can't silently lose students                        | P1       | M      | Opus at medium | none       | DONE   |
+| [002](002-video-activity-student-score-matches-teacher.md) | Students see the same Video Activity percent as their teacher        | P1       | S      | Sonnet at high | none       | DONE   |
+| [003](003-extension-benchmark-runs-only-when-needed.md)    | The extension benchmark runs only when its inputs change             | P2       | S      | Sonnet at high | none       | DONE   |
+| [004](004-account-deletion-stops-when-files-remain.md)     | Account deletion stops and can be retried when files weren't deleted | P2       | S      | Sonnet at high | none       | DONE   |
+| [005](005-writing-log-purge-remembers-failures.md)         | The yearly writing-log purge remembers failures between nights       | P2       | S      | Sonnet at high | none       | DONE   |
 
 Status values: TODO, IN PROGRESS, DONE, BLOCKED (with a reason), REJECTED (with a reason).
 
@@ -30,7 +30,7 @@ Each was checked in the code. None was selected this round.
 - **The board loads importers, Help and tour code up front** (`components/layout/DashboardView.tsx:30`, `:48`, `:106`).
 - **SMART Notebook autosaves can overlap** and write back an older page link (`components/widgets/SmartNotebook/Widget.tsx:548`). Whether the page then fails to load is unproven.
 - **`docs/ADMIN_SETUP.md`**: its rules deploy goes to production by default (`:23`), its `useAuth` import path is wrong (`:85`), and its login alert filters on the wrong log type (`:181`).
-- **16 modules nothing in the app imports**, about 1,970 lines, including `components/plc/teams/notes/NotesDocsPage.tsx` and `components/admin/StarterPackConfigModal.tsx`.
+- **16 modules nothing in the app imports**, about 1,970 lines, including `components/plc/teams/notes/NotesDocsPage.tsx`. `components/admin/StarterPackConfigModal.tsx` was deleted 2026-12-25.
 - **Analytics rescans all boards and all `ai_usage` rows for each district** (`functions/src/adminAnalyticsCompute.ts:308`, `:542`). Cheap with one district.
 
 ## Feature options raised
