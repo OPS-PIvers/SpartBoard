@@ -449,6 +449,25 @@ export class QuizDriveService {
     }
   }
 
+  private async firstSheetTitle(spreadsheetId: string): Promise<string> {
+    try {
+      const metaRes = await this.session.request(
+        `${SHEETS_API_URL}/${spreadsheetId}?fields=sheets.properties.title`,
+        { headers: this.authHeaders }
+      );
+      if (metaRes.ok) {
+        const meta = (await metaRes.json()) as {
+          sheets?: { properties?: { title?: string } }[];
+        };
+        const firstTitle = meta.sheets?.[0]?.properties?.title;
+        if (firstTitle) return firstTitle;
+      }
+    } catch {
+      return 'Sheet1';
+    }
+    return 'Sheet1';
+  }
+
   static extractSheetId(url: string): string | null {
     return extractGoogleSheetId(url);
   }
@@ -816,23 +835,7 @@ export class QuizDriveService {
     const spreadsheetId = QuizDriveService.extractSheetId(sheetUrl);
     if (!spreadsheetId) throw new Error('Invalid Google Sheets URL');
 
-    let sheetTitle = 'Sheet1';
-    try {
-      const metaRes = await this.session.request(
-        `${SHEETS_API_URL}/${spreadsheetId}?fields=sheets.properties.title`,
-        { headers: this.authHeaders }
-      );
-      if (metaRes.ok) {
-        const meta = (await metaRes.json()) as {
-          sheets?: { properties?: { title?: string } }[];
-        };
-        const firstTitle = meta.sheets?.[0]?.properties?.title;
-        if (firstTitle) sheetTitle = firstTitle;
-      }
-    } catch {
-      // Fall back to 'Sheet1' if metadata lookup fails — the read below
-      // will surface a clearer error if even that range is unreachable.
-    }
+    const sheetTitle = await this.firstSheetTitle(spreadsheetId);
 
     const encodedTitle = encodeURIComponent(sheetTitle);
     const res = await this.session.request(
@@ -889,22 +892,7 @@ export class QuizDriveService {
     const spreadsheetId = QuizDriveService.extractSheetId(sheetUrl);
     if (!spreadsheetId) throw new Error('Invalid Google Sheets URL');
 
-    let sheetTitle = 'Sheet1';
-    try {
-      const metaRes = await this.session.request(
-        `${SHEETS_API_URL}/${spreadsheetId}?fields=sheets.properties.title`,
-        { headers: this.authHeaders }
-      );
-      if (metaRes.ok) {
-        const meta = (await metaRes.json()) as {
-          sheets?: { properties?: { title?: string } }[];
-        };
-        const firstTitle = meta.sheets?.[0]?.properties?.title;
-        if (firstTitle) sheetTitle = firstTitle;
-      }
-    } catch {
-      // Fall back to 'Sheet1' if metadata lookup fails.
-    }
+    const sheetTitle = await this.firstSheetTitle(spreadsheetId);
 
     const encodedTitle = encodeURIComponent(sheetTitle);
 
@@ -944,22 +932,7 @@ export class QuizDriveService {
     const spreadsheetId = QuizDriveService.extractSheetId(sheetUrl);
     if (!spreadsheetId) throw new Error('Invalid Google Sheets URL');
 
-    let sheetTitle = 'Sheet1';
-    try {
-      const metaRes = await this.session.request(
-        `${SHEETS_API_URL}/${spreadsheetId}?fields=sheets.properties.title`,
-        { headers: this.authHeaders }
-      );
-      if (metaRes.ok) {
-        const meta = (await metaRes.json()) as {
-          sheets?: { properties?: { title?: string } }[];
-        };
-        const firstTitle = meta.sheets?.[0]?.properties?.title;
-        if (firstTitle) sheetTitle = firstTitle;
-      }
-    } catch {
-      // Fall back to 'Sheet1' if metadata lookup fails
-    }
+    const sheetTitle = await this.firstSheetTitle(spreadsheetId);
 
     const encodedTitle = encodeURIComponent(sheetTitle);
 

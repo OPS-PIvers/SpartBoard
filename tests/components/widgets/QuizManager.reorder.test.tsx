@@ -1,10 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
-import {
-  QuizManager,
-  SORT_COMPARATORS,
-} from '@/components/widgets/QuizWidget/components/QuizManager';
+import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
+import { SORT_COMPARATORS } from '@/components/widgets/QuizWidget/components/quizLibrarySort';
 import type { QuizConfig, QuizMetadata } from '@/types';
 import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 

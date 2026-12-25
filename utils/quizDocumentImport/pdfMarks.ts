@@ -1,5 +1,9 @@
 import type { PdfOperatorListLike } from './pdfPictures';
-import { multiply, type Matrix } from '@/utils/quizDocumentImport/pdfMatrix';
+import {
+  isMatrix,
+  multiply,
+  type Matrix,
+} from '@/utils/quizDocumentImport/pdfMatrix';
 
 export interface PdfMarkOps {
   save: number;
@@ -43,11 +47,6 @@ const MAX_HIGHLIGHT_HEIGHT = 40;
 const DIVIDER_SHARE = 0.6;
 const UNDERLINE_DROP = 0.22;
 const COVERAGE = 0.5;
-
-const isMatrix = (value: unknown): value is number[] =>
-  Array.isArray(value) &&
-  value.length >= 6 &&
-  value.slice(0, 6).every((n) => typeof n === 'number' && Number.isFinite(n));
 
 function channels(args: readonly unknown[]): number[] | null {
   const [first] = args;

@@ -213,16 +213,9 @@ export class GoogleDriveService {
     if (dashboard.driveFileId) {
       try {
         await this.keepBackupPrivate(dashboard.driveFileId);
-        const uploadResponse = await this.fetchWithRetry(
-          `${UPLOAD_API_URL}/files/${dashboard.driveFileId}?uploadType=media`,
-          {
-            method: 'PATCH',
-            headers: {
-              ...this.headers,
-              'Content-Type': 'application/json',
-            },
-            body: fileContent,
-          }
+        const uploadResponse = await this.putJsonContent(
+          dashboard.driveFileId,
+          fileContent
         );
 
         if (uploadResponse.ok) {
@@ -256,17 +249,7 @@ export class GoogleDriveService {
         body: JSON.stringify({ name: fileName }),
       });
 
-      const uploadResponse = await this.fetchWithRetry(
-        `${UPLOAD_API_URL}/files/${fileId}?uploadType=media`,
-        {
-          method: 'PATCH',
-          headers: {
-            ...this.headers,
-            'Content-Type': 'application/json',
-          },
-          body: fileContent,
-        }
-      );
+      const uploadResponse = await this.putJsonContent(fileId, fileContent);
 
       if (!uploadResponse.ok) {
         const errorBody = await uploadResponse.text();
@@ -291,17 +274,7 @@ export class GoogleDriveService {
       }
       const file = (await createResponse.json()) as DriveFileCreateResponse;
 
-      const uploadResponse = await this.fetchWithRetry(
-        `${UPLOAD_API_URL}/files/${file.id}?uploadType=media`,
-        {
-          method: 'PATCH',
-          headers: {
-            ...this.headers,
-            'Content-Type': 'application/json',
-          },
-          body: fileContent,
-        }
-      );
+      const uploadResponse = await this.putJsonContent(file.id, fileContent);
 
       if (!uploadResponse.ok) {
         const errorBody = await uploadResponse.text();
@@ -310,6 +283,17 @@ export class GoogleDriveService {
       }
       return file.id;
     }
+  }
+
+  private putJsonContent(fileId: string, content: string): Promise<Response> {
+    return this.fetchWithRetry(
+      `${UPLOAD_API_URL}/files/${fileId}?uploadType=media`,
+      {
+        method: 'PATCH',
+        headers: { ...this.headers, 'Content-Type': 'application/json' },
+        body: content,
+      }
+    );
   }
 
   async createGoogleDocFromHtml(

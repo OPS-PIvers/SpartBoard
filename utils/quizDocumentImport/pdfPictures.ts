@@ -8,7 +8,11 @@ import {
   type PdfCropperDeps,
 } from './pdfFigures';
 import type { DocLine, ExtractedImage, ExtractedQuestion } from './types';
-import { multiply, type Matrix } from '@/utils/quizDocumentImport/pdfMatrix';
+import {
+  isMatrix,
+  multiply,
+  type Matrix,
+} from '@/utils/quizDocumentImport/pdfMatrix';
 import { pictureKind } from '@/utils/quizDocumentImport/pictureKind';
 
 export interface PdfPictureOps {
@@ -69,11 +73,6 @@ const CAPTION_GAP = 0.03;
 const LINE_ASCENT = 0.014;
 const INK_HEIGHT = 0.011;
 const LINE_DESCENT = 0.004;
-
-const isMatrix = (value: unknown): value is number[] =>
-  Array.isArray(value) &&
-  value.length >= 6 &&
-  value.slice(0, 6).every((n) => typeof n === 'number' && Number.isFinite(n));
 
 function apply(m: readonly number[], x: number, y: number): [number, number] {
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
