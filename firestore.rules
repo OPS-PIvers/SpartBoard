@@ -1753,8 +1753,7 @@ service cloud.firestore {
             && (sb.originalAuthor == u
                 || sb.get('participants', {}).get(u, {}).get('role', '') == 'collaborator')
             && d.keys().hasOnly(['kind', 'itemId', 'ownerUid', 'title', 'version', 'publishedAt', 'payload', 'shareNonce'])
-            // A no-nonce copy is a previous-release tab's write; accepted for one release (see sbItemNonceOk).
-            && (d.get('shareNonce', null) == sb.get('createdNonce', null) || !('shareNonce' in d))
+            && d.get('shareNonce', null) == sb.get('createdNonce', null)
             && isStr('kind') && isStr('itemId') && itemDocId == d.kind + '_' + u + '_' + d.itemId
             && sbItemCollection(d.kind) != ''
             && isStr('title') && d.title.size() <= 500
@@ -1765,11 +1764,9 @@ service cloud.firestore {
         function sbItemMember(uid) {
           return sbItemShare().originalAuthor == uid || uid in sbItemShare().get('participants', {});
         }
-        // This share instance's copy: its createdNonce, or (previous-release tabs, one release only) no nonce
-        // and published after this share was made. Re-tighten to the nonce alone afterwards.
+        // This share instance's copy carries its createdNonce (neither has one on a share made before nonces).
         function sbItemNonceOk(sb) {
-          return existing().get('shareNonce', null) == sb.get('createdNonce', null)
-            || (!('shareNonce' in existing()) && existing().get('publishedAt', 0) >= sb.get('sharedAt', 0));
+          return existing().get('shareNonce', null) == sb.get('createdNonce', null);
         }
         // The owner must still belong and the copy must be this instance's, so a share recreated at an
         // old id can't read copies the deleted share left behind. Its owner always reads it, to overwrite it.
