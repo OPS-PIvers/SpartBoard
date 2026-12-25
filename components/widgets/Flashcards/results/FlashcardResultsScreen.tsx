@@ -375,10 +375,14 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
             ? selection?.clearSelection()
             : selection?.addToSelection(allKeys)
         }
-        anchor={tourTypeAttr(
-          'flashcards.results-students-select-all',
-          'flashcards'
-        )}
+        anchor={
+          withLabel && anySelected
+            ? undefined
+            : tourTypeAttr(
+                'flashcards.results-students-select-all',
+                'flashcards'
+              )
+        }
         style={checkboxStyle}
       />
       {withLabel && 'Select all'}

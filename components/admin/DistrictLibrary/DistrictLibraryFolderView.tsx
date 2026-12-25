@@ -23,7 +23,6 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from '@/components/common/library/libraryMenuProps';
 import { FolderPickerPopover } from '@/components/common/library/FolderPickerPopover';
-import { BulkActionBar } from '@/components/common/library/BulkActionBar';
 import { useLibrarySelection } from '@/components/common/library/useLibrarySelection';
 import { itemsAtFolderLevel } from '@/utils/folderLevel';
 import type { LibraryMenuAction } from '@/components/common/library/types';
@@ -765,9 +764,29 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
   const selectControls = (listed: DistrictLibraryItem[]) => {
     if (listed.length === 0) return null;
     const ids = listed.map((i) => i.id);
-    const all = ids.every((id) => selection.isSelected(id));
+    const chosen = ids.filter((id) => selection.isSelected(id));
+    const all = chosen.length === ids.length;
     return (
       <>
+        {selecting && chosen.length > 0 && (
+          <>
+            <span className="text-xs font-semibold text-slate-700">
+              {chosen.length} selected
+            </span>
+            <Button
+              type="button"
+              onClick={() => setMoving({ kind: 'items', ids: chosen })}
+              disabled={working}
+              {...tourAttr('admin.district-library.bulk-move')}
+              variant="quiet"
+              textCase="sentence"
+              size="xs"
+              className="touch-target-expand relative"
+            >
+              Move
+            </Button>
+          </>
+        )}
         {selecting && (
           <Button
             type="button"
@@ -800,14 +819,12 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
 
   let header: React.ReactNode;
   let body: React.ReactNode;
-  let listed: DistrictLibraryItem[];
   if (folderId && folder) {
     const kids = childFolders(folders, folderId);
     const direct = itemsAtFolderLevel(items, folderId, folderOf);
     const parentPath = folderPathLabel(folders, folder.parentId);
     const audienceOpen = editing?.kind === 'folder' && editing.id === folderId;
     const audience = folderAudienceFor(folders, audiences, folderId);
-    listed = direct;
     header = (
       <>
         <div className="flex flex-wrap items-center gap-2 pb-2">
@@ -834,36 +851,40 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {selectControls(direct)}
-            <button
-              type="button"
-              disabled={working}
-              aria-expanded={audienceOpen}
-              onClick={() =>
-                setEditing(
-                  audienceOpen ? null : { kind: 'folder', id: folderId }
-                )
-              }
-              {...tourFieldAttr(
-                'admin.district-library.folder-targeting',
-                'admin',
-                folderId
-              )}
-              className={`${iconButton} ${audienceOpen ? 'bg-slate-100 text-slate-900' : ''}`}
-            >
-              <Users className="h-3.5 w-3.5" aria-hidden />
-              Access
-            </button>
-            <OverflowMenu
-              items={folderActions(folderId)}
-              {...libraryMenuProps({
-                widgetType: 'admin',
-                anchor: tourFieldAttr(
-                  'admin.district-library.folder-menu',
-                  'admin',
-                  folderId
-                ),
-              })}
-            />
+            {!selecting && (
+              <>
+                <button
+                  type="button"
+                  disabled={working}
+                  aria-expanded={audienceOpen}
+                  onClick={() =>
+                    setEditing(
+                      audienceOpen ? null : { kind: 'folder', id: folderId }
+                    )
+                  }
+                  {...tourFieldAttr(
+                    'admin.district-library.folder-targeting',
+                    'admin',
+                    folderId
+                  )}
+                  className={`${iconButton} ${audienceOpen ? 'bg-slate-100 text-slate-900' : ''}`}
+                >
+                  <Users className="h-3.5 w-3.5" aria-hidden />
+                  Access
+                </button>
+                <OverflowMenu
+                  items={folderActions(folderId)}
+                  {...libraryMenuProps({
+                    widgetType: 'admin',
+                    anchor: tourFieldAttr(
+                      'admin.district-library.folder-menu',
+                      'admin',
+                      folderId
+                    ),
+                  })}
+                />
+              </>
+            )}
           </div>
         </div>
         {audienceOpen && (
@@ -918,7 +939,6 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
         </ul>
       );
   } else if (place === 'drafts') {
-    listed = drafts;
     header = (
       <div className="flex flex-wrap items-center gap-x-2 pb-2">
         <h4 className="text-base font-bold text-slate-900">Drafts</h4>
@@ -941,7 +961,6 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
   } else {
     const kids = childFolders(folders, null);
     const unfiled = itemsAtFolderLevel(items, null, folderOf);
-    listed = unfiled;
     header = (
       <div className="flex flex-wrap items-center gap-x-2 pb-2">
         <h4 className="text-base font-bold text-slate-900">All items</h4>
@@ -970,10 +989,6 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
         </ul>
       );
   }
-
-  const shownSelected = listed
-    .map((i) => i.id)
-    .filter((id) => selection.isSelected(id));
 
   const libraryFolders = toLibraryFolders(folders);
   return (
@@ -1086,28 +1101,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
             )}
           </div>
         )}
-        <div className="relative">
-          {header}
-          {selecting && shownSelected.length > 0 && (
-            <div className="absolute inset-x-0 top-0 z-10 bg-white">
-              <BulkActionBar
-                count={shownSelected.length}
-                onClear={selection.clear}
-                busy={working}
-                actions={[
-                  {
-                    id: 'move',
-                    label: 'Move',
-                    icon: FolderInput,
-                    onClick: () =>
-                      setMoving({ kind: 'items', ids: shownSelected }),
-                    anchor: tourAttr('admin.district-library.bulk-move'),
-                  },
-                ]}
-              />
-            </div>
-          )}
-        </div>
+        {header}
         {body}
       </div>
       {moving && (

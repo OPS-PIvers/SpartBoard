@@ -183,7 +183,7 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
     height: 'min(14px, 4.5cqmin)',
   };
   const label = (text: string) => (
-    <span className="@max-[560px]:hidden">{text}</span>
+    <span className="@max-[800px]:hidden">{text}</span>
   );
   const named = (text: string) => ({ 'aria-label': text, title: text });
 
@@ -335,6 +335,7 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
         type="button"
         onClick={selection.clearSelection}
         aria-label="Clear selection"
+        title="Clear selection"
         {...(anchors?.clear ?? tourTypeAttr('quiz-results.bulk-clear', 'quiz'))}
         className="rounded-md text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-gray-darkest transition-colors"
         style={{ padding: 'min(4px, 1cqmin)' }}

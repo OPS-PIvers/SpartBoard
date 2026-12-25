@@ -4735,7 +4735,11 @@ const StudentsScreen: React.FC<{
             ? selection?.clearSelection()
             : selection?.addToSelection(allKeys)
         }
-        anchor={tourTypeAttr('quiz-results.students-select-all', 'quiz')}
+        anchor={
+          withLabel && anySelected
+            ? undefined
+            : tourTypeAttr('quiz-results.students-select-all', 'quiz')
+        }
         style={checkboxStyle}
       />
       {withLabel && 'Select all'}

@@ -49,7 +49,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
 
   if (count === 0) return null;
 
-  const collapsible = slot ? '@max-[560px]:hidden' : undefined;
+  const collapsible = slot ? '@max-[660px]:hidden' : undefined;
 
   const bar = (
     <div
@@ -60,7 +60,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
       style={{
         gap: 'min(8px, 2cqmin)',
         paddingInline: 'min(12px, 3cqmin)',
-        paddingBlock: 'min(8px, 2cqmin)',
+        paddingBlock: slot ? 'min(6px, 1.5cqmin)' : 'min(8px, 2cqmin)',
         ...(slot ? {} : { marginBottom: 'min(12px, 3cqmin)' }),
       }}
     >
@@ -210,6 +210,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
           aria-label="Clear selection"
+          title="Clear selection"
           {...tourAttr('library-shell.bulk-clear')}
         >
           <X

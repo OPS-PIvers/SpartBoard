@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  hasEnforcedWordLimit,
   isInvalidWordRange,
   wordCounterLabel,
   wordLimitBounds,
@@ -147,5 +148,20 @@ describe('countWords', () => {
 
   it('strips tags reassembled from nested fragments', () => {
     expect(countWords('<p>one <<b>i>two</p>')).toBe(2);
+  });
+});
+
+describe('hasEnforcedWordLimit', () => {
+  it('counts a max when the minimum is 0', () => {
+    const cfg = { enforceWordLimit: true, minWords: 0, maxWords: 5 };
+    expect(hasEnforcedWordLimit(cfg)).toBe(true);
+    expect(wordLimitStatus(6, cfg).blocked).toBe(true);
+  });
+
+  it('is false without bounds or enforcement', () => {
+    expect(hasEnforcedWordLimit({ enforceWordLimit: true, minWords: 0 })).toBe(
+      false
+    );
+    expect(hasEnforcedWordLimit({ maxWords: 5 })).toBe(false);
   });
 });

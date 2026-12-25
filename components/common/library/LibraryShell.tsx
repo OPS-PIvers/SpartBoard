@@ -321,179 +321,185 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
       {(tabs.length > 0 ||
         primaryAction != null ||
         (secondaryActions != null && secondaryActions.length > 0)) && (
-        <div
-          className={`relative flex items-center justify-between shrink-0 [&:has(>[data-bulk-slot]>*)>:not([data-bulk-slot])]:invisible ${pageTitle ? 'bg-white' : accent ? '' : 'bg-brand-blue-primary'}`}
-          style={{
-            ...(accent
-              ? ({
-                  ...(pageTitle ? {} : { backgroundColor: accent }),
-                  '--library-accent': accent,
-                } as React.CSSProperties)
-              : {}),
-            gap: 'min(12px, 2.5cqmin)',
-            paddingLeft: 'min(16px, 3.5cqmin)',
-            paddingRight: clearsConnectionTab ? 40 : 'min(16px, 3.5cqmin)',
-            paddingBlock: 'min(8px, 1.8cqmin)',
-          }}
-        >
-          {pageTitle ? (
-            <h2
-              className={`min-w-0 wrap-break-word font-bold ${pageChrome?.framed ? 'text-xl text-slate-900' : 'text-lg text-slate-800'}`}
-            >
-              {pageTitle}
-            </h2>
-          ) : tabs.length > 0 ? (
-            <SegmentedTabs
-              tabs={tabs}
-              value={tab}
-              onChange={onTabChange}
-              labelsHidden={tabLabelsHidden}
-              ariaLabel={`${widgetLabel} library tabs`}
-              onDark
-              accentColor={accent}
-              tourId="library-shell.tab"
-              tourScope={widgetType ?? 'library'}
-            />
-          ) : (
-            <div className="min-w-0" />
-          )}
-          {(primaryAction != null ||
-            (secondaryActions != null && secondaryActions.length > 0)) && (
-            <div
-              className="flex items-center shrink-0"
-              style={{ gap: 'min(8px, 2cqmin)' }}
-            >
-              {secondaryActions?.map((action, i) => {
-                const anchor = tourFieldAttr(
-                  'library-shell.secondary-action',
-                  widgetType ?? 'library',
-                  `row-${i + 1}`
-                );
-                return action.menuItems?.length ? (
-                  <OverflowMenu
-                    key={`secondary-${i}`}
-                    items={action.menuItems}
-                    ariaLabel={action.label}
-                    triggerTitle={labelsHidden ? action.label : undefined}
-                    triggerAnchor={anchor}
-                    tourId="library-shell.secondary-menu-item"
-                    tourScope={widgetType ?? 'library'}
-                    triggerClassName={`gap-1.5 rounded-xl font-bold shadow-xs active:scale-95 ${
-                      pageTitle
-                        ? lightVariantClass('secondary', false)
-                        : 'bg-white/15 hover:bg-white/25 text-white border border-white/30'
-                    }`}
-                    triggerStyle={{
-                      paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
-                      paddingBlock: 'min(8px, 1.8cqmin)',
-                      fontSize:
-                        'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
-                      minWidth: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
-                      height: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
-                    }}
-                    triggerContent={
-                      <>
-                        {action.icon && (
-                          <action.icon
-                            style={{
-                              width: 'min(16px, 4.5cqmin)',
-                              height: 'min(16px, 4.5cqmin)',
-                            }}
-                            className="shrink-0"
-                          />
-                        )}
-                        {!labelsHidden && (
-                          <span className="truncate">{action.label}</span>
-                        )}
-                      </>
-                    }
-                  />
-                ) : (
-                  renderActionButton(
-                    action,
-                    'secondary',
-                    labelsHidden,
-                    `secondary-${i}`,
-                    '',
-                    false,
-                    anchor,
-                    !!pageTitle
-                  )
-                );
-              })}
-              {primaryAction &&
-                (primaryAction.menuItems?.length ? (
-                  <OverflowMenu
-                    items={primaryAction.menuItems}
-                    ariaLabel={primaryAction.label}
-                    triggerTitle={
-                      labelsHidden ? primaryAction.label : undefined
-                    }
-                    triggerAnchor={
+        <div className="grid shrink-0 [&:has(>[data-bulk-slot]>*)>:not([data-bulk-slot])]:invisible">
+          <div
+            className={`flex min-w-0 items-center justify-between [grid-area:1/1] ${pageTitle ? 'bg-white' : accent ? '' : 'bg-brand-blue-primary'}`}
+            style={{
+              ...(accent
+                ? ({
+                    ...(pageTitle ? {} : { backgroundColor: accent }),
+                    '--library-accent': accent,
+                  } as React.CSSProperties)
+                : {}),
+              gap: 'min(12px, 2.5cqmin)',
+              paddingLeft: 'min(16px, 3.5cqmin)',
+              paddingRight: clearsConnectionTab ? 40 : 'min(16px, 3.5cqmin)',
+              paddingBlock: 'min(8px, 1.8cqmin)',
+            }}
+          >
+            {pageTitle ? (
+              <h2
+                className={`min-w-0 wrap-break-word font-bold ${pageChrome?.framed ? 'text-xl text-slate-900' : 'text-lg text-slate-800'}`}
+              >
+                {pageTitle}
+              </h2>
+            ) : tabs.length > 0 ? (
+              <SegmentedTabs
+                tabs={tabs}
+                value={tab}
+                onChange={onTabChange}
+                labelsHidden={tabLabelsHidden}
+                ariaLabel={`${widgetLabel} library tabs`}
+                onDark
+                accentColor={accent}
+                tourId="library-shell.tab"
+                tourScope={widgetType ?? 'library'}
+              />
+            ) : (
+              <div className="min-w-0" />
+            )}
+            {(primaryAction != null ||
+              (secondaryActions != null && secondaryActions.length > 0)) && (
+              <div
+                className="flex items-center shrink-0"
+                style={{ gap: 'min(8px, 2cqmin)' }}
+              >
+                {secondaryActions?.map((action, i) => {
+                  const anchor = tourFieldAttr(
+                    'library-shell.secondary-action',
+                    widgetType ?? 'library',
+                    `row-${i + 1}`
+                  );
+                  return action.menuItems?.length ? (
+                    <OverflowMenu
+                      key={`secondary-${i}`}
+                      items={action.menuItems}
+                      ariaLabel={action.label}
+                      triggerTitle={labelsHidden ? action.label : undefined}
+                      triggerAnchor={anchor}
+                      tourId="library-shell.secondary-menu-item"
+                      tourScope={widgetType ?? 'library'}
+                      triggerClassName={`gap-1.5 rounded-xl font-bold shadow-xs active:scale-95 ${
+                        pageTitle
+                          ? lightVariantClass('secondary', false)
+                          : 'bg-white/15 hover:bg-white/25 text-white border border-white/30'
+                      }`}
+                      triggerStyle={{
+                        paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
+                        paddingBlock: 'min(8px, 1.8cqmin)',
+                        fontSize:
+                          'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
+                        minWidth: labelsHidden
+                          ? 'min(36px, 10cqmin)'
+                          : undefined,
+                        height: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
+                      }}
+                      triggerContent={
+                        <>
+                          {action.icon && (
+                            <action.icon
+                              style={{
+                                width: 'min(16px, 4.5cqmin)',
+                                height: 'min(16px, 4.5cqmin)',
+                              }}
+                              className="shrink-0"
+                            />
+                          )}
+                          {!labelsHidden && (
+                            <span className="truncate">{action.label}</span>
+                          )}
+                        </>
+                      }
+                    />
+                  ) : (
+                    renderActionButton(
+                      action,
+                      'secondary',
+                      labelsHidden,
+                      `secondary-${i}`,
+                      '',
+                      false,
+                      anchor,
+                      !!pageTitle
+                    )
+                  );
+                })}
+                {primaryAction &&
+                  (primaryAction.menuItems?.length ? (
+                    <OverflowMenu
+                      items={primaryAction.menuItems}
+                      ariaLabel={primaryAction.label}
+                      triggerTitle={
+                        labelsHidden ? primaryAction.label : undefined
+                      }
+                      triggerAnchor={
+                        widgetType
+                          ? tourTypeAttr('library-shell.new', widgetType)
+                          : tourAttr('library-shell.new')
+                      }
+                      tourId="library-shell.new-menu-item"
+                      tourScope={widgetType ?? 'library'}
+                      triggerClassName={`gap-1.5 rounded-xl font-bold shadow-xs active:scale-95 ${
+                        pageTitle
+                          ? lightVariantClass('primary', accent != null)
+                          : accent
+                            ? 'bg-white hover:bg-slate-100 text-(--library-accent)'
+                            : 'bg-white hover:bg-brand-blue-lighter text-brand-blue-primary'
+                      }`}
+                      triggerStyle={{
+                        paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
+                        paddingBlock: 'min(8px, 1.8cqmin)',
+                        fontSize:
+                          'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
+                        minWidth: labelsHidden
+                          ? 'min(36px, 10cqmin)'
+                          : undefined,
+                        height: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
+                      }}
+                      triggerContent={
+                        <>
+                          {primaryAction.icon && (
+                            <primaryAction.icon
+                              style={{
+                                width: 'min(16px, 4.5cqmin)',
+                                height: 'min(16px, 4.5cqmin)',
+                              }}
+                              className="shrink-0"
+                            />
+                          )}
+                          {!labelsHidden && (
+                            <span className="truncate">
+                              {primaryAction.label}
+                            </span>
+                          )}
+                        </>
+                      }
+                    />
+                  ) : (
+                    renderActionButton(
+                      primaryAction,
+                      'primary',
+                      labelsHidden,
+                      undefined,
+                      '',
+                      accent != null,
                       widgetType
                         ? tourTypeAttr('library-shell.new', widgetType)
-                        : tourAttr('library-shell.new')
-                    }
-                    tourId="library-shell.new-menu-item"
-                    tourScope={widgetType ?? 'library'}
-                    triggerClassName={`gap-1.5 rounded-xl font-bold shadow-xs active:scale-95 ${
-                      pageTitle
-                        ? lightVariantClass('primary', accent != null)
-                        : accent
-                          ? 'bg-white hover:bg-slate-100 text-(--library-accent)'
-                          : 'bg-white hover:bg-brand-blue-lighter text-brand-blue-primary'
-                    }`}
-                    triggerStyle={{
-                      paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
-                      paddingBlock: 'min(8px, 1.8cqmin)',
-                      fontSize:
-                        'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
-                      minWidth: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
-                      height: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
-                    }}
-                    triggerContent={
-                      <>
-                        {primaryAction.icon && (
-                          <primaryAction.icon
-                            style={{
-                              width: 'min(16px, 4.5cqmin)',
-                              height: 'min(16px, 4.5cqmin)',
-                            }}
-                            className="shrink-0"
-                          />
-                        )}
-                        {!labelsHidden && (
-                          <span className="truncate">
-                            {primaryAction.label}
-                          </span>
-                        )}
-                      </>
-                    }
-                  />
-                ) : (
-                  renderActionButton(
-                    primaryAction,
-                    'primary',
-                    labelsHidden,
-                    undefined,
-                    '',
-                    accent != null,
-                    widgetType
-                      ? tourTypeAttr('library-shell.new', widgetType)
-                      : tourAttr('library-shell.new'),
-                    !!pageTitle
-                  )
-                ))}
-            </div>
-          )}
+                        : tourAttr('library-shell.new'),
+                      !!pageTitle
+                    )
+                  ))}
+              </div>
+            )}
+          </div>
           <div
             ref={setBulkSlot}
             data-bulk-slot
-            className="absolute inset-x-0 top-0 z-20 flex min-h-full flex-col justify-center bg-white empty:hidden"
+            className="flex min-w-0 flex-col justify-center bg-white empty:hidden [grid-area:1/1]"
             style={{
               paddingLeft: 'min(16px, 3.5cqmin)',
               paddingRight: clearsConnectionTab ? 40 : 'min(16px, 3.5cqmin)',
-              paddingBlock: 'min(4px, 1cqmin)',
+              paddingBlock: 'min(2px, 0.5cqmin)',
             }}
           />
         </div>

@@ -303,7 +303,9 @@ import {
   useQuizPassageTools,
 } from './useQuizPassageTools';
 import { countWords } from '@/utils/wordCount';
-import { wordLimitStatus } from '@/utils/wordLimit';
+import { hasEnforcedWordLimit, wordLimitStatus } from '@/utils/wordLimit';
+import { SaveErrorFloat } from './SaveErrorFloat';
+import { WordLimitLine } from './WordLimitLine';
 import { useDialog } from '@/context/useDialog';
 import { StudentLeaderboard } from './StudentLeaderboard';
 import { QuizPausedPlaceholder } from './QuizPausedPlaceholder';
@@ -484,7 +486,6 @@ import { Spinner } from '@/components/common/Spinner';
 import { staysPastClose } from '@/utils/quizTeacherSubmit';
 import { closeWithPass } from '@/utils/periodAccess';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
-import { createPortal } from 'react-dom';
 import { MathAnswerPlaceholder } from '@/components/student/keyboards/MathAnswerPlaceholder';
 
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
@@ -3046,8 +3047,8 @@ export const ActiveQuiz: React.FC<{
   const wordLimitBlocked = writtenLimit?.blocked === true;
   const writtenLimitEnforced =
     writtenLimit !== null &&
-    currentQuestion?.enforceWordLimit === true &&
-    Boolean(currentQuestion.minWords ?? currentQuestion.maxWords);
+    currentQuestion !== undefined &&
+    hasEnforcedWordLimit(currentQuestion);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   overLimitRevisitRef.current = submitted && wordLimitBlocked;
   const lastBlankRef = useRef<{ qid: string; index: number } | null>(null);
@@ -4560,9 +4561,6 @@ export const ActiveQuiz: React.FC<{
             />
 
             {/* Answer area */}
-            {!isStudentPaced && !sectionLocked && saveError && (
-              <SaveErrorBanner message={saveError} />
-            )}
             {sectionLocked && sectionState ? (
               <div className="space-y-4">
                 <SectionCapNotice
@@ -4570,37 +4568,39 @@ export const ActiveQuiz: React.FC<{
                   light
                   canClear={isStudentPaced && !timeLocked}
                 />
-                {saveError && <SaveErrorBanner message={saveError} />}
-                {isStudentPaced &&
-                  !quizDone &&
-                  (currentIndex < effectiveTotalQuestions - 1 ? (
-                    <Button
-                      {...tourAttr('student.quiz.next')}
-                      type="button"
-                      onClick={handleNext}
-                      textCase="sentence"
-                      size="lg"
-                      shape="xl"
-                      fullWidth
-                    >
-                      {t('quizSections.next', 'Next')}
-                    </Button>
-                  ) : (
-                    <Button
-                      {...tourAttr('student.quiz.submit')}
-                      type="button"
-                      onClick={() => void handleSubmitAndAdvance('', true)}
-                      disabled={submitting}
-                      textCase="sentence"
-                      size="lg"
-                      shape="xl"
-                      fullWidth
-                    >
-                      {reviewOn
-                        ? t('quizReview.reviewLink', 'Review')
-                        : t('quizSections.submit', 'Submit quiz')}
-                    </Button>
-                  ))}
+                <div className="relative">
+                  <SaveErrorFloat message={saveError} />
+                  {isStudentPaced &&
+                    !quizDone &&
+                    (currentIndex < effectiveTotalQuestions - 1 ? (
+                      <Button
+                        {...tourAttr('student.quiz.next')}
+                        type="button"
+                        onClick={handleNext}
+                        textCase="sentence"
+                        size="lg"
+                        shape="xl"
+                        fullWidth
+                      >
+                        {t('quizSections.next', 'Next')}
+                      </Button>
+                    ) : (
+                      <Button
+                        {...tourAttr('student.quiz.submit')}
+                        type="button"
+                        onClick={() => void handleSubmitAndAdvance('', true)}
+                        disabled={submitting}
+                        textCase="sentence"
+                        size="lg"
+                        shape="xl"
+                        fullWidth
+                      >
+                        {reviewOn
+                          ? t('quizReview.reviewLink', 'Review')
+                          : t('quizSections.submit', 'Submit quiz')}
+                      </Button>
+                    ))}
+                </div>
               </div>
             ) : (
               <>
@@ -4690,10 +4690,20 @@ export const ActiveQuiz: React.FC<{
                         recovery={takeRecovery}
                       />
                     )}
+                    {!isStudentPaced && (
+                      <div className="relative">
+                        <SaveErrorFloat message={saveError} />
+                      </div>
+                    )}
                     {isStudentPaced && (
-                      <div className="space-y-3">
-                        {currentIndex >= effectiveTotalQuestions - 1 &&
-                          saveError && <SaveErrorBanner message={saveError} />}
+                      <div className="relative space-y-3">
+                        <SaveErrorFloat
+                          message={
+                            currentIndex >= effectiveTotalQuestions - 1
+                              ? saveError
+                              : null
+                          }
+                        />
                         <div className="flex items-center justify-end gap-3">
                           {handBesideNext && raiseHandButton && (
                             <div className="mr-auto">{raiseHandButton}</div>
@@ -4958,7 +4968,8 @@ export const ActiveQuiz: React.FC<{
                           );
                         })}
 
-                        <div className="animate-in fade-in slide-in-from-bottom-2 space-y-3">
+                        <div className="relative animate-in fade-in slide-in-from-bottom-2 space-y-3">
+                          <SaveErrorFloat message={saveError} />
                           {viewingLast ? null : isStudentPaced ? (
                             submitted &&
                             currentIndex >= effectiveTotalQuestions - 1 &&
@@ -4986,9 +4997,6 @@ export const ActiveQuiz: React.FC<{
                               </Button>
                             ) : (
                               <>
-                                {saveError && (
-                                  <SaveErrorBanner message={saveError} />
-                                )}
                                 <Button
                                   {...tourAttr('student.quiz.submit-answer')}
                                   onClick={() =>
@@ -5189,7 +5197,8 @@ export const ActiveQuiz: React.FC<{
                         </div>
                       )}
                     </AccentKeysArea>
-                    <div className="animate-in fade-in slide-in-from-bottom-2 space-y-3">
+                    <div className="relative animate-in fade-in slide-in-from-bottom-2 space-y-3">
+                      <SaveErrorFloat message={saveError} />
                       {viewingLast ? null : isStudentPaced ? (
                         submitted &&
                         currentIndex >= effectiveTotalQuestions - 1 &&
@@ -5216,9 +5225,6 @@ export const ActiveQuiz: React.FC<{
                           </Button>
                         ) : (
                           <>
-                            {saveError && (
-                              <SaveErrorBanner message={saveError} />
-                            )}
                             <Button
                               {...tourAttr('student.quiz.submit-answer')}
                               onClick={() =>
@@ -5441,6 +5447,7 @@ export const ActiveQuiz: React.FC<{
                       <div
                         className={`animate-in fade-in slide-in-from-bottom-2 space-y-3 sticky bottom-0 z-10 backdrop-blur-xs pt-3 pb-2 -mx-2 px-2 rounded-xl ${stickyCtaBg}`}
                       >
+                        <SaveErrorFloat message={saveError} />
                         {viewingLast ? null : isStudentPaced ? (
                           submitted &&
                           currentIndex >= effectiveTotalQuestions - 1 &&
@@ -5448,9 +5455,6 @@ export const ActiveQuiz: React.FC<{
                             <QuizCompleteCard session={session} />
                           ) : (
                             <>
-                              {saveError && (
-                                <SaveErrorBanner message={saveError} />
-                              )}
                               {/* Written NEXT stays enabled (only `submitting` gates it)
                       so a student can advance past a blank essay; gating it
                       on the cache like MC/FIB would trap anyone who wants to
@@ -5746,46 +5750,49 @@ const StructuredQuestionInput: React.FC<{
             />
           )}
 
-          {isStudentPaced && saveError && (
-            <SaveErrorBanner message={saveError} />
-          )}
-          {!hideAction && (
-            <Button
-              {...tourAttr('student.quiz.submit-answer')}
-              onClick={handleSubmitStructured}
-              disabled={
-                (!canSubmit && !(isStudentPaced && onSkip)) || submitting
-              }
-              variant="primary"
-              size="lg"
-              textCase="sentence"
-              fullWidth
-              className="rounded-2xl text-base font-black shadow-lg"
-            >
-              {submitting ? (
-                <Spinner size="md" />
-              ) : isStudentPaced ? (
-                isLastQuestion ? (
-                  <>
-                    {saveError ? t('quizStudent.nav.retrySubmit') : finishText}{' '}
-                    <CheckCircle2 className="w-5 h-5" />
-                  </>
+          <div className="relative">
+            <SaveErrorFloat message={saveError} />
+            {!hideAction && (
+              <Button
+                {...tourAttr('student.quiz.submit-answer')}
+                onClick={handleSubmitStructured}
+                disabled={
+                  (!canSubmit && !(isStudentPaced && onSkip)) || submitting
+                }
+                variant="primary"
+                size="lg"
+                textCase="sentence"
+                fullWidth
+                className="rounded-2xl text-base font-black shadow-lg"
+              >
+                {submitting ? (
+                  <Spinner size="md" />
+                ) : isStudentPaced ? (
+                  isLastQuestion ? (
+                    <>
+                      {saveError
+                        ? t('quizStudent.nav.retrySubmit')
+                        : finishText}{' '}
+                      <CheckCircle2 className="w-5 h-5" />
+                    </>
+                  ) : (
+                    <>
+                      {saveError
+                        ? t('quizStudent.nav.retry')
+                        : t('quizStudent.nav.next')}{' '}
+                      <ArrowRight className="w-5 h-5" />
+                    </>
+                  )
                 ) : (
-                  <>
-                    {saveError
-                      ? t('quizStudent.nav.retry')
-                      : t('quizStudent.nav.next')}{' '}
-                    <ArrowRight className="w-5 h-5" />
-                  </>
-                )
-              ) : (
-                t('quizStudent.nav.submitAnswer')
-              )}
-            </Button>
-          )}
+                  t('quizStudent.nav.submitAnswer')
+                )}
+              </Button>
+            )}
+          </div>
         </>
       ) : (
-        <div className="animate-in fade-in slide-in-from-bottom-2">
+        <div className="relative animate-in fade-in slide-in-from-bottom-2">
+          <SaveErrorFloat message={saveError} />
           {isStudentPaced &&
           isAutoSubmitted &&
           (reviewPending || !isLastQuestion) ? (
@@ -5815,30 +5822,6 @@ const StructuredQuestionInput: React.FC<{
     </div>
   );
 };
-
-const SaveErrorBanner: React.FC<{ message: string }> = ({ message }) =>
-  createPortal(
-    <div
-      role="alert"
-      className="fixed inset-x-3 top-3 z-toast mx-auto max-w-xl p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2 shadow-lg"
-    >
-      <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
-      <span>{message}</span>
-    </div>,
-    document.body
-  );
-
-const WordLimitLine: React.FC<{ message: string | null | undefined }> = ({
-  message,
-}) => (
-  <p
-    id="word-limit-status"
-    role="status"
-    className="min-h-5 text-sm font-semibold text-brand-red-primary"
-  >
-    {message}
-  </p>
-);
 
 const WrittenSubmittedCard: React.FC<{
   session: AudienceSessionFields;

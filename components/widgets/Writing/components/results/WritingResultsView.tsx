@@ -233,7 +233,11 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             ? selection.clearSelection()
             : selection.addToSelection(allKeys)
         }
-        anchor={tourTypeAttr('writing-results.select-all', 'writing')}
+        anchor={
+          withLabel && anySelected
+            ? undefined
+            : tourTypeAttr('writing-results.select-all', 'writing')
+        }
         style={checkboxStyle}
       />
       {withLabel && 'Select all'}
