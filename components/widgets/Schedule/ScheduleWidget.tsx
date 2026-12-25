@@ -358,9 +358,11 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
 
         launchedItemsRef.current.add(itemKey);
         launchedToday[baseKey] = today;
-        updateWidget(w.id, {
-          config: { autoLaunched: { ...launchedToday } },
-        });
+        updateWidget(
+          w.id,
+          { config: { autoLaunched: { ...launchedToday } } },
+          { skipHistory: true }
+        );
         item.linkedWidgets.forEach((widgetType, idx) => {
           addWidget(widgetType, {
             x: w.x + w.w + 20 + idx * 20,
