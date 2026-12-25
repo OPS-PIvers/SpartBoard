@@ -1,6 +1,6 @@
 import type { PeriodAccessSessionFields } from '@/types';
 import { isLetIn, studentSetTime } from '@/utils/periodAccess';
-import { handedBack } from '@/utils/studentAccess';
+import { handedBack, UNLOCK_CLOCK_SLACK_MS } from '@/utils/studentAccess';
 
 export interface StaysOpenResponse {
   studentUid?: string | null;
@@ -27,7 +27,7 @@ function reopenPassEnded(
   return !(
     response.unlocked === true &&
     typeof unlockedAt === 'number' &&
-    unlockedAt >= until
+    unlockedAt >= until - UNLOCK_CLOCK_SLACK_MS
   );
 }
 

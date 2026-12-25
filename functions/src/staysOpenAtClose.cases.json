@@ -226,7 +226,7 @@
       "studentUid": "a",
       "unlocked": true,
       "unlockKind": "reopen",
-      "unlockedAt": 100
+      "unlockedAt": -59100
     },
     "blank": false,
     "closeAt": 50,
@@ -274,6 +274,23 @@
     },
     "response": {
       "studentUid": "a"
+    },
+    "blank": false,
+    "expected": true
+  },
+  {
+    "name": "a student reopened again 10 seconds before their closing time stays open",
+    "session": {
+      "reopenedFor": ["a"],
+      "studentAccess": {
+        "a": 900
+      }
+    },
+    "response": {
+      "studentUid": "a",
+      "unlocked": true,
+      "unlockKind": "reopen",
+      "unlockedAt": -9100
     },
     "blank": false,
     "expected": true

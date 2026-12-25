@@ -1,4 +1,4 @@
-import { handedBack } from './studentAccess';
+import { handedBack, UNLOCK_CLOCK_SLACK_MS } from './studentAccess';
 
 type Doc = Record<string, unknown>;
 
@@ -26,7 +26,7 @@ function reopenPassEnded(
   return !(
     response.unlocked === true &&
     typeof unlockedAt === 'number' &&
-    unlockedAt >= until
+    unlockedAt >= until - UNLOCK_CLOCK_SLACK_MS
   );
 }
 
