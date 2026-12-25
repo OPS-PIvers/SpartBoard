@@ -6,6 +6,14 @@ const bones = (root: HTMLElement) =>
   Array.from(root.querySelectorAll<HTMLElement>('.animate-pl-sweep'));
 
 describe('PageSkeleton variants', () => {
+  it('keeps the toolbar and padding by default', () => {
+    render(<PageSkeleton />);
+    const root = screen.getByRole('status', { name: 'Loading' });
+    const padded = root.querySelector<HTMLElement>('.px-4');
+    expect(padded).not.toBeNull();
+    expect(padded?.firstElementChild?.querySelector('.h-7')).not.toBeNull();
+  });
+
   it('draws the dialog layout without padding or a toolbar', () => {
     render(<PageSkeleton layout="dialog" label="Loading packs..." />);
     const root = screen.getByRole('status', { name: 'Loading packs...' });

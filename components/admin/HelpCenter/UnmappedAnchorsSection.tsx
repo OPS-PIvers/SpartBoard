@@ -154,7 +154,7 @@ export const UnmappedAnchorsSection: React.FC<UnmappedAnchorsSectionProps> = ({
           toolbar={false}
           padded={false}
           plain
-          rows={3}
+          rows={2}
           label={t('tourHealth.loading')}
         />
       ) : error ? (

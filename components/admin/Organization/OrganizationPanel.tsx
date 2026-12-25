@@ -1108,7 +1108,13 @@ const ManualResetLinkModal: React.FC<{
 };
 
 const PanelLoading: React.FC = () => (
-  <PageSkeleton toolbar={false} padded={false} label="Loading…" />
+  <PageSkeleton
+    layout="list"
+    toolbar={false}
+    padded={false}
+    rows={4}
+    label="Loading…"
+  />
 );
 
 const PanelEmpty: React.FC<{ message: string }> = ({ message }) => (
