@@ -16,6 +16,8 @@ const SETUP = [
   'tests/setup.ts',
   'tests/setup-dom.ts',
   'tests/setup-axe.ts',
+  'vitest.config.ts',
+  'scripts/runTestShard.mjs',
 ];
 const READS_THE_REPO =
   /\b(readFileSync|readFile|readdirSync|readdir|globSync|existsSync|statSync|execFileSync|execSync|spawnSync)\s*\(|import\.meta\.glob/;

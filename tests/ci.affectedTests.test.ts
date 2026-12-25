@@ -82,6 +82,15 @@ describe('affectedTests', () => {
     expect(() => broken('utils/deleted.ts')).toThrow(/can't resolve/);
   });
 
+  it('runs everything when a script the Vitest config loads changes', () => {
+    const configured = repo({
+      'vitest.config.ts': "import { dom } from './scripts/dom.ts';",
+      'scripts/dom.ts': 'export const dom = [];',
+      'utils/a.test.ts': "import { a } from 'vitest';",
+    });
+    expect(configured('scripts/dom.ts')).toBeNull();
+  });
+
   it('runs everything on the full split rather than hand Vitest an empty list', () => {
     const untested = repo({
       'utils/a.ts': 'export const a = 1;',
