@@ -515,11 +515,11 @@ jobs:
     if: needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true' && needs.changes.outputs.rules == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    name: Firestore Rules Tests (shard ${{ matrix.shard }}/4)
+    name: Firestore Rules Tests (shard ${{ matrix.shard }}/8)
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -543,7 +543,7 @@ jobs:
           restore-keys: firebase-emulators-${{ runner.os }}-
 
       - name: Run Firestore rules tests
-        run: RULES_SHARD=${{ matrix.shard }}/4 pnpm run test:rules
+        run: RULES_SHARD=${{ matrix.shard }}/8 pnpm run test:rules
 
       - uses: actions/upload-artifact@v4
         if: always()
