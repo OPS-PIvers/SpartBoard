@@ -1,0 +1,7 @@
+- **Release 2026.12.25 review minors** (no fix planned):
+  - A substitute launch with many supported students can outlast the browser's wait and show an error while the quiz did start.
+  - Turning off `quiz-translation` or `support-staff` doesn't stop a substitute launch from carrying translations and supports that were already saved.
+  - A student tab opened before the release counts parts as whole questions in a "choose N" section until it reloads.
+  - In a teacher-paced quiz, an ordering question the student never touched is blank when its timer runs out.
+  - A push to a Schoology tool column stops with an error when the member list can't be read in full, and skips a student whose match is unclear.
+  - A roster edit made in the seconds while another tab's change is loading can still overwrite it.
