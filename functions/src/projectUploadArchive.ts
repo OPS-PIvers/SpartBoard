@@ -1,3 +1,4 @@
+import { sanitizeDriveNameSegment } from './utils/driveNames';
 import * as admin from './firebaseAdmin';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
@@ -14,7 +15,6 @@ import {
   isNeedsConsentError,
   resolveDrivePermission,
   resolveFailedArchiveStatus,
-  sanitizeDriveNameSegment,
   type ArchivableType,
   type DrivePermissionValue,
   type WallArchiveDeps,

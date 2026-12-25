@@ -16,6 +16,7 @@ import {
   GOOGLE_OAUTH_CLIENT_SECRET,
   GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
 } from './secrets';
+import { subShareCallerOf } from './callableCaller';
 
 const MAX_ROSTERS = 50;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -226,16 +227,7 @@ export const loadSubShareFilesV1 = onCall(
     const db = admin.firestore();
     return handleLoadSubShareFiles(
       db,
-      request.auth
-        ? {
-            uid: request.auth.uid,
-            email: request.auth.token.email ?? null,
-            emailVerified: request.auth.token.email_verified === true,
-            anonymous:
-              request.auth.token.firebase?.sign_in_provider === 'anonymous',
-            studentRole: request.auth.token.studentRole === true,
-          }
-        : null,
+      subShareCallerOf(request),
       request.data,
       liveDeps(db)
     );

@@ -9,6 +9,7 @@ import {
   sessionCards,
   type FlashcardCard,
 } from './flashcardCheck';
+import { isRecord } from './utils/guards';
 
 const MAX_ID_LENGTH = 128;
 const WRITE_CHUNK = 50;
@@ -25,9 +26,6 @@ interface StoredAnswer extends Record<string, unknown> {
   type?: unknown;
   correct?: boolean;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isAnswer = (entry: unknown): entry is StoredAnswer =>
   isRecord(entry) &&

@@ -44,6 +44,22 @@ const ownId = (_s: Data, id: string) => id;
 
 const MAX_UID_BYTES = 1500;
 
+const endedAtOnce: KindSpec['end'] = (_s, _a, at) => ({
+  session: pairs({
+    status: 'ended',
+    endedAt: at,
+    updatedAt: at,
+    passHold: del(),
+  }),
+  assignment: {
+    status: 'ended',
+    endedAt: at,
+    updatedAt: at,
+    passHold: del(),
+  },
+  indexStatus: null,
+});
+
 export const HELD_KINDS: Record<HeldKind, KindSpec> = {
   quiz: {
     sessions: 'quiz_sessions',
@@ -146,42 +162,14 @@ export const HELD_KINDS: Record<HeldKind, KindSpec> = {
     assignments: 'flashcard_assignments',
     over: ended,
     assignmentId: ownId,
-    end: (_s, _a, at) => ({
-      session: pairs({
-        status: 'ended',
-        endedAt: at,
-        updatedAt: at,
-        passHold: del(),
-      }),
-      assignment: {
-        status: 'ended',
-        endedAt: at,
-        updatedAt: at,
-        passHold: del(),
-      },
-      indexStatus: null,
-    }),
+    end: endedAtOnce,
   },
   writing: {
     sessions: 'writing_assignment_sessions',
     assignments: 'writing_assignment_records',
     over: ended,
     assignmentId: ownId,
-    end: (_s, _a, at) => ({
-      session: pairs({
-        status: 'ended',
-        endedAt: at,
-        updatedAt: at,
-        passHold: del(),
-      }),
-      assignment: {
-        status: 'ended',
-        endedAt: at,
-        updatedAt: at,
-        passHold: del(),
-      },
-      indexStatus: null,
-    }),
+    end: endedAtOnce,
   },
 };
 

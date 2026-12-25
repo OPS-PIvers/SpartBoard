@@ -24,6 +24,7 @@ import {
   type PlPath,
   type WalkLearnerFacts,
 } from './plPathLogic';
+import { stringsIn } from './utils/guards';
 
 type Db = admin.firestore.Firestore;
 
@@ -35,9 +36,6 @@ interface Person {
   name: string;
 }
 
-const strings = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-
 export async function learnerFacts(
   db: Db,
   email: string
@@ -45,7 +43,7 @@ export async function learnerFacts(
   const member = (
     await db.doc(`organizations/${OPERATOR_ORG_ID}/members/${email}`).get()
   ).data();
-  const buildingIds = strings(member?.buildingIds);
+  const buildingIds = stringsIn(member?.buildingIds);
   const buildings =
     buildingIds.length > 0
       ? await db.getAll(
@@ -107,7 +105,7 @@ export async function pathModuleAccess(
   const curationData = curation.data();
   const curated = new Set(
     owner !== '' && lowerText(curationData?.ownerEmail) === owner
-      ? strings(curationData?.moduleIds)
+      ? stringsIn(curationData?.moduleIds)
       : []
   );
   const broad = role === 'admin' || role === 'manager';

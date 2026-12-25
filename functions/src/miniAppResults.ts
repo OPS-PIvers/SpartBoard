@@ -7,7 +7,6 @@ import {
   MAX_RESULT_BYTES,
   MiniAppResultError,
   gradeMiniAppResult,
-  isRecord,
   jsonBytes,
   parseMiniAppResult,
   readAnswerKey,
@@ -20,6 +19,8 @@ import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { verifiedStaffIdentity, type StaffIdentity } from './staffAudience';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isForeignPointer } from './pointerOwnership';
+import { isRecord, isFiniteNumber } from './utils/guards';
+import { invalid } from './utils/invalid';
 
 export const WINDOW_GRACE_MS = 120_000;
 const SESSIONS = 'mini_app_sessions';
@@ -49,13 +50,6 @@ export interface SubmitMiniAppResultResponse {
   items?: { id: string; correct: boolean }[];
 }
 
-const invalid = (message: string): never => {
-  throw new HttpsError('invalid-argument', message);
-};
-
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
-
 export function parseSubmitInput(raw: unknown): SubmitMiniAppResultInput {
   const data = isRecord(raw) ? raw : {};
   const sessionId = data.sessionId;
@@ -70,8 +64,8 @@ export function parseSubmitInput(raw: unknown): SubmitMiniAppResultInput {
   if (kind !== 'result' && kind !== 'legacy' && kind !== 'done')
     invalid('kind must be result, legacy or done.');
   return {
-    sessionId: sessionId as string,
-    kind: kind as SubmitKind,
+    sessionId: sessionId,
+    kind: kind,
     payload: data.payload,
   };
 }

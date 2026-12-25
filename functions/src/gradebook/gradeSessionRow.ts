@@ -32,6 +32,7 @@ import type { SessionContext } from './gradeIndex';
 import type { ClassStudents } from './projectMemberAuthority';
 import { RosterUnavailableError } from './rosterUnavailable';
 import type { IndexRow, RowScore, SessionMeta } from './types';
+import { asRecord, nonEmptyStringsIn } from '../utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -93,13 +94,6 @@ export function sessionRowDeps(db: Firestore): SessionRowDeps {
     },
   };
 }
-
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
-const asStrings = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.filter((x): x is string => typeof x === 'string' && x.length > 0)
-    : [];
 
 const hasRoster = (classId: string): boolean =>
   !classId.startsWith('local:') && !isLmsClassId(classId);
@@ -181,7 +175,7 @@ async function namedStudents(
         const dueAt = toMillis(data.dueAt);
         const extendedTo = extendedToFor(meta, uid, toMillis(override.closeAt));
         const max =
-          asStrings(override.questionIds).length > 0
+          nonEmptyStringsIn(override.questionIds).length > 0
             ? emptyScore(ctx, uid).max
             : classMax;
         students[uid] = {
@@ -407,9 +401,9 @@ export async function buildSessionRow(
   const assignees = passes(
     {
       individual: meta.individualTargeting,
-      limitedClassIds: asStrings(session.studentTargetClassIds),
+      limitedClassIds: nonEmptyStringsIn(session.studentTargetClassIds),
       complete: enrolled.complete,
-      paper: asStrings(assignment.paperCopyBatchIds).length > 0,
+      paper: nonEmptyStringsIn(assignment.paperCopyBatchIds).length > 0,
       classes: enrolled.classes,
       students: named,
     },

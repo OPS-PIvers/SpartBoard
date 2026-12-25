@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  canEditPlc,
   deleteAudioAsEditor,
   finalizeAsRecorder,
   type RecordingDeps,
@@ -23,6 +22,7 @@ import {
   MAX_RECORDING_WALL_MS,
 } from './plcRecordingCore';
 import { makeStubFirestore } from './testing/stubFirestore';
+import { canEditPlc } from './plcEditAccess';
 
 const NOW = 1_800_000_000_000;
 const buf = (s: string) => Buffer.from(s, 'utf8');

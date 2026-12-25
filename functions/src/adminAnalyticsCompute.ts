@@ -601,10 +601,10 @@ export async function computeAnalyticsForOrg(
   const activeAiUsers = Object.keys(callsPerUser).length || 1;
   const avgDailyCallsPerUser =
     Math.round((avgDailyCalls / activeAiUsers) * 10) / 10;
-  const topUserUids = Object.entries(callsPerUser)
+  const topUserCalls = Object.entries(callsPerUser)
     .sort(([, a], [, b]) => b - a)
-    .slice(0, 25)
-    .map(([uid]) => uid);
+    .slice(0, 25);
+  const topUserUids = topUserCalls.map(([uid]) => uid);
   const topUserEmails: Record<string, string> = {};
   for (const uid of topUserUids) {
     const email = memberByUid.get(uid)?.email;
@@ -621,14 +621,11 @@ export async function computeAnalyticsForOrg(
     );
   }
 
-  const topUsers = Object.entries(callsPerUser)
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, 25)
-    .map(([uid, count]) => ({
-      uid,
-      count,
-      email: topUserEmails[uid] ?? `Unknown (${uid})`,
-    }));
+  const topUsers = topUserCalls.map(([uid, count]) => ({
+    uid,
+    count,
+    email: topUserEmails[uid] ?? `Unknown (${uid})`,
+  }));
 
   let students: ActiveStudentCounts | undefined;
   let studentSignIns: [string, number][] | undefined;

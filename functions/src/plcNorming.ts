@@ -27,6 +27,7 @@ import { downloadDriveFileById } from './getQuizArtifactPlaybackUrl';
 import { withQuizSessionContent } from './quizSessionContent';
 import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { canEditPlc } from './plcEditAccess';
 
 type Firestore = admin.firestore.Firestore;
 type Data = Record<string, unknown>;
@@ -109,16 +110,6 @@ export function normingSourceId(
   return createHash('sha256')
     .update([uid, sessionId, responseKey, questionId, slot].join('\u0000'))
     .digest('hex');
-}
-
-export function canFlagInPlc(plc: Data | undefined, uid: string): boolean {
-  if (!plc) return false;
-  const memberUids = Array.isArray(plc.memberUids) ? plc.memberUids : [];
-  if (!memberUids.includes(uid)) return false;
-  const members = (plc.members ?? {}) as Record<string, Data>;
-  const entry = members[uid];
-  if (!entry) return true;
-  return entry.role !== 'viewer' && entry.status !== 'removed';
 }
 
 export function flaggerName(plc: Data, uid: string): string {
@@ -371,7 +362,7 @@ export async function setPlcNormingFlag(
   }
   const plcRef = db.collection('plcs').doc(plcId);
   const plc = (await plcRef.get()).data();
-  if (!plc || !canFlagInPlc(plc, callerUid)) {
+  if (!plc || !canEditPlc(plc, callerUid)) {
     throw new HttpsError(
       'permission-denied',
       'You are not an editing member of this PLC.'
@@ -474,7 +465,7 @@ export async function setPlcNormingFlag(
         tx.get(db.doc(`plcs/${plcId}/assessments/${assessmentId}`)),
         tx.get(sourceRef),
       ]);
-      if (!canFlagInPlc(plcNow.data(), callerUid)) {
+      if (!canEditPlc(plcNow.data(), callerUid)) {
         throw new HttpsError(
           'permission-denied',
           'You are no longer an editing member of this PLC.'

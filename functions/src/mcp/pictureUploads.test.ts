@@ -33,7 +33,6 @@ vi.mock('./drive', () => ({
     return Promise.resolve(true);
   },
   driveTokenFor: () => Promise.resolve('token'),
-  claudePictureFolder: () => Promise.resolve('folder'),
   readDriveBytes: () => Promise.resolve({ data: Buffer.from('x') }),
   uploadPrivateImage: (
     _t: string,

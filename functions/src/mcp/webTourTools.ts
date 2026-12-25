@@ -27,6 +27,7 @@ import {
   type FixRun,
   type StepFix,
 } from './webTourFixes';
+import { sortKeys } from '../utils/sortKeys';
 
 export const WEB_TOURS = 'building_web_tours';
 const PICTURES_PREFIX = 'web_tour_pictures';
@@ -134,15 +135,6 @@ export function isWebTourPicturePath(setId: string, path: string): boolean {
     !path.slice(prefix.length).includes('/')
   );
 }
-
-const sortKeys = (_key: string, value: unknown): unknown =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? Object.fromEntries(
-        Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
-          a < b ? -1 : a > b ? 1 : 0
-        )
-      )
-    : value;
 
 export function publishedFingerprint(set: unknown): string | null {
   const s = (set ?? {}) as Record<string, unknown>;
