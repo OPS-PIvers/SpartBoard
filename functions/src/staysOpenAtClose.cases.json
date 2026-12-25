@@ -311,15 +311,18 @@
     "expected": false
   },
   {
-    "name": "a reopened student whose own time was cleared keeps a blank row open",
-    "session": {},
+    "name": "a reopened student given a new time after a clear stays open while it runs",
+    "session": {
+      "studentAccess": {
+        "a": 2000
+      }
+    },
     "response": {
       "studentUid": "a",
       "unlocked": false,
-      "unlockKind": "reopen",
       "unlockedAt": 100
     },
-    "blank": true,
+    "blank": false,
     "expected": true
   }
 ]

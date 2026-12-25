@@ -321,35 +321,6 @@ describe('turnInClosedVideoClass', () => {
     expect(r.recheckAt).toBeUndefined();
   });
 
-  it('queues a turn-in when a reopened student has their own time cleared, then submits only them', async () => {
-    const later = NOW + 60_000;
-    const closed = { state: 'closed', closedAt: CLOSED_AT };
-    const after = session(closed, {
-      studentAccess: { still: later },
-      reopenedFor: ['still'],
-    });
-    await queueClosedClasses(
-      db as never,
-      's1',
-      session(closed, {
-        studentAccess: { cleared: later, still: later },
-        reopenedFor: ['cleared', 'still'],
-      }),
-      after,
-      NOW
-    );
-    expect(store.docs.get(`${TURN_INS}/${markerId('s1', 'p1')}`)?.dueAt).toBe(
-      NOW + TURN_IN_DELAY_MS
-    );
-    store.docs.set(S, after);
-    const back = { classId: 'p1', unlockKind: 'reopen', unlockedAt: NOW - 1 };
-    open('cleared', { ...back, unlocked: false });
-    open('still', { ...back, unlocked: true });
-    const r = await run();
-    expect(turnedIn()).toEqual(['cleared']);
-    expect(r.recheckAt).toBe(later);
-  });
-
   it('is stale once the class was reopened, is only Ready, was closed again later, or is gone', async () => {
     open('a', { classId: 'p1' });
     store.docs.set(S, session({ state: 'open', closedAt: null }));
@@ -953,6 +924,62 @@ describe('every kind', () => {
         recheckAt: NOW + 3_600_000,
       });
       expect(turnedIn()).toEqual(['a']);
+    });
+
+    it('queues a class turn-in when a reopened student has their own time cleared, then submits only them', async () => {
+      const later = NOW + 3_600_000;
+      const base = {
+        status: 'active',
+        publicQuestions: [{ id: 'q1' }],
+        periodAccess: {
+          p1: { state: 'closed', closedAt: CLOSED_AT, label: 'P1' },
+        },
+      };
+      const after = {
+        ...base,
+        studentAccess: { still: later },
+        reopenedFor: ['still'],
+      };
+      await queueSessionTurnIns(
+        db as never,
+        'quiz',
+        'q1',
+        {
+          ...base,
+          studentAccess: { cleared: later, still: later },
+          reopenedFor: ['cleared', 'still'],
+        },
+        after,
+        NOW
+      );
+      const [[, m]] = markers();
+      expect(m).toMatchObject({
+        kind: 'quiz',
+        scope: 'class',
+        classKey: 'p1',
+        dueAt: NOW + TURN_IN_DELAY_MS,
+      });
+      store.docs.set(Q, after);
+      quizResp('cleared', {
+        classId: 'p1',
+        unlocked: false,
+        unlockedAt: NOW - 1,
+      });
+      quizResp('still', {
+        classId: 'p1',
+        unlocked: true,
+        unlockKind: 'reopen',
+        unlockedAt: NOW - 1,
+      });
+      const r = await runVideoClassTurnIns(db as never, NOW + TURN_IN_DELAY_MS);
+      expect(r).toMatchObject({ markers: 1, turnedIn: 1 });
+      expect(turnedIn()).toEqual(['cleared']);
+      expect(store.docs.get(`${Q}/responses/cleared`)?.status).toBe(
+        'completed'
+      );
+      expect(store.docs.get(`${Q}/responses/still`)?.status).toBe(
+        'in-progress'
+      );
     });
   });
 
