@@ -1405,6 +1405,9 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   LibraryListLoading: 'Picks between two loading looks around a list.',
   LibraryItemCard: 'A library row bound to a saved item.',
   LibraryRowSubtitle: 'A library row bound to a saved item.',
+  AssignedRowLink: 'Opens the assignment page of a saved library item.',
+  SubtitleWithAssignedLink:
+    'Puts the assignment page link beside a library row subtitle.',
   LibrarySelectToggle: 'A library row bound to a saved item.',
   LibraryShell: 'A whole library page layout.',
   LibraryToolbar: 'Library toolbar bound to the library selection.',

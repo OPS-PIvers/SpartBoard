@@ -7,8 +7,10 @@ export const SubtitleWithAssignedLink: React.FC<{
 }> = ({ link, children }) =>
   link ? (
     <span className="flex min-w-0 items-center gap-2">
-      {children}
-      <AssignedRowLink link={link} />
+      <span className="min-w-0 truncate">{children}</span>
+      <span className="flex max-w-[60%] shrink-0">
+        <AssignedRowLink link={link} />
+      </span>
     </span>
   ) : (
     children

@@ -4,6 +4,7 @@ import {
   miniAppAssignedInput,
   videoActivityAssignedInput,
   writingAssignedInput,
+  writingWantsLiveData,
 } from '@/utils/assignedAdapters';
 import { quizAssignedInput } from '@/utils/assignedStatus';
 import type {
@@ -60,7 +61,13 @@ export const WRITING_ROW_LINK: RowLinkSource<WritingAssignmentRecord> = {
   kind: 'writing',
   itemId: (a) => a.itemId,
   toInput: (a, extras) => ({
-    ...writingAssignedInput(a, null, extras),
+    ...(writingWantsLiveData(a)
+      ? writingAssignedInput(a, null, extras)
+      : writingAssignedInput(
+          a,
+          { grading: { mode: 'ungraded' } },
+          { ...extras, responses: [], needsGrading: 0, countsKnown: false }
+        )),
     publishesScores: false,
   }),
   ended: (a) => a.status === 'ended',
