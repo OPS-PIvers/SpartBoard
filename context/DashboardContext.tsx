@@ -179,10 +179,7 @@ import {
   sanitizeBoardSnapshot,
   withoutDriveFileId,
 } from '@/utils/dashboardSanitize';
-import {
-  grantedRosters,
-  subShareWarner,
-} from '@/utils/subShareDriveGrants';
+import { grantedRosters, subShareWarner } from '@/utils/subShareDriveGrants';
 import { wallPostsReader } from '@/utils/subShareWallPosts';
 import { shareSubShareRosterCopies } from '@/utils/subShareRosterCopies';
 import { subShareRosterSupports } from '@/utils/subShareRosterSupports';

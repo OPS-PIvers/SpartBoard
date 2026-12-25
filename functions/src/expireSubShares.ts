@@ -245,10 +245,7 @@ async function revokeShareGrants(
       if (!fileId) continue;
       try {
         const name = await ctx.revoker.getFileName(token, fileId);
-        if (
-          name?.startsWith(`${shareId}-roster-`) &&
-          name.endsWith('.json')
-        ) {
+        if (name?.startsWith(`${shareId}-roster-`) && name.endsWith('.json')) {
           await ctx.revoker.trashFile(token, fileId);
         }
       } catch (err) {

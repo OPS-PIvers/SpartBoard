@@ -227,8 +227,7 @@ describe('useReconcileExpiredSubShares', () => {
     (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce([expired])
       .mockResolvedValueOnce([]);
-    const { driveService, trashFile, getFileNameIfExists } =
-      makeDriveService();
+    const { driveService, trashFile, getFileNameIfExists } = makeDriveService();
     const names: Record<string, string> = {
       'copy-1': 'expired-roster-r1.json',
       'copy-2': 'expired-roster-r2.json',
@@ -269,8 +268,7 @@ describe('useReconcileExpiredSubShares', () => {
     (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([]);
-    const { driveService, trashFile, getFileNameIfExists } =
-      makeDriveService();
+    const { driveService, trashFile, getFileNameIfExists } = makeDriveService();
     getFileNameIfExists.mockResolvedValue('gone-roster-r9.json');
 
     await reconcileExpiredSubShares('teacher-1', driveService, HOST);

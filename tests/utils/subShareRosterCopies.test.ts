@@ -7,7 +7,7 @@ import {
 } from '@/utils/subShareRosterCopies';
 import type { ClassRoster, SubstituteShareRoster } from '@/types';
 
-const roster: ClassRoster = {
+const roster = {
   id: 'r1',
   name: 'Period 1',
   driveFileId: 'raw-file-1',
@@ -15,9 +15,9 @@ const roster: ClassRoster = {
   createdAt: 0,
   students: [{ id: 's1', firstName: 'Ada', lastName: 'L', pin: '01' }],
   groups: [{ id: 'g1', name: 'Reds', studentIds: ['s1'] }],
-  defaultOverridesByStudentId: { s1: { readAloud: true } as never },
+  defaultOverridesByStudentId: { s1: { readAloud: true, timeMultiplier: 2 } },
   lastSync: { at: 1, added: ['Ada L'], removed: [] },
-} as ClassRoster;
+} satisfies ClassRoster & { lastSync: unknown };
 
 const shared: SubstituteShareRoster[] = [
   { id: 'r1', name: 'Period 1', driveFileId: 'raw-file-1' },
