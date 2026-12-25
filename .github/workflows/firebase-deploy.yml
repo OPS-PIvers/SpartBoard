@@ -112,7 +112,7 @@ jobs:
     needs: preflight
     if: github.ref == 'refs/heads/main' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
-    name: lint (${{ matrix.check }}${{ matrix.shard && format(' {0}/3', matrix.shard) || '' }})
+    name: lint (${{ matrix.check }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     strategy:
       fail-fast: false
       matrix:
@@ -121,6 +121,7 @@ jobs:
           - { check: app, shard: 1 }
           - { check: app, shard: 2 }
           - { check: app, shard: 3 }
+          - { check: app, shard: 4 }
           - { check: functions }
           - { check: format }
     steps:
@@ -132,7 +133,7 @@ jobs:
       # program would hit an unraised limit and get OOM-killed — see
       # tests/ci.eslintConcurrencyMemory.test.ts.
       - if: matrix.check == 'app'
-        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/3
+        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
       - if: matrix.check == 'functions'
         run: pnpm run lint:functions
       - if: matrix.check == 'functions'
