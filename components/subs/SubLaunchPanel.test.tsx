@@ -15,7 +15,7 @@ vi.mock('@/hooks/useSubLaunch', () => ({
   useSubLaunch: () => ({ ...state, launch, reset }),
 }));
 
-const control = vi.fn();
+const control = vi.fn((_action: string) => Promise.resolve(null));
 let runState = {
   state: 'active' as string,
   busy: false,
@@ -287,6 +287,7 @@ describe('SubLaunchPanel — controlling the run', () => {
                     allowed: true,
                     openSessionId: null,
                     onOpen: vi.fn(),
+                    onEnded: vi.fn(),
                     ...live,
                   }
                 : undefined

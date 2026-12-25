@@ -9,7 +9,8 @@ import { VideoActivityLivePlayer } from './components/VideoActivityLivePlayer';
 export const SubLiveVideoRun: React.FC<{
   sessionId: string;
   onBack: () => void;
-}> = ({ sessionId, onBack }) => {
+  onEnded: () => void;
+}> = ({ sessionId, onBack, onEnded }) => {
   const {
     liveSession,
     responses: rawResponses,
@@ -35,7 +36,10 @@ export const SubLiveVideoRun: React.FC<{
       session={liveSession}
       responses={responses}
       controls={controls}
-      onEnd={() => Promise.resolve()}
+      onEnd={() => {
+        onEnded();
+        return Promise.resolve();
+      }}
       onBack={onBack}
     />
   );

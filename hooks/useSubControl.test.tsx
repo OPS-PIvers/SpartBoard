@@ -61,6 +61,18 @@ describe('useSubControl', () => {
     expect(result.current.state).toBe('ended');
   });
 
+  it('hands back the state the run ended up in', async () => {
+    callable.mockResolvedValue({ data: { state: 'ended' } });
+    const { result } = started();
+
+    let next: unknown;
+    await act(async () => {
+      next = await result.current.control('end');
+    });
+
+    expect(next).toBe('ended');
+  });
+
   it('starts out treating the run as live', () => {
     const { result } = started();
     expect(result.current.state).toBe('active');

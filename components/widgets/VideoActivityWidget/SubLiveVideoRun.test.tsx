@@ -38,7 +38,7 @@ beforeEach(() => {
 describe('SubLiveVideoRun', () => {
   it('listens to the run and waits for it to load', () => {
     const { unmount } = render(
-      <SubLiveVideoRun sessionId="live-1" onBack={vi.fn()} />
+      <SubLiveVideoRun sessionId="live-1" onBack={vi.fn()} onEnded={vi.fn()} />
     );
     expect(subscribeToSession).toHaveBeenCalledWith('live-1');
     expect(screen.getByText('Loading the video activity')).toBeInTheDocument();
@@ -48,10 +48,25 @@ describe('SubLiveVideoRun', () => {
 
   it('drives the board player through the sub controls', () => {
     hook.liveSession = { id: 'live-1' } as VideoActivitySession;
-    render(<SubLiveVideoRun sessionId="live-1" onBack={vi.fn()} />);
+    render(
+      <SubLiveVideoRun sessionId="live-1" onBack={vi.fn()} onEnded={vi.fn()} />
+    );
     expect(screen.getByTestId('player')).toHaveTextContent('live-1');
     expect(playerProps).toHaveBeenCalledWith(
       expect.objectContaining({ controls: subControls })
     );
+  });
+
+  it('tells the widget when the player ends the run', async () => {
+    hook.liveSession = { id: 'live-1' } as VideoActivitySession;
+    const onEnded = vi.fn();
+    render(
+      <SubLiveVideoRun sessionId="live-1" onBack={vi.fn()} onEnded={onEnded} />
+    );
+    const { onEnd } = playerProps.mock.calls[0][0] as {
+      onEnd: () => Promise<void>;
+    };
+    await onEnd();
+    expect(onEnded).toHaveBeenCalled();
   });
 });

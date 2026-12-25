@@ -12,14 +12,19 @@ vi.mock('./SubLiveVideoRun', () => ({
   SubLiveVideoRun: ({
     sessionId,
     onBack,
+    onEnded,
   }: {
     sessionId: string;
     onBack: () => void;
+    onEnded: () => void;
   }) => (
     <div data-testid="live-run">
       {sessionId}
       <button type="button" onClick={onBack}>
         Leave live run
+      </button>
+      <button type="button" onClick={onEnded}>
+        End from the player
       </button>
     </div>
   ),
@@ -52,7 +57,7 @@ vi.mock('@/hooks/useSubLaunch', async () => {
     },
   };
 });
-const control = vi.fn();
+const control = vi.fn(() => Promise.resolve('ended'));
 vi.mock('@/hooks/useSubControl', () => ({
   useSubControl: () => ({ state: 'active', busy: false, error: null, control }),
 }));
@@ -60,8 +65,12 @@ vi.mock('@/hooks/useSubLaunchAsTeacherSettings', () => ({
   useSubLaunchAsTeacherSettings: () => ({ enabled: true }),
 }));
 const liveStatus = { liveLaunch: true, openSessionId: null as string | null };
+const statusVersions: number[] = [];
 vi.mock('@/hooks/useSubLiveStatus', () => ({
-  useSubLiveStatus: () => liveStatus,
+  useSubLiveStatus: (_id: unknown, _on: boolean, version = 0) => {
+    statusVersions.push(version);
+    return liveStatus;
+  },
 }));
 
 import { SubShareVideoActivityWidget } from './SubShareWidget';
@@ -92,6 +101,7 @@ const show = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  statusVersions.length = 0;
   liveStatus.liveLaunch = true;
   liveStatus.openSessionId = null;
 });
@@ -149,5 +159,59 @@ describe('SubShareVideoActivityWidget live runs', () => {
     expect(
       screen.queryByRole('button', { name: /Start live/ })
     ).not.toBeInTheDocument();
+  });
+
+  const startLive = async () => {
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Start live with Period 3' })
+    );
+  };
+  const expectFreshPanel = () => {
+    expect(
+      screen.queryByRole('button', { name: 'Open live mode' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Start live with Period 3' })
+    ).toBeVisible();
+  };
+
+  it('resets the panel once the panel ends the live run', async () => {
+    show();
+    await startLive();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Leave live run' })
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'End video activity' })
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'End it now' }));
+
+    expect(control).toHaveBeenCalledWith('end');
+    expectFreshPanel();
+  });
+
+  it('resets the panel once the player ends the live run', async () => {
+    show();
+    await startLive();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'End from the player' })
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Leave live run' })
+    );
+
+    expectFreshPanel();
+  });
+
+  it('asks for the live status again when the player closes', async () => {
+    show();
+    await startLive();
+    const before = Math.max(...statusVersions);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Leave live run' })
+    );
+
+    expect(Math.max(...statusVersions)).toBeGreaterThan(before);
   });
 });

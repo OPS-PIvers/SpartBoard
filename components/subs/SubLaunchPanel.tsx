@@ -21,6 +21,7 @@ export interface SubLaunchLiveOption {
   allowed: boolean;
   openSessionId: string | null;
   onOpen: (sessionId: string) => void;
+  onEnded: (sessionId: string) => void;
 }
 
 const PAD = 'min(8px, 2cqmin) min(12px, 3cqmin)';
@@ -32,7 +33,8 @@ const RunControls: React.FC<{
   kind: SubShareContentKind;
   sessionId: string;
   label: string;
-}> = ({ kind, sessionId, label }) => {
+  onEnded?: () => void;
+}> = ({ kind, sessionId, label, onEnded }) => {
   const { state, busy, error, control } = useSubControl(kind, sessionId);
   const [confirming, setConfirming] = useState(false);
 
@@ -52,7 +54,9 @@ const RunControls: React.FC<{
 
   const act = (action: 'pause' | 'resume' | 'end') => {
     setConfirming(false);
-    void control(action);
+    void control(action).then((next) => {
+      if (next === 'ended') onEnded?.();
+    });
   };
 
   return (
@@ -203,7 +207,12 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
           <Cast style={{ width: ICON, height: ICON }} aria-hidden="true" />
           Open live mode
         </Button>
-        <RunControls kind={kind} sessionId={openLiveId} label={label} />
+        <RunControls
+          kind={kind}
+          sessionId={openLiveId}
+          label={label}
+          onEnded={() => liveOption.onEnded(openLiveId)}
+        />
       </div>
     );
   }

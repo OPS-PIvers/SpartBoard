@@ -126,6 +126,7 @@ export async function handleSubLiveStatus(
   const liveLaunch = hasFeature
     ? await hostHasLiveLaunch((featureId) => hasFeature(db, hostUid, featureId))
     : false;
+  if (!liveLaunch) return { liveLaunch, openSessionId: null };
   const runs = await db
     .collection(SESSIONS.videoActivity)
     .where('launchedBy.shareId', '==', shareId)
@@ -371,12 +372,9 @@ export const controlSubAssignmentV1 = onCall(
     invoker: 'public',
   },
   async (request) => {
+    await assertViewAsAllowed(request, { outward: true });
     const statusOnly =
       (request.data as { action?: unknown } | null)?.action === 'live-status';
-    await assertViewAsAllowed(
-      request,
-      statusOnly ? { read: true } : { outward: true }
-    );
     const handle = statusOnly
       ? handleSubLiveStatus
       : handleControlSubAssignment;

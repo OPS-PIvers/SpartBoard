@@ -17,13 +17,24 @@ export const SubShareVideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
 }) => {
   const config = widget.config as VideoActivityConfig;
   const [liveRunId, setLiveRunId] = useState<string | null>(null);
+  const [liveRound, setLiveRound] = useState(0);
+  const [statusVersion, setStatusVersion] = useState(0);
+  const endLiveRun = () => {
+    setLiveRound((n) => n + 1);
+    setStatusVersion((n) => n + 1);
+  };
+  const closeLiveRun = () => {
+    setLiveRunId(null);
+    setStatusVersion((n) => n + 1);
+  };
   const { status, payload } = useShareKey<SubShareVideoActivityPayload>(
     'videoActivity',
     config.selectedActivityId
   );
   const liveStatus = useSubLiveStatus(
     config.selectedActivityId,
-    status === 'ready'
+    status === 'ready',
+    statusVersion
   );
 
   if (status === 'ready' && payload) {
@@ -33,7 +44,8 @@ export const SubShareVideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
           {liveRunId ? (
             <SubLiveVideoRun
               sessionId={liveRunId}
-              onBack={() => setLiveRunId(null)}
+              onBack={closeLiveRun}
+              onEnded={endLiveRun}
             />
           ) : (
             <VideoActivityPreview activity={payload.activity} />
@@ -41,6 +53,7 @@ export const SubShareVideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
         </div>
         <div hidden={liveRunId !== null}>
           <SubLaunchPanel
+            key={liveRound}
             kind="videoActivity"
             widgetId={widget.id}
             itemId={config.selectedActivityId}
@@ -49,6 +62,7 @@ export const SubShareVideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
               allowed: liveStatus.liveLaunch,
               openSessionId: liveStatus.openSessionId,
               onOpen: setLiveRunId,
+              onEnded: endLiveRun,
             }}
           />
         </div>

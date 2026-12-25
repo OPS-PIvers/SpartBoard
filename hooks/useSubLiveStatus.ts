@@ -20,11 +20,13 @@ const CLOSED: SubLiveStatus = { liveLaunch: false, openSessionId: null };
 
 export function useSubLiveStatus(
   itemId: string | null | undefined,
-  enabled: boolean
+  enabled: boolean,
+  version = 0
 ): SubLiveStatus {
   const share = useContext(SubShareContentContext);
   const shareId = share?.shareId ?? null;
-  const key = enabled && shareId && itemId ? `${shareId}::${itemId}` : '';
+  const key =
+    enabled && shareId && itemId ? `${shareId}::${itemId}::${version}` : '';
   const [snapshot, setSnapshot] = useState<{
     key: string;
     status: SubLiveStatus;

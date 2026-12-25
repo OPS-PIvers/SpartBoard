@@ -635,6 +635,15 @@ describe('handleSubLiveStatus', () => {
     );
   });
 
+  it('skips the run lookup when the host lacks the flags', async () => {
+    const { run, queries } = status({ runs: [liveRun('open')] }, [
+      'video-activity-live',
+    ]);
+
+    expect(await run()).toEqual({ liveLaunch: false, openSessionId: null });
+    expect(queries).toEqual([]);
+  });
+
   it('finds the newest open live run this sub started from this share', async () => {
     const { run, queries } = status({
       runs: [
