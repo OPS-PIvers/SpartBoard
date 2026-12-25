@@ -133,8 +133,6 @@ jobs:
   # A dev-* push already ran lint, type-check, unit tests, rules tests and the build on this exact
   # commit. When that run succeeds (waiting for it if it's still going), only E2E runs here.
   preflight:
-    needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     name: Check for prior dev-branch validation
     outputs:
@@ -210,8 +208,8 @@ jobs:
             core.setOutput('reuse', run ? 'true' : 'false');
 
   quality:
-    needs: preflight
-    if: needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
+    needs: [changes, preflight]
+    if: needs.changes.outputs.docs_only != 'true' && needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     name: Code Quality (${{ matrix.check }}${{ matrix.shard && format(' {0}/3', matrix.shard) || '' }})
     strategy:
@@ -230,6 +228,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       # Type-aware ESLint holds a ~5GB TS program; 7168MB leaves headroom on the 16GB runner.
       # No --concurrency: ESLint's worker threads don't inherit NODE_OPTIONS
@@ -258,8 +258,8 @@ jobs:
   # roughly by the shard count. Each shard uploads its JSON report so the
   # test-counts job can merge them and apply the silent-omission guard.
   test:
-    needs: preflight
-    if: needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
+    needs: [changes, preflight]
+    if: needs.changes.outputs.docs_only != 'true' && needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     name: Unit Tests (shard ${{ matrix.shard }}/6)
@@ -273,6 +273,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       - name: Run unit tests
         run: pnpm run test:shard --shard=${{ matrix.shard }}/6 --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
@@ -286,8 +288,8 @@ jobs:
 
   # Runs beside the root shards so the count guard below doesn't wait on it.
   functions-test:
-    needs: preflight
-    if: needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
+    needs: [changes, preflight]
+    if: needs.changes.outputs.docs_only != 'true' && needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     name: Unit Tests (functions)
@@ -297,6 +299,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       - run: pnpm -C functions test
 
@@ -319,8 +323,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Setup Node.js and pnpm
-        uses: ./.github/actions/setup
+      # These scripts use only Node itself, so nothing is installed.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
 
       - uses: actions/download-artifact@v4
         with:
@@ -340,10 +346,10 @@ jobs:
           name: vitest-report-functions
           path: .vitest-reports
 
-      - run: pnpm run test:merge-reports .vitest-reports/root.json .vitest-reports/shards/root-shard-*.json
+      - run: node scripts/mergeVitestReports.mjs .vitest-reports/root.json .vitest-reports/shards/root-shard-*.json
       - if: needs.rules.result == 'success'
-        run: pnpm run test:merge-reports .vitest-reports/rules.json .vitest-reports/rules-shards/rules-shard-*.json
-      - run: pnpm run test:counts
+        run: node scripts/mergeVitestReports.mjs .vitest-reports/rules.json .vitest-reports/rules-shards/rules-shard-*.json
+      - run: node scripts/checkTestCounts.mjs
 
   e2e:
     needs: changes
@@ -443,6 +449,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       - name: Find affected widgets
         id: affected
@@ -526,6 +534,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       # firebase-tools is in the root lockfile (pnpm exec firebase).
       # The Firestore emulator is a Java process, so we need a JDK.
@@ -568,6 +578,8 @@ jobs:
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
+        with:
+          model-files: 'false'
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -597,8 +609,8 @@ jobs:
           node scripts/checkRulesSize.mjs
 
   build:
-    needs: preflight
-    if: needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
+    needs: [changes, preflight]
+    if: needs.changes.outputs.docs_only != 'true' && needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     name: Build
     steps:
