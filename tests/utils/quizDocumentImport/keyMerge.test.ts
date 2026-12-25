@@ -669,7 +669,11 @@ describe('ordering items that are only symbols', () => {
   it.each(['1. ≥ ≤', '1. >, =, <'])(
     'does not save the printed order from the key line %s',
     (line) => {
-      const quiz = read('1. Put these in order.\nA. <\nB. =\nC. >', true);
+      const quiz = {
+        title: 'Test',
+        images: [],
+        ...read('1. Put these in order.\nA. <\nB. =\nC. >', true),
+      };
       const [q] = mergeKeyLines(quiz, plain(`Answer Key\n${line}`), 'file', {
         multiAnswer: true,
       }).questions;
