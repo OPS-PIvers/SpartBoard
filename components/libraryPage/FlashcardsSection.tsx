@@ -138,7 +138,11 @@ export const FlashcardsSection: React.FC<{
           tab="library"
           onTabChange={() => undefined}
           onNew={() => setOpen({ kind: 'edit', set: makeFlashcardSet() })}
-          onPresent={(set) => setOpen({ kind: 'present', set })}
+          onPresent={(set) =>
+            controller.whenComplete(set, () =>
+              setOpen({ kind: 'present', set })
+            )
+          }
         />
       </div>
       {page}

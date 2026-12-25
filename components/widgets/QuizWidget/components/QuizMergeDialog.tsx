@@ -24,19 +24,8 @@ import {
   lastFirst,
   UNNAMED_STUDENT,
 } from '@/utils/studentName';
-
-const when = (ms: number) =>
-  new Date(ms).toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-const day = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
+import { formatMonthDayTime } from '@/utils/formatDates';
+import { formatMonthDay } from '@/utils/formatDates';
 
 function mergeBlockMessage(block: MergeBlock, label: string): string {
   const it = label ? `The ${label} assignment` : 'One of these assignments';
@@ -78,7 +67,9 @@ function mergeBlockMessage(block: MergeBlock, label: string): string {
 
 const cellView = (c: MergeCell) => ({
   main: c.pct === null ? 'Not graded' : `${c.pct}%`,
-  sub: c.submittedAt ? `Submitted ${day(c.submittedAt)}` : 'Not submitted',
+  sub: c.submittedAt
+    ? `Submitted ${formatMonthDay(c.submittedAt)}`
+    : 'Not submitted',
 });
 
 type Ready = Extract<MergePreview, { ok: true }>;
@@ -118,7 +109,10 @@ export const QuizMergeDialog: React.FC<{
       const p = await previewQuizMerge(idsKey.split('|'));
       if (!p.ok) {
         const at = p.assignmentId ? createdAt.get(p.assignmentId) : undefined;
-        if (live) setBlocked(mergeBlockMessage(p.block, at ? when(at) : ''));
+        if (live)
+          setBlocked(
+            mergeBlockMessage(p.block, at ? formatMonthDayTime(at) : '')
+          );
         return;
       }
       const involved = new Set(
@@ -209,7 +203,7 @@ function readyState(
     .sort((a, b) => a.createdAt - b.createdAt)
     .map((a) => ({
       id: a.id,
-      label: when(a.createdAt),
+      label: formatMonthDayTime(a.createdAt),
       sub: `${a.students} ${a.students === 1 ? 'student' : 'students'}`,
     }));
   const rows: MergeRow[] = preview.conflicts
@@ -228,7 +222,7 @@ function readyState(
   return {
     kind: 'ready',
     count: preview.assignments.length,
-    targetLabel: target ? when(target.createdAt) : '',
+    targetLabel: target ? formatMonthDayTime(target.createdAt) : '',
     columns,
     rows,
     schoology: preview.assignments.some((a) => a.schoology),

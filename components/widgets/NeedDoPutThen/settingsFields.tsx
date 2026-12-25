@@ -17,11 +17,7 @@ import {
 } from './constants';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
-
-const newTileId = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `tile-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+import { newTileId } from '@/components/widgets/NeedDoPutThen/redesign/columnHelpers';
 
 type TileKey = 'needItems' | 'putItems' | 'thenItems';
 

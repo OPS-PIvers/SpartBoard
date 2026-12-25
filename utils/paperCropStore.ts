@@ -257,7 +257,7 @@ export interface CropUploader {
 
 const UPLOAD_ATTEMPTS = 2;
 
-const deniedAsExisting = (err: unknown) =>
+export const isPermanentUploadError = (err: unknown) =>
   !!err &&
   typeof err === 'object' &&
   (err as { code?: unknown }).code === 'storage/unauthorized';
@@ -291,7 +291,7 @@ export function createCropUploader(
         await upload(job.path, job.blob);
         return 'done' as const;
       } catch (err) {
-        const denied = deniedAsExisting(err);
+        const denied = isPermanentUploadError(err);
         if (job.mayExist && denied) return 'done' as const;
         if (!denied) job.mayExist = true;
       }

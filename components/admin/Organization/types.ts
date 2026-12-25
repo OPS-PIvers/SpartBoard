@@ -9,7 +9,6 @@ export type {
   DomainRecord,
   DomainRole,
   DomainStatus,
-  InvitationRecord,
   MemberRecord,
   OrgRecord,
   Plan,

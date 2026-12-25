@@ -738,7 +738,11 @@ export type NewPiece = NewPieceExtras &
       }
   );
 
-const nextOrder = (s: Sketch, frameId: string, parentId: string | null) =>
+export const nextOrder = (
+  s: Sketch,
+  frameId: string,
+  parentId: string | null
+) =>
   childPieces(s.pieces, frameId, parentId).reduce(
     (m, p) => Math.max(m, p.order + 1),
     0

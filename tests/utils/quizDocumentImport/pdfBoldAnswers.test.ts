@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   isBoldFontName,
-  markBoldItems,
+  readPageText,
   type PdfTextItem,
 } from '@/utils/quizDocumentImport/pdfReader';
 import { layoutPage } from '@/utils/quizDocumentImport/pdfLayout';
@@ -41,7 +41,7 @@ describe('bold font names', () => {
       f1: { name: 'Arial-BoldMT' },
       f2: { name: 'ArialMT' },
     };
-    const marked = await markBoldItems(
+    const { items: marked } = await readPageText(
       {
         getOperatorList: () => Promise.resolve(null),
         commonObjs: { get: (id) => fonts[id] },
@@ -55,7 +55,7 @@ describe('bold font names', () => {
     const items: PdfTextItem[] = [
       { str: 'a. Rome', transform: [12, 0, 0, 12, 0, 0], fontName: 'f1' },
     ];
-    const marked = await markBoldItems(
+    const { items: marked } = await readPageText(
       {
         getOperatorList: () => Promise.reject(new Error('no fonts')),
         commonObjs: { get: () => undefined },

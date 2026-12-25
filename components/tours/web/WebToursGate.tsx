@@ -3,7 +3,7 @@ import React, { lazy, Suspense } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { WebTourEditorRosters } from './WebTourEditorRosters';
 import { useTourAuthor } from './useTourAuthor';
-import { PageLoader } from '@/components/common/PageLoader';
+import { PageLoading } from '@/components/layout/PageLoading';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -12,12 +12,6 @@ const SignInPage = lazy(() =>
 );
 const WebToursPage = lazy(() =>
   import('./WebToursPage').then((m) => ({ default: m.WebToursPage }))
-);
-
-const PageLoading: React.FC = () => (
-  <main>
-    <PageLoader className="bg-white" />
-  </main>
 );
 
 export const WebToursGate: React.FC = () => {

@@ -11,6 +11,7 @@ import {
   dueEmailAlerts,
   type EmailAlertDoc,
 } from './groupReminderSchedule';
+import { escapeHtml } from './utils/escapeHtml';
 
 const PAGE_SIZE = 500;
 
@@ -23,15 +24,6 @@ export {
   type DueEmailAlert,
   type EmailAlertDoc,
 } from './groupReminderSchedule';
-
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 export function formatTime12(time: string): string {
   const [h, m] = time.split(':').map(Number);

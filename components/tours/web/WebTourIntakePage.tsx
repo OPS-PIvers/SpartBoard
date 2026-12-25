@@ -22,7 +22,7 @@ import {
   intakeDrafts,
 } from './intakeSave';
 import { useTourAuthor } from './useTourAuthor';
-import { PageLoader } from '@/components/common/PageLoader';
+import { PageLoading } from '@/components/layout/PageLoading';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -193,9 +193,3 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
     </main>
   );
 };
-
-const PageLoading: React.FC = () => (
-  <main>
-    <PageLoader className="bg-white" />
-  </main>
-);

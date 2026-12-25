@@ -21,6 +21,7 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { safeErr } from './safeLog';
 import { aiAccessMessages, aiLimitMessage } from './aiMessages';
+import { withDeadline } from './utils/withDeadline';
 
 export const MAX_STORED_CHARS = 50_000;
 export const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
@@ -142,24 +143,6 @@ export function sniffImageMime(bytes: Buffer): string {
 
 export function isPdf(bytes: Buffer): boolean {
   return bytes.length >= 5 && bytes.toString('ascii', 0, 5) === '%PDF-';
-}
-
-async function withDeadline<T>(
-  work: Promise<T>,
-  ms: number
-): Promise<{ timedOut: false; value: T } | { timedOut: true }> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<{ timedOut: true }>((resolve) => {
-    timer = setTimeout(() => resolve({ timedOut: true }), ms);
-  });
-  try {
-    return await Promise.race([
-      work.then((value) => ({ timedOut: false as const, value })),
-      timeout,
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
 }
 
 export async function extractStimulusReadAloudText(

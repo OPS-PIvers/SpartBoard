@@ -1,25 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Timestamp,
-  collection,
-  deleteDoc,
-  doc,
-  onSnapshot,
-} from 'firebase/firestore';
+import { collection, deleteDoc, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
   IMPORT_INBOX_COLLECTION,
   type ImportInboxItem,
 } from '@/utils/import/contract';
 import { parseImportInboxItem } from '@/utils/import/inbox';
+import { isExpired } from '@/hooks/inboxExpiry';
 
 export interface ImportInbox {
   items: ImportInboxItem[];
   remove: (id: string) => Promise<void>;
 }
-
-const isExpired = (expireAt: unknown): boolean =>
-  expireAt instanceof Timestamp && expireAt.toMillis() <= Date.now();
 
 export function useImportInbox(
   uid: string | undefined,

@@ -1106,7 +1106,7 @@ export const DrawingWidget: React.FC<{
   const setActiveTool = (tool: ShapeTool) => {
     if (tool !== 'select') clearSelection();
     updateWidget(widget.id, {
-      config: { ...config, activeTool: tool },
+      config: { activeTool: tool },
     });
   };
 

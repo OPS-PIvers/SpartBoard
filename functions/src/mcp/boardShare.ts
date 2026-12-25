@@ -2,17 +2,14 @@ import type * as admin from '../firebaseAdmin';
 import { ToolError, type ToolContext } from './activity';
 import { boardWidgets } from './boardStore';
 import { piiKeys } from '../widgetPii';
+import { isRecord, finiteOrZero } from '../utils/guards';
 
 type Doc = Record<string, unknown>;
 type Snapshot = admin.firestore.DocumentSnapshot;
 type WriteBatch = admin.firestore.WriteBatch;
 
-const isObject = (value: unknown): value is Doc =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const str = (value: unknown): string =>
   typeof value === 'string' ? value : '';
-const num = (value: unknown): number =>
-  typeof value === 'number' && Number.isFinite(value) ? value : 0;
 
 export { PII_WIDGET_FIELDS, piiKeys } from '../widgetPii';
 
@@ -21,7 +18,7 @@ const isLegacyHiddenWordKey = (key: unknown): boolean =>
 
 export function scrubWidgetsPII(widgets: Doc[]): Doc[] {
   return widgets.map((widget) => {
-    const config: Doc = isObject(widget.config) ? { ...widget.config } : {};
+    const config: Doc = isRecord(widget.config) ? { ...widget.config } : {};
     const keys = piiKeys(str(widget.type), config);
     for (const key of keys) delete config[key];
     if (keys.includes('teams')) config.teams = [];
@@ -94,7 +91,7 @@ async function readLiveShare(
   const ref = ctx.db.doc(`shared_boards/${shareId}`);
   const snap = await ref.get();
   const data = snap.data();
-  if (!snap.exists || !isObject(data)) return null;
+  if (!snap.exists || !isRecord(data)) return null;
   if (str(data.originalAuthor) !== ctx.uid) return null;
   const mode = str(data.intendedMode);
   if (mode && !LIVE_MODES.has(mode)) return null;
@@ -113,7 +110,7 @@ async function linkedCollectionIdOf(
     seen.add(id);
     const snap = await ctx.db.doc(`users/${ctx.uid}/collections/${id}`).get();
     const data = snap.data();
-    if (!snap.exists || !isObject(data)) return null;
+    if (!snap.exists || !isRecord(data)) return null;
     if (str(data.linkedCollectionId) && data.linkedCollectionEnded !== true)
       return str(data.linkedCollectionId);
     id = str(data.parentCollectionId);
@@ -124,11 +121,11 @@ async function linkedCollectionIdOf(
 const canEditLink = (link: Doc, uid: string): boolean => {
   if (link.ended === true) return false;
   if (str(link.hostUid) === uid) return true;
-  const participants = isObject(link.participants) ? link.participants : {};
+  const participants = isRecord(link.participants) ? link.participants : {};
   const me = participants[uid];
   return (
     str(link.mode) === 'synced' &&
-    isObject(me) &&
+    isRecord(me) &&
     str(me.role) === 'collaborator'
   );
 };
@@ -143,9 +140,9 @@ async function readLinkedEntry(
   const ref = ctx.db.doc(`linked_collections/${linkId}`);
   const snap = await ref.get();
   const data = snap.data();
-  if (!snap.exists || !isObject(data) || !canEditLink(data, ctx.uid))
+  if (!snap.exists || !isRecord(data) || !canEditLink(data, ctx.uid))
     return null;
-  const boards = Array.isArray(data.boards) ? data.boards.filter(isObject) : [];
+  const boards = Array.isArray(data.boards) ? data.boards.filter(isRecord) : [];
   if (!boards.some((b) => str(b.shareId) === shareId)) return null;
   return { ref, snap, boards };
 }
@@ -185,17 +182,23 @@ export function withShareContent(board: Doc, share: LiveShare | null): Doc {
     const mine = own.get(str(shared.id));
     if (!mine) return shared;
     const out: Doc = { ...shared };
-    const version = Math.max(num(shared.version), num(mine.version));
+    const version = Math.max(
+      finiteOrZero(shared.version),
+      finiteOrZero(mine.version)
+    );
     if (version > 0) out.version = version;
     if (mine.lastUse !== undefined) out.lastUse = mine.lastUse;
-    const mineConfig = isObject(mine.config) ? mine.config : {};
-    const config: Doc = isObject(shared.config) ? { ...shared.config } : {};
+    const mineConfig = isRecord(mine.config) ? mine.config : {};
+    const config: Doc = isRecord(shared.config) ? { ...shared.config } : {};
     for (const key of piiKeys(str(mine.type), mineConfig))
       if (key in mineConfig) config[key] = mineConfig[key];
     out.config = config;
     return out;
   });
-  const updatedAt = Math.max(num(board.updatedAt), num(share.data.updatedAt));
+  const updatedAt = Math.max(
+    finiteOrZero(board.updatedAt),
+    finiteOrZero(share.data.updatedAt)
+  );
   const coEdited: Doc = {};
   for (const key of SHARED_BOARD_FIELDS)
     if (share.data[key] !== undefined) coEdited[key] = share.data[key];

@@ -597,5 +597,3 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
     </section>
   );
 };
-
-export default RubricGradingPanel;

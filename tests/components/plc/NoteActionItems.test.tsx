@@ -199,43 +199,32 @@ describe('NoteActionItems', () => {
     const rowTexts = () =>
       screen
         .getAllByTestId(/^row-/)
-        .map((row) => within(row).getByRole('textbox').getAttribute('value'));
+        .map(
+          (row) => within(row).getByRole<HTMLTextAreaElement>('textbox').value
+        );
+
+    const pickOption = (menu: string, option: string) => {
+      fireEvent.click(screen.getByRole('button', { name: menu }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: option }));
+    };
 
     it('filters the rendered rows by status', () => {
       renderList();
       expect(rowTexts()).toEqual(['Alpha', 'Bravo', 'Charlie']);
-      fireEvent.change(
-        screen.getByRole('combobox', { name: 'Filter by status' }),
-        {
-          target: { value: 'open' },
-        }
-      );
+      pickOption('Filter', 'Open');
       expect(rowTexts()).toEqual(['Bravo', 'Charlie']);
     });
 
     it('filters the rendered rows by assignee', () => {
       renderList();
-      fireEvent.change(
-        screen.getByRole('combobox', { name: 'Filter by assignee' }),
-        { target: { value: 'unassigned' } }
-      );
+      pickOption('Filter', 'Unassigned');
       expect(rowTexts()).toEqual(['Alpha', 'Charlie']);
     });
 
     it('resets every control back to the stored order', () => {
       renderList();
-      fireEvent.change(
-        screen.getByRole('combobox', { name: 'Sort action items' }),
-        {
-          target: { value: 'text' },
-        }
-      );
-      fireEvent.change(
-        screen.getByRole('combobox', { name: 'Filter by status' }),
-        {
-          target: { value: 'open' },
-        }
-      );
+      pickOption('Sort action items', 'A–Z');
+      pickOption('Filter', 'Open');
       fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
       expect(rowTexts()).toEqual(['Alpha', 'Bravo', 'Charlie']);
     });
@@ -245,12 +234,7 @@ describe('NoteActionItems', () => {
       expect(
         screen.getAllByRole('button', { name: 'Reorder action item' })[0]
       ).toBeEnabled();
-      fireEvent.change(
-        screen.getByRole('combobox', { name: 'Sort action items' }),
-        {
-          target: { value: 'due' },
-        }
-      );
+      pickOption('Sort action items', 'Due date');
       for (const handle of screen.getAllByRole('button', {
         name: 'Reorder action item',
       })) {
@@ -268,12 +252,7 @@ describe('NoteActionItems', () => {
 
     it('leaves filtered-out items in place when reordering a filtered list', () => {
       const onChange = renderList();
-      fireEvent.change(
-        screen.getByRole('combobox', { name: 'Filter by status' }),
-        {
-          target: { value: 'open' },
-        }
-      );
+      pickOption('Filter', 'Open');
       fireEvent.click(screen.getByRole('button', { name: 'reverse-visible' }));
       expect(
         (onChange.mock.calls[0][0] as PlcActionItem[]).map((i) => i.id)

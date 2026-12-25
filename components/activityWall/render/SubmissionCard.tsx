@@ -465,5 +465,3 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
     </article>
   );
 };
-
-export default SubmissionCard;

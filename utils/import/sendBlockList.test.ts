@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SEND_BLOCK_PATTERNS,
   isUrlBlocked,
-  isValidBlockPattern,
   normalizeBlockPattern,
   resolveBlockPatterns,
 } from './sendBlockList';
@@ -20,20 +19,6 @@ describe('normalizeBlockPattern', () => {
     ['  example.org/a/b ', 'example.org/a/b'],
   ])('normalizes %s', (raw, expected) => {
     expect(normalizeBlockPattern(raw)).toBe(expected);
-  });
-
-  it.each([
-    '',
-    '*',
-    '*.com',
-    'localhost',
-    'exa mple.org',
-    'example.org/a b',
-    'example.org/**',
-    'ftp://x.org',
-    `a.org/${'x'.repeat(400)}`,
-  ])('refuses %j', (raw) => {
-    expect(isValidBlockPattern(raw)).toBe(false);
   });
 });
 

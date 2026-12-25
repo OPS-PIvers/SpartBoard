@@ -10,14 +10,4 @@ describe('goal coach rubric client/server parity', () => {
     expect(server.GOAL_COACH_RUBRIC_FIELD).toBe(client.GOAL_COACH_RUBRIC_FIELD);
     expect(server.GOAL_COACH_MAX_CRITERIA).toBe(client.GOAL_COACH_MAX_CRITERIA);
   });
-
-  it('covers the five T22 criteria', () => {
-    expect(client.DEFAULT_GOAL_COACH_RUBRIC.map((c) => c.id)).toEqual([
-      'student-focused',
-      'named-measure',
-      'baseline-target',
-      'time-frame',
-      'practice-change',
-    ]);
-  });
 });

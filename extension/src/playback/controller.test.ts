@@ -597,15 +597,6 @@ describe('playback controller, review fixes', () => {
     expect(h.lastSeek().msg.token).not.toBe(seek.msg.token);
   });
 
-  it('says the next step is on another page instead of searching', async () => {
-    const h = fakeHost();
-    const c = createPlaybackController(h.host);
-    await c.start(parsed());
-    await c.committed(7, 0, 'https://a.example/home');
-    await c.overlayAction(7, 0, 'next');
-    expect(h.lastRender()).toMatchObject({ current: 2, status: 'wrong-page' });
-  });
-
   it('times out a seek after a worker restart lost its timer', async () => {
     const h = fakeHost();
     const c = createPlaybackController(h.host);

@@ -34,7 +34,6 @@ import type {
   QuizBehaviorSettings,
   QuizData,
   VideoActivitySessionOptions,
-  VideoActivitySessionSettings,
 } from '@/types';
 import {
   AssignTargetingSection,
@@ -84,6 +83,7 @@ import {
 } from '@/components/classroomAddon/AddonShell';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
 import { Checkbox } from '@/components/common/Checkbox';
+import { DEFAULT_VIDEO_PLAYER_SETTINGS } from '@/components/widgets/VideoActivityWidget/defaultPlayerSettings';
 
 interface DeepLinkingSettings {
   deep_link_return_url?: string;
@@ -115,12 +115,6 @@ type ContentKind = 'quiz' | 'va';
 
 const NO_CODE_MESSAGE =
   'No launch code found. Add SpartBoard from inside a Schoology course.';
-
-const VA_SESSION_SETTINGS: VideoActivitySessionSettings = {
-  autoPlay: false,
-  requireCorrectAnswer: true,
-  allowSkipping: false,
-};
 
 function isFramed(): boolean {
   if (typeof window === 'undefined') return false;
@@ -332,7 +326,7 @@ const LtiDeepLinkFlow: React.FC = () => {
       : videoRulesPrefill(
           getVideoActivityBehavior(selectedActivity),
           lastVaRules.lastUsed,
-          VA_SESSION_SETTINGS
+          DEFAULT_VIDEO_PLAYER_SETTINGS
         )
     : null;
 
@@ -606,7 +600,8 @@ const LtiDeepLinkFlow: React.FC = () => {
           },
           {
             className: 'Schoology',
-            sessionSettings: fromRules?.sessionSettings ?? VA_SESSION_SETTINGS,
+            sessionSettings:
+              fromRules?.sessionSettings ?? DEFAULT_VIDEO_PLAYER_SETTINGS,
             sessionOptions,
             ...(effectiveTeacherName
               ? { teacherName: effectiveTeacherName }

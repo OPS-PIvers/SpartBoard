@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { TextField } from '@/components/common/TextField';
@@ -18,6 +19,7 @@ import {
   setDoc,
   deleteDoc,
   updateDoc,
+  deleteField,
   query,
   where,
 } from 'firebase/firestore';
@@ -892,7 +894,12 @@ export const AnnouncementsManager: React.FC = () => {
       if (editingId) {
         await updateDoc(
           doc(db, 'announcements', editingId),
-          payload as Record<string, unknown>
+          Object.fromEntries(
+            Object.entries(payload).map(([key, value]) => [
+              key,
+              value === undefined ? deleteField() : value,
+            ])
+          )
         );
       } else {
         const newId = `announcement-${crypto.randomUUID()}`;
@@ -1002,9 +1009,14 @@ export const AnnouncementsManager: React.FC = () => {
         </div>
 
         {loading && (
-          <div className="flex items-center justify-center py-16 text-slate-400">
-            <Spinner size="ml" tone="brand" />
-          </div>
+          <PageSkeleton
+            layout="list"
+            toolbar={false}
+            padded={false}
+            plain
+            rows={3}
+            label="Loading"
+          />
         )}
 
         {!loading && announcements.length === 0 && (

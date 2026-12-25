@@ -49,7 +49,6 @@ type NativeInput = Omit<
 export interface TextFieldProps extends NativeInput, FieldChromeProps {
   value: string;
   onChange: (value: string) => void;
-  onChangeEvent?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   type?:
     'text' | 'email' | 'url' | 'search' | 'tel' | 'password' | 'date' | 'time';
   inputRef?: React.Ref<HTMLInputElement>;
@@ -58,7 +57,6 @@ export interface TextFieldProps extends NativeInput, FieldChromeProps {
 export const TextField: React.FC<TextFieldProps> = ({
   value,
   onChange,
-  onChangeEvent,
   label,
   labelHidden,
   hint,
@@ -89,7 +87,6 @@ export const TextField: React.FC<TextFieldProps> = ({
       aria-invalid={error ? true : rest['aria-invalid']}
       aria-describedby={chrome.describedBy(rest['aria-describedby'])}
       onChange={(e) => {
-        onChangeEvent?.(e);
         onChange(e.target.value);
       }}
       className={`${fieldClass({ size, variant, align, invalid: Boolean(error), fullWidth: chrome.visibleLabel ? true : !setsWidth(className) })} ${chrome.visibleLabel ? '' : className}`}
@@ -239,7 +236,6 @@ export interface NumberFieldProps
   extends Omit<NativeInput, 'min' | 'max' | 'step'>, FieldChromeProps {
   value: number | undefined;
   onChange: (value: number) => void;
-  onInvalid?: () => void;
   normalize?: (n: number) => number;
   min?: number;
   max?: number;
@@ -250,7 +246,6 @@ export interface NumberFieldProps
 export const NumberField: React.FC<NumberFieldProps> = ({
   value,
   onChange,
-  onInvalid,
   normalize,
   onFocus,
   onBlur,
@@ -294,7 +289,6 @@ export const NumberField: React.FC<NumberFieldProps> = ({
         setDraft(e.target.value);
         const n = e.target.valueAsNumber;
         if (e.target.value === '' || Number.isNaN(n)) {
-          onInvalid?.();
           return;
         }
         const next = normalize ? normalize(n) : n;

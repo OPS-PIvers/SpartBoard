@@ -16,8 +16,9 @@ import {
   ownerClassIds,
   type RefuseAddedClassTargets,
 } from './activityWallClasses';
+import { isRecord, stringsIn } from './utils/guards';
+import { invalid, parseId } from './utils/invalid';
 
-const MAX_ID_LENGTH = 128;
 const MAX_CLASS_IDS = 50;
 const MAX_LIST_ITEMS = 100;
 const MAX_LABEL = 500;
@@ -83,21 +84,6 @@ function withoutClassIds(
   }
   return kept;
 }
-
-function invalid(message: string): never {
-  throw new HttpsError('invalid-argument', message);
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const parseId = (value: unknown, field: string): string =>
-  typeof value === 'string' &&
-  value.length > 0 &&
-  value.length <= MAX_ID_LENGTH &&
-  !value.includes('/')
-    ? value
-    : invalid(`${field} is required.`);
 
 const boundedString = (value: unknown, max: number, field: string): string =>
   typeof value === 'string' && value.length <= max
@@ -269,11 +255,6 @@ export const memberRole = (
   return entry.role === 'collaborator' ? 'collaborator' : 'viewer';
 };
 
-const storedIds = (value: unknown): string[] =>
-  Array.isArray(value)
-    ? value.filter((id): id is string => typeof id === 'string')
-    : [];
-
 export interface SharedWallEditResult {
   classIds: string[];
 }
@@ -347,8 +328,8 @@ export async function handleSaveSharedActivityWall(
     const entryKey = `${input.shareId}/${String(share.originalAuthor)}`;
     const picks: Record<string, unknown> = picksSnap.data() ?? {};
     if (
-      !storedIds(access.boardShareIds).includes(entryKey) ||
-      !storedIds(picks.items).includes(`activityWall_${input.activityId}`)
+      !stringsIn(access.boardShareIds).includes(entryKey) ||
+      !stringsIn(picks.items).includes(`activityWall_${input.activityId}`)
     )
       throw new HttpsError('permission-denied', 'Wall not on this board.');
     const entry: Record<string, unknown> = entrySnap.data() ?? {};

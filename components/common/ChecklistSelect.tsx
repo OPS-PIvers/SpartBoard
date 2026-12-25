@@ -51,8 +51,6 @@ export interface ChecklistSelectProps {
   showCount?: boolean;
   maxRows?: number;
   onOpenChange?: (open: boolean) => void;
-  inline?: boolean;
-  emptyContent?: React.ReactNode;
 }
 
 export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
@@ -76,8 +74,6 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
   showCount = false,
   maxRows,
   onOpenChange,
-  inline = false,
-  emptyContent,
 }) => {
   const [open, setOpenState] = useState(false);
   const setOpen = (next: boolean) => {
@@ -158,7 +154,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
   }, [open]);
 
   useLayoutEffect(() => {
-    if (!open || inline) return undefined;
+    if (!open) return undefined;
     const place = () => {
       const trigger = triggerRef.current;
       if (!trigger) return;
@@ -194,7 +190,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [open, inline, shown.length]);
+  }, [open, shown.length]);
 
   const onMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -249,178 +245,94 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
         />
       </button>
       {open &&
-        (inline ? (
-          <div
-            ref={panelRef}
-            onKeyDown={onMenuKeyDown}
-            className="flex max-h-60 flex-col overflow-hidden"
-          >
-            {searchable && (
-              <div className="shrink-0 p-1">
-                <SearchField
-                  autoFocus
-                  value={search}
-                  onChange={setSearch}
-                  placeholder={searchPlaceholder}
-                  ariaLabel={`Search ${label.toLowerCase()}`}
-                  anchor={searchAnchor}
-                  size="sm"
-                />
-              </div>
-            )}
-            {showCount && (
-              <div className="shrink-0 px-2 pb-1 text-xs text-slate-500">
-                {selected.length} selected
-              </div>
-            )}
+        createPortal(
+          <WidgetAccentScope>
             <div
-              role="menu"
-              aria-label={label}
-              className="scroll-inset flex min-h-0 flex-col overflow-y-auto pb-1"
+              ref={panelRef}
+              data-click-outside-ignore="true"
+              onKeyDown={onMenuKeyDown}
+              style={{
+                position: 'fixed',
+                top: pos?.top ?? -9999,
+                left: pos?.left ?? -9999,
+                minWidth: Math.max(pos?.minWidth ?? 0, 260),
+                maxHeight: pos?.maxHeight,
+              }}
+              className="z-popover flex max-w-[min(360px,calc(100vw-16px))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
             >
-              {shown.length === 0 &&
-                (options.length === 0 && emptyContent ? (
-                  emptyContent
-                ) : (
+              {searchable && (
+                <div className="shrink-0 p-1">
+                  <SearchField
+                    autoFocus
+                    value={search}
+                    onChange={setSearch}
+                    placeholder={searchPlaceholder}
+                    ariaLabel={`Search ${label.toLowerCase()}`}
+                    anchor={searchAnchor}
+                    size="sm"
+                  />
+                </div>
+              )}
+              {showCount && (
+                <div className="shrink-0 px-2 pb-1 text-xs text-slate-500">
+                  {selected.length} selected
+                </div>
+              )}
+              <div
+                role="menu"
+                aria-label={label}
+                className="scroll-inset flex min-h-0 flex-col overflow-y-auto pb-1"
+              >
+                {shown.length === 0 && (
                   <p className="px-3 py-2 text-sm text-slate-500">
                     {noMatchesText}
                   </p>
-                ))}
-              {shown.map((o, i) => {
-                const on = picked.has(o.id);
-                const heading =
-                  o.group && o.group !== shown[i - 1]?.group ? o.group : null;
-                return (
-                  <React.Fragment key={o.id}>
-                    {heading && (
-                      <p role="presentation" className={LIST_GROUP_HEADING}>
-                        {heading}
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      role="menuitemcheckbox"
-                      aria-checked={on}
-                      {...o.anchor}
-                      title={o.label}
-                      onClick={() => onToggle(o.id, !on)}
-                      className={`flex w-full shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-slate-50 focus-visible:bg-slate-50 focus:outline-hidden ${on ? 'font-semibold text-slate-900' : 'text-slate-700'}`}
-                    >
-                      <span className="w-4 shrink-0 text-brand-blue-primary">
-                        {on && <Check size={16} aria-hidden />}
-                      </span>
-                      {o.code && (
-                        <b className="min-w-10 shrink-0 font-bold text-slate-800">
-                          {o.code}
-                        </b>
+                )}
+                {shown.map((o, i) => {
+                  const on = picked.has(o.id);
+                  const heading =
+                    o.group && o.group !== shown[i - 1]?.group ? o.group : null;
+                  return (
+                    <React.Fragment key={o.id}>
+                      {heading && (
+                        <p role="presentation" className={LIST_GROUP_HEADING}>
+                          {heading}
+                        </p>
                       )}
-                      <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                      {!on && o.note && (
-                        <span className="shrink-0 text-[11px] font-normal text-slate-500">
-                          {o.note}
+                      <button
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={on}
+                        {...o.anchor}
+                        title={o.label}
+                        onClick={() => onToggle(o.id, !on)}
+                        className={`flex w-full shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-slate-50 focus-visible:bg-slate-50 focus:outline-hidden ${on ? 'font-semibold text-slate-900' : 'text-slate-700'}`}
+                      >
+                        <span className="w-4 shrink-0 text-brand-blue-primary">
+                          {on && <Check size={16} aria-hidden />}
                         </span>
-                      )}
-                    </button>
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          createPortal(
-            <WidgetAccentScope>
-              <div
-                ref={panelRef}
-                data-click-outside-ignore="true"
-                onKeyDown={onMenuKeyDown}
-                style={{
-                  position: 'fixed',
-                  top: pos?.top ?? -9999,
-                  left: pos?.left ?? -9999,
-                  minWidth: Math.max(pos?.minWidth ?? 0, 260),
-                  maxHeight: pos?.maxHeight,
-                }}
-                className="z-popover flex max-w-[min(360px,calc(100vw-16px))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
-              >
-                {searchable && (
-                  <div className="shrink-0 p-1">
-                    <SearchField
-                      autoFocus
-                      value={search}
-                      onChange={setSearch}
-                      placeholder={searchPlaceholder}
-                      ariaLabel={`Search ${label.toLowerCase()}`}
-                      anchor={searchAnchor}
-                      size="sm"
-                    />
-                  </div>
-                )}
-                {showCount && (
-                  <div className="shrink-0 px-2 pb-1 text-xs text-slate-500">
-                    {selected.length} selected
-                  </div>
-                )}
-                <div
-                  role="menu"
-                  aria-label={label}
-                  className="scroll-inset flex min-h-0 flex-col overflow-y-auto pb-1"
-                >
-                  {shown.length === 0 &&
-                    (options.length === 0 && emptyContent ? (
-                      emptyContent
-                    ) : (
-                      <p className="px-3 py-2 text-sm text-slate-500">
-                        {noMatchesText}
-                      </p>
-                    ))}
-                  {shown.map((o, i) => {
-                    const on = picked.has(o.id);
-                    const heading =
-                      o.group && o.group !== shown[i - 1]?.group
-                        ? o.group
-                        : null;
-                    return (
-                      <React.Fragment key={o.id}>
-                        {heading && (
-                          <p role="presentation" className={LIST_GROUP_HEADING}>
-                            {heading}
-                          </p>
+                        {o.code && (
+                          <b className="min-w-10 shrink-0 font-bold text-slate-800">
+                            {o.code}
+                          </b>
                         )}
-                        <button
-                          type="button"
-                          role="menuitemcheckbox"
-                          aria-checked={on}
-                          {...o.anchor}
-                          title={o.label}
-                          onClick={() => onToggle(o.id, !on)}
-                          className={`flex w-full shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-slate-50 focus-visible:bg-slate-50 focus:outline-hidden ${on ? 'font-semibold text-slate-900' : 'text-slate-700'}`}
-                        >
-                          <span className="w-4 shrink-0 text-brand-blue-primary">
-                            {on && <Check size={16} aria-hidden />}
+                        <span className="min-w-0 flex-1 truncate">
+                          {o.label}
+                        </span>
+                        {!on && o.note && (
+                          <span className="shrink-0 text-[11px] font-normal text-slate-500">
+                            {o.note}
                           </span>
-                          {o.code && (
-                            <b className="min-w-10 shrink-0 font-bold text-slate-800">
-                              {o.code}
-                            </b>
-                          )}
-                          <span className="min-w-0 flex-1 truncate">
-                            {o.label}
-                          </span>
-                          {!on && o.note && (
-                            <span className="shrink-0 text-[11px] font-normal text-slate-500">
-                              {o.note}
-                            </span>
-                          )}
-                        </button>
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
+                        )}
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
               </div>
-            </WidgetAccentScope>,
-            document.body
-          )
-        ))}
+            </div>
+          </WidgetAccentScope>,
+          document.body
+        )}
     </>
   );
 };

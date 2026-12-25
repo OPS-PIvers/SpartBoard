@@ -186,6 +186,14 @@ function tokenIsHostAccount(
   return hit;
 }
 
+function sharedRosterFileIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((r) => {
+    const fileId = (r as { driveFileId?: unknown } | null)?.driveFileId;
+    return typeof fileId === 'string' && fileId ? [fileId] : [];
+  });
+}
+
 async function revokeShareGrants(
   db: FirebaseFirestore.Firestore,
   ctx: RevokeContext,
@@ -193,7 +201,8 @@ async function revokeShareGrants(
   hostUid: string | undefined,
   grants: NonNullable<SubstituteShareData['driveGrants']>,
   namesFileId: string | undefined,
-  now: number
+  now: number,
+  rosterFileIds: string[] = []
 ): Promise<RevokeOutcome> {
   if (!hostUid) return 'needs-host';
   if (Date.now() > ctx.deadline) return 'out-of-time';
@@ -239,6 +248,23 @@ async function revokeShareGrants(
       const name = await ctx.revoker.getFileName(token, namesFileId);
       if (name === `${shareId}-names.json`) {
         await ctx.revoker.trashFile(token, namesFileId);
+      }
+    }
+    for (const fileId of new Set([
+      ...grants.map((g) => g?.fileId),
+      ...rosterFileIds,
+    ])) {
+      if (!fileId) continue;
+      try {
+        const name = await ctx.revoker.getFileName(token, fileId);
+        if (name?.startsWith(`${shareId}-roster-`) && name.endsWith('.json')) {
+          await ctx.revoker.trashFile(token, fileId);
+        }
+      } catch (err) {
+        console.warn(
+          `[expireSubShares] class list copy ${fileId} of share ${shareId} not trashed:`,
+          safeErr(err)
+        );
       }
     }
     return 'revoked';
@@ -516,6 +542,7 @@ async function sweepCollection(
     const data = doc.data() as SubstituteShareData & {
       hostUid?: string;
       namesFileId?: unknown;
+      sharedRosters?: unknown;
     };
     const grants = Array.isArray(data.driveGrants) ? data.driveGrants : [];
     const expiredAt = typeof data.expiresAt === 'number' ? data.expiresAt : 0;
@@ -534,7 +561,8 @@ async function sweepCollection(
         host,
         grants,
         namesFileId,
-        now
+        now,
+        sharedRosterFileIds(data.sharedRosters)
       );
       if (outcome !== 'revoked') {
         if (

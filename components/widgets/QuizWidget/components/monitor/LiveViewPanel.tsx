@@ -46,7 +46,6 @@ import {
 } from '@/utils/inputSignalSettings';
 import {
   LIVE_VIEW_RENEW_MS,
-  liveViewClock,
   localFileStamp,
   liveViewResponse,
   liveViewPlace,
@@ -79,6 +78,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 import { useDialogFocus } from '@/components/common/useDialogFocus';
+import { formatClockTime as liveViewClock } from '@/utils/formatDates';
 
 interface LiveViewPanelProps {
   session: QuizSession;

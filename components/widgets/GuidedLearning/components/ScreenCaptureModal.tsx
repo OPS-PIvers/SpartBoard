@@ -58,6 +58,7 @@ export const ScreenCaptureModal: React.FC<Props> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileUrlRef = useRef<string | null>(null);
 
+  const closeAfterStopRef = useRef(false);
   const [sharing, setSharing] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -163,6 +164,13 @@ export const ScreenCaptureModal: React.FC<Props> = ({
       chunksRef.current = [];
       setRecording(false);
       stopStream();
+      if (closeAfterStopRef.current) {
+        if (blob.size > 0) {
+          void onAddMedia(blob, 'video', `screen-recording-${Date.now()}`);
+        }
+        onClose();
+        return;
+      }
       if (blob.size === 0) {
         setError('The recording came back empty — try again.');
         return;
@@ -176,13 +184,22 @@ export const ScreenCaptureModal: React.FC<Props> = ({
     recorder.start();
     setRecordSeconds(0);
     setRecording(true);
-  }, [onAddMedia, stopStream]);
+  }, [onAddMedia, onClose, stopStream]);
 
   const stopRecording = useCallback(() => {
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
       recorderRef.current.stop();
     }
   }, []);
+
+  const finish = useCallback(() => {
+    if (!recorderRef.current || recorderRef.current.state === 'inactive') {
+      onClose();
+      return;
+    }
+    closeAfterStopRef.current = true;
+    recorderRef.current.stop();
+  }, [onClose]);
 
   const handleVideoFile = useCallback((file: File) => {
     setError('');
@@ -250,7 +267,7 @@ export const ScreenCaptureModal: React.FC<Props> = ({
             size="sm"
             shape="square"
             className="shrink-0"
-            onClick={onClose}
+            onClick={finish}
             {...tourAttr('modal.close')}
           />
         </div>
@@ -416,7 +433,7 @@ export const ScreenCaptureModal: React.FC<Props> = ({
             )}
             <Button
               {...tourTypeAttr('editor.close', 'guided-learning')}
-              onClick={onClose}
+              onClick={finish}
               type="button"
               variant="secondary"
               textCase="sentence"

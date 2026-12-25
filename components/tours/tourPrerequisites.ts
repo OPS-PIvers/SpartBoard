@@ -14,12 +14,7 @@ import {
   type TourAnchorScope,
 } from './resolveTourAnchor';
 import { asScriptedClick } from './autopilot';
-
-export const TOUR_DOCK_EVENT = 'spart-tour-dock';
-
-export interface TourDockRequest {
-  expanded: boolean;
-}
+import { TOUR_DOCK_EVENT, type TourDockRequest } from './tourState';
 
 const dockElement = () =>
   document.querySelector<HTMLElement>('[data-role="dock"][data-dock-expanded]');

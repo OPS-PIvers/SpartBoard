@@ -174,6 +174,7 @@ const StepSection: React.FC<{
         </div>
       )}
       <StudioStepFields
+        key={step.id}
         step={step}
         slideCount={imageUrls.length}
         onChange={updateStep}

@@ -1,14 +1,12 @@
 import type { Plc, PlcMember, PlcUpdate, PlcUpdateAck } from '@/types';
 import { getPlcMembers, tsToMillis } from '@/utils/plc';
+import { isRecord } from '@/utils/guards';
 
 export const UPDATE_TITLE_MAX = 200;
 export const UPDATE_BODY_MAX = 5000;
 export const ATTACHMENT_NAME_MAX = 200;
 export const LATEST_UPDATES_COUNT = 4;
 export const MAX_ACK_LISTENERS = 25;
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const CALENDAR_EMBED_RE =
   /^https:\/\/calendar\.google\.com\/calendar\/(u\/[0-9]+\/)?embed\?.+$/;

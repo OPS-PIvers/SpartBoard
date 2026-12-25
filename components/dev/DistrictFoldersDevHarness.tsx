@@ -1064,7 +1064,6 @@ const BanksView: React.FC = () => {
       }
       filterSidebarSlot={
         <FolderSidebar
-          widget="quiz"
           folders={BANK_FOLDERS}
           selectedFolderId={view.selectedFolderId}
           onSelectFolder={view.onSelectFolder}

@@ -107,7 +107,6 @@ function arrange(opts: { playerV2: boolean }) {
   vi.mocked(useAssignmentDetailActions).mockReturnValue({
     saveEdit: vi.fn(),
     closeNow: vi.fn(),
-    toTargetingValue: vi.fn(),
   });
   vi.mocked(useGuidedLearningSessionShape).mockImplementation((_id, enabled) =>
     enabled ? { playerV2: opts.playerV2, stepCount: 12 } : null

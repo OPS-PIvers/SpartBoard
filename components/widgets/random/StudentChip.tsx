@@ -14,7 +14,6 @@ interface StudentChipProps {
   onToggleDone?: (name: string) => void;
   variant?: 'row' | 'pill';
   fontSize?: string;
-  isDragOverlay?: boolean;
   lines?: boolean;
   cardBackground?: string;
   textColor?: string;
@@ -34,7 +33,6 @@ export const StudentChip: React.FC<StudentChipProps> = ({
   onToggleDone,
   variant = 'row',
   fontSize,
-  isDragOverlay,
   lines = false,
   cardBackground,
   textColor,
@@ -106,9 +104,7 @@ export const StudentChip: React.FC<StudentChipProps> = ({
     <div
       ref={setRefs}
       style={style}
-      className={`group/chip ${layoutClasses} rounded-lg ${flat ? '' : 'shadow-xs'} font-semibold leading-snug overflow-hidden min-w-0 transition-colors ${baseClasses} ${
-        isDragOverlay ? 'shadow-lg ring-2 ring-brand-blue-primary/40' : ''
-      } ${dragClasses}`}
+      className={`group/chip ${layoutClasses} rounded-lg ${flat ? '' : 'shadow-xs'} font-semibold leading-snug overflow-hidden min-w-0 transition-colors ${baseClasses}  ${dragClasses}`}
       {...listeners}
       {...attributes}
     >

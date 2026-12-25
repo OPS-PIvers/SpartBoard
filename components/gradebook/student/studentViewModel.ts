@@ -51,7 +51,7 @@ export const STUDENT_CARD_HIDDEN_KEY = 'student-hidden';
 
 const DAY_MS = 86_400_000;
 
-const isCardId = (id: string): id is StudentCardId =>
+export const isCardId = (id: string): id is StudentCardId =>
   (STUDENT_CARD_IDS as readonly string[]).includes(id);
 
 export function resolveCardOrder(saved: string[] | undefined): StudentCardId[] {
@@ -61,19 +61,6 @@ export function resolveCardOrder(saved: string[] | undefined): StudentCardId[] {
   }
   for (const id of STUDENT_CARD_IDS) if (!out.includes(id)) out.push(id);
   return out;
-}
-
-export function moveCard(
-  order: StudentCardId[],
-  id: StudentCardId,
-  delta: -1 | 1
-): StudentCardId[] {
-  const i = order.indexOf(id);
-  const j = i + delta;
-  if (i < 0 || j < 0 || j >= order.length) return order;
-  const next = [...order];
-  [next[i], next[j]] = [next[j], next[i]];
-  return next;
 }
 
 export function median(values: number[]): number | null {

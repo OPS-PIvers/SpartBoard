@@ -7,7 +7,7 @@ import {
 } from './menuPanelStyles';
 import { Spinner } from '@/components/common/Spinner';
 
-type MenuIcon = React.ComponentType<{
+export type MenuIcon = React.ComponentType<{
   size?: number;
   className?: string;
   style?: React.CSSProperties;

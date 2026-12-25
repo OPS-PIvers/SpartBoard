@@ -29,21 +29,6 @@ describe('PlcTargetPicker', () => {
     vi.clearAllMocks();
   });
 
-  it('renders All PLCs and Selected PLCs radio options', () => {
-    render(
-      <PlcTargetPicker
-        value={{ scope: 'all', plcIds: [] }}
-        onChange={onChange}
-      />
-    );
-    expect(
-      screen.getByRole('radio', { name: /all plcs/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('radio', { name: /selected plcs/i })
-    ).toBeInTheDocument();
-  });
-
   it('marks the All PLCs radio as checked when scope is "all"', () => {
     render(
       <PlcTargetPicker

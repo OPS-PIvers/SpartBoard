@@ -161,18 +161,6 @@ describe('useMiniAppSessionTeacher — createSession', () => {
     expect(payload.assignmentName).toMatch(/^Quiz Maker — /);
   });
 
-  it('defaults mode to submissions and derives submissionsEnabled=true', async () => {
-    const { result } = renderHook(() => useMiniAppSessionTeacher());
-
-    await act(async () => {
-      await result.current.createSession(baseApp(), TEACHER_UID, 'A');
-    });
-
-    const payload = mockSetDoc.mock.calls[0]?.[1] as MiniAppSession;
-    expect(payload.mode).toBe('submissions');
-    expect(payload.submissionsEnabled).toBe(true);
-  });
-
   it('derives submissionsEnabled=false for view-only mode', async () => {
     const { result } = renderHook(() => useMiniAppSessionTeacher());
 

@@ -4,6 +4,7 @@ import {
   type WeatherDetails,
 } from '@/types';
 import type { EarthNetworksResponse, OpenWeatherData } from './constants';
+import { localDate } from '@/utils/localDate';
 
 const RAD = Math.PI / 180;
 const DAY_MS = 86_400_000;
@@ -108,9 +109,6 @@ export async function fetchUvHours(
   }
   return fresh ?? (previous?.date === localDate(new Date()) ? previous : null);
 }
-
-const localDate = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export const UV_LEVELS = [
   [11, 'extreme'],

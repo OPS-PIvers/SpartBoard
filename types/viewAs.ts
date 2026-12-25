@@ -6,18 +6,6 @@ export interface ViewAsClaim {
   exp: number;
 }
 
-export interface ViewAsSessionDoc {
-  by: string;
-  targetEmail: string;
-  targetUid: string;
-  adminTarget: boolean;
-  unlocked: boolean;
-  reason: string | null;
-  createdAt: unknown;
-  expiresAt: unknown;
-  endedAt: unknown;
-}
-
 export interface StartViewAsSessionRequest {
   targetEmail: string;
 }
@@ -82,19 +70,6 @@ export type ViewAsAuditAction =
   | 'view_as_end'
   | 'view_as_revert'
   | (typeof VIEW_AS_CLIENT_AUDIT_ACTIONS)[number];
-
-export interface ViewAsAuditEntry {
-  action: ViewAsAuditAction;
-  sid: string;
-  email: string;
-  targetEmail: string;
-  targetUid: string;
-  path?: string;
-  before?: unknown;
-  after?: unknown;
-  reason?: string;
-  timestamp: unknown;
-}
 
 export const VIEW_AS_LOG_ACTIONS = [
   'view_as_start',

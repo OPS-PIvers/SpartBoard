@@ -166,9 +166,7 @@ describe('Dock items stay put while the board changes', () => {
     vi.mocked(useToolVisibility).mockReturnValue(
       toolVisibility as unknown as ReturnType<typeof useToolVisibility>
     );
-    vi.mocked(useScreenRecord).mockReturnValue(
-      recording as unknown as ReturnType<typeof useScreenRecord>
-    );
+    vi.mocked(useScreenRecord).mockReturnValue(recording);
   });
 
   it('does not re-render items or folders for an edit to another widget', () => {
@@ -238,7 +236,7 @@ describe('Dock items stay put while the board changes', () => {
     vi.mocked(useScreenRecord).mockReturnValue({
       ...recording,
       isRecording: true,
-    } as unknown as ReturnType<typeof useScreenRecord>);
+    });
     rerender(<Dock />);
     press(itemButton('00:00'));
     expect(recording.stopRecording).toHaveBeenCalledTimes(1);

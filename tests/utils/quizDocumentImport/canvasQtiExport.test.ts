@@ -7,7 +7,6 @@ import {
   readCourseMaterials,
   readQuizDocument,
 } from '@/utils/quizDocumentImport';
-import { documentKind } from '@/utils/quizDocumentImport/fileKind';
 
 const FIXTURE = join(__dirname, 'fixtures', 'canvasQti');
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
@@ -30,10 +29,6 @@ async function canvasExport(
 }
 
 describe('a Canvas QTI quiz export (.zip)', () => {
-  it('is read as an LMS export', () => {
-    expect(documentKind(new File(['PK'], 'quiz-export.zip'))).toBe('cartridge');
-  });
-
   it('reads every question with the answers Canvas marked', async () => {
     const quiz = await readQuizDocument(await canvasExport(), {
       multiAnswer: true,
@@ -65,18 +60,6 @@ describe('a Canvas QTI quiz export (.zip)', () => {
     expect(quiz.images[0].blob.size).toBe(PNG.length);
     expect(quiz.questions[0].imageIds).toEqual([quiz.images[0].id]);
     expect(quiz.questions[0].warnings).toEqual([]);
-  });
-
-  it('says it is not an LMS export when the zip has no manifest', async () => {
-    const zip = new JSZip();
-    zip.file('notes.txt', 'hello');
-    const file = new File(
-      [await zip.generateAsync({ type: 'blob' })],
-      'notes.zip'
-    );
-    await expect(readQuizDocument(file)).rejects.toThrow(
-      'That doesn’t look like an LMS export. Upload the .imscc or .zip file your LMS gave you.'
-    );
   });
 
   it('says it is not an LMS export when the file is not a zip at all', async () => {

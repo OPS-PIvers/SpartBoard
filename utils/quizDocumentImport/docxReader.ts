@@ -9,6 +9,9 @@ import { DocxNumbering } from './docxNumbering';
 import { isScriptRun, ommlText, toScript } from './mathText';
 import type { DocLine, DocSegment, ExtractedImage, TextMark } from './types';
 import { paragraphMarks } from './structure/docxMarks';
+import { IMAGE_TYPES } from '@/utils/quizDocumentImport/imageTypes';
+import { localName } from '@/utils/quizDocumentImport/xmlNames';
+import { joinSegments } from '@/utils/quizDocumentImport/joinSegments';
 
 const MATH_OPEN = '\uE000';
 const MATH_CLOSE = '\uE001';
@@ -40,21 +43,10 @@ const RELS_PATH = 'word/_rels/document.xml.rels';
 const NUMBERING_PATH = 'word/numbering.xml';
 const STYLES_PATH = 'word/styles.xml';
 
-const IMAGE_TYPES: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-};
-
 export interface DocxContent {
   lines: DocLine[];
   images: ExtractedImage[];
 }
-
-const localName = (el: Element): string =>
-  el.tagName.includes(':') ? el.tagName.split(':')[1] : el.tagName;
 
 function runIsEmphasized(run: Element): boolean {
   const props = Array.from(run.children).find((c) => localName(c) === 'rPr');
@@ -158,9 +150,6 @@ function paragraphSegments(paragraph: Element): DocSegment[] {
   }
   return segments;
 }
-
-const joinSegments = (segments: readonly DocSegment[]): string =>
-  segments.map((s) => s.text).join(' ');
 
 const extensionOf = (path: string): string =>
   path.split('.').pop()?.toLowerCase() ?? '';

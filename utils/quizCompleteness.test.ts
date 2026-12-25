@@ -3,7 +3,6 @@ import {
   isQuestionAnswered,
   isQuestionOpen,
   countAnsweredQuestions,
-  countOpenQuestions,
   countStudentAnswered,
   listOpenQuestions,
   type CompletenessAnswer,
@@ -160,14 +159,6 @@ describe('isQuestionOpen', () => {
 });
 
 describe('countOpenQuestions', () => {
-  it('counts only the questions the student can still fill', () => {
-    const answers: CompletenessAnswer[] = [
-      { questionId: 'q1' },
-      { questionId: 'q2', unresponded: 'capture-unavailable' },
-    ];
-    expect(countOpenQuestions(answers, ['q1', 'q2', 'q3', 'q4'])).toBe(2);
-  });
-
   it('lists the open ids in the order asked', () => {
     const answers: CompletenessAnswer[] = [
       { questionId: 'q1' },

@@ -72,7 +72,7 @@ interface MutableTargetGroup {
   questionIds: Set<string>;
 }
 
-const EMPTY_QUESTION_STAT: QuestionStat = {
+export const EMPTY_QUESTION_STAT: QuestionStat = {
   answered: 0,
   autoTotal: 0,
   correct: 0,
@@ -143,9 +143,16 @@ function collectGroups(questions: QuizQuestion[]): {
   return { targets, standards };
 }
 
+function reachedBy(response: QuizResponse, questionId: string): boolean {
+  return response.answers.some(
+    (a) => a?.questionId === questionId && a.unresponded !== 'abandoned'
+  );
+}
+
 function countServedByQuestion(
   questions: QuizQuestion[],
-  responses: QuizResponse[]
+  responses: QuizResponse[],
+  unshown: ReadonlySet<string>
 ): Map<string, number> {
   const questionIds = new Set(questions.map((question) => question.id));
   const served = new Map<string, number>();
@@ -158,7 +165,9 @@ function countServedByQuestion(
         ? response.servedQuestionIds
         : questions.map((question) => question.id);
     for (const id of new Set(ids)) {
-      if (!questionIds.has(id) || response[NOT_CHOSEN]?.includes(id)) continue;
+      if (!questionIds.has(id)) continue;
+      if (unshown.has(id) && !reachedBy(response, id)) continue;
+      if (response[NOT_CHOSEN]?.includes(id)) continue;
       served.set(id, (served.get(id) ?? 0) + 1);
     }
   }
@@ -244,12 +253,19 @@ export function computeTargetStats(
   questions: QuizQuestion[],
   responses: QuizResponse[],
   cutoffs: MasteryCutoffs,
-  fibGrading?: FibGradingContext | null
+  fibGrading?: FibGradingContext | null,
+  unshown: ReadonlySet<string> = new Set()
 ): QuizTargetStats {
   const groups = collectGroups(questions);
   const gradeFn = makeQuestionGradeFn(fibGrading);
-  const questionStats = computeQuestionStats(questions, responses, gradeFn);
-  const servedByQuestion = countServedByQuestion(questions, responses);
+  const questionStats = computeQuestionStats(
+    questions,
+    responses,
+    gradeFn,
+    'zero',
+    unshown
+  );
+  const servedByQuestion = countServedByQuestion(questions, responses, unshown);
   const targets = buildGroupStats(
     groups.targets,
     questions,
@@ -270,9 +286,15 @@ export function computeTargetStats(
     const responseQuestionStats = computeQuestionStats(
       questions,
       [response],
-      gradeFn
+      gradeFn,
+      'zero',
+      unshown
     );
-    const responseServed = countServedByQuestion(questions, [response]);
+    const responseServed = countServedByQuestion(
+      questions,
+      [response],
+      unshown
+    );
     const studentTargets = new Map<string, StudentTargetStat>();
     for (const group of groups.targets.values()) {
       let attempted = 0;

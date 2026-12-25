@@ -1,9 +1,7 @@
 import { quizGradeApplies } from './readQuizGrade';
+import { isRecord } from './utils/guards';
 
 type Doc = Record<string, unknown>;
-
-const isRecord = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const has = (doc: Doc, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(doc, key);

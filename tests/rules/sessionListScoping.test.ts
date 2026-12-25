@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -18,8 +15,7 @@ import {
   orderBy,
   limit,
 } from 'firebase/firestore';
-
-const PROJECT_ID = 'spartboard-session-list-scoping';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 const TEACHER_UID = 'teacher-uid-1';
 const OTHER_TEACHER_UID = 'teacher-uid-2';
@@ -35,10 +31,6 @@ const SCOPED_COLLECTIONS = [
   'mini_app_sessions',
   'activity_wall_sessions',
 ] as const;
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -80,16 +72,7 @@ const asAnonStudent = () =>
     .firestore();
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { Library, Upload } from 'lucide-react';
@@ -39,13 +40,7 @@ import {
 import { childFolders, folderChain } from '@/utils/districtLibraryFolders';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
-
-const formatDate = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PendingUpload {
   fileName: string;
@@ -334,7 +329,7 @@ export const DistrictLibraryPanel: React.FC = () => {
           </h4>
           <p className="text-xs text-slate-500">
             {pending.fileName} · made{' '}
-            {formatDate(pending.pkg.contents.manifest.generatedAt)}
+            {formatMonthDayYear(pending.pkg.contents.manifest.generatedAt)}
           </p>
           <ul className="mt-3 divide-y divide-slate-200 border-y border-slate-200">
             {plan.map(({ entry, action }) => {
@@ -459,10 +454,14 @@ export const DistrictLibraryPanel: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading…
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading…"
+        />
       ) : error ? (
         <p role="alert" className="text-sm text-red-600">
           {error}

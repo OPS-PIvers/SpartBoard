@@ -62,7 +62,6 @@ import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/R
 const open = () =>
   render(
     <RubricBuilderPanel
-      questionId="q1"
       existingSnapshot={LIBRARY_RUBRIC}
       onAttach={vi.fn()}
       onDetach={vi.fn()}

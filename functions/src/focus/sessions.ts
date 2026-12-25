@@ -1,3 +1,4 @@
+import { chunk } from '../utils/chunk';
 import { isLiveAdmin } from '../authz';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { isExcludedFrom } from '../permissionExclusion';
@@ -47,6 +48,7 @@ import {
   parseFocusWindow,
 } from './window';
 import { safeErr } from '../safeLog';
+import { invalid } from '../utils/invalid';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -81,9 +83,6 @@ export interface FocusDeps {
   wake?: (studentUids: readonly string[]) => Promise<unknown>;
 }
 
-const bad = (message: string): never => {
-  throw new HttpsError('invalid-argument', message);
-};
 const denied = (message: string): never => {
   throw new HttpsError('permission-denied', message);
 };
@@ -94,13 +93,6 @@ const precondition = (message: string): never => {
 const sessionsCol = (db: Firestore) => db.collection(FOCUS_SESSIONS_COLLECTION);
 const studentsCol = (ref: DocRef) =>
   ref.collection(FOCUS_STUDENTS_SUBCOLLECTION);
-
-function chunks<T>(items: readonly T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size)
-    out.push(items.slice(i, i + size));
-  return out;
-}
 
 function cleanName(value: unknown, fallback: string): string {
   if (typeof value !== 'string') return fallback;
@@ -297,18 +289,20 @@ async function authorizeTeacherOrSub(
 }
 
 function parseSites(raw: unknown): FocusSite[] {
-  if (!Array.isArray(raw) || raw.length === 0) bad('Add at least one site.');
+  if (!Array.isArray(raw) || raw.length === 0)
+    invalid('Add at least one site.');
   const list = raw as unknown[];
   if (list.length > FOCUS_MAX_SITES)
-    bad(`A session allows at most ${FOCUS_MAX_SITES} sites.`);
-  if (!list.every(isFocusSite)) bad('One of the sites is not a web address.');
+    invalid(`A session allows at most ${FOCUS_MAX_SITES} sites.`);
+  if (!list.every(isFocusSite))
+    invalid('One of the sites is not a web address.');
   return normalizeFocusSites(list);
 }
 
 function parseLevel(raw: unknown): FocusLevel {
   if (raw === undefined || raw === null) return DEFAULT_FOCUS_LEVEL;
   if (!FOCUS_LEVELS.includes(raw as FocusLevel))
-    bad('level must be monitor, redirect or lock.');
+    invalid('level must be monitor, redirect or lock.');
   return raw as FocusLevel;
 }
 
@@ -323,9 +317,9 @@ async function activeSessionsWith(
   now: number
 ): Promise<ActiveHolding[]> {
   const found = new Map<string, ActiveHolding>();
-  for (const chunk of chunks(studentUids, CONFLICT_CHUNK)) {
+  for (const uids of chunk(studentUids, CONFLICT_CHUNK)) {
     const snap = await sessionsCol(db)
-      .where('studentUids', 'array-contains-any', chunk)
+      .where('studentUids', 'array-contains-any', uids)
       .where('endedAt', '==', null)
       .get();
     for (const doc of snap.docs) {
@@ -469,15 +463,16 @@ export async function handleFocusStart(
   const level = parseLevel(input.level);
   const sites = parseSites(input.sites);
   const minutes = input.minutes;
-  if (typeof minutes !== 'number') bad('minutes must be a number.');
+  if (typeof minutes !== 'number') invalid('minutes must be a number.');
 
   await requireFocusWidget(db, email, caller.claims);
 
   const now = deps.now();
   const window = await loadWindow(db);
-  const time = focusStartEndsAt(now, minutes as number, window);
+  const time = focusStartEndsAt(now, minutes, window);
   if (!time.ok) {
-    if (time.reason === 'bad-length') bad('Pick a length of 1 to 60 minutes.');
+    if (time.reason === 'bad-length')
+      invalid('Pick a length of 1 to 60 minutes.');
     precondition('Focus sessions can only run during the school day.');
   }
   const endsAt = (time as { ok: true; endsAt: number }).endsAt;
@@ -522,7 +517,7 @@ export async function handleFocusStart(
     endReason: null,
     [FOCUS_TTL_FIELD]: provisionalExpiry(now),
   };
-  for (const part of chunks(studentUids, BATCH_LIMIT)) {
+  for (const part of chunk(studentUids, BATCH_LIMIT)) {
     const batch = db.batch();
     for (const uid of part)
       batch.set(
@@ -619,7 +614,7 @@ export async function handleFocusRelease(
   if (input.studentUid !== undefined && input.studentUid !== null) {
     const uid = shortId(input.studentUid, 'studentUid');
     if (!session.studentUids.includes(uid))
-      bad('That student is not in this session.');
+      invalid('That student is not in this session.');
     targets = [uid];
   }
   const now = deps.now();
@@ -651,8 +646,8 @@ export async function handleFocusAddSite(
 ): Promise<FocusAddSiteReply> {
   const { caller, email } = verifyTeacher(callerIn);
   const { input, ref, session } = await loadActive(db, data, deps.now());
-  if (!isFocusSite(input.site)) bad('That is not a web address.');
-  const site = input.site as FocusSite;
+  if (!isFocusSite(input.site)) invalid('That is not a web address.');
+  const site = input.site;
   await authorizeSessionTeacher(db, ref, session, caller, email, deps);
   await requireFocusWidget(db, email, caller.claims);
   const sites = await db.runTransaction(async (tx) => {
@@ -728,7 +723,7 @@ async function finishFocusEnd(
   const open = students.docs.filter(
     (d) => (d.data() as { status?: unknown }).status !== 'ended'
   );
-  for (const part of chunks(open, BATCH_LIMIT)) {
+  for (const part of chunk(open, BATCH_LIMIT)) {
     const batch = db.batch();
     for (const doc of part)
       batch.set(doc.ref, summarizeFocusStudent(doc.data(), endedAt, expiresAt));

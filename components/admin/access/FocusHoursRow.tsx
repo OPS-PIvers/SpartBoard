@@ -13,17 +13,9 @@ import { parseFocusSettings, validFocusWindow } from '@/utils/focus/settings';
 import { useAuth } from '@/context/useAuth';
 import { isSuperAdminActor } from '@/utils/superAdmin';
 import { Spinner } from '@/components/common/Spinner';
+import { WEEKDAY_NAMES } from '@/utils/weekdays';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const DAY_NAMES = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
 
 const sameWindow = (a: FocusWindow, b: FocusWindow) =>
   a.start === b.start &&
@@ -145,7 +137,7 @@ export const FocusHoursRow: React.FC = () => {
                     String(day)
                   )}
                   aria-pressed={on}
-                  aria-label={DAY_NAMES[day]}
+                  aria-label={WEEKDAY_NAMES[day]}
                   disabled={locked || saving}
                   onClick={() => toggleDay(day)}
                   className={`px-1.5 py-1 text-xxs font-bold border-y border-r first:border-l first:rounded-l last:rounded-r disabled:opacity-50 ${

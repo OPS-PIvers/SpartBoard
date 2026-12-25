@@ -292,7 +292,6 @@ export function useImageSources({
     busy,
     disabled,
     error,
-    setError,
     dragging,
     dropProps,
     fileInput,

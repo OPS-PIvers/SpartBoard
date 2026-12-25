@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useMemo, useState } from 'react';
 import {
   Link2,
@@ -14,21 +15,12 @@ import {
 } from '@/utils/shortLinkValidation';
 import { ShortLink } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { formatEpochDate } from '@/components/admin/formatEpochDate';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const NUMBER_FORMATTER = new Intl.NumberFormat();
 const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
-
-const formatDate = (epoch: number | null | undefined): string => {
-  if (!epoch) return '—';
-  return new Date(epoch).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
 
 const formatRelative = (
   epoch: number | null | undefined,
@@ -43,7 +35,7 @@ const formatRelative = (
   if (diff < hour) return `${Math.floor(diff / minute)}m ago`;
   if (diff < day) return `${Math.floor(diff / hour)}h ago`;
   if (diff < 7 * day) return `${Math.floor(diff / day)}d ago`;
-  return formatDate(epoch);
+  return formatEpochDate(epoch);
 };
 
 const KpiCard: React.FC<{
@@ -183,8 +175,15 @@ export const LinksPanel: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="px-5 py-12 flex items-center justify-center text-slate-500">
-        <Spinner size="md" className="mr-2" /> Loading link analytics…
+      <div className="px-5">
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={5}
+          label="Loading link analytics…"
+        />
       </div>
     );
   }

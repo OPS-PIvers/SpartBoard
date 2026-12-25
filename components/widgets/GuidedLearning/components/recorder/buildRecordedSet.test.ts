@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WidgetType } from '@/types';
-import {
-  buildRecordedSet,
-  touchedWidgetTypes,
-  untaggedSteps,
-} from './buildRecordedSet';
+import { buildRecordedSet, touchedWidgetTypes } from './buildRecordedSet';
 import type { RecordedStep } from './useTourCapture';
 
 const step = (
@@ -209,13 +205,5 @@ describe('buildRecordedSet', () => {
       'clock',
       'time-tool',
     ]);
-  });
-
-  it('lists the untagged steps', () => {
-    expect(
-      untaggedSteps({ steps: [step('a', 0), step('b', 1, true)] }).map(
-        (s) => s.id
-      )
-    ).toEqual(['b']);
   });
 });

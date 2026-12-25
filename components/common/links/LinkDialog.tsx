@@ -8,19 +8,10 @@ import { useAuth } from '@/context/useAuth';
 import { useToolLabel } from '@/hooks/useToolLabel';
 import { TOOLS } from '@/config/tools';
 import { tourAttr } from '@/config/tourAnchors';
-import type { InternalToolType, LinkTarget, WidgetType } from '@/types';
+import type { LinkTarget, WidgetType } from '@/types';
 import { hasLinkableLibrary, normalizeUrl } from './linkTargets';
-import {
-  readLinkableItems,
-  useLinkableItems,
-  type LinkableItemsSource,
-} from './useLinkableItems';
-
-const INTERNAL_TOOLS: readonly string[] = [
-  'record',
-  'magic',
-  'remote',
-] satisfies InternalToolType[];
+import { readLinkableItems, useLinkableItems } from './useLinkableItems';
+import { INTERNAL_TOOLS } from '@/config/internalTools';
 
 export interface LinkDialogResult {
   text: string;
@@ -34,7 +25,6 @@ export interface LinkDialogProps {
   onSave: (result: LinkDialogResult) => void;
   onRemove?: () => void;
   onClose: () => void;
-  itemsSource?: LinkableItemsSource;
 }
 
 type Mode = 'url' | 'widget';
@@ -48,7 +38,6 @@ const LinkDialogBody: React.FC<LinkDialogProps> = ({
   onSave,
   onRemove,
   onClose,
-  itemsSource = readLinkableItems,
 }) => {
   const { user, canAccessWidget } = useAuth();
   const toolLabel = useToolLabel();
@@ -84,7 +73,7 @@ const LinkDialogBody: React.FC<LinkDialogProps> = ({
   const { items, loading, failed } = useLinkableItems(
     user?.uid,
     libraryType,
-    itemsSource
+    readLinkableItems
   );
   const savedItem =
     initialTarget?.kind === 'widget' &&

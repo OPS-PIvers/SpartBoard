@@ -15,7 +15,6 @@ import {
   deleteDoc,
   deleteField,
   getDoc,
-  getDocs,
   onSnapshot,
   runTransaction,
   updateDoc,
@@ -26,7 +25,6 @@ import { logError } from '@/utils/logError';
 import type { ShortLink } from '@/types';
 
 import {
-  ADMIN_LIST_LIMIT,
   MAX_CODE_GENERATION_RETRIES,
   useCreateShortLink,
   useShortLinks,
@@ -64,7 +62,6 @@ const mockCollection = collection as Mock;
 const mockDeleteDoc = deleteDoc as Mock;
 const mockDeleteField = deleteField as Mock;
 const mockGetDoc = getDoc as Mock;
-const mockGetDocs = getDocs as Mock;
 const mockOnSnapshot = onSnapshot as Mock;
 const mockRunTransaction = runTransaction as Mock;
 const mockUpdateDoc = updateDoc as Mock;
@@ -285,10 +282,6 @@ describe('useCreateShortLink', () => {
 describe('useShortLinks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it('exposes the documented listing cap', () => {
-    expect(ADMIN_LIST_LIMIT).toBe(100);
   });
 
   it('does not subscribe for non-admins and reports empty state', () => {
@@ -554,65 +547,6 @@ describe('useShortLinks', () => {
       expect(mockDeleteDoc).toHaveBeenCalledTimes(1);
       const [ref] = mockDeleteDoc.mock.calls[0] as [{ __ref: string }];
       expect(ref.__ref).toBe('short_links/abc');
-    });
-  });
-
-  describe('refresh', () => {
-    beforeEach(() => {
-      mockOnSnapshot.mockReturnValue(() => undefined);
-    });
-
-    it('is a no-op for non-admins', async () => {
-      mockUseAuth.mockReturnValue({ user: null, isAdmin: false });
-      const { result } = renderHook(() => useShortLinks());
-
-      await act(async () => {
-        await result.current.refresh();
-      });
-
-      expect(mockGetDocs).not.toHaveBeenCalled();
-    });
-
-    it('re-fetches the listing for admins', async () => {
-      mockUseAuth.mockReturnValue(adminUser);
-      const link: ShortLink = {
-        code: 'xyz',
-        destination: 'https://example.com',
-        createdBy: 'admin-1',
-        createdByEmail: 'admin@school.org',
-        createdAt: 1,
-        updatedAt: 1,
-        clicks: 0,
-        lastClickedAt: null,
-      };
-      mockGetDocs.mockResolvedValue({
-        forEach: (cb: (d: { data: () => ShortLink }) => void) =>
-          cb({ data: () => link }),
-      });
-      const { result } = renderHook(() => useShortLinks());
-
-      await act(async () => {
-        await result.current.refresh();
-      });
-
-      expect(mockGetDocs).toHaveBeenCalledTimes(1);
-      expect(result.current.links).toEqual([link]);
-    });
-
-    it('sets an error when the re-fetch fails', async () => {
-      mockUseAuth.mockReturnValue(adminUser);
-      mockGetDocs.mockRejectedValue(new Error('offline'));
-      const { result } = renderHook(() => useShortLinks());
-
-      await act(async () => {
-        await result.current.refresh();
-      });
-
-      expect(result.current.error).toBe('Failed to load short links.');
-      expect(mockLogError).toHaveBeenCalledWith(
-        'useShortLinks.refresh',
-        expect.any(Error)
-      );
     });
   });
 });

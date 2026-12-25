@@ -24,7 +24,6 @@ const MOD = MAC ? '⌘' : 'Ctrl+';
 const ALT_MOD = MAC ? '⌥⌘' : 'Ctrl+Alt+';
 
 interface Item {
-  action: ContextAction;
   label: string;
   icon: LucideIcon;
   keys?: string;
@@ -33,52 +32,44 @@ interface Item {
 
 const ITEMS: Record<ContextAction, Item> = {
   'open-view': {
-    action: 'open-view',
     label: 'Open connected view',
     icon: SquareArrowOutUpRight,
   },
-  replace: { action: 'replace', label: 'Replace', icon: Replace },
-  cut: { action: 'cut', label: 'Cut', icon: Scissors, keys: `${MOD}X` },
-  copy: { action: 'copy', label: 'Copy', icon: Copy, keys: `${MOD}C` },
+  replace: { label: 'Replace', icon: Replace },
+  cut: { label: 'Cut', icon: Scissors, keys: `${MOD}X` },
+  copy: { label: 'Copy', icon: Copy, keys: `${MOD}C` },
   paste: {
-    action: 'paste',
     label: 'Paste',
     icon: ClipboardPaste,
     keys: `${MOD}V`,
   },
   duplicate: {
-    action: 'duplicate',
     label: 'Duplicate',
     icon: CopyPlus,
     keys: `${MOD}D`,
   },
   delete: {
-    action: 'delete',
     label: 'Delete',
     icon: Trash2,
     keys: 'Del',
     danger: true,
   },
   front: {
-    action: 'front',
     label: 'Bring to front',
     icon: ArrowUpToLine,
     keys: `${ALT_MOD}]`,
   },
   forward: {
-    action: 'forward',
     label: 'Bring forward',
     icon: ArrowUp,
     keys: `${MOD}]`,
   },
   backward: {
-    action: 'backward',
     label: 'Send backward',
     icon: ArrowDown,
     keys: `${MOD}[`,
   },
   back: {
-    action: 'back',
     label: 'Send to back',
     icon: ArrowDownToLine,
     keys: `${ALT_MOD}[`,

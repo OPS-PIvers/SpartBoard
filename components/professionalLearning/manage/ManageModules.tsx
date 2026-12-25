@@ -94,23 +94,11 @@ export const ManageModules: React.FC<{
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   if (presenting) {
-    return (
-      <EventCodes
-        key={presenting.id}
-        module={presenting}
-        onClose={() => setPresenting(null)}
-      />
-    );
+    return <EventCodes key={presenting.id} module={presenting} />;
   }
 
   if (reporting) {
-    return (
-      <ModuleReport
-        key={reporting.id}
-        module={reporting}
-        onClose={() => setReporting(null)}
-      />
-    );
+    return <ModuleReport key={reporting.id} module={reporting} />;
   }
 
   if (reportingPath) {
@@ -120,7 +108,6 @@ export const ManageModules: React.FC<{
         path={reportingPath}
         modules={modules ?? []}
         config={config ?? EMPTY_LEARNING_CONFIG}
-        onClose={() => setReportingPath(null)}
       />
     );
   }
@@ -132,7 +119,6 @@ export const ManageModules: React.FC<{
         module={assigning.item}
         kind={assigning.itemKind}
         config={config ?? EMPTY_LEARNING_CONFIG}
-        onClose={() => setAssigning(null)}
       />
     );
   }

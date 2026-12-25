@@ -21,10 +21,7 @@ import {
   useLibrarySelection,
   useSortableReorder,
 } from '@/components/common/library';
-import type {
-  LibraryBadge,
-  LibrarySortOption,
-} from '@/components/common/library/types';
+import type { LibraryBadge } from '@/components/common/library/types';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useFolders, type UseFoldersResult } from '@/hooks/useFolders';
@@ -41,13 +38,7 @@ import {
 } from './wallLibraryShared';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
-
-const SORT_OPTIONS: LibrarySortOption[] = [
-  { key: 'manual', label: 'Manual order', defaultDir: 'asc' },
-  { key: 'title', label: 'Title', defaultDir: 'asc' },
-  { key: 'updatedAt', label: 'Last updated', defaultDir: 'desc' },
-  { key: 'createdAt', label: 'Date created', defaultDir: 'desc' },
-];
+import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
 
 const SEARCH_FIELDS = (entry: ActivityWallLibraryEntry): string[] => [
   entry.title,
@@ -318,7 +309,6 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
 
   const folderSidebarSlot = uid ? (
     <FolderSidebar
-      widget="activity_wall"
       folders={folderState.folders}
       loading={folderState.loading}
       error={folderState.error}
@@ -392,7 +382,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
       toolbarSlot={
         <LibraryToolbar
           {...view.toolbarProps}
-          sortOptions={SORT_OPTIONS}
+          sortOptions={MANUAL_TITLE_DATE_SORT_OPTIONS}
           searchPlaceholder="Search walls…"
           widgetType="activity-wall"
           rightSlot={selectButton}
@@ -418,21 +408,19 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
       ) : (
         <div className="flex flex-col">
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={exitSelection}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-                anchors={{
-                  move: tourAttr('activity-wall.bulk-move'),
-                  delete: tourAttr('activity-wall.bulk-delete'),
-                  clear: tourAttr('activity-wall.bulk-clear'),
-                }}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={exitSelection}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+              anchors={{
+                move: tourAttr('activity-wall.bulk-move'),
+                delete: tourAttr('activity-wall.bulk-delete'),
+                clear: tourAttr('activity-wall.bulk-clear'),
+              }}
+            />
           )}
           <LibraryGrid<ActivityWallLibraryEntry>
             items={reorder.orderedItems}

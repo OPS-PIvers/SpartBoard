@@ -32,6 +32,8 @@ import {
 } from '@/utils/gradebook/settingsConfig';
 import { GradebookSettingsEditor, SECTION } from './GradebookSettingsEditor';
 import { Select } from '@/components/common/Select';
+import { FIELD } from '@/components/gradebook/settings/fieldClasses';
+import { ICON_BTN } from '@/components/gradebook/settings/fieldClasses';
 
 export interface GradebookSettingsModalProps {
   isOpen: boolean;
@@ -52,10 +54,6 @@ export interface GradebookSettingsModalViewProps extends Omit<
   courseProficiency?: ProficiencyValue & { onOpen?: () => void };
 }
 
-const ICON_BTN =
-  'h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30';
-const FIELD =
-  'h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30';
 const ROW_LABEL = 'min-w-[130px] text-[13px] font-medium text-slate-600';
 
 export const GradebookSettingsModalView: React.FC<

@@ -200,7 +200,11 @@ export const MusicManager: React.FC = () => {
     }
   };
 
+  const savedStations = () =>
+    isNewStation ? stations.filter((s) => s.id !== editingId) : stations;
+
   const handleAddStation = () => {
+    const saved = savedStations();
     const newStation: MusicStation = {
       id: crypto.randomUUID(),
       title: 'New Station',
@@ -209,13 +213,14 @@ export const MusicManager: React.FC = () => {
       thumbnail: '',
       color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
       isActive: true,
-      order: stations.length,
+      order: saved.length,
       genre: undefined,
       buildingIds: [],
     };
-    setStations([...stations, newStation]);
+    setStations([...saved, newStation]);
     setEditingId(newStation.id);
     setEditForm(newStation);
+    setValidationError(null);
     setIsNewStation(true);
   };
 
@@ -271,6 +276,9 @@ export const MusicManager: React.FC = () => {
   };
 
   const startEdit = (station: MusicStation) => {
+    setStations(savedStations());
+    setIsNewStation(false);
+    setValidationError(null);
     setEditingId(station.id);
     setEditForm(station);
   };

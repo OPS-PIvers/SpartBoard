@@ -17,7 +17,6 @@ import {
 } from '@/config/professionalLearning';
 import type { LearningModule } from '@/config/professionalLearningModules';
 import {
-  dateText,
   dueAtFromDate,
   REPEAT_AFTER_YEARS,
   repeatText,
@@ -32,6 +31,7 @@ import {
   removeAssignment,
   watchModuleAssignments,
 } from '../data/learningDelivery';
+import { formatMonthDayYear as dateText } from '@/utils/formatDates';
 
 const NOT_STAFF = 'Enter an orono.k12.mn.us email address.';
 const MAX_PEOPLE = 200;
@@ -43,7 +43,6 @@ interface Props {
   module: Pick<LearningModule, 'id' | 'ownerEmail' | 'title'>;
   kind?: 'module' | 'path';
   config: LearningConfig;
-  onClose: () => void;
 }
 
 export const ModuleAssignments: React.FC<Props> = ({

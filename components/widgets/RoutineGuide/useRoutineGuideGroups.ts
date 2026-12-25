@@ -33,7 +33,6 @@ export function useRoutineGuideGroups(filter: string) {
 
   return {
     groups,
-    groupId,
     missing: !!groupId && !loading && !member,
     routineIds,
     loading: loading || goalsLoading,

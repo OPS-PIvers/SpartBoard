@@ -79,18 +79,6 @@ const tick = (ms: number) =>
     vi.advanceTimersByTime(ms);
   });
 describe('GuidedLearningPlayer author mode', () => {
-  it('has no Watch / Try toggle in any mode', () => {
-    for (const mode of ['guided', 'structured', 'explore'] as const) {
-      renderPlayer(makeSet(mode));
-      expect(screen.queryByRole('button', { name: /^watch$/i })).toBeNull();
-      expect(
-        screen.queryByRole('button', { name: /^click along$/i })
-      ).toBeNull();
-      cleanup();
-      restore?.();
-    }
-  });
-
   it('shows a visible chip saying what to do for each mode', () => {
     const chips = {
       guided: 'Watch the steps',

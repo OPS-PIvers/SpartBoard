@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -24,8 +21,8 @@ import {
   NOT_STAFF_DISTRICT_EMAILS,
   seedDistrictStaff,
 } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-shared-boards';
 const SHARE_ID = 'share-rules-test';
 const HOST_UID = 'host-uid';
 const COLLAB_UID = 'collaborator-uid';
@@ -39,10 +36,6 @@ const ADMIN_EMAIL = 'admin@external-district.org';
 
 const NOW_MS = Date.now();
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -137,16 +130,7 @@ const subShareDoc = (overrides: Record<string, unknown> = {}) => ({
 });
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

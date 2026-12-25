@@ -95,14 +95,13 @@ const responses = [
   response('3333', 'Rome', 'Rome'),
 ];
 
-const openQuestions = (plcView = false) => {
+const openQuestions = () => {
   render(
     <QuizResults
       quiz={quiz}
       responses={responses}
       config={{ view: 'results' } as unknown as QuizConfig}
       onBack={vi.fn()}
-      plcView={plcView}
     />
   );
   fireEvent.click(screen.getByText('Question results'));
@@ -180,15 +179,6 @@ describe('QuizResults — question drill-down', () => {
         .getByRole('button', { name: 'Most missed' })
         .getAttribute('aria-pressed')
     ).toBe('true');
-  });
-
-  it('PLC view shows counts only, with no student names', () => {
-    openQuestions(true);
-    fireEvent.click(questionToggle('Capital of France'));
-    expect(screen.getByText('Correct · 1 (33%)')).toBeTruthy();
-    expect(screen.queryByText(/PIN \d{4}/)).toBeNull();
-    expect(screen.queryByRole('button', { name: /Rome/ })).toBeNull();
-    expect(screen.getByText('Common wrong answer: Rome')).toBeTruthy();
   });
 
   it('opens on the class whose Results was selected, else on All', () => {

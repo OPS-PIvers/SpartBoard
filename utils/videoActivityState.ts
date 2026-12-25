@@ -188,33 +188,11 @@ type ResponseLifecycleFields = Pick<
   'completedAt' | 'unlocked' | 'completedAttempts'
 >;
 
-export type VaResponseState =
-  | { kind: 'in-progress'; resumed: boolean }
-  | { kind: 'completed'; completedAt: number };
-
 export function isVaResponseCompleted(
   response: Pick<VideoActivityResponse, 'completedAt'>
 ): boolean {
   return response.completedAt != null;
 }
-
-export function deriveVaResponseState(
-  response: Pick<VideoActivityResponse, 'completedAt' | 'unlocked'>
-): VaResponseState {
-  return response.completedAt != null
-    ? { kind: 'completed', completedAt: response.completedAt }
-    : { kind: 'in-progress', resumed: response.unlocked === true };
-}
-
-export type VaResponseEvent =
-  | { type: 'answer' }
-  | { type: 'complete'; now: number }
-  | {
-      type: 'rejoin';
-      ledgerCompleted: number;
-      attemptLimit: number | null;
-    }
-  | { type: 'unlock' };
 
 export type VaRejoinOutcome = 'resume-unlocked' | 'reset' | 'at-cap' | 'none';
 
@@ -233,34 +211,6 @@ export function rejoinOutcome(
   return attemptLimit !== null && completed >= attemptLimit
     ? 'at-cap'
     : 'reset';
-}
-
-export function responseTransition(
-  state: VaResponseState,
-  event: VaResponseEvent,
-  existing: ResponseLifecycleFields
-): VaResponseState {
-  switch (event.type) {
-    case 'answer':
-      return state;
-    case 'complete':
-      return state.kind === 'in-progress'
-        ? { kind: 'completed', completedAt: event.now }
-        : state;
-    case 'rejoin': {
-      const outcome = rejoinOutcome(
-        existing,
-        event.ledgerCompleted,
-        event.attemptLimit
-      );
-      if (outcome === 'resume-unlocked')
-        return { kind: 'in-progress', resumed: true };
-      if (outcome === 'reset') return { kind: 'in-progress', resumed: false };
-      return state;
-    }
-    case 'unlock':
-      return { kind: 'in-progress', resumed: true };
-  }
 }
 
 export function completionPatch(

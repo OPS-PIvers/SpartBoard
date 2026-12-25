@@ -1293,4 +1293,4 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
   );
 };
 
-export type { ImportAdapter, ImportWizardProps };
+export type { ImportAdapter };

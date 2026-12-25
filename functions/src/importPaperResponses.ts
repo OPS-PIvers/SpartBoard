@@ -47,10 +47,12 @@ import { finalizedSupportRun } from './quizFinalize';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertPointerKeyUnclaimed } from './studentAssignmentTargets';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
+import { isRecord } from './utils/guards';
+import { invalid, parseId } from './utils/invalid';
+import { mapLimited } from './utils/mapLimited';
 
 export { PAPER_SETTINGS_PATH };
 
-const MAX_ID_LENGTH = 128;
 const MAX_SHEETS_PER_CALL = 200;
 const MAX_ANSWERS_PER_SHEET = 400;
 const MAX_ANSWER_LENGTH = 2000;
@@ -237,21 +239,6 @@ export interface ImportPaperCaller {
   anonymous: boolean;
   email?: string | null;
 }
-
-function invalid(message: string): never {
-  throw new HttpsError('invalid-argument', message);
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const parseId = (value: unknown, label: string): string =>
-  typeof value === 'string' &&
-  value.length > 0 &&
-  value.length <= MAX_ID_LENGTH &&
-  !value.includes('/')
-    ? value
-    : invalid(`${label} is required.`);
 
 const parseText = (value: unknown, max: number, label: string): string =>
   typeof value === 'string' && value.length <= max
@@ -667,18 +654,6 @@ const seatRoster = (batch: BatchDoc, seat: number): string | null => {
 
 const isSpare = (batch: BatchDoc, seat: number): boolean =>
   Array.isArray(batch.spareSeats) && batch.spareSeats.includes(seat);
-
-async function mapLimited<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
-  const out: R[] = [];
-  for (let i = 0; i < items.length; i += limit) {
-    out.push(...(await Promise.all(items.slice(i, i + limit).map(fn))));
-  }
-  return out;
-}
 
 const canonicalPinKey = (sheet: ImportPaperSheet): string =>
   `pin-${encodeResponseKeySegment(sheet.classPeriod)}-${quizPinKeySegment(sheet.pin)}`;

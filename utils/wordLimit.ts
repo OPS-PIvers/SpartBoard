@@ -22,6 +22,11 @@ export function wordLimitBounds(cfg: WordLimitConfig): {
   return { min: bound(cfg.minWords), max: bound(cfg.maxWords) };
 }
 
+export function hasEnforcedWordLimit(cfg: WordLimitConfig): boolean {
+  const { min, max } = wordLimitBounds(cfg);
+  return cfg.enforceWordLimit === true && (min ?? max) !== undefined;
+}
+
 export function isInvalidWordRange(
   min: number | undefined,
   max: number | undefined

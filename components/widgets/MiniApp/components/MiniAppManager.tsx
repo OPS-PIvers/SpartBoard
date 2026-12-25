@@ -1,3 +1,4 @@
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -252,6 +253,7 @@ const MiniAppArchiveRow: React.FC<{
   status: AssignmentStatusBadge;
   primaryAction?: LibraryPrimaryAction;
   secondaryActions: LibraryMenuAction[];
+  onOpen?: () => void;
   tourIndex?: number;
   aligned: boolean;
   classNamesFor?: (assignment: MiniAppAssignment) => string[];
@@ -262,6 +264,7 @@ const MiniAppArchiveRow: React.FC<{
   status,
   primaryAction,
   secondaryActions,
+  onOpen,
   tourIndex,
   aligned,
   classNamesFor,
@@ -328,6 +331,7 @@ const MiniAppArchiveRow: React.FC<{
       }
       primaryAction={primaryAction}
       secondaryActions={secondaryActions}
+      onOpen={onOpen}
       tourIndex={tourIndex}
       tourWidgetType="miniApp"
     />
@@ -672,7 +676,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId && !isGlobalView ? (
       <FolderSidebar
-        widget="miniapp"
         folders={sourceFolders.folders}
         loading={folderState.loading}
         error={folderState.error}
@@ -1319,6 +1322,10 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                     }
               }
               secondaryActions={assignmentSecondary(a, 'active')}
+              onOpen={assignmentRowOpen(
+                { live: true, viewOnly: a.mode === 'view-only' },
+                { monitor: onArchiveMonitor && (() => onArchiveMonitor(a)) }
+              )}
               tourIndex={index}
               aligned={aligned}
               classNamesFor={assignmentClassNames}
@@ -1373,6 +1380,10 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                         }
                 }
                 secondaryActions={assignmentSecondary(a, 'archive')}
+                onOpen={assignmentRowOpen(
+                  { live: false, viewOnly: archiveIsViewOnly },
+                  { results: onArchiveResults && (() => onArchiveResults(a)) }
+                )}
                 tourIndex={index}
                 aligned={aligned}
                 classNamesFor={assignmentClassNames}
@@ -1389,24 +1400,22 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       <div className="flex" style={{ gap: 'min(12px, 3cqmin)' }}>
         <div className="flex-1 min-w-0 flex flex-col">
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={() => {
-                  selection.clear();
-                  setSelectionMode(false);
-                }}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-                anchors={{
-                  clear: tourTypeAttr('mini-app.bulk-clear', 'miniApp'),
-                  move: tourTypeAttr('mini-app.bulk-move', 'miniApp'),
-                  delete: tourTypeAttr('mini-app.bulk-delete', 'miniApp'),
-                }}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={() => {
+                selection.clear();
+                setSelectionMode(false);
+              }}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+              anchors={{
+                clear: tourTypeAttr('mini-app.bulk-clear', 'miniApp'),
+                move: tourTypeAttr('mini-app.bulk-move', 'miniApp'),
+                delete: tourTypeAttr('mini-app.bulk-delete', 'miniApp'),
+              }}
+            />
           )}
           <LibraryGrid<UnifiedRow>
             items={view.visibleItems}

@@ -36,13 +36,6 @@ export function listOpenQuestions(
   return questionIds.filter((id) => isQuestionOpen(answers, id));
 }
 
-export function countOpenQuestions(
-  answers: CompletenessAnswer[],
-  questionIds: string[]
-): number {
-  return listOpenQuestions(answers, questionIds).length;
-}
-
 export function countAnsweredQuestions(
   answers: CompletenessAnswer[],
   questionIds: string[],

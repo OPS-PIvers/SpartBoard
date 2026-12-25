@@ -10,15 +10,9 @@ import {
 import { MATH_TOOL_META } from '@/components/widgets/math-tools/mathToolUtils';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { DraftNumberField } from './DraftNumberField';
+import { GRADE_LABELS } from '@/components/widgets/MathTools/constants';
 
 const ALL_GRADE_LEVELS: GradeLevel[] = ['k-2', '3-5', '6-8', '9-12'];
-
-const GRADE_LABELS: Record<GradeLevel, string> = {
-  'k-2': 'K–2',
-  '3-5': '3–5',
-  '6-8': '6–8',
-  '9-12': '9–12',
-};
 
 interface MathToolsConfigurationPanelProps {
   config: Record<string, unknown>;

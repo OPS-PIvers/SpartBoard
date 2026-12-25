@@ -23,6 +23,9 @@ import {
   type SupportNotesUnread,
   type SupportStaffGrant,
 } from './shared.gen';
+import { stringsIn } from '../utils/guards';
+import { invalid } from '../utils/invalid';
+import { mapLimited } from '../utils/mapLimited';
 
 export interface NotesCaller {
   uid: string;
@@ -57,13 +60,9 @@ const MAX_NOTES = 200;
 const MAX_TEACHERS = 50;
 const READ_CONCURRENCY = 5;
 
-const bad = (message: string): never => {
-  throw new HttpsError('invalid-argument', message);
-};
-
 function readId(v: unknown, label: string): string {
-  if (typeof v !== 'string' || !ID.test(v)) bad(`Missing ${label}.`);
-  return v as string;
+  if (typeof v !== 'string' || !ID.test(v)) invalid(`Missing ${label}.`);
+  return v;
 }
 
 export async function assertNotesCaller(
@@ -155,9 +154,6 @@ async function studentScope(
   return scope;
 }
 
-const strings = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-
 function readPointer(data: unknown): SupportNotePointer | null {
   if (typeof data !== 'object' || data === null) return null;
   const p = data as Partial<SupportNotePointer>;
@@ -175,8 +171,8 @@ function readPointer(data: unknown): SupportNotePointer | null {
     writerUid: p.writerUid,
     writerEmail: p.writerEmail,
     studentSourcedId: p.studentSourcedId,
-    classKeys: strings(p.classKeys),
-    readerUids: strings(p.readerUids),
+    classKeys: stringsIn(p.classKeys),
+    readerUids: stringsIn(p.readerUids),
     replyTo: typeof p.replyTo === 'string' ? p.replyTo : null,
     at: p.at,
     editedAt: typeof p.editedAt === 'number' ? p.editedAt : null,
@@ -203,16 +199,16 @@ export function parseSaveNoteInput(raw: unknown): SaveSupportNoteInput {
   const data = (raw ?? {}) as Record<string, unknown>;
   const driveFileId = data.driveFileId;
   if (typeof driveFileId !== 'string' || !FILE_ID.test(driveFileId))
-    bad('Missing note file.');
+    invalid('Missing note file.');
   const input: SaveSupportNoteInput = {
     studentSourcedId: readId(data.studentSourcedId, 'student'),
-    driveFileId: driveFileId as string,
+    driveFileId: driveFileId,
   };
   if (data.replyTo !== undefined) input.replyTo = readId(data.replyTo, 'note');
   if (data.teacherUids !== undefined) {
     const list = data.teacherUids;
     if (!Array.isArray(list) || list.length === 0 || list.length > MAX_TEACHERS)
-      bad('Select at least one teacher.');
+      invalid('Select at least one teacher.');
     input.teacherUids = [
       ...new Set((list as unknown[]).map((x) => readId(x, 'teacher'))),
     ];
@@ -258,7 +254,7 @@ export async function handleSaveSupportNote(
     const teachers = new Set(reach.map(teacherOf));
     const chosen = new Set(input.teacherUids ?? teachers);
     for (const uid of chosen)
-      if (!teachers.has(uid)) bad('That teacher can’t read this note.');
+      if (!teachers.has(uid)) invalid('That teacher can’t read this note.');
     if (scope.taughtKeys.size > 0) chosen.add(caller.uid);
     classKeys = reach.filter((k) => chosen.has(teacherOf(k))).sort();
     readerUids = [...chosen].sort();
@@ -270,7 +266,7 @@ export async function handleSaveSupportNote(
       reason: 'needs-drive',
     });
   }
-  if (check !== 'ok') bad('That file can’t be used as a note.');
+  if (check !== 'ok') invalid('That file can’t be used as a note.');
 
   const pointer: SupportNotePointer = {
     driveFileId: input.driveFileId,
@@ -301,18 +297,6 @@ export async function handleSaveSupportNote(
   }
   await batch.commit();
   return { id: ref.id };
-}
-
-async function inBatches<T, R>(
-  items: T[],
-  size: number,
-  run: (item: T) => Promise<R>
-): Promise<R[]> {
-  const out: R[] = [];
-  for (let i = 0; i < items.length; i += size) {
-    out.push(...(await Promise.all(items.slice(i, i + size).map(run))));
-  }
-  return out;
 }
 
 async function namesFor(
@@ -404,7 +388,7 @@ export async function handleListSupportNotes(
     emails,
     deps
   );
-  const texts = await inBatches(visible, READ_CONCURRENCY, ({ p }) =>
+  const texts = await mapLimited(visible, READ_CONCURRENCY, ({ p }) =>
     readText(p, deps)
   );
   const notes = visible.map(({ id, p }, i) =>
@@ -472,10 +456,11 @@ export async function handleEditSupportNote(
     driveFileId:
       typeof data.driveFileId === 'string' && FILE_ID.test(data.driveFileId)
         ? data.driveFileId
-        : bad('Missing note file.'),
+        : invalid('Missing note file.'),
   };
   const { ref, p } = await ownPointer(db, caller, input.id, deps.now);
-  if (input.driveFileId === p.driveFileId) bad('That file is already in use.');
+  if (input.driveFileId === p.driveFileId)
+    invalid('That file is already in use.');
   const scope = await studentScope(db, caller, p.studentSourcedId, deps);
   if (emptyScope(scope)) {
     throw new HttpsError('permission-denied', 'Not attached to this student.');
@@ -486,7 +471,7 @@ export async function handleEditSupportNote(
       reason: 'needs-drive',
     });
   }
-  if (check !== 'ok') bad('That file can’t be used as a note.');
+  if (check !== 'ok') invalid('That file can’t be used as a note.');
   const batch = db.batch();
   batch.update(ref, { driveFileId: input.driveFileId, editedAt: deps.now });
   logNote(
@@ -679,7 +664,7 @@ export async function handleSupportNotesLatest(
   const list = (raw as { studentSourcedIds?: unknown } | null)
     ?.studentSourcedIds;
   if (!Array.isArray(list) || list.length > MAX_LATEST_STUDENTS)
-    bad('Missing students.');
+    invalid('Missing students.');
   const wanted = new Set((list as unknown[]).map((x) => readId(x, 'student')));
   const out: SupportNotesLatest = { students: {} };
   const [grants, lastOpened] = await Promise.all([
@@ -736,7 +721,7 @@ export async function handleSupportNotesLatest(
     emails,
     deps
   );
-  const texts = await inBatches(entries, READ_CONCURRENCY, ([, e]) =>
+  const texts = await mapLimited(entries, READ_CONCURRENCY, ([, e]) =>
     readText(e.p, deps)
   );
   entries.forEach(([sid, e], i) => {

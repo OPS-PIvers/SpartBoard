@@ -22,6 +22,7 @@ import {
   ScoreDistributionBars,
 } from '@/components/widgets/QuizWidget/components/results/ResultsHome';
 import type { DistributionBarRow } from '@/components/common/AnswerDistributionBars';
+import { monitorFooterButtonStyle } from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
 
 export interface GlMonitorRow {
   key: string;
@@ -64,11 +65,6 @@ interface Props<R extends GlMonitorRow> {
 const icon = { width: 'min(14px, 4.5cqmin)', height: 'min(14px, 4.5cqmin)' };
 const footerButton =
   'inline-flex items-center whitespace-nowrap bg-white border border-brand-gray-lighter text-brand-gray-dark hover:border-brand-blue-light font-sans font-semibold rounded-md transition-colors disabled:opacity-50';
-const footerButtonStyle = {
-  gap: 'min(6px, 1.5cqmin)',
-  padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-};
 
 export const GuidedLearningMonitor = <R extends GlMonitorRow>({
   title,
@@ -271,7 +267,7 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
             }}
             {...tourAttr('gl-results.question-results')}
             className={footerButton}
-            style={footerButtonStyle}
+            style={monitorFooterButtonStyle}
           >
             <BarChart3
               className="text-brand-blue-primary"
@@ -286,7 +282,7 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
             exportAnchor={tourAttr('gl-results.export')}
             openAnchor={tourAttr('gl-results.open-sheet')}
             className={footerButton}
-            style={footerButtonStyle}
+            style={monitorFooterButtonStyle}
             iconStyle={icon}
             iconClassName="text-brand-blue-primary"
           />

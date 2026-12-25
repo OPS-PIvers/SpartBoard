@@ -20,7 +20,7 @@ import {
   deleteField,
 } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
-import { useRosters, ROSTER_DRIVE_CONCURRENCY } from '@/hooks/useRosters';
+import { useRosters } from '@/hooks/useRosters';
 import { resolveStudentTargetRef } from '@/utils/studentTargetRef';
 import type { ClassRoster, ClassRosterMeta, Student } from '@/types';
 
@@ -191,14 +191,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-});
-
-describe('ROSTER_DRIVE_CONCURRENCY', () => {
-  it('is a small positive integer bound for the Drive fan-out', () => {
-    expect(ROSTER_DRIVE_CONCURRENCY).toBe(4);
-    expect(Number.isInteger(ROSTER_DRIVE_CONCURRENCY)).toBe(true);
-    expect(ROSTER_DRIVE_CONCURRENCY).toBeGreaterThan(0);
-  });
 });
 
 describe('useRosters — subscription', () => {
@@ -752,23 +744,76 @@ describe('useRosters — updateRoster', () => {
     expect(result.current.rosters[0].students[0].id).toBe('s1');
   });
 
-  it('updates the Firestore count only when Drive is unavailable', async () => {
+  it('refuses a student change while Drive is unavailable and writes nothing', async () => {
     currentDriveService = null;
     const { result } = renderHook(() => useRosters(mockUser));
     emitSnapshot(0, [metaDoc('r1', { studentCount: 0 })]);
     await waitFor(() => expect(result.current.rosters).toHaveLength(1));
 
     await act(async () => {
-      await result.current.updateRoster('r1', {
-        name: 'Renamed',
-        students: [student({ id: 's1' })],
-      });
+      await expect(
+        result.current.updateRoster('r1', {
+          name: 'Renamed',
+          students: [student({ id: 's1' })],
+        })
+      ).rejects.toThrow('Google Drive is not connected');
     });
-    expect(mockUpdateDoc).toHaveBeenCalledWith('users/teacher-1/rosters/r1', {
-      name: 'Renamed',
-      studentCount: 1,
-    });
+    expect(mockUpdateDoc).not.toHaveBeenCalled();
+    expect(result.current.rosters[0].students).toHaveLength(0);
   });
+
+  it.each(['students', 'groups', 'defaultOverridesByStudentId'] as const)(
+    'refuses a %s change on a loaded class after the Drive sign-in lapses',
+    async (field) => {
+      currentDriveService = makeDriveService({
+        downloadFile: vi
+          .fn()
+          .mockResolvedValue(
+            driveBlob([student({ id: 's1' }), student({ id: 's2' })])
+          ),
+      });
+      const { result, rerender } = renderHook(() => useRosters(mockUser));
+      emitSnapshot(0, [
+        metaDoc('r1', { driveFileId: 'file-1', studentCount: 2 }),
+      ]);
+      await waitFor(() =>
+        expect(result.current.rosters[0]?.students).toHaveLength(2)
+      );
+      currentDriveService = null;
+      rerender();
+      emitSnapshot(snapHandlers.length - 1, [
+        metaDoc('r1', { driveFileId: 'file-1', studentCount: 2 }),
+      ]);
+      await waitFor(() =>
+        expect(result.current.rosters[0]?.students).toHaveLength(2)
+      );
+
+      const change = {
+        students: [student({ id: 's1' })],
+        groups: [{ id: 'g1', name: 'Reds', studentIds: ['s1'] }],
+        defaultOverridesByStudentId: { s1: { timeMultiplier: 1.5 } },
+      };
+      await act(async () => {
+        await expect(
+          result.current.updateRoster('r1', { [field]: change[field] })
+        ).rejects.toThrow('Google Drive is not connected');
+      });
+      expect(mockUpdateDoc).not.toHaveBeenCalled();
+      expect(result.current.rosters[0].students).toHaveLength(2);
+      expect(result.current.rosters[0].groups ?? []).toHaveLength(0);
+
+      await act(async () => {
+        await result.current.updateRoster('r1', {
+          name: 'Renamed',
+          students: result.current.rosters[0].students,
+        });
+      });
+      expect(mockUpdateDoc).toHaveBeenCalledWith('users/teacher-1/rosters/r1', {
+        name: 'Renamed',
+        studentCount: 2,
+      });
+    }
+  );
 
   it('writes metadata-only when no students are supplied', async () => {
     const { result } = renderHook(() => useRosters(mockUser));
@@ -1799,30 +1844,20 @@ describe('useRosters — appendRosterGroups', () => {
     expect(result.current.rosters[0].groups?.map((g) => g.id)).toEqual(['g1']);
   });
 
-  it('keeps cached students on a roster that has no Drive file yet', async () => {
+  it('refuses new groups while Drive is unavailable', async () => {
     currentDriveService = null;
     const { result } = renderHook(() => useRosters(mockUser));
     emitSnapshot(0, [metaDoc('r1', { driveFileId: null })]);
     await waitFor(() => expect(result.current.rosters).toHaveLength(1));
 
     await act(async () => {
-      await result.current.updateRoster('r1', {
-        students: [student({ id: 's1' }), student({ id: 's2' })],
-      });
+      await expect(
+        result.current.appendRosterGroups('r1', [
+          { id: 'g1', name: 'Reds', studentIds: ['s1'] },
+        ])
+      ).rejects.toThrow('Drive is unavailable');
     });
-    expect(result.current.rosters[0].students).toHaveLength(2);
-
-    await act(async () => {
-      await result.current.appendRosterGroups('r1', [
-        { id: 'g1', name: 'Reds', studentIds: ['s1'] },
-      ]);
-    });
-
-    expect(result.current.rosters[0].students).toHaveLength(2);
-    expect(result.current.rosters[0].studentCount).toBe(2);
-    expect(result.current.rosters[0].groups).toEqual([
-      { id: 'g1', name: 'Reds', studentIds: ['s1'] },
-    ]);
+    expect(result.current.rosters[0].groups ?? []).toEqual([]);
   });
 
   it('leaves no stale cache behind for the next write when the Drive write fails', async () => {

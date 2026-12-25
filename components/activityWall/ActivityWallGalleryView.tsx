@@ -41,6 +41,7 @@ import type {
 } from '@/types';
 import { Spinner } from '@/components/common/Spinner';
 import { PageLoader } from '@/components/common/PageLoader';
+import { isPermissionDenied } from '@/utils/firestoreErrors';
 
 const IMAGE_SIZE_STORAGE_KEY = 'activity_wall_gallery_image_size';
 
@@ -56,11 +57,6 @@ type LoadState =
   // mislabelling every denied read as a malformed/incorrect link.
   | { kind: 'unavailable' }
   | { kind: 'ready'; share: SharedActivityWall };
-
-const isPermissionDenied = (err: unknown): boolean =>
-  typeof err === 'object' &&
-  err !== null &&
-  (err as { code?: unknown }).code === 'permission-denied';
 
 const isShareDoc = (raw: unknown): raw is SharedActivityWall => {
   if (typeof raw !== 'object' || raw === null) return false;

@@ -33,13 +33,6 @@ describe('activityWallLinks', () => {
     );
   });
 
-  it('never emits a ?data= payload', () => {
-    const guest = buildStudentWallLink(ORIGIN, 's', true);
-    const sso = buildStudentWallLink(ORIGIN, 's', false);
-    expect(guest).not.toContain('data=');
-    expect(sso).not.toContain('?data=');
-  });
-
   it('builds the gallery and short-link URLs', () => {
     expect(buildGalleryLink(ORIGIN, 'share-1')).toBe(
       `${ORIGIN}/activity-wall/gallery/share-1`

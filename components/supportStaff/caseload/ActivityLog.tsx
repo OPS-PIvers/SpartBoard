@@ -10,13 +10,7 @@ import type { SupportStaffLogRow } from '@/utils/supportStaff/contract';
 import { supportStaffLogLine } from '@/utils/supportStaff/logLine';
 import { CaseloadMessage } from './CaseloadMessage';
 import { Spinner } from '@/components/common/Spinner';
-
-const WHEN = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
+import { MONTH_DAY_TIME_FORMAT } from '@/utils/formatDates';
 
 export const ActivityLog: React.FC<{
   studentSourcedId: string;
@@ -102,7 +96,9 @@ export const ActivityLog: React.FC<{
               })}
             </span>
             <span className="text-xs text-slate-500">
-              {[WHEN.format(row.at), cls].filter(Boolean).join(' · ')}
+              {[MONTH_DAY_TIME_FORMAT.format(row.at), cls]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           </li>
         );

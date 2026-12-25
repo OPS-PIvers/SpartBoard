@@ -130,13 +130,6 @@ export async function scheduleStudents(
   await writePasses(docs, times, hold);
 }
 
-export async function unscheduleStudents(
-  docs: PassDocs,
-  uids: readonly string[]
-): Promise<void> {
-  await writePasses(docs, Object.fromEntries(uids.map((u) => [u, null])));
-}
-
 export async function readPasses(
   docs: PassDocs,
   uids: readonly string[]

@@ -15,6 +15,8 @@ const h = vi.hoisted(() => ({
   updateDoc: vi.fn((..._args: unknown[]) => Promise.resolve()),
   callable: vi.fn((..._args: unknown[]) => Promise.resolve({ data: {} })),
   callableNames: [] as string[],
+  pointer: null as Record<string, unknown> | null,
+  playerCards: [] as unknown[],
 }));
 
 vi.mock('@/config/firebase', () => ({ db: {}, functions: {} }));
@@ -26,7 +28,7 @@ vi.mock('@/context/useStudentAuth', () => ({
   useStudentAuth: () => ({ pseudonymUid: 'ps-1', classIds: ['A'] }),
 }));
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
-  useStudentAssignmentPointer: () => null,
+  useStudentAssignmentPointer: () => h.pointer,
 }));
 vi.mock('firebase/functions', () => ({
   httpsCallable: (_functions: unknown, name: string) => {
@@ -37,11 +39,14 @@ vi.mock('firebase/functions', () => ({
 vi.mock('@/components/flashcards/FlashcardPlayer', () => ({
   FlashcardPlayer: ({
     adapter,
+    cards,
     check,
   }: {
     adapter: FlashcardProgressAdapter;
+    cards: unknown;
     check?: { onSubmit: (s: { answerLog: []; flags: [] }) => void };
   }) => {
+    h.playerCards.push(cards);
     React.useEffect(
       () => () => {
         void adapter.flush();
@@ -124,11 +129,38 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.callableNames = [];
   h.progress = null;
+  h.pointer = null;
+  h.playerCards = [];
   h.now = NOW;
   window.history.pushState({}, '', '/flashcards/a/fc-1');
 });
 
 describe('FlashcardAssignmentPage tracked progress', () => {
+  it("keeps the student's card subset the same array across re-renders", () => {
+    h.session = session({
+      kind: 'check',
+      checkMode: 'write',
+      rules: { attemptLimit: 1, sessionOptions: {} },
+      cards: [
+        { id: 'c1', term: 'uno', definition: 'one' },
+        { id: 'c2', term: 'dos', definition: 'two' },
+      ],
+    });
+    h.pointer = { classId: 'A', override: { questionIds: ['c1'] } };
+    h.progress = { classId: 'A', lastActiveAt: 1 };
+    render(<FlashcardAssignmentPage />);
+    const renders = h.playerCards.length;
+
+    pushProgress({ classId: 'A', lastActiveAt: 2 });
+    pushProgress({ classId: 'A', lastActiveAt: 3 });
+
+    expect(h.playerCards.length).toBeGreaterThan(renders);
+    expect(h.playerCards[0]).toEqual([
+      { id: 'c1', term: 'uno', definition: 'one' },
+    ]);
+    expect(new Set(h.playerCards).size).toBe(1);
+  });
+
   it('drops unsaved work and starts fresh after a teacher reset', async () => {
     h.session = session();
     h.progress = {

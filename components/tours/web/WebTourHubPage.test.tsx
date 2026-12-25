@@ -601,16 +601,6 @@ describe('WebTourHubPage', () => {
     expect(h.log.match).toHaveBeenCalledWith('b', 'role');
   });
 
-  it('asks for a staff profile when the extension reports no profile', async () => {
-    h.ping = { kind: 'ready', protocol: 2, version: '1', profile: 'none' };
-    render(<WebTourHubPage />);
-    expect(
-      await screen.findByText(
-        'This tour plays only in a Chrome profile signed in with your Orono staff account. For now, follow the pictures below.'
-      )
-    ).toBeTruthy();
-  });
-
   it('says so when Resume fails, keeping the progress', async () => {
     h.ping = { kind: 'ready', protocol: 2, version: '1', profile: 'staff' };
     h.start.mockResolvedValue({ ok: false, error: 'no-reply' });

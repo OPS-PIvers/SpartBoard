@@ -86,7 +86,7 @@ export const scansFile = (path: string): boolean =>
 const INTERACTIVE_ROLE =
   /\brole=\{?\s*["'](tab|menuitem|menuitemradio|menuitemcheckbox|switch)["']/;
 const HAS_ANCHOR =
-  /data-tour=|\btourAttr\(|\btourTypeAttr\(|\btourFieldAttr\(|\{\s*\.\.\./;
+  /data-tour=|\btourAttr\(|\btourTypeAttr\(|\btourFieldAttr\(|\btourAliasAttr\(|\{\s*\.\.\./;
 
 function openingTag(text: string, start: number): string {
   let depth = 0;

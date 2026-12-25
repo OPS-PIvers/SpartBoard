@@ -6,13 +6,14 @@ export const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim();
 export const comparable = (text: string): string =>
   text
     .toLowerCase()
+    .replace(/(^|\s)[-−–](?=\.?\d)/g, '$1neg')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
 export const wordCount = (text: string): number =>
   text.split(' ').filter(Boolean).length;
 
-const NUMBER_WORDS: Record<string, number> = {
+export const NUMBER_WORDS: Record<string, number> = {
   one: 1,
   two: 2,
   three: 3,

@@ -183,15 +183,16 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
     });
   };
 
-  const showPresent = (set: FlashcardSet): void => {
-    updateWidget(
-      widget.id,
-      {
-        config: { ...config, view: 'present', presentSetId: set.id },
-      },
-      { pickItem: true }
+  const showPresent = (set: FlashcardSet): void =>
+    controller.whenComplete(set, () =>
+      updateWidget(
+        widget.id,
+        {
+          config: { ...config, view: 'present', presentSetId: set.id },
+        },
+        { pickItem: true }
+      )
     );
-  };
 
   useAssignmentPageIntent({
     assignments,

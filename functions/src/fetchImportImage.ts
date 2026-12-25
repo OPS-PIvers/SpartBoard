@@ -9,14 +9,13 @@ import {
 import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
+import { createCallRateLimiter } from './utils/callRateLimiter';
 
 const MAX_URL_LENGTH = 2048;
 const MAX_REDIRECTS = 3;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 10_000;
 const RATE_LIMIT_MAX_CALLS = 300;
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX_ENTRIES = 5_000;
 const GLOBAL_RATE_LIMIT_MAX_CALLS = 3_000;
 
 const ALLOWED_CONTENT_TYPES = new Set([
@@ -36,38 +35,7 @@ export interface FetchImportImageResult {
   bytes: number;
 }
 
-const callCounts = new Map<string, number[]>();
-let globalCallTimes: number[] = [];
-
-function isRateLimited(uid: string, now: number): boolean {
-  globalCallTimes = globalCallTimes.filter(
-    (t) => now - t < RATE_LIMIT_WINDOW_MS
-  );
-  if (globalCallTimes.length >= GLOBAL_RATE_LIMIT_MAX_CALLS) {
-    return true;
-  }
-
-  const calls = (callCounts.get(uid) ?? []).filter(
-    (t) => now - t < RATE_LIMIT_WINDOW_MS
-  );
-  callCounts.set(uid, calls);
-  for (const [key, times] of callCounts) {
-    if (key !== uid && times.every((t) => now - t >= RATE_LIMIT_WINDOW_MS)) {
-      callCounts.delete(key);
-    }
-  }
-  while (callCounts.size > RATE_LIMIT_MAX_ENTRIES) {
-    const oldestKey = callCounts.keys().next().value;
-    if (oldestKey === undefined) break;
-    callCounts.delete(oldestKey);
-  }
-  if (calls.length >= RATE_LIMIT_MAX_CALLS) {
-    return true;
-  }
-  globalCallTimes.push(now);
-  calls.push(now);
-  return false;
-}
+const isRateLimited = createCallRateLimiter(GLOBAL_RATE_LIMIT_MAX_CALLS);
 
 function startsWith(buf: Buffer, bytes: number[], offset = 0): boolean {
   if (buf.length < offset + bytes.length) return false;
@@ -214,7 +182,7 @@ export const fetchImportImage = onCall(
         'Image import is not available for this account.'
       );
     }
-    if (isRateLimited(request.auth.uid, Date.now())) {
+    if (isRateLimited(request.auth.uid, Date.now(), RATE_LIMIT_MAX_CALLS)) {
       throw new HttpsError(
         'resource-exhausted',
         'Too many image import requests. Try again in a few minutes.'

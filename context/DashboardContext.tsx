@@ -41,6 +41,7 @@ import {
   NeedDoPutThenConfig,
 } from '@/types';
 import {
+  collection,
   deleteField,
   doc,
   getDoc,
@@ -107,6 +108,7 @@ import { TOOLS } from '@/config/tools';
 import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
 import { markFirstRun } from '@/utils/gettingStartedProgress';
+import { FIRST_BOARD_NAME, firstBoardId } from '@/utils/starterBoard';
 import {
   defaultBackgroundFor,
   firstBoardOnDefault,
@@ -177,12 +179,10 @@ import {
   sanitizeBoardSnapshot,
   withoutDriveFileId,
 } from '@/utils/dashboardSanitize';
-import {
-  grantedRosters,
-  resolveSubShareDriveGrants,
-  subShareWarner,
-} from '@/utils/subShareDriveGrants';
+import { grantedRosters, subShareWarner } from '@/utils/subShareDriveGrants';
 import { wallPostsReader } from '@/utils/subShareWallPosts';
+import { shareSubShareRosterCopies } from '@/utils/subShareRosterCopies';
+import { subShareRosterSupports } from '@/utils/subShareRosterSupports';
 import {
   driveQueueReader,
   writeSubShareNamesFile,
@@ -209,6 +209,7 @@ import {
   useSharedCollection,
   type SubShareTree,
   type CopyShareTree,
+  type SubShareRosterCopyWriter,
 } from '@/hooks/useSharedCollection';
 import type { SubShareBundle } from '@/utils/bundleSubShareContent';
 import { authError, setDriveAuthErrorHandler } from '@/utils/driveAuthErrors';
@@ -416,6 +417,14 @@ const hydrateDashboardForViewport = (
   });
   if (!widgetsChanged) return d;
   return { ...d, widgets: hydrated };
+};
+
+const announceWidgetsRemoved = (boardId: string, ids: string[]): void => {
+  for (const id of ids) {
+    window.dispatchEvent(
+      new CustomEvent('spart-widget-removed', { detail: { id, boardId } })
+    );
+  }
 };
 
 const syncWidgetProportionsFromPixels = (
@@ -1096,6 +1105,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       );
     }
     setActiveId(id);
+    activeIdRef.current = id;
     setZoom(1);
     setAnnotationActive(false);
   }, []);
@@ -1711,6 +1721,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const {
     rosters,
+    fileOverridesFor,
     viewerRosterId,
     addRoster,
     updateRoster,
@@ -2259,26 +2270,33 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         );
 
       const subEmails = input.subEmails ?? [];
-      const fileIds = (input.sharedRosters ?? []).map((r) => r.driveFileId);
-      const { driveGrants, failedPairs } = await resolveSubShareDriveGrants({
-        driveService,
-        fileIds,
-        emails: subEmails,
-        scope: 'shareSubstituteDashboard',
-      });
+      const shared = input.sharedRosters ?? [];
+      const reservedShareId = doc(collection(db, 'shared_boards')).id;
+      const { sharedRosters, driveGrants, failedPairs } =
+        subEmails.length > 0
+          ? await shareSubShareRosterCopies({
+              drive: driveService,
+              shareId: reservedShareId,
+              shared,
+              rosters,
+              emails: subEmails,
+              scope: 'shareSubstituteDashboard',
+            })
+          : { sharedRosters: [], driveGrants: [], failedPairs: [] };
 
       const shareId = await shareSubstituteDashboardFirestore({
+        shareId: reservedShareId,
         dashboard: scrubbedSeed,
         expiresAt: input.expiresAt,
         buildingId: input.buildingId,
         subEmails: input.subEmails,
         driveGrants: driveGrants.length > 0 ? driveGrants : undefined,
-        sharedRosters: grantedRosters(input.sharedRosters, driveGrants),
+        sharedRosters: grantedRosters(sharedRosters, driveGrants),
         hostDisplayName: hostName,
       });
       warnIfTooLarge();
 
-      const attempted = subEmails.length * fileIds.length;
+      const attempted = subEmails.length * shared.length;
       return {
         shareId,
         driveGrants:
@@ -2296,6 +2314,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       driveService,
       user,
       fillMiniAppsForShare,
+      rosters,
     ]
   );
 
@@ -2857,8 +2876,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           roleId !== 'student'
         ) {
           const defaultDb: Dashboard = {
-            id: `first-board-${user.uid}`,
-            name: 'My First Board',
+            id: firstBoardId(user.uid),
+            name: FIRST_BOARD_NAME,
             background: DEFAULT_BOARD_BACKGROUND,
             settings: { backgroundFromApp: true },
             widgets: [],
@@ -3769,24 +3788,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         localStorage.setItem('classroom_dock_items', JSON.stringify(next));
         return next;
       });
-    },
-    []
-  );
-
-  const setAllToolsVisibility = useCallback((visible: boolean) => {
-    const nextTools = visible ? TOOLS.map((t) => t.type) : [];
-    setVisibleTools(nextTools);
-    localStorage.setItem('classroom_visible_tools', JSON.stringify(nextTools));
-
-    const nextDock = visible ? migrateToDockItems(nextTools) : [];
-    setDockItems(nextDock);
-    localStorage.setItem('classroom_dock_items', JSON.stringify(nextDock));
-  }, []);
-
-  const reorderTools = useCallback(
-    (tools: (WidgetType | InternalToolType)[]) => {
-      setVisibleTools(tools);
-      localStorage.setItem('classroom_visible_tools', JSON.stringify(tools));
     },
     []
   );
@@ -4730,47 +4731,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [addToast]
   );
 
-  const createFolderWithItems = useCallback(
-    (name: string, items: (WidgetType | InternalToolType)[]) => {
-      setDockItems((prev) => {
-        let currentItems = [...prev];
-        items.forEach((type) => {
-          currentItems = currentItems
-            .map((item) => {
-              if (item.type === 'folder') {
-                return {
-                  ...item,
-                  folder: {
-                    ...item.folder,
-                    items: item.folder.items.filter((t) => t !== type),
-                  },
-                };
-              }
-              return item;
-            })
-            .filter(
-              (item) => !(item.type === 'tool' && item.toolType === type)
-            );
-        });
-
-        const newFolder: DockFolder = {
-          id: crypto.randomUUID(),
-          name,
-          items,
-        };
-
-        const next = [
-          ...currentItems,
-          { type: 'folder' as const, folder: newFolder },
-        ];
-        localStorage.setItem('classroom_dock_items', JSON.stringify(next));
-        return next;
-      });
-      addToast('Group created');
-    },
-    [addToast]
-  );
-
   const renameFolder = useCallback((id: string, name: string) => {
     setDockItems((prev) => {
       const next = prev.map((item) =>
@@ -4838,27 +4798,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             : item
         );
 
-        localStorage.setItem('classroom_dock_items', JSON.stringify(next));
-        return next;
-      });
-    },
-    []
-  );
-
-  const removeItemFromFolder = useCallback(
-    (folderId: string, type: WidgetType | InternalToolType) => {
-      setDockItems((prev) => {
-        const next = prev.map((item) =>
-          item.type === 'folder' && item.folder.id === folderId
-            ? {
-                ...item,
-                folder: {
-                  ...item.folder,
-                  items: item.folder.items.filter((t) => t !== type),
-                },
-              }
-            : item
-        );
         localStorage.setItem('classroom_dock_items', JSON.stringify(next));
         return next;
       });
@@ -5157,12 +5096,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
       const subEmails = input.subEmails ?? [];
       const fileIds = (input.sharedRosters ?? []).map((r) => r.driveFileId);
-      const { driveGrants, failedPairs } = await resolveSubShareDriveGrants({
-        driveService,
-        fileIds,
-        emails: subEmails,
-        scope: 'shareSubstituteCollection',
-      });
+      let failedPairs: Array<{ email: string; fileId: string }> = [];
+      const rosterCopies: SubShareRosterCopyWriter = async (id) => {
+        const copies = await shareSubShareRosterCopies({
+          drive: driveService,
+          shareId: id,
+          shared: input.sharedRosters ?? [],
+          rosters,
+          emails: subEmails,
+          scope: 'shareSubstituteCollection',
+        });
+        failedPairs = copies.failedPairs;
+        return copies;
+      };
 
       const namesOutcome = {
         attempted: false,
@@ -5173,8 +5119,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         ...input,
         hostUid: user.uid,
         hostDisplayName: user.displayName,
-        driveGrants: driveGrants.length > 0 ? driveGrants : undefined,
         sharedRosters: subEmails.length > 0 ? input.sharedRosters : [],
+        ...(subEmails.length > 0 && fileIds.length > 0 ? { rosterCopies } : {}),
+        rosterSupports: subShareRosterSupports(
+          rosters,
+          subEmails.length > 0 ? (input.sharedRosters ?? []) : [],
+          fileOverridesFor,
+          Date.now()
+        ),
         onMiniAppsTooLarge: warnMiniAppsTooLarge,
         names: {
           write: async (id, names) => {
@@ -5230,7 +5182,15 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       warn.flush();
       return shareId;
     },
-    [user, sharedCollectionApi, driveService, addToast, warnMiniAppsTooLarge]
+    [
+      user,
+      sharedCollectionApi,
+      driveService,
+      addToast,
+      warnMiniAppsTooLarge,
+      rosters,
+      fileOverridesFor,
+    ]
   );
 
   const updateSubstituteCollectionShare = useCallback(
@@ -5251,13 +5211,20 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!user) throw new Error('Not authenticated');
       const warn = subShareWarner(input.onWarnings, addToast);
       const subEmails = input.subEmails ?? [];
-      const fileIds = (input.sharedRosters ?? []).map((r) => r.driveFileId);
-      const { driveGrants, failedPairs } = await resolveSubShareDriveGrants({
-        driveService,
-        fileIds,
-        emails: subEmails,
-        scope: 'updateSubstituteCollectionShare',
-      });
+      let failedPairs: Array<{ email: string; fileId: string }> = [];
+      const rosterCopies: SubShareRosterCopyWriter = async (id, existing) => {
+        const copies = await shareSubShareRosterCopies({
+          drive: driveService,
+          shareId: id,
+          shared: input.sharedRosters ?? [],
+          rosters,
+          existing,
+          emails: subEmails,
+          scope: 'updateSubstituteCollectionShare',
+        });
+        failedPairs = copies.failedPairs;
+        return copies;
+      };
 
       const clearedEverySub =
         input.subEmails !== undefined && subEmails.length === 0;
@@ -5270,11 +5237,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       await sharedCollectionApi.updateSubstituteShare({
         ...input,
         ...(input.subEmails !== undefined ? { subEmails } : {}),
-        ...(driveGrants.length > 0 ? { driveGrants } : {}),
+        ...(subEmails.length > 0 ? { rosterCopies } : {}),
         ...(clearedEverySub
-          ? { sharedRosters: [] }
+          ? { sharedRosters: [], rosterSupports: null }
           : input.sharedRosters
-            ? { sharedRosters: input.sharedRosters }
+            ? {
+                sharedRosters: input.sharedRosters,
+                rosterSupports: subShareRosterSupports(
+                  rosters,
+                  input.sharedRosters,
+                  fileOverridesFor,
+                  Date.now()
+                ),
+              }
             : {}),
         onMiniAppsTooLarge: warnMiniAppsTooLarge,
         names: {
@@ -5325,7 +5300,15 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       warn.flush();
     },
-    [user, sharedCollectionApi, driveService, addToast, warnMiniAppsTooLarge]
+    [
+      user,
+      sharedCollectionApi,
+      driveService,
+      addToast,
+      warnMiniAppsTooLarge,
+      rosters,
+      fileOverridesFor,
+    ]
   );
 
   const extendSubstituteCollectionShare = useCallback(
@@ -5550,24 +5533,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
-  const saveCurrentDashboard = useCallback(async () => {
-    if (!user) {
-      addToast('Must be signed in to save', 'error');
-      return;
-    }
-
-    const active = dashboards.find((d) => d.id === activeId);
-    if (active) {
-      try {
-        await saveDashboard(active, buildSaveBaseline(active.id));
-        addToast('All changes saved to cloud', 'success');
-      } catch (err) {
-        console.error('Save failed:', err);
-        addToast('Save failed', 'error');
-      }
-    }
-  }, [user, dashboards, activeId, saveDashboard, buildSaveBaseline, addToast]);
-
   const deleteDashboardRaw = useCallback(
     async (id: string): Promise<boolean> => {
       if (!user) {
@@ -5577,8 +5542,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
       try {
         await handleDeleteDashboard(id);
-        if (activeId === id) {
-          const filtered = dashboards.filter((d) => d.id !== id);
+        if (activeIdRef.current === id) {
+          const filtered = dashboardsRef.current.filter((d) => d.id !== id);
           updateActiveId(filtered.length > 0 ? filtered[0].id : null);
         }
         addToast('Dashboard removed');
@@ -5589,14 +5554,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         return false;
       }
     },
-    [
-      user,
-      activeId,
-      dashboards,
-      handleDeleteDashboard,
-      addToast,
-      updateActiveId,
-    ]
+    [user, handleDeleteDashboard, addToast, updateActiveId]
   );
 
   const duplicateDashboard = useCallback(
@@ -7285,13 +7243,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       lastUpdateWasSettingsOnly.current = false;
       recordHistory();
       const idSet = new Set(ids);
-      ids.forEach((id) =>
-        window.dispatchEvent(
-          new CustomEvent('spart-widget-removed', {
-            detail: { id, boardId: activeId },
-          })
-        )
-      );
+      announceWidgetsRemoved(activeId, ids);
       setDashboards((prev) =>
         prev.map((d) => {
           if (d.id !== activeId) return d;
@@ -7369,6 +7321,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
     lastUpdateWasSettingsOnly.current = false;
     recordHistory();
+    announceWidgetsRemoved(
+      activeId,
+      dashboardsRef.current
+        .find((d) => d.id === activeId)
+        ?.widgets.map((w) => w.id) ?? []
+    );
     setDashboards((prev) =>
       prev.map((d) => (d.id === activeId ? { ...d, widgets: [] } : d))
     );
@@ -7927,6 +7885,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
     lastUpdateWasSettingsOnly.current = false;
     recordHistory();
+    announceWidgetsRemoved(
+      activeId,
+      dashboardsRef.current
+        .find((d) => d.id === activeId)
+        ?.widgets.map((w) => w.id) ?? []
+    );
     setDashboards((prev) =>
       prev.map((d) => (d.id === activeId ? { ...d, widgets: [] } : d))
     );
@@ -7945,6 +7909,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
       lastUpdateWasSettingsOnly.current = false;
       recordHistory();
+      const { vpW, vpH } = getCurrentViewport();
       setDashboards((prev) =>
         prev.map((d) => {
           if (d.id !== activeId) return d;
@@ -7953,11 +7918,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             widgets: d.widgets.map((w) => {
               if (w.id !== id) return w;
               const defaults = WIDGET_DEFAULTS[w.type] ?? {};
-              return {
-                ...w,
-                w: defaults.w ?? w.w,
-                h: defaults.h ?? w.h,
-              };
+              return syncWidgetProportionsFromPixels(
+                { ...w, w: defaults.w ?? w.w, h: defaults.h ?? w.h },
+                vpW,
+                vpH
+              );
             }),
           };
         })
@@ -8459,7 +8424,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       addToast,
       removeToast,
       createNewDashboard,
-      saveCurrentDashboard,
       deleteDashboard,
       duplicateDashboard,
       duplicateCollection,
@@ -8521,8 +8485,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       shareDashboard: handleShareDashboard,
       shareSubstituteDashboard: handleShareSubstituteDashboard,
       loadSharedDashboard: handleLoadSharedDashboard,
-      pendingShareId,
-      clearPendingShare,
       pendingShareImport,
       cancelPendingShareImport,
       importSharedBoard,
@@ -8537,7 +8499,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       setPendingAssignmentSetup,
       clearPendingAssignmentSetup,
       pendingAssignmentEditId,
-      setPendingAssignmentEdit,
       clearPendingAssignmentEdit,
       pendingQuizReveal,
       setPendingQuizReveal,
@@ -8558,7 +8519,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         sharedCollectionApi.loadSharedCollectionBoards,
       importSharedCollection,
       pendingSharedCollectionId,
-      setPendingSharedCollectionId,
       clearPendingSharedCollection,
       zoom,
       setZoom,
@@ -8591,7 +8551,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       addToast,
       removeToast,
       createNewDashboard,
-      saveCurrentDashboard,
       deleteDashboard,
       duplicateDashboard,
       duplicateCollection,
@@ -8653,8 +8612,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       handleShareDashboard,
       handleShareSubstituteDashboard,
       handleLoadSharedDashboard,
-      pendingShareId,
-      clearPendingShare,
       pendingShareImport,
       cancelPendingShareImport,
       importSharedBoard,
@@ -8669,7 +8626,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       setPendingAssignmentSetup,
       clearPendingAssignmentSetup,
       pendingAssignmentEditId,
-      setPendingAssignmentEdit,
       clearPendingAssignmentEdit,
       pendingQuizReveal,
       setPendingQuizReveal,
@@ -8689,7 +8645,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       endSubstituteCollectionShare,
       listSubstituteCollectionShares,
       pendingSharedCollectionId,
-      setPendingSharedCollectionId,
       clearPendingSharedCollection,
       zoom,
       setZoom,
@@ -8718,17 +8673,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       hiddenTools,
       toggleToolHidden,
       toggleToolVisibility,
-      setAllToolsVisibility,
-      reorderTools,
       reorderLibrary,
       reorderDockItems,
       resetDockToDefaults,
       addFolder,
-      createFolderWithItems,
       renameFolder,
       deleteFolder,
       addItemToFolder,
-      removeItemFromFolder,
       moveItemOutOfFolder,
       reorderFolderItems,
     }),
@@ -8739,17 +8690,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       hiddenTools,
       toggleToolHidden,
       toggleToolVisibility,
-      setAllToolsVisibility,
-      reorderTools,
       reorderLibrary,
       reorderDockItems,
       resetDockToDefaults,
       addFolder,
-      createFolderWithItems,
       renameFolder,
       deleteFolder,
       addItemToFolder,
-      removeItemFromFolder,
       moveItemOutOfFolder,
       reorderFolderItems,
     ]

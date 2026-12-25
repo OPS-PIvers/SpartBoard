@@ -54,10 +54,6 @@ describe('timeToolAudio', () => {
     vi.restoreAllMocks();
   });
 
-  it('initializes AudioContext', () => {
-    expect(ctx).toBeDefined();
-  });
-
   it('resumes audio context if suspended', async () => {
     await resumeAudio();
     expect(ctx.resume).toHaveBeenCalled();

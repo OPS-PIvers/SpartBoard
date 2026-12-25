@@ -110,7 +110,6 @@ const SwitchRow: React.FC<{
               betaUsers={permission.betaUsers}
               onChange={(betaUsers) => onUpdate({ betaUsers })}
               showMessage={editor.showMessage}
-              variant="expanded"
             />
           )}
           <BetaUsersPanel
@@ -118,7 +117,6 @@ const SwitchRow: React.FC<{
             betaUsers={permission.excludedUsers ?? []}
             onChange={(excludedUsers) => onUpdate({ excludedUsers })}
             showMessage={editor.showMessage}
-            variant="expanded"
           />
           {GEMINI_FEATURES.includes(featureId) && (
             <DailyLimitEditor

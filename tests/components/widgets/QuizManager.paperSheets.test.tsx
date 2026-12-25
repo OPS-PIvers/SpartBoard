@@ -422,12 +422,6 @@ describe('QuizManager — row menu', () => {
     );
   });
 
-  it('has no Stats row', () => {
-    renderLibrary();
-    openRowMenu();
-    expect(screen.queryByRole('menuitem', { name: 'Stats' })).toBeNull();
-  });
-
   it('keeps a plain Share row without PLC sharing', () => {
     const onShare = vi.fn();
     renderLibrary({ onShare });

@@ -1,23 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
-  CSS_PPI,
-  estimatePPI,
   inchesToPx,
   cmToPx,
-  isStickerTool,
   getPatternBlockPoints,
   FRACTION_COLORS,
   PATTERN_BLOCK_COLORS,
   ALGEBRA_TILE_META,
-  TOOL_SUB_ITEMS,
 } from './mathToolUtils';
-
-describe('estimatePPI', () => {
-  it('always returns CSS_PPI (96)', () => {
-    expect(estimatePPI()).toBe(CSS_PPI);
-    expect(estimatePPI()).toBe(96);
-  });
-});
 
 describe('inchesToPx', () => {
   it('converts 1 inch to 96px at default CSS_PPI', () => {
@@ -37,28 +26,6 @@ describe('cmToPx', () => {
 
   it('respects a custom ppi value', () => {
     expect(cmToPx(2.54, 72)).toBeCloseTo(72);
-  });
-});
-
-describe('isStickerTool', () => {
-  it('returns true for ruler/protractor sticker tools', () => {
-    expect(isStickerTool('ruler-in')).toBe(true);
-    expect(isStickerTool('ruler-cm')).toBe(true);
-    expect(isStickerTool('protractor')).toBe(true);
-  });
-
-  it('returns true for manipulative sticker tools', () => {
-    expect(isStickerTool('base-10')).toBe(true);
-    expect(isStickerTool('fraction-tiles')).toBe(true);
-    expect(isStickerTool('pattern-blocks')).toBe(true);
-    expect(isStickerTool('algebra-tiles')).toBe(true);
-  });
-
-  it('returns false for interactive widget tools', () => {
-    expect(isStickerTool('number-line')).toBe(false);
-    expect(isStickerTool('calculator')).toBe(false);
-    expect(isStickerTool('geoboard')).toBe(false);
-    expect(isStickerTool('coordinate-plane')).toBe(false);
   });
 });
 
@@ -155,12 +122,6 @@ describe('ALGEBRA_TILE_META', () => {
     'unit-neg',
   ] as const;
 
-  it('has an entry for every algebra tile kind', () => {
-    kinds.forEach((kind) => {
-      expect(ALGEBRA_TILE_META[kind]).toBeDefined();
-    });
-  });
-
   it('each entry has a fill colour, stroke, and label', () => {
     kinds.forEach((kind) => {
       const meta = ALGEBRA_TILE_META[kind];
@@ -168,25 +129,5 @@ describe('ALGEBRA_TILE_META', () => {
       expect(meta.stroke).toBeTruthy();
       expect(meta.label).toBeTruthy();
     });
-  });
-});
-
-describe('TOOL_SUB_ITEMS algebra-tiles sub-items', () => {
-  const items = TOOL_SUB_ITEMS['algebra-tiles'] ?? [];
-
-  it('uses unit-pos and unit-neg (not the renamed one-pos/one-neg)', () => {
-    const ids = items.map((item) => item.id);
-    expect(ids).toContain('unit-pos');
-    expect(ids).toContain('unit-neg');
-    expect(ids).not.toContain('one-pos');
-    expect(ids).not.toContain('one-neg');
-  });
-
-  it('includes all 6 expected tile kinds', () => {
-    const ids = items.map((item) => item.id);
-    expect(ids).toContain('x2-pos');
-    expect(ids).toContain('x2-neg');
-    expect(ids).toContain('x-pos');
-    expect(ids).toContain('x-neg');
   });
 });

@@ -2,7 +2,6 @@ import { httpsCallable } from 'firebase/functions';
 import { getDownloadURL, ref as storageRef } from 'firebase/storage';
 import { functions, storage } from '@/config/firebase';
 
-export const GL_NARRATION_MAX_CHARS = 1500;
 const SHARED_TTS_CACHE_PREFIX = 'quiz_tts_cache/';
 
 export interface GeneratedNarration {
@@ -32,16 +31,6 @@ export async function narrationTextHash(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) =>
     b.toString(16).padStart(2, '0')
   ).join('');
-}
-
-export async function isNarrationStale(
-  narration: { textHash?: string },
-  step: { label?: string; text?: string }
-): Promise<boolean> {
-  if (!narration.textHash) return false;
-  return (
-    (await narrationTextHash(narrationSourceText(step))) !== narration.textHash
-  );
 }
 
 export function narrationDeletionRef(

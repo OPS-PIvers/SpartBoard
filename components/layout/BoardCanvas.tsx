@@ -4,10 +4,8 @@ import type {
   Dashboard,
   LiveSession,
   LiveStudent,
-  WidgetData,
   WidgetConfig,
   WidgetType,
-  DashboardSettings,
 } from '@/types';
 import { DEFAULT_GLOBAL_STYLE } from '@/types';
 import { WidgetRenderer } from '@/components/widgets/WidgetRenderer';
@@ -44,12 +42,6 @@ export interface BoardCanvasProps {
     currentStatus: 'active' | 'frozen' | 'disconnected'
   ) => Promise<void>;
   toggleGlobalFreeze: (freeze: boolean) => Promise<void>;
-  updateWidget: (id: string, updates: Partial<WidgetData>) => void;
-  removeWidget: (id: string) => void;
-  duplicateWidget: (id: string) => void;
-  bringToFront: (id: string) => void;
-  addToast: (message: string, type?: 'info' | 'success' | 'error') => void;
-  updateDashboardSettings?: (updates: Partial<DashboardSettings>) => void;
 }
 
 const GroupBoundingBoxLayer: FC<{ dashboard: Dashboard }> = ({ dashboard }) => {
@@ -122,12 +114,6 @@ export const BoardCanvas: FC<BoardCanvasProps> = memo(
     removeStudent,
     toggleFreezeStudent,
     toggleGlobalFreeze,
-    updateWidget,
-    removeWidget,
-    duplicateWidget,
-    bringToFront,
-    addToast,
-    updateDashboardSettings,
   }) => {
     const globalStyle = dashboard.globalStyle ?? DEFAULT_GLOBAL_STYLE;
     const liveState = deriveLiveSessionState(session);
@@ -173,15 +159,9 @@ export const BoardCanvas: FC<BoardCanvasProps> = memo(
                   removeStudent={removeStudent}
                   toggleFreezeStudent={toggleFreezeStudent}
                   toggleGlobalFreeze={toggleGlobalFreeze}
-                  updateWidget={updateWidget}
-                  removeWidget={removeWidget}
-                  duplicateWidget={duplicateWidget}
-                  bringToFront={bringToFront}
-                  addToast={addToast}
                   globalStyle={globalStyle}
                   dashboardBackground={dashboard.background}
                   dashboardSettings={dashboard.settings}
-                  updateDashboardSettings={updateDashboardSettings}
                 />
               );
             })}

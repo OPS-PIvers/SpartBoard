@@ -1,3 +1,6 @@
+import { localName } from '@/utils/quizDocumentImport/xmlNames';
+import { childNamed } from '@/utils/quizDocumentImport/xmlNames';
+
 export const SUPERSCRIPT: Record<string, string> = {
   '0': '⁰',
   '1': '¹',
@@ -163,23 +166,17 @@ export function fraction(numerator: string, denominator: string): string {
   return `${grouped(numerator)}/${grouped(denominator)}`;
 }
 
-const localName = (el: Element): string =>
-  el.tagName.includes(':') ? el.tagName.split(':')[1] : el.tagName;
-
-const child = (el: Element, name: string): Element | undefined =>
-  Array.from(el.children).find((c) => localName(c) === name);
-
 const attr = (el: Element | undefined, name: string): string | null =>
   el ? (el.getAttribute(`m:${name}`) ?? el.getAttribute(name)) : null;
 
 function property(el: Element, props: string, name: string): string | null {
-  const holder = child(el, props);
-  const found = holder ? child(holder, name) : undefined;
+  const holder = childNamed(el, props);
+  const found = holder ? childNamed(holder, name) : undefined;
   return found ? attr(found, 'val') : null;
 }
 
 const part = (el: Element, name: string): string => {
-  const found = child(el, name);
+  const found = childNamed(el, name);
   return found ? ommlText(found) : '';
 };
 

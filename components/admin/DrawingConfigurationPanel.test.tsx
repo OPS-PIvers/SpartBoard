@@ -43,14 +43,6 @@ describe('DrawingConfigurationPanel', () => {
     expect(widthInput).toHaveValue('5');
   });
 
-  it('does not render mode toggle (mode is now picked at click-time)', () => {
-    render(
-      <DrawingConfigurationPanel config={mockConfig} onChange={mockOnChange} />
-    );
-    expect(screen.queryByText('Overlay (Annotate)')).toBeNull();
-    expect(screen.queryByText('Default Mode')).toBeNull();
-  });
-
   it('updates width when changed', () => {
     render(
       <DrawingConfigurationPanel config={mockConfig} onChange={mockOnChange} />

@@ -223,5 +223,3 @@ export const PrivacyPolicyPage: React.FC = () => (
     </LegalP>
   </LegalPageLayout>
 );
-
-export default PrivacyPolicyPage;

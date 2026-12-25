@@ -123,26 +123,3 @@ export function computePanZoomTranslate(
     ty: containerHeight / 2 - (yPct / 100) * containerHeight * scale,
   };
 }
-
-export function computeZoomExtentRect(
-  xPct: number,
-  yPct: number,
-  scale: number,
-  containerWidth: number,
-  containerHeight: number
-): { left: number; top: number; width: number; height: number } | null {
-  if (scale <= 1 || containerWidth === 0 || containerHeight === 0) return null;
-  const { tx, ty } = computePanZoomTranslate(
-    xPct,
-    yPct,
-    scale,
-    containerWidth,
-    containerHeight
-  );
-  return {
-    left: -tx / scale,
-    top: -ty / scale,
-    width: containerWidth / scale,
-    height: containerHeight / scale,
-  };
-}

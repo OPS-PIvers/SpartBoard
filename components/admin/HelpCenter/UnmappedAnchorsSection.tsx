@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
@@ -13,19 +14,20 @@ import {
 } from '@/hooks/useGuidedLearning';
 import { requestEditTour } from '@/components/tours/editor/tourEditStore';
 import {
-  canRebind,
-  needsTypeToRebind,
   formatUnmappedAnchors,
-  queueDisplayState,
-  type QueueDisplayState,
   type TourAnchorQueueItem,
 } from '@/components/tours/anchorQueue';
+import { rebindQueueItem } from '@/components/tours/anchorQueueRebind';
+import {
+  canRebind,
+  needsTypeToRebind,
+  queueDisplayState,
+  type QueueDisplayState,
+} from '@/components/tours/anchorQueueRegistry';
 import {
   dismissQueueItem,
-  rebindQueueItem,
   useTourAnchorQueue,
 } from '@/components/tours/anchorQueueStore';
-import { Spinner } from '@/components/common/Spinner';
 
 const STATE_KEY: Record<QueueDisplayState, string> = {
   open: 'tourHealth.unmapped.status.open',
@@ -149,10 +151,14 @@ export const UnmappedAnchorsSection: React.FC<UnmappedAnchorsSectionProps> = ({
       </header>
 
       {loading ? (
-        <p className="flex items-center gap-2 py-2 text-xs text-slate-500">
-          <Spinner size="xs" />
-          {t('tourHealth.loading')}
-        </p>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={2}
+          label={t('tourHealth.loading')}
+        />
       ) : error ? (
         <p role="alert" className="py-2 text-xs text-red-700">
           {t('tourHealth.unmapped.loadFailed')}

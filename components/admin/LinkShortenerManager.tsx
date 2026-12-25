@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -29,15 +30,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { TextField } from '@/components/common/TextField';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-
-const formatDate = (epoch: number | null | undefined): string => {
-  if (!epoch) return '—';
-  return new Date(epoch).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
+import { formatEpochDate } from '@/components/admin/formatEpochDate';
 
 const DestinationCell: React.FC<{ destination: string }> = ({
   destination,
@@ -74,7 +67,7 @@ const formatRelative = (epoch: number | null | undefined): string => {
   if (diff < hour) return `${Math.floor(diff / minute)}m ago`;
   if (diff < day) return `${Math.floor(diff / hour)}h ago`;
   if (diff < 7 * day) return `${Math.floor(diff / day)}d ago`;
-  return formatDate(epoch);
+  return formatEpochDate(epoch);
 };
 
 interface CreateFormProps {
@@ -462,8 +455,15 @@ export const LinkShortenerManager: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="px-5 py-10 flex items-center justify-center text-slate-500">
-            <Spinner size="md" className="mr-2" /> Loading short links…
+          <div className="px-5">
+            <PageSkeleton
+              layout="list"
+              toolbar={false}
+              padded={false}
+              plain
+              rows={5}
+              label="Loading short links…"
+            />
           </div>
         ) : error ? (
           <div className="px-5 py-6 text-sm text-red-600">{error}</div>
@@ -539,7 +539,7 @@ export const LinkShortenerManager: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 align-top">
                       <div className="text-slate-700">
-                        {formatDate(link.createdAt)}
+                        {formatEpochDate(link.createdAt)}
                       </div>
                       <div className="text-xs text-slate-500 truncate max-w-48">
                         {link.createdByEmail}

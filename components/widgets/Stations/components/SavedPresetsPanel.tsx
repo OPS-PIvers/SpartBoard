@@ -24,7 +24,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
   widgetType,
 }) => {
   const { savedWidgetPresets, saveWidgetPreset } = useAuth();
-  const { addToast } = useDashboard();
+  const { addToast, dashboards } = useDashboard();
   const { showConfirm, showPrompt } = useDialog();
   const { deleteFile } = useStorage();
 
@@ -85,20 +85,25 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
       }
     );
     if (!ok) return;
-    const otherPresetUrls = new Set<string>();
-    for (const p of savedLibrary) {
-      if (p.id === preset.id) continue;
-      for (const s of p.stations) {
-        if (s.imageUrl) otherPresetUrls.add(s.imageUrl);
-      }
-    }
+    const stationSets: { stations?: Station[] }[] = [
+      { stations },
+      ...savedLibrary.filter((p) => p.id !== preset.id),
+      ...dashboards.flatMap((board) =>
+        board.widgets
+          .filter((widget) => widget.type === 'stations')
+          .map((widget) => widget.config as StationsConfig)
+      ),
+    ];
+    const urlsInUse = new Set(
+      stationSets.flatMap((set) => set.stations ?? []).map((s) => s.imageUrl)
+    );
     saveWidgetPreset('stations', {
       savedLibrary: savedLibrary.filter((p) => p.id !== preset.id),
     });
     let failedCount = 0;
     for (const station of preset.stations) {
       if (!station.imageUrl) continue;
-      if (otherPresetUrls.has(station.imageUrl)) continue;
+      if (urlsInUse.has(station.imageUrl)) continue;
       try {
         await deleteFile(station.imageUrl);
       } catch (err) {

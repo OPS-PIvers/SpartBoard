@@ -4,9 +4,7 @@ import { plainMathText, promptPrintHtml } from './promptMath';
 import {
   escapeHtml,
   marginStyles,
-  printHtmlDocument,
   withDrawnMargins,
-  type OpenWindow,
 } from './printHtmlDocument';
 import { CHOICE_LETTERS } from './paperSheetLayout';
 import {
@@ -345,27 +343,4 @@ export function paperTestPacketCopies(job: PaperTestJob): string[] {
       )
     );
   return [copy(buildPaperTestHtml(job))];
-}
-
-export function printPaperTest(
-  job: PaperTestJob,
-  openWindow?: OpenWindow
-): void {
-  if (
-    job.questions.length === 0 &&
-    !job.versions?.some((v) => v.questions.length)
-  )
-    return;
-  const body = buildPaperTestHtml(job);
-  printHtmlDocument(
-    {
-      title: `${job.quizTitle} — test`,
-      styles: PAPER_TEST_STYLES,
-      body,
-      awaitImages: body.includes('<img'),
-      marginMm: TEST_MARGINS,
-      footer: testFooter(),
-    },
-    openWindow
-  );
 }

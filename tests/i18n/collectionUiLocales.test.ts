@@ -103,13 +103,6 @@ function assertTranslated(
 }
 
 describe('EN locale — collection-UI baseline', () => {
-  it('has dropped the unused sidebar.boards keys', () => {
-    for (const l of [en, de, es, fr]) {
-      expect(l.sidebar.boards).not.toHaveProperty('activeCollection');
-      expect(l.sidebar.boards).not.toHaveProperty('manageAll');
-    }
-  });
-
   it('has all expected boardsModal keys', () => {
     for (const key of BOARDS_MODAL_KEYS) {
       expect(en.boardsModal, `en.boardsModal.${key} missing`).toHaveProperty(

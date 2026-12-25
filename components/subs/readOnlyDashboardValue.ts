@@ -70,7 +70,6 @@ export function buildReadOnlyDashboardValue(
     selectedWidgetId: null,
     selectedWidgetIds: EMPTY_ARRAY,
     groupBuildMode: false,
-    pendingShareId: null,
     pendingShareImport: null as PendingShareImport | null,
     pendingAssignmentSetupId: null,
     pendingAssignmentEditId: null,
@@ -85,7 +84,6 @@ export function buildReadOnlyDashboardValue(
       name: string,
       data?: Dashboard
     ) => Promise<string | undefined>,
-    saveCurrentDashboard: NOOP_ASYNC,
     deleteDashboard: NOOP_ASYNC,
     duplicateDashboard: NOOP_ASYNC,
     duplicateCollection: NOOP_ASYNC,
@@ -162,7 +160,6 @@ export function buildReadOnlyDashboardValue(
     loadSharedCollectionBoards: () => Promise.resolve([]),
     importSharedCollection: () => Promise.resolve(null),
     pendingSharedCollectionId: null,
-    setPendingSharedCollectionId: NOOP,
     clearPendingSharedCollection: NOOP,
 
     shareDashboard: NOOP_ASYNC_STRING,
@@ -172,7 +169,6 @@ export function buildReadOnlyDashboardValue(
       Promise.resolve({ shareId: '', driveGrants: null }),
     loadSharedDashboard: (_shareId: string): Promise<Dashboard | null> =>
       Promise.resolve(null),
-    clearPendingShare: NOOP,
     cancelPendingShareImport: NOOP,
     importSharedBoard: NOOP_ASYNC,
     stopSharingDashboard: NOOP_ASYNC,
@@ -182,7 +178,6 @@ export function buildReadOnlyDashboardValue(
     clearPendingAssignmentSetup: NOOP,
     setPendingAssignmentSetup: NOOP,
     clearPendingAssignmentEdit: NOOP,
-    setPendingAssignmentEdit: NOOP,
     clearPendingQuizReveal: NOOP,
     setPendingQuizReveal: NOOP,
 

@@ -24,7 +24,6 @@ import {
   type VaKeyQuestion,
 } from './videoActivityGrade';
 import {
-  bad,
   denied,
   requireSubLaunchEnabled,
   shortId,
@@ -50,6 +49,9 @@ import {
   stimulusReadAloudText,
   type CarryQuizSupportsArgs,
 } from './subLaunchSupports';
+import { invalid as bad } from './utils/invalid';
+import { shuffled } from './utils/shuffled';
+import { subShareCallerOf } from './callableCaller';
 
 const LAUNCHABLE_KINDS = [
   'quiz',
@@ -435,15 +437,6 @@ export function blankCannotBeAnswered(q: KeyQuestion): boolean {
     });
   }
   return false;
-}
-
-function shuffled<T>(items: T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
 }
 
 function shuffledLayout(english: string[]): Shuffled {
@@ -1104,7 +1097,7 @@ export const liveSubLaunchDeps: SubLaunchDeps = {
   carryQuizSupports: liveCarryQuizSupports,
 };
 
-interface VaLaunchArgs {
+interface LaunchArgs {
   db: admin.firestore.Firestore;
   hostUid: string;
   itemId: string;
@@ -1119,7 +1112,7 @@ interface VaLaunchArgs {
 }
 
 async function launchVideoActivity(
-  args: VaLaunchArgs
+  args: LaunchArgs
 ): Promise<LaunchSubAssignmentResult> {
   const { db, hostUid, itemId, keyData, targeting, sessionId, now, stamp } =
     args;
@@ -1215,22 +1208,8 @@ async function launchVideoActivity(
   return { sessionId };
 }
 
-interface GlLaunchArgs {
-  db: admin.firestore.Firestore;
-  hostUid: string;
-  itemId: string;
-  keyData: admin.firestore.DocumentData | undefined;
-  rawSession: unknown;
-  rawAssignment: unknown;
-  targeting: SubLaunchTargeting;
-  pickedRosters: string[];
-  sessionId: string;
-  now: number;
-  stamp: Record<string, unknown>;
-}
-
 async function launchGuidedLearning(
-  args: GlLaunchArgs
+  args: LaunchArgs
 ): Promise<LaunchSubAssignmentResult> {
   const { hostUid, itemId, keyData, targeting, sessionId, now, stamp } = args;
   const set = (keyData?.payload as { set?: GlKeySet } | undefined)?.set;
@@ -1308,26 +1287,12 @@ async function launchGuidedLearning(
   return { sessionId };
 }
 
-interface FcLaunchArgs {
-  db: admin.firestore.Firestore;
-  hostUid: string;
-  itemId: string;
-  bundle: admin.firestore.DocumentData | undefined;
-  rawSession: unknown;
-  rawAssignment: unknown;
-  targeting: SubLaunchTargeting;
-  pickedRosters: string[];
-  sessionId: string;
-  now: number;
-  stamp: Record<string, unknown>;
-}
-
 async function launchFlashcards(
-  args: FcLaunchArgs
+  args: LaunchArgs
 ): Promise<LaunchSubAssignmentResult> {
-  const { hostUid, itemId, bundle, targeting, sessionId, now, stamp } = args;
+  const { hostUid, itemId, keyData, targeting, sessionId, now, stamp } = args;
   const set = (
-    bundle?.payload as
+    keyData?.payload as
       | {
           set?: {
             id?: unknown;
@@ -1339,7 +1304,7 @@ async function launchFlashcards(
         }
       | undefined
   )?.set;
-  if (!bundle || !set) {
+  if (!keyData || !set) {
     denied('The teacher did not leave this activity for a substitute.');
   }
   if (set.id !== itemId) denied('That activity does not match the share.');
@@ -1515,53 +1480,22 @@ export async function handleLaunchSubAssignment(
       : {}),
   };
 
-  if (kind === 'flashcards') {
-    return launchFlashcards({
-      db,
-      hostUid,
-      itemId,
-      bundle: keySnap.exists ? keySnap.data() : undefined,
-      rawSession,
-      rawAssignment,
-      targeting,
-      pickedRosters,
-      sessionId,
-      now,
-      stamp,
-    });
-  }
-
-  if (kind === 'guidedLearning') {
-    return launchGuidedLearning({
-      db,
-      hostUid,
-      itemId,
-      keyData: keySnap.exists ? keySnap.data() : undefined,
-      rawSession,
-      rawAssignment,
-      targeting,
-      pickedRosters,
-      sessionId,
-      now,
-      stamp,
-    });
-  }
-
-  if (kind === 'videoActivity') {
-    return launchVideoActivity({
-      db,
-      hostUid,
-      itemId,
-      keyData: keySnap.exists ? keySnap.data() : undefined,
-      rawSession,
-      rawAssignment,
-      targeting,
-      pickedRosters,
-      sessionId,
-      now,
-      stamp,
-    });
-  }
+  const launchArgs: LaunchArgs = {
+    db,
+    hostUid,
+    itemId,
+    keyData: keySnap.exists ? keySnap.data() : undefined,
+    rawSession,
+    rawAssignment,
+    targeting,
+    pickedRosters,
+    sessionId,
+    now,
+    stamp,
+  };
+  if (kind === 'flashcards') return launchFlashcards(launchArgs);
+  if (kind === 'guidedLearning') return launchGuidedLearning(launchArgs);
+  if (kind === 'videoActivity') return launchVideoActivity(launchArgs);
 
   const keyPayload = keySnap.data()?.payload as
     | {
@@ -1776,6 +1710,7 @@ export async function handleLaunchSubAssignment(
     await deps.carryQuizSupports(db, {
       hostUid,
       sessionId,
+      shareId,
       classIds: targeting.classIds,
       rosterIds: pickedRosters,
       readAloudAll,
@@ -1800,16 +1735,7 @@ export const launchSubAssignmentV1 = onCall(
     await assertViewAsAllowed(request, { outward: true });
     return handleLaunchSubAssignment(
       admin.firestore(),
-      request.auth
-        ? {
-            uid: request.auth.uid,
-            email: request.auth.token.email ?? null,
-            emailVerified: request.auth.token.email_verified === true,
-            anonymous:
-              request.auth.token.firebase?.sign_in_provider === 'anonymous',
-            studentRole: request.auth.token.studentRole === true,
-          }
-        : null,
+      subShareCallerOf(request),
       request.data
     );
   }

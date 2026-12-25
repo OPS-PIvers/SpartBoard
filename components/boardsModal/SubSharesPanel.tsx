@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { SharedCollection } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { formatWeekdayMonthDay } from '@/utils/formatDates';
 
 interface SubSharesPanelProps {
   shares: SharedCollection[];
@@ -32,13 +33,6 @@ const endsAtLabel = (expiresAt: number | undefined): string =>
         minute: '2-digit',
       })
     : '';
-
-const opensLabel = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
 
 export const SubSharesPanel: React.FC<SubSharesPanelProps> = ({
   shares,
@@ -96,7 +90,7 @@ export const SubSharesPanel: React.FC<SubSharesPanelProps> = ({
                   ? t('subShare.panel.summaryLater', {
                       boards: t('counts.boards', { count: boardCount }),
                       subs: subsLabel,
-                      from: opensLabel(share.availableFrom),
+                      from: formatWeekdayMonthDay(share.availableFrom),
                       date: endsAtLabel(share.expiresAt),
                       defaultValue:
                         '{{boards}} · {{subs}} · opens {{from}} · until {{date}}',

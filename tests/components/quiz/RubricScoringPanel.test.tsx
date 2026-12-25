@@ -82,16 +82,4 @@ describe('RubricScoringPanel evidence counts', () => {
       screen.getByRole('button', { name: /notes? as evidence for thesis/i })
     ).toHaveTextContent(/^1$/);
   });
-
-  it('renders no link at all when the parent wires no jump handler', () => {
-    render(
-      <RubricScoringPanel
-        rubric={rubric}
-        maxPoints={10}
-        onChange={vi.fn()}
-        tagCounts={{ c1: 3 }}
-      />
-    );
-    expect(screen.queryByText('3 highlights')).not.toBeInTheDocument();
-  });
 });

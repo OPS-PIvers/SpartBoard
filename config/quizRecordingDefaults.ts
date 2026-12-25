@@ -109,7 +109,7 @@ export function whiteboardUsesMic(config: RecordingConfig): boolean {
   return config.explainAloud !== false;
 }
 
-const SHAPE_KINDS: WhiteboardShapeKind[] = [
+export const SHAPE_KINDS: WhiteboardShapeKind[] = [
   'triangle',
   'rectangle',
   'circle',

@@ -34,7 +34,6 @@ interface EditorWorkspaceProps {
   contextPane: React.ReactNode;
   detailPane: React.ReactNode;
   contextPaneClassName?: string;
-  detailPaneClassName?: string;
   overlay?: React.ReactNode;
 }
 
@@ -43,7 +42,6 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   contextPane,
   detailPane,
   contextPaneClassName = 'bg-slate-50 border-r border-slate-200',
-  detailPaneClassName = 'bg-white',
   className = 'h-[85vh]',
   overlay,
   ...shellProps
@@ -68,9 +66,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
         >
           {contextPane}
         </div>
-        <div
-          className={`min-h-0 overflow-y-auto custom-scrollbar ${detailPaneClassName}`}
-        >
+        <div className="min-h-0 overflow-y-auto custom-scrollbar bg-white">
           {detailPane}
         </div>
       </div>

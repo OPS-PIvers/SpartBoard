@@ -65,8 +65,7 @@ const makeSet = (overrides: Partial<GuidedLearningSet> = {}) =>
 
 const renderEditor = (set: GuidedLearningSet | null = makeSet()) =>
   renderHook(
-    ({ existingSet }) =>
-      useGuidedLearningEditorState({ existingSet, existingMeta: null }),
+    ({ existingSet }) => useGuidedLearningEditorState({ existingSet }),
     { initialProps: { existingSet: set } }
   );
 

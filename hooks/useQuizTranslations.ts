@@ -52,7 +52,7 @@ export interface UseQuizTranslations {
   ): void;
   setReviewed(locale: string, questionId: string, reviewed: boolean): void;
   save(locale: string): Promise<void>;
-  saveAll(): Promise<void>;
+  saveAll(): Promise<string | null>;
   hasUnsavedChanges: boolean;
   staleIds(locale: string): string[];
   cap: { remaining: number; total: number } | null;
@@ -379,11 +379,12 @@ export function useQuizTranslations(
 
   const saveAll = useCallback(async () => {
     const locales = Object.keys(dirty).filter((locale) => dirty[locale]);
-    if (locales.some(fibBlankMismatch)) {
-      setError('quizTranslation.editor.fib.blankCount');
-      return;
-    }
-    await Promise.all(locales.map((locale) => enqueueSave(locale)));
+    const ready = locales.filter((locale) => !fibBlankMismatch(locale));
+    await Promise.all(ready.map((locale) => enqueueSave(locale)));
+    if (ready.length === locales.length) return null;
+    const problem = 'quizTranslation.editor.fib.blankCount';
+    setError(problem);
+    return problem;
   }, [dirty, enqueueSave, fibBlankMismatch]);
 
   const hasUnsavedChanges = Object.values(dirty).some(Boolean);

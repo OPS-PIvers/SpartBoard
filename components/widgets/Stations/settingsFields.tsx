@@ -301,6 +301,7 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
                 onDelete={() => void handleStationDelete(station.id)}
                 onMoveUp={() => handleMove(station.id, -1)}
                 onMoveDown={() => handleMove(station.id, 1)}
+                protectedImageUrls={protectedImageUrls}
               />
             ))}
           </div>

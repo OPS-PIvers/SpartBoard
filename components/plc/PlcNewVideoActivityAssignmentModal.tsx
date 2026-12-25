@@ -45,7 +45,7 @@ import { getAssignStepTitle } from '@/components/common/library/assignStepper/as
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { applyAvailability } from '@/utils/assignAvailability';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
-import { formatShortDate, isPlcSheetUrlInvalid } from './newAssignmentHelpers';
+import { isPlcSheetUrlInvalid } from './newAssignmentHelpers';
 import { useLastVideoAssignSettings } from '@/hooks/useLastVideoAssignSettings';
 import { videoRuleStepDefs } from '@/components/common/library/assignStepper/videoRuleStepDefs';
 import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
@@ -57,6 +57,7 @@ import {
 } from '@/components/common/library/assignStepper/VideoRuleStepValues';
 import { tourAttr } from '@/config/tourAnchors';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
+import { formatMonthDayYear as formatShortDate } from '@/utils/formatDates';
 
 interface PlcNewVideoActivityAssignmentModalProps {
   plc: Plc;
