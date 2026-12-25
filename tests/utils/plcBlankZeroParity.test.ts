@@ -1,0 +1,268 @@
+import { describe, expect, it } from 'vitest';
+import type { QuizQuestion, QuizResponse } from '@/types';
+import { computeQuestionStats } from '@/utils/quizQuestionStats';
+import {
+  computeAssessmentAggregate,
+  resolveGroupQuestions,
+  type CompletedResponse,
+  type ManualGrade,
+} from '@/functions/src/plcAssessmentMath';
+
+type ClientAnswer = QuizResponse['answers'][number];
+type ClientGrading = NonNullable<QuizResponse['grading']>;
+
+const RECORDING = {
+  prepSeconds: 30,
+  limitSeconds: 60,
+  prepExpiry: 'armed',
+  takeLimit: null,
+};
+
+const keyed = [
+  {
+    id: 'q1',
+    type: 'MC',
+    text: 'Pick one',
+    correctAnswer: 'a',
+    incorrectAnswers: ['b'],
+    points: 2,
+  },
+  {
+    id: 'q2',
+    type: 'FIB',
+    text: 'Two plus two?',
+    correctAnswer: '4',
+    incorrectAnswers: [],
+    points: 1,
+  },
+  {
+    id: 'q3',
+    type: 'free-response',
+    text: 'Explain.',
+    correctAnswer: '',
+    incorrectAnswers: [],
+    points: 4,
+  },
+  {
+    id: 'q4',
+    type: 'free-response',
+    text: 'Say it aloud.',
+    correctAnswer: '',
+    incorrectAnswers: [],
+    points: 4,
+    recording: RECORDING,
+  },
+  {
+    id: 'q5',
+    type: 'MC',
+    text: 'Pick and explain aloud',
+    correctAnswer: 'a',
+    incorrectAnswers: ['b'],
+    points: 2,
+    recording: RECORDING,
+  },
+];
+
+const clientQuestions = keyed.map(
+  (q) => ({ ...q, timeLimit: 0 }) as unknown as QuizQuestion
+);
+
+const groupQuestions = resolveGroupQuestions(
+  { questions: keyed },
+  keyed.map(({ id, type, text }) => ({ id, type, text }))
+);
+
+interface Case {
+  name: string;
+  answers: ClientAnswer[];
+  grading?: ClientGrading;
+  servedQuestionIds?: string[];
+}
+
+const given = (questionId: string, answer: string): ClientAnswer => ({
+  questionId,
+  answer,
+  answeredAt: 1,
+});
+
+const skipped = (
+  questionId: string,
+  unresponded: NonNullable<ClientAnswer['unresponded']>
+): ClientAnswer => ({ questionId, answer: '', answeredAt: 1, unresponded });
+
+const mark = (pointsAwarded: number): ClientGrading[string] => ({
+  pointsAwarded,
+  gradedBy: 't1',
+  gradedAt: 1,
+});
+
+const cases: Case[] = [
+  {
+    name: 'answered right',
+    answers: [
+      given('q1', 'a'),
+      given('q2', '4'),
+      given('q3', 'Because'),
+      given('q4', 'Spoken'),
+      given('q5', 'a'),
+    ],
+    grading: { q3: mark(4), q4: mark(4) },
+  },
+  {
+    name: 'answered wrong with a written answer waiting',
+    answers: [given('q1', 'b'), given('q2', '5'), given('q3', 'Maybe')],
+  },
+  {
+    name: 'passed and timed out',
+    answers: [
+      skipped('q1', 'passed'),
+      skipped('q2', 'expired'),
+      skipped('q3', 'passed'),
+    ],
+  },
+  {
+    name: 'left out entirely, written blank hand-scored',
+    answers: [given('q1', 'a')],
+    grading: { q3: mark(2) },
+  },
+  {
+    name: 'submitted an empty answer',
+    answers: [given('q1', 'a'), given('q2', '')],
+  },
+  {
+    name: 'never opened',
+    answers: [
+      skipped('q1', 'abandoned'),
+      skipped('q2', 'abandoned'),
+      skipped('q3', 'abandoned'),
+    ],
+  },
+  {
+    name: 'unclear paper bubble',
+    answers: [skipped('q1', 'paper-unclear'), given('q2', '4')],
+  },
+  {
+    name: 'not served',
+    answers: [given('q2', '4')],
+    servedQuestionIds: ['q2', 'q3'],
+  },
+  {
+    name: 'blank with a kept override',
+    answers: [skipped('q1', 'passed'), given('q2', '4')],
+    grading: { q1: { ...mark(2), override: true } },
+  },
+  {
+    name: 'excused written blank',
+    answers: [given('q1', 'a')],
+    grading: {
+      q4: { ...mark(0), excused: true },
+      q5: { ...mark(0), excused: true },
+    },
+  },
+];
+
+const clientResponse = (c: Case, i: number): QuizResponse =>
+  ({
+    studentUid: `s${i}`,
+    _responseKey: `s${i}`,
+    status: 'completed',
+    submittedAt: 1,
+    tabSwitchWarnings: 0,
+    answers: c.answers,
+    ...(c.grading ? { grading: c.grading } : {}),
+    ...(c.servedQuestionIds ? { servedQuestionIds: c.servedQuestionIds } : {}),
+  }) as unknown as QuizResponse;
+
+const serverResponse = (c: Case, i: number): CompletedResponse => {
+  const manualGrades: Record<string, ManualGrade> = {};
+  const excusedQuestionIds: string[] = [];
+  for (const [id, g] of Object.entries(c.grading ?? {})) {
+    if (g.excused) {
+      excusedQuestionIds.push(id);
+      continue;
+    }
+    manualGrades[id] = g.override
+      ? {
+          pointsAwarded: g.pointsAwarded,
+          scoredCriterionIds: [],
+          override: true,
+        }
+      : { pointsAwarded: g.pointsAwarded, scoredCriterionIds: [] };
+  }
+  return {
+    studentUid: `s${i}`,
+    score: null,
+    answers: c.answers.map((a) => ({
+      questionId: a.questionId,
+      answer: a.answer,
+      answeredAt: a.answeredAt,
+      unresponded: a.unresponded,
+    })),
+    ...(c.grading ? { manualGrades } : {}),
+    ...(excusedQuestionIds.length > 0 ? { excusedQuestionIds } : {}),
+    ...(c.servedQuestionIds ? { servedQuestionIds: c.servedQuestionIds } : {}),
+  };
+};
+
+const compare = (picked: Case[]) => {
+  const client = computeQuestionStats(
+    clientQuestions,
+    picked.map(clientResponse)
+  );
+  const server = computeAssessmentAggregate({
+    assessmentId: 'a1',
+    title: 'Parity',
+    kind: 'quiz',
+    groupQuestions,
+    sessions: [
+      {
+        id: 's1',
+        teacherUid: 't1',
+        teacherName: 'T',
+        publicQuestions: keyed.map(({ id, type, text }) => ({
+          id,
+          type,
+          text,
+        })),
+        responses: picked.map(serverResponse),
+        scorePublishedAt: null,
+      },
+    ],
+  });
+  for (const row of server.perQuestion) {
+    const stat = client.get(row.questionId);
+    if (!stat) throw new Error(`no client stat for ${row.questionId}`);
+    if (row.questionId === 'q3' || row.questionId === 'q4') {
+      expect(row.graded).toBe(stat.graded);
+      expect(row.correctPercent).toBe(stat.averagePct ?? 0);
+    } else {
+      expect(row.graded).toBe(stat.autoTotal);
+      expect(row.correct).toBe(stat.correct);
+      expect(row.correctPercent).toBe(
+        stat.autoTotal > 0
+          ? Math.round((stat.correct / stat.autoTotal) * 100)
+          : 0
+      );
+    }
+  }
+  return server;
+};
+
+describe('PLC question results match the quiz results for blank answers', () => {
+  it.each(cases)('$name', (c) => {
+    compare([c]);
+  });
+
+  it('agrees across a whole class', () => {
+    const server = compare(cases);
+    expect(server.perQuestion[0]).toMatchObject({ graded: 7, correct: 5 });
+    expect(server.perQuestion[3]).toMatchObject({
+      graded: 1,
+      correctPercent: 100,
+    });
+    expect(server.perQuestion[4]).toMatchObject({
+      graded: 7,
+      correctPercent: 14,
+    });
+  });
+});
