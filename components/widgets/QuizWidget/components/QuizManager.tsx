@@ -1,3 +1,4 @@
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import {
   EMPTY_ASSIGN_PASSWORDS,
   hasAssignPasswords,
@@ -1408,21 +1409,18 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   const buildArchiveActionsRaw = (
     a: QuizAssignment,
     mode: 'active' | 'archive'
-  ): {
-    primary: {
-      label: string;
-      icon: React.ComponentType<{ size?: number; className?: string }>;
-      onClick: () => void;
-      badgeCount?: number;
-      badgeAriaLabel?: string;
-      anchor?: TourAnchorAttrs;
-    } | null;
-    secondaries: LibraryMenuAction[];
-    open?: () => void;
-  } => {
+  ): QuizArchiveActions => {
     const isActive = a.status === 'active';
     const urlLive = a.status !== 'inactive';
     const assignmentIsViewOnly = a.mode === 'view-only';
+    const openRow = (live: boolean) =>
+      assignmentRowOpen(
+        { live, viewOnly: assignmentIsViewOnly },
+        {
+          monitor: onArchiveMonitor && (() => void onArchiveMonitor(a)),
+          results: onArchiveResults && (() => onArchiveResults(a)),
+        }
+      );
 
     const secondaries: LibraryMenuAction[] = [];
     const resultsAction = (x: QuizAssignment): LibraryMenuAction => ({
@@ -1537,7 +1535,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       if (onPrintPaperCopies)
         secondaries.push(printCopiesAction(a, onPrintPaperCopies));
       secondaries.push(resultsAction(a), endAction(a), deleteAction(a));
-      return { primary, secondaries, open: resultsAction(a).onClick };
+      return { primary, secondaries, open: openRow(false) };
     }
 
     if (mode === 'active') {
@@ -1666,7 +1664,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       return {
         primary,
         secondaries: secondaries.filter((m) => m.label !== primary.label),
-        open: () => void (isActive ? onArchiveMonitor : onArchiveResults)?.(a),
+        open: openRow(isActive),
       };
     }
 
@@ -1784,7 +1782,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     return {
       primary,
       secondaries: secondaries.filter((m) => m.label !== primary.label),
-      open: primary.onClick,
+      open: openRow(false),
     };
   };
 
@@ -3168,18 +3166,7 @@ const AssignmentsList: React.FC<{
   buildActions: (
     a: QuizAssignment,
     mode: 'active' | 'archive'
-  ) => {
-    primary: {
-      label: string;
-      icon: React.ComponentType<{ size?: number; className?: string }>;
-      onClick: () => void;
-      badgeCount?: number;
-      badgeAriaLabel?: string;
-      anchor?: TourAnchorAttrs;
-    } | null;
-    secondaries: LibraryMenuAction[];
-    open?: () => void;
-  };
+  ) => QuizArchiveActions;
   syncedGroups?: Map<string, SyncedQuizGroup>;
   quizUpdatedAtById?: ReadonlyMap<string, number>;
   onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
@@ -3258,18 +3245,7 @@ interface QuizArchiveRowProps {
   buildActions: (
     a: QuizAssignment,
     mode: 'active' | 'archive'
-  ) => {
-    primary: {
-      label: string;
-      icon: React.ComponentType<{ size?: number; className?: string }>;
-      onClick: () => void;
-      badgeCount?: number;
-      badgeAriaLabel?: string;
-      anchor?: TourAnchorAttrs;
-    } | null;
-    secondaries: LibraryMenuAction[];
-    open?: () => void;
-  };
+  ) => QuizArchiveActions;
   syncedGroups?: Map<string, SyncedQuizGroup>;
   quizUpdatedAtById?: ReadonlyMap<string, number>;
   onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
@@ -3547,3 +3523,16 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
 };
 
 export type { LibraryBadgeTone };
+
+interface QuizArchiveActions {
+  primary: {
+    label: string;
+    icon: React.ComponentType<{ size?: number; className?: string }>;
+    onClick: () => void;
+    badgeCount?: number;
+    badgeAriaLabel?: string;
+    anchor?: TourAnchorAttrs;
+  } | null;
+  secondaries: LibraryMenuAction[];
+  open?: () => void;
+}

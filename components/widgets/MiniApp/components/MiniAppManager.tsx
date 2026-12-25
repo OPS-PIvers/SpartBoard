@@ -1,3 +1,4 @@
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -1303,11 +1304,10 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                     }
               }
               secondaryActions={assignmentSecondary(a, 'active')}
-              onOpen={
-                a.mode !== 'view-only' && onArchiveMonitor
-                  ? () => onArchiveMonitor(a)
-                  : undefined
-              }
+              onOpen={assignmentRowOpen(
+                { live: true, viewOnly: a.mode === 'view-only' },
+                { monitor: onArchiveMonitor && (() => onArchiveMonitor(a)) }
+              )}
               tourIndex={index}
               aligned={aligned}
               classNamesFor={assignmentClassNames}
@@ -1362,11 +1362,10 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                         }
                 }
                 secondaryActions={assignmentSecondary(a, 'archive')}
-                onOpen={
-                  !archiveIsViewOnly && onArchiveResults
-                    ? () => onArchiveResults(a)
-                    : undefined
-                }
+                onOpen={assignmentRowOpen(
+                  { live: false, viewOnly: archiveIsViewOnly },
+                  { results: onArchiveResults && (() => onArchiveResults(a)) }
+                )}
                 tourIndex={index}
                 aligned={aligned}
                 classNamesFor={assignmentClassNames}

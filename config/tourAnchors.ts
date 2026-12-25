@@ -6375,6 +6375,7 @@ export const TOUR_ANCHORS = {
   'quiz-monitor.student-name': {
     label: 'Student name in the Quiz monitor roster, which opens Live view',
     perField: true,
+    persists: true,
     rows: true,
     rowList: 'quiz-monitor-roster',
   },
@@ -22099,6 +22100,7 @@ export const TOUR_ANCHORS = {
   'writing-monitor.student-name': {
     label: 'Student name in the Writing monitor, which opens Live view',
     perField: true,
+    persists: true,
   },
   'writing-live-view.previous': {
     label: 'Previous student button in Writing Live view',

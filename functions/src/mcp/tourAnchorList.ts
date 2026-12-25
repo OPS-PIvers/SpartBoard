@@ -26301,6 +26301,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "quiz-monitor.student-name",
     "label": "Student name in the Quiz monitor roster, which opens Live view",
     "scope": "field",
+    "persists": true,
     "row_wildcard": true,
     "row_list": "quiz-monitor-roster",
     "routes": [
@@ -93510,6 +93511,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "writing-monitor.student-name",
     "label": "Student name in the Writing monitor, which opens Live view",
     "scope": "field",
+    "persists": true,
     "routes": [
       {
         "surface": "widgets.writing.monitor",

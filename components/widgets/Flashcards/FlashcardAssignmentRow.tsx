@@ -26,6 +26,7 @@ import {
   flashcardAssignmentSubtitle,
 } from './utils/flashcardAssignmentRow';
 import { AssignmentArchiveCard } from '@/components/common/library';
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
 import { pickedStudents } from '@/utils/assignedStudents';
 import type { LibraryMenuAction } from '@/components/common/library';
@@ -258,9 +259,10 @@ export const FlashcardAssignmentRow: React.FC<FlashcardAssignmentRowProps> = ({
       meta={meta}
       primaryAction={primary}
       secondaryActions={secondaries.filter((m) => m.label !== primary.label)}
-      onOpen={() =>
-        mode === 'active' && !paused ? onMonitor(a) : onResults(a)
-      }
+      onOpen={assignmentRowOpen(
+        { live: mode === 'active' && !paused },
+        { monitor: () => onMonitor(a), results: () => onResults(a) }
+      )}
     />
   );
 };

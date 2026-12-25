@@ -1,3 +1,4 @@
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -400,13 +401,14 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
       secondaryActions={secondaryActions}
       tourIndex={tourIndex}
       tourWidgetType="video-activity"
-      onOpen={
-        assignmentIsViewOnly
-          ? undefined
-          : isLiveActive && onArchiveMonitor
-            ? () => void onArchiveMonitor(assignment)
-            : onArchiveResults && (() => onArchiveResults(assignment))
-      }
+      onOpen={assignmentRowOpen(
+        { live: isLiveActive, viewOnly: assignmentIsViewOnly },
+        {
+          monitor:
+            onArchiveMonitor && (() => void onArchiveMonitor(assignment)),
+          results: onArchiveResults && (() => onArchiveResults(assignment)),
+        }
+      )}
     />
   );
 };

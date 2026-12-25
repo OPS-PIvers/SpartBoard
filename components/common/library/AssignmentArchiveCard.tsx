@@ -12,7 +12,7 @@ const ROW_OPEN_STRETCH =
   "after:absolute after:inset-0 after:rounded-lg after:content-['']";
 
 const ROW_OPEN_INNER_CONTROLS =
-  '[&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10';
+  '[&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10 [&_[title]]:relative [&_[title]]:z-10';
 
 const titleStyle: React.CSSProperties = {
   fontSize: 'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
@@ -67,11 +67,11 @@ export function AssignmentArchiveCard<TAssignment>({
                     tourRowKey
                   )
                 : {})}
-              className={`block w-full max-w-full text-left font-bold truncate rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${titleClass} ${ROW_OPEN_STRETCH}`}
+              className={`block w-full max-w-full text-left font-bold rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${titleClass} ${ROW_OPEN_STRETCH}`}
               style={titleStyle}
               title={title}
             >
-              {title}
+              <span className="relative z-20 block truncate">{title}</span>
             </button>
           ) : (
             <div

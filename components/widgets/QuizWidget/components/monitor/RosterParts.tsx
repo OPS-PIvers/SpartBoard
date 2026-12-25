@@ -248,7 +248,6 @@ export const RosterRow: React.FC<{
   expand,
   onOpen,
 }) => {
-  const opens = !!onOpen && !expand;
   const nameText = (
     <p
       className={`font-sans font-medium ${wrapName ? 'min-w-0 wrap-break-word' : 'truncate'} ${muted ? 'text-brand-gray-primary' : 'text-brand-gray-dark'}`}
@@ -270,7 +269,7 @@ export const RosterRow: React.FC<{
           onClick={onOpen.onClick}
           title={onOpen.title}
           {...onOpen.anchor}
-          className="min-w-0 text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary after:absolute after:inset-0 after:rounded-lg after:content-['']"
+          className="min-w-0 text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary hover:underline"
         >
           {nameText}
         </button>
@@ -307,7 +306,7 @@ export const RosterRow: React.FC<{
         </div>
       )}
       <div
-        className={`flex items-center shrink-0 ${opens ? 'relative z-10' : ''}`}
+        className="flex items-center shrink-0"
         style={{ gap: 'min(6px, 1.5cqmin)' }}
       >
         {children}
@@ -318,7 +317,7 @@ export const RosterRow: React.FC<{
     return (
       <div
         {...rowAttrs}
-        className={`flex items-center justify-between rounded-lg border ${opens ? 'relative cursor-pointer' : ''} ${expand?.open ? 'border-brand-blue-light' : 'border-brand-gray-lightest'} ${tint}`}
+        className={`flex items-center justify-between rounded-lg border ${expand?.open ? 'border-brand-blue-light' : 'border-brand-gray-lightest'} ${tint}`}
         style={rowPadding}
       >
         {line}
@@ -330,7 +329,7 @@ export const RosterRow: React.FC<{
     >
       <div
         {...rowAttrs}
-        className={`flex items-center justify-between ${opens ? 'relative cursor-pointer' : ''}`}
+        className="flex items-center justify-between"
         style={rowPadding}
       >
         {line}

@@ -18,11 +18,11 @@ const renderRow = (props: Partial<React.ComponentProps<typeof RosterRow>>) => {
 };
 
 describe('RosterRow onOpen', () => {
-  it('opens from a click on the row', async () => {
+  it('opens from a click on the student name only', async () => {
     const onClick = vi.fn();
     renderRow({ onOpen: { onClick, title: 'Live view', anchor } });
     const open = screen.getByRole('button', { name: 'Ada Lovelace' });
-    expect(open.className).toContain('after:inset-0');
+    expect(open.className).not.toContain('after:');
     expect(open).toHaveAttribute('data-tour', anchor['data-tour']);
     await userEvent.click(open);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -42,9 +42,18 @@ describe('RosterRow onOpen', () => {
       onOpen: { onClick, title: 'Live view', anchor },
     });
     const pause = screen.getByRole('button', { name: 'Pause' });
-    expect(pause.parentElement?.className).toContain('z-10');
     await userEvent.click(pause);
     expect(onPause).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('leaves the rest of the row unclickable, so a near miss on Pause opens nothing', async () => {
+    const onClick = vi.fn();
+    renderRow({ onOpen: { onClick, title: 'Live view', anchor } });
+    const row = screen
+      .getByRole('button', { name: 'Pause' })
+      .closest('.justify-between') as HTMLElement;
+    await userEvent.click(row);
     expect(onClick).not.toHaveBeenCalled();
   });
 
