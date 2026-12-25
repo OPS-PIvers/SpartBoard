@@ -690,7 +690,8 @@ export const useFirestore = (
         dashboards: Dashboard[],
         hasPendingWrites: boolean,
         pendingDashboardIds?: ReadonlySet<string>
-      ) => void
+      ) => void,
+      onError?: () => void
     ) => {
       if (isAuthBypass) {
         const unsubscribe = mockStore.addListener(callback);
@@ -714,6 +715,12 @@ export const useFirestore = (
               .map((d) => d.id)
           );
           callback(dashboards, snapshot.metadata.hasPendingWrites, pendingIds);
+        },
+        (error) => {
+          logError('useFirestore.subscribeToDashboards', error, {
+            code: error.code,
+          });
+          onError?.();
         }
       );
     },
