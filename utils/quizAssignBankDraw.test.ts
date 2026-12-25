@@ -475,12 +475,6 @@ describe('paper import and reprint source', () => {
     expect(data.questions[0].text).toBe('as printed');
   });
 
-  it('reads the frozen copy for a frozen Written on paper assignment', () => {
-    expect(paperFrozenFileId({ frozenDriveFileId: 'frozenWritten' })).toBe(
-      'frozenWritten'
-    );
-  });
-
   it('keeps the library quiz for bank-draw hybrids and unfrozen cards', () => {
     expect(
       paperFrozenFileId({

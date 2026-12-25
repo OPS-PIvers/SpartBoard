@@ -3096,17 +3096,15 @@ const LibraryTabContent: React.FC<{
         )}
 
         {selectionMode && selection.count > 0 && (
-          <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-            <BulkActionBar
-              count={selection.count}
-              onClear={() => selection.clear()}
-              actions={extraBulkActions}
-              folders={folders}
-              onMove={onBulkMove}
-              onDelete={onBulkDelete}
-              busy={bulkBusy}
-            />
-          </div>
+          <BulkActionBar
+            count={selection.count}
+            onClear={() => selection.clear()}
+            actions={extraBulkActions}
+            folders={folders}
+            onMove={onBulkMove}
+            onDelete={onBulkDelete}
+            busy={bulkBusy}
+          />
         )}
 
         <LibraryGrid<QuizMetadata>

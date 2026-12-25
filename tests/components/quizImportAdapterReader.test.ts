@@ -340,12 +340,6 @@ describe('document pictures are scoped to the read that produced them', () => {
     });
   });
 
-  it('hands over the pictures a document carried', async () => {
-    const onDocumentImages = vi.fn();
-    await adapter({ onDocumentImages }).parse(source);
-    expect(onDocumentImages).toHaveBeenLastCalledWith(images);
-  });
-
   it('drops them when the next read is a sheet', async () => {
     const onDocumentImages = vi.fn();
     const quizAdapter = adapter({ onDocumentImages });

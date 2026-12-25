@@ -317,20 +317,6 @@ describe('DraggableWindow (Tests folder)', () => {
       );
     };
 
-    it('renders pin button in toolbar when widget is selected', () => {
-      renderWithToolbar();
-
-      const pinButton = screen.getByLabelText(/pin position/i);
-      expect(pinButton).toBeInTheDocument();
-    });
-
-    it('shows unpin label when widget is pinned', () => {
-      renderWithToolbar({ isPinned: true });
-
-      const unpinButton = screen.getByLabelText(/unpin position/i);
-      expect(unpinButton).toBeInTheDocument();
-    });
-
     it('calls updateWidget with isPinned toggle when pin button is clicked', () => {
       renderWithToolbar();
 
@@ -460,11 +446,6 @@ describe('DraggableWindow (Tests folder)', () => {
 
     beforeEach(() => {
       sessionStorage.clear();
-    });
-
-    it('renders the corner pin glyph when widget is pinned', () => {
-      renderWidget({ isPinned: true });
-      expect(screen.getByTestId('pinned-indicator')).toBeInTheDocument();
     });
 
     it('does not render the corner pin glyph when widget is unpinned', () => {

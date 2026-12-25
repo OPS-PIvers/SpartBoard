@@ -114,7 +114,7 @@ import { LEGACY_TOOL_FEATURES } from '@/config/featureDefaults';
 import {
   TOUR_DOCK_EVENT,
   type TourDockRequest,
-} from '@/components/tours/tourPrerequisites';
+} from '@/components/tours/tourState';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SPECIAL_DOCK_TOOLS = new Set<string>([

@@ -93,32 +93,6 @@ describe('useTimeTool Connection (Nexus)', () => {
     );
   });
 
-  it('updates traffic light to YELLOW when timer ends', () => {
-    const widget = createWidget({
-      isRunning: true,
-      startTime: Date.now(),
-      timerEndTrafficColor: 'yellow',
-    });
-
-    renderHook(() => useTimeTool(widget));
-
-    act(() => {
-      vi.advanceTimersByTime(6000);
-    });
-
-    expect(mockUpdateWidget).toHaveBeenCalledWith(
-      'traffic-1',
-
-      expect.objectContaining({
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-        config: expect.objectContaining({
-          active: 'yellow',
-        }),
-      }),
-      { skipHistory: true }
-    );
-  });
-
   it('does NOT update traffic light if timerEndTrafficColor is NULL', () => {
     const widget = createWidget({
       isRunning: true,

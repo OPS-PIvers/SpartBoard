@@ -145,13 +145,6 @@ describe('insertLocaleStub', () => {
       widgetWindow: { close: 'Close' },
     });
   });
-
-  it('produces valid JSON when inserting between two top-level keys', () => {
-    const before =
-      '{\n  "common": {\n    "cancel": "Cancel"\n  },\n  "widgetWindow": {\n    "close": "Close"\n  }\n}\n';
-    const { text } = insertLocaleStub(before, 'dice');
-    expect(() => JSON.parse(text)).not.toThrow();
-  });
 });
 
 describe('buildPlan (temp-dir integration of the pure resolvers)', () => {

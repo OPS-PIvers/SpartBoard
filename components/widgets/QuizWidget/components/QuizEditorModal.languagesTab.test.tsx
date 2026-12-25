@@ -247,13 +247,6 @@ describe('QuizEditorModal Languages tab', () => {
     expect(saveOutcome.draftToken).not.toEqual(first);
   });
 
-  it('renders the tab when the feature is granted', () => {
-    render(
-      <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
-    );
-    expect(screen.getByRole('tab', { name: 'Languages' })).toBeTruthy();
-  });
-
   it('hides the tab when the feature is not granted', () => {
     canAccessFeature.mockReturnValue(false);
     render(

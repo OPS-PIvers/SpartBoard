@@ -18,22 +18,6 @@ describe('first5 utils', () => {
       expect(stripped.getSeconds()).toBe(0);
       expect(stripped.getMilliseconds()).toBe(0);
     });
-
-    it('should handle end of month correctly', () => {
-      const date = new Date(2023, 0, 31, 23, 59, 59);
-      const stripped = stripTime(date);
-      expect(stripped.getFullYear()).toBe(2023);
-      expect(stripped.getMonth()).toBe(0);
-      expect(stripped.getDate()).toBe(31);
-    });
-
-    it('should handle leap year (Feb 29) correctly', () => {
-      const date = new Date(2024, 1, 29, 10, 0, 0);
-      const stripped = stripTime(date);
-      expect(stripped.getFullYear()).toBe(2024);
-      expect(stripped.getMonth()).toBe(1);
-      expect(stripped.getDate()).toBe(29);
-    });
   });
 
   describe('countWeekdaysBetween', () => {

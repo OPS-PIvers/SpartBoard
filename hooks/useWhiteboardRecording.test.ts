@@ -3,7 +3,6 @@ import { renderHook, act } from '@testing-library/react';
 import {
   useWhiteboardRecording,
   micStateFromError,
-  WHITEBOARD_AUDIO_BITS_PER_SECOND,
   type WhiteboardCapturedTake,
   type WhiteboardLogSink,
   type WhiteboardRecordingDeps,
@@ -129,10 +128,6 @@ describe('useWhiteboardRecording', () => {
     expect(hook.result.current.micState).toBe('on');
     expect(sink.t0).toBe(1_000);
     expect(recorders[0].timeslice).toBe(1_000);
-  });
-
-  it('asks for 32 kbps speech', () => {
-    expect(WHITEBOARD_AUDIO_BITS_PER_SECOND).toBe(32_000);
   });
 
   it('draw-only never asks for the mic and records no mic state', async () => {

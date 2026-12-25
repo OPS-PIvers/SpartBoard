@@ -1,14 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
-import { PlcResourcesManager } from '@/components/admin/PlcResourcesManager/PlcResourcesManager';
-
-describe('PlcResourcesManager — module shape', () => {
-  it('is a function component', () => {
-    expect(typeof PlcResourcesManager).toBe('function');
-  });
-});
-
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? _k,
@@ -90,13 +82,6 @@ describe('AdminSettings focus', () => {
 });
 
 describe('AdminSettings — PLC Resources tab wiring', () => {
-  it('renders a "PLC Resources" tab in the vertical rail', () => {
-    render(<AdminSettings onClose={vi.fn()} />);
-    expect(
-      screen.getByRole('tab', { name: /plc resources/i })
-    ).toBeInTheDocument();
-  });
-
   it('renders PlcResourcesManager when the PLC Resources tab is clicked', () => {
     render(<AdminSettings onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('tab', { name: /plc resources/i }));

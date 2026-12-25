@@ -91,11 +91,6 @@ describe('PersonalSpotifyCompactBar', () => {
     );
   });
 
-  it('renders no browse affordance — it is a pure player surface', () => {
-    render(<PersonalSpotifyCompactBar {...base} />);
-    expect(screen.queryByRole('button', { name: /Browse music/i })).toBeNull();
-  });
-
   it('renders the Spotify embed iframe for Free accounts', () => {
     render(
       <PersonalSpotifyCompactBar

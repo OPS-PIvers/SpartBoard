@@ -1,10 +1,7 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
   assertFails,
   assertSucceeds,
-  initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
@@ -17,11 +14,8 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-security-batch-4b';
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 const TEACHER_UID = 'teacher-4b';
 const TEACHER_EMAIL = 'teacher4b@orono.k12.mn.us';
 const COTEACHER_EMAIL = 'coteacher4b@orono.k12.mn.us';
@@ -86,10 +80,7 @@ const seed = (path: string, data: Record<string, unknown>) =>
   });
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: { rules: readFileSync(RULES_PATH, 'utf8') },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

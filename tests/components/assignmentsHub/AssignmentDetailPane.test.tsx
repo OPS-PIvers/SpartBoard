@@ -650,6 +650,9 @@ describe('AssignmentDetailPane — pseudonym loading state', () => {
     const { container } = render(<AssignmentDetailPane row={makeRow()} />);
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByText('Not started')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: makeRow().title })
+    ).toBeInTheDocument();
     expect(screen.queryByText('Student')).not.toBeInTheDocument();
   });
 

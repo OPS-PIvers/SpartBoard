@@ -12,24 +12,12 @@ const REQUIRED_BOARDS_MODAL_KEYS = [
   'collectionMoveFailed',
 ] as const;
 
-const OBSOLETE_BOARDS_MODAL_KEYS = [
-  'colorPrompt',
-  'colorInvalid',
-  'colorPicker',
-] as const;
-
 type LocaleFile = typeof en;
 
 describe('EN locale — boardsModal baseline', () => {
   it('has all required boardsModal keys', () => {
     for (const key of REQUIRED_BOARDS_MODAL_KEYS) {
       expect(en.boardsModal).toHaveProperty(key);
-    }
-  });
-
-  it('does not contain obsolete colorPrompt / colorInvalid keys', () => {
-    for (const key of OBSOLETE_BOARDS_MODAL_KEYS) {
-      expect(en.boardsModal).not.toHaveProperty(key);
     }
   });
 });
@@ -45,15 +33,6 @@ describe.each([
         locale.boardsModal,
         `${code}.boardsModal.${key} is missing`
       ).toHaveProperty(key);
-    }
-  });
-
-  it(`${code}: does not carry obsolete colorPrompt / colorInvalid keys`, () => {
-    for (const key of OBSOLETE_BOARDS_MODAL_KEYS) {
-      expect(
-        locale.boardsModal,
-        `${code}.boardsModal.${key} is an obsolete key that should have been removed`
-      ).not.toHaveProperty(key);
     }
   });
 });

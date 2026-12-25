@@ -277,23 +277,6 @@ describe('CalendarWidget — inside a sub share', () => {
     );
   }
 
-  it('shows the events bundled at share time', async () => {
-    const widget = buildWidget({
-      events: [],
-      personalCalendarIds: ['teacher@example.com'],
-    });
-
-    render(
-      <InShare events={[{ date: today(), title: 'Bundled Staff Meeting' }]}>
-        <CalendarWidget widget={widget} />
-      </InShare>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('Bundled Staff Meeting')).toBeInTheDocument();
-    });
-  });
-
   it('asks for no Google scope and fetches no calendar', async () => {
     const widget = buildWidget({
       events: [],

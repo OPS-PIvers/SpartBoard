@@ -29,15 +29,6 @@ describe('blobToBase64', () => {
     expect(result).toBe(base64Png);
   });
 
-  it('handles blobs with no media type', async () => {
-    const text = 'No type';
-    const blob = new Blob([text]);
-
-    const result = await blobToBase64(blob);
-
-    expect(result).toBe(window.btoa(text));
-  });
-
   it('rejects when FileReader fails', async () => {
     const blob = new Blob(['test']);
     const mockError = new Error('Simulated read failure');

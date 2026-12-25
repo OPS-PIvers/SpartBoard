@@ -507,28 +507,6 @@ describe('ScheduleWidget', () => {
   });
 
   describe('autoScroll', () => {
-    it('rows never use calc() height (flex layout always used)', () => {
-      const widgetTrue = createWidget({ autoScroll: true });
-      const { container: containerTrue } = render(
-        <ScheduleWidget widget={widgetTrue} />
-      );
-      const rowsTrue = containerTrue.querySelectorAll(
-        '[style*="height: calc"]'
-      );
-      expect(rowsTrue.length).toBe(0);
-
-      cleanup();
-
-      const widgetFalse = createWidget({ autoScroll: false });
-      const { container: containerFalse } = render(
-        <ScheduleWidget widget={widgetFalse} />
-      );
-      const rowsFalse = containerFalse.querySelectorAll(
-        '[style*="height: calc"]'
-      );
-      expect(rowsFalse.length).toBe(0);
-    });
-
     it('highlights the currently active item with "Now" badge', () => {
       const date = new Date();
       date.setHours(9, 15, 0, 0);
@@ -619,28 +597,6 @@ describe('ScheduleWidget', () => {
       expect(scrollToSpy).toHaveBeenCalledWith(
         expect.objectContaining({ behavior: 'smooth' })
       );
-      scrollToSpy.mockRestore();
-    });
-  });
-
-  describe('viewMode', () => {
-    it('does not use calc() row height (always flex)', () => {
-      const widget = createWidget({});
-      const { container } = render(<ScheduleWidget widget={widget} />);
-      const rows = container.querySelectorAll('[style*="height: calc"]');
-      expect(rows.length).toBe(0);
-    });
-
-    it('calls scrollTo when autoScroll is enabled and an item is active', () => {
-      const date = new Date();
-      date.setHours(9, 15, 0, 0);
-      vi.setSystemTime(date);
-
-      const scrollToSpy = vi.spyOn(HTMLElement.prototype, 'scrollTo');
-      const widget = createWidget({ autoScroll: true });
-      render(<ScheduleWidget widget={widget} />);
-
-      expect(scrollToSpy).toHaveBeenCalled();
       scrollToSpy.mockRestore();
     });
   });

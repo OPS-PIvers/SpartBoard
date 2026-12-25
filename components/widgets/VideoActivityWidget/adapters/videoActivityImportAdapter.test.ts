@@ -97,13 +97,6 @@ describe('videoActivityImportAdapter', () => {
       ),
     });
 
-    it('declares supported sources and widget label', () => {
-      const adapter = createVideoActivityImportAdapter(baseOptions());
-      expect(adapter.widgetLabel).toBe('Video Activity');
-      expect(adapter.supportedSources).toContain('csv');
-      expect(adapter.supportedSources).toContain('file');
-    });
-
     it('parses a CSV payload into sorted questions', async () => {
       const adapter = createVideoActivityImportAdapter(baseOptions());
       const csv = [

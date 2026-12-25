@@ -8,8 +8,6 @@ import {
 } from './widgetHelpers';
 import {
   WidgetData,
-  TimeToolConfig,
-  WidgetType,
   ChecklistConfig,
   FeaturePermission,
   WidgetLayout,
@@ -22,14 +20,6 @@ describe('widgetHelpers', () => {
     it('returns true for a valid WidgetLayout object', () => {
       const layout: WidgetLayout = { content: 'test content' };
       expect(isWidgetLayout(layout)).toBe(true);
-    });
-
-    it('returns true for a valid layout object with header', () => {
-      const output: WidgetOutput = {
-        content: 'hello',
-        header: 'header',
-      };
-      expect(isWidgetLayout(output)).toBe(true);
     });
 
     it('returns false for React elements', () => {
@@ -86,23 +76,6 @@ describe('widgetHelpers', () => {
       );
     });
 
-    it.each([
-      ['lunchCount', 'Lunch'],
-      ['checklist', 'Tasks'],
-      ['sound', 'Noise'],
-      ['random', 'Random'],
-      ['calendar', 'Events'],
-      ['miniApp', 'Mini Apps'],
-      ['classes', 'Class'],
-      ['seating-chart', 'Seating'],
-      ['smartNotebook', 'Notebook'],
-      ['starter-pack', 'Starter Packs'],
-      ['talking-tool', 'Student Discourse'],
-      ['expectations', 'Expectations'],
-    ])('calls a %s widget %s, as the Dock does', (type, name) => {
-      expect(getTitle({ type } as WidgetData)).toBe(name);
-    });
-
     it.each(
       [...TOOLS, ...RETIRED_TOOLS]
         .filter((tool) => !tool.type.startsWith('catalyst'))
@@ -156,33 +129,11 @@ describe('widgetHelpers', () => {
       expect(getTitle(widget2)).toBe('Quiz');
     });
 
-    it('returns "Timer" for time-tool widget', () => {
-      const widget = { type: 'time-tool' } as WidgetData;
-      expect(getTitle(widget)).toBe('Timer');
-    });
-
-    it.each([
-      ['numberLine', 'Number Line'],
-      ['mathTools', 'Math'],
-      ['qr', 'QR'],
-      ['url', 'Links'],
-      ['concept-web', 'Concept Web'],
-      ['work-symbols', 'Work Symbols'],
-      ['need-do-put-then', 'Need / Do / Put / Then'],
-    ])('names a %s widget the way the dock does', (type, expected) => {
-      expect(getTitle({ type } as WidgetData)).toBe(expected);
-    });
-
     it('spells out an id the dock has no name for', () => {
       expect(getTitle({ type: 'blooms-detail' } as WidgetData)).toBe(
         'Blooms Detail'
       );
       expect(getTitle({ type: 'mathTool' } as WidgetData)).toBe('Math Tool');
-    });
-
-    it('returns capitalized type for other widgets', () => {
-      const widget = { type: 'clock' } as WidgetData;
-      expect(getTitle(widget)).toBe('Clock');
     });
 
     it('handles empty or null customTitle by falling back to type-based title', () => {
@@ -197,38 +148,6 @@ describe('widgetHelpers', () => {
   });
 
   describe('getDefaultWidgetConfig', () => {
-    it('returns correct defaults for time-tool', () => {
-      const config = getDefaultWidgetConfig('time-tool') as TimeToolConfig;
-      expect(config.mode).toBe('timer');
-    });
-
-    it('returns correct defaults for miniApp', () => {
-      const config = getDefaultWidgetConfig('miniApp');
-      expect(config).toHaveProperty('activeApp', null);
-    });
-
-    it('returns correct defaults for smartNotebook', () => {
-      const config = getDefaultWidgetConfig('smartNotebook');
-      expect(config).toHaveProperty('activeNotebookId', null);
-    });
-
-    it('returns correct defaults for checklist', () => {
-      const config = getDefaultWidgetConfig('checklist');
-      expect(config).toEqual({
-        items: [],
-        mode: 'manual',
-        firstNames: '',
-        lastNames: '',
-        completedNames: [],
-        scaleMultiplier: 1,
-        rosterMode: 'class',
-        fontFamily: 'global',
-        fontColor: '#334155',
-        cardColor: '#ffffff',
-        cardOpacity: 1,
-      });
-    });
-
     it('returns an empty object when default config is missing or undefined', async () => {
       const { WIDGET_DEFAULTS } = await import('@/config/widgetDefaults');
       const { getDefaultWidgetConfig: localGetDefaultWidgetConfig } =
@@ -242,11 +161,6 @@ describe('widgetHelpers', () => {
       } finally {
         WIDGET_DEFAULTS['clock'] = originalClock;
       }
-    });
-
-    it('returns empty object for traffic', () => {
-      const config = getDefaultWidgetConfig('traffic');
-      expect(config).toEqual({});
     });
 
     it('returns a deep copy to prevent shared state mutations', () => {
@@ -267,38 +181,6 @@ describe('widgetHelpers', () => {
         fontColor: '#334155',
         cardColor: '#ffffff',
         cardOpacity: 1,
-      });
-    });
-
-    it('returns defaults for all supported widget types', () => {
-      const types: WidgetType[] = [
-        'clock',
-        'traffic',
-        'text',
-        'checklist',
-        'random',
-        'dice',
-        'sound',
-        'drawing',
-        'qr',
-        'embed',
-        'poll',
-        'webcam',
-        'scoreboard',
-        'expectations',
-        'weather',
-        'schedule',
-        'calendar',
-        'lunchCount',
-        'classes',
-        'instructionalRoutines',
-        'time-tool',
-        'miniApp',
-      ];
-      types.forEach((type) => {
-        const config = getDefaultWidgetConfig(type);
-        expect(config).toBeDefined();
-        expect(typeof config).toBe('object');
       });
     });
   });

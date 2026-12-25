@@ -1,3 +1,5 @@
+import { parseTourAnchorRef } from './tourRefs.ts';
+
 export interface TourAnchorDef {
   label: string;
   perWidget?: true;
@@ -24290,12 +24292,11 @@ export const TOUR_ANCHORS = {
 
 export type TourAnchorId = keyof typeof TOUR_ANCHORS;
 
-export const WHOLE_BOARD_ANCHOR: TourAnchorId = 'board.whole';
-
 export const isTourAnchorId = (id: string): id is TourAnchorId =>
   Object.prototype.hasOwnProperty.call(TOUR_ANCHORS, id);
 
 export * from './tourAttrs.ts';
+export * from './tourRefs.ts';
 
 export const tourAnchorRef = (
   id: TourAnchorId,
@@ -24315,18 +24316,6 @@ export const isRowWildcardRef = (ref: string): boolean => {
   if (fieldKey !== ROW_WILDCARD || !isTourAnchorId(id)) return false;
   const def: TourAnchorDef = TOUR_ANCHORS[id];
   return !!def.rows && !def.destructive;
-};
-
-export const parseTourAnchorRef = (
-  ref: string
-): { id: string; widgetType?: string; fieldKey?: string } => {
-  const hash = ref.indexOf('#');
-  const head = hash === -1 ? ref : ref.slice(0, hash);
-  const fieldKey = hash === -1 ? undefined : ref.slice(hash + 1);
-  const sep = head.indexOf(':');
-  return sep === -1
-    ? { id: head, fieldKey }
-    : { id: head.slice(0, sep), widgetType: head.slice(sep + 1), fieldKey };
 };
 
 export const anchorPrerequisite = (

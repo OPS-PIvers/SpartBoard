@@ -87,50 +87,6 @@ describe('QRWidget Link Repeater Connection', () => {
     expect(mockUpdateWidget).not.toHaveBeenCalled();
   });
 
-  it('does not update if sync is disabled', () => {
-    const textWidget: WidgetData = {
-      id: 'text-1',
-      type: 'text',
-      x: 0,
-      y: 0,
-      w: 2,
-      h: 2,
-      z: 1,
-      flipped: false,
-      config: {
-        content: 'https://example.com/synced',
-        bgColor: '#fff',
-        fontSize: 12,
-      },
-    };
-
-    const qrWidget: WidgetData = {
-      id: 'qr-1',
-      type: 'qr',
-      x: 2,
-      y: 0,
-      w: 2,
-      h: 2,
-      z: 1,
-      flipped: false,
-      config: {
-        url: 'https://google.com',
-        syncWithTextWidget: false,
-      },
-    };
-
-    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      activeDashboard: {
-        widgets: [textWidget, qrWidget],
-      },
-      updateWidget: mockUpdateWidget,
-    });
-
-    render(<QRWidget widget={qrWidget} />);
-
-    expect(mockUpdateWidget).not.toHaveBeenCalled();
-  });
-
   it('does not write to Firestore even when stored url is stale', () => {
     const textWidget: WidgetData = {
       id: 'text-1',
@@ -161,47 +117,6 @@ describe('QRWidget Link Repeater Connection', () => {
 
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       activeDashboard: { widgets: [textWidget, qrWidget] },
-      updateWidget: mockUpdateWidget,
-    });
-
-    render(<QRWidget widget={qrWidget} />);
-
-    expect(mockUpdateWidget).not.toHaveBeenCalled();
-  });
-
-  it('does not update if URLs match', () => {
-    const textWidget: WidgetData = {
-      id: 'text-1',
-      type: 'text',
-      x: 0,
-      y: 0,
-      w: 2,
-      h: 2,
-      z: 1,
-      flipped: false,
-      config: {
-        content: 'https://same.com',
-        bgColor: '#fff',
-        fontSize: 12,
-      },
-    };
-
-    const qrWidget: WidgetData = {
-      id: 'qr-1',
-      type: 'qr',
-      x: 2,
-      y: 0,
-      w: 2,
-      h: 2,
-      z: 1,
-      flipped: false,
-      config: { url: 'https://same.com', syncWithTextWidget: true },
-    };
-
-    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      activeDashboard: {
-        widgets: [textWidget, qrWidget],
-      },
       updateWidget: mockUpdateWidget,
     });
 

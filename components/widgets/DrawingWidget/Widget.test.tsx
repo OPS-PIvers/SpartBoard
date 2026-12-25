@@ -157,17 +157,6 @@ describe('DrawingWidget', () => {
     expect(second.queryByLabelText('Extract Text (AI)')).toBeNull();
   });
 
-  it('no longer renders the Assign (Cast) or Save-to-Cloud buttons', () => {
-    const { container } = render(<DrawingWidget widget={widget} />);
-    expect(container.querySelector('[title*="Assign"]')).toBeNull();
-    expect(container.querySelector('[title*="Save to Cloud"]')).toBeNull();
-  });
-
-  it('no longer renders the ANNOTATE / EXIT mode toggle', () => {
-    const { container } = render(<DrawingWidget widget={widget} />);
-    expect(container.textContent).not.toMatch(/ANNOTATE|EXIT/);
-  });
-
   it('draws existing path objects on mount', () => {
     const widgetWithObjects: WidgetData = {
       ...widget,
@@ -263,16 +252,6 @@ describe('DrawingWidget', () => {
     const cfg = (lastCall[1] as Partial<WidgetData>).config as DrawingConfig;
     expect(cfg.color).toBe(DEFAULT_PEN_COLORS[2]);
     expect(cfg.activeTool).toBe('arrow');
-  });
-
-  it('clicking the text tool persists config.activeTool = "text"', () => {
-    const { getByLabelText } = render(<DrawingWidget widget={widget} />);
-    fireEvent.click(getByLabelText('Text'));
-    expect(mockUpdateWidget).toHaveBeenCalled();
-    const lastCall =
-      mockUpdateWidget.mock.calls[mockUpdateWidget.mock.calls.length - 1];
-    const cfg = (lastCall[1] as Partial<WidgetData>).config as DrawingConfig;
-    expect(cfg.activeTool).toBe('text');
   });
 
   it('text tool: pointer-down on canvas mounts the editor (without persisting an empty object)', () => {

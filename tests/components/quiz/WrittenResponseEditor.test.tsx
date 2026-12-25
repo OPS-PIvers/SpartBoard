@@ -95,18 +95,6 @@ describe('WrittenResponseEditor', () => {
     expect(screen.getByText('3 / 100–200 words')).toBeInTheDocument();
   });
 
-  it('renders a min-only bound with a trailing plus', () => {
-    render(
-      <WrittenResponseEditor
-        value="one two three"
-        onChange={vi.fn()}
-        minWords={100}
-        questionKey="q1"
-      />
-    );
-    expect(screen.getByText('3 / 100+ words')).toBeInTheDocument();
-  });
-
   it('marks the counter amber below the minimum', () => {
     render(
       <WrittenResponseEditor

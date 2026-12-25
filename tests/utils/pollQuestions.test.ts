@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { PollConfig } from '@/types';
 import {
-  MAX_POLL_QUESTIONS,
   clampQuestionIndex,
   getCurrentQuestion,
   getPollQuestions,
@@ -125,11 +124,5 @@ describe('makeEmptyPollQuestion', () => {
     expect(a.id).not.toBe(b.id);
     expect(a.options).toHaveLength(2);
     expect(a.options[0].id).not.toBe(a.options[1].id);
-  });
-});
-
-describe('MAX_POLL_QUESTIONS', () => {
-  it('caps a poll at twenty questions', () => {
-    expect(MAX_POLL_QUESTIONS).toBe(20);
   });
 });

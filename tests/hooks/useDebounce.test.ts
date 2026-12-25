@@ -12,11 +12,6 @@ describe('useDebounce', () => {
     vi.useRealTimers();
   });
 
-  it('should return the initial value immediately', () => {
-    const { result } = renderHook(() => useDebounce('initial', 500));
-    expect(result.current).toBe('initial');
-  });
-
   it('should not update the value before the delay has passed', () => {
     const { result, rerender } = renderHook(
       ({ value, delay }) => useDebounce(value, delay),

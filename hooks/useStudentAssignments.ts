@@ -832,40 +832,42 @@ export function useStudentAssignments({
     void (async () => {
       const updates: Record<string, AssignmentSummary | null> = {};
       let hadFetchError = false;
-      for (const [assignmentId, pointer] of toFetch) {
-        const config = KIND_CONFIG[pointer.kind];
-        try {
-          const snap = await getDoc(
-            doc(db, config.collectionName, pointer.sessionId)
-          );
-          if (!snap.exists()) {
-            updates[assignmentId] = null;
-            continue;
+      await Promise.all(
+        toFetch.map(async ([assignmentId, pointer]) => {
+          const config = KIND_CONFIG[pointer.kind];
+          try {
+            const snap = await getDoc(
+              doc(db, config.collectionName, pointer.sessionId)
+            );
+            if (!snap.exists()) {
+              updates[assignmentId] = null;
+              return;
+            }
+            const data = snap.data();
+            updates[assignmentId] = buildAssignmentSummary(
+              pointer.kind,
+              channelForHydratedData(config, data),
+              config,
+              pointer.sessionId,
+              data,
+              studentClassIdsSet
+            );
+          } catch (err) {
+            console.error(
+              '[useStudentAssignments] pointer session hydration failed',
+              err
+            );
+            reportStudentLoadIssue({
+              source: 'hydrate',
+              collection: config.collectionName,
+              code: errorCode(err),
+              attempt: 0,
+              gaveUp: false,
+            });
+            hadFetchError = true;
           }
-          const data = snap.data();
-          updates[assignmentId] = buildAssignmentSummary(
-            pointer.kind,
-            channelForHydratedData(config, data),
-            config,
-            pointer.sessionId,
-            data,
-            studentClassIdsSet
-          );
-        } catch (err) {
-          console.error(
-            '[useStudentAssignments] pointer session hydration failed',
-            err
-          );
-          reportStudentLoadIssue({
-            source: 'hydrate',
-            collection: config.collectionName,
-            code: errorCode(err),
-            attempt: 0,
-            gaveUp: false,
-          });
-          hadFetchError = true;
-        }
-      }
+        })
+      );
       for (const [assignmentId] of toFetch) inFlight.delete(assignmentId);
       if (
         mountedRef.current &&

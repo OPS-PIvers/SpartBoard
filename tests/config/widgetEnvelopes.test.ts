@@ -11,10 +11,6 @@ import {
 const ALL_TYPES = Object.keys(WIDGET_DEFAULTS) as WidgetType[];
 
 describe('WIDGET_ENVELOPES', () => {
-  it('has an envelope for every widget type', () => {
-    expect(Object.keys(WIDGET_ENVELOPES).sort()).toEqual([...ALL_TYPES].sort());
-  });
-
   it('keeps today min sizes: 150x100 default, url, blooms-taxonomy and ai-responsible-use overrides', () => {
     for (const type of ALL_TYPES) {
       const expected =

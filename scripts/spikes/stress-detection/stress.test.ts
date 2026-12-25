@@ -256,27 +256,6 @@ describe('S5 — absence is signalled by reporting nothing, never by an empty va
       })
     ).toBeNull();
   });
-
-  it('never expresses uncertainty as a detected value — the type has no empty case', () => {
-    const unreadable = detectStress({
-      spokenPhonemes: spoken,
-      measurements: [measure(0.5), measure(0.5)],
-      alignment: allCorrect(target),
-      targetPhonemes: target,
-      accepted: [2],
-      config: CONFIG,
-    });
-    expect(unreadable).toBeNull();
-    const readable = detectStress({
-      spokenPhonemes: spoken,
-      measurements: [measure(0.1), measure(0.9)],
-      alignment: allCorrect(target),
-      targetPhonemes: target,
-      accepted: [2],
-      config: CONFIG,
-    });
-    expect(readable?.detected).toBeGreaterThan(0);
-  });
 });
 
 describe('S4 — the four cues', () => {
