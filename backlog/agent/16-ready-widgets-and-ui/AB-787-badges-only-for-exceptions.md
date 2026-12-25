@@ -1,0 +1,1 @@
+- **AB-787 Badges only for exceptions** (M). `docs/plans/UI_CONSISTENCY.md` U2 and U3, step 3, with the full table under "Findings: badges". Start with `AssignmentArchiveCard` and `LibraryItemCard`, then Quiz results and the monitor, then PLC and Admin. Keep tour anchors and keep a clickable badge clickable as text. No new wording. Before and after screenshots in each PR.

@@ -7,7 +7,7 @@ export const SURFACES: TourSurfaceMap = {
   'plc.index': {
     label: 'PLC index hub (your PLCs)',
     kind: 'page',
-    files: [`${P}PlcIndexHub.tsx`],
+    files: [`${P}PlcIndexHub.tsx`, `${P}PlcIndexFramed.tsx`],
     url: '/plc',
   },
   'plc.not-found': {

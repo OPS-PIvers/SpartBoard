@@ -122,6 +122,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'assignment-passwords',
   'student-let-in',
   'widget-links',
+  'page-frame',
   'prompt-live-italic',
   'schoology-unopened-scores',
 ];

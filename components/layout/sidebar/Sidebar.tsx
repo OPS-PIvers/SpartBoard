@@ -644,7 +644,10 @@ export const Sidebar: React.FC = () => {
                   />
                   <SidebarNavRow
                     {...tourAttr('sidebar.backgrounds')}
-                    onClick={() => setIsBackgroundsModalOpen(true)}
+                    onClick={() => {
+                      setIsBackgroundsModalOpen(true);
+                      setIsOpen(false);
+                    }}
                     icon={Paintbrush}
                     label={t('sidebar.nav.backgrounds')}
                   />
@@ -808,7 +811,10 @@ export const Sidebar: React.FC = () => {
                   />
                   <SidebarNavRow
                     {...tourAttr('sidebar.quick-access')}
-                    onClick={() => setIsQuickAccessModalOpen(true)}
+                    onClick={() => {
+                      setIsQuickAccessModalOpen(true);
+                      setIsOpen(false);
+                    }}
                     icon={Zap}
                     label={t('sidebar.nav.quickAccess', {
                       defaultValue: 'Quick Access',
@@ -869,7 +875,10 @@ export const Sidebar: React.FC = () => {
                   {!isExternalUser && (
                     <SidebarNavRow
                       {...tourAttr('sidebar.whats-new')}
-                      onClick={() => setShowWhatsNew(true)}
+                      onClick={() => {
+                        setShowWhatsNew(true);
+                        setIsOpen(false);
+                      }}
                       icon={Sparkles}
                       dot={hasUnreadWhatsNew}
                       label={t('sidebar.nav.whatsNew', {

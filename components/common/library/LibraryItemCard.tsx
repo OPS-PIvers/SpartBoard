@@ -14,6 +14,7 @@ import {
 import { useLibraryFolderView } from './LibraryFolderViewContext';
 import { useLibraryDrag } from './LibraryDragContext';
 import { itemMergeDroppableId } from './folderDropTargets';
+import { openOnEnter } from '@/components/common/openOnEnter';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from './libraryMenuProps';
 import { useLibraryPageChrome } from './LibraryPageChromeContext';
@@ -585,12 +586,14 @@ function SortableCard<TMeta>(props: SortableCardProps<TMeta>) {
   );
 
   const dragHint = lockedReason ?? 'Drag to reorder';
+  const open = props.selectionMode ? props.onSelectionToggle : props.onClick;
   return (
     <div
       ref={setRefs}
       style={style}
       {...attributes}
       {...listeners}
+      {...(open && { onKeyDown: openOnEnter(open, listeners, isDragging) })}
       aria-label={cardTitle(props.title)}
       aria-describedby={[attributes['aria-describedby'], dragHintId]
         .filter(Boolean)

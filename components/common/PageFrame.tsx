@@ -1,0 +1,89 @@
+import React, { useId } from 'react';
+import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { PageHeader } from '@/components/common/PageHeader';
+
+export const PageFrame: React.FC<{
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+  onBack: () => void;
+  backAnchor: TourAnchorAttrs;
+  backLabel?: string;
+  headerActions?: React.ReactNode;
+  rail?: React.ReactNode;
+  narrow?: boolean;
+  standalone?: boolean;
+  children: React.ReactNode;
+}> = ({
+  title,
+  icon,
+  onBack,
+  backAnchor,
+  backLabel,
+  headerActions,
+  rail,
+  narrow = false,
+  standalone = false,
+  children,
+}) => {
+  const titleId = useId();
+  const page = (
+    <>
+      <PageHeader
+        title={title}
+        icon={icon}
+        onBack={onBack}
+        anchor={backAnchor}
+        backLabel={backLabel}
+        titleId={titleId}
+        actions={headerActions}
+      />
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        {rail}
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-24 md:px-8">
+          <div className={narrow ? 'mx-auto w-full max-w-3xl' : 'w-full'}>
+            {children}
+          </div>
+        </main>
+      </div>
+    </>
+  );
+  return standalone ? (
+    <div className="flex h-screen h-dvh flex-col overscroll-none bg-slate-50">
+      {page}
+    </div>
+  ) : (
+    <FullPageDialog
+      className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
+      aria-labelledby={titleId}
+    >
+      {page}
+    </FullPageDialog>
+  );
+};
+
+export const PageTitleRow: React.FC<{
+  title: string;
+  subtitle?: React.ReactNode;
+  media?: React.ReactNode;
+  actions?: React.ReactNode;
+}> = ({ title, subtitle, media, actions }) => (
+  <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-3 pb-4">
+    {media}
+    <div className="min-w-0 flex-1">
+      <h2 className="break-words text-xl font-bold text-slate-900">{title}</h2>
+      {subtitle !== undefined && (
+        <p className="text-sm text-slate-600">{subtitle}</p>
+      )}
+    </div>
+    {actions}
+  </div>
+);
+
+export const PageList: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => (
+  <ul className="divide-y divide-slate-200 border-y border-slate-200">
+    {children}
+  </ul>
+);

@@ -6,7 +6,14 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { CheckCircle2, AlertCircle, Plus, Settings, Users } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Globe,
+  Plus,
+  Settings,
+  Users,
+} from 'lucide-react';
 import type { GuidedLearningSet } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { focusRing, headerBar } from '@/components/common/lightChrome';
@@ -31,6 +38,9 @@ import { useCanFreshservice, useCanFreshserviceSettings } from './freshservice';
 import { useFreshserviceArticles } from './freshserviceArticles';
 import { SearchField } from '@/components/common/SearchField';
 import { Select } from '@/components/common/Select';
+import { Button } from '@/components/common/Button';
+import { PageFrame } from '@/components/common/PageFrame';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Spinner } from '@/components/common/Spinner';
 
 const TourAuthorsDialog = lazy(() =>
@@ -306,51 +316,160 @@ export const WebToursPage: React.FC = () => {
     setOpen({ set, check: true });
   };
 
-  return (
-    <main className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
-      <header className={headerBar}>
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <h1 className="shrink-0 text-lg font-bold">Web tours</h1>
-          <div className="flex items-center gap-2">
-            {adminEmail && (
-              <button
-                type="button"
-                onClick={() => setAuthorsOpen(true)}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-inset ring-white/40 hover:bg-white/10 ${focusRing}`}
-                {...tourAttr('web-tours.authors')}
-              >
-                <Users className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">Authors</span>
-              </button>
-            )}
-            {canFresh && (
-              <button
-                type="button"
-                onClick={() => setFreshOpen(true)}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-inset ring-white/40 hover:bg-white/10 ${focusRing}`}
-                {...tourAttr('web-tours.freshservice-settings')}
-              >
-                <Settings className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">FreshService</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => void create()}
-              disabled={creating}
-              className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-brand-blue-dark hover:bg-brand-blue-lighter disabled:opacity-60 ${focusRing}`}
-              {...tourAttr('web-tours.new')}
-            >
-              {creating ? (
-                <Spinner size="sm" />
-              ) : (
-                <Plus className="h-4 w-4" aria-hidden="true" />
-              )}
-              New web tour
-            </button>
-          </div>
-        </div>
-      </header>
+  const headerTools = (
+    <>
+      {adminEmail && (
+        <button
+          type="button"
+          onClick={() => setAuthorsOpen(true)}
+          className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-inset ring-white/40 hover:bg-white/10 ${focusRing}`}
+          {...tourAttr('web-tours.authors')}
+        >
+          <Users className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only">Authors</span>
+        </button>
+      )}
+      {canFresh && (
+        <button
+          type="button"
+          onClick={() => setFreshOpen(true)}
+          className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-inset ring-white/40 hover:bg-white/10 ${focusRing}`}
+          {...tourAttr('web-tours.freshservice-settings')}
+        >
+          <Settings className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only">FreshService</span>
+        </button>
+      )}
+    </>
+  );
+  const searchField = (
+    <SearchField
+      value={query}
+      onChange={setQuery}
+      placeholder="Search by name, website or author"
+      ariaLabel="Search web tours"
+      anchor={tourAttr('web-tours.search')}
+      className="min-w-0 flex-1 sm:min-w-64"
+    />
+  );
+  const siteSelect = (
+    <label className="sm:w-48">
+      <span className="sr-only">Website</span>
+      <Select
+        value={site}
+        onChange={(value) => changeView({ site: value })}
+        anchor={tourAttr('web-tours.filter-site')}
+      >
+        <option value="">All websites</option>
+        {sites.map((host) => (
+          <option key={host} value={host}>
+            {host}
+          </option>
+        ))}
+      </Select>
+    </label>
+  );
+  const authorSelect = (
+    <label className="sm:w-44">
+      <span className="sr-only">Author</span>
+      <Select
+        value={author}
+        onChange={(value) => changeView({ author: value })}
+        anchor={tourAttr('web-tours.filter-author')}
+      >
+        <option value="">Anyone</option>
+        <option value={ME}>Me</option>
+        {authors.map(([uid, name]) => (
+          <option key={uid} value={uid}>
+            {name}
+          </option>
+        ))}
+      </Select>
+    </label>
+  );
+  const statusSelect = (
+    <label className="sm:w-48">
+      <span className="sr-only">Show</span>
+      <Select
+        value={filter}
+        onChange={(value) => changeView({ filter: value })}
+        anchor={tourAttr('web-tours.filter')}
+      >
+        {FILTERS.map((f) => (
+          <option key={f.value} value={f.value}>
+            {f.label}
+          </option>
+        ))}
+      </Select>
+    </label>
+  );
+  const freshSelect = articles && (
+    <label className="sm:w-48">
+      <span className="sr-only">FreshService</span>
+      <Select
+        value={fresh}
+        onChange={(value) => changeView({ fresh: value })}
+        anchor={tourAttr('web-tours.filter-fresh')}
+      >
+        {FRESH_FILTERS.map((f) => (
+          <option key={f.value} value={f.value}>
+            {f.label}
+          </option>
+        ))}
+      </Select>
+    </label>
+  );
+  const sortSelect = (
+    <label className="sm:w-40">
+      <span className="sr-only">Sort</span>
+      <Select
+        value={sort}
+        onChange={(value) => changeView({ sort: value })}
+        anchor={tourAttr('web-tours.sort')}
+      >
+        <option value="newest">Newest first</option>
+        <option value="name">Name</option>
+      </Select>
+    </label>
+  );
+  const messageAlert = message && (
+    <p
+      role="alert"
+      className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-800"
+    >
+      {message}
+    </p>
+  );
+  const loadError = (
+    <p
+      role="alert"
+      className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-800"
+    >
+      Web tours couldn&apos;t load.
+    </p>
+  );
+  const tourList = tours && (
+    <>
+      <WebTourList
+        tours={tours}
+        hiddenIds={hiddenIds}
+        sort={sort}
+        onEdit={edit}
+        onCheck={check}
+        onRename={rename}
+        onNotice={showNotice}
+        onFacts={reportFacts}
+        articles={articles ?? undefined}
+      />
+      {tours.length > 0 && shown === 0 && (
+        <p className={`py-6 text-center text-sm text-slate-600`}>
+          No tours match.
+        </p>
+      )}
+    </>
+  );
+  const overlays = (
+    <>
       {authorsOpen && adminEmail && (
         <Suspense fallback={null}>
           <TourAuthorsDialog
@@ -370,131 +489,6 @@ export const WebToursPage: React.FC = () => {
           />
         </Suspense>
       )}
-      <div className="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 pt-6 sm:px-6">
-        {message && (
-          <p
-            role="alert"
-            className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-800"
-          >
-            {message}
-          </p>
-        )}
-        {listFailed ? (
-          <p
-            role="alert"
-            className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-800"
-          >
-            Web tours couldn&apos;t load.
-          </p>
-        ) : tours === null ? (
-          <div className="flex justify-center py-10">
-            <Spinner size="ml" tone="muted" label="Loading web tours" />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {tours.length > 0 && (
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                <SearchField
-                  value={query}
-                  onChange={setQuery}
-                  placeholder="Search by name, website or author"
-                  ariaLabel="Search web tours"
-                  anchor={tourAttr('web-tours.search')}
-                  className="min-w-0 flex-1 sm:min-w-64"
-                />
-                <label className="sm:w-48">
-                  <span className="sr-only">Website</span>
-                  <Select
-                    value={site}
-                    onChange={(value) => changeView({ site: value })}
-                    anchor={tourAttr('web-tours.filter-site')}
-                  >
-                    <option value="">All websites</option>
-                    {sites.map((host) => (
-                      <option key={host} value={host}>
-                        {host}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label className="sm:w-44">
-                  <span className="sr-only">Author</span>
-                  <Select
-                    value={author}
-                    onChange={(value) => changeView({ author: value })}
-                    anchor={tourAttr('web-tours.filter-author')}
-                  >
-                    <option value="">Anyone</option>
-                    <option value={ME}>Me</option>
-                    {authors.map(([uid, name]) => (
-                      <option key={uid} value={uid}>
-                        {name}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label className="sm:w-48">
-                  <span className="sr-only">Show</span>
-                  <Select
-                    value={filter}
-                    onChange={(value) => changeView({ filter: value })}
-                    anchor={tourAttr('web-tours.filter')}
-                  >
-                    {FILTERS.map((f) => (
-                      <option key={f.value} value={f.value}>
-                        {f.label}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                {articles && (
-                  <label className="sm:w-48">
-                    <span className="sr-only">FreshService</span>
-                    <Select
-                      value={fresh}
-                      onChange={(value) => changeView({ fresh: value })}
-                      anchor={tourAttr('web-tours.filter-fresh')}
-                    >
-                      {FRESH_FILTERS.map((f) => (
-                        <option key={f.value} value={f.value}>
-                          {f.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                )}
-                <label className="sm:w-40">
-                  <span className="sr-only">Sort</span>
-                  <Select
-                    value={sort}
-                    onChange={(value) => changeView({ sort: value })}
-                    anchor={tourAttr('web-tours.sort')}
-                  >
-                    <option value="newest">Newest first</option>
-                    <option value="name">Name</option>
-                  </Select>
-                </label>
-              </div>
-            )}
-            <WebTourList
-              tours={tours}
-              hiddenIds={hiddenIds}
-              sort={sort}
-              onEdit={edit}
-              onCheck={check}
-              onRename={rename}
-              onNotice={showNotice}
-              onFacts={reportFacts}
-              articles={articles ?? undefined}
-            />
-            {tours.length > 0 && shown === 0 && (
-              <p className={`py-6 text-center text-sm text-slate-600`}>
-                No tours match.
-              </p>
-            )}
-          </div>
-        )}
-      </div>
       {open && (
         <Suspense fallback={null}>
           <WebTourEditor
@@ -529,6 +523,112 @@ export const WebToursPage: React.FC = () => {
           {notice.text}
         </div>
       )}
+    </>
+  );
+  const hasToolbar = !listFailed && (tours === null || tours.length > 0);
+
+  if (auth?.canAccessFeature('page-frame')) {
+    return (
+      <PageFrame
+        title="Web tours"
+        icon={Globe}
+        onBack={() => window.location.assign('/')}
+        backAnchor={tourAttr('web-tours.back')}
+        backLabel="Back to board"
+        headerActions={
+          <div className="flex items-center gap-2">{headerTools}</div>
+        }
+        standalone
+      >
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start justify-end gap-2">
+            {hasToolbar && searchField}
+            <Button
+              onClick={() => void create()}
+              isLoading={creating}
+              textCase="sentence"
+              icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+              className="min-h-10 shrink-0"
+              {...tourAttr('web-tours.new')}
+            >
+              New web tour
+            </Button>
+          </div>
+          {hasToolbar && (
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              {siteSelect}
+              {authorSelect}
+              {statusSelect}
+              {sortSelect}
+              {freshSelect}
+            </div>
+          )}
+          {messageAlert}
+          {listFailed
+            ? loadError
+            : (tourList ?? (
+                <PageSkeleton
+                  layout="list"
+                  toolbar={false}
+                  padded={false}
+                  label="Loading web tours"
+                />
+              ))}
+        </div>
+        {overlays}
+      </PageFrame>
+    );
+  }
+
+  return (
+    <main className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
+      <header className={headerBar}>
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <h1 className="shrink-0 text-lg font-bold">Web tours</h1>
+          <div className="flex items-center gap-2">
+            {headerTools}
+            <button
+              type="button"
+              onClick={() => void create()}
+              disabled={creating}
+              className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-brand-blue-dark hover:bg-brand-blue-lighter disabled:opacity-60 ${focusRing}`}
+              {...tourAttr('web-tours.new')}
+            >
+              {creating ? (
+                <Spinner size="sm" />
+              ) : (
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              )}
+              New web tour
+            </button>
+          </div>
+        </div>
+      </header>
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 pt-6 sm:px-6">
+        {messageAlert}
+        {listFailed ? (
+          loadError
+        ) : tours === null ? (
+          <div className="flex justify-center py-10">
+            <Spinner size="ml" tone="muted" label="Loading web tours" />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {tours.length > 0 && (
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                {searchField}
+                {siteSelect}
+                {authorSelect}
+                {statusSelect}
+                {freshSelect}
+                {sortSelect}
+              </div>
+            )}
+            {tourList}
+          </div>
+        )}
+      </div>
+      {overlays}
     </main>
   );
 };

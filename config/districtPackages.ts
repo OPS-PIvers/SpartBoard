@@ -107,6 +107,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'dice-modes': 'basic',
   'widget-face-edit': 'basic',
   'widget-links': 'basic',
+  'page-frame': 'basic',
   'prompt-live-italic': 'basic',
   'embed-reload': 'basic',
   'need-do-put-then-redesign': 'basic',

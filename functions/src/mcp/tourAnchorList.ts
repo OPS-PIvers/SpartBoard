@@ -1552,6 +1552,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "getting-started.more",
+    "label": "More options button on the Getting Started page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.getting-started",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.getting-started"
+        ]
+      }
+    ]
+  },
+  {
     "id": "getting-started.resume",
     "label": "Start or Resume button on the Getting Started page",
     "scope": "board",
@@ -68405,6 +68420,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.tour-editor",
         "kind": "panel"
+      }
+    ]
+  },
+  {
+    "id": "web-tours.back",
+    "label": "Back to board button on the Web tours page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.web-tours-page",
+        "kind": "page",
+        "url": "/web-tours",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
       }
     ]
   },

@@ -8119,6 +8119,7 @@ export type GlobalFeature =
   | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
   | 'widget-links'
+  | 'page-frame'
   | 'prompt-live-italic'
   | 'excluded-student-count'
   | 'schoology-unopened-scores'
