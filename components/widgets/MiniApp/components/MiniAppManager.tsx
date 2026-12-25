@@ -1370,24 +1370,22 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       <div className="flex" style={{ gap: 'min(12px, 3cqmin)' }}>
         <div className="flex-1 min-w-0 flex flex-col">
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={() => {
-                  selection.clear();
-                  setSelectionMode(false);
-                }}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-                anchors={{
-                  clear: tourTypeAttr('mini-app.bulk-clear', 'miniApp'),
-                  move: tourTypeAttr('mini-app.bulk-move', 'miniApp'),
-                  delete: tourTypeAttr('mini-app.bulk-delete', 'miniApp'),
-                }}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={() => {
+                selection.clear();
+                setSelectionMode(false);
+              }}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+              anchors={{
+                clear: tourTypeAttr('mini-app.bulk-clear', 'miniApp'),
+                move: tourTypeAttr('mini-app.bulk-move', 'miniApp'),
+                delete: tourTypeAttr('mini-app.bulk-delete', 'miniApp'),
+              }}
+            />
           )}
           <LibraryGrid<UnifiedRow>
             items={view.visibleItems}

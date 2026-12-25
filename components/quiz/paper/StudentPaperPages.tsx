@@ -135,7 +135,7 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
               {state.kind === 'loading' && (
                 <div
                   role="status"
-                  className={`flex h-40 items-center justify-center gap-2 text-xs font-semibold ${muted}`}
+                  className={`flex aspect-[8.5/11] items-center justify-center gap-2 text-xs font-semibold ${muted}`}
                 >
                   <Spinner size="sm" />
                   {tp('sheetLoading')}

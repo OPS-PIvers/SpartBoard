@@ -819,24 +819,22 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
               </div>
             )}
             {selectionMode && selection.count > 0 && (
-              <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-                <BulkActionBar
-                  count={selection.count}
-                  onClear={() => {
-                    selection.clear();
-                    setSelectionMode(false);
-                  }}
-                  folders={folderState.folders}
-                  onMove={handleBulkMove}
-                  onDelete={handleBulkDelete}
-                  busy={bulkBusy}
-                  anchors={{
-                    move: tourAttr('projects.bulk-move'),
-                    delete: tourAttr('projects.bulk-delete'),
-                    clear: tourAttr('projects.bulk-clear'),
-                  }}
-                />
-              </div>
+              <BulkActionBar
+                count={selection.count}
+                onClear={() => {
+                  selection.clear();
+                  setSelectionMode(false);
+                }}
+                folders={folderState.folders}
+                onMove={handleBulkMove}
+                onDelete={handleBulkDelete}
+                busy={bulkBusy}
+                anchors={{
+                  move: tourAttr('projects.bulk-move'),
+                  delete: tourAttr('projects.bulk-delete'),
+                  clear: tourAttr('projects.bulk-clear'),
+                }}
+              />
             )}
             <LibraryGrid<ProjectDefinition>
               items={reorder.orderedItems}
