@@ -12,6 +12,7 @@ export const PageFrame: React.FC<{
   headerActions?: React.ReactNode;
   rail?: React.ReactNode;
   narrow?: boolean;
+  standalone?: boolean;
   children: React.ReactNode;
 }> = ({
   title,
@@ -22,14 +23,12 @@ export const PageFrame: React.FC<{
   headerActions,
   rail,
   narrow = false,
+  standalone = false,
   children,
 }) => {
   const titleId = useId();
-  return (
-    <FullPageDialog
-      className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
-      aria-labelledby={titleId}
-    >
+  const page = (
+    <>
       <PageHeader
         title={title}
         icon={icon}
@@ -47,6 +46,18 @@ export const PageFrame: React.FC<{
           </div>
         </main>
       </div>
+    </>
+  );
+  return standalone ? (
+    <div className="flex h-screen h-dvh flex-col overscroll-none bg-slate-50">
+      {page}
+    </div>
+  ) : (
+    <FullPageDialog
+      className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
+      aria-labelledby={titleId}
+    >
+      {page}
     </FullPageDialog>
   );
 };
