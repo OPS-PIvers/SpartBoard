@@ -856,6 +856,7 @@ export const useFirestore = (
 
   const shareSubstituteDashboard = useCallback(
     async (params: {
+      shareId?: string;
       dashboard: Dashboard;
       expiresAt: number;
       buildingId: string;
@@ -905,7 +906,7 @@ export const useFirestore = (
         JSON.stringify(data.widgets ?? [])
       ) as WidgetData[];
 
-      const docRef = await addDoc(shareRef, {
+      const payload = {
         ...data,
         sharedAt: Date.now(),
         originalAuthor: userId,
@@ -920,7 +921,12 @@ export const useFirestore = (
         participants: {},
         updatedAt: Date.now(),
         updatedBy: userId,
-      });
+      };
+      if (params.shareId) {
+        await setDoc(doc(shareRef, params.shareId), payload);
+        return params.shareId;
+      }
+      const docRef = await addDoc(shareRef, payload);
       return docRef.id;
     },
     [userId]

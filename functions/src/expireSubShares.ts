@@ -241,6 +241,23 @@ async function revokeShareGrants(
         await ctx.revoker.trashFile(token, namesFileId);
       }
     }
+    for (const fileId of new Set(grants.map((g) => g?.fileId))) {
+      if (!fileId) continue;
+      try {
+        const name = await ctx.revoker.getFileName(token, fileId);
+        if (
+          name?.startsWith(`${shareId}-roster-`) &&
+          name.endsWith('.json')
+        ) {
+          await ctx.revoker.trashFile(token, fileId);
+        }
+      } catch (err) {
+        console.warn(
+          `[expireSubShares] class list copy ${fileId} of share ${shareId} not trashed:`,
+          safeErr(err)
+        );
+      }
+    }
     return 'revoked';
   } catch (err) {
     console.warn(

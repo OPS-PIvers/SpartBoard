@@ -25,6 +25,7 @@ interface FakeShare {
   id: string;
   expiresAt?: number;
   namesFileId?: string;
+  sharedRosters?: Array<{ id: string; name: string; driveFileId: string }>;
   driveGrants?: Array<{
     email?: string;
     fileId?: string;
@@ -207,6 +208,74 @@ describe('useReconcileExpiredSubShares', () => {
     );
     expect(trashFile).not.toHaveBeenCalledWith('names-active');
     expect(firestore.deleteDoc).toHaveBeenCalledWith(expired.ref);
+  });
+
+  it('trashes an expired share’s class list copies and never the raw class list', async () => {
+    const now = Date.now();
+    const expired = makeShareSnap({
+      id: 'expired',
+      expiresAt: now - 1000,
+      driveGrants: [
+        { email: 's@x', fileId: 'copy-1', permissionId: 'p1' },
+        { email: 's@x', fileId: 'raw-1', permissionId: 'p2' },
+      ],
+      sharedRosters: [
+        { id: 'r2', name: 'P2', driveFileId: 'copy-2' },
+        { id: 'r3', name: 'P3', driveFileId: 'other-share-copy' },
+      ],
+    });
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([expired])
+      .mockResolvedValueOnce([]);
+    const { driveService, trashFile, getFileNameIfExists } =
+      makeDriveService();
+    const names: Record<string, string> = {
+      'copy-1': 'expired-roster-r1.json',
+      'copy-2': 'expired-roster-r2.json',
+      'raw-1': 'r1.json',
+      'other-share-copy': 'active-roster-r3.json',
+    };
+    getFileNameIfExists.mockImplementation((fileId: string) =>
+      Promise.resolve(names[fileId] ?? null)
+    );
+
+    await reconcileExpiredSubShares('teacher-1', driveService, HOST);
+
+    expect(trashFile).toHaveBeenCalledWith('copy-1');
+    expect(trashFile).toHaveBeenCalledWith('copy-2');
+    expect(trashFile).not.toHaveBeenCalledWith('raw-1');
+    expect(trashFile).not.toHaveBeenCalledWith('other-share-copy');
+    expect(firestore.deleteDoc).toHaveBeenCalledWith(expired.ref);
+  });
+
+  it('trashes the class list copies named in a cleanup record', async () => {
+    setCleanupMarker(true);
+    cleanupCalls.handler.mockImplementation((req: unknown) =>
+      Promise.resolve({
+        data:
+          (req as { op: string }).op === 'list'
+            ? {
+                records: [
+                  {
+                    id: 'shared_boards-gone',
+                    shareId: 'gone',
+                    driveGrants: [{ fileId: 'copy-9', permissionId: 'p9' }],
+                  },
+                ],
+              }
+            : { cleared: true },
+      })
+    );
+    (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+    const { driveService, trashFile, getFileNameIfExists } =
+      makeDriveService();
+    getFileNameIfExists.mockResolvedValue('gone-roster-r9.json');
+
+    await reconcileExpiredSubShares('teacher-1', driveService, HOST);
+
+    expect(trashFile).toHaveBeenCalledWith('copy-9');
   });
 
   it('keeps the share doc when its names file cannot be trashed', async () => {

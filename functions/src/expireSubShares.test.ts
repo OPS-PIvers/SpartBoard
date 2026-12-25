@@ -729,6 +729,41 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
     expect(stores.shared_collections.size).toBe(0);
   });
 
+  it('trashes the expired share’s class list copies and never the raw class list', async () => {
+    const { db, stores } = makeStubDb({
+      shared_boards: [
+        {
+          id: 'share-1',
+          data: {
+            intendedMode: 'substitute',
+            originalAuthor: 'host-1',
+            expiresAt: NOW - 60_000,
+            driveGrants: [
+              grant('copy-1', 'p1'),
+              grant('raw-1', 'p2'),
+              grant('other-copy', 'p3'),
+            ],
+          },
+        },
+      ],
+    });
+    const names: Record<string, string> = {
+      'copy-1': 'share-1-roster-r1.json',
+      'raw-1': 'r1.json',
+      'other-copy': 'share-2-roster-r1.json',
+    };
+    const { revoker, trashed } = fakeRevoker({
+      getFileName: vi.fn((_t: string, f: string) =>
+        Promise.resolve(names[f] ?? null)
+      ),
+    });
+
+    await runExpireSubShares(db, NOW, revoker);
+
+    expect(trashed).toEqual(['copy-1']);
+    expect(stores.shared_boards.size).toBe(0);
+  });
+
   it('keeps the doc when the host has no stored Drive grant', async () => {
     const { db, stores } = makeStubDb({
       shared_boards: [
