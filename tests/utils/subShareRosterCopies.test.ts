@@ -190,6 +190,31 @@ describe('shareSubShareRosterCopies', () => {
     ]);
   });
 
+  it('keeps this share’s existing copy when the rewrite fails', async () => {
+    const d = drive({
+      getFileNameIfExists: vi.fn().mockResolvedValue('sh1-roster-r1.json'),
+      updateFileContent: vi.fn().mockRejectedValue(new Error('x')),
+      uploadFile: vi.fn().mockRejectedValue(new Error('x')),
+    });
+
+    const result = await shareSubShareRosterCopies({
+      drive: d,
+      shareId: 'sh1',
+      shared,
+      rosters: [roster],
+      existing: [{ id: 'r1', name: 'Period 1', driveFileId: 'old-copy' }],
+      emails: ['sub@orono.k12.mn.us'],
+      scope: 'test',
+    });
+
+    expect(result.sharedRosters[0].driveFileId).toBe('old-copy');
+    const grantedFiles = d.grantUserReaderPermission.mock.calls.map(
+      (c) => c[0] as string
+    );
+    expect(grantedFiles).toEqual(['old-copy']);
+    expect(result.failedPairs).toEqual([]);
+  });
+
   it('skips a class list whose students did not load', async () => {
     const d = drive();
 

@@ -743,6 +743,9 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
               grant('raw-1', 'p2'),
               grant('other-copy', 'p3'),
             ],
+            sharedRosters: [
+              { id: 'r2', name: 'P2', driveFileId: 'ungranted-copy' },
+            ],
           },
         },
       ],
@@ -751,6 +754,7 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
       'copy-1': 'share-1-roster-r1.json',
       'raw-1': 'r1.json',
       'other-copy': 'share-2-roster-r1.json',
+      'ungranted-copy': 'share-1-roster-r2.json',
     };
     const { revoker, trashed } = fakeRevoker({
       getFileName: vi.fn((_t: string, f: string) =>
@@ -760,7 +764,7 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
 
     await runExpireSubShares(db, NOW, revoker);
 
-    expect(trashed).toEqual(['copy-1']);
+    expect(trashed).toEqual(['copy-1', 'ungranted-copy']);
     expect(stores.shared_boards.size).toBe(0);
   });
 

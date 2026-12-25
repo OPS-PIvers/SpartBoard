@@ -80,6 +80,24 @@ async function writeOneCopy(
   return file.id;
 }
 
+async function keptCopyId(
+  drive: RosterCopyDrive,
+  shareId: string,
+  entry: SubstituteShareRoster,
+  existing: SubstituteShareRoster | undefined
+): Promise<string | null> {
+  if (!existing || existing.driveFileId === entry.driveFileId) return null;
+  try {
+    const name = await drive.getFileNameIfExists(existing.driveFileId);
+    return name === subShareRosterCopyName(shareId, entry.id)
+      ? existing.driveFileId
+      : null;
+  } catch (err) {
+    logError('writeSubShareRosterCopies.keep', err, { shareId });
+    return null;
+  }
+}
+
 export interface SubShareRosterCopies {
   sharedRosters: SubstituteShareRoster[];
   driveGrants: SubstituteShareDriveGrant[];
@@ -135,6 +153,12 @@ export async function shareSubShareRosterCopies({
         logError('writeSubShareRosterCopies', err, { shareId });
       }
     }
+    copyId ??= await keptCopyId(
+      drive,
+      shareId,
+      entry,
+      existingById.get(entry.id)
+    );
     if (copyId) {
       sharedRosters.push({ ...entry, driveFileId: copyId });
       copyIds.push(copyId);
