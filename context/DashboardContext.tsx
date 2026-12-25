@@ -5247,14 +5247,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           new Set(failedPairs.map((p) => p.email))
         );
         warn(
-          `Share created. Some class lists did not reach: ${missedEmails.join(
+          `Share created. These subs can't open the class list: ${missedEmails.join(
             ', '
           )}. Reconnect Google Drive. Then update the share.`,
           'error'
         );
       } else if (subEmails.length > 0 && fileIds.length === 0) {
         warn(
-          'Share created. Your sub did not get a class list. If a class is missing, reconnect Google Drive. Then update the share.',
+          'Share created without a class list. Check Classes to include. Then update the share.',
           'warning'
         );
       }

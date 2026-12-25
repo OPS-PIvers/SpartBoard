@@ -124,13 +124,13 @@ describe('sub share class list warnings', () => {
         { id: 'r1', name: 'Period 1', driveFileId: 'drive-1' },
       ])
     ).toEqual([
-      'Share created. Some class lists did not reach: sub@example.com. Reconnect Google Drive. Then update the share.',
+      "Share created. These subs can't open the class list: sub@example.com. Reconnect Google Drive. Then update the share.",
     ]);
   });
 
   it('points a missing class list at updating the share', async () => {
     expect(await warningsFor([])).toEqual([
-      'Share created. Your sub did not get a class list. If a class is missing, reconnect Google Drive. Then update the share.',
+      'Share created without a class list. Check Classes to include. Then update the share.',
     ]);
   });
 });
