@@ -81,7 +81,7 @@ const show = (framed: boolean) =>
   );
 
 describe.each([true, false])('GradebookRouteHost, page frame %s', (framed) => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => window.sessionStorage.clear());
 
   it('says so when the class list could not load', () => {
     Object.assign(load, { roster: 'error', grades: 'ready' });
