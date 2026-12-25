@@ -74,6 +74,7 @@ export interface DepartmentHubViewProps {
     newMaterials: boolean;
   };
   hero: HubHero | null;
+  pinnedHero?: React.ReactNode;
   onChangeHero?: () => void;
   nextMeeting: HubNextMeeting | null;
   decisions: HubRowModel[];
@@ -229,6 +230,7 @@ export const DepartmentHubView: React.FC<DepartmentHubViewProps> = ({
   isLead,
   cards,
   hero,
+  pinnedHero,
   onChangeHero,
   nextMeeting,
   decisions,
@@ -246,13 +248,14 @@ export const DepartmentHubView: React.FC<DepartmentHubViewProps> = ({
   const showMaterials = cards.newMaterials;
   const pair = (a: boolean, b: boolean) =>
     `grid grid-cols-1 gap-x-10 gap-y-8 ${a && b ? 'lg:grid-cols-2' : ''}`;
-  const showHero = cards.hero && !!hero;
+  const showHero = cards.hero && !!(pinnedHero ?? hero);
   const meetingFirst = !showHero;
   const docsFirst = !showHero && !(showMeeting || showOpen);
 
   return (
     <div className={PAGE}>
-      {showHero && hero && (
+      {showHero && pinnedHero}
+      {showHero && !pinnedHero && hero && (
         <Section
           first
           label={
