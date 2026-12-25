@@ -2,13 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   UNASSIGNED_ZONE_ID,
   toggleLockedName,
-  clearLockedNames,
   moveNameToGroup,
   rotateGroups,
   mergeLockedWithFresh,
   shuffleWithLocks,
-  findGroupIdForName,
-  collectGroupNames,
 } from './randomEditHelpers';
 import type { RandomGroup } from '@/types';
 
@@ -27,20 +24,6 @@ describe('toggleLockedName', () => {
 
   it('treats undefined as empty', () => {
     expect(toggleLockedName(undefined, 'Alice')).toEqual(['Alice']);
-  });
-});
-
-describe('clearLockedNames', () => {
-  it('removes the requested names', () => {
-    expect(clearLockedNames(['Alice', 'Bob', 'Carol'], ['Bob'])).toEqual([
-      'Alice',
-      'Carol',
-    ]);
-  });
-
-  it('returns empty for missing input', () => {
-    expect(clearLockedNames(undefined, ['Alice'])).toEqual([]);
-    expect(clearLockedNames([], ['Alice'])).toEqual([]);
   });
 });
 
@@ -67,25 +50,6 @@ describe('moveNameToGroup', () => {
       { id: 'A', names: [] },
       { id: 'B', names: ['Alice'] },
     ]);
-  });
-});
-
-describe('findGroupIdForName', () => {
-  it('returns the id of the holding group', () => {
-    const groups = makeGroups({ A: ['Alice'], B: ['Bob'] });
-    expect(findGroupIdForName(groups, 'Bob')).toBe('B');
-  });
-
-  it('returns null when not found', () => {
-    expect(findGroupIdForName(makeGroups({ A: ['Alice'] }), 'Bob')).toBeNull();
-    expect(findGroupIdForName(null, 'Bob')).toBeNull();
-  });
-});
-
-describe('collectGroupNames', () => {
-  it('flattens names across groups in order', () => {
-    const groups = makeGroups({ A: ['Alice', 'Bob'], B: ['Carol'] });
-    expect(collectGroupNames(groups)).toEqual(['Alice', 'Bob', 'Carol']);
   });
 });
 

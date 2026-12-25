@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  emptyDrawingConfig,
-  migrateDrawingConfig,
-  nextZ,
-} from '@/utils/migrateDrawingConfig';
+import { migrateDrawingConfig, nextZ } from '@/utils/migrateDrawingConfig';
 import type {
   DrawableObject,
   DrawingConfig,
@@ -346,10 +342,6 @@ describe('migrateDrawingConfig', () => {
     expect(migrateDrawingConfig(undefined).pages[0].background).toBe('blank');
   });
 
-  it('PR 2.5: emptyDrawingConfig() seeds page background to "blank"', () => {
-    expect(emptyDrawingConfig().pages[0].background).toBe('blank');
-  });
-
   it('PR 2.3: `pages` takes precedence over legacy `objects` when both exist', () => {
     const input = {
       pages: [page({ id: 'p1', objects: [pathObject({ id: 'fromPages' })] })],
@@ -390,18 +382,5 @@ describe('nextZ', () => {
       strokeWidth: 2,
     };
     expect(nextZ([rect])).toBe(11);
-  });
-});
-
-describe('emptyDrawingConfig', () => {
-  it('returns a fresh empty single-page config each call', () => {
-    const a = emptyDrawingConfig();
-    const b = emptyDrawingConfig();
-    expect(a.pages).toHaveLength(1);
-    expect(a.pages[0].objects).toEqual([]);
-    expect(a.currentPage).toBe(0);
-    expect(a.activeTool).toBe('pen');
-    expect(a.shapeFill).toBe(false);
-    expect(a.pages[0].id).not.toBe(b.pages[0].id);
   });
 });

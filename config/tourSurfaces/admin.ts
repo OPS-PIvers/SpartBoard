@@ -462,14 +462,6 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'admin.widgets.configure:admin#starter-pack',
     needs: ['admin'],
   },
-  'admin.widgets.config.starter-pack-unused': {
-    label: 'Starter pack config modal (older component)',
-    kind: 'modal',
-    files: ['components/admin/StarterPackConfigModal.tsx'],
-    openerMissing:
-      'Not mounted anywhere; components/admin/StarterPackConfigModal.tsx has no importer (StarterPackConfigurationModal is the live one)',
-    needs: ['admin'],
-  },
   'admin.widgets.config.music': {
     label: 'Music station library',
     kind: 'modal',

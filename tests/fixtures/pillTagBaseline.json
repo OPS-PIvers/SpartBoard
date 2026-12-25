@@ -9,7 +9,6 @@
   "components/admin/HelpCenter/UnmappedAnchorsSection.tsx": 1,
   "components/admin/Organization/components/primitives.tsx": 1,
   "components/admin/PlcResourcesManager/PlcResourcesManager.tsx": 1,
-  "components/admin/StarterPackConfigModal.tsx": 1,
   "components/admin/StarterPackConfigurationModal.tsx": 2,
   "components/analysis/AnalysisView.tsx": 1,
   "components/announcements/AnnouncementOverlay.tsx": 2,

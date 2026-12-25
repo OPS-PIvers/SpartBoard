@@ -202,5 +202,3 @@ export const useNotebookZoomGestures = (zoom: NotebookZoom): void => {
     };
   }, [el, zoomAt, panBy, zoomIn, zoomOut, reset]);
 };
-
-export default useNotebookZoom;

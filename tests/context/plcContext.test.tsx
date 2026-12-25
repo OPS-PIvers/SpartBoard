@@ -6,7 +6,6 @@ import { writePlcContent } from '@/utils/plcContentWrites';
 
 import { PlcProvider } from '@/context/PlcContext';
 import {
-  usePlcRootDoc,
   usePlcMembers,
   usePlcRole,
   usePlcAssessmentsData,
@@ -313,13 +312,11 @@ describe('usePlc* selectors — Object.is bailout', () => {
     expect(cap.none).toBeNull();
   });
 
-  it('usePlcRootDoc + usePlcMembers expose the root + active members', () => {
-    const cap: { rootId?: string; memberUids?: string[] } = {};
+  it('usePlcMembers exposes the active members', () => {
+    const cap: { memberUids?: string[] } = {};
     const Probe: React.FC = () => {
-      const root = usePlcRootDoc();
       const uids = usePlcMembers().map((m) => m.uid);
       useEffect(() => {
-        cap.rootId = root?.id;
         cap.memberUids = uids;
       });
       return null;
@@ -329,7 +326,6 @@ describe('usePlc* selectors — Object.is bailout', () => {
         <Probe />
       </PlcProvider>
     );
-    expect(cap.rootId).toBe(PLC_ID);
     expect([...(cap.memberUids ?? [])].sort()).toEqual(['u-mate', 'u-self']);
   });
 });

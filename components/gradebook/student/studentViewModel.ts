@@ -63,19 +63,6 @@ export function resolveCardOrder(saved: string[] | undefined): StudentCardId[] {
   return out;
 }
 
-export function moveCard(
-  order: StudentCardId[],
-  id: StudentCardId,
-  delta: -1 | 1
-): StudentCardId[] {
-  const i = order.indexOf(id);
-  const j = i + delta;
-  if (i < 0 || j < 0 || j >= order.length) return order;
-  const next = [...order];
-  [next[i], next[j]] = [next[j], next[i]];
-  return next;
-}
-
 export function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const s = [...values].sort((a, b) => a - b);

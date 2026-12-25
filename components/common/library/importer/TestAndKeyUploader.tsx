@@ -19,8 +19,6 @@ import {
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Spinner } from '@/components/common/Spinner';
 
-export type { UploadedDocument };
-
 export interface TestAndKeySelection {
   test: UploadedDocument | null;
   key: UploadedDocument | null;

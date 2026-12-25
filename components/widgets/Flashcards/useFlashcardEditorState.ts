@@ -325,5 +325,3 @@ export const useFlashcardEditorState = (
     composeSet,
   };
 };
-
-export type FlashcardEditorState = ReturnType<typeof useFlashcardEditorState>;

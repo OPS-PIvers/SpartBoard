@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  filterToSessionClasses,
   sessionClassPredicate,
   targetingKey,
   targetsFromKey,
@@ -67,24 +66,6 @@ describe('sessionClassPredicate', () => {
     expect(rows({ classId: 'roster:r9' })).toBe(true);
     expect(rows({ classPeriod: 'Period 7' })).toBe(true);
     expect(rows({ classId: 'roster:r8', classPeriod: 'Period 8' })).toBe(false);
-  });
-});
-
-describe('filterToSessionClasses', () => {
-  it('returns the same array when nothing is hidden', () => {
-    const list = [{ classId: 'cl-A' }, {}];
-    expect(filterToSessionClasses(list, session)).toBe(list);
-  });
-
-  it('drops a removed class and keeps the rest in order', () => {
-    const list = [
-      { id: 1, classId: 'cl-A' },
-      { id: 2, classId: 'cl-C' },
-      { id: 3 },
-    ];
-    expect(filterToSessionClasses(list, session).map((r) => r.id)).toEqual([
-      1, 3,
-    ]);
   });
 });
 

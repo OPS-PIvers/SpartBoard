@@ -126,17 +126,6 @@ export function isPaperWrittenSlotAwaiting(
   );
 }
 
-export function hasPaperWrittenAwaiting(
-  response: PaperSlotResponse,
-  questionIds: readonly string[],
-  paperWrittenQuestionIds: readonly string[] | undefined
-): boolean {
-  if (!paperWrittenQuestionIds?.length) return false;
-  return questionIds.some((id) =>
-    isPaperWrittenSlotAwaiting(response, id, paperWrittenQuestionIds)
-  );
-}
-
 export function paperAnswerFor(
   response: { answers?: readonly QuizResponseAnswer[] } | undefined,
   questionId: string

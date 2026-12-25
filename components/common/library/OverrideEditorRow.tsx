@@ -898,5 +898,3 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
     </div>
   );
 };
-
-export default OverrideEditorRow;

@@ -8,7 +8,7 @@ import {
   layerPieces,
   replacePiece,
 } from './sketchOps';
-import { GALLERY, galleryCategoryFor, galleryTile } from './pieceGallery';
+import { GALLERY, galleryCategoryFor } from './pieceGallery';
 import { contextGroups } from './contextMenuItems';
 
 const person = { uid: 'u', email: 'a@example.com', name: 'A' };
@@ -281,7 +281,6 @@ describe('replace helpers', () => {
       }
     const icon = add(base(), { kind: 'icon', icon: 'Star' }).sketch;
     expect(galleryCategoryFor(icon.pieces[0])).toBe('icons');
-    expect(galleryTile('button-icon')).toBeDefined();
   });
 
   it('menu offers Replace only for one Piece', () => {

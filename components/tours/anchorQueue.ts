@@ -77,8 +77,6 @@ export async function anchorFingerprint(
   ).join('');
 }
 
-export const isFingerprint = (s: string) => /^[0-9a-f]{40}$/.test(s);
-
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const optStr = (v: unknown) => (typeof v === 'string' ? v : undefined);
 const STATUSES: readonly TourAnchorQueueStatus[] = [

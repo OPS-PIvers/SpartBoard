@@ -1,6 +1,5 @@
 export { SessionViewHeader } from './SessionViewHeader';
 export { SegmentedTabs } from './SegmentedTabs';
-export type { SegmentedTab } from './SegmentedTabs';
 export { StatTile } from './StatTile';
 export { SessionBadge } from './SessionBadge';
 export type { SessionTone } from './SessionBadge';

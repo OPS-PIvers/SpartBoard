@@ -14,10 +14,8 @@ import {
   parsePromptItems,
   planImportedRubrics,
   promptMatchFlags,
-  reassignRubric,
   rubricAttachment,
   rubricLibraryName,
-  saveImportedRubrics,
   sliceSplitRubric,
   testSetVocabulary,
   toRubric,
@@ -319,15 +317,6 @@ describe('pairing by order (V14)', () => {
     set.groups = [{ kind: 'split', name: 'S', versions: [4] }];
     expect(pairingUnits(set)).toHaveLength(6);
   });
-
-  it('reassigns one unit and leaves the others alone', () => {
-    const pairing = pairRubricsByOrder(fixture());
-    const next = reassignRubric(pairing, 0, 1);
-    expect(next.rubricFor).toEqual([1, 1, 2, 3, 4]);
-    expect(reassignRubric(next, 1, null).rubricFor).toEqual([1, null, 2, 3, 4]);
-    expect(reassignRubric(pairing, 9, 0)).toBe(pairing);
-    expect(pairing.rubricFor).toEqual([0, 1, 2, 3, 4]);
-  });
 });
 
 describe('prompt letters', () => {
@@ -567,11 +556,10 @@ describe('planImportedRubrics', () => {
 
   it('skips units with no rubric and follows a reassignment', () => {
     const set = fixture();
-    const pairing = reassignRubric(
-      reassignRubric(pairRubricsByOrder(set), 0, null),
-      1,
-      0
-    );
+    const pairing = {
+      ...pairRubricsByOrder(set),
+      rubricFor: [null, 0, 2, 3, 4],
+    };
     const plans = planImportedRubrics(set, pairing, 'F', {
       newId: idGen(),
     });
@@ -581,22 +569,5 @@ describe('planImportedRubrics', () => {
       [3, 3],
       [4, 4],
     ]);
-  });
-});
-
-describe('saveImportedRubrics', () => {
-  it('saves each library rubric once through the injected saver', async () => {
-    const set = fixture();
-    const plans = planImportedRubrics(set, pairRubricsByOrder(set), 'F', {
-      newId: idGen(),
-    });
-    const saved: Rubric[] = [];
-    await saveImportedRubrics(plans, (r) => {
-      saved.push(r);
-      return Promise.resolve();
-    });
-    expect(saved.map((r) => r.title)).toEqual(
-      plans.map((p) => p.libraryRubric.title)
-    );
   });
 });

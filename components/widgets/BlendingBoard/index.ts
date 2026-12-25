@@ -1,1 +1,0 @@
-export { BlendingBoardWidget } from './Widget';

@@ -480,5 +480,3 @@ function changedField(
   if ((a?.publishOverride ?? null) !== b.publishOverride) return 'publish';
   return 'flags';
 }
-
-export type GradebookMarkWrites = ReturnType<typeof useGradebookMarkWrites>;

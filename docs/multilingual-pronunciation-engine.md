@@ -743,7 +743,7 @@ Each slice lists **owns** (exclusive files), **does**, and **done when**.
     - The S3 PR states which path was taken and the measured numbers. **If the fallback is taken, S3 stops and the orchestrator asks Paul before building it**, because it adds a deployed service and a deploy step to `plan-deploy.sh`.
   - mirrors `tokenizeIpa` (as `functions/src/flashcardMatch.ts` mirrors its client file), with a test that the two agree;
   - runs the CMUDict cross-check for `en` (committed dictionary with its licence);
-  - computes stress references per R1–R5 (Spanish by spelling rule, from `scripts/spikes/stress-reference/reference.ts`);
+  - computes stress references per R1–R5 (Spanish by spelling rule, in `functions/src/pronunciation/stressReference.ts`);
   - computes `letterSpans` with a per-language grapheme↔phoneme DP aligner seeded by a small pair table, omitting spans when the alignment cost exceeds a bound;
   - maps every #2383 failure to `FlashcardSpeakReason`;
   - batches up to 500 terms within the callable timeout;
@@ -963,7 +963,7 @@ District Chromebook (ChromeOS 14541, Chrome 151, 8 cores, 4 GB), q4 model, `onnx
 | —      | Held sounds            | T1–T3: a repeat of the neighbouring recognized token costs 0 and is `held`.                                                                                      | #2380        |
 | —      | Stress                 | S1–S5: one syllable index per word from four cues; pitch measured in-house (no `pitchy`). R1–R5: two reference sources per language; disagreement → unconfirmed. | #2359, #2360 |
 
-The spike code lags its decisions (`alignment-engine/engine.ts` has four statuses). Feature code follows `DECISIONS.md` and `utils/pronunciation/`.
+The alignment, stress and reference spike code was removed 2026-12-25 because it lagged its decisions. Feature code follows `DECISIONS.md` and `utils/pronunciation/`.
 
 ### 12.2 Engine port calls (accepted by Paul, 2026-10-19)
 
@@ -1000,11 +1000,11 @@ It reuses S1–S3 and S9's capture and feedback pieces. When it starts, revisit:
 | Spike                       | Ticket | Status                                                  |
 | --------------------------- | ------ | ------------------------------------------------------- |
 | `pronunciation-bias-probe/` | #2332  | Run; deletable per its README (D1 is recorded)          |
-| `alignment-engine/`         | #2335  | Accepted; code lags T1–T5                               |
+| `alignment-engine/`         | #2335  | Accepted; code removed                                  |
 | `english-g2p-probe/`        | #2336  | Run (Python)                                            |
 | `retroflex-confusion/`      | #2355  | Run; browser check owed (S2's harness run covers it)    |
 | `stress-detection/`         | #2359  | Accepted; cue weights untested (S11)                    |
 | `stress-reference/`         | #2360  | Accepted; S3 ports `reference.ts`                       |
 | `token-runs/`               | #2380  | Accepted; implemented in `utils/pronunciation/score.ts` |
 
-The TypeScript spikes run under `pnpm test` (`vitest.config.ts` does not exclude `scripts/spikes`).
+The shipped code is tested in `utils/pronunciation/` and `functions/src/pronunciation/`.

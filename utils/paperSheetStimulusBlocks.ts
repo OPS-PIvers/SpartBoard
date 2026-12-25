@@ -171,16 +171,6 @@ export function estimateBlockMm(html: string, widthMm: number): number {
   return h;
 }
 
-export function measureItems(
-  items: readonly PaperTestStimulus[],
-  widthMm: number,
-  measure: BlockMeasure
-): number[] {
-  return items.map((item) =>
-    Math.ceil(measure(sheetStimulusItemHtml(item, widthMm), widthMm))
-  );
-}
-
 export const BLOCK_WIDTH_MM = 144;
 
 export function sheetStimulusBlock(

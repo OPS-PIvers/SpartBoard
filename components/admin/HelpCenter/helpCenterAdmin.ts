@@ -57,10 +57,6 @@ export const slugifyCategoryName = (name: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || `category-${Date.now()}`;
 
-export const buildVisibilityPayload = (
-  visible: boolean
-): Record<string, unknown> => ({ visible, updatedAt: Date.now() });
-
 export const buildCategoriesPayload = (
   categories: HelpCategory[],
   uid: string

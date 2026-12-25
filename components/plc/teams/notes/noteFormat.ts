@@ -1,5 +1,3 @@
-const DAY_MS = 86_400_000;
-
 const startOfDay = (ms: number): number => {
   const d = new Date(ms);
   d.setHours(0, 0, 0, 0);
@@ -27,12 +25,6 @@ export const formatTime = (ms: number): string =>
 
 export const isSameDay = (a: number, b: number): boolean =>
   startOfDay(a) === startOfDay(b);
-
-export const isBeforeToday = (ms: number, now: number): boolean =>
-  startOfDay(ms) < startOfDay(now);
-
-export const daysBetween = (a: number, b: number): number =>
-  Math.round((startOfDay(b) - startOfDay(a)) / DAY_MS);
 
 export const toDateInput = (ms: number | null | undefined): string => {
   if (ms == null) return '';

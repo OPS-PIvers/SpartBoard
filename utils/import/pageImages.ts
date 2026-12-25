@@ -180,14 +180,6 @@ export async function readPageSource(
   throw new Error('Choose a PDF or PowerPoint (.pptx) file.');
 }
 
-export async function readGoogleSlides(
-  fileId: string,
-  drive: SlidesDrive,
-  deps?: PageImageDeps
-): Promise<PageImagesResult> {
-  return readPdfPages(await drive.exportAsPdf(fileId), deps);
-}
-
 function encodeCanvas(
   canvas: HTMLCanvasElement,
   type: string

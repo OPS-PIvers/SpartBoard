@@ -3550,5 +3550,3 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
     />
   );
 };
-
-export type { LibraryBadgeTone };

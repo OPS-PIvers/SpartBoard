@@ -177,5 +177,3 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
     </section>
   );
 };
-
-export default StudentPaperPages;

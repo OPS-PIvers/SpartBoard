@@ -6,24 +6,6 @@ import { normalizeStandardCode } from '@/utils/standardsInText';
 
 const CATALOG_COLLECTION = 'standards_catalog';
 
-export interface BenchmarkFilter {
-  query: string;
-  grade?: string;
-  set?: string;
-}
-
-export function filterBenchmarks(
-  benchmarks: StandardBenchmark[],
-  filter: BenchmarkFilter
-): StandardBenchmark[] {
-  const terms = filter.query.toLowerCase().split(/\s+/).filter(Boolean);
-  return benchmarks.filter((b) => {
-    if (filter.grade && b.grade !== filter.grade) return false;
-    if (filter.set && b.set !== filter.set) return false;
-    return terms.every((term) => b.searchText.includes(term));
-  });
-}
-
 let catalogPromise: Promise<StandardBenchmark[]> | null = null;
 
 export function loadCatalog(): Promise<StandardBenchmark[]> {
