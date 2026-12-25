@@ -210,9 +210,25 @@ describe('firebase-dev-deploy.yml check modes', () => {
     );
   });
 
-  it('lets a newer push deploy instead of an older run landing last', () => {
+  it('lets a started run finish while only the newest push waits', () => {
+    expect(yaml).toMatch(
+      /^concurrency:\n {2}group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.ref \}\}.*\n {2}cancel-in-progress: false\n(?! )/m
+    );
+    expect(yaml).not.toContain('cancel-in-progress: true');
+  });
+
+  it('keeps a re-run from evicting the waiting push', () => {
+    expect(yaml).toContain(
+      "${{ github.run_attempt > 1 && format('-rerun-{0}', github.run_id) || '' }}"
+    );
+  });
+
+  it('stops a re-run of an older commit from landing last', () => {
     for (const name of ['deploy', 'deploy-hosting']) {
       const body = job(name);
+      expect(body).toContain(
+        '- name: Stop if a newer push superseded this one\n        if: github.run_attempt > 1\n'
+      );
       const guard = body.indexOf(
         '- name: Stop if a newer push superseded this one'
       );
