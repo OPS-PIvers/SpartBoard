@@ -275,7 +275,7 @@ jobs:
   # test-counts job can merge them and apply the silent-omission guard.
   test:
     needs: [changes, preflight]
-    if: needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
+    if: needs.changes.outputs.docs_only != 'true' && needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     name: Unit Tests (shard ${{ matrix.shard }}/${{ needs.changes.outputs.unit_shard_count }})
