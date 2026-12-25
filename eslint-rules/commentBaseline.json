@@ -116,7 +116,7 @@
   "components/common/Toggle.tsx": 1,
   "components/common/UniversalStyleSettings.tsx": 2,
   "components/common/WritingPlayback.tsx": 1,
-  "components/common/library/AssignmentArchiveCard.tsx": 7,
+  "components/common/library/AssignmentArchiveCard.tsx": 5,
   "components/common/library/BulkActionBar.tsx": 3,
   "components/common/library/FolderSidebar.tsx": 3,
   "components/common/library/FolderTree.tsx": 5,

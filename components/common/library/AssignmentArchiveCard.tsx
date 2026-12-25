@@ -68,7 +68,7 @@ export function AssignmentArchiveCard<TAssignment>({
             {!needsAttention && (
               <span
                 data-testid="assignment-status-text"
-                className="inline-flex items-center font-semibold"
+                className={`inline-flex items-center font-semibold ${isArchive ? '' : 'text-brand-blue-primary'}`}
                 style={{ gap: 'min(4px, 1cqmin)' }}
               >
                 {showLiveDot && (

@@ -5165,7 +5165,7 @@ const StudentsScreen: React.FC<{
                   )}
                   {rowDetails && (
                     <span
-                      className="font-sans text-brand-gray-primary truncate"
+                      className="font-sans text-brand-gray-primary truncate shrink-[2]"
                       title={rowDetails}
                       style={{
                         fontSize:
