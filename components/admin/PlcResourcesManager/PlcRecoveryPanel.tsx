@@ -53,6 +53,17 @@ export const PlcRecoveryPanel: React.FC = () => {
 
   if (!isAdmin || !orgId) return null;
 
+  const toastFailure = (err: unknown) =>
+    addToast(
+      err instanceof Error
+        ? err.message
+        : t('admin.plc.recovery.actionFailed', {
+            defaultValue:
+              "That action couldn't be completed. Please try again.",
+          }),
+      'error'
+    );
+
   const handleSetMember = async (
     plc: Plc,
     target: AdminMemberTarget,
@@ -71,15 +82,7 @@ export const PlcRecoveryPanel: React.FC = () => {
         'success'
       );
     } catch (err) {
-      addToast(
-        err instanceof Error
-          ? err.message
-          : t('admin.plc.recovery.actionFailed', {
-              defaultValue:
-                "That action couldn't be completed. Please try again.",
-            }),
-        'error'
-      );
+      toastFailure(err);
     } finally {
       setBusyId(null);
     }
@@ -111,15 +114,7 @@ export const PlcRecoveryPanel: React.FC = () => {
         'success'
       );
     } catch (err) {
-      addToast(
-        err instanceof Error
-          ? err.message
-          : t('admin.plc.recovery.actionFailed', {
-              defaultValue:
-                "That action couldn't be completed. Please try again.",
-            }),
-        'error'
-      );
+      toastFailure(err);
     } finally {
       setBusyId(null);
     }
@@ -166,15 +161,7 @@ export const PlcRecoveryPanel: React.FC = () => {
         'success'
       );
     } catch (err) {
-      addToast(
-        err instanceof Error
-          ? err.message
-          : t('admin.plc.recovery.actionFailed', {
-              defaultValue:
-                "That action couldn't be completed. Please try again.",
-            }),
-        'error'
-      );
+      toastFailure(err);
     } finally {
       setBusyId(null);
     }
@@ -205,15 +192,7 @@ export const PlcRecoveryPanel: React.FC = () => {
         'success'
       );
     } catch (err) {
-      addToast(
-        err instanceof Error
-          ? err.message
-          : t('admin.plc.recovery.actionFailed', {
-              defaultValue:
-                "That action couldn't be completed. Please try again.",
-            }),
-        'error'
-      );
+      toastFailure(err);
     } finally {
       setBusyId(null);
     }

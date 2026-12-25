@@ -61,6 +61,28 @@ function commentLabel(body: string): string {
   return `${trimmed.slice(0, 60)}…`;
 }
 
+const listenDeleted = <T extends { deletedAt?: number | null }>(
+  plcId: string,
+  subcollection: string,
+  parse: (id: string, data: Record<string, unknown>) => T | null,
+  setItems: (items: T[]) => void,
+  onSettled: () => void,
+  onError: (err: unknown) => void
+) =>
+  onSnapshot(
+    query(collection(db, PLCS_COLLECTION, plcId, subcollection)),
+    (snap) => {
+      const list: T[] = [];
+      snap.forEach((d) => {
+        const parsed = parse(d.id, d.data());
+        if (parsed && parsed.deletedAt != null) list.push(parsed);
+      });
+      setItems(list);
+      onSettled();
+    },
+    onError
+  );
+
 export function usePlcTrash(plcId: string | null): UsePlcTrashResult {
   const { user } = useAuth();
   const [notes, setNotes] = useState<PlcNote[]>([]);
@@ -104,93 +126,58 @@ export function usePlcTrash(plcId: string | null): UsePlcTrashResult {
       markSettled();
     };
 
-    const unsubNotes = onSnapshot(
-      query(collection(db, PLCS_COLLECTION, plcId, 'notes')),
-      (snap) => {
-        const list: PlcNote[] = [];
-        snap.forEach((d) => {
-          const parsed = parseNote(d.id, d.data());
-          if (parsed && parsed.deletedAt != null) list.push(parsed);
-        });
-        setNotes(list);
-        markSettled();
-      },
-      onErr('notes')
-    );
-    const unsubDocs = onSnapshot(
-      query(collection(db, PLCS_COLLECTION, plcId, 'docs')),
-      (snap) => {
-        const list: PlcDoc[] = [];
-        snap.forEach((d) => {
-          const parsed = parseDoc(d.id, d.data());
-          if (parsed && parsed.deletedAt != null) list.push(parsed);
-        });
-        setDocs(list);
-        markSettled();
-      },
-      onErr('docs')
-    );
-    const unsubComments = onSnapshot(
-      query(collection(db, PLCS_COLLECTION, plcId, 'comments')),
-      (snap) => {
-        const list: PlcComment[] = [];
-        snap.forEach((d) => {
-          const parsed = parseComment(d.id, d.data());
-          if (parsed && parsed.deletedAt != null) list.push(parsed);
-        });
-        setComments(list);
-        markSettled();
-      },
-      onErr('comments')
-    );
-    const unsubQuizzes = onSnapshot(
-      query(collection(db, PLCS_COLLECTION, plcId, 'quizzes')),
-      (snap) => {
-        const list: PlcQuizEntry[] = [];
-        snap.forEach((d) => {
-          const parsed = parsePlcQuizEntry(d.id, d.data());
-          if (parsed && parsed.deletedAt != null) list.push(parsed);
-        });
-        setQuizzes(list);
-        markSettled();
-      },
-      onErr('quizzes')
-    );
-    const unsubVas = onSnapshot(
-      query(collection(db, PLCS_COLLECTION, plcId, 'video_activities')),
-      (snap) => {
-        const list: PlcVideoActivityEntry[] = [];
-        snap.forEach((d) => {
-          const parsed = parsePlcVideoActivityEntry(d.id, d.data());
-          if (parsed && parsed.deletedAt != null) list.push(parsed);
-        });
-        setVideoActivities(list);
-        markSettled();
-      },
-      onErr('videoActivities')
-    );
-    const unsubRubrics = onSnapshot(
-      query(collection(db, PLCS_COLLECTION, plcId, 'rubrics')),
-      (snap) => {
-        const list: PlcRubricEntry[] = [];
-        snap.forEach((d) => {
-          const parsed = parsePlcRubricEntry(d.id, d.data());
-          if (parsed && parsed.deletedAt != null) list.push(parsed);
-        });
-        setRubrics(list);
-        markSettled();
-      },
-      onErr('rubrics')
-    );
+    const unsubs = [
+      listenDeleted(
+        plcId,
+        'notes',
+        parseNote,
+        setNotes,
+        markSettled,
+        onErr('notes')
+      ),
+      listenDeleted(
+        plcId,
+        'docs',
+        parseDoc,
+        setDocs,
+        markSettled,
+        onErr('docs')
+      ),
+      listenDeleted(
+        plcId,
+        'comments',
+        parseComment,
+        setComments,
+        markSettled,
+        onErr('comments')
+      ),
+      listenDeleted(
+        plcId,
+        'quizzes',
+        parsePlcQuizEntry,
+        setQuizzes,
+        markSettled,
+        onErr('quizzes')
+      ),
+      listenDeleted(
+        plcId,
+        'video_activities',
+        parsePlcVideoActivityEntry,
+        setVideoActivities,
+        markSettled,
+        onErr('videoActivities')
+      ),
+      listenDeleted(
+        plcId,
+        'rubrics',
+        parsePlcRubricEntry,
+        setRubrics,
+        markSettled,
+        onErr('rubrics')
+      ),
+    ];
 
-    return () => {
-      unsubNotes();
-      unsubDocs();
-      unsubComments();
-      unsubQuizzes();
-      unsubVas();
-      unsubRubrics();
-    };
+    return () => unsubs.forEach((unsub) => unsub());
   }, [plcId, user]);
 
   const items = useMemo<PlcTrashItem[]>(() => {

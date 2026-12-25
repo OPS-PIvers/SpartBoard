@@ -1133,53 +1133,37 @@ export const DrawingWidget: React.FC<{
   };
 
   const setColor = (next: string) => {
-    updateWidget(widget.id, {
-      config: { ...config, color: next },
-    });
+    updateConfig({ color: next });
   };
 
   const shownWidth = toolPopover === 'highlighter' ? highlighterWidth : width;
 
   const setHighlighterColor = (next: string) => {
-    updateWidget(widget.id, {
-      config: { ...config, highlighterColor: next },
-    });
+    updateConfig({ highlighterColor: next });
   };
 
   const setShapeDashed = (next: boolean) => {
-    updateWidget(widget.id, {
-      config: { ...config, shapeDashed: next },
-    });
+    updateConfig({ shapeDashed: next });
   };
 
   const setArrowBothEnds = (next: boolean) => {
-    updateWidget(widget.id, {
-      config: { ...config, arrowBothEnds: next },
-    });
+    updateConfig({ arrowBothEnds: next });
   };
 
   const setStickyColor = (next: string) => {
-    updateWidget(widget.id, {
-      config: { ...config, stickyColor: next },
-    });
+    updateConfig({ stickyColor: next });
   };
 
   const setHighlighterWidth = (px: number) => {
-    updateWidget(widget.id, {
-      config: { ...config, highlighterWidth: px },
-    });
+    updateConfig({ highlighterWidth: px });
   };
 
   const setWidth = (px: number) => {
-    updateWidget(widget.id, {
-      config: { ...config, width: px },
-    });
+    updateConfig({ width: px });
   };
 
   const setEraserMode = (mode: EraserMode) => {
-    updateWidget(widget.id, {
-      config: { ...config, eraserMode: mode },
-    });
+    updateConfig({ eraserMode: mode });
   };
 
   const handleObjectErasePointerDown = (p: Point) => {

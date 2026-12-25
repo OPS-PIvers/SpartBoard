@@ -1,11 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ClipboardList, X } from 'lucide-react';
-import { Modal } from '@/components/common/Modal';
-import { PlcImportModeOptions } from './PlcImportModeOptions';
-import type { SharedAssignmentImportMode } from '@/hooks/useQuizAssignments';
+import { ClipboardList } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
-import { IconButton } from '@/components/common/IconButton';
+import { PlcImportModal } from './PlcImportModal';
+import type { SharedAssignmentImportMode } from '@/hooks/useQuizAssignments';
 
 interface PlcAssignmentImportModalProps {
   quizTitle: string;
@@ -20,60 +18,33 @@ export const PlcAssignmentImportModal: React.FC<
 > = ({ quizTitle, sharedByName, onPick, onClose, canSync = true }) => {
   const { t } = useTranslation();
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
+    <PlcImportModal
       ariaLabel={t('plcDashboard.assignmentImportModal.ariaLabel', {
         defaultValue: 'Choose how to import this assignment',
       })}
-      maxWidth="max-w-md"
-      contentClassName=""
-      customHeader={
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-          <div className="flex items-start gap-3">
-            <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
-              <ClipboardList className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-white">
-                {t('plcDashboard.assignmentImportModal.title', {
-                  defaultValue: 'Add to my board',
-                })}
-              </h2>
-              <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
-                {sharedByName
-                  ? t('plcDashboard.assignmentImportModal.subtitleWithSharer', {
-                      title: quizTitle,
-                      name: sharedByName,
-                      defaultValue: '{{title}} · shared by {{name}}',
-                    })
-                  : quizTitle}
-              </p>
-            </div>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label={t('plcDashboard.assignmentImportModal.close', {
-              defaultValue: 'Close',
-            })}
-            variant="on-dark"
-            size="xs"
-            shape="square"
-            className="shrink-0"
-            {...tourAttr('plc-import.close')}
-            onClick={onClose}
-          />
-        </div>
+      Icon={ClipboardList}
+      title={t('plcDashboard.assignmentImportModal.title', {
+        defaultValue: 'Add to my board',
+      })}
+      subtitle={
+        sharedByName
+          ? t('plcDashboard.assignmentImportModal.subtitleWithSharer', {
+              title: quizTitle,
+              name: sharedByName,
+              defaultValue: '{{title}} · shared by {{name}}',
+            })
+          : quizTitle
       }
-    >
-      <div className="px-5 pb-5 pt-4 space-y-3">
-        <p className="text-xs text-slate-600">
-          {t('plcDashboard.assignmentImportModal.prompt', {
-            defaultValue: 'The assignment arrives paused.',
-          })}
-        </p>
-        <PlcImportModeOptions onPick={onPick} canSync={canSync} />
-      </div>
-    </Modal>
+      closeLabel={t('plcDashboard.assignmentImportModal.close', {
+        defaultValue: 'Close',
+      })}
+      prompt={t('plcDashboard.assignmentImportModal.prompt', {
+        defaultValue: 'The assignment arrives paused.',
+      })}
+      onPick={onPick}
+      onClose={onClose}
+      closeAnchor={tourAttr('plc-import.close')}
+      canSync={canSync}
+    />
   );
 };

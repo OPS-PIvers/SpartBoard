@@ -1,16 +1,7 @@
 import React, { useId } from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import {
-  BreathingGlobalConfig,
-  BuildingBreathingDefaults,
-  BreathingConfig,
-} from '@/types';
+import { BreathingGlobalConfig, BreathingConfig } from '@/types';
 import { WIDGET_PALETTE } from '@/config/colors';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { Card } from '@/components/common/Card';
@@ -46,41 +37,21 @@ const VISUALS: {
 export const BreathingConfigurationPanel: React.FC<
   BreathingConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
   const patternLabelId = useId();
   const visualLabelId = useId();
   const colorLabelId = useId();
 
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingBreathingDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
   const hasColorSelected = WIDGET_PALETTE.some(
     (c) => c === currentBuildingConfig.color
   );
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingBreathingDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
 
   return (
     <div className="space-y-6">

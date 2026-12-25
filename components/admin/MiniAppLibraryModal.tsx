@@ -1,3 +1,5 @@
+import { LibraryBuildingPicker } from './LibraryBuildingPicker';
+import { libraryBuildingLabel } from './libraryBuildingLabel';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback, useId } from 'react';
@@ -53,10 +55,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
   const titleInputId = useId();
   const htmlCodeId = useId();
   const BUILDINGS = useAdminBuildings();
-  const BUILDINGS_BY_ID = React.useMemo(
-    () => new Map(BUILDINGS.map((b) => [b.id, b])),
-    [BUILDINGS]
-  );
   const [apps, setApps] = useState<GlobalMiniAppItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<View>('list');
@@ -184,14 +182,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
     }
   };
 
-  const toggleBuilding = (buildingId: string) => {
-    setEditBuildings((prev) =>
-      prev.includes(buildingId)
-        ? prev.filter((id) => id !== buildingId)
-        : [...prev, buildingId]
-    );
-  };
-
   const handleMoveUp = async (index: number) => {
     if (index === 0) return;
     const batch = writeBatch(db);
@@ -203,14 +193,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
       console.error(err);
       showMessage('error', 'Failed to reorder');
     }
-  };
-
-  const buildingLabel = (buildings: string[] | undefined): string => {
-    if (!buildings || buildings.length === 0) return 'All Buildings';
-    if (buildings.length === BUILDINGS.length) return 'All Buildings';
-    return buildings
-      .map((id) => BUILDINGS_BY_ID.get(id)?.name ?? id)
-      .join(', ');
   };
 
   return (
@@ -335,7 +317,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
                         ) : (
                           <Building2 className="w-3 h-3" />
                         )}
-                        {buildingLabel(app.buildings)}
+                        {libraryBuildingLabel(app.buildings, BUILDINGS)}
                       </span>
                     </div>
                   </div>
@@ -390,56 +372,17 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
               />
             </div>
 
-            {/* Building Targeting */}
-            <div>
-              <SettingsLabel as="span" id="miniapp-available-to-label">
-                Available To
-              </SettingsLabel>
-              <p className="text-xs text-slate-500 mb-2">
-                None selected means everyone.
-              </p>
-              <div
-                role="group"
-                aria-labelledby="miniapp-available-to-label"
-                className="grid grid-cols-2 gap-1.5 mb-2"
-              >
-                {BUILDINGS.map((building) => {
-                  const isSelected = editBuildings.includes(building.id);
-                  return (
-                    <button
-                      {...tourFieldAttr(
-                        'admin.mini-app-library.building',
-                        'admin',
-                        building.id
-                      )}
-                      key={building.id}
-                      type="button"
-                      onClick={() => toggleBuilding(building.id)}
-                      aria-pressed={isSelected}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-bold transition-colors ${
-                        isSelected
-                          ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
-                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <Building2 className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{building.name}</span>
-                      <span
-                        className={`ml-auto text-xxs font-normal ${isSelected ? 'text-violet-200' : 'text-slate-500'}`}
-                      >
-                        {building.gradeLabel}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {editBuildings.length === 0 && (
-                <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-bold">
-                  <Globe className="w-4 h-4 shrink-0" />
-                  Visible to teachers in all buildings
-                </div>
-              )}
-            </div>
+            <LibraryBuildingPicker
+              buildings={BUILDINGS}
+              selected={editBuildings}
+              setSelected={setEditBuildings}
+              labelId="miniapp-available-to-label"
+              anchorFor={(id) =>
+                tourFieldAttr('admin.mini-app-library.building', 'admin', id)
+              }
+              selectedClassName="bg-violet-600 text-white border-violet-600 shadow-xs"
+              selectedGradeClassName="text-violet-200"
+            />
 
             {/* Code Editor */}
             <div className="flex flex-col" style={{ minHeight: 240 }}>

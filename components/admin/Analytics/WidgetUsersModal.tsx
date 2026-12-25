@@ -1,5 +1,5 @@
+import { SortIcon } from './SortIcon';
 import React, { useMemo, useState } from 'react';
-import { ArrowDown, ArrowDownUp, ArrowUp } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -112,16 +112,6 @@ export const WidgetUsersModal: React.FC<{
     }
   };
 
-  const sortIcon = (key: SortKey) => {
-    if (sortKey !== key)
-      return <ArrowDownUp className="w-3.5 h-3.5 text-slate-400" />;
-    return sortDir === 'asc' ? (
-      <ArrowUp className="w-3.5 h-3.5 text-slate-700" />
-    ) : (
-      <ArrowDown className="w-3.5 h-3.5 text-slate-700" />
-    );
-  };
-
   const header = (label: string, key: SortKey) => (
     <th
       scope="col"
@@ -140,7 +130,7 @@ export const WidgetUsersModal: React.FC<{
         onClick={() => handleSort(key)}
         className="inline-flex items-center gap-1 hover:text-slate-900 transition-colors"
       >
-        {label} {sortIcon(key)}
+        {label} <SortIcon active={sortKey === key} dir={sortDir} />
       </button>
     </th>
   );

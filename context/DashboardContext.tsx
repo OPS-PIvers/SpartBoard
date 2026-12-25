@@ -6147,74 +6147,63 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
-  const pinBoard = useCallback(
+  const setBoardPinned = useCallback(
     // eslint-disable-next-line react-hooks/preserve-manual-memoization -- existing deps kept to preserve callback identity
-    async (boardId: string, options?: { silent?: boolean }): Promise<void> => {
+    async (
+      boardId: string,
+      pinned: boolean,
+      options?: { silent?: boolean }
+    ): Promise<void> => {
       if (!user?.uid) throw new Error('Not authenticated');
       const prev = dashboards.find((d) => d.id === boardId);
       const prevPinned = prev?.isPinned ?? false;
-      if (prevPinned) return;
+      if (prevPinned === pinned) return;
 
       setDashboards((curr) =>
-        curr.map((d) => (d.id === boardId ? { ...d, isPinned: true } : d))
+        curr.map((d) => (d.id === boardId ? { ...d, isPinned: pinned } : d))
       );
       if (isAuthBypass || isViewAsTab) return;
 
       try {
         await updateDoc(doc(db, 'users', user.uid, 'dashboards', boardId), {
-          isPinned: true,
+          isPinned: pinned,
           updatedAt: Date.now(),
         });
       } catch (err) {
-        logError('DashboardContext.pinBoard', err, {
-          uid: user.uid,
-          boardId,
-        });
+        logError(
+          pinned ? 'DashboardContext.pinBoard' : 'DashboardContext.unpinBoard',
+          err,
+          {
+            uid: user.uid,
+            boardId,
+          }
+        );
         setDashboards((curr) =>
           curr.map((d) =>
             d.id === boardId ? { ...d, isPinned: prevPinned } : d
           )
         );
-        if (!options?.silent) addToast('Failed to pin board', 'error');
+        if (!options?.silent)
+          addToast(
+            pinned ? 'Failed to pin board' : 'Failed to unpin board',
+            'error'
+          );
         throw err;
       }
     },
     [user?.uid, dashboards, addToast]
   );
 
+  const pinBoard = useCallback(
+    (boardId: string, options?: { silent?: boolean }) =>
+      setBoardPinned(boardId, true, options),
+    [setBoardPinned]
+  );
+
   const unpinBoard = useCallback(
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- existing deps kept to preserve callback identity
-    async (boardId: string, options?: { silent?: boolean }): Promise<void> => {
-      if (!user?.uid) throw new Error('Not authenticated');
-      const prev = dashboards.find((d) => d.id === boardId);
-      const prevPinned = prev?.isPinned ?? false;
-      if (!prevPinned) return;
-
-      setDashboards((curr) =>
-        curr.map((d) => (d.id === boardId ? { ...d, isPinned: false } : d))
-      );
-      if (isAuthBypass || isViewAsTab) return;
-
-      try {
-        await updateDoc(doc(db, 'users', user.uid, 'dashboards', boardId), {
-          isPinned: false,
-          updatedAt: Date.now(),
-        });
-      } catch (err) {
-        logError('DashboardContext.unpinBoard', err, {
-          uid: user.uid,
-          boardId,
-        });
-        setDashboards((curr) =>
-          curr.map((d) =>
-            d.id === boardId ? { ...d, isPinned: prevPinned } : d
-          )
-        );
-        if (!options?.silent) addToast('Failed to unpin board', 'error');
-        throw err;
-      }
-    },
-    [user?.uid, dashboards, addToast]
+    (boardId: string, options?: { silent?: boolean }) =>
+      setBoardPinned(boardId, false, options),
+    [setBoardPinned]
   );
 
   const markClaudeBoardSeen = useCallback(

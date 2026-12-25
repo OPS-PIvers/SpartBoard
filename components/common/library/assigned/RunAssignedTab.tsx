@@ -1,4 +1,15 @@
-import { heldOf } from '@/utils/assignedStatus';
+import { LeftOpenHost } from '@/components/common/library/assigned/LeftOpenHost';
+import {
+  heldOf,
+  deriveAssignedStatus,
+  runStatus,
+  scoresShown,
+  type AssignedClass,
+  type AssignedExtras,
+  type AssignedInput,
+  type AssignedResponse,
+  type AssignedStatus,
+} from '@/utils/assignedStatus';
 import React, { useContext, useEffect, useState } from 'react';
 import { collection, onSnapshot, type DocumentData } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -19,16 +30,6 @@ import {
   type AssignmentLifecycle,
   type AssignmentRun,
 } from '@/hooks/useAssignmentClassActions';
-import {
-  deriveAssignedStatus,
-  runStatus,
-  scoresShown,
-  type AssignedClass,
-  type AssignedExtras,
-  type AssignedInput,
-  type AssignedResponse,
-  type AssignedStatus,
-} from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import { runClassIds } from '@/utils/resolveAssignmentTargets';
@@ -39,7 +40,6 @@ import { AssignedList } from './AssignedList';
 import { AssignedHome } from './AssignedHome';
 import { AssignedHomeRow } from './AssignedHomeRow';
 import { homeWords } from './assignedHomeModel';
-import { AssignedLeftOpenFlag } from './AssignedLeftOpenFlag';
 import { AssignedRow } from './AssignedRow';
 import { AssignedReopenDialog } from './AssignedReopenDialog';
 import { RunMakeUp } from './RunMakeUp';
@@ -367,30 +367,19 @@ function RunLeftOpenHost<A extends RunAssignment>({
   index: number;
   onLeaveOpen: () => void;
 }): React.ReactElement {
-  const a = row.assignment;
-  const actions = useAssignmentClassActions(
-    a,
-    collections,
-    lifecycle ?? NO_LIFECYCLE,
-    rosters
-  );
-  const run = usePeriodRunner('RunAssignedTab.leftOpen');
-  const [busy, setBusy] = useState(false);
-  const single = row.status.singleLine;
   return (
-    <AssignedLeftOpenFlag
-      title={title(a)}
-      classLabel={single ? null : cls.label}
-      busy={busy}
-      onClose={() => {
-        setBusy(true);
-        void run(() => actions.closeClass(single ? null : cls.key)).finally(
-          () => setBusy(false)
-        );
-      }}
-      onLeaveOpen={onLeaveOpen}
-      tourIndex={index}
+    <LeftOpenHost
+      assignment={row.assignment}
+      collections={collections}
+      lifecycle={lifecycle ?? NO_LIFECYCLE}
+      rosters={rosters}
+      singleLine={row.status.singleLine}
+      cls={cls}
+      index={index}
+      title={title(row.assignment)}
       tourWidgetType={tourWidgetType}
+      logContext="RunAssignedTab.leftOpen"
+      onLeaveOpen={onLeaveOpen}
     />
   );
 }

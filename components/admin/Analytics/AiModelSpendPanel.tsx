@@ -15,7 +15,7 @@ import { aiModelLabel } from '@/config/aiModels';
 import { logError } from '@/utils/logError';
 import { fillSpendDays, formatUsd, summarizeModelSpend } from './aiModelSpend';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { DayRangeToggle, KpiCard } from './AnalyticsCards';
+import { CustomTooltip, DayRangeToggle, KpiCard } from './AnalyticsCards';
 import { ANALYTICS_DAY_RANGES, type AnalyticsDayRange } from './analyticsTheme';
 
 const NAVY = '#2d3f89';
@@ -26,28 +26,6 @@ const NUMBER = new Intl.NumberFormat();
 
 const isoDay = (msAgo: number) =>
   new Date(Date.now() - msAgo).toISOString().slice(0, 10);
-
-const SpendTooltip = ({
-  active,
-  label,
-  payload,
-}: {
-  active?: boolean;
-  label?: string | number;
-  payload?: Array<{ name?: string; value?: number | string }>;
-}) => {
-  if (!active || !payload || payload.length === 0) return null;
-  return (
-    <div className="rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-slate-200 shadow-lg">
-      {label != null && <p className="mb-1 text-slate-400">{label}</p>}
-      {payload.map((entry, idx) => (
-        <p key={`${entry.name ?? 'item'}-${idx}`} className="font-medium">
-          {entry.name}: {formatUsd(Number(entry.value ?? 0))}
-        </p>
-      ))}
-    </div>
-  );
-};
 
 export const AiModelSpendPanel: React.FC = () => {
   const [range, setRange] = useState<AnalyticsDayRange>(30);
@@ -169,7 +147,11 @@ export const AiModelSpendPanel: React.FC = () => {
                     tickFormatter={(v: number) => `$${v.toFixed(2)}`}
                     width={56}
                   />
-                  <Tooltip content={<SpendTooltip />} />
+                  <Tooltip
+                    content={
+                      <CustomTooltip format={formatUsd} rowsClassName="" />
+                    }
+                  />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Bar dataKey="Gemini" stackId="spend" fill={NAVY} />
                   <Bar
