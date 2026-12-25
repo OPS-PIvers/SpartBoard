@@ -1,9 +1,15 @@
 import { expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ attempts: 0 }));
-vi.mock('./LiveTourRunner', () => {
+const h = vi.hoisted(() => ({ attempts: 0, reloadHandled: [] as boolean[] }));
+vi.mock('./LiveTourRunner', async () => {
+  const { handlePreloadError } = await import('@/utils/chunkLoadError');
   h.attempts++;
-  if (h.attempts === 1) throw new Error('Failed to fetch');
+  if (h.attempts === 1) {
+    const preloadError = new Event('vite:preloadError', { cancelable: true });
+    handlePreloadError(preloadError);
+    h.reloadHandled.push(preloadError.defaultPrevented);
+    throw new Error('Failed to fetch');
+  }
   return { LiveTourRunner: () => null };
 });
 
@@ -12,8 +18,9 @@ import {
   preloadLiveTourRunner,
 } from './liveTourRunnerLoader';
 
-it('forgets a failed download so the next tour tries again', async () => {
+it('leaves the board alone on a failed download and tries again next time', async () => {
   await expect(loadLiveTourRunner()).rejects.toThrow();
+  expect(h.reloadHandled).toEqual([false]);
   const { LiveTourRunner } = await loadLiveTourRunner();
   expect(LiveTourRunner).toBeTypeOf('function');
   preloadLiveTourRunner();

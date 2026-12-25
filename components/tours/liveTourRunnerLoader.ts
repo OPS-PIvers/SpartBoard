@@ -1,11 +1,15 @@
+import { loadOptionalChunk } from '@/utils/chunkLoadError';
+
 type RunnerModule = typeof import('./LiveTourRunner');
 let pending: Promise<RunnerModule> | null = null;
 
 export const loadLiveTourRunner = (): Promise<RunnerModule> => {
-  pending ??= import('./LiveTourRunner').catch((err: unknown) => {
-    pending = null;
-    throw err;
-  });
+  pending ??= loadOptionalChunk(() => import('./LiveTourRunner')).catch(
+    (err: unknown) => {
+      pending = null;
+      throw err;
+    }
+  );
   return pending;
 };
 
