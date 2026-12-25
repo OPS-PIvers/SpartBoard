@@ -538,6 +538,19 @@ export function unshownQuizQuestionIds(
     .filter((id) => id.length > 0);
 }
 
+function unreachedQuestionIds(
+  unshown: readonly string[],
+  responses: readonly CompletedResponse[]
+): Set<string> {
+  const out = new Set(unshown);
+  if (out.size === 0) return out;
+  for (const r of responses)
+    for (const a of Array.isArray(r.answers) ? r.answers : [])
+      if (typeof a?.questionId === 'string' && a.unresponded !== 'abandoned')
+        out.delete(a.questionId);
+  return out;
+}
+
 function publicCalcSeeds(publicQuestions: unknown[]): Map<string, string> {
   const seeds = new Map<string, string>();
   for (const raw of publicQuestions) {
@@ -1387,7 +1400,10 @@ export function computeAssessmentAggregate(
 
     const mappedGroupIds = new Set(alignment.map.values());
     const servedSeeds = publicCalcSeeds(session.publicQuestions);
-    const unshown = new Set(session.unshownQuestionIds ?? []);
+    const unshown = unreachedQuestionIds(
+      session.unshownQuestionIds ?? [],
+      completed
+    );
     for (const r of completed) {
       studentCount++;
       teacher.studentCount++;
@@ -1404,8 +1420,14 @@ export function computeAssessmentAggregate(
         r.servedQuestionIds,
         r.countedChoices
       );
+      const fullServed = new Set(servedIds.filter((id) => !notChosen.has(id)));
+      const reached = new Set(
+        answers
+          .filter((a) => a?.unresponded !== 'abandoned')
+          .map((a) => a?.questionId)
+      );
       const servedSet = new Set(
-        servedIds.filter((id) => !notChosen.has(id) && !unshown.has(id))
+        [...fullServed].filter((id) => !unshown.has(id) || reached.has(id))
       );
       for (const sessionQid of servedSet) {
         const groupQid = alignment.map.get(sessionQid);
@@ -1441,7 +1463,7 @@ export function computeAssessmentAggregate(
               ? { needsPartA: undefined }
               : {}),
           });
-        else if (servedSet.has(sessionQid)) unmapped = true;
+        else if (fullServed.has(sessionQid)) unmapped = true;
       }
       keyed.sort(
         (a, b) =>

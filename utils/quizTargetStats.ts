@@ -143,6 +143,12 @@ function collectGroups(questions: QuizQuestion[]): {
   return { targets, standards };
 }
 
+function reachedBy(response: QuizResponse, questionId: string): boolean {
+  return response.answers.some(
+    (a) => a?.questionId === questionId && a.unresponded !== 'abandoned'
+  );
+}
+
 function countServedByQuestion(
   questions: QuizQuestion[],
   responses: QuizResponse[],
@@ -159,7 +165,8 @@ function countServedByQuestion(
         ? response.servedQuestionIds
         : questions.map((question) => question.id);
     for (const id of new Set(ids)) {
-      if (!questionIds.has(id) || unshown.has(id)) continue;
+      if (!questionIds.has(id)) continue;
+      if (unshown.has(id) && !reachedBy(response, id)) continue;
       if (response[NOT_CHOSEN]?.includes(id)) continue;
       served.set(id, (served.get(id) ?? 0) + 1);
     }

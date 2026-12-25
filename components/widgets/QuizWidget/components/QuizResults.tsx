@@ -1211,7 +1211,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     [isReview, filteredResponses, quiz.questions, session, fibGrading]
   );
   const questionsLabel = isGame ? 'First-attempt results' : 'Question results';
-  const unshown = useMemo(() => unshownQuestionIds(session), [session]);
+  const unshown = useMemo(
+    () => unshownQuestionIds(session, rawResponses),
+    [session, rawResponses]
+  );
   const targetStats = useMemo(
     () =>
       computeTargetStats(

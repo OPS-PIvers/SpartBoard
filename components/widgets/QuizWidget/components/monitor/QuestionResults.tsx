@@ -293,7 +293,7 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
   const blanks = countBlankZeros(
     question,
     responses,
-    unshownQuestionIds(session)
+    unshownQuestionIds(session, responses)
   );
   const shownRows =
     blanks > 0
