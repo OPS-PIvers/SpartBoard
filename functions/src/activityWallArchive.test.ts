@@ -1957,3 +1957,73 @@ describe('removeSharedDrivePermissions', () => {
     ).resolves.toBeUndefined();
   });
 });
+
+describe('buildDefaultWallArchiveDeps Drive folders', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('gives concurrent uploads the same folders', async () => {
+    const folders: Array<{ id: string; name: string; parent?: string }> = [];
+    const fileParents: string[] = [];
+    let waiting = 2;
+    let release: () => void = () => undefined;
+    const bothLooked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const reply = (body: unknown) => new Response(JSON.stringify(body));
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      const url = new URL(input);
+      const method = init?.method ?? 'GET';
+      if (method === 'GET') {
+        const q = url.searchParams.get('q') ?? '';
+        const name = /^name = '(.*?)' and/.exec(q)?.[1];
+        const parent = /'([^']+)' in parents/.exec(q)?.[1];
+        const found = folders.filter(
+          (f) => (!name || f.name === name) && (!parent || f.parent === parent)
+        );
+        if (name === 'SpartBoard' && waiting > 0) {
+          if (--waiting === 0) release();
+          await bothLooked;
+        }
+        return reply({ files: found });
+      }
+      if (method === 'DELETE') {
+        const id = url.pathname.split('/').pop();
+        folders.splice(
+          folders.findIndex((f) => f.id === id),
+          1
+        );
+        return reply({});
+      }
+      if (method === 'PATCH') return reply({});
+      const body = JSON.parse(init?.body as string) as {
+        name: string;
+        parents?: string[];
+        mimeType?: string;
+      };
+      if (!body.mimeType) {
+        fileParents.push(body.parents?.[0] ?? '');
+        return reply({ id: `file-${fileParents.length}` });
+      }
+      const id = `folder-${folders.length + 1}-${body.name}`;
+      folders.push({ id, name: body.name, parent: body.parents?.[0] });
+      return reply({ id });
+    });
+    const deps = buildDefaultWallArchiveDeps();
+    const upload = (file: string) =>
+      deps.uploadToDrive(
+        'token',
+        Buffer.from('x'),
+        'image/jpeg',
+        file,
+        'Activity Walls/Trip'
+      );
+    await Promise.all([upload('a.jpg'), upload('b.jpg')]);
+
+    expect(folders.map((f) => f.name)).toEqual([
+      'SpartBoard',
+      'Activity Walls',
+      'Trip',
+    ]);
+    expect(fileParents[0]).toBe(fileParents[1]);
+  });
+});

@@ -813,7 +813,11 @@ export const AppViewer: React.FC<{
       dispatch({ type: 'saveSucceeded', at: Date.now() });
     } catch (err) {
       console.error('[MiniAppStudentApp] Mark-done write failed:', err);
-      dispatch({ type: 'saveCleared' });
+      dispatch(
+        submitErrorCode(err) === 'attempts-exhausted'
+          ? { type: 'attemptsExhausted' }
+          : { type: 'saveFailed', payload: null, markingDone: true }
+      );
     } finally {
       savingRef.current = false;
     }
@@ -917,11 +921,12 @@ export const AppViewer: React.FC<{
       )}
       <SubmissionStatusOverlay
         status={status}
-        onRetry={(payload) =>
-          status.kind === 'error' && status.request
-            ? void submitV2(payload, { kind: status.request.kind })
-            : void submit(payload)
-        }
+        onRetry={(payload) => {
+          if (status.kind === 'error' && status.markingDone) void markDone();
+          else if (status.kind === 'error' && status.request)
+            void submitV2(payload, { kind: status.request.kind });
+          else void submit(payload);
+        }}
       />
       {/* "I'm Done" button — allows students to mark the assignment complete
           regardless of whether the mini-app itself has a submit button.
@@ -1004,7 +1009,11 @@ const SubmissionStatusOverlay: React.FC<{
       aria-live="assertive"
     >
       <AlertCircle className="w-4 h-4" />
-      <span>Couldn&apos;t save your answer.</span>
+      <span>
+        {status.markingDone
+          ? "Couldn't mark you done."
+          : "Couldn't save your answer."}
+      </span>
       <button
         onClick={() => onRetry(status.payload)}
         className="inline-flex items-center gap-1 rounded-lg bg-white/20 hover:bg-white/30 px-2 py-1 text-xs font-bold"

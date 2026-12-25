@@ -573,6 +573,7 @@ const listDriveFiles = async (
 ): Promise<Array<{ id: string; name: string }>> => {
   const url = new URL(`${DRIVE_API_URL}/files`);
   url.searchParams.set('q', query);
+  url.searchParams.set('orderBy', 'createdTime');
   url.searchParams.set('fields', 'files(id,name)');
   const response = await fetch(url.toString(), {
     headers: getDriveHeaders(accessToken),
@@ -609,7 +610,27 @@ const getOrCreateDriveFolder = async (
     throw new Error(`Failed to create Drive folder ${folderName}`);
   }
   const folder = (await response.json()) as { id: string };
-  return folder.id;
+  return settleOnOldestFolder(accessToken, query, folder.id);
+};
+
+const settleOnOldestFolder = async (
+  accessToken: string,
+  query: string,
+  createdId: string
+): Promise<string> => {
+  try {
+    const oldest = (await listDriveFiles(accessToken, query))[0]?.id;
+    if (!oldest || oldest === createdId) return createdId;
+    const contents = await listDriveFiles(
+      accessToken,
+      `'${createdId}' in parents and trashed = false`
+    );
+    if (contents.length === 0) await deleteDriveFile(accessToken, createdId);
+    return oldest;
+  } catch (error) {
+    console.warn('[activityWallArchive] folder dedupe failed', error);
+    return createdId;
+  }
 };
 
 const getDriveFolderPath = async (

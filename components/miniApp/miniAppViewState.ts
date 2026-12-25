@@ -10,7 +10,12 @@ export type SubmissionStatus =
   | { kind: 'idle' }
   | { kind: 'submitting' }
   | { kind: 'saved'; at: number }
-  | { kind: 'error'; payload: unknown; request?: SubmitRequest };
+  | {
+      kind: 'error';
+      payload: unknown;
+      request?: SubmitRequest;
+      markingDone?: boolean;
+    };
 
 export interface OpenView {
   kind: 'open';
@@ -40,7 +45,12 @@ export type MiniAppViewEvent =
     }
   | { type: 'saveStarted' }
   | { type: 'saveSucceeded'; at: number; attemptsUsed?: number }
-  | { type: 'saveFailed'; payload: unknown; request?: SubmitRequest }
+  | {
+      type: 'saveFailed';
+      payload: unknown;
+      request?: SubmitRequest;
+      markingDone?: boolean;
+    }
   | { type: 'saveCleared' }
   | { type: 'savedToastExpired' }
   | { type: 'attemptsExhausted' };
@@ -80,7 +90,12 @@ function stepActive(
     case 'saveFailed':
       return {
         ...state,
-        save: { kind: 'error', payload: event.payload, request: event.request },
+        save: {
+          kind: 'error',
+          payload: event.payload,
+          request: event.request,
+          markingDone: event.markingDone,
+        },
       };
     case 'saveCleared':
       return state.save.kind === 'idle'

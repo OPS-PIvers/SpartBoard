@@ -330,7 +330,7 @@ describe('saves', () => {
     ).toBeInTheDocument();
   });
 
-  it('I am Done writes the marker and hides itself; a failure brings it back', async () => {
+  it('I am Done writes the marker and hides itself; a failure says so', async () => {
     h.session = session();
     h.setDoc.mockRejectedValueOnce(new Error('offline'));
     await mountFrame();
@@ -338,12 +338,14 @@ describe('saves', () => {
       screen.getByLabelText('Mark this assignment as done').click();
     });
     await settle();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Couldn't mark you done."
+    );
     expect(
       screen.getByLabelText('Mark this assignment as done')
     ).toBeInTheDocument();
     act(() => {
-      screen.getByLabelText('Mark this assignment as done').click();
+      screen.getByRole('button', { name: 'Retry' }).click();
     });
     expect(await screen.findByText('Saved')).toBeInTheDocument();
     expect(h.setDoc.mock.calls[1][1]).toMatchObject({
