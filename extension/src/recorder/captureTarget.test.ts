@@ -42,6 +42,27 @@ describe('captureTarget', () => {
     expect(JSON.stringify(box)).not.toContain('Marcus');
   });
 
+  it('never captures a draft or a list of names inside a clicked panel', () => {
+    html(
+      '<div role="dialog"><p>Comments</p><div contenteditable="true">Alice Nguyen is behind</div><ul><li>Marcus Bell</li><li>Priya Shah</li></ul></div>' +
+        '<div tabindex="0" id="panel"><textarea>Omar Diaz draft</textarea></div>' +
+        '<label>Student <select><option selected>Lena Ortiz</option></select></label>'
+    );
+    const got = ['[role=dialog]', '#panel', 'label'].map((s) =>
+      captureTarget(document.querySelector(s)!)
+    );
+    expect(JSON.stringify(got)).not.toMatch(/Alice|Marcus|Priya|Omar|Lena/);
+    expect(got[0].locator.css).toBeTruthy();
+    expect(got[2].locator.name).toBe('Student');
+  });
+
+  it('keeps the label of a custom control', () => {
+    html('<div tabindex="0"><span>Attendance</span></div>');
+    expect(captureTarget(document.querySelector('span')!).locator.name).toBe(
+      'Attendance'
+    );
+  });
+
   it('scrubs emails and student numbers out of captured text', () => {
     html('<button>Message abell27@orono.k12.mn.us 2045831</button>');
     const got = captureTarget(document.querySelector('button')!);

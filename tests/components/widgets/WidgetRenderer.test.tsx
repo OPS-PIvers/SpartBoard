@@ -171,7 +171,7 @@ describe('WidgetRenderer', () => {
     expect(props.isSpotlighted).toBe(true);
   });
 
-  it.each([{ baseTextSize: 24 }, { backgroundColor: '#ff0000' }])(
+  it.each([{ baseTextSize: 'xl' as const }, { backgroundColor: '#ff0000' }])(
     'redraws the widget content when only %o changes',
     (patch) => {
       const { rerender } = render(withCtx(<WidgetRenderer {...mockProps} />));

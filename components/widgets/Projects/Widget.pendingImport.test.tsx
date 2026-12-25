@@ -57,7 +57,6 @@ const pendingImport = {
 describe('Projects groups sent from Group Maker', () => {
   it('stay cleared after they are accepted', async () => {
     let config: ProjectsConfig = {
-      projectId: null,
       view: 'manager',
       pendingImport,
     };

@@ -14,6 +14,7 @@ import {
   usePlcPresence,
   usePlcActivity,
   usePlcActions,
+  usePlcSearch,
 } from '@/context/usePlcContext';
 import { usePlcDocs } from '@/hooks/usePlcDocs';
 import { usePlcMeetings } from '@/hooks/usePlcMeetings';
@@ -222,6 +223,40 @@ describe('PlcProvider — listener dedup', () => {
 });
 
 describe('PlcProvider — team page slice gating', () => {
+  it('search on another page loads assessments, quizzes and videos', () => {
+    const seen: { ids: string[] } = { ids: [] };
+    function Search() {
+      const search = usePlcSearch(PLC_ID, 'fractions');
+      useEffect(() => {
+        seen.ids = search.flat.map((r) => r.id);
+      });
+      return <button onClick={search.startSearch}>go</button>;
+    }
+    const { getByText } = render(
+      <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="members">
+        <Search />
+      </PlcProvider>
+    );
+    expect(subscriptionCount('quizzes')).toBe(0);
+    act(() => getByText('go').click());
+    expect(subscriptionCount('assessments')).toBe(1);
+    expect(subscriptionCount('video_activities')).toBe(1);
+    emit('quizzes', [
+      {
+        id: 'q1',
+        data: {
+          title: 'Fractions quiz',
+          questionCount: 1,
+          syncGroupId: 's',
+          sharedBy: 'u-2',
+          sharedAt: 1,
+          updatedAt: 1,
+        },
+      },
+    ]);
+    expect(seen.ids).toContain('q1');
+  });
+
   it('opens the meeting record slices on the record route', () => {
     render(
       <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="meeting">

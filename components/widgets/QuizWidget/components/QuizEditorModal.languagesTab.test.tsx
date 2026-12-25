@@ -75,7 +75,7 @@ vi.mock('@/hooks/useRubrics', () => ({
 
 const saveOutcome = vi.hoisted(() => ({
   error: null as Error | null,
-  draftToken: undefined,
+  draftToken: undefined as unknown[] | undefined,
 }));
 
 vi.mock('@/components/common/EditorWorkspace', () => ({

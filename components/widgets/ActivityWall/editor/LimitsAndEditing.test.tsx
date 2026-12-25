@@ -8,6 +8,8 @@ const Host = ({ start }: { start: number }) => {
   return (
     <>
       <LimitsAndEditing
+        widgetId="w1"
+        widgetType="activity-wall"
         maxPostsPerStudent={limit}
         allowStudentEdit={false}
         allowStudentDelete={false}
