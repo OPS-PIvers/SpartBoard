@@ -42555,6 +42555,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "routes": [
       {
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*"
+        ],
+        "needs": [
+          "plc"
+        ]
+      },
+      {
         "surface": "plc.teams.header-panels",
         "kind": "menu",
         "path": [
@@ -43313,6 +43326,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Back button in the team header",
     "scope": "board",
     "routes": [
+      {
+        "surface": "plc.not-found",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": []
+      },
       {
         "surface": "plc.teams.shell",
         "kind": "page",
