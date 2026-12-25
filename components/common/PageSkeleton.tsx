@@ -112,6 +112,20 @@ const Rail: React.FC = () => (
   </div>
 );
 
+export const PageSkeletonRail: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="flex shrink-0 gap-3 overflow-hidden border-b border-slate-200 bg-white px-4 py-4 md:w-64 md:flex-col md:border-b-0 md:border-r md:px-5 md:pb-6"
+  >
+    {['w-36', 'w-32', 'w-40'].map((w) => (
+      <div key={w} className="flex shrink-0 items-center gap-3 md:py-1.5">
+        <Bone className="size-4 shrink-0" />
+        <Bone className={`h-[19.5px] ${w}`} />
+      </div>
+    ))}
+  </div>
+);
+
 export const PageSkeleton: React.FC<PageSkeletonProps> = ({
   layout = 'table',
   rail = false,

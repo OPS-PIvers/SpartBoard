@@ -29,7 +29,7 @@ Audited 2026-12-24 at `dev-paul` `4b1314f` against ten recommendations Paul chos
 | 3    | Badges                                                                                                                                                   | AB-787                      |
 | 4    | Rows                                                                                                                                                     | AB-788                      |
 | 5    | Layout shift                                                                                                                                             | AB-789                      |
-| 6    | Page frame and loading: `PageFrame`, Getting Started, My Teams and Web tours are built behind `page-frame`, six pages to go                              | AB-790                      |
+| 6    | Page frame and loading: `PageFrame`, Getting Started, My Teams, Web tours and Student Supports are built behind `page-frame`, five pages to go           | AB-790                      |
 | 7    | Dialogs                                                                                                                                                  | AB-791                      |
 | 8    | Deletion pass                                                                                                                                            | AB-792, after steps 3 and 6 |
 
