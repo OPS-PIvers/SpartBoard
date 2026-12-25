@@ -14,42 +14,45 @@ import {
   PL_FRAME_READY_MESSAGE,
 } from '@/config/professionalLearning';
 
-const { completePart, freshStartPart, watchPartSessions } = vi.hoisted(() => ({
-  completePart: vi.fn(() => Promise.resolve('in-progress')),
-  freshStartPart: vi.fn(() => Promise.resolve(true)),
-  watchPartSessions: vi.fn(
-    (_id: string, onChange: (m: Map<string, unknown>) => void) => {
-      onChange(
-        new Map([
-          [
-            'quiz',
-            {
-              kind: 'quiz',
-              itemId: 'q1',
-              sessionId: 's1',
-              variant: '',
-              code: 'ABC123',
-            },
-          ],
-          [
-            'tour',
-            {
-              kind: 'guided-learning',
-              itemId: 'g1',
-              sessionId: 'g-s1',
-              variant: '',
-              code: null,
-            },
-          ],
-        ])
-      );
-      return () => undefined;
-    }
-  ),
-}));
+const { completePart, freshStartPart, openModule, watchPartSessions } =
+  vi.hoisted(() => ({
+    completePart: vi.fn(() => Promise.resolve('in-progress')),
+    freshStartPart: vi.fn(() => Promise.resolve(true)),
+    openModule: vi.fn(() => Promise.resolve(true)),
+    watchPartSessions: vi.fn(
+      (_id: string, onChange: (m: Map<string, unknown>) => void) => {
+        onChange(
+          new Map([
+            [
+              'quiz',
+              {
+                kind: 'quiz',
+                itemId: 'q1',
+                sessionId: 's1',
+                variant: '',
+                code: 'ABC123',
+              },
+            ],
+            [
+              'tour',
+              {
+                kind: 'guided-learning',
+                itemId: 'g1',
+                sessionId: 'g-s1',
+                variant: '',
+                code: null,
+              },
+            ],
+          ])
+        );
+        return () => undefined;
+      }
+    ),
+  }));
 vi.mock('@/components/professionalLearning/data/learningDelivery', () => ({
   completePart,
   freshStartPart,
+  openModule,
   watchPartSessions,
 }));
 
@@ -79,6 +82,36 @@ const pick = (name: RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
 
 describe('ModuleView', () => {
+  it('tells the server the module opened so its time on task starts', () => {
+    openModule.mockClear();
+    const { unmount } = render(
+      <ModuleView
+        module={module}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    expect(openModule).toHaveBeenCalledWith('m1');
+    unmount();
+    openModule.mockClear();
+    render(
+      <ModuleView
+        module={module}
+        progress={parseProgress('m1', {
+          state: 'completed',
+          parts: { read: { at: 5 }, think: { at: 6 } },
+          completedAt: 6,
+        })}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    expect(openModule).not.toHaveBeenCalled();
+  });
+
   it('starts on the Overview and locks the Part behind the first', () => {
     render(
       <ModuleView

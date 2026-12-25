@@ -24,7 +24,7 @@ vi.mock('./gradebook/gradeReaders', () => ({
 }));
 
 import type * as admin from './firebaseAdmin';
-import { freshPart, recordPart } from './plProgress';
+import { freshPart, openModule, recordPart } from './plProgress';
 
 type Docs = Record<string, Record<string, unknown>>;
 interface FakeRef {
@@ -344,5 +344,110 @@ describe('a quiz Part with a passing score', () => {
     const outcome = await recordPart(setup(), who, 'm1', 'quiz', '');
     expect(outcome).toMatchObject({ ok: false, code: 'failed-precondition' });
     expect(outcome).not.toHaveProperty('details');
+  });
+});
+
+describe('a module with a minimum time', () => {
+  const progressPath = `pl_progress/${who.email}/items/m1`;
+  const setup = (minMinutes = 30) =>
+    fakeDb({
+      [`${ORG}/members/${who.email}`]: { positionId: '', buildingIds: [] },
+      'pl_modules/m1': {
+        title: 'Data privacy',
+        status: 'published',
+        catalog: false,
+        hours: 1,
+        minMinutes,
+        parts: [
+          { id: 'read', kind: 'link', requirement: { kind: 'view' } },
+          { id: 'think', kind: 'reflection', requirement: { kind: 'submit' } },
+        ],
+        ownerEmail: 'ann@orono.k12.mn.us',
+      },
+      'pl_assignments/a1': {
+        moduleId: 'm1',
+        emails: [who.email],
+        positionIds: [],
+        buildingIds: [],
+      },
+    });
+
+  it('can’t finish before the minimum, even with every Part done', async () => {
+    const { db, docs } = setup();
+    expect(await openModule(db, who, 'm1')).toEqual({ ok: true, opened: true });
+    expect(await recordPart(db, who, 'm1', 'read', '')).toEqual({
+      ok: true,
+      state: 'in-progress',
+    });
+    expect(await recordPart(db, who, 'm1', 'think', 'Notes')).toMatchObject({
+      ok: false,
+      code: 'failed-precondition',
+      message:
+        'This module has a minimum time of 30 minutes. Try again in 30 minutes.',
+    });
+    expect(docs[progressPath]).toMatchObject({ state: 'in-progress' });
+    expect(Object.keys(docs).some((p) => p.startsWith('pl_records/'))).toBe(
+      false
+    );
+  });
+
+  it('finishes once the minimum has passed since the module opened', async () => {
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    await recordPart(db, who, 'm1', 'read', '');
+    docs[progressPath] = {
+      ...docs[progressPath],
+      startedAt: Date.now() - 31 * 60_000,
+    };
+    expect(await recordPart(db, who, 'm1', 'think', 'Notes')).toEqual({
+      ok: true,
+      state: 'completed',
+    });
+  });
+
+  it('keeps the first open time when the module opens again', async () => {
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    const startedAt = Date.now() - 10 * 60_000;
+    docs[progressPath] = { ...docs[progressPath], startedAt };
+    expect(await openModule(db, who, 'm1')).toEqual({
+      ok: true,
+      opened: false,
+    });
+    expect(docs[progressPath]).toMatchObject({ startedAt });
+  });
+
+  it('starts the clock on a first try that skipped opening the module', async () => {
+    const { db, docs } = setup();
+    docs['pl_modules/m1'].parts = [
+      { id: 'think', kind: 'reflection', requirement: { kind: 'submit' } },
+    ];
+    expect(await recordPart(db, who, 'm1', 'think', 'Notes')).toMatchObject({
+      ok: false,
+    });
+    expect(docs[progressPath]).toMatchObject({
+      state: 'in-progress',
+      parts: {},
+    });
+    expect(typeof docs[progressPath].startedAt).toBe('number');
+  });
+
+  it('finishes at once when the module has no minimum', async () => {
+    const { db } = setup(0);
+    await recordPart(db, who, 'm1', 'read', '');
+    expect(await recordPart(db, who, 'm1', 'think', 'Notes')).toEqual({
+      ok: true,
+      state: 'completed',
+    });
+  });
+
+  it('does not open a module that isn’t assigned', async () => {
+    const { db, docs } = setup();
+    delete docs['pl_assignments/a1'];
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      ok: false,
+      code: 'permission-denied',
+    });
+    expect(docs[progressPath]).toBeUndefined();
   });
 });

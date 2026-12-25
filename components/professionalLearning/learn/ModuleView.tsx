@@ -46,6 +46,7 @@ import {
 import {
   completePart,
   freshStartPart,
+  openModule,
   watchPartSessions,
 } from '../data/learningDelivery';
 import { StateBadge } from './ModuleRow';
@@ -522,6 +523,16 @@ export const ModuleView: React.FC<Props> = (props) => {
   const hasActivity = module.parts.some((p) =>
     SESSION_PART_KINDS.includes(p.kind)
   );
+  const opens =
+    module.status === 'published' && props.progress?.state !== 'completed';
+  useEffect(() => {
+    if (!opens) return;
+    openModule(module.id).catch((err: unknown) => {
+      logError('ProfessionalLearning open module', err, {
+        moduleId: module.id,
+      });
+    });
+  }, [module.id, opens]);
   useEffect(() => {
     if (!hasActivity) return;
     return watchPartSessions(module.id, setSessions, (err) => {

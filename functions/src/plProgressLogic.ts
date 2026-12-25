@@ -16,6 +16,7 @@ export interface PlModule {
   parts: PlPart[];
   version: number;
   staffLink?: boolean;
+  minMinutes?: number;
 }
 
 export type PlRepeat =
@@ -192,6 +193,7 @@ export const MAX_REFLECTION = 5000;
 
 export const MAX_ATTEMPTS = 10;
 export const MAX_WAIT_HOURS = 168;
+export const MAX_MIN_MINUTES = 100 * 60;
 const wholeIn = (v: unknown, max: number): number =>
   typeof v === 'number' && Number.isFinite(v)
     ? Math.min(max, Math.max(0, Math.round(v)))
@@ -231,12 +233,14 @@ export function readModule(data: unknown): PlModule | null {
       });
     }
   }
+  const minMinutes = wholeIn(d.minMinutes, MAX_MIN_MINUTES);
   return {
     status: d.status === 'published' ? 'published' : 'draft',
     catalog: d.catalog === true,
     parts,
     version: typeof d.version === 'number' ? d.version : 1,
     ...(d.staffLink === true ? { staffLink: true } : {}),
+    ...(minMinutes > 0 ? { minMinutes } : {}),
   };
 }
 
@@ -277,7 +281,41 @@ export type CompleteError =
   | 'score-low'
   | 'not-checked-in'
   | 'stuck'
-  | 'too-soon';
+  | 'too-soon'
+  | 'too-early';
+
+export const minimumTimeLeft = (
+  module: PlModule,
+  prior: PlProgress | null,
+  now: number
+): number =>
+  Math.max(
+    0,
+    (prior?.startedAt ?? now) + (module.minMinutes ?? 0) * 60_000 - now
+  );
+
+export function openedCycle(
+  module: PlModule,
+  stored: unknown,
+  repeats: readonly PlRepeat[],
+  now: number,
+  input: { moduleId: string; assignmentId: string | null }
+): PlProgress | null {
+  if (module.status !== 'published') return null;
+  const prior = readProgress(stored);
+  if (currentCycle(prior, repeats, now)) return null;
+  if (prior) return cycleSeed(prior, now, input.assignmentId);
+  return {
+    moduleId: input.moduleId,
+    moduleVersion: module.version,
+    assignmentId: input.assignmentId,
+    state: 'in-progress',
+    parts: {},
+    startedAt: now,
+    updatedAt: now,
+    completedAt: null,
+  };
+}
 
 export function completePart(
   module: PlModule,
@@ -354,6 +392,7 @@ export function completePart(
         }
       : prior?.attempts;
   const finished = module.parts.every((p) => parts[p.id]);
+  if (finished && minimumTimeLeft(module, prior, now) > 0) return 'too-early';
   return {
     moduleId: input.moduleId,
     moduleVersion: module.version,

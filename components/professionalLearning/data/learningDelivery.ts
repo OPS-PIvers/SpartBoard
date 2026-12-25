@@ -202,6 +202,15 @@ export async function freshStartPart(
   return res.data.reset;
 }
 
+export async function openModule(moduleId: string): Promise<boolean> {
+  const call = httpsCallable<
+    { moduleId: string; open: true },
+    { opened: boolean }
+  >(functions, 'plProgressV1');
+  const res = await call({ moduleId, open: true });
+  return res.data.opened;
+}
+
 export interface EventCodes {
   checkIn: string;
   checkOut: string;

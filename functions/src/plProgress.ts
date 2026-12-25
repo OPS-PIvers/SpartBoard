@@ -20,6 +20,8 @@ import {
   checkInEvent,
   cycleOf,
   failedAttempt,
+  minimumTimeLeft,
+  openedCycle,
   completionDocs,
   eventStage,
   readEventCodes,
@@ -156,7 +158,14 @@ const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
     'failed-precondition',
     'This attempt came before the wait was over. Take it again after the wait.',
   ],
+  'too-early': [
+    'failed-precondition',
+    'This module has a minimum time. Try again later.',
+  ],
 };
+
+const minutesText = (minutes: number) =>
+  `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 
 const str = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.slice(0, max) : '';
@@ -278,6 +287,35 @@ export async function freshPart(
   return { ok: true, reset };
 }
 
+export async function openModule(
+  db: admin.firestore.Firestore,
+  who: Pick<PlLearner, 'email'>,
+  moduleId: string
+): Promise<{ ok: true; opened: boolean } | Failure> {
+  const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
+  if (isPathData(moduleData)) return { ok: true, opened: false };
+  const module = readModule(moduleData);
+  if (!module) return fail('not-found', 'This module is not available.');
+  if (module.status !== 'published') return { ok: true, opened: false };
+  const scope = await learnerScope(db, who.email, moduleId, module);
+  if (!scope) {
+    return fail('permission-denied', 'This module is not assigned to you.');
+  }
+  const ref = db.doc(`pl_progress/${who.email}/items/${moduleId}`);
+  const opened = await db.runTransaction(async (tx) => {
+    const next = openedCycle(
+      module,
+      (await tx.get(ref)).data(),
+      scope.repeats,
+      Date.now(),
+      { moduleId, assignmentId: scope.assignmentId }
+    );
+    if (next) tx.set(ref, next);
+    return next !== null;
+  });
+  return { ok: true, opened };
+}
+
 export async function recordPart(
   db: admin.firestore.Firestore,
   who: PlLearner,
@@ -344,16 +382,27 @@ export async function recordPart(
     return fail('failed-precondition', 'This activity isn’t ready yet.');
   }
 
+  let timeLeft = 0;
   const outcome = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const prior = cycle(snap.data());
+    const now = Date.now();
     const next = completePart(
       module,
       prior,
       { moduleId, partId, text, assignmentId },
-      Date.now(),
+      now,
       result
     );
+    if (next === 'too-early') {
+      const opened = openedCycle(module, snap.data(), repeats, now, {
+        moduleId,
+        assignmentId,
+      });
+      if (opened) tx.set(ref, opened);
+      timeLeft = minimumTimeLeft(module, opened ?? prior, now);
+      return next;
+    }
     if (typeof next === 'string') {
       if ((next === 'score-low' || next === 'stuck') && part && result) {
         const capped =
@@ -403,6 +452,12 @@ export async function recordPart(
     return fail(
       'failed-precondition',
       `This attempt came before the wait was over. Wait ${part.requirement.waitHours ?? 0} hours after a missed score, then take it again.`
+    );
+  }
+  if (outcome === 'too-early' && timeLeft > 0) {
+    return fail(
+      'failed-precondition',
+      `This module has a minimum time of ${minutesText(module.minMinutes ?? 0)}. Try again in ${minutesText(Math.ceil(timeLeft / 60_000))}.`
     );
   }
   if (typeof outcome === 'string') {
@@ -478,6 +533,11 @@ export const plProgressV1 = onCall(
       body && typeof body === 'object' ? { ...body } : {};
     const moduleId = str(data.moduleId, 200);
     const partId = str(data.partId, 40);
+    if (moduleId && data.open === true) {
+      const opened = await openModule(db, { email }, moduleId);
+      if (!opened.ok) throw new HttpsError(opened.code, opened.message);
+      return { opened: opened.opened };
+    }
     if (!moduleId || !partId) {
       throw new HttpsError('invalid-argument', 'Module and Part required.');
     }
