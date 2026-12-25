@@ -45,6 +45,7 @@ import {
   applyAttemptWrite,
 } from '../quizAttemptHistory';
 import { stampTurnIn } from '../quizTurnIn';
+import { handleResponseWrite as markPlcDirtyForResponse } from '../markPlcAssessmentDirty';
 import { QUIZ_GRADES_COLLECTION } from '../quizGradeDocs';
 import { RosterUnavailableError } from './rosterUnavailable';
 import { migrateLegacyProjectOverrides } from '../projectGradeOverrides';
@@ -118,9 +119,7 @@ const studentDocTrigger = (kind: GradeKind) =>
     (event) => handleStudentDocWrite(kind, event)
   );
 
-export async function handleQuizResponseWrite(
-  event: WriteEvent
-): Promise<void> {
+async function recordQuizResponseWrite(event: WriteEvent): Promise<void> {
   const { sessionId, docId } = event.params;
   const parsed = event.time ? Date.parse(event.time) : NaN;
   const eventAt = Number.isFinite(parsed) ? parsed : Date.now();
@@ -158,6 +157,27 @@ export async function handleQuizResponseWrite(
     if (index.status === 'rejected') throw index.reason;
     return Promise.resolve();
   });
+}
+
+export async function handleQuizResponseWrite(
+  event: WriteEvent
+): Promise<void> {
+  const { sessionId } = event.params;
+  const plcMark = markPlcDirtyForResponse(
+    admin.firestore(),
+    sessionId,
+    event.data
+  ).catch((err: unknown) =>
+    logger.error('gradeIndex: PLC mark failed', {
+      sessionId,
+      error: err instanceof Error ? err.message : String(err),
+    })
+  );
+  try {
+    await recordQuizResponseWrite(event);
+  } finally {
+    await plcMark;
+  }
 }
 
 export const gradeIndexQuizResponse = onDocumentWritten(
