@@ -321,6 +321,35 @@ describe('turnInClosedVideoClass', () => {
     expect(r.recheckAt).toBeUndefined();
   });
 
+  it('queues a turn-in when a reopened student has their own time cleared, then submits only them', async () => {
+    const later = NOW + 60_000;
+    const closed = { state: 'closed', closedAt: CLOSED_AT };
+    const after = session(closed, {
+      studentAccess: { still: later },
+      reopenedFor: ['still'],
+    });
+    await queueClosedClasses(
+      db as never,
+      's1',
+      session(closed, {
+        studentAccess: { cleared: later, still: later },
+        reopenedFor: ['cleared', 'still'],
+      }),
+      after,
+      NOW
+    );
+    expect(store.docs.get(`${TURN_INS}/${markerId('s1', 'p1')}`)?.dueAt).toBe(
+      NOW + TURN_IN_DELAY_MS
+    );
+    store.docs.set(S, after);
+    const back = { classId: 'p1', unlockKind: 'reopen', unlockedAt: NOW - 1 };
+    open('cleared', { ...back, unlocked: false });
+    open('still', { ...back, unlocked: true });
+    const r = await run();
+    expect(turnedIn()).toEqual(['cleared']);
+    expect(r.recheckAt).toBe(later);
+  });
+
   it('is stale once the class was reopened, is only Ready, was closed again later, or is gone', async () => {
     open('a', { classId: 'p1' });
     store.docs.set(S, session({ state: 'open', closedAt: null }));
