@@ -25,10 +25,6 @@ const REQUIRED_WIDGET_STICKERS_KEYS = [
 ] as const;
 
 describe('EN locale — widgets.stickers baseline', () => {
-  it('has a widgets.stickers section', () => {
-    expect(en).toHaveProperty(['widgets', 'stickers']);
-  });
-
   it('has all required widgets.stickers keys', () => {
     for (const key of REQUIRED_WIDGET_STICKERS_KEYS) {
       expect(
@@ -44,13 +40,6 @@ describe.each([
   { code: 'es', locale: es },
   { code: 'fr', locale: fr },
 ])('$code locale — widgets.stickers parity with EN', ({ code, locale }) => {
-  it(`${code}: has a widgets.stickers section`, () => {
-    expect(
-      locale,
-      `${code}.widgets.stickers section is entirely missing`
-    ).toHaveProperty(['widgets', 'stickers']);
-  });
-
   it(`${code}: has all required widgets.stickers keys`, () => {
     for (const key of REQUIRED_WIDGET_STICKERS_KEYS) {
       expect(

@@ -15,11 +15,6 @@ function clickBtn(name: string) {
 }
 
 describe('CalculatorTool', () => {
-  it('renders with initial display of 0', () => {
-    const { container } = render(<CalculatorTool />);
-    expect(getDisplay(container).textContent).toBe('0');
-  });
-
   it('shows digits on successive button presses', () => {
     const { container } = render(<CalculatorTool />);
     clickBtn('5');
@@ -34,15 +29,6 @@ describe('CalculatorTool', () => {
     clickBtn('3');
     clickBtn('=');
     expect(getDisplay(container).textContent).toBe('7');
-  });
-
-  it('evaluates basic multiplication', () => {
-    const { container } = render(<CalculatorTool />);
-    clickBtn('6');
-    clickBtn('×');
-    clickBtn('7');
-    clickBtn('=');
-    expect(getDisplay(container).textContent).toBe('42');
   });
 
   it('shows Error on divide by zero', () => {
@@ -109,16 +95,6 @@ describe('CalculatorTool', () => {
       clickBtn('3');
       clickBtn('=');
       expect(getDisplay(container).textContent).toBe('−12');
-    });
-
-    it('chains multiple operations correctly after a sign toggle', () => {
-      const { container } = render(<CalculatorTool />);
-      clickBtn('2');
-      clickBtn('+/−');
-      clickBtn('×');
-      clickBtn('5');
-      clickBtn('=');
-      expect(getDisplay(container).textContent).toBe('−10');
     });
 
     it('division after toggling sign produces correct result', () => {

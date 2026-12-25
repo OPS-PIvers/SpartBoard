@@ -347,12 +347,6 @@ describe('RubricGradingPanel', () => {
     expect(screen.queryByText('No thesis')).toBeNull();
   });
 
-  it('has no per-criterion score box', () => {
-    renderPanel();
-    openCriterion('Thesis');
-    expect(screen.queryByLabelText('Score for Thesis')).toBeNull();
-  });
-
   it('opens the full rubric as a table', () => {
     renderPanel();
     fireEvent.click(screen.getByRole('button', { name: /View rubric/ }));

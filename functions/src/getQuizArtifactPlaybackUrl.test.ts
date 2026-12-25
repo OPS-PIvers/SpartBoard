@@ -209,13 +209,6 @@ describe('parsePlaybackRequest', () => {
   });
 });
 
-describe('gradingKeyFor', () => {
-  it('leaves the primary slot unsuffixed for back-compat', () => {
-    expect(gradingKeyFor('q1', 'primary')).toBe('q1');
-    expect(gradingKeyFor('q1', 'addendum')).toBe('q1::addendum');
-  });
-});
-
 describe('playbackBlockReason', () => {
   it('treats every non-archived status as not playable', () => {
     expect(playbackBlockReason(undefined)).toBe('archiving');

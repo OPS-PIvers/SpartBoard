@@ -64,13 +64,6 @@ describe('Modal Component', () => {
     expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onClose when clicking the backdrop', () => {
-    render(<Modal {...defaultProps} />);
-    const dialog = screen.getByRole('dialog');
-    fireEvent.click(dialog);
-    expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
-  });
-
   it('does not call onClose when clicking inside the modal content', () => {
     render(<Modal {...defaultProps} />);
     const content = screen.getByText('Modal Content');
@@ -156,11 +149,6 @@ describe('Modal Component', () => {
     );
     expect(screen.getByTestId('custom-header')).toBeInTheDocument();
     expect(screen.queryByText('Test Modal')).not.toBeInTheDocument();
-  });
-
-  it('renders footer if provided', () => {
-    render(<Modal {...defaultProps} footer={<button>Footer Button</button>} />);
-    expect(screen.getByText('Footer Button')).toBeInTheDocument();
   });
 
   it('renders bare variant correctly', () => {

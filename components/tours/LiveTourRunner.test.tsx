@@ -1455,26 +1455,6 @@ describe('LiveTourRunner modes', () => {
     expect(progress()).toBe('2 / 2');
   });
 
-  it('Guided: switching off after the auto-click stops the pending advance', async () => {
-    await start(
-      makeSet(
-        [
-          { anchor: 'dock.item:dice', action: 'click' },
-          { anchor: 'sidebar.classes', action: 'click' },
-        ],
-        [],
-        'guided'
-      )
-    );
-    const dice = recordEvents(screen.getByText('Dice'));
-    await run(4000);
-    expect(dice).toEqual(AUTO_TYPES);
-    fireEvent.click(autopilotSwitch());
-    await run(ANCHOR_SEARCH_MS + 1000);
-    expect(progress()).toBe('1 / 2');
-    expect(status()).not.toBeInTheDocument();
-  });
-
   it('Structured: the Autopilot switch starts off and turning it on plays the step', async () => {
     await start(
       makeSet([

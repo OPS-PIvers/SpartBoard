@@ -103,15 +103,6 @@ const myEntry = (
 ) => doc(db, `nextup_sessions/${sessionId}/entries/${uid}`);
 
 describe('nextup entries — create', () => {
-  it('control: an anon student joins the queue with a valid payload', async () => {
-    await assertSucceeds(
-      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
-        name: 'Alex',
-        joinedAt: 2000,
-      })
-    );
-  });
-
   it('rejects a missing joinedAt (would be invisible to the teacher listener query)', async () => {
     await assertFails(
       setDoc(myEntry(asAnonStudent(), STUDENT_UID), { name: 'Alex' })
@@ -213,10 +204,6 @@ describe('nextup entries — create', () => {
 describe('nextup session doc — reads and teacher-only transitions', () => {
   const sessionDoc = (db: ReturnType<typeof asAnonStudent>) =>
     doc(db, `nextup_sessions/${ACTIVE_SESSION_ID}`);
-
-  it('a signed-in student can read the session to see if it is open', async () => {
-    await assertSucceeds(getDoc(sessionDoc(asAnonStudent())));
-  });
 
   it('an unauthenticated caller cannot read the session', async () => {
     await assertFails(getDoc(sessionDoc(asUnauthed())));

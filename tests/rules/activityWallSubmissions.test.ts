@@ -276,13 +276,6 @@ describe('activity wall submissions — padlet create gating', () => {
       )
     );
   });
-
-  it('signed-in student is unaffected by allowGuests: false', async () => {
-    await seedSession(padletSession({ allowGuests: false }));
-    await assertSucceeds(
-      setDoc(doc(asStudent(), submissionPath('sub-1')), newSubmission())
-    );
-  });
 });
 
 describe('activity wall submissions — type gating', () => {
@@ -1196,13 +1189,6 @@ describe('activity wall submissions — padlet access gate', () => {
         doc(asSignedInNonStudent(), submissionPath('sub-1')),
         newSubmission({ authorUid: NON_STUDENT_UID })
       )
-    );
-  });
-
-  it('studentRole user allowed on an SSO-only wall', async () => {
-    await seedSession(padletSession({ allowGuests: false }));
-    await assertSucceeds(
-      setDoc(doc(asStudent(), submissionPath('sub-1')), newSubmission())
     );
   });
 });

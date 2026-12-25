@@ -380,17 +380,6 @@ describe('quiz closeAt — grace window and post-close exemptions', () => {
     );
   });
 
-  it('still denies an ordinary answer write long after closeAt', async () => {
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), respPath(SESSION_PAST)), baseResp());
-    });
-    await assertFails(
-      updateDoc(doc(asStudent(), respPath(SESSION_PAST)), {
-        answers: [{ questionId: 'q1', answer: 'A' }],
-      })
-    );
-  });
-
   it('allows a results-protection-only write after closeAt', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(

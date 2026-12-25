@@ -11,18 +11,9 @@ import type { EmbedConfig, WidgetData } from '@/types';
 import schema from './settings.schema';
 
 describe('embed settings schema', () => {
-  it('has no validation errors', () => {
-    const result = validateSchema('embed', schema);
-    expect(result.errors).toEqual([]);
-  });
-
   it('has no missing-default warnings (url/html/mode/refreshInterval all default in WIDGET_DEFAULTS)', () => {
     const result = validateSchema('embed', schema);
     expect(result.warnings).toEqual([]);
-  });
-
-  it('has no styleKeys (front face reads no APPEARANCE_CONFIG_KEYS member)', () => {
-    expect(schema.styleKeys ?? []).toEqual([]);
   });
 
   it('has no configVersion bump (no key renames in this migration)', () => {

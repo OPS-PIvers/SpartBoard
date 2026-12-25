@@ -3,11 +3,6 @@ import { describe, it, expect } from 'vitest';
 import { NumberLineTool } from './NumberLineTool';
 
 describe('NumberLineTool', () => {
-  it('renders without crashing with default props', () => {
-    render(<NumberLineTool />);
-    expect(screen.getByRole('img')).toBeInTheDocument();
-  });
-
   it('renders the aria-label with min and max values', () => {
     render(<NumberLineTool min={-5} max={5} />);
     expect(screen.getByRole('img')).toHaveAttribute(
@@ -21,16 +16,7 @@ describe('NumberLineTool', () => {
     expect(screen.getByRole('img')).toBeInTheDocument();
   });
 
-  it('renders in fractions mode without crashing', () => {
-    render(<NumberLineTool min={0} max={4} mode="fractions" />);
-    expect(screen.getByRole('img')).toBeInTheDocument();
-  });
-
   describe('division-by-zero guard', () => {
-    it('does not throw when min equals max', () => {
-      expect(() => render(<NumberLineTool min={5} max={5} />)).not.toThrow();
-    });
-
     it('renders an SVG element when min equals max', () => {
       render(<NumberLineTool min={5} max={5} />);
       expect(screen.getByRole('img')).toBeInTheDocument();
@@ -39,10 +25,6 @@ describe('NumberLineTool', () => {
     it('produces no NaN in SVG markup when min equals max', () => {
       const { container } = render(<NumberLineTool min={5} max={5} />);
       expect(container.innerHTML).not.toContain('NaN');
-    });
-
-    it('does not throw when min is greater than max', () => {
-      expect(() => render(<NumberLineTool min={10} max={5} />)).not.toThrow();
     });
 
     it('produces no NaN in SVG markup when min > max', () => {

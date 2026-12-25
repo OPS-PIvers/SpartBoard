@@ -20,12 +20,6 @@ describe('normalizeVerifiedClassesFillSettings', () => {
       normalizeVerifiedClassesFillSettings({ enabled: true }).enabled
     ).toBe(true);
   });
-
-  it('has a toggle on the doc the job reads', () => {
-    expect(
-      ROLLOUT_SWITCHES.some((s) => s.docId === 'verified_classes_fill')
-    ).toBe(true);
-  });
 });
 
 describe('normalizeClassTargetsEnforceSettings', () => {

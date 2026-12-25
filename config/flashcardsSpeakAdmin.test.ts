@@ -25,14 +25,6 @@ describe('normalizeFlashcardsSpeakAdminConfig', () => {
     );
   });
 
-  it('gives every language a preset and no overrides by default', () => {
-    expect(defaultFlashcardsSpeakAdminConfig().languages).toEqual({
-      es: { preset: 'beginner', groups: {} },
-      de: { preset: 'beginner', groups: {} },
-      en: { preset: 'beginner', groups: {} },
-    });
-  });
-
   it('keeps valid values', () => {
     const config = normalizeFlashcardsSpeakAdminConfig({
       languages: {

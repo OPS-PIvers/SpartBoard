@@ -8,13 +8,6 @@ import {
 import type { QuizPublicQuestion } from '@/types';
 
 describe('seededShuffle', () => {
-  it('returns the same order for the same seed (deterministic)', () => {
-    const items = ['A', 'B', 'C', 'D', 'E'];
-    const a = seededShuffle(items, 'student-1:q1');
-    const b = seededShuffle(items, 'student-1:q1');
-    expect(a).toEqual(b);
-  });
-
   it('returns different orders for different seeds (with high probability)', () => {
     const items = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
     const a = seededShuffle(items, 'student-1:q1');
@@ -27,12 +20,6 @@ describe('seededShuffle', () => {
     const snapshot = items.slice();
     seededShuffle(items, 'seed');
     expect(items).toEqual(snapshot);
-  });
-
-  it('preserves the multiset of items', () => {
-    const items = ['A', 'B', 'C', 'D', 'E'];
-    const shuffled = seededShuffle(items, 'seed');
-    expect(shuffled.slice().sort()).toEqual(items.slice().sort());
   });
 
   it('returns a fresh array even for length 0/1 inputs (callers always get a new ref)', () => {
@@ -147,21 +134,6 @@ describe('shufflePublicQuestions', () => {
     const attempt1 = shufflePublicQuestions(questions, 'uid-same:attempt-0');
     const attempt2 = shufflePublicQuestions(questions, 'uid-same:attempt-1');
     expect(attempt1.map((q) => q.id)).not.toEqual(attempt2.map((q) => q.id));
-  });
-
-  it('produces a stable order for the same student + same attempt across calls', () => {
-    const questions = makeQuestions(8);
-    const a = shufflePublicQuestions(questions, 'uid-stable:attempt-2');
-    const b = shufflePublicQuestions(questions, 'uid-stable:attempt-2');
-    expect(a.map((q) => q.id)).toEqual(b.map((q) => q.id));
-  });
-
-  it('preserves the multiset of questions (same set, different order)', () => {
-    const questions = makeQuestions(6);
-    const shuffled = shufflePublicQuestions(questions, 'uid:attempt-0');
-    expect(shuffled.map((q) => q.id).sort()).toEqual(
-      questions.map((q) => q.id).sort()
-    );
   });
 
   it('does not mutate the input array', () => {

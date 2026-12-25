@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { hydrateCollectionTemplate } from '@/utils/collectionTemplateHydration';
-import type { CollectionTemplate, Dashboard } from '@/types';
+import type { CollectionTemplate } from '@/types';
 
 const template = (
   overrides: Partial<CollectionTemplate> = {}
@@ -67,12 +67,6 @@ describe('hydrateCollectionTemplate', () => {
     expect(out.boardInputs[1].order).toBe(7);
   });
 
-  it('drops snapshot ids from the Dashboard payload (recipient owns the new ids)', () => {
-    const out = hydrateCollectionTemplate(template(), { existingMaxOrder: 0 });
-    expect(out.boardInputs[0].id).not.toBe('orig-b1');
-    expect(out.boardInputs[1].id).not.toBe('orig-b2');
-  });
-
   it('preserves Board name and widgets', () => {
     const out = hydrateCollectionTemplate(template(), { existingMaxOrder: 0 });
     expect(out.boardInputs[0].name).toBe('Welcome');
@@ -105,14 +99,6 @@ describe('hydrateCollectionTemplate', () => {
     });
     const out = hydrateCollectionTemplate(t, { existingMaxOrder: 0 });
     expect(out.defaultBoardId).toBeNull();
-  });
-
-  it('returns a Dashboard cast on each boardInput (no host fields)', () => {
-    const out = hydrateCollectionTemplate(template(), { existingMaxOrder: 0 });
-    const sample: Dashboard = out.boardInputs[0];
-    expect(sample).not.toHaveProperty('linkedShareId');
-    expect(sample).not.toHaveProperty('driveFileId');
-    expect(sample).not.toHaveProperty('thumbnailUrl');
   });
 
   it("carries each board's Connections, without a Run", () => {

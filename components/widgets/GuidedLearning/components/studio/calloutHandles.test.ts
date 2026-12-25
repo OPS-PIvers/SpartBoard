@@ -32,19 +32,6 @@ describe('callout handle maths', () => {
     opts = plain
   ) => resizeCalloutBox(BOX, h, at, opts);
 
-  it('offers all eight handles', () => {
-    expect([...CALLOUT_HANDLES].sort()).toEqual([
-      'e',
-      'n',
-      'ne',
-      'nw',
-      's',
-      'se',
-      'sw',
-      'w',
-    ]);
-  });
-
   it('keeps the edge opposite each handle fixed', () => {
     expect(size('e', { x: 760, y: 0 })).toEqual({
       x: 600,

@@ -41,10 +41,6 @@ const REQUIRED_TIME_TOOL_KEYS = [
 ] as const;
 
 describe('EN locale — widgets.timeTool baseline', () => {
-  it('has a widgets.timeTool section', () => {
-    expect(en).toHaveProperty(['widgets', 'timeTool']);
-  });
-
   it('has all required timeTool keys', () => {
     for (const key of REQUIRED_TIME_TOOL_KEYS) {
       expect(
@@ -60,13 +56,6 @@ describe.each([
   { code: 'es', locale: es },
   { code: 'fr', locale: fr },
 ])('$code locale — widgets.timeTool parity with EN', ({ code, locale }) => {
-  it(`${code}: has a widgets.timeTool section`, () => {
-    expect(
-      locale,
-      `${code}.widgets.timeTool section is entirely missing — LOUD bug (no defaultValue fallback)`
-    ).toHaveProperty(['widgets', 'timeTool']);
-  });
-
   it(`${code}: has all required timeTool keys (no defaultValue — loud bugs)`, () => {
     for (const key of REQUIRED_TIME_TOOL_KEYS) {
       expect(

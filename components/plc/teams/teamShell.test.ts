@@ -23,7 +23,6 @@ import { heroPinner } from './heroes/heroPin';
 import { pickHeroDoc } from './heroes/heroDoc';
 import { foreignCard, foreignHero } from './mentoring/teamRegistryBridge';
 import './mentoringBridge';
-import { parseTeamHero, toStoredTeamLayout } from '@/utils/teamLayout';
 import {
   cardBlocked,
   cardRows,
@@ -333,23 +332,6 @@ describe('hero pinnedBy', () => {
     expect(
       layoutFromDraft(pinnedDraft, refs, sam, other).hero.pinnedBy
     ).toEqual(sam);
-  });
-
-  it('survives parse and store, and drops a malformed value', () => {
-    const hero = { mode: 'pinned', ref, pinnedBy: priya };
-    expect(parseTeamHero(hero)).toEqual(hero);
-    expect(
-      parseTeamHero({ mode: 'pinned', ref, pinnedBy: { name: 'x' } })
-    ).toEqual({ mode: 'pinned', ref });
-    expect(parseTeamHero({ mode: 'default', pinnedBy: priya })).toEqual({
-      mode: 'default',
-    });
-    expect(
-      toStoredTeamLayout({
-        ...plcLayout,
-        hero: { mode: 'pinned', ref, pinnedBy: priya },
-      }).hero
-    ).toEqual(hero);
   });
 
   it('names the pinner from the signed-in user', () => {

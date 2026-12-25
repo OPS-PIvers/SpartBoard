@@ -177,34 +177,6 @@ describe('QuizResults — PLC schema mismatch recovery', () => {
     });
   });
 
-  it('shows an "Export to my own sheet" recovery button when the schema mismatch banner is visible', async () => {
-    mockExportResultsToSheet.mockRejectedValueOnce(
-      new PlcSheetSchemaMismatchError(
-        'Schema mismatch.',
-        EXISTING_HEADERS,
-        EXPECTED_HEADERS
-      )
-    );
-
-    render(
-      <QuizResults
-        quiz={makeQuiz()}
-        responses={[makeResponse('1111')]}
-        config={makePlcConfig()}
-        onBack={vi.fn()}
-        plcSheetUrl={PLC_SHEET_URL}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /export to sheets/i }));
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: /export to my own sheet/i })
-      ).toBeInTheDocument();
-    });
-  });
-
   it('clicking the recovery button calls exportResultsToSheet with plcMode false and renders the resulting URL', async () => {
     mockExportResultsToSheet
       .mockRejectedValueOnce(

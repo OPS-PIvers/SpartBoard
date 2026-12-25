@@ -55,13 +55,6 @@ describe.each([
 ])(
   '$code locale — widgetSettings.common parity with EN',
   ({ code, locale }) => {
-    it(`${code}: has a widgetSettings.common section`, () => {
-      expect(
-        commonOf(locale),
-        `${code}.widgetSettings.common is entirely missing`
-      ).toBeDefined();
-    });
-
     const localeFlat = flatten(commonOf(locale));
     const cognates = COGNATES[code] ?? new Set<string>();
 

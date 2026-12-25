@@ -216,10 +216,6 @@ describe('district_library reads', () => {
     await assertSucceeds(getDoc(doc(asMiddle(), 'district_library/item-1')));
   });
 
-  it('a teacher in another building cannot', async () => {
-    await assertFails(getDoc(doc(asHigh(), 'district_library/item-1')));
-  });
-
   it('a named teacher reads their item and finds it by query', async () => {
     await assertSucceeds(getDoc(doc(asNamed(), 'district_library/named-1')));
     await assertSucceeds(

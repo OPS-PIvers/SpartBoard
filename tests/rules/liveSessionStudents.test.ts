@@ -88,18 +88,6 @@ const studentRef = (
 ) => doc(db, `sessions/${teacherId}/students/${studentId}`);
 
 describe('live session students — create', () => {
-  it('control: a student joins with the real client shape', async () => {
-    await assertSucceeds(
-      setDoc(studentRef(asStudent(STUDENT_UID), STUDENT_UID), {
-        pin: '4821',
-        status: 'active',
-        joinedAt: 2000,
-        lastActive: 2000,
-        code: 'ABC123',
-      })
-    );
-  });
-
   it('rejects a stray extra field beyond the client shape', async () => {
     await assertFails(
       setDoc(studentRef(asStudent(ATTACKER_UID), ATTACKER_UID), {

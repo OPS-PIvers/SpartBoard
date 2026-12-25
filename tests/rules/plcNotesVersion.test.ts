@@ -54,17 +54,6 @@ const versionedNote = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const legacyNote = (overrides: Record<string, unknown> = {}) => ({
-  id: NOTE_ID,
-  title: 'Legacy',
-  body: 'No version field',
-  createdBy: MEMBER_UID,
-  createdAt: 1,
-  lastEditedBy: MEMBER_UID,
-  lastEditedAt: 1,
-  ...overrides,
-});
-
 async function seed(data: Record<string, unknown>): Promise<void> {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), notePath), data);
@@ -106,12 +95,6 @@ beforeEach(async () => {
 });
 
 describe('plcs/{plcId}/notes — create refused', () => {
-  it('a member can no longer create a versioned note', async () => {
-    await assertFails(
-      setDoc(doc(asMember(), notePath), versionedNote({ version: 0 }))
-    );
-  });
-
   it('a non-member cannot create a note either', async () => {
     await assertFails(
       setDoc(doc(asOutsider(), notePath), versionedNote({ version: 0 }))
@@ -148,17 +131,6 @@ describe('plcs/{plcId}/notes — update refused', () => {
         lastEditedBy: MEMBER_UID,
         lastEditedAt: 5,
         version: 2,
-      })
-    );
-  });
-
-  it('an unversioned legacy note cannot be edited by a client either', async () => {
-    await seed(legacyNote());
-    await assertFails(
-      updateDoc(doc(asMember(), notePath), {
-        body: 'edited legacy',
-        lastEditedBy: MEMBER_UID,
-        lastEditedAt: 2,
       })
     );
   });

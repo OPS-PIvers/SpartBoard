@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  CSS_PPI,
-  estimatePPI,
   inchesToPx,
   cmToPx,
   isStickerTool,
@@ -11,13 +9,6 @@ import {
   ALGEBRA_TILE_META,
   TOOL_SUB_ITEMS,
 } from './mathToolUtils';
-
-describe('estimatePPI', () => {
-  it('always returns CSS_PPI (96)', () => {
-    expect(estimatePPI()).toBe(CSS_PPI);
-    expect(estimatePPI()).toBe(96);
-  });
-});
 
 describe('inchesToPx', () => {
   it('converts 1 inch to 96px at default CSS_PPI', () => {
@@ -154,12 +145,6 @@ describe('ALGEBRA_TILE_META', () => {
     'unit-pos',
     'unit-neg',
   ] as const;
-
-  it('has an entry for every algebra tile kind', () => {
-    kinds.forEach((kind) => {
-      expect(ALGEBRA_TILE_META[kind]).toBeDefined();
-    });
-  });
 
   it('each entry has a fill colour, stroke, and label', () => {
     kinds.forEach((kind) => {

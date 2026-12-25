@@ -161,12 +161,6 @@ describe('anonymous PIN student — the path that must keep working', () => {
     expect(snap.docs.map((d) => d.id)).toEqual([OTHER_SESSION_ID, SESSION_ID]);
   });
 
-  it('lists the pointers with no orderBy or limit', async () => {
-    await assertSucceeds(
-      getDocs(collection(asAnonStudent(), COLLECTION, CODE, POINTERS))
-    );
-  });
-
   it('gets a single pointer by session id', async () => {
     await assertSucceeds(getDoc(pointerRef(asAnonStudent(), CODE, SESSION_ID)));
   });

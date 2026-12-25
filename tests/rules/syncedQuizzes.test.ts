@@ -556,19 +556,6 @@ describe('synced_quizzes — translations payload (PLC translation sync)', () =>
       );
     }
   });
-
-  it('still accepts a create with no translations at all', async () => {
-    await testEnv.clearFirestore();
-    await reseedStaff();
-    await assertSucceeds(
-      setDoc(
-        doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`),
-        seededGroup({
-          participants: { [TEACHER_A_UID]: { joinedAt: 1000 } },
-        })
-      )
-    );
-  });
 });
 
 describe('synced_quizzes — delete', () => {

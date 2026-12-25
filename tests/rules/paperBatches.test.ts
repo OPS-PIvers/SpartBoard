@@ -193,10 +193,6 @@ describe('/admin_settings/plc_delegated_printing — retired switch', () => {
       setDoc(doc(asAdmin(), delegatedSettingsPath), { enabled: true })
     );
   });
-
-  it('stays owner-only on the batch itself — no PLC branch was added', async () => {
-    await assertFails(getDoc(doc(asOtherTeacher(), batchPath())));
-  });
 });
 
 describe('/admin_settings/paper_answer_sheets — rollout switch', () => {

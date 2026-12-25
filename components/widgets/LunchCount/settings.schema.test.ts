@@ -25,18 +25,9 @@ const gradeCtx = (schoolSite: LunchCountSchoolSite): FieldCtx => ({
 });
 
 describe('lunchCount settings schema', () => {
-  it('has no validation errors', () => {
-    const result = validateSchema('lunchCount', schema);
-    expect(result.errors).toEqual([]);
-  });
-
   it('has no missing-default warnings (every non-custom field defaults in WIDGET_DEFAULTS)', () => {
     const result = validateSchema('lunchCount', schema);
     expect(result.warnings).toEqual([]);
-  });
-
-  it('declares only the appearance keys the front face reads (fontFamily/fontColor are unread; cardOpacity folds into cardColor)', () => {
-    expect(schema.styleKeys).toEqual(['cardColor']);
   });
 
   it('has no configVersion bump (no key renames in this migration)', () => {

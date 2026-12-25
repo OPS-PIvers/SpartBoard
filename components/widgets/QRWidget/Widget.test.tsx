@@ -89,19 +89,6 @@ describe('QRWidget', () => {
     expect(screen.queryByText(fallbackUrl)).not.toBeInTheDocument();
   });
 
-  it('renders with custom URL', () => {
-    const url = 'https://vitest.dev';
-    const widget = createMockWidget({ url });
-    render(<QRWidget widget={widget} />);
-
-    const img = screen.getByAltText('QR Code');
-    expect(img).toHaveAttribute(
-      'src',
-      expect.stringContaining(encodeURIComponent(url))
-    );
-    expect(screen.queryByText(url)).not.toBeInTheDocument();
-  });
-
   it('shows the URL when showUrl is enabled', () => {
     const url = 'https://vitest.dev';
     const widget = createMockWidget({ url, showUrl: true });

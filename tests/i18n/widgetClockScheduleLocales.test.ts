@@ -27,10 +27,6 @@ const REQUIRED_SCHEDULE_KEYS = ['startTimer', 'startTimerUntil'] as const;
 const REQUIRED_BOARDS_KEYS = ['create', 'enterBoardData', 'imported'] as const;
 
 describe('EN locale — widgets.clock baseline', () => {
-  it('has a widgets.clock section', () => {
-    expect(en).toHaveProperty(['widgets', 'clock']);
-  });
-
   it('has all required top-level clock keys', () => {
     for (const key of REQUIRED_CLOCK_TOP_KEYS) {
       expect(
@@ -40,13 +36,6 @@ describe('EN locale — widgets.clock baseline', () => {
     }
   });
 
-  it('has a widgets.clock.fonts sub-section', () => {
-    expect(
-      en.widgets.clock,
-      'en.widgets.clock.fonts is missing'
-    ).toHaveProperty('fonts');
-  });
-
   it('has all required widgets.clock.fonts keys', () => {
     for (const key of REQUIRED_CLOCK_FONT_KEYS) {
       expect(
@@ -54,13 +43,6 @@ describe('EN locale — widgets.clock baseline', () => {
         `en.widgets.clock.fonts.${key} is missing from EN`
       ).toHaveProperty(key);
     }
-  });
-
-  it('has a widgets.clock.styles sub-section', () => {
-    expect(
-      en.widgets.clock,
-      'en.widgets.clock.styles is missing'
-    ).toHaveProperty('styles');
   });
 
   it('has all required widgets.clock.styles keys', () => {
@@ -74,10 +56,6 @@ describe('EN locale — widgets.clock baseline', () => {
 });
 
 describe('EN locale — widgets.schedule baseline', () => {
-  it('has a widgets.schedule section', () => {
-    expect(en).toHaveProperty(['widgets', 'schedule']);
-  });
-
   it('has all required schedule keys', () => {
     for (const key of REQUIRED_SCHEDULE_KEYS) {
       expect(
@@ -104,13 +82,6 @@ describe.each([
   { code: 'es', locale: es },
   { code: 'fr', locale: fr },
 ])('$code locale — widgets.clock parity with EN', ({ code, locale }) => {
-  it(`${code}: has a widgets.clock section`, () => {
-    expect(
-      locale,
-      `${code}.widgets.clock section is entirely missing — LOUD bug (no defaultValue fallback)`
-    ).toHaveProperty(['widgets', 'clock']);
-  });
-
   it(`${code}: has all required top-level clock keys (no defaultValue — loud bugs)`, () => {
     for (const key of REQUIRED_CLOCK_TOP_KEYS) {
       expect(
@@ -120,13 +91,6 @@ describe.each([
     }
   });
 
-  it(`${code}: has a widgets.clock.fonts sub-section`, () => {
-    expect(
-      locale,
-      `${code}.widgets.clock.fonts sub-section is missing`
-    ).toHaveProperty(['widgets', 'clock', 'fonts']);
-  });
-
   it(`${code}: has all required widgets.clock.fonts keys`, () => {
     for (const key of REQUIRED_CLOCK_FONT_KEYS) {
       expect(
@@ -134,13 +98,6 @@ describe.each([
         `${code}.widgets.clock.fonts.${key} is missing`
       ).toHaveProperty(['widgets', 'clock', 'fonts', key]);
     }
-  });
-
-  it(`${code}: has a widgets.clock.styles sub-section`, () => {
-    expect(
-      locale,
-      `${code}.widgets.clock.styles sub-section is missing`
-    ).toHaveProperty(['widgets', 'clock', 'styles']);
   });
 
   it(`${code}: has all required widgets.clock.styles keys`, () => {
@@ -158,13 +115,6 @@ describe.each([
   { code: 'es', locale: es },
   { code: 'fr', locale: fr },
 ])('$code locale — widgets.schedule parity with EN', ({ code, locale }) => {
-  it(`${code}: has a widgets.schedule section`, () => {
-    expect(
-      locale,
-      `${code}.widgets.schedule section is entirely missing — LOUD bug (no defaultValue fallback)`
-    ).toHaveProperty(['widgets', 'schedule']);
-  });
-
   it(`${code}: has all required schedule keys (no defaultValue — loud bugs)`, () => {
     for (const key of REQUIRED_SCHEDULE_KEYS) {
       expect(

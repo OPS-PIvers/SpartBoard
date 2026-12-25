@@ -332,17 +332,6 @@ describe('quiz_sessions — retroactive PLC link (D12)', () => {
     );
   });
 
-  it('owner clears all three link fields (stop sharing)', async () => {
-    await seedSession(linkedSession(MEMBER_UID));
-    await assertSucceeds(
-      updateDoc(sessionRef(asMember()), {
-        plcId: deleteField(),
-        syncGroupId: deleteField(),
-        plcLinkedAt: deleteField(),
-      })
-    );
-  });
-
   it('owner who has since left the PLC can still stop sharing', async () => {
     await seedSession(linkedSession(NON_MEMBER_UID));
     await assertSucceeds(

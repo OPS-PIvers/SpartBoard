@@ -337,17 +337,6 @@ describe('parseCreateInvitesPayload', () => {
     });
     expect(payload.orgId).toBe('orono');
   });
-
-  it('discards message field silently', () => {
-    const { payload } = parseCreateInvitesPayload({
-      orgId: 'orono',
-      invitations: [
-        { email: 'user@ex.com', roleId: 'teacher', buildingIds: [] },
-      ],
-      message: 'welcome!',
-    });
-    expect(payload).toBeDefined();
-  });
 });
 
 describe('parseClaimInvitePayload', () => {

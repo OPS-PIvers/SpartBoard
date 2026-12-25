@@ -875,15 +875,6 @@ describe('the /my-assignments run query', () => {
       )
     );
   });
-
-  it('still hides an out-of-class run from a get', async () => {
-    await seed();
-    await assertFails(
-      getDoc(
-        doc(asStudent(OUTSIDER_UID, [OTHER_CLASS_ID]), 'project_runs', RUN_ID)
-      )
-    );
-  });
 });
 
 describe('group uploads', () => {

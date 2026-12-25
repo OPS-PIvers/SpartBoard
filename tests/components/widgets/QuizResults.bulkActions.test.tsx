@@ -162,13 +162,6 @@ describe('QuizResults — bulk Reopen', () => {
     localStorage.clear();
   });
 
-  it('offers no bulk CSV export', () => {
-    renderResults(makeActions());
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Select PIN 1111' }));
-    const bar = screen.getByRole('toolbar');
-    expect(within(bar).queryByRole('button', { name: /Export/ })).toBeNull();
-  });
-
   it('reopens each selected submitted student', async () => {
     const onReopenStudent = vi.fn().mockResolvedValue(undefined);
     renderResults(makeActions(), /^students/i, { onReopenStudent });

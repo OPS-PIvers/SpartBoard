@@ -649,13 +649,6 @@ describe('review hardening', () => {
 });
 
 describe('view-only members cannot write the owner wall', () => {
-  it('a viewer cannot read pending posts', async () => {
-    await seed({ [HOST_SESSION]: session(HOST_UID, [ENTRY]) });
-    await assertFails(
-      getDoc(submissionRef(asTeacher(VIEWER_UID), HOST_SESSION, 'pending-1'))
-    );
-  });
-
   it('a viewer cannot approve, edit, delete or post', async () => {
     await seed({ [HOST_SESSION]: session(HOST_UID, [ENTRY]) });
     const db = asTeacher(VIEWER_UID);

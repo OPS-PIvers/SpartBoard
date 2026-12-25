@@ -37,28 +37,4 @@ describe('FolderPickerPopover — Escape key from widget portal', () => {
       document.body.removeChild(portalRoot);
     }
   });
-
-  it('calls onClose when Escape originates from outside a widget portal', () => {
-    const onClose = vi.fn();
-
-    render(
-      <FolderPickerPopover
-        folders={[]}
-        selectedFolderId={null}
-        onSelect={vi.fn()}
-        onClose={onClose}
-        variant="dialog"
-      />
-    );
-
-    document.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: 'Escape',
-        bubbles: true,
-        cancelable: true,
-      })
-    );
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
 });

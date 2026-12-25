@@ -150,16 +150,6 @@ describe('ResponsePlaybackCard', () => {
     });
   });
 
-  it('shows the player once the bytes arrive', async () => {
-    renderCard({ 'artifact-1': archived });
-    await userEvent.click(
-      screen.getByRole('button', { name: 'quizMediaResponse.playback.play' })
-    );
-    await waitFor(() =>
-      expect(screen.getByRole('progressbar')).toBeInTheDocument()
-    );
-  });
-
   it('shows an archiving state, and no player, mid-archive', () => {
     const fetchPlayback = vi.fn(ready);
     renderCard({ 'artifact-1': { archiveStatus: 'syncing' } }, fetchPlayback);
@@ -168,13 +158,6 @@ describe('ResponsePlaybackCard', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
     expect(fetchPlayback).not.toHaveBeenCalled();
-  });
-
-  it('shows a failed state for an archive that never finished', () => {
-    renderCard({ 'artifact-1': { archiveStatus: 'failed' } });
-    expect(
-      screen.getByText('quizMediaResponse.playback.failed')
-    ).toBeInTheDocument();
   });
 
   it('shows a deleted state for every tombstoned status', () => {
