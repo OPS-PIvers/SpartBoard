@@ -44,6 +44,9 @@ import { LibraryShell } from '@/components/common/library/LibraryShell';
 import { LibraryToolbar } from '@/components/common/library/LibraryToolbar';
 import { LibraryGrid } from '@/components/common/library/LibraryGrid';
 import { LibraryItemCard } from '@/components/common/library/LibraryItemCard';
+import { useAssignedRowLink } from '@/components/common/library/assigned/useAssignedRowLink';
+import { GUIDED_LEARNING_ROW_LINK } from '@/components/common/library/assigned/rowLinkSources';
+import { SubtitleWithAssignedLink } from '@/components/common/library/assigned/SubtitleWithAssignedLink';
 import { ShareViewCount } from '@/components/common/library/ShareViewCount';
 import { RunAssignedTab } from '@/components/common/library/assigned/RunAssignedTab';
 import type { AssignmentLifecycle } from '@/hooks/useAssignmentClassActions';
@@ -425,6 +428,15 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     setSeenAssignedFocus(assignedFocusCounter);
     if (assignedOn) setTab('active');
   }
+
+  const showAssigned = useCallback(() => setTab('active'), []);
+  const assignedLinkFor = useAssignedRowLink(GUIDED_LEARNING_ROW_LINK, {
+    assignments,
+    flagOn: !!auth?.canAccessFeature('assignment-page'),
+    inWidget: classLifecycle !== undefined,
+    rosters,
+    onShowAssigned: showAssigned,
+  });
 
   const selection = useLibrarySelection();
   const [selectionMode, setSelectionMode] = React.useState(false);
@@ -909,11 +921,13 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     }
 
     const subtitle = (
-      <span>
-        {entry.stepCount} step{entry.stepCount === 1 ? '' : 's'}
-        {' · Updated '}
-        {formatDate(entry.updatedAt)}
-      </span>
+      <SubtitleWithAssignedLink link={assignedLinkFor(rawId)}>
+        <span>
+          {entry.stepCount} step{entry.stepCount === 1 ? '' : 's'}
+          {' · Updated '}
+          {formatDate(entry.updatedAt)}
+        </span>
+      </SubtitleWithAssignedLink>
     );
 
     const thumbnail = entry.imageUrl ? (

@@ -60,6 +60,9 @@ import { flashcardAssignmentPaused } from './utils/flashcardAssignmentRow';
 import { FlashcardAssignedTab } from './FlashcardAssignedTab';
 import type { FlashcardLifecycle } from './utils/flashcardClassLifecycle';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
+import { AuthContext } from '@/context/AuthContextValue';
+import { useAssignedRowLink } from '@/components/common/library/assigned/useAssignedRowLink';
+import { FLASHCARD_ROW_LINK } from '@/components/common/library/assigned/rowLinkSources';
 import { Spinner } from '@/components/common/Spinner';
 
 interface FlashcardLibraryProps {
@@ -182,6 +185,15 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
   libraryOnly = false,
 }) => {
   const assignedOn = !!classLifecycle;
+  const auth = React.useContext(AuthContext);
+  const showAssigned = useCallback(() => onTabChange('active'), [onTabChange]);
+  const assignedLinkFor = useAssignedRowLink(FLASHCARD_ROW_LINK, {
+    assignments,
+    flagOn: !!auth?.canAccessFeature('assignment-page'),
+    inWidget: assignedOn,
+    rosters,
+    onShowAssigned: showAssigned,
+  });
   const tab: LibraryTab =
     assignedOn && tabProp === 'archive' ? 'active' : tabProp;
   const [folderTarget, setFolderTarget] = useState<FlashcardSet | null>(null);
@@ -441,6 +453,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
 
   const setBadges = (set: FlashcardSet): LibraryBadge[] => {
     const related = assignmentsBySetId.get(set.id) ?? [];
+    const linked = !!assignedLinkFor(set.id);
     const live = related.find(
       (a) => a.status === 'active' && !flashcardAssignmentPaused(a)
     );
@@ -450,7 +463,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
     const latestEnded = ended[0];
     return [
       ...(badgesFor?.(set) ?? []),
-      ...(live
+      ...(live && !linked
         ? [
             {
               label: 'Live now',
@@ -461,7 +474,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
             },
           ]
         : []),
-      ...(latestEnded
+      ...(latestEnded && !linked
         ? [
             {
               label: 'Results',
@@ -525,6 +538,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
           countLabel={`${set.cards.length} ${set.cards.length === 1 ? 'card' : 'cards'}`}
           status={setStatus(set)}
           lastAssignedAt={lastAssigned.get(set.id)}
+          assignedLink={assignedLinkFor(set.id)}
         />
       }
       thumbnail={

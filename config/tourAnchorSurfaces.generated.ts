@@ -1737,7 +1737,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'library-shell.assigned-class-close': ['library.shell'],
     'library-shell.assigned-quiz-menu': ['library.shell'],
     'library-shell.assigned-held-toggle': ['library.shell'],
-    'library-shell.assigned-library-link': ['quiz.face'],
+    'library-shell.assigned-library-link': ['library.shell'],
     'library-shell.assigned-search': ['library.shell'],
     'library-shell.assigned-filter-class': ['library.shell'],
     'library-shell.assigned-filter-status': ['library.shell'],

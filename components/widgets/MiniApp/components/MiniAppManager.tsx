@@ -40,6 +40,9 @@ import { LibraryShell } from '@/components/common/library/LibraryShell';
 import { LibraryToolbar } from '@/components/common/library/LibraryToolbar';
 import { LibraryGrid } from '@/components/common/library/LibraryGrid';
 import { LibraryItemCard } from '@/components/common/library/LibraryItemCard';
+import { useAssignedRowLink } from '@/components/common/library/assigned/useAssignedRowLink';
+import { MINI_APP_ROW_LINK } from '@/components/common/library/assigned/rowLinkSources';
+import { SubtitleWithAssignedLink } from '@/components/common/library/assigned/SubtitleWithAssignedLink';
 import { AssignmentArchiveCard } from '@/components/common/library/AssignmentArchiveCard';
 import { ViewCountBadge } from '@/components/common/library/ViewCountBadge';
 import { useSessionViewCount } from '@/hooks/useSessionViewCount';
@@ -384,6 +387,14 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     (classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab'));
   const tab: LibraryTab =
     assignedOn && tabProp === 'archive' ? 'active' : tabProp;
+  const showAssigned = useCallback(() => onTabChange('active'), [onTabChange]);
+  const assignedLinkFor = useAssignedRowLink(MINI_APP_ROW_LINK, {
+    assignments,
+    flagOn: !!auth?.canAccessFeature('assignment-page'),
+    inWidget: classLifecycle !== undefined,
+    rosters,
+    onShowAssigned: showAssigned,
+  });
   const aligned = !!onArchiveMonitor;
   const appsWithSubmissions = useMemo(
     () =>
@@ -799,7 +810,11 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         id={getRowId(row)}
         title={app.title}
         badges={badgesFor?.(app)}
-        subtitle={<MiniAppRowMeta app={app} />}
+        subtitle={
+          <SubtitleWithAssignedLink link={assignedLinkFor(app.id)}>
+            <MiniAppRowMeta app={app} />
+          </SubtitleWithAssignedLink>
+        }
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-indigo-50 font-black uppercase tracking-widest text-indigo-600"
@@ -941,7 +956,11 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         key={getRowId(row)}
         id={getRowId(row)}
         title={app.title}
-        subtitle={<MiniAppRowMeta app={app} />}
+        subtitle={
+          <SubtitleWithAssignedLink link={assignedLinkFor(app.id)}>
+            <MiniAppRowMeta app={app} />
+          </SubtitleWithAssignedLink>
+        }
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-violet-50 font-black uppercase tracking-widest text-violet-600"
