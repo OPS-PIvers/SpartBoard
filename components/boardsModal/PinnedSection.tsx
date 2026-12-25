@@ -10,15 +10,17 @@ interface PinnedSectionProps {
   pinnedBoards: Dashboard[];
   selectedCollectionId: string | null;
   onSelectCollection: (id: string | null) => void;
+  onOpenBoard: (id: string) => void;
 }
 
 export const PinnedSection: React.FC<PinnedSectionProps> = ({
   pinnedBoards,
   selectedCollectionId: _selectedCollectionId,
   onSelectCollection: _onSelectCollection,
+  onOpenBoard,
 }) => {
   const { t } = useTranslation();
-  const { unpinBoard, loadDashboard } = useDashboard();
+  const { unpinBoard } = useDashboard();
 
   return (
     <div className="px-2 pt-3 pb-2 border-b border-slate-100">
@@ -46,7 +48,7 @@ export const PinnedSection: React.FC<PinnedSectionProps> = ({
               className="group flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition-colors"
             >
               <button
-                onClick={() => loadDashboard(b.id)}
+                onClick={() => onOpenBoard(b.id)}
                 {...tourAttr('boards-modal.pinned-open')}
                 className="flex-1 truncate text-left"
               >

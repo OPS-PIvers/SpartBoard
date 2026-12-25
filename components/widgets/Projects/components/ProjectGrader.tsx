@@ -120,23 +120,32 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
     [maxPoints, saveGrade]
   );
 
-  const move = async (delta: number) => {
-    if (busy || !group) return;
-    const target = Math.min(Math.max(index + delta, 0), ordered.length - 1);
-    if (target === index) return;
-    if (dirty) {
-      setBusy(true);
-      try {
-        await persist(group, draft);
-        setSavingError(null);
-      } catch {
-        setSavingError('That score could not be saved.');
-        setBusy(false);
-        return;
-      }
+  const saveDraft = async (): Promise<boolean> => {
+    if (!group) return true;
+    setBusy(true);
+    try {
+      await persist(group, draft);
+      setSavingError(null);
+      return true;
+    } catch {
+      setSavingError('That score could not be saved.');
+      return false;
+    } finally {
       setBusy(false);
     }
-    setIndex(target);
+  };
+
+  const goTo = async (target: number) => {
+    if (busy || !group || target === index) return;
+    if (!dirty || (await saveDraft())) setIndex(target);
+  };
+
+  const move = (delta: number) =>
+    goTo(Math.min(Math.max(index + delta, 0), ordered.length - 1));
+
+  const close = async () => {
+    if (busy) return;
+    if (!dirty || savingError || (await saveDraft())) onClose();
   };
 
   const skip = (delta: number) => {
@@ -279,7 +288,7 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
       hideSaveButton
       footerEnd={footerNav}
       onSave={() => undefined}
-      onClose={onClose}
+      onClose={() => void close()}
       maxWidth="max-w-5xl"
       bodyClassName="p-0! overflow-hidden!"
       saveErrorMessage={false}
@@ -300,7 +309,7 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
                 <li key={entry.id}>
                   <button
                     type="button"
-                    onClick={() => setIndex(idx)}
+                    onClick={() => void goTo(idx)}
                     {...tourAttr('projects.grade-queue-item')}
                     aria-current={idx === index ? 'true' : undefined}
                     className={`flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition-colors ${

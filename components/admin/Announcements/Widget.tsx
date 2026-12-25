@@ -19,6 +19,7 @@ import {
   setDoc,
   deleteDoc,
   updateDoc,
+  deleteField,
   query,
   where,
 } from 'firebase/firestore';
@@ -893,7 +894,12 @@ export const AnnouncementsManager: React.FC = () => {
       if (editingId) {
         await updateDoc(
           doc(db, 'announcements', editingId),
-          payload as Record<string, unknown>
+          Object.fromEntries(
+            Object.entries(payload).map(([key, value]) => [
+              key,
+              value === undefined ? deleteField() : value,
+            ])
+          )
         );
       } else {
         const newId = `announcement-${crypto.randomUUID()}`;

@@ -15,6 +15,7 @@ interface CollectionTreeProps {
   boards: Dashboard[];
   selectedCollectionId: string | null;
   onSelectCollection: (id: string | null) => void;
+  onOpenBoard: (id: string) => void;
 }
 
 export const CollectionTree: React.FC<CollectionTreeProps> = ({
@@ -22,6 +23,7 @@ export const CollectionTree: React.FC<CollectionTreeProps> = ({
   boards,
   selectedCollectionId,
   onSelectCollection,
+  onOpenBoard,
 }) => {
   const { t } = useTranslation();
 
@@ -59,6 +61,7 @@ export const CollectionTree: React.FC<CollectionTreeProps> = ({
         pinnedBoards={pinnedBoards}
         selectedCollectionId={selectedCollectionId}
         onSelectCollection={onSelectCollection}
+        onOpenBoard={onOpenBoard}
       />
 
       <div className="px-2 pt-3 pb-2 flex-1">

@@ -6,6 +6,7 @@ export const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim();
 export const comparable = (text: string): string =>
   text
     .toLowerCase()
+    .replace(/(^|\s)[-−–](?=\.?\d)/g, '$1neg')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 

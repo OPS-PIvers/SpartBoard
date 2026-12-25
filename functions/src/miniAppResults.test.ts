@@ -223,6 +223,21 @@ describe('handleSubmitMiniAppResult gating', () => {
 });
 
 describe('handleSubmitMiniAppResult grading and attempts', () => {
+  it('keeps a student hidden when they submit again', async () => {
+    const hidden = { mode: 'hidden', publishedAt: NOW - 1000 };
+    const docs: Record<string, Doc> = {
+      [SESSION]: session(),
+      [`${SESSION}/private/key`]: KEY,
+      [SUMMARY]: { attemptCount: 1, resultsOverride: hidden, stale: true },
+    };
+    await submit(docs, result('B', true));
+    expect(docs[SUMMARY]).toMatchObject({
+      attemptCount: 2,
+      resultsOverride: hidden,
+    });
+    expect(docs[SUMMARY]).not.toHaveProperty('stale');
+  });
+
   it('grades against the session key and writes the attempt and summary', async () => {
     const docs: Record<string, Doc> = {
       [SESSION]: session(),

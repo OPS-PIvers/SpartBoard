@@ -261,7 +261,12 @@ export function parseRtfDocument(rtf: string): {
           continue;
         }
         atGroupStart = false;
-        if (next === '\\' || next === '{' || next === '}') append(next);
+        if (next === '\n' || next === '\r') {
+          if (next === '\r' && rtf[i] === '\n') i += 1;
+          if (skipDepth > 0 || pict) continue;
+          if (inTable) append(' ');
+          else endLine();
+        } else if (next === '\\' || next === '{' || next === '}') append(next);
         else if (next === '~') append('\u00a0');
         else if (next === '_') append('-');
         else if (next === "'") {
