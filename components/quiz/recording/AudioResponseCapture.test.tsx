@@ -551,6 +551,56 @@ describe('AudioResponseCapture — the answer could not be saved', () => {
     }
   );
 
+  it('sends the same take id when the question is reopened mid-send', async () => {
+    const clock = { now: Date.now() };
+    const store = memoryTakeRecoveryStore();
+    const onCommit = vi.fn(
+      (_take: { takeId?: string }, _onSaved: () => void) =>
+        new Promise<void>(() => undefined)
+    );
+    const props = {
+      config: { ...config, review: false, takeLimit: 1 },
+      recorderDeps: liveDeps(clock),
+      latestArtifact: undefined,
+      takesCommitted: 0,
+      onCommit,
+      recovery: { store, key },
+    };
+    const first = renderCapture(props);
+    fireEvent.click(screen.getByRole('button', { name: RECORD }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Stop/i }));
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1));
+    first.unmount();
+
+    renderCapture(props);
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(2));
+    expect(onCommit.mock.calls[0][0].takeId).toBeTruthy();
+    expect(onCommit.mock.calls[1][0].takeId).toBe(
+      onCommit.mock.calls[0][0].takeId
+    );
+  });
+
+  it('tries again by itself at a cutoff', async () => {
+    const clock = { now: Date.now() };
+    const onCommit = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(undefined);
+    renderCapture({
+      recorderDeps: liveDeps(clock),
+      latestArtifact: undefined,
+      takesCommitted: 0,
+      onCommit,
+    });
+    fireEvent.click(screen.getByRole('button', { name: RECORD }));
+    await screen.findByRole('button', { name: /^Stop/i });
+    const cutoff = commitActiveTake();
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(2), {
+      timeout: 4000,
+    });
+    await act(() => cutoff);
+  });
+
   it('does not send the take again when only its upload failed', async () => {
     const clock = { now: Date.now() };
     const store = memoryTakeRecoveryStore();

@@ -23,6 +23,7 @@ export interface AudioTake {
   mimeType: string;
   durationMs: number;
   micState: 'on';
+  takeId?: string;
 }
 
 export function micStateFromError(err: unknown): TakeMicState {
@@ -141,6 +142,7 @@ export function useAudioRecording(
   const isStartingRef = useRef(false);
   const mountedRef = useRef(true);
   const startedAtRef = useRef(0);
+  const takeIdRef = useRef<string | undefined>(undefined);
   const prepTimerRef = useRef<number | null>(null);
   const recordTimerRef = useRef<number | null>(null);
   const takeUrlRef = useRef<string | null>(null);
@@ -250,6 +252,7 @@ export function useAudioRecording(
           mimeType: effectiveMime,
           durationMs,
           micState: 'on',
+          ...(takeIdRef.current ? { takeId: takeIdRef.current } : {}),
         };
         const onTakeReady = onTakeReadyRef.current;
         if (onTakeReady && !holdTakeRef.current) {
@@ -268,8 +271,10 @@ export function useAudioRecording(
       recorderRef.current = recorder;
       const startedAt = deps.now();
       startedAtRef.current = startedAt;
+      const takeId = recoveryRef.current ? crypto.randomUUID() : undefined;
+      takeIdRef.current = takeId;
       queueRecoveryWrite((store, key) =>
-        store.begin(key, effectiveMime, startedAt, { micState: 'on' })
+        store.begin(key, effectiveMime, startedAt, { micState: 'on', takeId })
       );
       if (recoveryRef.current) recorder.start(RECOVERY_CHUNK_MS);
       else recorder.start();
@@ -346,7 +351,8 @@ export function useAudioRecording(
   }, []);
 
   const wipeRecovery = useCallback(
-    () => queueRecoveryWrite((store, key) => store.remove(key)),
+    (onlyTakeId?: string) =>
+      queueRecoveryWrite((store, key) => store.remove(key, onlyTakeId)),
     [queueRecoveryWrite]
   );
 
@@ -360,7 +366,7 @@ export function useAudioRecording(
     (restored?: AudioTake): AudioTake | null => {
       const committed = restored ?? take;
       dropTake();
-      if (committed) wipeRecovery();
+      if (committed) wipeRecovery(committed.takeId);
       setPhase('armed');
       return committed;
     },

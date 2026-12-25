@@ -1295,6 +1295,13 @@ const QuizJoinFlow: React.FC<{
     []
   );
 
+  const claimedUploadsRef = useRef(new Set<string>());
+  const claimFirstUpload = useCallback((artifactId: string): boolean => {
+    if (claimedUploadsRef.current.has(artifactId)) return false;
+    claimedUploadsRef.current.add(artifactId);
+    return true;
+  }, []);
+
   const handleCommitRecording = useCallback(
     async (
       questionId: string,
@@ -1306,9 +1313,10 @@ const QuizJoinFlow: React.FC<{
       const sessionId = session?.id;
       const studentUid = authedUid;
       const responseKey = myResponse?._responseKey;
-      if (!sessionId || !studentUid || !responseKey) return;
+      if (!sessionId || !studentUid || !responseKey)
+        throw new Error('The quiz has not loaded yet');
 
-      const artifactId = crypto.randomUUID();
+      const artifactId = take.takeId ?? crypto.randomUUID();
       const artifact: ResponseArtifact = {
         id: artifactId,
         slot: 'primary',
@@ -1333,12 +1341,13 @@ const QuizJoinFlow: React.FC<{
         ...(locale ? { locale } : {}),
       });
       onSaved();
-      if (takeIndex === null) return;
+      if (takeIndex === null || !claimFirstUpload(artifactId)) return;
 
       await runRecordingUpload(questionId, artifact, take.blob);
     },
     [
       authedUid,
+      claimFirstUpload,
       commitRecordingTake,
       isViewOnly,
       myResponse?._responseKey,
@@ -1359,7 +1368,8 @@ const QuizJoinFlow: React.FC<{
       const sessionId = session?.id;
       const studentUid = authedUid;
       const responseKey = myResponse?._responseKey;
-      if (!sessionId || !studentUid || !responseKey) return;
+      if (!sessionId || !studentUid || !responseKey)
+        throw new Error('The quiz has not loaded yet');
 
       const parts = buildWhiteboardTakeArtifacts(take, (artifactId, mimeType) =>
         buildQuizMediaStoragePath(sessionId, responseKey, artifactId, mimeType)
@@ -1372,7 +1382,7 @@ const QuizJoinFlow: React.FC<{
         ...(locale ? { locale } : {}),
       });
       onSaved();
-      if (takeIndex === null) return;
+      if (takeIndex === null || !claimFirstUpload(parts[0].artifact.id)) return;
 
       const results = await Promise.allSettled(
         parts.map((p) => runRecordingUpload(questionId, p.artifact, p.blob))
@@ -1382,6 +1392,7 @@ const QuizJoinFlow: React.FC<{
     },
     [
       authedUid,
+      claimFirstUpload,
       commitRecordingTake,
       isViewOnly,
       myResponse?._responseKey,

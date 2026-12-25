@@ -1,8 +1,10 @@
 export interface ActiveTake {
-  commitNow: () => Promise<void>;
+  commitNow: () => Promise<boolean | void>;
 }
 
 const COMMIT_WAIT_MS = 10_000;
+const COMMIT_ATTEMPTS = 3;
+const COMMIT_RETRY_MS = 1_000;
 
 let active: ActiveTake | null = null;
 
@@ -19,9 +21,18 @@ export async function commitActiveTake(
   const take = active;
   if (!take) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let expired = false;
+  const commitUntilSaved = async () => {
+    for (let attempt = 1; ; attempt += 1) {
+      const saved = await take.commitNow();
+      if (saved !== false || attempt === COMMIT_ATTEMPTS || expired) return;
+      await new Promise((resolve) => setTimeout(resolve, COMMIT_RETRY_MS));
+      if (expired || active !== take) return;
+    }
+  };
   try {
     await Promise.race([
-      take.commitNow(),
+      commitUntilSaved(),
       new Promise<void>((resolve) => {
         timer = setTimeout(resolve, waitMs);
       }),
@@ -29,6 +40,7 @@ export async function commitActiveTake(
   } catch (err) {
     console.error('[activeTake] commit before cutoff failed:', err);
   } finally {
+    expired = true;
     if (timer !== undefined) clearTimeout(timer);
   }
 }

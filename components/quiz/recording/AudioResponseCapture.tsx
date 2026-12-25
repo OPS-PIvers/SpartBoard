@@ -123,7 +123,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
 
   const reviewOn = recordingReviewEnabled(config);
 
-  const commitInFlightRef = useRef<Promise<void> | null>(null);
+  const commitInFlightRef = useRef<Promise<boolean> | null>(null);
   const releaseTakeRef = useRef<(take: AudioTake) => void>(() => undefined);
   const commitTake = useCallback(
     (take: AudioTake) => {
@@ -149,6 +149,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
         } finally {
           commitInFlightRef.current = null;
         }
+        return saved;
       })();
       commitInFlightRef.current = run;
       return run;
@@ -176,9 +177,9 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     };
   });
 
-  const handleCommit = useCallback(async () => {
+  const handleCommit = useCallback(async (): Promise<boolean> => {
     if (commitInFlightRef.current) return commitInFlightRef.current;
-    if (!heldTake) return;
+    if (!heldTake) return true;
     return commitTake(heldTake);
   }, [commitTake, heldTake]);
 
@@ -220,6 +221,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
           mimeType: saved.mimeType,
           durationMs: Math.max(0, saved.updatedAt - saved.startedAt),
           micState: 'on',
+          ...(saved.takeId ? { takeId: saved.takeId } : {}),
         });
       })
       .catch(() => undefined);
@@ -254,8 +256,8 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
             });
           }
           if (commitInFlightRef.current) return commitInFlightRef.current;
-          if (phaseRef.current !== 'reviewing') return;
-          await handleCommitRef.current();
+          if (phaseRef.current !== 'reviewing') return true;
+          return handleCommitRef.current();
         },
       }),
     []

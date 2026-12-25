@@ -290,6 +290,17 @@ export const FeaturePermissionsManager: React.FC = () => {
           next.delete(widgetType);
           return next;
         });
+      } else {
+        setPermissions((prev) => {
+          const current = prev.get(widgetType);
+          if (!current) return prev;
+          const config = mergeConfigEdits(
+            saved.config,
+            permission.config,
+            current.config
+          );
+          return new Map(prev).set(widgetType, { ...current, config });
+        });
       }
 
       showMessage('success', `Saved ${widgetType} permissions`);

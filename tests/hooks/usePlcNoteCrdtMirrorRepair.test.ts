@@ -110,10 +110,15 @@ describe('usePlcNoteCrdt mirror repair', () => {
   });
 
   it('writes nothing when the note is closed before it loads', async () => {
-    getDocMock.mockReturnValue(new Promise(() => undefined));
+    getDocMock.mockReturnValueOnce(new Promise(() => undefined));
+    getDocMock.mockResolvedValue(
+      noteDoc({ title: 'Plan', body: 'Body' }, stateFor('Plan', 'Body'))
+    );
     const { unmount } = await open();
     unmount();
     await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
       await Promise.resolve();
     });
 
@@ -124,6 +129,11 @@ describe('usePlcNoteCrdt mirror repair', () => {
     getDocMock.mockResolvedValue(noteDoc({ title: 'Plan', body: 'Body' }, ''));
     const { unmount } = await open();
     unmount();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
 
     for (const [, fields] of updateDocMock.mock.calls)
       expect(fields).not.toHaveProperty('title');

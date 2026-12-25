@@ -128,4 +128,47 @@ describe('FeaturePermissionsManager — settings saved elsewhere', () => {
       });
     }
   );
+
+  it(
+    'keeps them after an edit made while a save is in flight',
+    { timeout: 30000 },
+    async () => {
+      setDocMock.mockReset();
+      let finish: () => void = () => undefined;
+      setDocMock.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        })
+      );
+      setDocMock.mockResolvedValue(undefined);
+      const clock = {
+        widgetType: 'clock',
+        accessLevel: 'public',
+        betaUsers: [],
+        enabled: true,
+        config: { blockedDates: [] },
+      };
+      stored.doc = clock;
+      render(<FeaturePermissionsManager />);
+      const toggle = await screen.findByRole('switch', {
+        name: 'Clock enabled',
+      });
+      stored.doc = { ...clock, config: { blockedDates: ['2026-12-25'] } };
+
+      fireEvent.click(toggle);
+      fireEvent.click(screen.getByRole('button', { name: 'Save Clock' }));
+      await waitFor(() => expect(setDocMock).toHaveBeenCalledTimes(1));
+      fireEvent.click(screen.getByRole('switch', { name: 'Clock enabled' }));
+      await act(async () => {
+        finish();
+        await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save Clock' }));
+      await waitFor(() => expect(setDocMock).toHaveBeenCalledTimes(2));
+
+      expect(setDocMock.mock.calls[1][1]).toMatchObject({
+        config: { blockedDates: ['2026-12-25'] },
+      });
+    }
+  );
 });

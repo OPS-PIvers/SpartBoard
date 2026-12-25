@@ -2971,6 +2971,35 @@ describe('useQuizSessionStudent — commitRecordingTake / markUnresponded', () =
     expect(answers[1].answer).toBe('');
   });
 
+  it.each([
+    ['pending', 1],
+    ['uploaded', null],
+  ] as const)(
+    'never stores the same recording twice (%s)',
+    async (uploadState, expected) => {
+      const result = await joinAndSeed([
+        {
+          questionId: 'q1',
+          answer: '',
+          answeredAt: 100,
+          status: 'submitted',
+          takeIndex: 1,
+          artifacts: [makeTestArtifact({ id: 'art-1', uploadState })],
+        },
+      ]);
+      (firestore.updateDoc as unknown as ReturnType<typeof vi.fn>).mockClear();
+      let takeIndex: number | null = 999;
+      await act(async () => {
+        takeIndex = await result.current.commitRecordingTake({
+          questionId: 'q1',
+          artifact: makeTestArtifact({ id: 'art-1' }),
+        });
+      });
+      expect(firestore.updateDoc).not.toHaveBeenCalled();
+      expect(takeIndex).toBe(expected);
+    }
+  );
+
   it('writes every artifact of a whiteboard take and its mic state on one entry', async () => {
     const result = await joinAndSeed([]);
     (firestore.updateDoc as unknown as ReturnType<typeof vi.fn>).mockClear();

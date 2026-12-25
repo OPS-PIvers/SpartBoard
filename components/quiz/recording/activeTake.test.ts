@@ -28,6 +28,16 @@ describe('activeTake registry', () => {
     await expect(commitActiveTake()).resolves.toBeUndefined();
   });
 
+  it('gives up after three failed saves so the cutoff still runs', async () => {
+    vi.useFakeTimers();
+    const commitNow = vi.fn().mockResolvedValue(false);
+    cleanup = registerActiveTake({ commitNow });
+    const done = commitActiveTake();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await done;
+    expect(commitNow).toHaveBeenCalledTimes(3);
+  });
+
   it('stops waiting at the cap', async () => {
     vi.useFakeTimers();
     cleanup = registerActiveTake({

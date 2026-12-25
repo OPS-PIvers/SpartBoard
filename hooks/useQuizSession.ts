@@ -79,6 +79,7 @@ import {
   InputSignalCounts,
 } from '@/types';
 import {
+  findStoredTake,
   isRecordingSlotClosed,
   nextTakeIndex,
 } from '@/utils/answerTakeOrdering';
@@ -2242,6 +2243,17 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           const snap = await tx.get(responseRef);
           if (!snap.exists()) return;
           const existing = snap.data() as QuizResponse;
+          const alreadyStored = findStoredTake(
+            existing.answers,
+            input.questionId,
+            takeArtifacts(input).map((a) => a.id)
+          );
+          if (alreadyStored) {
+            writtenTakeIndex = alreadyStored.needsUpload
+              ? alreadyStored.takeIndex
+              : null;
+            return;
+          }
           if (isAnswerLocked(existing)) return;
           if (isPaperAnswered(existing, input.questionId)) return;
           const existingAnswers = existing.answers ?? [];

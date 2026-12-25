@@ -214,7 +214,8 @@ export const WhiteboardResponseCapture: React.FC<
     [queueRecovery]
   );
   const wipeRecovery = useCallback(
-    () => queueRecovery((store, key) => store.remove(key)),
+    (onlyTakeId?: string) =>
+      queueRecovery((store, key) => store.remove(key, onlyTakeId)),
     [queueRecovery]
   );
 
@@ -240,9 +241,9 @@ export const WhiteboardResponseCapture: React.FC<
     [setPicture, startingImages, startingPage]
   );
 
-  const inFlightRef = useRef<Promise<void> | null>(null);
+  const inFlightRef = useRef<Promise<boolean> | null>(null);
   const commitTake = useCallback(
-    (captured: WhiteboardCapturedTake): Promise<void> => {
+    (captured: WhiteboardCapturedTake): Promise<boolean> => {
       if (inFlightRef.current) return inFlightRef.current;
       setCommitState('committing');
       const run = (async () => {
@@ -250,7 +251,7 @@ export const WhiteboardResponseCapture: React.FC<
         const markSaved = () => {
           if (saved) return;
           saved = true;
-          wipeRecovery();
+          wipeRecovery(captured.takeId);
         };
         try {
           const picture = await renderPicture(captured);
@@ -263,6 +264,7 @@ export const WhiteboardResponseCapture: React.FC<
               }),
               durationMs: captured.durationMs,
               micState: captured.micState,
+              ...(captured.takeId ? { takeId: captured.takeId } : {}),
             },
             markSaved
           );
@@ -274,6 +276,7 @@ export const WhiteboardResponseCapture: React.FC<
         }
         inFlightRef.current = null;
         if (saved) finishTakeRef.current();
+        return saved;
       })();
       inFlightRef.current = run;
       return run;
@@ -308,10 +311,10 @@ export const WhiteboardResponseCapture: React.FC<
     onPrepExpired,
     onTakeReady: handleTakeReady,
     onBeforeStop: () => canvasRef.current?.flush(),
-    onStarted: ({ mimeType, micState }) => {
+    onStarted: ({ mimeType, micState, takeId }) => {
       const at = Date.now();
       queueRecovery((store, key) =>
-        store.begin(key, mimeType, at, { micState })
+        store.begin(key, mimeType, at, { micState, takeId })
       );
     },
     onAudioChunk: (chunk) => {
@@ -373,8 +376,8 @@ export const WhiteboardResponseCapture: React.FC<
     return registerActiveTake({
       commitNow: async () => {
         const captured = takeRef.current ?? (await stopRef.current('cutoff'));
-        if (!captured) return;
-        await commitTake(captured);
+        if (!captured) return true;
+        return commitTake(captured);
       },
     });
   }, [commitTake, liveTake]);
