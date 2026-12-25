@@ -66,6 +66,20 @@ function storeCached(
   cache.bytes += bytes;
 }
 
+const SUB_ROSTER_KEYS = ['version', 'students', 'groups'] as const;
+
+export function subRosterBody(body: unknown): unknown {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return body;
+  }
+  const envelope = body as Record<string, unknown>;
+  return Object.fromEntries(
+    SUB_ROSTER_KEYS.flatMap((key) =>
+      key in envelope ? [[key, envelope[key]]] : []
+    )
+  );
+}
+
 export interface SubShareFilesDeps {
   now: () => number;
   isStaff: (email: string) => Promise<boolean>;
@@ -134,7 +148,7 @@ export async function handleLoadSubShareFiles(
     namesFileId ? deps.download(token, namesFileId) : Promise.resolve(null),
   ]);
   const loaded = rosters.flatMap((r, i) =>
-    bodies[i] == null ? [] : [{ id: r.id, body: bodies[i] }]
+    bodies[i] == null ? [] : [{ id: r.id, body: subRosterBody(bodies[i]) }]
   );
   const missing =
     rosters.length - loaded.length + (namesFileId && names == null ? 1 : 0);
