@@ -65,6 +65,7 @@ import {
   AssignedCountsRequest,
   useAskedCounts,
 } from '@/components/common/library/assigned/assignedCounts';
+import { useNow } from '@/hooks/useNow';
 
 export interface VideoActivityAssignedHandlers {
   onMonitor: (a: VideoActivityAssignment, classKey?: string | null) => void;
@@ -89,19 +90,9 @@ interface VideoActivityAssignedTabProps extends VideoActivityAssignedHandlers {
   page?: boolean;
 }
 
-const TICK_MS = 30_000;
 const PIN_MS = 15 * 60_000;
 const COLLECTIONS = VIDEO_ACTIVITY_CLASS_COLLECTIONS;
 const LIVE_REASONS = new Set([LIVE_PAUSE_REASON, LIVE_REOPEN_REASON]);
-
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(t);
-  }, []);
-  return now;
-}
 
 interface RowModel {
   id: string;

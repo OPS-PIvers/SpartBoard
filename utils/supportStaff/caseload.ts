@@ -24,6 +24,8 @@ import type {
   SupportStaffLogRow,
 } from '@/utils/supportStaff/contract';
 import type { SupportNotesSource } from '@/utils/supportStaff/notes';
+import { MONTH_DAY_TIME_FORMAT } from '@/utils/formatDates';
+import { MONTH_DAY_FORMAT } from '@/utils/formatDates';
 
 export type CaseloadKind =
   | 'quiz'
@@ -450,25 +452,15 @@ export function compareCaseloadStudents(
   );
 }
 
-const DATE = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-});
-const DATE_TIME = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
 export function caseloadWorkWhen(
   item: Pick<CaseloadWorkItem, 'openAt' | 'dueAt'>,
   now: number
 ): string {
   if (item.openAt !== null && item.openAt > now)
-    return `Opens ${DATE.format(item.openAt)}`;
-  if (item.dueAt !== null) return `Due ${DATE.format(item.dueAt)}`;
+    return `Opens ${MONTH_DAY_FORMAT.format(item.openAt)}`;
+  if (item.dueAt !== null) return `Due ${MONTH_DAY_FORMAT.format(item.dueAt)}`;
   return '';
 }
 
-export const formatCaseloadTime = (ms: number): string => DATE_TIME.format(ms);
+export const formatCaseloadTime = (ms: number): string =>
+  MONTH_DAY_TIME_FORMAT.format(ms);

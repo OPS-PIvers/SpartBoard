@@ -23,6 +23,7 @@ import { Z_INDEX } from '@/config/zIndex';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { Settings } from 'lucide-react';
+import { KEYBOARD_DRAG_CODES } from '@/utils/dndKeyboardCodes';
 
 interface SortableTokenProps {
   token: SyntaxToken;
@@ -41,12 +42,6 @@ const WIDGET_COLORS = [
   'bg-pink-100 text-pink-800 border-pink-300',
   'bg-orange-100 text-orange-800 border-orange-300',
 ];
-
-const KEYBOARD_DRAG_CODES = {
-  start: ['Space'],
-  cancel: ['Escape'],
-  end: ['Space', 'Enter', 'Tab'],
-};
 
 const SortableToken: React.FC<SortableTokenProps> = ({
   token,

@@ -5,7 +5,6 @@ import { Button } from '@/components/common/Button';
 import { logError } from '@/utils/logError';
 import type { LearningModule } from '@/config/professionalLearningModules';
 import {
-  dateText,
   hoursText,
   type LearnerFacts,
   type LearningProgress,
@@ -21,6 +20,7 @@ import { completePart } from '../data/learningDelivery';
 import { useLearningConfig } from '../useLearningConfig';
 import { PathMap } from '../PathMap';
 import { StateBadge } from './ModuleRow';
+import { formatMonthDayYear as dateText } from '@/utils/formatDates';
 
 interface Props {
   path: LearningPath;

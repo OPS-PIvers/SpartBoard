@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import { NotebookObjectLink } from '@/types';
 import { ensureSvgNamespaces } from './smartNotebook';
 import { canvasOptimizeImage, ImageOptimizer } from './notebookConverter';
+import { escapeHtml } from '@/utils/printHtmlDocument';
 
 export type MeasureText = (text: string, fontCss: string) => number;
 
@@ -289,17 +290,10 @@ const parseViewbox = (
   return { width: parts[2], height: parts[3] };
 };
 
-const xmlEscape = (value: string): string =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-
 const attrs = (map: Record<string, string | number | undefined>): string =>
   Object.entries(map)
     .filter(([, v]) => v !== undefined && v !== '')
-    .map(([k, v]) => ` ${k}="${xmlEscape(String(v))}"`)
+    .map(([k, v]) => ` ${k}="${escapeHtml(String(v))}"`)
     .join('');
 
 const round = (n: number): number => Math.round(n * 100) / 100;
@@ -781,7 +775,7 @@ const renderTextarea = (body: Json, ctx: PageContext, id: string): string => {
                 cell.style.fill?.hex !== first.fill?.hex
                   ? cell.style.fill?.hex
                   : undefined,
-            })}>${xmlEscape(cell.text)}</tspan>`
+            })}>${escapeHtml(cell.text)}</tspan>`
         )
         .join('');
 

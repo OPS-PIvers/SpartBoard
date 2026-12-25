@@ -44,6 +44,10 @@ import {
   ItemDetailView,
   ItemResultsList,
 } from '@/components/widgets/QuizWidget/components/monitor/QuestionResults';
+import { formatSubmittedAt } from '@/components/widgets/MiniApp/components/formatSubmittedAt';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { BODY_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { CONTROL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 export interface MonitorSubmission {
   id: string;
@@ -51,27 +55,6 @@ export interface MonitorSubmission {
   payload: unknown;
   best?: MiniAppBestAttempt | null;
 }
-
-const NAME_TEXT = {
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-} as const;
-const SMALL_TEXT = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-} as const;
-const ICON = {
-  width: 'min(14px, 4.5cqmin)',
-  height: 'min(14px, 4.5cqmin)',
-} as const;
-
-const formatTime = (ms: number): string =>
-  ms > 0
-    ? new Date(ms).toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      })
-    : '';
 
 export const MiniAppSubmissionsMonitor: React.FC<{
   session: MiniAppSession;
@@ -327,7 +310,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         style={{ padding: 'min(12px, 3cqmin)' }}
       >
         {error ? (
-          <p className="text-brand-red-primary font-medium" style={NAME_TEXT}>
+          <p className="text-brand-red-primary font-medium" style={BODY_TEXT}>
             {error}
           </p>
         ) : loading || namesLoading ? (
@@ -485,7 +468,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
                               className="text-brand-gray-primary tabular-nums"
                               style={SMALL_TEXT}
                             >
-                              {formatTime(s.submittedAt)}
+                              {formatSubmittedAt(s.submittedAt)}
                             </span>
                             {pauseButton(s.id, nameOf(s.id), `row-${i + 1}`)}
                           </RosterRow>
@@ -518,7 +501,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
             <BarChart3
               className="text-brand-blue-primary"
               aria-hidden
-              style={ICON}
+              style={CONTROL_ICON}
             />
             Question results
           </button>

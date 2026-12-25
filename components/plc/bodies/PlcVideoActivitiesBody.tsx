@@ -55,6 +55,7 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcVideoActivitiesBodyProps {
   plc: Plc;
@@ -65,18 +66,6 @@ interface ImportTarget {
   syncGroupId: string;
   title: string;
   sharedByName: string;
-}
-
-function formatDate(ms: number): string {
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return '';
-  }
 }
 
 export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
@@ -226,7 +215,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
           title: meta.title,
           metaLine: t('plcDashboard.videoActivities.sharePicker.itemMeta', {
             count: meta.questionCount,
-            date: formatDate(meta.updatedAt),
+            date: formatMonthDayYear(meta.updatedAt),
             defaultValue: '{{count}} question · {{date}}',
             defaultValue_other: '{{count}} questions · {{date}}',
           }),
@@ -817,7 +806,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                     })}
                   </span>
                   <span className="text-slate-300">•</span>
-                  <span>{formatDate(activity.updatedAt)}</span>
+                  <span>{formatMonthDayYear(activity.updatedAt)}</span>
                 </div>
               </div>
               <div className="shrink-0 flex items-center gap-1.5">

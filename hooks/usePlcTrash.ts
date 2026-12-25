@@ -28,6 +28,7 @@ import { parsePlcRubricEntry } from '@/hooks/usePlcRubrics';
 import { restorePlcLibraryEntry } from '@/hooks/usePlcLibraryEntries';
 import { PLC_SERVER_TIME, updatePlcContentDoc } from '@/utils/plcContentWrites';
 import { parseComment } from '@/hooks/usePlcComments';
+import { resolveActorName } from '@/utils/resolveActorName';
 
 const PLCS_COLLECTION = 'plcs';
 
@@ -53,16 +54,6 @@ const LIBRARY_SUBCOLLECTION = {
   videoActivity: 'video_activities',
   rubric: 'rubrics',
 } as const;
-
-function resolveActorName(user: {
-  displayName?: string | null;
-  email?: string | null;
-  uid: string;
-}): string {
-  const displayName = user.displayName?.trim() ?? '';
-  const email = user.email?.trim() ?? '';
-  return displayName || email || user.uid;
-}
 
 function commentLabel(body: string): string {
   const trimmed = body.trim();

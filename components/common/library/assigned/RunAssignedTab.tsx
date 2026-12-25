@@ -55,6 +55,7 @@ import {
   mainActionLabel,
   type ClassActionKind,
 } from './assignedWording';
+import { useNow } from '@/hooks/useNow';
 
 export interface RunAssignment extends AssignmentRun {
   createdAt: number;
@@ -98,7 +99,6 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   makeUp?: { kind: AssignmentKind; accent?: string };
 }
 
-const TICK_MS = 30_000;
 const PIN_MS = 15 * 60_000;
 
 function wantsLiveData(
@@ -171,15 +171,6 @@ function useRunResponses<A extends RunAssignment>(
     out[a.id] = docs ? toResponses(a, docs) : null;
   }
   return out;
-}
-
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(t);
-  }, []);
-  return now;
 }
 
 interface RowModel<A> {

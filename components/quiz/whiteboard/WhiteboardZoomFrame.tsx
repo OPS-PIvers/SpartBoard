@@ -9,6 +9,7 @@ import React, {
 import { useTranslation } from 'react-i18next';
 import { ZoomIn, ZoomOut } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
+import { midpoint } from '@/components/widgets/DrawingWidget/viewport';
 
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 3;
@@ -38,11 +39,6 @@ interface WhiteboardZoomFrameProps {
 
 const btn =
   'flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 transition-colors [-webkit-tap-highlight-color:transparent] hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:cursor-not-allowed disabled:opacity-40';
-
-const midpoint = (a: Point, b: Point): Point => ({
-  x: (a.x + b.x) / 2,
-  y: (a.y + b.y) / 2,
-});
 
 export const WhiteboardZoomFrame = forwardRef<
   HTMLDivElement,

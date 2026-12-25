@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MiniAppAssignStepper } from '@/components/widgets/MiniApp/components/MiniAppAssignStepper';
-import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { SAMPLE_ROSTERS } from './assignStepperTestRosters';
+import { EMPTY_PERIOD_ACCESS } from '@/components/common/library/assignStepper/devPeriodAccess.dev';
 
 const NO_BELLS =
   new URLSearchParams(window.location.search).get('bells') === '0';
@@ -9,12 +9,6 @@ const ROSTERS = SAMPLE_ROSTERS.map((r, i) => ({
   ...r,
   bellPeriod: { buildingId: 'b', periodId: String(i + 1) },
 }));
-
-const CTX: AssignPeriodAccessContext = {
-  bellOptions: [],
-  bellWindow: () => null,
-  onTagRoster: () => undefined,
-};
 
 const Preview: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
@@ -34,7 +28,7 @@ const Preview: React.FC = () => {
       resultsDefault={
         results ? { attemptLimit: 1, showCorrectAnswers: true } : undefined
       }
-      periodAccess={NO_BELLS ? undefined : CTX}
+      periodAccess={NO_BELLS ? undefined : EMPTY_PERIOD_ACCESS}
       submitting={false}
       onSubmit={() => Promise.resolve()}
       onClose={() => setOpen(false)}

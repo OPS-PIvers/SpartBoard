@@ -69,6 +69,7 @@ import {
   AssignedCountsRequest,
   useAskedCounts,
 } from '@/components/common/library/assigned/assignedCounts';
+import { useNow } from '@/hooks/useNow';
 
 const WritingAssignmentSettings = lazy(() =>
   import('./WritingAssignmentSettings').then((m) => ({
@@ -91,7 +92,6 @@ interface WritingAssignedTabProps extends WritingAssignedHandlers {
   page?: boolean;
 }
 
-const TICK_MS = 30_000;
 const COUNT_MS = 60_000;
 const PIN_MS = 15 * 60_000;
 
@@ -172,15 +172,6 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fixture, visible, records, tick, fetched]);
   return fixture?.counts ?? byId;
-}
-
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(t);
-  }, []);
-  return now;
 }
 
 interface RowModel {

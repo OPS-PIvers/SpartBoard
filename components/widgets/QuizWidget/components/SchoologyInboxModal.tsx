@@ -36,17 +36,10 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
+import { QUESTION_TYPE_LABEL } from '@/components/widgets/QuizWidget/components/importTypeLabels';
+import { countOf } from '@/utils/countOf';
 
 const SAVE_CONCURRENCY = 2;
-
-const TYPE_LABEL: Record<string, string> = {
-  MC: 'Multiple choice',
-  MA: 'Choose all',
-  FIB: 'Fill in',
-  Matching: 'Matching',
-  Ordering: 'Ordering',
-  'free-response': 'Written',
-};
 
 export interface SchoologyLibraryTarget {
   existing: readonly SourcedLibraryItem[];
@@ -88,9 +81,6 @@ type SaveState =
   | { kind: 'finished'; saved: string[]; failed: InboxRow[] };
 
 type Mode = 'update' | 'keep';
-
-const plural = (n: number, one: string, many = `${one}s`): string =>
-  `${n} ${n === 1 ? one : many}`;
 
 export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
   items,
@@ -298,7 +288,7 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
           <div className="flex items-start gap-2 rounded-xl border border-emerald-300/60 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
-              {plural(save.saved.length, 'item')} saved to your library.
+              {countOf(save.saved.length, 'item')} saved to your library.
             </span>
           </div>
         )}
@@ -308,7 +298,7 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
             className="rounded-xl border border-brand-red-primary/20 bg-brand-red-lighter/40 p-3 text-sm text-brand-red-dark"
           >
             <p className="font-bold">
-              {plural(save.failed.length, 'item')} couldn’t be saved:
+              {countOf(save.failed.length, 'item')} couldn’t be saved:
             </p>
             <ul className="mt-1 list-disc pl-5">
               {save.failed.map((r) => (
@@ -339,7 +329,7 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
         <div className="flex items-center justify-between text-xs font-bold text-slate-600">
           <span>
             {selected.length} of {rows.length} selected ·{' '}
-            {plural(
+            {countOf(
               selected.reduce((n, r) => n + r.questionCount, 0),
               'question'
             )}
@@ -426,7 +416,7 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                       <span className="text-xs text-slate-500">
                         {empty
                           ? 'No questions came across'
-                          : plural(row.questionCount, 'question')}
+                          : countOf(row.questionCount, 'question')}
                       </span>
                       {row.flaggedCount > 0 && (
                         <StatusBadge
@@ -440,7 +430,7 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                       )}
                       {row.needsKeyCount > 0 && (
                         <StatusBadge tone="warn" size="xs" uppercase={false}>
-                          {plural(row.needsKeyCount, 'answer')} missing
+                          {countOf(row.needsKeyCount, 'answer')} missing
                         </StatusBadge>
                       )}
                       {item.images.length > 0 && (
@@ -549,8 +539,8 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
             />
             <span>
               {canUploadPictures
-                ? `Copy ${plural(pictureCount, 'picture')} to your Drive and share ${pictureCount === 1 ? 'it' : 'them'} as “anyone with the link can view,” so students can see ${pictureCount === 1 ? 'it' : 'them'}. Unticked, items are saved without pictures.`
-                : `Connect Google Drive to bring in ${plural(pictureCount, 'picture')}. Items will be saved without ${pictureCount === 1 ? 'it' : 'them'}.`}
+                ? `Copy ${countOf(pictureCount, 'picture')} to your Drive and share ${pictureCount === 1 ? 'it' : 'them'} as “anyone with the link can view,” so students can see ${pictureCount === 1 ? 'it' : 'them'}. Unticked, items are saved without pictures.`
+                : `Connect Google Drive to bring in ${countOf(pictureCount, 'picture')}. Items will be saved without ${pictureCount === 1 ? 'it' : 'them'}.`}
             </span>
           </label>
         )}
@@ -581,7 +571,7 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
           shape="xl"
         >
           <CheckCircle2 className="w-4 h-4" />
-          Save {plural(selected.length, 'item')}
+          Save {countOf(selected.length, 'item')}
         </Button>
       )}
       {save.kind === 'finished' && save.failed.length > 0 && (
@@ -627,8 +617,8 @@ const QuestionList: React.FC<{ questions: readonly ExtractedQuestion[] }> = ({
           {q.text || 'No question text'}
         </p>
         <p className="text-[11px] text-slate-500">
-          {TYPE_LABEL[q.type] ?? q.type}
-          {q.points !== undefined ? ` · ${plural(q.points, 'point')}` : ''}
+          {QUESTION_TYPE_LABEL[q.type] ?? q.type}
+          {q.points !== undefined ? ` · ${countOf(q.points, 'point')}` : ''}
           {q.correctAnswer && q.type !== 'free-response'
             ? ` · Answer: ${formatQuizAnswerText(q, { answer: q.correctAnswer })}`
             : ''}

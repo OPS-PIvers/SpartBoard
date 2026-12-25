@@ -51,7 +51,7 @@ export const STUDENT_CARD_HIDDEN_KEY = 'student-hidden';
 
 const DAY_MS = 86_400_000;
 
-const isCardId = (id: string): id is StudentCardId =>
+export const isCardId = (id: string): id is StudentCardId =>
   (STUDENT_CARD_IDS as readonly string[]).includes(id);
 
 export function resolveCardOrder(saved: string[] | undefined): StudentCardId[] {

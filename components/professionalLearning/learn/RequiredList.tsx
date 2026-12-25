@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import {
-  dateText,
   LEARNER_STATE_LABELS,
   learnerCycle,
   learnerState,
@@ -11,6 +10,7 @@ import { ListFilterBar } from '../ListFilterBar';
 import { pathState } from '@/config/professionalLearningPaths';
 import type { LearnerData } from '../useLearnerData';
 import { EmptyState, ModuleList, ModuleRow } from './ModuleRow';
+import { formatMonthDayYear as dateText } from '@/utils/formatDates';
 
 interface Props {
   data: LearnerData;

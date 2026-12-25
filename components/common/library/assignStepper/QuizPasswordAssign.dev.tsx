@@ -7,22 +7,15 @@ import {
   EMPTY_ASSIGN_TARGETING_VALUE,
   type AssignTargetingValue,
 } from '@/utils/studentTargetRef';
-import { combineDateAndTime, getLocalIsoDate } from '@/utils/localDate';
-import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { defaultWhenValue, type AssignWhenValue } from './assignWhenValue';
 import {
   newPasswordGroup,
   type AssignPasswordsValue,
 } from '@/utils/quizPasswords';
 import type { AssignClassesValue } from './assignClassesValue';
-
-const person = (id: string, first: string, last: string) => ({
-  id,
-  firstName: first,
-  lastName: last,
-  pin: id,
-  classLinkSourcedId: `SID-${id}`,
-});
+import { person } from '@/components/common/library/assignStepper/devPeople.dev';
+import { classlinkRef } from '@/components/common/library/assignStepper/devPeople.dev';
+import { PERIOD_ACCESS } from '@/components/common/library/assignStepper/devPeriodAccess.dev';
 
 const ROSTERS: ClassRoster[] = [
   {
@@ -58,29 +51,6 @@ const ROSTERS: ClassRoster[] = [
   },
 ];
 
-const BELLS: Record<string, [string, string]> = {
-  '3': ['22:10', '23:00'],
-  '4': ['23:05', '23:55'],
-};
-
-const PERIOD_ACCESS: AssignPeriodAccessContext = {
-  bellOptions: [],
-  bellWindow: (roster, date) => {
-    const bell = roster.bellPeriod && BELLS[roster.bellPeriod.periodId];
-    if (!bell) return null;
-    const day = getLocalIsoDate(date);
-    const openAt = combineDateAndTime(day, bell[0]);
-    const closeAt = combineDateAndTime(day, bell[1]);
-    return openAt != null && closeAt != null ? { openAt, closeAt } : null;
-  },
-  onTagRoster: () => undefined,
-};
-
-const ref = (id: string) => ({
-  kind: 'classlink' as const,
-  sourcedId: `SID-${id}`,
-});
-
 const startingClasses = (): AssignClassesValue => ({
   classIds: ['r3', 'r4'],
   studentsByClass: {},
@@ -94,12 +64,15 @@ const startingPasswords = (): AssignPasswordsValue =>
         groups: [
           newPasswordGroup(
             [
-              `classlink:${ref('c').sourcedId}`,
-              `classlink:${ref('i').sourcedId}`,
+              `classlink:${classlinkRef('c').sourcedId}`,
+              `classlink:${classlinkRef('i').sourcedId}`,
             ],
             'Makeup 2'
           ),
-          newPasswordGroup([`classlink:${ref('e').sourcedId}`], 'Testing room'),
+          newPasswordGroup(
+            [`classlink:${classlinkRef('e').sourcedId}`],
+            'Testing room'
+          ),
         ],
       };
 

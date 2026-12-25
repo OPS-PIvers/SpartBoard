@@ -27,15 +27,12 @@ import {
   useKeyboardChipFocus,
 } from './bankInputA11y';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
-import {
-  SIDE_BANK_PANEL,
-  SIDE_BANK_WRAPPER,
-  hasSideBank,
-} from './structuredLayout';
+import { SIDE_BANK_WRAPPER, hasSideBank } from './structuredLayout';
 import { READ_ALOUD_HIGHLIGHT_CLASS } from './readAloud/readAloudHighlight';
 import type { ReadAloudItemControls } from './readAloud/useQuizReadAloud';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { BankDropZone } from '@/components/quiz/answerTiles';
 
 interface OrderingResponseInputProps {
   question: QuizPublicQuestion;
@@ -652,29 +649,5 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
         </p>
       </DndContext>
     </AnswerImageReloadArea>
-  );
-};
-
-const BankDropZone: React.FC<{
-  children: React.ReactNode;
-  light?: boolean;
-  side?: boolean;
-}> = ({ children, light, side }) => {
-  const { isOver, setNodeRef } = useDroppable({ id: BANK_ID });
-  return (
-    <div
-      ref={setNodeRef}
-      className={`p-3 rounded-2xl border-2 border-dashed transition-colors ${side ? SIDE_BANK_PANEL : ''} ${
-        isOver
-          ? light
-            ? 'border-brand-blue-light bg-brand-blue-lighter'
-            : 'border-brand-blue-lighter bg-brand-blue-light/20'
-          : light
-            ? 'border-slate-300 bg-slate-50'
-            : 'border-slate-700 bg-slate-900/40'
-      }`}
-    >
-      {children}
-    </div>
   );
 };

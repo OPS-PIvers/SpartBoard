@@ -1,11 +1,9 @@
 import type { PromptFormatTag } from '@/utils/promptFormat';
 import type { TextMark } from '../types';
+import { localName } from '@/utils/quizDocumentImport/xmlNames';
 
 const MOSTLY = 0.8;
 const CONTEXT = 24;
-
-const localName = (el: Element): string =>
-  el.tagName.includes(':') ? el.tagName.split(':')[1] : el.tagName;
 
 function tagsOf(run: Element): PromptFormatTag[] {
   const props = Array.from(run.children).find((c) => localName(c) === 'rPr');

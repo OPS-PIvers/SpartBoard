@@ -1,17 +1,5 @@
 import type { ExtractedQuestion } from './types';
-
-const NUMBER_WORDS: Record<string, number> = {
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-};
+import { NUMBER_WORDS } from '@/utils/quizDocumentImport/structure/patterns';
 
 const CHOOSE =
   /\b(?:pick|choose|select|answer|complete|do)\s+(?:any\s+|only\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!(?:\s*\(\s*\d{1,2}\s*\))?\s*(?:best\s+|correct\s+)?(?:answers?|choices?|options?|letters?|responses?|words?|terms?)\b)/i;

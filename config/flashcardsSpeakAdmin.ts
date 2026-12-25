@@ -18,7 +18,7 @@ export const DEFAULT_SPEAK_ATTEMPTS = 3;
 export const DEFAULT_SPEAK_PRESET: SpeakPresetId = 'beginner';
 export const DEFAULT_UNCLEAR_CONFIDENCE = 0.4;
 
-const GROUP_SETTINGS: readonly SpeakGroupSetting[] = [
+export const SPEAK_GROUP_SETTINGS: readonly SpeakGroupSetting[] = [
   'follow',
   'forgive',
   'require',
@@ -57,7 +57,7 @@ const isPreset = (value: unknown): value is SpeakPresetId =>
 
 const isGroupSetting = (value: unknown): value is SpeakGroupSetting =>
   typeof value === 'string' &&
-  (GROUP_SETTINGS as readonly string[]).includes(value);
+  (SPEAK_GROUP_SETTINGS as readonly string[]).includes(value);
 
 export function clampSpeakAttempts(
   raw: unknown,
@@ -106,3 +106,8 @@ export function normalizeFlashcardsSpeakAdminConfig(
         : DEFAULT_UNCLEAR_CONFIDENCE,
   };
 }
+
+export const SPEAK_ATTEMPT_OPTIONS = Array.from(
+  { length: SPEAK_ATTEMPTS_MAX - SPEAK_ATTEMPTS_MIN + 1 },
+  (_, i) => SPEAK_ATTEMPTS_MIN + i
+);

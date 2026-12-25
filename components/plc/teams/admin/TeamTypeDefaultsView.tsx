@@ -20,9 +20,7 @@ import type {
 } from '@/types';
 import {
   BLOCK_KIND_LABELS,
-  HERO_RULE_LABELS,
   HERO_RULE_OPTIONS,
-  TEAM_PAGE_LABELS,
   TEAM_TYPE_LABELS,
   TEAM_TYPE_ORDER,
   draftFromPreset,
@@ -35,6 +33,11 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import {
+  TEAM_PAGE_LABELS,
+  HERO_RULE_LABELS,
+} from '@/components/plc/teams/teamLabels';
+import { moveRow } from '@/components/plc/teams/shell/layoutDraft';
 
 export interface TeamTypeDefaultsViewProps {
   defaults: TeamTypeDefaults;
@@ -48,14 +51,6 @@ export interface TeamTypeDefaultsViewProps {
 
 const LIST =
   'divide-y divide-slate-200 border-y border-slate-200 bg-white px-3';
-
-function move<T>(list: readonly T[], i: number, d: number): T[] {
-  const j = i + d;
-  if (j < 0 || j >= list.length) return [...list];
-  const next = [...list];
-  [next[i], next[j]] = [next[j], next[i]];
-  return next;
-}
 
 const PanelSection: React.FC<{
   title: string;
@@ -201,7 +196,7 @@ export const TeamTypeDefaultsView: React.FC<TeamTypeDefaultsViewProps> = ({
                     </SectionLabel>
                   )
                 }
-                onMove={(d) => edit({ pages: move(draft.pages, i, d) })}
+                onMove={(d) => edit({ pages: moveRow(draft.pages, i, d) })}
                 onToggle={(on) =>
                   edit({
                     pages: draft.pages.map((x) =>
@@ -242,7 +237,7 @@ export const TeamTypeDefaultsView: React.FC<TeamTypeDefaultsViewProps> = ({
                   `card-${c.key}`
                 ),
               }}
-              onMove={(d) => edit({ cards: move(draft.cards, i, d) })}
+              onMove={(d) => edit({ cards: moveRow(draft.cards, i, d) })}
               onToggle={(on) =>
                 edit({
                   cards: draft.cards.map((x) =>

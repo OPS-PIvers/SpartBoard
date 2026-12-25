@@ -8,13 +8,6 @@ export const TOUR_EDITOR_COLLAPSED_KEY = 'spart_tour_editor_collapsed';
 
 export type Side = 'left' | 'right';
 
-export const readStored = (key: string): string | null => {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
 export const writeStored = (key: string, value: string) => {
   try {
     localStorage.setItem(key, value);

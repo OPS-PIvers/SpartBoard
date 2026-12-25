@@ -2,6 +2,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { Dashboard, WidgetData } from '@/types';
 import { logError } from '@/utils/logError';
+import { jsonByteSize } from '@/utils/jsonByteSize';
 
 const MAX_LIBRARY_READS = 60;
 export const MAX_HYDRATED_BOARD_BYTES = 900_000;
@@ -131,9 +132,6 @@ export async function hydrateMiniAppConfig<T>(
     return config;
   }
 }
-
-export const jsonByteSize = (value: unknown): number =>
-  new TextEncoder().encode(JSON.stringify(value)).length;
 
 const withinBudget = <T extends Dashboard>(
   board: T,

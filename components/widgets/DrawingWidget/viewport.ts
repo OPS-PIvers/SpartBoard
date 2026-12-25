@@ -43,7 +43,7 @@ export const steppedZoom = (zoom: number, dir: 1 | -1): number =>
 export const wheelZoomFactor = (deltaY: number): number =>
   Math.exp(-deltaY * 0.002);
 
-const midpoint = (a: Point, b: Point): Point => ({
+export const midpoint = (a: Point, b: Point): Point => ({
   x: (a.x + b.x) / 2,
   y: (a.y + b.y) / 2,
 });

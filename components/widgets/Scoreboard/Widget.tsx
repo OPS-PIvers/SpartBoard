@@ -42,14 +42,7 @@ import {
   scoreboardQuickAmounts,
   scoreboardRank,
 } from './points';
-
-const isTypingFieldActive = (): boolean => {
-  const activeEl = document.activeElement as HTMLElement | null;
-  return (
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl?.tagName ?? '') ||
-    !!activeEl?.isContentEditable
-  );
-};
+import { isTypingFieldActive } from '@/utils/isTypingFieldActive';
 
 const DEFAULT_TEAMS: ScoreboardTeam[] = [
   { id: 'team-a', name: 'Team A', score: 0, color: 'bg-blue-500' },

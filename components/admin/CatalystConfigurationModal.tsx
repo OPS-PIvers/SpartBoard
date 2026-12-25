@@ -43,6 +43,7 @@ import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -53,14 +54,9 @@ interface CatalystConfigurationModalProps {
   onSave?: (updates: Partial<FeaturePermission>) => void;
 }
 
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
-
 const COLLECTION_PATH = [
   'artifacts',
-  appId,
+  FIREBASE_APP_ID,
   'public',
   'data',
   'catalystSets',
@@ -206,7 +202,7 @@ export const CatalystConfigurationModal: React.FC<
             const oldRef = collection(
               db,
               'artifacts',
-              appId,
+              FIREBASE_APP_ID,
               'public',
               'data',
               'catalystRoutines'

@@ -46,6 +46,7 @@ import {
 } from '@/utils/inputSignalSettings';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { TIER_CHIP } from '@/components/admin/access/tierChip';
 
 const LEVELS: { level: AccessLevel; label: string; Icon: typeof Shield }[] = [
   { level: 'admin', label: 'Admin', Icon: Shield },
@@ -57,12 +58,6 @@ const LEVEL_ACTIVE: Record<AccessLevel, string> = {
   admin: 'bg-brand-blue-lighter text-brand-blue-dark border-brand-blue-light',
   beta: 'bg-sky-50 text-sky-800 border-sky-300',
   public: 'bg-green-100 text-green-700 border-green-300',
-};
-
-const TIER_CHIP: Record<string, string> = {
-  free: 'Free tier',
-  org: 'Org tier',
-  internal: 'Internal tier',
 };
 
 export const Chip: React.FC<{

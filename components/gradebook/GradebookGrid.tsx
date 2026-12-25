@@ -9,24 +9,16 @@ import { bandTint, cellAnchorId, cellAriaLabel } from './cellFormat';
 import { GRADEBOOK_KIND_META } from './kindMeta';
 import { Private } from './Private';
 import { GradebookPopovers } from './GradebookPopovers';
+import { MONTH_DAY_FORMAT } from '@/utils/formatDates';
+import { isTyping } from '@/components/gradebook/isTyping';
 
 interface Focus {
   sessionId: string;
   uid: string;
 }
 
-const dateFmt = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-});
-
 const HATCH =
   'bg-[repeating-linear-gradient(135deg,rgb(100_116_139/0.16)_0_6px,transparent_6px_12px)]';
-
-const isTyping = (el: EventTarget | null): boolean =>
-  el instanceof HTMLElement &&
-  (el.isContentEditable ||
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
 export const GradebookGrid: React.FC = () => {
   const gb = useGradebook();
@@ -279,7 +271,7 @@ export const GradebookGrid: React.FC = () => {
                       {headerTitles.get(c.sessionId) ?? c.title}
                     </span>
                     <span className="text-[11px] font-normal text-white/75">
-                      {c.dueAt ? dateFmt.format(c.dueAt) : ' '}
+                      {c.dueAt ? MONTH_DAY_FORMAT.format(c.dueAt) : ' '}
                     </span>
                   </button>
                 </th>

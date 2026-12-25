@@ -15,20 +15,12 @@ import {
 } from '@/utils/shortLinkValidation';
 import { ShortLink } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { formatEpochDate } from '@/components/admin/formatEpochDate';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const NUMBER_FORMATTER = new Intl.NumberFormat();
 const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
-
-const formatDate = (epoch: number | null | undefined): string => {
-  if (!epoch) return '—';
-  return new Date(epoch).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
 
 const formatRelative = (
   epoch: number | null | undefined,
@@ -43,7 +35,7 @@ const formatRelative = (
   if (diff < hour) return `${Math.floor(diff / minute)}m ago`;
   if (diff < day) return `${Math.floor(diff / hour)}h ago`;
   if (diff < 7 * day) return `${Math.floor(diff / day)}d ago`;
-  return formatDate(epoch);
+  return formatEpochDate(epoch);
 };
 
 const KpiCard: React.FC<{

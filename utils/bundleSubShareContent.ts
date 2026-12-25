@@ -58,6 +58,7 @@ import type {
   WidgetData,
 } from '@/types';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
+import { jsonByteSize } from '@/utils/jsonByteSize';
 
 export interface SubShareBundleItem {
   id: string;
@@ -429,9 +430,6 @@ function openQuizIds(board: Dashboard): string[] {
 const MAX_BANK_QUIZ_BYTES = 900_000;
 const MAX_QUIZ_KEY_BYTES = 900_000;
 
-const keyBytes = (value: unknown): number =>
-  new TextEncoder().encode(JSON.stringify(value)).length;
-
 const noBankReader = (): Promise<never> =>
   Promise.reject(new Error('no Drive reader for question banks'));
 
@@ -472,7 +470,7 @@ async function bundleQuiz(
     ...(bankSlots?.length ? { sessionBankSlots: bankSlots } : {}),
     ...(resolvedDriveFileId ? { resolvedDriveFileId } : {}),
   };
-  if (bankSlots?.length && keyBytes(quiz) > MAX_BANK_QUIZ_BYTES)
+  if (bankSlots?.length && jsonByteSize(quiz) > MAX_BANK_QUIZ_BYTES)
     throw new Error('quiz and its question banks are too large to share');
   if (bankSlots?.length || !services.loadTranslation) return { quiz };
   const loadTranslation = services.loadTranslation;
@@ -480,7 +478,7 @@ async function bundleQuiz(
     { loadTranslation },
     meta.translations,
     questions,
-    MAX_QUIZ_KEY_BYTES - keyBytes(quiz)
+    MAX_QUIZ_KEY_BYTES - jsonByteSize(quiz)
   ).catch((err: unknown) => {
     logError('bundleSubShareContent.quizTranslations', err, { quizId });
     return {};

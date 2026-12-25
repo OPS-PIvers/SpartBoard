@@ -34,7 +34,7 @@ const SHELLS: readonly ShellKind[] = [
 ];
 const FIXTURES: readonly SketchFixture[] = ['empty', 'typical', 'stress'];
 const VIEWS = ['monitor', 'live', 'results', 'grader'] as const;
-const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
+export const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
   'bg',
   'textColor',
   'border',
