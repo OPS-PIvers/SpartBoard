@@ -38274,9 +38274,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "plc-home.members-avatars",
-    "label": "Members avatars button in the PLC home",
+    "label": "Members avatars button in the PLC home (or Members in the side menu)",
     "scope": "board",
     "routes": [
+      {
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*"
+        ],
+        "needs": [
+          "plc"
+        ]
+      },
       {
         "surface": "plc.teams.shell",
         "kind": "page",
@@ -42433,10 +42446,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "teams.members.manage",
-    "label": "Manage button in the team members popover",
+    "label": "Manage button in the team members popover (or Members in the side menu)",
     "scope": "board",
     "panel": true,
     "routes": [
+      {
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*"
+        ],
+        "needs": [
+          "plc"
+        ]
+      },
       {
         "surface": "plc.teams.header-panels",
         "kind": "menu",
