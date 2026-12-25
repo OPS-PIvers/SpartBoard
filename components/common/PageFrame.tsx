@@ -14,6 +14,7 @@ export const PageFrame: React.FC<{
   narrow?: boolean;
   standalone?: boolean;
   fill?: boolean;
+  printable?: boolean;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   children: React.ReactNode;
 }> = ({
@@ -27,6 +28,7 @@ export const PageFrame: React.FC<{
   narrow = false,
   standalone = false,
   fill = false,
+  printable = false,
   onKeyDown,
   children,
 }) => {
@@ -41,8 +43,11 @@ export const PageFrame: React.FC<{
         backLabel={backLabel}
         titleId={titleId}
         actions={headerActions}
+        printable={printable}
       />
-      <div className="group/frame flex min-h-0 flex-1 flex-col md:flex-row">
+      <div
+        className={`group/frame flex min-h-0 flex-1 flex-col md:flex-row ${printable ? 'print:block' : ''}`}
+      >
         {rail && (
           <div className="contents group-has-[[data-page-bleed=rail]]/frame:hidden">
             {rail}
@@ -53,7 +58,9 @@ export const PageFrame: React.FC<{
             {children}
           </main>
         ) : (
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-24 has-[[data-page-bleed]]:p-0 md:px-8">
+          <main
+            className={`min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-24 has-[[data-page-bleed]]:p-0 md:px-8 ${printable ? 'print:overflow-visible print:p-0' : ''}`}
+          >
             <div
               className={`has-[[data-page-bleed]]:flex has-[[data-page-bleed]]:min-h-full has-[[data-page-bleed]]:flex-col ${
                 narrow ? 'mx-auto w-full max-w-3xl' : 'w-full'
@@ -75,7 +82,8 @@ export const PageFrame: React.FC<{
     </div>
   ) : (
     <FullPageDialog
-      className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
+      className={`fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50 ${printable ? 'print:static print:block print:bg-white' : ''}`}
+      {...(printable ? { 'data-print-flow': true } : {})}
       aria-labelledby={titleId}
       onKeyDown={onKeyDown}
     >
