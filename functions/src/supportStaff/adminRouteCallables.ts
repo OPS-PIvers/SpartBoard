@@ -79,13 +79,7 @@ const SYNC_RUNS_COLLECTION = 'support_staff_sync_runs';
 const SYNC_CURSOR_DOC = 'caseload';
 const ORPHAN_CURSOR_DOC = 'caseload-orphans';
 
-let depsOverride: AdminRouteDeps | null = null;
-export function __setAdminRouteDeps(d: AdminRouteDeps | null): void {
-  depsOverride = d;
-}
-
 function deps(): AdminRouteDeps {
-  if (depsOverride) return depsOverride;
   const live = liveAdminRouteDeps(
     {
       classlinkClientId: CLASSLINK_CLIENT_ID.value(),

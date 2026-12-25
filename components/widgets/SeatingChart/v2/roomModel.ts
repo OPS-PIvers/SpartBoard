@@ -506,33 +506,6 @@ export const alignPieces = (
   });
 };
 
-export const distributePieces = (
-  furniture: FurnitureItem[],
-  ids: ReadonlySet<string>,
-  axis: 'x' | 'y'
-): FurnitureItem[] => {
-  const sel = furniture.filter((f) => ids.has(f.id));
-  if (sel.length < 3) return furniture;
-  const size = (f: FurnitureItem) => (axis === 'x' ? f.width : f.height);
-  const pos = (f: FurnitureItem) => (axis === 'x' ? f.x : f.y);
-  const sorted = [...sel].sort((a, b) => pos(a) - pos(b));
-  const start = pos(sorted[0]);
-  const end = pos(sorted[sorted.length - 1]) + size(sorted[sorted.length - 1]);
-  const total = sorted.reduce((s, f) => s + size(f), 0);
-  const gap = (end - start - total) / (sorted.length - 1);
-  const next = new Map<string, number>();
-  let cursor = start;
-  for (const f of sorted) {
-    next.set(f.id, cursor);
-    cursor += size(f) + gap;
-  }
-  return furniture.map((f) => {
-    const p = next.get(f.id);
-    if (p === undefined) return f;
-    return axis === 'x' ? { ...f, x: p } : { ...f, y: p };
-  });
-};
-
 export const roomAround = (
   furniture: FurnitureItem[],
   room: RoomSize
