@@ -19,7 +19,7 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
   ctx,
 }) => {
   const { user, isAdmin } = useAuth();
-  const { activeDashboard } = useDashboard();
+  const { activeDashboard, addToast } = useDashboard();
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState<'personal' | 'global' | null>(null);
   const [packName, setPackName] = useState('My Workspace');
@@ -57,6 +57,7 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
       showSuccess('personal');
     } catch (error) {
       console.error('[StarterPack] Failed to save personal pack:', error);
+      addToast(t('saveFailed'), 'error');
     } finally {
       setSaving(false);
     }
@@ -82,6 +83,7 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
       showSuccess('global');
     } catch (error) {
       console.error('[StarterPack] Failed to save global pack:', error);
+      addToast(t('saveFailed'), 'error');
     } finally {
       setSaving(false);
     }

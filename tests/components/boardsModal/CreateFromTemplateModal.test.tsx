@@ -189,4 +189,29 @@ describe('CreateFromTemplateModal', () => {
       expect(screen.queryByText('Board T')).not.toBeInTheDocument();
     });
   });
+
+  it.each([
+    [
+      'the folder cannot be created',
+      () => createCollection.mockRejectedValueOnce(new Error('offline')),
+    ],
+    [
+      'no board can be created',
+      () => createNewDashboard.mockRejectedValue(new Error('offline')),
+    ],
+  ])('toasts an error when %s', async (_name, arrange) => {
+    arrange();
+    render(<CreateFromTemplateModal isOpen onClose={() => undefined} />);
+    onSnapshotCallback({
+      docs: [{ id: 'ct1', data: () => collectionTemplate }],
+    });
+    await waitFor(() => screen.getByText('Collection T'));
+    fireEvent.click(screen.getByText('Collection T'));
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        "Couldn't create the folder. Try again.",
+        'error'
+      )
+    );
+  });
 });

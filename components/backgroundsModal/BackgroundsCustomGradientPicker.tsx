@@ -47,7 +47,7 @@ export const BackgroundsCustomGradientPicker: React.FC<
     activeBackground && isCustomBackground(activeBackground)
       ? activeBackground.slice('custom:'.length)
       : '';
-  const [prev, setPrev] = useState(activeCustomValue);
+  const [prev, setPrev] = useState<string | null>(null);
   if (activeCustomValue !== prev) {
     setPrev(activeCustomValue);
     const m = activeCustomValue.match(

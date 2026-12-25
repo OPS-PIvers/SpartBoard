@@ -1738,6 +1738,8 @@
     "bulkMoveSuccess": "{{count}} tableau(x) déplacé(s)",
     "bulkPartialFailure": "{{succeeded}} élément(s) mis à jour — {{failed}} en échec",
     "bulkAllFailed": "Aucun élément n'a pu être mis à jour — veuillez réessayer",
+    "bulkDeletePartialFailure": "{{succeeded}} élément(s) supprimé(s). {{failed}} en échec.",
+    "bulkDeleteAllFailed": "Aucun élément n'a pu être supprimé. Réessayez.",
     "noBoardsInSelection": "Sélectionnez au moins un tableau. Les dossiers ne peuvent pas être utilisés ici.",
     "createCollectionFailed": "Impossible de créer le dossier",
     "renameCollectionFailed": "Impossible de renommer le dossier",
@@ -1832,6 +1834,7 @@
     "loading": "Chargement des modèles…",
     "loadError": "Impossible de charger les modèles. Actualisez pour réessayer.",
     "empty": "Aucun modèle disponible pour l'instant.",
+    "folderFailed": "Impossible de créer le dossier. Réessayez.",
     "kindBoard": "Tableau",
     "kindCollection": "Dossier · {{count}} tableau(x)"
   },
@@ -4338,6 +4341,9 @@
     "reopened": "Rouvert par ton enseignant"
   },
   "widgetSettings": {
+    "starter-pack": {
+      "saveFailed": "Impossible d'enregistrer le pack de démarrage. Réessayez."
+    },
     "random": {
       "lockedGroups": "Garder les groupes ensemble",
       "saveAsClassGroups": "Enregistrer comme groupes de classe",

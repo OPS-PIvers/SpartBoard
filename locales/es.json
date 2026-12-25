@@ -1740,6 +1740,8 @@
     "bulkMoveSuccess": "{{count}} tablero(s) movido(s)",
     "bulkPartialFailure": "{{succeeded}} elemento(s) actualizados — {{failed}} fallido(s)",
     "bulkAllFailed": "No se pudo actualizar ningún elemento — inténtalo de nuevo",
+    "bulkDeletePartialFailure": "{{succeeded}} elemento(s) eliminado(s). {{failed}} fallido(s).",
+    "bulkDeleteAllFailed": "No se pudo eliminar ningún elemento. Inténtalo de nuevo.",
     "noBoardsInSelection": "Selecciona al menos un tablero. Las carpetas no se pueden usar aquí.",
     "createCollectionFailed": "No se pudo crear la carpeta",
     "renameCollectionFailed": "No se pudo cambiar el nombre de la carpeta",
@@ -1834,6 +1836,7 @@
     "loading": "Cargando plantillas…",
     "loadError": "No se pudieron cargar las plantillas. Actualiza para intentarlo de nuevo.",
     "empty": "Aún no hay plantillas disponibles.",
+    "folderFailed": "No se pudo crear la carpeta. Inténtalo de nuevo.",
     "kindBoard": "Tablero",
     "kindCollection": "Carpeta · {{count}} tablero(s)"
   },
@@ -4340,6 +4343,9 @@
     "reopened": "Reabierto por tu maestro"
   },
   "widgetSettings": {
+    "starter-pack": {
+      "saveFailed": "No se pudo guardar el paquete inicial. Inténtalo de nuevo."
+    },
     "random": {
       "lockedGroups": "Mantener grupos juntos",
       "saveAsClassGroups": "Guardar como grupos de clase",
