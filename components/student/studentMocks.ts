@@ -14,7 +14,7 @@ export const mockAuth: AuthContextType = {
   globalPermissionsLoaded: true,
   updateAppSettings: () => Promise.resolve(),
   canAccessWidget: () => true, // Allow everything in student view
-  canAccessFeature: () => true,
+  canAccessFeature: (featureId) => featureId !== 'widget-face-edit',
   userTier: 'free',
   hasOrg: false,
   isExternalUser: false,
