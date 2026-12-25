@@ -358,8 +358,7 @@ const AddDomainModal: React.FC<{
           </Field>
         )}
         <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-600">
-          After you save, we&apos;ll show a DNS TXT record to copy into your DNS
-          provider. Verification usually takes under 10 minutes.
+          The domain stays Pending until SpartBoard verifies it.
         </div>
       </div>
     </LocalModal>
