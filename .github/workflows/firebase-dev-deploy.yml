@@ -46,7 +46,7 @@ env:
   DEV_DEPLOY_SA: github-deploy@spartboard-dev.iam.gserviceaccount.com
 
 jobs:
-  # The app ESLint pass (type-aware, ~8 min unsplit) runs as 3 size-balanced shards; the functions
+  # The app ESLint pass (type-aware, ~8 min unsplit) runs as 4 cost-balanced shards; the functions
   # ESLint pass and Prettier share a fourth runner.
   lint:
     needs: plan
@@ -55,7 +55,7 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-lint-${{ matrix.check }}${{ matrix.shard }}
       cancel-in-progress: true
-    name: lint (${{ matrix.check }}${{ matrix.shard && format(' {0}/3', matrix.shard) || '' }})
+    name: lint (${{ matrix.check }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +63,7 @@ jobs:
           - { check: app, shard: 1 }
           - { check: app, shard: 2 }
           - { check: app, shard: 3 }
+          - { check: app, shard: 4 }
           - { check: format + functions }
     steps:
       - uses: actions/checkout@v6
@@ -73,7 +74,7 @@ jobs:
       # program would hit an unraised limit and get OOM-killed — see
       # tests/ci.eslintConcurrencyMemory.test.ts.
       - if: matrix.check == 'app' && needs.plan.outputs.mode == 'full'
-        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/3
+        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
       - if: matrix.check != 'app'
         uses: actions/cache@v4
