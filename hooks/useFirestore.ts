@@ -689,7 +689,8 @@ export const useFirestore = (
       callback: (
         dashboards: Dashboard[],
         hasPendingWrites: boolean,
-        pendingDashboardIds?: ReadonlySet<string>
+        pendingDashboardIds?: ReadonlySet<string>,
+        fromCache?: boolean
       ) => void,
       onError?: () => void
     ) => {
@@ -714,7 +715,12 @@ export const useFirestore = (
               .filter((d) => d.metadata.hasPendingWrites)
               .map((d) => d.id)
           );
-          callback(dashboards, snapshot.metadata.hasPendingWrites, pendingIds);
+          callback(
+            dashboards,
+            snapshot.metadata.hasPendingWrites,
+            pendingIds,
+            snapshot.metadata.fromCache
+          );
         },
         (error) => {
           logError('useFirestore.subscribeToDashboards', error, {

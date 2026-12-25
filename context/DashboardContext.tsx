@@ -1206,6 +1206,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const firstBoardOnlineRetryRef = useRef<(() => void) | null>(null);
   const userUidRef = useRef<string | undefined>(undefined);
   const emptyBoardsUidRef = useRef<string | null>(null);
+  const emptyBoardsUnconfirmedRef = useRef(false);
   const boardsListenFailedUidRef = useRef<string | null>(null);
   const [boardsRelistenCount, setBoardsRelistenCount] = useState(0);
   const [firstBoardRetryCount, setFirstBoardRetryCount] = useState(0);
@@ -2474,8 +2475,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const relistenBoardsAfterRole = useEffectEvent(() => {
     if (!user || !roleResolved) return;
-    if (boardsListenFailedUidRef.current !== user.uid) return;
+    const listenFailed = boardsListenFailedUidRef.current === user.uid;
+    const emptyUnconfirmed =
+      emptyBoardsUidRef.current === user.uid &&
+      emptyBoardsUnconfirmedRef.current;
+    if (!listenFailed && !emptyUnconfirmed) return;
     boardsListenFailedUidRef.current = null;
+    emptyBoardsUidRef.current = null;
     setBoardsRelistenCount((n) => n + 1);
   });
 
@@ -2496,7 +2502,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     const roleWasResolvedAtStart = isRoleResolved();
     let receivedSnapshot = false;
     const unsubscribe = subscribeToDashboards(
-      (updatedDashboards, hasPendingWrites, pendingDashboardIds) => {
+      (updatedDashboards, hasPendingWrites, pendingDashboardIds, fromCache) => {
         receivedSnapshot = true;
         const sortedDashboards = [...updatedDashboards].sort((a, b) => {
           if (a.isDefault && !b.isDefault) return -1;
@@ -2948,6 +2954,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
         emptyBoardsUidRef.current =
           updatedDashboards.length === 0 ? user.uid : null;
+        emptyBoardsUnconfirmedRef.current = fromCache === true;
         ensureFirstBoard();
 
         setLoading(false);

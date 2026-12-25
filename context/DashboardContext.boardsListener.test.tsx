@@ -64,7 +64,7 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
 }));
 
 interface Listen {
-  snapshot: (dashboards: Dashboard[]) => void;
+  snapshot: (dashboards: Dashboard[], fromCache?: boolean) => void;
   deny: () => void;
 }
 let listens: Listen[] = [];
@@ -81,13 +81,18 @@ const firestoreMock = {
   deleteDashboard: vi.fn().mockResolvedValue(undefined),
   subscribeToDashboards: vi.fn(
     (
-      callback: (dashboards: Dashboard[], pending: boolean) => void,
+      callback: (
+        dashboards: Dashboard[],
+        pending: boolean,
+        pendingIds?: ReadonlySet<string>,
+        fromCache?: boolean
+      ) => void,
       onError?: () => void
     ) => {
       let open = true;
       listens.push({
-        snapshot: (dashboards) => {
-          if (open) callback(dashboards, false);
+        snapshot: (dashboards, fromCache = false) => {
+          if (open) callback(dashboards, false, undefined, fromCache);
         },
         deny: () => {
           if (open) onError?.();
@@ -261,6 +266,27 @@ describe('DashboardProvider boards listener', () => {
     await step(() => latest().snapshot([]));
     expect(firstBoardIds()).toEqual(['first-board-user-a']);
     expect(listens).toHaveLength(1);
+  });
+
+  it('asks again instead of making a first board when the empty list came from the cache', async () => {
+    const { setAuth } = mount();
+    await step(() => latest().snapshot([], true));
+    await setAuth(teacher);
+    expect(listens).toHaveLength(2);
+    await step(() => latest().snapshot([board]));
+    expect(firstBoardIds()).toEqual([]);
+    expect(seen.current?.dashboards.map((d) => d.id)).toEqual(['b1']);
+    expect(seen.current?.loading).toBe(false);
+  });
+
+  it('still makes one first board when the server confirms the cached empty list', async () => {
+    const { setAuth } = mount();
+    await step(() => latest().snapshot([], true));
+    await setAuth(teacher);
+    await step(() => latest().snapshot([]));
+    await setAuth({ roleId: 'building_admin' });
+    expect(firstBoardIds()).toEqual(['first-board-user-a']);
+    expect(listens).toHaveLength(2);
   });
 
   it('makes no first board when an empty account turns out to be a student', async () => {
