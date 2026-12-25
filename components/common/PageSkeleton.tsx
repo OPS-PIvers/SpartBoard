@@ -7,6 +7,7 @@ export interface PageSkeletonProps {
   layout?: PageSkeletonLayout;
   rail?: boolean;
   toolbar?: boolean;
+  searchBar?: boolean;
   padded?: boolean;
   plain?: boolean;
   rows?: number;
@@ -130,6 +131,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
   layout = 'table',
   rail = false,
   toolbar = true,
+  searchBar = false,
   padded = true,
   plain = false,
   rows = ROWS,
@@ -148,6 +150,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
       aria-hidden="true"
     >
       {toolbar && <Toolbar />}
+      {searchBar && <Bone className="mb-4 h-[38px] w-full rounded-lg" />}
       {layout === 'table' && <TableRows />}
       {layout === 'list' && <ListRows plain={plain} rows={rows} />}
       {layout === 'cards' && <Cards />}

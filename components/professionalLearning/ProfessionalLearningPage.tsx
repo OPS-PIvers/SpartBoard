@@ -20,7 +20,10 @@ import { CatalogList } from './learn/CatalogList';
 import { CompletedList } from './learn/CompletedList';
 import { ModuleView } from './learn/ModuleView';
 import { PathView } from './learn/PathView';
+import { PageFrame, PageTitleRow } from '@/components/common/PageFrame';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Spinner } from '@/components/common/Spinner';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import {
   learnerCycle,
   repeatCycleOpen,
@@ -105,6 +108,10 @@ const LearnerArea: React.FC<{
   opened: Opened;
   onOpen: (next: Opened) => void;
 }> = ({ tab, opened, onOpen }) => {
+  const framed = usePageFrame();
+  const heading = framed && (
+    <PageTitleRow title={TABS.find((t) => t.key === tab)?.label ?? ''} />
+  );
   const data = useLearnerData();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -125,7 +132,18 @@ const LearnerArea: React.FC<{
     !data.mine ||
     !data.facts
   ) {
-    return (
+    return framed ? (
+      <>
+        {!opened.moduleId && !opened.pathId && heading}
+        <PageSkeleton
+          layout="list"
+          padded={false}
+          toolbar={false}
+          searchBar
+          plain
+        />
+      </>
+    ) : (
       <div className="flex justify-center py-12">
         <Spinner />
       </div>
@@ -202,10 +220,13 @@ const LearnerArea: React.FC<{
       <CompletedList data={data} onOpen={openModule} onOpenPath={openPath} />
     );
   return (
-    <div className="flex flex-col gap-4">
-      {missing}
-      {list}
-    </div>
+    <>
+      {heading}
+      <div className="flex flex-col gap-4">
+        {missing}
+        {list}
+      </div>
+    </>
   );
 };
 
@@ -214,6 +235,7 @@ export const ProfessionalLearningPage: React.FC = () => {
   const [opened, setOpened] = useState<Opened>(openedFromUrl);
   const [manageView, setManageView] = useState<ManageView>(null);
   const { role, buildingAdmin } = useLearningRole();
+  const framed = usePageFrame();
   const tabs = [
     ...TABS,
     ...(role ? [MANAGE_TAB, PATHS_TAB] : []),
@@ -270,6 +292,52 @@ export const ProfessionalLearningPage: React.FC = () => {
               go: () => window.location.assign('/'),
             };
 
+  const rail = (
+    <PageNavRail label="Professional Learning sections">
+      {tabs.map((t) => (
+        <PageNavButton
+          key={t.key}
+          label={t.label}
+          icon={t.icon}
+          selected={shown === t.key}
+          onClick={() => changeTab(t.key)}
+          anchor={t.anchor}
+        />
+      ))}
+    </PageNavRail>
+  );
+  const content =
+    shown === 'reports' ? (
+      <DistrictReport scope={role === 'manager' ? 'district' : 'building'} />
+    ) : shown === 'manage' || shown === 'paths' ? (
+      role && (
+        <ManageModules
+          key={shown}
+          view={manageView}
+          setView={setManageView}
+          role={role}
+          show={shown === 'paths' ? 'path' : 'module'}
+        />
+      )
+    ) : (
+      <LearnerArea tab={shown} opened={opened} onOpen={open} />
+    );
+
+  if (framed)
+    return (
+      <PageFrame
+        title="Professional Learning"
+        icon={GraduationCap}
+        onBack={back.go}
+        backLabel={back.label}
+        backAnchor={tourAttr('learning.back')}
+        rail={rail}
+        standalone
+      >
+        {content}
+      </PageFrame>
+    );
+
   return (
     <div className="flex h-screen h-dvh flex-col overscroll-none bg-slate-50">
       <PageHeader
@@ -281,41 +349,14 @@ export const ProfessionalLearningPage: React.FC = () => {
       />
       <div className="group/pl flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="contents group-has-[[data-module-player=rail]]/pl:hidden">
-          <PageNavRail label="Professional Learning sections">
-            {tabs.map((t) => (
-              <PageNavButton
-                key={t.key}
-                label={t.label}
-                icon={t.icon}
-                selected={shown === t.key}
-                onClick={() => changeTab(t.key)}
-                anchor={t.anchor}
-              />
-            ))}
-          </PageNavRail>
+          {rail}
         </div>
         <main
           aria-label={tabs.find((t) => t.key === shown)?.label}
           className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-24 has-[[data-module-player]]:pb-0"
         >
           <div className="flex w-full flex-col gap-6 px-4 py-4 has-[[data-module-player]]:min-h-full has-[[data-module-player]]:p-0">
-            {shown === 'reports' ? (
-              <DistrictReport
-                scope={role === 'manager' ? 'district' : 'building'}
-              />
-            ) : shown === 'manage' || shown === 'paths' ? (
-              role && (
-                <ManageModules
-                  key={shown}
-                  view={manageView}
-                  setView={setManageView}
-                  role={role}
-                  show={shown === 'paths' ? 'path' : 'module'}
-                />
-              )
-            ) : (
-              <LearnerArea tab={shown} opened={opened} onOpen={open} />
-            )}
+            {content}
           </div>
         </main>
       </div>
