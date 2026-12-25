@@ -22,16 +22,16 @@ Audited 2026-12-24 at `dev-paul` `4b1314f` against ten recommendations Paul chos
 
 ## Order
 
-| Step | Work                                                                                                                                                                  | Item                        |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| 1    | Quick fixes: hidden page loader, Enter on library rows, loading buttons, messages over the settings panel, menu closing behind its dialogs, left borders              | done                        |
-| 2    | Guards                                                                                                                                                                | AB-786                      |
-| 3    | Badges                                                                                                                                                                | AB-787                      |
-| 4    | Rows                                                                                                                                                                  | AB-788                      |
-| 5    | Layout shift                                                                                                                                                          | AB-789                      |
-| 6    | Page frame and loading: `PageFrame`, Getting Started, My Teams, Web tours, Student Supports and Professional Learning are built behind `page-frame`, four pages to go | AB-790                      |
-| 7    | Dialogs                                                                                                                                                               | AB-791                      |
-| 8    | Deletion pass                                                                                                                                                         | AB-792, after steps 3 and 6 |
+| Step | Work                                                                                                                                                                              | Item                        |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 1    | Quick fixes: hidden page loader, Enter on library rows, loading buttons, messages over the settings panel, menu closing behind its dialogs, left borders                          | done                        |
+| 2    | Guards                                                                                                                                                                            | AB-786                      |
+| 3    | Badges                                                                                                                                                                            | AB-787                      |
+| 4    | Rows                                                                                                                                                                              | AB-788                      |
+| 5    | Layout shift                                                                                                                                                                      | AB-789                      |
+| 6    | Page frame and loading: `PageFrame`, Getting Started, My Teams, Web tours, Student Supports, Professional Learning and Gradebook are built behind `page-frame`, three pages to go | AB-790                      |
+| 7    | Dialogs                                                                                                                                                                           | AB-791                      |
+| 8    | Deletion pass                                                                                                                                                                     | AB-792, after steps 3 and 6 |
 
 ## Findings: badges
 
