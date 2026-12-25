@@ -14092,6 +14092,10 @@ export const TOUR_ANCHORS = {
     label: 'New template button in Dashboard templates',
     panel: true,
   },
+  'admin.templates.starter-preview': {
+    label: 'Preview starter board button in Dashboard templates',
+    panel: true,
+  },
   'admin.templates.save': {
     label: 'Save button in a template row',
     perField: true,
@@ -17536,6 +17540,16 @@ export const TOUR_ANCHORS = {
   },
   'boards-modal.template-pick': {
     label: 'Template name in the create from template dialog',
+    panel: true,
+    creates: true,
+  },
+  'starter-board.option': {
+    label: 'Board option in the starter board dialog',
+    perField: true,
+    panel: true,
+  },
+  'starter-board.start': {
+    label: 'Start button in the starter board dialog',
     panel: true,
     creates: true,
   },

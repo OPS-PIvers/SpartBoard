@@ -15,13 +15,14 @@ import { dismissWelcome } from '@/utils/gettingStartedProgress';
 import { spaNavigate } from '@/utils/plcPath';
 
 export const GettingStartedWelcome: React.FC = () => {
-  const { user } = useAuth();
-  const { welcomePending } = useFirstRun();
+  const { user, canAccessFeature } = useAuth();
+  const { welcomePending, starterBoardPending } = useFirstRun();
   const canRun = useCanRunLiveTour();
   const tourRunning = useTourRunning();
   const [answered, setAnswered] = useState(false);
   if (!user || !welcomePending || !canRun || tourRunning || answered)
     return null;
+  if (starterBoardPending && canAccessFeature('starter-board')) return null;
   return <WelcomeCard uid={user.uid} onAnswer={() => setAnswered(true)} />;
 };
 

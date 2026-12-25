@@ -58764,6 +58764,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.templates.starter-preview",
+    "label": "Preview starter board button in Dashboard templates",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.templates",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.templates.save",
     "label": "Save button in a template row",
     "scope": "field",
@@ -74546,6 +74565,46 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.open-menu",
           "sidebar.boards",
           "boards-modal.create-from-template"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "starter-board.option",
+    "label": "Board option in the starter board dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.starter-board",
+        "kind": "modal",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates",
+          "admin.templates.starter-preview"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "starter-board.start",
+    "label": "Start button in the starter board dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.starter-board",
+        "kind": "modal",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates",
+          "admin.templates.starter-preview"
+        ],
+        "needs": [
+          "admin"
         ]
       }
     ]

@@ -3190,6 +3190,11 @@
     "kindBoard": "Board",
     "kindCollection": "Folder · {{count}} board(s)"
   },
+  "starterBoard": {
+    "title": "Start with a board",
+    "blank": "Blank board",
+    "start": "Start"
+  },
   "admin": {
     "stickers": {
       "title": "Global Sticker Library",

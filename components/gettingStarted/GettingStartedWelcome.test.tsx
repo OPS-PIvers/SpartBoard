@@ -4,6 +4,8 @@ import '@testing-library/jest-dom/vitest';
 
 interface Hoisted {
   pending: boolean;
+  starterPending: boolean;
+  starterFlag: boolean;
   canRun: boolean;
   running: boolean;
   next: { setId: string; itemId: string } | null;
@@ -13,6 +15,8 @@ interface Hoisted {
 }
 const h = vi.hoisted((): Hoisted => ({
   pending: true,
+  starterPending: false,
+  starterFlag: false,
   canRun: true,
   running: false,
   next: { setId: 'set-profile', itemId: 'item-profile' },
@@ -22,11 +26,15 @@ const h = vi.hoisted((): Hoisted => ({
 }));
 
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ user: { uid: 'u1' } }),
+  useAuth: () => ({
+    user: { uid: 'u1' },
+    canAccessFeature: (id: string) => id === 'starter-board' && h.starterFlag,
+  }),
 }));
 vi.mock('@/hooks/useFirstRun', () => ({
   useFirstRun: () => ({
     welcomePending: h.pending,
+    starterBoardPending: h.starterPending,
     quiet: true,
     firstRun: true,
   }),
@@ -56,6 +64,8 @@ const { GettingStartedWelcome } = await import('./GettingStartedWelcome');
 
 beforeEach(() => {
   h.pending = true;
+  h.starterPending = false;
+  h.starterFlag = false;
   h.canRun = true;
   h.running = false;
   h.next = { setId: 'set-profile', itemId: 'item-profile' };
@@ -91,6 +101,16 @@ describe('GettingStartedWelcome', () => {
     fireEvent.click(screen.getByTestId('getting-started-welcome-later'));
     expect(h.dismiss).toHaveBeenCalledWith('u1');
     expect(h.start).not.toHaveBeenCalled();
+  });
+
+  it('waits while the starter board is still offered', () => {
+    h.starterPending = true;
+    h.starterFlag = true;
+    const { rerender } = render(<GettingStartedWelcome />);
+    expect(screen.queryByText('Welcome to SpartBoard')).not.toBeInTheDocument();
+    h.starterFlag = false;
+    rerender(<GettingStartedWelcome />);
+    expect(screen.getByText('Welcome to SpartBoard')).toBeInTheDocument();
   });
 
   it('waits on a phone, during a tour, and once answered', () => {
