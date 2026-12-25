@@ -583,6 +583,19 @@ export const RosterList: React.FC<RosterListProps> = ({
             key={s.key}
             name={s.name}
             tint={tint}
+            onOpen={
+              onLiveView && bucket === 'inProgress'
+                ? {
+                    onClick: () => onLiveView(s.key),
+                    title: 'Live view',
+                    anchor: tourFieldAttr(
+                      'quiz-monitor.student-name',
+                      'quiz',
+                      `row-${restIndex + 1}`
+                    ),
+                  }
+                : undefined
+            }
             nameNote={
               s.duplicate && (
                 <span

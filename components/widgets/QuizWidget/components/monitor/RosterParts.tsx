@@ -234,6 +234,7 @@ export const RosterRow: React.FC<{
   muted?: boolean;
   wrapName?: boolean;
   expand?: { open: boolean; onToggle: () => void; anchor?: TourAnchorAttrs };
+  onOpen?: { onClick: () => void; title: string; anchor: TourAnchorAttrs };
 }> = ({
   name,
   tint = 'bg-white',
@@ -245,6 +246,7 @@ export const RosterRow: React.FC<{
   muted = false,
   wrapName = false,
   expand,
+  onOpen,
 }) => {
   const nameText = (
     <p
@@ -261,7 +263,17 @@ export const RosterRow: React.FC<{
       className="flex items-center min-w-0"
       style={{ gap: 'min(6px, 1.5cqmin)' }}
     >
-      {expand ? (
+      {onOpen && !expand ? (
+        <button
+          type="button"
+          onClick={onOpen.onClick}
+          title={onOpen.title}
+          {...onOpen.anchor}
+          className="min-w-0 text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary hover:underline"
+        >
+          {nameText}
+        </button>
+      ) : expand ? (
         <button
           type="button"
           onClick={expand.onToggle}

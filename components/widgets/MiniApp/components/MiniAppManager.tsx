@@ -1,3 +1,4 @@
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -249,6 +250,7 @@ const MiniAppArchiveRow: React.FC<{
   status: AssignmentStatusBadge;
   primaryAction?: LibraryPrimaryAction;
   secondaryActions: LibraryMenuAction[];
+  onOpen?: () => void;
   tourIndex?: number;
   aligned: boolean;
   classNamesFor?: (assignment: MiniAppAssignment) => string[];
@@ -259,6 +261,7 @@ const MiniAppArchiveRow: React.FC<{
   status,
   primaryAction,
   secondaryActions,
+  onOpen,
   tourIndex,
   aligned,
   classNamesFor,
@@ -325,6 +328,7 @@ const MiniAppArchiveRow: React.FC<{
       }
       primaryAction={primaryAction}
       secondaryActions={secondaryActions}
+      onOpen={onOpen}
       tourIndex={tourIndex}
       tourWidgetType="miniApp"
     />
@@ -1300,6 +1304,10 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                     }
               }
               secondaryActions={assignmentSecondary(a, 'active')}
+              onOpen={assignmentRowOpen(
+                { live: true, viewOnly: a.mode === 'view-only' },
+                { monitor: onArchiveMonitor && (() => onArchiveMonitor(a)) }
+              )}
               tourIndex={index}
               aligned={aligned}
               classNamesFor={assignmentClassNames}
@@ -1354,6 +1362,10 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                         }
                 }
                 secondaryActions={assignmentSecondary(a, 'archive')}
+                onOpen={assignmentRowOpen(
+                  { live: false, viewOnly: archiveIsViewOnly },
+                  { results: onArchiveResults && (() => onArchiveResults(a)) }
+                )}
                 tourIndex={index}
                 aligned={aligned}
                 classNamesFor={assignmentClassNames}

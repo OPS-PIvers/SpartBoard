@@ -26285,6 +26285,29 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-monitor.student-name",
+    "label": "Student name in the Quiz monitor roster, which opens Live view",
+    "scope": "field",
+    "persists": true,
+    "row_wildcard": true,
+    "row_list": "quiz-monitor-roster",
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-live-view.previous",
     "label": "Previous student button in Quiz Live view",
     "scope": "widget type",
@@ -32797,6 +32820,20 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       },
       {
         "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.archive-open",
+    "label": "Assignment name on an assignment row (In Progress or Archive tab)",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "assignment-rows",
+    "routes": [
+      {
+        "surface": "library.assignments",
         "kind": "shared",
         "path": []
       }
@@ -93293,6 +93330,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "writing-monitor.live-view",
     "label": "Live view button on a student in the Writing monitor",
+    "scope": "field",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "widgets.writing.monitor",
+        "kind": "panel",
+        "widget_type": "writing",
+        "path": [
+          "library-shell.archive-primary-action:writing#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "writing-monitor.student-name",
+    "label": "Student name in the Writing monitor, which opens Live view",
     "scope": "field",
     "persists": true,
     "routes": [

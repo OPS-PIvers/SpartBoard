@@ -6368,6 +6368,13 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'quiz-monitor-roster',
   },
+  'quiz-monitor.student-name': {
+    label: 'Student name in the Quiz monitor roster, which opens Live view',
+    perField: true,
+    persists: true,
+    rows: true,
+    rowList: 'quiz-monitor-roster',
+  },
   'quiz-live-view.previous': {
     label: 'Previous student button in Quiz Live view',
     perWidgetType: true,
@@ -7938,6 +7945,12 @@ export const TOUR_ANCHORS = {
     label:
       'Primary action button on an assignment row (In Progress or Archive tab)',
     persists: true,
+    perField: true,
+    rows: true,
+    rowList: 'assignment-rows',
+  },
+  'library-shell.archive-open': {
+    label: 'Assignment name on an assignment row (In Progress or Archive tab)',
     perField: true,
     rows: true,
     rowList: 'assignment-rows',
@@ -22048,6 +22061,11 @@ export const TOUR_ANCHORS = {
   },
   'writing-monitor.live-view': {
     label: 'Live view button on a student in the Writing monitor',
+    perField: true,
+    persists: true,
+  },
+  'writing-monitor.student-name': {
+    label: 'Student name in the Writing monitor, which opens Live view',
     perField: true,
     persists: true,
   },
