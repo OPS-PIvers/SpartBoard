@@ -400,6 +400,13 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
       secondaryActions={secondaryActions}
       tourIndex={tourIndex}
       tourWidgetType="video-activity"
+      onOpen={
+        assignmentIsViewOnly
+          ? undefined
+          : isLiveActive && onArchiveMonitor
+            ? () => void onArchiveMonitor(assignment)
+            : onArchiveResults && (() => onArchiveResults(assignment))
+      }
     />
   );
 };

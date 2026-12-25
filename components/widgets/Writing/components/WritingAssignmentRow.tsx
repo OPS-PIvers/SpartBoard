@@ -178,6 +178,7 @@ export const WritingAssignmentRow: React.FC<{
             : monitor
       }
       secondaryActions={secondaries}
+      onOpen={monitor?.onClick ?? results.onClick}
     />
   );
 };

@@ -1418,6 +1418,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       anchor?: TourAnchorAttrs;
     } | null;
     secondaries: LibraryMenuAction[];
+    open?: () => void;
   } => {
     const isActive = a.status === 'active';
     const urlLive = a.status !== 'inactive';
@@ -1536,7 +1537,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       if (onPrintPaperCopies)
         secondaries.push(printCopiesAction(a, onPrintPaperCopies));
       secondaries.push(resultsAction(a), endAction(a), deleteAction(a));
-      return { primary, secondaries };
+      return { primary, secondaries, open: resultsAction(a).onClick };
     }
 
     if (mode === 'active') {
@@ -1665,6 +1666,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       return {
         primary,
         secondaries: secondaries.filter((m) => m.label !== primary.label),
+        open: () => void (isActive ? onArchiveMonitor : onArchiveResults)?.(a),
       };
     }
 
@@ -1782,6 +1784,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     return {
       primary,
       secondaries: secondaries.filter((m) => m.label !== primary.label),
+      open: primary.onClick,
     };
   };
 
@@ -3175,6 +3178,7 @@ const AssignmentsList: React.FC<{
       anchor?: TourAnchorAttrs;
     } | null;
     secondaries: LibraryMenuAction[];
+    open?: () => void;
   };
   syncedGroups?: Map<string, SyncedQuizGroup>;
   quizUpdatedAtById?: ReadonlyMap<string, number>;
@@ -3264,6 +3268,7 @@ interface QuizArchiveRowProps {
       anchor?: TourAnchorAttrs;
     } | null;
     secondaries: LibraryMenuAction[];
+    open?: () => void;
   };
   syncedGroups?: Map<string, SyncedQuizGroup>;
   quizUpdatedAtById?: ReadonlyMap<string, number>;
@@ -3395,7 +3400,7 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
   const picked = useMemo(() => pickedStudents(a, rosters), [a, rosters]);
   const assignmentIsViewOnly = a.mode === 'view-only';
   const skippedCount = skippedTargets?.length ?? a.targetSkippedCount ?? 0;
-  const { primary, secondaries } = buildActions(a, mode);
+  const { primary, secondaries, open } = buildActions(a, mode);
   const status = resolveStatus(a.status, assignmentIsViewOnly, !!a.paper);
   const periods = a.periodNames ?? (a.periodName ? [a.periodName] : []);
   const urlLive = a.status !== 'inactive';
@@ -3532,19 +3537,9 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
       title={a.quizTitle}
       subtitle={a.className?.trim() ? a.className : undefined}
       meta={meta}
-      primaryAction={
-        primary
-          ? {
-              label: primary.label,
-              icon: primary.icon,
-              onClick: primary.onClick,
-              badgeCount: primary.badgeCount,
-              badgeAriaLabel: primary.badgeAriaLabel,
-              anchor: primary.anchor,
-            }
-          : undefined
-      }
+      primaryAction={primary ?? undefined}
       secondaryActions={secondaries}
+      onOpen={open}
       tourIndex={tourIndex}
       tourWidgetType={tourWidgetType}
     />

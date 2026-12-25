@@ -258,6 +258,9 @@ export const FlashcardAssignmentRow: React.FC<FlashcardAssignmentRowProps> = ({
       meta={meta}
       primaryAction={primary}
       secondaryActions={secondaries.filter((m) => m.label !== primary.label)}
+      onOpen={() =>
+        mode === 'active' && !paused ? onMonitor(a) : onResults(a)
+      }
     />
   );
 };

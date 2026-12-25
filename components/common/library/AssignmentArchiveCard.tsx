@@ -8,6 +8,16 @@ import { StatusBadge } from '../StatusBadge';
 import { ExcludedStudentCount } from './ExcludedStudentCount';
 import { isExceptionTone } from './isExceptionTone';
 
+const ROW_OPEN_STRETCH =
+  "after:absolute after:inset-0 after:rounded-lg after:content-['']";
+
+const ROW_OPEN_INNER_CONTROLS =
+  '[&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10';
+
+const titleStyle: React.CSSProperties = {
+  fontSize: 'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
+};
+
 export function AssignmentArchiveCard<TAssignment>({
   assignment,
   mode,
@@ -19,6 +29,7 @@ export function AssignmentArchiveCard<TAssignment>({
   subtitle,
   tourIndex,
   tourWidgetType,
+  onOpen,
 }: AssignmentArchiveCardProps<TAssignment>): React.ReactElement {
   const needsAttention = isExceptionTone(status.tone);
   const isArchive = mode === 'archive';
@@ -37,7 +48,7 @@ export function AssignmentArchiveCard<TAssignment>({
 
   return (
     <div
-      className={`group rounded-lg border-b border-slate-200/60 last:border-b-0 transition-colors ${cardClass}`}
+      className={`group ${onOpen ? 'relative cursor-pointer' : ''} rounded-lg border-b border-slate-200/60 last:border-b-0 transition-colors ${cardClass}`}
       style={{
         padding: 'min(10px, 2.2cqmin) min(12px, 2.6cqmin)',
       }}
@@ -45,19 +56,35 @@ export function AssignmentArchiveCard<TAssignment>({
       <div className="flex items-center" style={{ gap: 'min(10px, 2.2cqmin)' }}>
         {/* Title + subtitle + meta */}
         <div className="flex-1 min-w-0">
-          <div
-            className={`font-bold truncate ${titleClass}`}
-            style={{
-              fontSize:
-                'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
-            }}
-            title={title}
-          >
-            {title}
-          </div>
+          {onOpen ? (
+            <button
+              type="button"
+              onClick={onOpen}
+              {...(tourRowKey
+                ? tourFieldAttr(
+                    'library-shell.archive-open',
+                    tourWidgetTypeResolved,
+                    tourRowKey
+                  )
+                : {})}
+              className={`block w-full max-w-full text-left font-bold truncate rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${titleClass} ${ROW_OPEN_STRETCH}`}
+              style={titleStyle}
+              title={title}
+            >
+              {title}
+            </button>
+          ) : (
+            <div
+              className={`font-bold truncate ${titleClass}`}
+              style={titleStyle}
+              title={title}
+            >
+              {title}
+            </div>
+          )}
           {/* Meta items wrap to a new line instead of being clipped. */}
           <div
-            className={`flex flex-wrap items-center mt-0.5 min-w-0 whitespace-nowrap ${metaClass}`}
+            className={`flex flex-wrap items-center mt-0.5 min-w-0 whitespace-nowrap ${metaClass} ${onOpen ? ROW_OPEN_INNER_CONTROLS : ''}`}
             style={{
               columnGap: 'min(8px, 2cqmin)',
               rowGap: 'min(2px, 0.5cqmin)',
@@ -112,7 +139,7 @@ export function AssignmentArchiveCard<TAssignment>({
             the top-right corner without disturbing the button's own layout. */}
         {primaryAction && (
           <div
-            className="relative shrink-0"
+            className="relative z-10 shrink-0"
             style={{ minWidth: 'min(96px, 23cqmin)' }}
           >
             <Button
@@ -187,14 +214,16 @@ export function AssignmentArchiveCard<TAssignment>({
             no kebab so the primary-action column stays vertically aligned
             with sibling rows that do. */}
         {secondaryActions && secondaryActions.length > 0 ? (
-          <OverflowMenu
-            items={secondaryActions}
-            {...libraryMenuProps({
-              rowKey: tourRowKey,
-              widgetType: tourWidgetTypeResolved,
-              archive: true,
-            })}
-          />
+          <div className="relative z-10 flex shrink-0">
+            <OverflowMenu
+              items={secondaryActions}
+              {...libraryMenuProps({
+                rowKey: tourRowKey,
+                widgetType: tourWidgetTypeResolved,
+                archive: true,
+              })}
+            />
+          </div>
         ) : (
           <div
             aria-hidden="true"

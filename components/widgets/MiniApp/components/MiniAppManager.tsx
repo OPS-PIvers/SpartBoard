@@ -249,6 +249,7 @@ const MiniAppArchiveRow: React.FC<{
   status: AssignmentStatusBadge;
   primaryAction?: LibraryPrimaryAction;
   secondaryActions: LibraryMenuAction[];
+  onOpen?: () => void;
   tourIndex?: number;
   aligned: boolean;
   classNamesFor?: (assignment: MiniAppAssignment) => string[];
@@ -259,6 +260,7 @@ const MiniAppArchiveRow: React.FC<{
   status,
   primaryAction,
   secondaryActions,
+  onOpen,
   tourIndex,
   aligned,
   classNamesFor,
@@ -325,6 +327,7 @@ const MiniAppArchiveRow: React.FC<{
       }
       primaryAction={primaryAction}
       secondaryActions={secondaryActions}
+      onOpen={onOpen}
       tourIndex={tourIndex}
       tourWidgetType="miniApp"
     />
@@ -1300,6 +1303,11 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                     }
               }
               secondaryActions={assignmentSecondary(a, 'active')}
+              onOpen={
+                a.mode !== 'view-only' && onArchiveMonitor
+                  ? () => onArchiveMonitor(a)
+                  : undefined
+              }
               tourIndex={index}
               aligned={aligned}
               classNamesFor={assignmentClassNames}
@@ -1354,6 +1362,11 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                         }
                 }
                 secondaryActions={assignmentSecondary(a, 'archive')}
+                onOpen={
+                  !archiveIsViewOnly && onArchiveResults
+                    ? () => onArchiveResults(a)
+                    : undefined
+                }
                 tourIndex={index}
                 aligned={aligned}
                 classNamesFor={assignmentClassNames}
