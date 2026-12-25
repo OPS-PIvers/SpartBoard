@@ -23,7 +23,7 @@ on:
 # the branch has already moved on. Otherwise an older run with a slower plan cancels the newer checks.
 # The deploy groups use queue: max, so an older run arriving late never evicts a newer pending deploy.
 # plan's mode (.github/scripts/check-mode.mjs): full runs every check; reuse skips the checks PR
-# Validation already passed on this exact tree; docs skips app lint, type-check, rules tests and build, and deploys nothing.
+# Validation already passed on this exact tree; units does the same but runs every unit test, for a PR that ran only the affected ones; docs skips app lint, type-check, rules tests and build, and deploys nothing.
 # A deploy job whose commit a newer push to the branch already contains cancels its run, so an older run never lands last.
 
 # Build and deploy add id-token: write for keyless Workload Identity Federation into spartboard-dev.
@@ -50,7 +50,7 @@ jobs:
   # ESLint pass and Prettier share a fourth runner.
   lint:
     needs: plan
-    if: needs.plan.outputs.mode != 'reuse'
+    if: needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'
     runs-on: ubuntu-24.04
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-lint-${{ matrix.check }}${{ matrix.shard }}
@@ -148,7 +148,7 @@ jobs:
   # The merged-shard count guard (root, functions and, unless docs mode skipped them, rules) from scripts/checkTestCounts.mjs.
   test-counts:
     needs: [plan, test, functions-test, rules]
-    if: ${{ !cancelled() && needs.plan.outputs.mode != 'reuse' && needs.test.result == 'success' && needs.functions-test.result == 'success' && (needs.rules.result == 'success' || needs.plan.outputs.mode == 'docs') }}
+    if: ${{ !cancelled() && needs.plan.outputs.mode != 'reuse' && needs.test.result == 'success' && needs.functions-test.result == 'success' && (needs.rules.result == 'success' || needs.plan.outputs.mode == 'docs' || (needs.plan.outputs.mode == 'units' && needs.rules.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-test-counts
@@ -179,7 +179,7 @@ jobs:
   # In reuse mode the minified copy is still tested whenever rules changed; PR Validation tested the source.
   rules:
     needs: plan
-    if: needs.plan.outputs.mode == 'full' || (needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.release_rules == 'true')
+    if: needs.plan.outputs.mode == 'full' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules == 'true')
     runs-on: ubuntu-24.04
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-rules-${{ matrix.shard }}
@@ -332,7 +332,7 @@ jobs:
           BACKEND: ${{ steps.plan.outputs.backend }}
         run: |
           mode=$(node .github/scripts/check-mode.mjs "$BASE_SHA" "$FULL" "$BACKEND")
-          [[ "$mode" =~ ^(full|reuse|docs)$ ]] || mode=full
+          [[ "$mode" =~ ^(full|reuse|units|docs)$ ]] || mode=full
           echo "Check mode: $mode" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
       # Last step: the check jobs queue right after it, before any newer run can have finished its own plan.
@@ -352,7 +352,7 @@ jobs:
   # rules tests still gate the PR and the backend deploy.
   deploy-hosting:
     needs: [plan, type-check, build]
-    if: ${{ !cancelled() && needs.plan.outputs.site_suffix != '' && needs.build.result == 'success' && (needs.type-check.result == 'success' || needs.plan.outputs.mode == 'reuse') }}
+    if: ${{ !cancelled() && needs.plan.outputs.site_suffix != '' && needs.build.result == 'success' && (needs.type-check.result == 'success' || needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') }}
     runs-on: ubuntu-24.04
     concurrency:
       group: dev-hosting-${{ needs.plan.outputs.site_suffix }}
@@ -425,8 +425,8 @@ jobs:
     # Every check this mode runs must pass; reuse skips only what PR Validation passed on this exact tree.
     if: >-
       ${{ !cancelled() && needs.plan.outputs.backend == 'true' && needs.build.result == 'success'
-      && (needs.rules.result == 'success' || (needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.release_rules != 'true'))
-      && (needs.plan.outputs.mode == 'reuse' || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success')) }}
+      && (needs.rules.result == 'success' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules != 'true'))
+      && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'units' && needs.test-counts.result == 'success') || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success')) }}
     runs-on: ubuntu-24.04
     # Never cancel a running deploy: a half-finished functions deploy leaves dev inconsistent.
     concurrency:

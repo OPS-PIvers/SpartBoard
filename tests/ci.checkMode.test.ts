@@ -92,10 +92,33 @@ describe('check-mode.mjs', () => {
     ).toBe(false);
   });
 
+  it('asks only for the unit tests when the PR ran just the affected ones', async () => {
+    const partial = passedJobs.map((job) =>
+      job.name === 'Unit Tests (count guard)'
+        ? { ...job, conclusion: 'skipped' }
+        : job
+    );
+    const jobsOf = (jobs: typeof partial) =>
+      decideMode(input({ jobsOf: () => Promise.resolve(jobs) }));
+    expect(await jobsOf(partial)).toBe('units');
+    expect(
+      await jobsOf(
+        partial.map((job) =>
+          job.name === 'Build' ? { ...job, conclusion: 'failure' } : job
+        )
+      )
+    ).toBe('full');
+    expect(await jobsOf(partial.filter((job) => job.name !== 'Build'))).toBe(
+      'full'
+    );
+  });
+
   it('never reuses a PR run that skipped a required check', async () => {
     const mustRun = REQUIRED_PR_JOBS.filter(
       (prefix) => prefix !== 'Firestore Rules Tests (shard '
     );
+    const expected = (prefix: string) =>
+      prefix === 'Unit Tests (count guard)' ? 'units' : 'full';
     for (const prefix of mustRun) {
       const jobs = passedJobs.map((job) =>
         job.name.startsWith(prefix) ? { ...job, conclusion: 'skipped' } : job
@@ -103,7 +126,7 @@ describe('check-mode.mjs', () => {
       expect(prChecksRan(jobs)).toBe(false);
       expect(
         await decideMode(input({ jobsOf: () => Promise.resolve(jobs) }))
-      ).toBe('full');
+      ).toBe(expected(prefix));
     }
     expect(prChecksRan([{ name: 'E2E Tests', conclusion: 'success' }])).toBe(
       false
@@ -164,21 +187,23 @@ describe('firebase-dev-deploy.yml check modes', () => {
     const deploy = job('deploy');
     expect(deploy).toContain("needs.build.result == 'success'");
     expect(deploy).toContain(
-      "(needs.rules.result == 'success' || (needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.release_rules != 'true'))"
+      "(needs.rules.result == 'success' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules != 'true'))"
     );
     expect(deploy).toContain(
-      "(needs.plan.outputs.mode == 'reuse' || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success'))"
+      "(needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'units' && needs.test-counts.result == 'success') || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success'))"
     );
   });
 
   it('still tests the minified rules in reuse mode when rules changed', () => {
     expect(job('rules')).toContain(
-      "if: needs.plan.outputs.mode == 'full' || (needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.release_rules == 'true')"
+      "if: needs.plan.outputs.mode == 'full' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules == 'true')"
     );
   });
 
   it('keeps format and unit tests in docs mode', () => {
-    expect(job('lint')).toContain("if: needs.plan.outputs.mode != 'reuse'");
+    expect(job('lint')).toContain(
+      "if: needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'"
+    );
     expect(job('test')).toContain("if: needs.plan.outputs.mode != 'reuse'");
     expect(job('functions-test')).toContain(
       "if: needs.plan.outputs.mode != 'reuse'"
@@ -262,7 +287,9 @@ describe('firebase-dev-deploy.yml check modes', () => {
   });
 
   it('treats an unexpected mode as full', () => {
-    expect(yaml).toContain('[[ "$mode" =~ ^(full|reuse|docs)$ ]] || mode=full');
+    expect(yaml).toContain(
+      '[[ "$mode" =~ ^(full|reuse|units|docs)$ ]] || mode=full'
+    );
   });
 });
 
@@ -330,7 +357,7 @@ describe('pr-validation.yml merge queue', () => {
 
   it('never comments on a queue group, which has no PR to comment on', () => {
     expect(
-      workflow.match(/github\.event_name == 'pull_request' && /g)
+      workflow.match(/if: \$\{\{ github\.event_name == 'pull_request' && /g)
     ).toHaveLength(2);
   });
 });
