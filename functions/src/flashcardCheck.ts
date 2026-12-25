@@ -78,6 +78,7 @@ const MAX_RESPONSE_LENGTH = 2000;
 const MAX_ATTEMPTS = 1000;
 const DEFAULT_MASTERY_THRESHOLD = 3;
 const TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib', 'matching'];
+const DEFAULT_TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib'];
 const CHOICE_MIN_CARDS = 4;
 
 function invalid(message: string): never {
@@ -248,7 +249,7 @@ function lockedSettingsFrom(raw: unknown): LockedSettings {
   return {
     showFirst: data.showFirst === 'definition' ? 'definition' : 'term',
     strict: data.strict === true,
-    testTypes: testTypes.length > 0 ? testTypes : [...TEST_TYPES],
+    testTypes: testTypes.length > 0 ? testTypes : [...DEFAULT_TEST_TYPES],
     testCount:
       isFiniteNumber(data.testCount) && data.testCount >= 1
         ? Math.floor(data.testCount)
@@ -310,30 +311,6 @@ function cardsForLog(
     seen.add(entry.cardId);
     return card;
   });
-}
-
-export function matchingAnswerCounts(
-  matchingCards: FlashcardCard[],
-  answerFor: (card: FlashcardCard) => string
-): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const card of matchingCards) {
-    const answer = answerFor(card);
-    counts.set(answer, (counts.get(answer) ?? 0) + 1);
-  }
-  return counts;
-}
-
-export function takeMatchingAnswer(
-  left: Map<string, number>,
-  response: string,
-  allowBlank: boolean
-): void {
-  if (response === '' && allowBlank) return;
-  const remaining = left.get(response) ?? 0;
-  if (remaining < 1)
-    invalid('A matching answer is not one of the cards in the test.');
-  left.set(response, remaining - 1);
 }
 
 interface CheckAccess {
@@ -571,10 +548,6 @@ export async function handleSubmitFlashcardCheck(
       (t) => cards.length >= CHOICE_MIN_CARDS || t === 'fib'
     );
     const allowedTypes = fewCards.length > 0 ? fewCards : ['fib'];
-    const matchingCards = logCards.filter(
-      (_, i) => input.answerLog[i]?.type === 'matching'
-    );
-    const matchingAnswersLeft = matchingAnswerCounts(matchingCards, answerFor);
     graded = input.answerLog.map((entry, i) => {
       const type = entry.type ?? (forced ? 'fib' : undefined);
       if (
@@ -586,8 +559,6 @@ export async function handleSubmitFlashcardCheck(
       if (type !== 'fib' && cards.length < CHOICE_MIN_CARDS)
         invalid('Multiple choice and matching need at least four cards.');
       const card = logCards[i];
-      if (type === 'matching')
-        takeMatchingAnswer(matchingAnswersLeft, entry.response, !!forced);
       return {
         cardId: entry.cardId,
         response: entry.response,

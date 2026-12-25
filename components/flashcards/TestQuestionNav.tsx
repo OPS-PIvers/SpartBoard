@@ -7,6 +7,7 @@ import { cx } from './playerUtils';
 interface TestQuestionNavProps {
   total: number;
   current: number;
+  currentEnd?: number;
   answered: readonly boolean[];
   dark: boolean;
   onJump: (index: number) => void;
@@ -15,6 +16,7 @@ interface TestQuestionNavProps {
 export const TestQuestionNav: React.FC<TestQuestionNavProps> = ({
   total,
   current,
+  currentEnd = current + 1,
   answered,
   dark,
   onJump,
@@ -25,8 +27,9 @@ export const TestQuestionNav: React.FC<TestQuestionNavProps> = ({
   useClickOutside(rootRef, () => setOpen(false));
   const answeredCount = answered.filter(Boolean).length;
   const nextUnanswered = (() => {
-    for (let step = 1; step <= total; step += 1) {
-      const index = (current + step) % total;
+    for (let step = 0; step < total; step += 1) {
+      const index = (currentEnd + step) % total;
+      if (index >= current && index < currentEnd) continue;
       if (!answered[index]) return index;
     }
     return -1;
@@ -87,16 +90,22 @@ export const TestQuestionNav: React.FC<TestQuestionNavProps> = ({
             fontSize: 'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
           }}
         >
-          {t('flashcards.test.questionOf', {
-            number: current + 1,
-            total,
-          })}
+          {currentEnd - current > 1
+            ? t('flashcards.test.questionsOf', {
+                from: current + 1,
+                to: currentEnd,
+                total,
+              })
+            : t('flashcards.test.questionOf', {
+                number: current + 1,
+                total,
+              })}
         </span>
         <button // no-tour-anchor: student test player
           type="button"
           aria-label={t('flashcards.test.next')}
-          disabled={current >= total - 1}
-          onClick={() => jump(current + 1)}
+          disabled={currentEnd >= total}
+          onClick={() => jump(currentEnd)}
           className={iconButton}
           style={buttonBox}
         >
@@ -235,7 +244,7 @@ export const TestQuestionNav: React.FC<TestQuestionNavProps> = ({
               }}
             >
               {answered.map((done, index) => {
-                const isCurrent = index === current;
+                const isCurrent = index >= current && index < currentEnd;
                 return (
                   <li key={index}>
                     <button // no-tour-anchor: student test player

@@ -12,6 +12,7 @@ const cards: FlashcardCard[] = Array.from({ length: 5 }, (_, index) => ({
 
 const renderMatching = (
   options: {
+    deck?: FlashcardCard[];
     testTypes?: FlashcardTestType[];
     questionBar?: boolean;
     check?: TestModeCheck;
@@ -20,7 +21,7 @@ const renderMatching = (
 ) =>
   render(
     <TestMode
-      cards={cards}
+      cards={options.deck ?? cards}
       round={1}
       showFirst="term"
       termLanguage="es-US"
@@ -67,12 +68,17 @@ describe('TestMode matching', () => {
       within(termsGroup()).getByRole('button', { name: term }).focus();
       await user.keyboard('{Enter}');
       within(definitionsGroup())
-        .getByRole('button', { name: definition })
+        .getByRole('button', { name: new RegExp(`^${definition}`) })
         .focus();
       await user.keyboard('{Enter}');
     };
     await pairByKeyboard('term 0', 'def 1');
     await pairByKeyboard('term 1', 'def 1');
+    expect(
+      within(definitionsGroup()).getByRole('button', {
+        name: 'def 1, matched with term 1',
+      })
+    ).toBeTruthy();
     expect(
       within(termsGroup()).getByRole('button', {
         name: 'term 1, matched with def 1',
@@ -167,5 +173,34 @@ describe('TestMode matching', () => {
     );
     expect(screen.queryByRole('group', { name: 'Term' })).toBeNull();
     expect(screen.getAllByText(/Fill in the blank/)).toHaveLength(3);
+  });
+
+  it('steps over whole blocks in the question bar and moves focus into each', async () => {
+    const user = userEvent.setup();
+    const deck = Array.from({ length: 12 }, (_, index) => ({
+      id: `d${index}`,
+      term: `word ${index}`,
+      definition: `meaning ${index}`,
+    }));
+    renderMatching({ deck, questionBar: true });
+    expect(screen.getByText('Questions 1-6 of 12')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Next question' }));
+    expect(screen.getByText('Questions 7-12 of 12')).toBeTruthy();
+    expect(
+      screen
+        .getByRole<HTMLButtonElement>('button', { name: 'Next question' })
+        .hasAttribute('disabled')
+    ).toBe(true);
+    const terms = within(termsGroup()).getAllByRole('button');
+    expect(document.activeElement).toBe(terms[0]);
+    await user.click(screen.getByRole('button', { name: 'Previous question' }));
+    expect(screen.getByText('Questions 1-6 of 12')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'All questions' }));
+    await user.click(screen.getByRole('button', { name: 'Next unanswered' }));
+    expect(screen.getByText('Questions 7-12 of 12')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByText('Questions 1-6 of 12')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Questions 7-12 of 12')).toBeTruthy();
   });
 });

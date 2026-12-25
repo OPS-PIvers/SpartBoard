@@ -15,17 +15,22 @@ const deck = (size: number): FlashcardCard[] =>
   }));
 
 describe('matching blocks', () => {
-  it('splits pairs into blocks of 4 to 6', () => {
+  it('splits pairs into blocks of 4 to 6 and never forms a smaller block', () => {
     expect(matchingBlockSizes(0)).toEqual([]);
+    expect(matchingBlockSizes(3)).toEqual([]);
     expect(matchingBlockSizes(4)).toEqual([4]);
     expect(matchingBlockSizes(6)).toEqual([6]);
+    expect(matchingBlockSizes(7)).toEqual([6]);
     expect(matchingBlockSizes(8)).toEqual([4, 4]);
     expect(matchingBlockSizes(13)).toEqual([5, 4, 4]);
-    for (let pairs = 8; pairs <= 60; pairs += 1) {
-      for (const size of matchingBlockSizes(pairs)) {
+    for (let pairs = 4; pairs <= 60; pairs += 1) {
+      const sizes = matchingBlockSizes(pairs);
+      for (const size of sizes) {
         expect(size).toBeGreaterThanOrEqual(4);
         expect(size).toBeLessThanOrEqual(6);
       }
+      const used = sizes.reduce((sum, size) => sum + size, 0);
+      expect(used).toBe(pairs === 7 ? 6 : pairs);
     }
   });
 
@@ -33,9 +38,35 @@ describe('matching blocks', () => {
     expect(matchingPairCount(10, ['mc', 'fib'])).toBe(0);
     expect(matchingPairCount(3, ['matching'])).toBe(0);
     expect(matchingPairCount(10, ['matching'])).toBe(10);
+    expect(matchingPairCount(7, ['matching'])).toBe(6);
     expect(matchingPairCount(5, ['mc', 'matching'])).toBe(4);
     expect(matchingPairCount(15, ['mc', 'fib', 'matching'])).toBe(5);
     expect(matchingPairCount(14, ['mc', 'matching'])).toBe(6);
+  });
+
+  it('gives a pair that cannot join a block to fill in the blank', () => {
+    for (let size = 4; size <= 12; size += 1) {
+      const questions = buildQuestions(
+        deck(size),
+        'term',
+        ['matching'],
+        'all',
+        's'
+      );
+      expect(questions).toHaveLength(size);
+      const blocks = new Map<string, number>();
+      for (const question of questions) {
+        if (question.blockId)
+          blocks.set(question.blockId, (blocks.get(question.blockId) ?? 0) + 1);
+      }
+      for (const pairs of blocks.values()) {
+        expect(pairs).toBeGreaterThanOrEqual(4);
+        expect(pairs).toBeLessThanOrEqual(6);
+      }
+      const singles = questions.filter((question) => !question.blockId);
+      expect(singles.every((question) => question.type === 'fib')).toBe(true);
+      expect(singles).toHaveLength(size === 7 ? 1 : 0);
+    }
   });
 
   it('keeps the old question order when matching is off', () => {

@@ -508,7 +508,8 @@ export const TestMode: React.FC<TestModeProps> = ({
       {questionBar && (
         <TestQuestionNav
           total={questions.length}
-          current={currentIndex}
+          current={currentSpan.start}
+          currentEnd={currentSpan.end}
           answered={answeredList}
           dark={dark}
           onJump={jumpTo}
@@ -624,6 +625,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                     dark={dark}
                     responseFor={responseFor}
                     onAnswer={answer}
+                    autoFocus={questionBar && focusAnswer}
                   />
                 </section>
               );

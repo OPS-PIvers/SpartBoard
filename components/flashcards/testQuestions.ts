@@ -28,26 +28,33 @@ export const stableShuffle = <T>(items: T[], seed: string): T[] =>
       hash(`${seed}:${JSON.stringify(right)}`)
   );
 
+const UNSPLITTABLE_PAIRS = MATCHING_MAX_PAIRS + 1;
+
+export const matchingBlockSizes = (pairs: number): number[] => {
+  if (pairs < MATCHING_MIN_PAIRS) return [];
+  const usable = pairs === UNSPLITTABLE_PAIRS ? MATCHING_MAX_PAIRS : pairs;
+  const blocks = Math.ceil(usable / MATCHING_MAX_PAIRS);
+  const base = Math.floor(usable / blocks);
+  const extra = usable % blocks;
+  return Array.from(
+    { length: blocks },
+    (_, index) => base + (index < extra ? 1 : 0)
+  );
+};
+
 export const matchingPairCount = (
   count: number,
   types: readonly FlashcardTestType[]
 ): number => {
   if (!types.includes('matching') || count < MATCHING_MIN_PAIRS) return 0;
-  if (types.length === 1) return count;
-  const share = Math.max(MATCHING_MIN_PAIRS, Math.round(count / types.length));
-  const unsplittable = MATCHING_MAX_PAIRS + 1;
-  return Math.min(share === unsplittable ? MATCHING_MAX_PAIRS : share, count);
-};
-
-export const matchingBlockSizes = (pairs: number): number[] => {
-  if (pairs <= 0) return [];
-  const blocks = Math.ceil(pairs / MATCHING_MAX_PAIRS);
-  const base = Math.floor(pairs / blocks);
-  const extra = pairs % blocks;
-  return Array.from(
-    { length: blocks },
-    (_, index) => base + (index < extra ? 1 : 0)
-  );
+  const share =
+    types.length === 1
+      ? count
+      : Math.min(
+          count,
+          Math.max(MATCHING_MIN_PAIRS, Math.round(count / types.length))
+        );
+  return matchingBlockSizes(share).reduce((sum, size) => sum + size, 0);
 };
 
 export const testTypeLabelKey = (type: FlashcardTestType): string =>

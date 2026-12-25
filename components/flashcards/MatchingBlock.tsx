@@ -18,6 +18,7 @@ interface MatchingBlockProps {
   dark: boolean;
   responseFor: (question: TestQuestion) => string;
   onAnswer: (question: TestQuestion, response: string) => void;
+  autoFocus?: boolean;
 }
 
 const textSize = (px: number, cq: number): string =>
@@ -29,6 +30,7 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
   dark,
   responseFor,
   onAnswer,
+  autoFocus = false,
 }) => {
   const { t } = useTranslation();
   const [selection, setSelection] = useState<MatchSelection>(null);
@@ -93,7 +95,7 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
 
   const tileClass = (active: boolean, done: boolean): string =>
     cx(
-      'w-full rounded-xl border-2 text-left font-bold transition focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-rose-200 [-webkit-tap-highlight-color:transparent]',
+      'w-full min-w-0 rounded-xl border-2 text-left font-bold transition focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-rose-200 [-webkit-tap-highlight-color:transparent]',
       active
         ? 'border-rose-500 bg-rose-600 text-white'
         : done
@@ -105,6 +107,8 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
             : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-rose-300 hover:bg-rose-50'
     );
 
+  const openPrompt = questions.findIndex((question) => !responseFor(question));
+  const firstOpenPrompt = openPrompt === -1 ? 0 : openPrompt;
   const promptSide: FlashcardSide = showFirst;
   const answerSide: FlashcardSide =
     showFirst === 'term' ? 'definition' : 'term';
@@ -145,6 +149,7 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
                   promptRefs.current[index] = node;
                 }}
                 type="button"
+                autoFocus={autoFocus && index === firstOpenPrompt}
                 aria-pressed={active}
                 aria-label={
                   response
@@ -163,11 +168,13 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
                 }}
               >
                 <CardPicture url={sides.promptImage} />
-                <span className="block">{sides.prompt}</span>
+                <span className="block min-w-0 wrap-anywhere">
+                  {sides.prompt}
+                </span>
                 {response && (
                   <span
                     className={cx(
-                      'block font-semibold',
+                      'block min-w-0 font-semibold wrap-anywhere',
                       active
                         ? 'text-white/90'
                         : dark
@@ -217,7 +224,13 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
         {options.map((option, index) => {
           const active =
             selection?.kind === 'option' && selection.index === index;
-          const used = owners[index] !== null;
+          const owner = questions.find(
+            (question) => question.id === owners[index]
+          );
+          const used = owner !== undefined;
+          const ownerPrompt = owner
+            ? getFlashcardSides(owner.card, showFirst).prompt
+            : null;
           return (
             // no-tour-anchor: student page; live tours run in the teacher app
             <button
@@ -227,6 +240,14 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
               }}
               type="button"
               aria-pressed={active}
+              aria-label={
+                ownerPrompt
+                  ? t('flashcards.test.answerUsedBy', {
+                      answer: option,
+                      prompt: ownerPrompt,
+                    })
+                  : undefined
+              }
               onClick={() => pickOption(index)}
               className={cx(
                 tileClass(active, used),
@@ -239,7 +260,8 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
                 fontSize: textSize(13, 3.4),
               }}
             >
-              <span>{option}</span>
+              <span className="min-w-0 wrap-anywhere">{option}</span>
+
               {used && (
                 <Check
                   aria-hidden="true"

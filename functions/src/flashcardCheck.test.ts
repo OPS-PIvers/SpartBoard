@@ -861,53 +861,57 @@ describe('handleSubmitFlashcardCheck matching', () => {
     ]);
   });
 
-  it('rejects a typed variant that is not one of the answers', async () => {
-    const docs: Record<string, Doc> = { [SESSION_PATH]: matchingSession() };
-    await expectCode(
-      handleSubmitFlashcardCheck(
-        makeDb(docs),
-        student,
-        { assignmentId: 'a1', answerLog: pairs({ c2: 'la cancion' }) },
-        NOW
-      ),
-      'invalid-argument'
-    );
-  });
-
-  it('rejects an answer used twice or one from outside the matched cards', async () => {
-    for (const responses of [
+  it('scores a typed variant, a repeated answer or an invented one as wrong', async () => {
+    const variants: Array<Record<string, string>> = [
+      { c2: 'la cancion' },
       { c1: 'la casa' },
       { c1: 'invented' },
       { c1: 'dog' },
-    ]) {
-      await expectCode(
-        handleSubmitFlashcardCheck(
-          makeDb({ [SESSION_PATH]: matchingSession() }),
-          student,
-          { assignmentId: 'a1', answerLog: pairs(responses) },
-          NOW
-        ),
-        'invalid-argument'
+    ];
+    for (const responses of variants) {
+      const docs: Record<string, Doc> = { [SESSION_PATH]: matchingSession() };
+      const result = await handleSubmitFlashcardCheck(
+        makeDb(docs),
+        student,
+        { assignmentId: 'a1', answerLog: pairs(responses) },
+        NOW
       );
+      expect(result).toEqual({ score: 3, total: 4, submittedAt: NOW });
     }
   });
 
-  it('accepts an answer only from cards logged as matching', async () => {
+  it('grades a typed answer from an older page as wrong unless it is exact', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: matchingSession({ testTypes: ['fib', 'matching'] }),
+    };
+    const result = await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      {
+        assignmentId: 'a1',
+        answerLog: [
+          { cardId: 'c1', response: 'el pero', type: 'matching' },
+          { cardId: 'c2', response: 'la canción', type: 'fib' },
+          { cardId: 'c3', response: 'el gato', type: 'matching' },
+          { cardId: 'c4', response: 'la casa', type: 'fib' },
+        ],
+      },
+      NOW
+    );
+    expect(result).toEqual({ score: 3, total: 4, submittedAt: NOW });
+    expect(
+      (docs[PROGRESS_PATH].answerLog as Array<{ correct: boolean }>)[0]
+    ).toMatchObject({ correct: false });
+  });
+
+  it('defaults a Check with no saved types to multiple choice and fill in the blank', async () => {
     await expectCode(
       handleSubmitFlashcardCheck(
         makeDb({
-          [SESSION_PATH]: matchingSession({ testTypes: ['fib', 'matching'] }),
+          [SESSION_PATH]: matchingSession({ testTypes: [] }),
         }),
         student,
-        {
-          assignmentId: 'a1',
-          answerLog: [
-            { cardId: 'c1', response: 'la casa', type: 'matching' },
-            { cardId: 'c2', response: 'la canción', type: 'matching' },
-            { cardId: 'c3', response: 'el gato', type: 'matching' },
-            { cardId: 'c4', response: 'la casa', type: 'fib' },
-          ],
-        },
+        { assignmentId: 'a1', answerLog: pairs({}) },
         NOW
       ),
       'invalid-argument'
