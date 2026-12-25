@@ -191,7 +191,7 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
   }, [confirmDelete, folders, itemCounts]);
 
   const newFolderAnchor = sharedAnchor(
-    'library-shell.new-folder-input',
+    tourAttr('library-shell.new-folder-input'),
     anchors?.newFolderInput
   );
 
@@ -389,7 +389,10 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
               className="p-1 rounded-lg hover:bg-white text-brand-blue-primary transition-colors"
               title="New folder"
               aria-label="New folder"
-              {...sharedAnchor('library-shell.new-folder', anchors?.newFolder)}
+              {...sharedAnchor(
+                tourAttr('library-shell.new-folder'),
+                anchors?.newFolder
+              )}
             >
               <FolderPlus
                 style={{
@@ -678,10 +681,10 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
 };
 
 const sharedAnchor = (
-  id: TourAnchorId,
+  shared: ReturnType<typeof tourAttr>,
   own: TourAnchorAttrs | undefined
 ): TourAnchorAttrs =>
-  own ? { ...own, ...tourAliasAttr(id, 'shared') } : tourAttr(id);
+  own ? { ...own, ...tourAliasAttr(shared['data-tour'], 'shared') } : shared;
 
 const SidebarNavButton: React.FC<{
   icon: LucideIcon;
@@ -713,7 +716,7 @@ const SidebarNavButton: React.FC<{
     title={isRail ? label : undefined}
     aria-label={isRail ? label : undefined}
     aria-current={selected ? 'location' : undefined}
-    {...(tourId ? sharedAnchor(tourId, anchor) : anchor)}
+    {...(tourId ? sharedAnchor(tourAttr(tourId), anchor) : anchor)}
     className={`flex items-center rounded-lg font-semibold text-left transition-colors ${
       isRail ? 'justify-center' : ''
     } ${
@@ -778,7 +781,7 @@ const PageNavButton: React.FC<{
     onClick={onClick}
     aria-current={selected ? 'location' : undefined}
     data-closes-sheet={muted ? undefined : true}
-    {...sharedAnchor(tourId, anchor)}
+    {...sharedAnchor(tourAttr(tourId), anchor)}
     className={`flex h-8 items-center gap-2.5 rounded-md pl-6 pr-2 text-left text-[13px] transition-colors ${
       selected
         ? 'bg-brand-blue-primary/10 font-semibold text-brand-blue-primary'
