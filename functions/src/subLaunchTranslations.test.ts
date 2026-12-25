@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  estimateReadAloudPartCount,
   keyTranslationsOf,
+  readAloudManifestReserve,
   lenientLocalesFor,
   localizedQuestion,
   servedByteLength,
@@ -37,6 +39,9 @@ describe('keyTranslationsOf', () => {
   it('reads nothing from a key without translations', () => {
     expect(keyTranslationsOf(undefined)).toEqual({});
     expect(keyTranslationsOf([])).toEqual({});
+    expect(
+      keyTranslationsOf({ es: { questions: [{ text: 'Hola' }] } })
+    ).toEqual({});
   });
 });
 
@@ -202,6 +207,38 @@ describe('servedTranslations', () => {
       budget: 1,
     });
     expect(served?.quizTitleLocalized).toEqual({ es: 'Células' });
+  });
+
+  it('makes room for the read-aloud manifest before keeping a language', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const parts = estimateReadAloudPartCount(fullQuestions);
+    const base = {
+      fullQuestions,
+      translations,
+      keyQuestions,
+      studentsByLocale: { es: 3, fr: 1 },
+      quizLanguage: undefined,
+      sessionBytes: () => 0,
+      budget: readAloudManifestReserve(parts, 1),
+    };
+    expect(
+      servedTranslations({ ...base, readAloudPlanned: true })
+        ?.quizTitleLocalized
+    ).toEqual({ es: 'Células' });
+    expect(
+      servedTranslations({ ...base, readAloudPlanned: false })
+        ?.quizTitleLocalized
+    ).toEqual({ es: 'Células', fr: 'Cellules' });
+  });
+
+  it('counts a part for each prompt and each answer label', () => {
+    expect(
+      estimateReadAloudPartCount([
+        { id: 'a', choices: ['x', 'y'] },
+        { id: 'b', matchingLeft: ['1'], matchingRight: ['2', '3'] },
+      ])
+    ).toBe(7);
+    expect(readAloudManifestReserve(7, 2)).toBe(7 * 260 * 3);
   });
 
   it('serves nothing when no requested language has a translation', () => {

@@ -1736,9 +1736,11 @@ export async function handleLaunchSubAssignment(
   const translatable =
     bankSlots.length === 0 && Object.keys(keyTranslations).length > 0;
   const applyTranslations = async (
-    studentsByLocale: Record<string, number>
+    studentsByLocale: Record<string, number>,
+    readAloudPlanned: boolean
   ): Promise<void> => {
     const served = servedTranslations({
+      readAloudPlanned,
       fullQuestions: translatedQuestions,
       translations: keyTranslations,
       keyQuestions: keyQuiz.questions,

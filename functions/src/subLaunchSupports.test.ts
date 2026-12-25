@@ -422,10 +422,12 @@ describe('carryQuizSupports', () => {
       }),
     });
     const order: string[] = [];
-    const applyTranslations = vi.fn((counts: Record<string, number>) => {
-      order.push(`translate ${JSON.stringify(counts)}`);
-      return Promise.resolve();
-    });
+    const applyTranslations = vi.fn(
+      (counts: Record<string, number>, readAloudPlanned: boolean) => {
+        order.push(`translate ${JSON.stringify(counts)} ${readAloudPlanned}`);
+        return Promise.resolve();
+      }
+    );
     const deps = makeDeps({
       prepareReadAloud: vi.fn(() => {
         order.push('read-aloud');
@@ -439,7 +441,7 @@ describe('carryQuizSupports', () => {
       deps
     );
 
-    expect(order).toEqual(['translate {"es":1}', 'read-aloud']);
+    expect(order).toEqual(['translate {"es":1} true', 'read-aloud']);
   });
 
   it('skips translations when no carried student has a language', async () => {

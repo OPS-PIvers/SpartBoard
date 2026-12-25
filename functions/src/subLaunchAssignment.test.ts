@@ -2724,10 +2724,13 @@ describe('translated questions on a sub launch', () => {
     async (
       _db: unknown,
       args: {
-        applyTranslations?: (counts: Record<string, number>) => Promise<void>;
+        applyTranslations?: (
+          counts: Record<string, number>,
+          readAloudPlanned: boolean
+        ) => Promise<void>;
       }
     ) => {
-      await args.applyTranslations?.(studentsByLocale);
+      await args.applyTranslations?.(studentsByLocale, false);
     };
 
   it('writes the session in English before any student’s language is known', async () => {

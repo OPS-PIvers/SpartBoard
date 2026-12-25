@@ -88,7 +88,8 @@ export function keyTranslationsOf(raw: unknown): KeyTranslations {
     if (!locale || locale.length > MAX_LOCALE_LENGTH) continue;
     if (!value || typeof value !== 'object') continue;
     const { title, questions } = value as Record<string, unknown>;
-    if (!questions || typeof questions !== 'object') continue;
+    if (!questions || typeof questions !== 'object' || Array.isArray(questions))
+      continue;
     const picked: Record<string, QuestionStrings> = {};
     for (const [id, entry] of Object.entries(questions)) {
       const strings = questionStrings(entry);
@@ -294,6 +295,44 @@ export function lenientLocalesFor(
 
 export const SESSION_DOC_BYTE_BUDGET = 900_000;
 
+export const READ_ALOUD_MANIFEST_BYTES_PER_PART = 260;
+
+const PART_LIST_KEYS = [
+  'choices',
+  'matchingLeft',
+  'matchingRight',
+  'orderingItems',
+  'categories',
+  'categoryCards',
+] as const;
+
+export function estimateReadAloudPartCount(
+  questions: readonly Record<string, unknown>[]
+): number {
+  return questions.reduce(
+    (total, q) =>
+      total +
+      1 +
+      PART_LIST_KEYS.reduce(
+        (sum, key) =>
+          sum + (Array.isArray(q[key]) ? (q[key] as unknown[]).length : 0),
+        0
+      ),
+    0
+  );
+}
+
+export function readAloudManifestReserve(
+  partCount: number,
+  localeCount: number
+): number {
+  return (
+    partCount *
+    READ_ALOUD_MANIFEST_BYTES_PER_PART *
+    (1 + Math.max(0, localeCount))
+  );
+}
+
 export const servedByteLength = (value: unknown): number =>
   Buffer.byteLength(JSON.stringify(value ?? null), 'utf8');
 
@@ -304,8 +343,12 @@ export function servedTranslations(args: {
   studentsByLocale: Record<string, number>;
   quizLanguage: string | undefined;
   sessionBytes: (served: ServedTranslations) => number;
+  readAloudPlanned?: boolean;
   budget?: number;
 }): ServedTranslations | null {
+  const partCount = args.readAloudPlanned
+    ? estimateReadAloudPartCount(args.fullQuestions)
+    : 0;
   const keyQuestions = Array.isArray(args.keyQuestions)
     ? (args.keyQuestions as { id?: unknown; type?: unknown }[])
     : [];
@@ -327,7 +370,8 @@ export function servedTranslations(args: {
       kept,
       args.quizLanguage
     );
-    if (args.sessionBytes(served) <= budget) break;
+    const reserve = readAloudManifestReserve(partCount, kept.size);
+    if (args.sessionBytes(served) + reserve <= budget) break;
     kept.delete(locale);
     dropped.push(locale);
   }
