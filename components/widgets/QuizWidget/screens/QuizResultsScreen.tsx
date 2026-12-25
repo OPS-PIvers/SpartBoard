@@ -1,12 +1,7 @@
 import { resultsClassName } from '@/components/common/library/assigned/resultsClass';
 import React from 'react';
 import { QuizResults } from '../components/QuizResults';
-import {
-  QuizAssignmentSettings,
-  QuizPublishDialogs,
-  QuizSharePlcResultsDialog,
-} from './QuizSharedDialogs';
-import { QuizAssignmentPageBar } from './QuizAssignmentPageBar';
+import { QuizPublishDialogs } from './QuizSharedDialogs';
 import type { QuizData } from '@/types';
 import type { QuizWidgetController } from '../controller/useQuizWidgetController';
 
@@ -14,7 +9,7 @@ export const QuizResultsScreen: React.FC<{
   controller: QuizWidgetController;
   quiz: QuizData;
 }> = ({ controller, quiz }) => {
-  const { config, isReview, user, backToLibrary, pageFor } = controller;
+  const { config, isReview, user, backToLibrary } = controller;
 
   const { paperSheets, printedVersionsOn } = controller.paperGates;
 
@@ -26,7 +21,6 @@ export const QuizResultsScreen: React.FC<{
     hideResultsForStudents,
     clearResultsOverride,
   } = controller.assignmentsApi;
-  const { editingAssignment } = controller.settings;
   const {
     session: liveSession,
     responses,
@@ -45,12 +39,6 @@ export const QuizResultsScreen: React.FC<{
 
   const { resultsActions } = controller.actions;
 
-  const assignmentSettingsModal = editingAssignment ? (
-    <QuizAssignmentSettings
-      controller={controller}
-      target={editingAssignment}
-    />
-  ) : null;
   const activeAssignmentId = config.activeAssignmentId;
   const activeAssignment = activeAssignmentId
     ? assignments.find((a) => a.id === activeAssignmentId)
@@ -81,15 +69,6 @@ export const QuizResultsScreen: React.FC<{
         responses={responses}
         config={config}
         onBack={backToLibrary}
-        pageViews={
-          pageFor ? (
-            <QuizAssignmentPageBar
-              controller={controller}
-              pageFor={pageFor}
-              current="results"
-            />
-          ) : undefined
-        }
         {...gradeFlow.results}
         tabWarningsEnabled={liveSession?.tabWarningsEnabled ?? true}
         session={liveSession}
@@ -166,8 +145,6 @@ export const QuizResultsScreen: React.FC<{
         }
       />
       <QuizPublishDialogs controller={controller} />
-      {pageFor && <QuizSharePlcResultsDialog controller={controller} />}
-      {pageFor && assignmentSettingsModal}
     </>
   );
 };

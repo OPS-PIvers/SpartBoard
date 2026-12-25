@@ -33223,22 +33223,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-shell.assigned-view",
-    "label": "Quiz or Class switch on the Assigned tab",
-    "scope": "field",
-    "key_pattern": "[a-z-]+#(quiz|class)",
-    "key_hint": "quiz#class is Class on the Quiz widget Assigned tab",
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "library-shell.assigned-rail-item",
-    "label": "A quiz or class in the list on the left of the Assigned tab",
+    "id": "library-shell.assigned-open-page",
+    "label": "Assignment on the Assigned tab; opens its classes",
     "scope": "field",
     "row_wildcard": true,
     "routes": [
@@ -33250,8 +33236,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-shell.assigned-settings",
-    "label": "Details card under an assignment title on the Assigned tab",
+    "id": "library-shell.assigned-back",
+    "label": "Back button on an assignment in the Assigned tab",
     "scope": "board",
     "routes": [
       {
@@ -33262,20 +33248,70 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-shell.assigned-rail-select",
-    "label": "Quiz or class picker on a narrow Assigned tab",
+    "id": "library-shell.assigned-see-results",
+    "label": "Results item in an assignment’s More actions menu",
     "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "library.shell",
         "kind": "shared",
         "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-schedule-students",
+    "label": "Schedule item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-pause-class",
+    "label": "Pause item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.monitor-class-close",
+    "label": "Close button for the picked class in a monitor",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
       }
     ]
   },
   {
     "id": "library-shell.assigned-class-main",
-    "label": "Monitor, Results or Grade button on one class of an assignment",
+    "label": "Monitor, Grade or Publish scores button on an assignment",
     "scope": "field",
     "persists": true,
     "row_wildcard": true,
@@ -33289,7 +33325,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-class-start",
-    "label": "Open, Pause, Resume or Reopen button on one class of an assignment",
+    "label": "Open or Resume button on one class of an assignment",
     "scope": "field",
     "persists": true,
     "row_wildcard": true,
@@ -33303,10 +33339,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-class-close",
-    "label": "Close button on one open class of an assignment",
-    "scope": "field",
+    "label": "Close item in an assignment’s More actions menu",
+    "scope": "board",
+    "panel": true,
     "persists": true,
-    "row_wildcard": true,
     "routes": [
       {
         "surface": "library.shell",
@@ -33356,46 +33392,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "widget-on-stage"
         ]
-      }
-    ]
-  },
-  {
-    "id": "assignment-page.view",
-    "label": "Students or Results switch on an assignment page",
-    "scope": "field",
-    "key_pattern": "[a-zA-Z-]+#(students|results)",
-    "key_hint": "quiz#results is Results on a quiz assignment page",
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "assignment-page.menu",
-    "label": "More actions menu on an assignment page",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "assignment-page.menu-item",
-    "label": "Item inside the More actions menu on an assignment page",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
       }
     ]
   },
@@ -76741,6 +76737,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Edit classes item in an In Progress assignment row menu",
     "scope": "widget type",
     "panel": true,
+    "keys": [
+      "guided-learning",
+      "miniApp",
+      "video-activity"
+    ],
     "routes": [
       {
         "surface": "guidedLearning.face",
@@ -76765,11 +76766,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "widget-on-stage"
         ]
-      },
-      {
-        "surface": "library.shell",
-        "kind": "shared",
-        "path": []
       },
       {
         "surface": "library.video-activity",

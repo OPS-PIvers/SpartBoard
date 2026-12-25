@@ -1,3 +1,6 @@
+import { MonitorClose } from '@/components/common/library/assigned/MonitorClose';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { MINI_APP_CLASS_COLLECTIONS } from './utils/miniAppClassLifecycle';
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
@@ -891,22 +894,34 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
             />
             {!isStudentView && assign.dialog}
             {monitoring && (
-              <MiniAppAssignmentMonitor
-                key={monitoring.assignment.id}
-                assignment={monitoring.assignment}
-                view={monitoring.view}
-                initialClass={monitoring.initialClass}
-                onClose={() => setMonitoring(null)}
-                onView={
-                  canAccessFeature('assignment-page')
-                    ? (view) => setMonitoring({ ...monitoring, view })
-                    : undefined
+              <MonitorClose
+                kind="mini-app"
+                run={
+                  monitoring.assignment.mode === 'view-only'
+                    ? null
+                    : assignments.find((a) => a.id === monitoring.assignment.id)
                 }
-                onMissing={() => {
-                  setMonitoring(null);
-                  addToast("Couldn't open this assignment.", 'error');
-                }}
-              />
+                title={
+                  monitoring.assignment.assignmentName ||
+                  monitoring.assignment.appTitle
+                }
+                accent={LIBRARY_HEADER_ACCENTS.miniApp}
+                collections={MINI_APP_CLASS_COLLECTIONS}
+                lifecycle={classLifecycle}
+                onClosed={() => setMonitoring(null)}
+              >
+                <MiniAppAssignmentMonitor
+                  key={monitoring.assignment.id}
+                  assignment={monitoring.assignment}
+                  view={monitoring.view}
+                  initialClass={monitoring.initialClass}
+                  onClose={() => setMonitoring(null)}
+                  onMissing={() => {
+                    setMonitoring(null);
+                    addToast("Couldn't open this assignment.", 'error');
+                  }}
+                />
+              </MonitorClose>
             )}
             {publishingScores && (
               <PublishScoresModal

@@ -187,10 +187,11 @@ import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { quizNeedsManualGrading } from '@/utils/quizScoreOnSubmit';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import { QuizAssignedTab } from './QuizAssignedTab';
+import { openAssignedPage } from '@/components/common/library/assigned/assignedPlace';
 import { useQuizFolderShare } from './quizFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
-import { libraryLinkText } from '@/components/common/library/assigned';
+import { homeLine } from '@/components/common/library/assigned/assignedHomeModel';
 import { quizExportAction } from '../useQuizExport';
 import {
   deriveAssignedStatus,
@@ -1227,13 +1228,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       }),
       linkNow
     );
-    const allClosed = status.classes.every((c) => c.status === 'closed');
     return {
-      label: libraryLinkText(status, linkNow),
-      open: () =>
-        void (allClosed
-          ? (onArchiveResults ?? noop)(a)
-          : (onArchiveMonitor ?? noop)(a)),
+      label: homeLine(status, linkNow).text,
+      open: () => {
+        openAssignedPage('quiz', a.id);
+        onTabChange?.('active');
+      },
     };
   };
 
