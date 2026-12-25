@@ -112,7 +112,7 @@ export const FlashcardsTestNavDevHarness: React.FC = () => {
           <h1 className="min-w-0 truncate text-lg font-black text-slate-900 sm:text-xl">
             {count > 20
               ? 'OLSp.III U4.2 Vocabulario'
-              : 'Biology: cell structures'}
+              : 'Spanish: places and nature'}
           </h1>
           <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
             Check

@@ -140,8 +140,7 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
             <div
               key={question.id}
               id={`flashcard-test-${question.id}`}
-              className="flex items-start"
-              style={{ gap: 'min(6px, 1.3cqmin)' }}
+              className="relative"
             >
               {/* no-tour-anchor: student page; live tours run in the teacher app */}
               <button
@@ -164,6 +163,7 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
                 style={{
                   minHeight: 44,
                   padding: 'min(10px, 2.3cqmin) min(12px, 2.7cqmin)',
+                  paddingRight: response ? 'min(40px, 9cqmin)' : undefined,
                   fontSize: textSize(13, 3.4),
                 }}
               >
@@ -204,6 +204,11 @@ export const MatchingBlock: React.FC<MatchingBlockProps> = ({
                   label={t('flashcards.test.matchRemove')}
                   variant={dark ? 'on-dark' : 'muted'}
                   size="sm"
+                  className="absolute"
+                  style={{
+                    top: 'min(8px, 1.8cqmin)',
+                    right: 'min(6px, 1.4cqmin)',
+                  }}
                   onClick={() => {
                     onAnswer(question, '');
                     setSelection(null);
