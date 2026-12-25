@@ -3703,8 +3703,6 @@ describe('index barrel — deployed export set', () => {
     'suggestSupportStaffStudentsV1',
     'listSupportStaffLogV1',
     'supportStaffRosterDeleted',
-    'expireActivityWallShares',
-    'finalizeIdleQuizAttempts',
     'finalizeExpiredQuizAttempts',
     'queueVideoClassTurnIns',
     'queueQuizTurnIns',
