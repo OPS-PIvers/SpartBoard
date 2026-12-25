@@ -559,7 +559,12 @@ export const LearningModuleDevHarness: React.FC = () => {
   const checkedIn = params.get('checked-in')
     ? { workshop: NOW - 3600_000 }
     : {};
-  const held = params.get('held') ? { completesAt: NOW + 12 * 60_000 } : {};
+  const held = params.get('held')
+    ? {
+        completesAt:
+          params.get('held') === 'passed' ? NOW - 60_000 : NOW + 12 * 60_000,
+      }
+    : {};
   const done = params.get('done')
     ? { state: 'completed', completedAt: NOW - 60_000 }
     : {};

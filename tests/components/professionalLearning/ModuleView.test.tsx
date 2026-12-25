@@ -18,7 +18,7 @@ const { completePart, freshStartPart, openModule, watchPartSessions } =
   vi.hoisted(() => ({
     completePart: vi.fn(() => Promise.resolve('in-progress')),
     freshStartPart: vi.fn(() => Promise.resolve(true)),
-    openModule: vi.fn(() => Promise.resolve(true)),
+    openModule: vi.fn(() => Promise.resolve('in-progress')),
     watchPartSessions: vi.fn(
       (_id: string, onChange: (m: Map<string, unknown>) => void) => {
         onChange(
@@ -104,6 +104,28 @@ describe('ModuleView', () => {
       )
     ).toBeTruthy();
     expect(screen.queryByText('You finished this module')).toBeNull();
+  });
+
+  it('keeps the waiting message once the countdown reaches zero', () => {
+    render(
+      <ModuleView
+        module={{ ...module, minMinutes: 30 }}
+        progress={parseProgress('m1', {
+          parts: { read: { at: 5 }, think: { at: 6 } },
+          completesAt: 10,
+        })}
+        dueAt={null}
+        now={20}
+        onClose={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(
+        'This module has a minimum time of 30 minutes. Open this module again to finish.'
+      )
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Continue/ })).toBeTruthy();
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
   });
 
   it('tells the server the module opened so its time on task starts', () => {

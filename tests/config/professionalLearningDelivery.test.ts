@@ -596,5 +596,6 @@ describe('parseProgress completesAt', () => {
   it('reads when a held module may complete', () => {
     expect(parseProgress('m1', { completesAt: 5 }).completesAt).toBe(5);
     expect(parseProgress('m1', {}).completesAt).toBeUndefined();
+    expect(parseProgress('m1', { openedAt: 3 }).openedAt).toBe(3);
   });
 });

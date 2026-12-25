@@ -22,6 +22,7 @@ import {
   failedAttempt,
   currentCycle,
   dueCompletion,
+  heldUntil,
   openedCycle,
   readProgress,
   completionDocs,
@@ -333,6 +334,11 @@ export async function openModule(
     if (due) {
       writeProgress(db, tx, ref, moduleData, due, who);
       return { opened: false, finished: true, state: due.state };
+    }
+    const moved = heldUntil(module, current, now);
+    if (moved) {
+      tx.set(ref, moved);
+      return { opened: false, finished: false, state: moved.state };
     }
     const next = openedCycle(module, stored, scope.repeats, now, {
       moduleId,

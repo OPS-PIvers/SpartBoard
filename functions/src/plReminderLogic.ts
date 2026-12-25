@@ -1,5 +1,6 @@
 import {
   currentCycle,
+  isHeld,
   renewsAt,
   type PlAssignment,
   type PlProgress,
@@ -56,7 +57,7 @@ export function cycleDue(
     .filter((at) => at <= now);
   const started =
     progress?.state === 'in-progress'
-      ? [Math.max(from, progress.startedAt)]
+      ? [Math.max(from, progress.openedAt ?? progress.startedAt)]
       : [];
   const opened = [...reopened, ...started];
   return opened.length > 0 && row.createdAt > Math.min(...opened)
@@ -72,7 +73,8 @@ function openItem(
   now: number
 ): PlOpenItem | null {
   const repeats = rows.flatMap((r) => (r.a.repeat ? [r.a.repeat] : []));
-  if (currentCycle(progress, repeats, now)?.state === 'completed') return null;
+  const current = currentCycle(progress, repeats, now);
+  if (current?.state === 'completed' || isHeld(current)) return null;
   let best: PlOpenItem | null = null;
   for (const row of rows) {
     const cycle = cycleDue(row, progress, now, repeats);

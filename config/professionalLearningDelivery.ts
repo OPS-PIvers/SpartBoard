@@ -93,7 +93,7 @@ export function learnerCycle(
   const reopened = rows.flatMap((a) => lapsedAt(a) ?? []);
   const started =
     from && progress?.state === 'in-progress'
-      ? [Math.max(from, progress.startedAt)]
+      ? [Math.max(from, progress.openedAt ?? progress.startedAt)]
       : [];
   const opened = [...reopened, ...started];
   const openedSince = (createdAt: number) =>
@@ -168,6 +168,7 @@ export interface LearningProgress {
   checkedIn?: Record<string, number>;
   attempts?: Record<string, PartAttempts>;
   cycleFrom?: number;
+  openedAt?: number;
   completesAt?: number;
   startedAt: number;
   completedAt: number | null;
@@ -283,6 +284,7 @@ export function parseProgress(
     checkedIn,
     attempts,
     ...(typeof d.cycleFrom === 'number' ? { cycleFrom: d.cycleFrom } : {}),
+    ...(typeof d.openedAt === 'number' ? { openedAt: d.openedAt } : {}),
     ...(typeof d.completesAt === 'number'
       ? { completesAt: d.completesAt }
       : {}),

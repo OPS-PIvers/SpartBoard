@@ -480,6 +480,52 @@ describe('a module with a minimum time', () => {
     expect(records(docs)).toHaveLength(1);
   });
 
+  it('dates a completion on a late reopen from when the minimum passed', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    await recordPart(db, who, 'm1', 'read', '');
+    await recordPart(db, who, 'm1', 'quiz', '');
+    const p = docs[progressPath];
+    const shift = 5 * DAY;
+    docs[progressPath] = {
+      ...p,
+      openedAt: Number(p.openedAt) - shift,
+      completesAt: Number(p.completesAt) - shift,
+      parts: {
+        read: { at: Number(p.openedAt) - shift + MIN },
+        quiz: { at: Number(p.openedAt) - shift + 2 * MIN, score: 90 },
+      },
+    };
+    const due = Number(p.completesAt) - shift;
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      state: 'completed',
+    });
+    expect(docs[progressPath].completedAt).toBe(due);
+    const record = docs[records(docs)[0]];
+    expect(record.completedAt).toBe(due);
+    const code = String(record.certificateCode);
+    expect(docs[`pl_certificates/${code}`].completedAt).toBe(due);
+  });
+
+  it('moves the wait when the author changes the minimum after the hold', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    await recordPart(db, who, 'm1', 'read', '');
+    await recordPart(db, who, 'm1', 'quiz', '');
+    const openedAt = Number(docs[progressPath].openedAt);
+    docs['pl_modules/m1'].minMinutes = 45;
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      state: 'in-progress',
+    });
+    expect(docs[progressPath].completesAt).toBe(openedAt + 45 * MIN);
+    docs['pl_modules/m1'].minMinutes = 0;
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      state: 'completed',
+    });
+  });
+
   it('measures from the first Part when the module was never opened', async () => {
     const { db, docs } = setup();
     await recordPart(db, who, 'm1', 'read', '');

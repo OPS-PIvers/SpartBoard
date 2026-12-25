@@ -301,6 +301,26 @@ const kept = (prior: PlProgress | null) => ({
   ...(prior?.openedAt !== undefined ? { openedAt: prior.openedAt } : {}),
 });
 
+export const isHeld = (progress: PlProgress | null): boolean =>
+  progress?.state === 'in-progress' && progress.completesAt !== undefined;
+
+export function heldUntil(
+  module: PlModule,
+  prior: PlProgress | null,
+  now: number
+): PlProgress | null {
+  if (!prior || !isHeld(prior)) return null;
+  if (!module.parts.every((p) => prior.parts[p.id])) {
+    const rest: PlProgress = { ...prior, updatedAt: now };
+    delete rest.completesAt;
+    return rest;
+  }
+  const completesAt = completesAtOf(module, prior, now);
+  return completesAt === prior.completesAt
+    ? null
+    : { ...prior, completesAt, updatedAt: now };
+}
+
 export function dueCompletion(
   module: PlModule,
   prior: PlProgress | null,
@@ -318,13 +338,17 @@ export function dueCompletion(
   }
   const rest: PlProgress = { ...prior };
   delete rest.completesAt;
+  const lastPart = Math.max(...Object.values(prior.parts).map((p) => p.at));
   return {
     ...rest,
     moduleVersion: module.version,
     state: 'completed',
     startedAt: prior.startedAt || now,
     updatedAt: now,
-    completedAt: now,
+    completedAt: Math.min(
+      now,
+      Math.max(completesAtOf(module, prior, now), lastPart)
+    ),
   };
 }
 
