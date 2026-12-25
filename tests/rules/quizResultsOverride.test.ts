@@ -300,6 +300,17 @@ describe('quiz response retake — the published key stays behind (#5811)', () =
     await assertFails(updateDoc(doc(asAnonStudent(), RESPONSE_PATH), retake));
   });
 
+  it('a retake that leaves the key only in the override is REJECTED', async () => {
+    await seedResponse({
+      completedAttempts: 1,
+      resultsOverride: {
+        ...shownOverride,
+        revealedExplanations: { q1: 'Because' },
+      },
+    });
+    await assertFails(updateDoc(doc(asAnonStudent(), RESPONSE_PATH), retake));
+  });
+
   it('a retake that writes revealedAnswers onto a doc with none is REJECTED', async () => {
     await seedResponse({ completedAttempts: 1 });
     await assertFails(
