@@ -18,6 +18,6 @@ export const writeStored = (key: string, value: string) => {
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    /* private mode */
+    return;
   }
 };
