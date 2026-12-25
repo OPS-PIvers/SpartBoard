@@ -222,6 +222,22 @@ vi.mock('@/hooks/useCollections', () => ({
   }),
 }));
 
+const notebookImport = vi.hoisted(() => ({
+  importNotebookFile: vi.fn(),
+  loadingOptionalChunk: [] as boolean[],
+}));
+vi.mock('@/utils/notebookImport', async () => {
+  const { isLoadingOptionalChunk } = await import('@/utils/chunkLoadError');
+  notebookImport.loadingOptionalChunk.push(isLoadingOptionalChunk());
+  return {
+    importNotebookFile: notebookImport.importNotebookFile,
+    formatImportSummary: () => 'Imported 2 pages.',
+  };
+});
+vi.mock('@/utils/notebookUpload', () => ({
+  uploadParsedNotebook: vi.fn().mockResolvedValue({ id: 'nb-1' }),
+}));
+
 const mockUploadAndRegisterPdf = vi.fn();
 vi.mock('@/hooks/useStorage', () => ({
   MAX_PDF_SIZE_BYTES: 50 * 1024 * 1024,
@@ -974,6 +990,51 @@ describe('DashboardView Gestures & Navigation', () => {
         expect.objectContaining({ x: 206, y: 67, w: 600, h: 750 })
       )
     );
+  });
+
+  const dropNotebook = () => {
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { uid: 'teacher-1' },
+      canAccessFeature: vi.fn((id: string) => id !== 'universal-import'),
+      canAccessWidget: vi.fn().mockReturnValue(true),
+      featurePermissions: [],
+      selectedBuildings: [],
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const drop = Object.assign(
+      new Event('drop', { bubbles: true, cancelable: true }),
+      {
+        clientX: 500,
+        clientY: 500,
+        dataTransfer: {
+          files: [new File(['x'], 'lesson.notebook')],
+          getData: vi.fn(() => ''),
+        },
+      }
+    );
+    fireEvent(dashboardRoot, drop);
+    return drop;
+  };
+
+  it('places a dropped notebook, loading its reader without a page reload', async () => {
+    notebookImport.importNotebookFile.mockResolvedValue({
+      parsed: { pages: [] },
+      summary: {},
+    });
+
+    expect(dropNotebook().defaultPrevented).toBe(true);
+
+    await waitFor(() =>
+      expect(mockAddWidget).toHaveBeenCalledWith(
+        'smartNotebook',
+        expect.objectContaining({
+          config: expect.objectContaining({ activeNotebookId: 'nb-1' }),
+        })
+      )
+    );
+    expect(notebookImport.loadingOptionalChunk).toEqual([true]);
   });
 
   it('opens Import at the drop point instead of placing a PDF when universal-import is on', () => {

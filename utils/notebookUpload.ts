@@ -1,7 +1,7 @@
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { NotebookItem } from '@/types';
-import { ParsedNotebook } from './notebookParser';
+import type { ParsedNotebook } from './notebookParser';
 
 export interface NotebookStorage {
   uploadFile: (path: string, file: File) => Promise<string>;
