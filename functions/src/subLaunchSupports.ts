@@ -185,6 +185,20 @@ export interface CarryQuizSupportsArgs {
   readAloudAll: boolean;
   readAloudOn: boolean;
   now: number;
+  applyTranslations?: (
+    studentsByLocale: Record<string, number>
+  ) => Promise<void>;
+}
+
+export function studentsByLocaleOf(
+  carried: readonly CarriedSupport[]
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const s of carried) {
+    const locale = s.override.language;
+    if (locale) out[locale] = (out[locale] ?? 0) + 1;
+  }
+  return out;
 }
 
 export interface CarryQuizSupportsDeps {
@@ -209,6 +223,7 @@ export async function carryQuizSupports(
     deps.isLive
   );
   let carried = 0;
+  const fannedSupports: CarriedSupport[] = [];
   if (supports.length > 0) {
     const { fanStandingOverride } =
       await import('./supportStaff/accommodations');
@@ -240,9 +255,20 @@ export async function carryQuizSupports(
         });
         return false;
       });
-      if (fanned) carried += 1;
+      if (fanned) {
+        carried += 1;
+        fannedSupports.push(s);
+      }
     }
   }
+  const studentsByLocale = studentsByLocaleOf(fannedSupports);
+  if (args.applyTranslations && Object.keys(studentsByLocale).length > 0)
+    await args.applyTranslations(studentsByLocale).catch((err: unknown) => {
+      console.error('[subLaunch] translations were not carried', {
+        sessionId: args.sessionId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    });
   const wantsReadAloud =
     args.readAloudOn &&
     (args.readAloudAll || supports.some((s) => s.override.readAloud === true));

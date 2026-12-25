@@ -9026,7 +9026,13 @@ export type SubShareQuizView = Pick<
   sessionSections?: QuizSessionSection[];
   sessionBankSlots?: QuizSessionBankSlot[];
   resolvedDriveFileId?: string;
+  translations?: Record<string, SubShareQuizTranslation>;
 };
+
+export interface SubShareQuizTranslation {
+  title?: string;
+  questions: Record<string, Omit<QuestionTranslation, 'rubricSnapshot'>>;
+}
 
 export interface SubShareQuizPayload {
   quiz: SubShareQuizView;

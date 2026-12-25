@@ -424,6 +424,8 @@ export const useSharedCollection = () => {
               },
               saveDriveSnapshot: (quiz: QuizData): Promise<string> =>
                 quizDrive.saveQuiz(assignSnapshotOf(quiz, Date.now())),
+              loadTranslation: (fileId: string) =>
+                quizDrive.loadTranslation(fileId),
               loadVideoActivity: async (
                 fileId: string
               ): Promise<VideoActivityData> => {
