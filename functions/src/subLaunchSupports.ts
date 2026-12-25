@@ -116,7 +116,7 @@ export interface RosterStandingSupport {
   sid: string;
   rosterId: string;
   classId: string;
-  override: { readAloud?: true; language?: string };
+  override: { readAloud?: boolean; language?: string };
 }
 
 function standingFields(
@@ -125,7 +125,7 @@ function standingFields(
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const out: RosterStandingSupport['override'] = {};
-  if (r.readAloud === true) out.readAloud = true;
+  if (typeof r.readAloud === 'boolean') out.readAloud = r.readAloud;
   if (
     typeof r.language === 'string' &&
     r.language.length > 0 &&

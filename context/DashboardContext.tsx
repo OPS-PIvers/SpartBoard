@@ -1714,6 +1714,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const {
     rosters,
+    fileOverridesFor,
     viewerRosterId,
     addRoster,
     updateRoster,
@@ -5181,6 +5182,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         rosterSupports: subShareRosterSupports(
           rosters,
           subEmails.length > 0 ? (input.sharedRosters ?? []) : [],
+          fileOverridesFor,
           Date.now()
         ),
         onMiniAppsTooLarge: warnMiniAppsTooLarge,
@@ -5245,6 +5247,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       addToast,
       warnMiniAppsTooLarge,
       rosters,
+      fileOverridesFor,
     ]
   );
 
@@ -5294,6 +5297,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                 rosterSupports: subShareRosterSupports(
                   rosters,
                   input.sharedRosters,
+                  fileOverridesFor,
                   Date.now()
                 ),
               }
@@ -5354,6 +5358,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       addToast,
       warnMiniAppsTooLarge,
       rosters,
+      fileOverridesFor,
     ]
   );
 

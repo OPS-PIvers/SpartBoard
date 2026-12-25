@@ -291,7 +291,7 @@ describe('rosterStandingSupportsOf', () => {
         byRosterId: {
           [ROSTER]: {
             'stu-1': { readAloud: true, language: 'es', timeMultiplier: 2 },
-            'stu-2': { readAloud: false },
+            'stu-2': { readAloud: 'yes' },
             'stu-3': { language: 'x'.repeat(36) },
           },
           'roster-9': { 'stu-9': { readAloud: true } },
@@ -468,6 +468,35 @@ describe('loadCarriedSupports with class list supports', () => {
         override: { readAloud: true, language: 'es' },
       },
     ]);
+  });
+
+  it('lets the class list turn off read-aloud that support staff set wide', async () => {
+    const { db } = stubDb([grant()], {
+      [supportAccommodationsId('stu-1', null)]: set({
+        readAloud: true,
+        language: 'es',
+      }),
+    });
+    const out = await loadCarriedSupports(
+      db,
+      HOST,
+      [CLASS],
+      [ROSTER],
+      NOW,
+      true,
+      live,
+      [fromRoster('stu-1', { readAloud: false })]
+    );
+    expect(out[0].override).toEqual({ language: 'es' });
+  });
+
+  it('carries nothing for a class list row that only turns read-aloud off', async () => {
+    const { db } = stubDb([], {});
+    expect(
+      await loadCarriedSupports(db, HOST, [CLASS], [ROSTER], NOW, true, live, [
+        fromRoster('stu-7', { readAloud: false }),
+      ])
+    ).toEqual([]);
   });
 
   it('ignores the class list once support staff carried it in', async () => {

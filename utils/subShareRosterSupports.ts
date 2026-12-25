@@ -1,11 +1,15 @@
-import type { ClassRoster, SubstituteShareRoster } from '@/types';
+import type {
+  ClassRoster,
+  StudentOverride,
+  SubstituteShareRoster,
+} from '@/types';
 import { resolveStudentTargetRef } from '@/utils/studentTargetRef';
 
 export const ROSTER_SUPPORTS_KEY_ID = 'roster_supports';
 const MAX_LANGUAGE_LENGTH = 35;
 
 export interface SubShareStandingSupport {
-  readAloud?: true;
+  readAloud?: boolean;
   language?: string;
 }
 
@@ -29,19 +33,23 @@ function supportKey(
 export function subShareRosterSupports(
   rosters: readonly ClassRoster[],
   shared: readonly SubstituteShareRoster[],
+  fileOverridesFor: (
+    rosterId: string
+  ) => Record<string, StudentOverride> | undefined,
   bundledAt: number
-): SubShareRosterSupportsDoc | null {
-  const sharedIds = new Set(shared.map((r) => r.id));
+): SubShareRosterSupportsDoc | null | undefined {
   const byRosterId: SubShareRosterSupportsDoc['byRosterId'] = {};
-  for (const roster of rosters) {
-    if (!sharedIds.has(roster.id)) continue;
-    const standing = roster.defaultOverridesByStudentId ?? {};
+  for (const { id } of shared) {
+    const roster = rosters.find((r) => r.id === id);
+    if (!roster || roster.loadError) return undefined;
+    const standing = fileOverridesFor(id) ?? {};
     const students: Record<string, SubShareStandingSupport> = {};
     for (const student of roster.students) {
       const override = standing[student.id];
       if (!override) continue;
       const support: SubShareStandingSupport = {};
-      if (override.readAloud === true) support.readAloud = true;
+      if (typeof override.readAloud === 'boolean')
+        support.readAloud = override.readAloud;
       if (
         typeof override.language === 'string' &&
         override.language.length > 0 &&
