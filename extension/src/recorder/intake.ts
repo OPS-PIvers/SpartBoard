@@ -9,6 +9,7 @@ import {
 
 const JOBS_KEY = 'recorder.jobs';
 const SAVED_KEY = 'recorder.saved';
+const DONE_KEY = 'recorder.done';
 const INTAKE_PATH = '/web-tour-intake';
 const BATCH = 10;
 
@@ -36,6 +37,10 @@ const readJobs = async (): Promise<IntakeJob[]> => {
   return Array.isArray(got) ? (got as IntakeJob[]) : [];
 };
 const writeJobs = (jobs: IntakeJob[]) => session().set({ [JOBS_KEY]: jobs });
+
+const readDone = async (): Promise<Record<string, string>> =>
+  ((await session().get(DONE_KEY))[DONE_KEY] as
+    Record<string, string> | undefined) ?? {};
 
 let jobsChain: Promise<unknown> = Promise.resolve();
 const withJobs = <T>(fn: () => Promise<T>): Promise<T> => {
@@ -168,6 +173,7 @@ export function createIntake(origins: readonly string[], notify: () => void) {
               await writeJobs(jobs.filter((j) => j.steps.length > 0));
               if (job.steps.length === 0 && setId) {
                 await session().set({
+                  [DONE_KEY]: { ...(await readDone()), [job.jobId]: setId },
                   [SAVED_KEY]: { setId, title: job.title, origin: portOrigin },
                 });
                 await closeOpenedTab();
@@ -223,10 +229,12 @@ export function createIntake(origins: readonly string[], notify: () => void) {
         const existing = jobId
           ? jobs.find((j) => j.jobId === jobId)
           : undefined;
-        if (jobId && !existing) return null;
-        const job = existing ?? {
-          jobId: crypto.randomUUID(),
-          target,
+        const doneSetId =
+          jobId && !existing ? (await readDone())[jobId] : undefined;
+        if (jobId && !existing && !doneSetId) return null;
+        const job: IntakeJob = existing ?? {
+          jobId: jobId ?? crypto.randomUUID(),
+          target: doneSetId ? { kind: 'append', setId: doneSetId } : target,
           title,
           steps: [],
         };

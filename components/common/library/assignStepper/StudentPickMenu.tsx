@@ -106,12 +106,12 @@ const ClassStudentRow: React.FC<{
         )}
       </span>
       <div
+        {...anchor}
         ref={rootRef}
         className="relative w-44 shrink-0"
         onKeyDown={onKeyDown}
       >
         <button
-          {...anchor}
           ref={triggerRef}
           type="button"
           onClick={() => (open ? close() : setOpen(true))}

@@ -210,6 +210,21 @@ describe('usePublicLinkControls', () => {
     );
   });
 
+  it('says nothing about a live link while the published copy loads', () => {
+    store.record = {
+      token: 'a'.repeat(32),
+      fingerprint: pictureFingerprint(webTour()) ?? '',
+      kind: 'web',
+      confirmedBy: 'admin@school.org',
+      confirmedAt: 1,
+      pictures: {},
+    };
+    renderWith(undefined);
+    act(() => store.listeners.forEach((cb) => cb(store.record)));
+    expect(screen.getByTestId('note')).toBeEmptyDOMElement();
+    expect(screen.queryByTestId('public-link-paused')).toBeNull();
+  });
+
   it('needs a published tour first', () => {
     renderWith(null);
     expect(toggle()).toBeDisabled();

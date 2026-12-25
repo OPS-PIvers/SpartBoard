@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { StudentPickMenu } from './StudentPickMenu';
+import { tourFieldAttr } from '@/config/tourAnchors';
 import type { AssignClassesValue } from './assignClassesValue';
 import { SAMPLE_ROSTERS } from './assignStepperTestRosters';
 
@@ -162,5 +163,33 @@ describe('StudentPickMenu', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
     expect(latest.studentsByClass.c2).toEqual([ref('e')]);
+  });
+});
+
+describe('StudentPickMenu tour anchors', () => {
+  it('answers both the dialog anchor and the shared trigger anchor', () => {
+    render(
+      <StudentPickMenu
+        rosters={SAMPLE_ROSTERS}
+        value={both}
+        onChange={() => undefined}
+        rowAnchor={(_id, i) =>
+          tourFieldAttr(
+            'writing.stepper-student-menu',
+            'writing',
+            `row-${i + 1}`
+          )
+        }
+      />
+    );
+    const button = screen.getByRole('button', {
+      name: 'Sample 2: All students',
+    });
+    expect(button.getAttribute('data-tour')).toBe('assign-students.trigger');
+    expect(button.getAttribute('data-tour-field')).toBe('row-2');
+    const own = document.querySelector(
+      '[data-tour="writing.stepper-student-menu"][data-tour-widget-type="writing"][data-tour-field="row-2"]'
+    );
+    expect(own?.contains(button)).toBe(true);
   });
 });

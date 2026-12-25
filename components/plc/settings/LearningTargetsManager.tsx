@@ -403,7 +403,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                         size="xs"
                         shape="rounded"
                         {...tourFieldAttr(
-                          'plc-settings.target-restore',
+                          'plc-settings.target-archive',
                           'plc',
                           target.id
                         )}
@@ -462,7 +462,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                       size="xs"
                       shape="rounded"
                       {...tourFieldAttr(
-                        'plc-settings.target-archive',
+                        'plc-settings.target-restore',
                         'plc',
                         target.id
                       )}
