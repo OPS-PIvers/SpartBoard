@@ -12,6 +12,7 @@ import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 export interface PromptAudioTakeLedger {
   recorded: (fileId: string) => void;
   keep: (content: unknown) => void;
+  seen: (content: unknown) => void;
   release: (content: unknown) => string[];
 }
 
@@ -23,6 +24,7 @@ const mentions = (content: unknown): ((id: string) => boolean) => {
 export const createPromptAudioTakeLedger = (): PromptAudioTakeLedger => {
   const unsaved = new Set<string>();
   const kept = new Set<string>();
+  const committed = new Set<string>();
   return {
     recorded: (fileId) => {
       if (!kept.has(fileId)) unsaved.add(fileId);
@@ -33,14 +35,24 @@ export const createPromptAudioTakeLedger = (): PromptAudioTakeLedger => {
       for (const id of [...unsaved]) {
         if (!has(id)) continue;
         unsaved.delete(id);
+        committed.delete(id);
         kept.add(id);
       }
     },
-    release: (content) => {
-      if (unsaved.size === 0) return [];
+    seen: (content) => {
+      const pending = [...unsaved].filter((id) => !committed.has(id));
+      if (pending.length === 0) return;
       const has = mentions(content);
-      const dropped = [...unsaved].filter((id) => !has(id));
-      dropped.forEach((id) => unsaved.delete(id));
+      for (const id of pending) if (has(id)) committed.add(id);
+    },
+    release: (content) => {
+      if (committed.size === 0) return [];
+      const has = mentions(content);
+      const dropped = [...committed].filter((id) => !has(id));
+      dropped.forEach((id) => {
+        unsaved.delete(id);
+        committed.delete(id);
+      });
       return dropped;
     },
   };
@@ -58,6 +70,7 @@ export const usePromptAudioTakeCleanup = (draft: unknown) => {
   const latest = useRef({ draft, driveService });
   useLayoutEffect(() => {
     latest.current = { draft, driveService };
+    ledger.seen(draft);
   });
 
   const deleteDropped = useCallback(
@@ -65,7 +78,7 @@ export const usePromptAudioTakeCleanup = (draft: unknown) => {
       const drive = latest.current.driveService;
       if (!drive) return;
       for (const id of ledger.release(content)) {
-        void drive.deleteFile(id).catch(() => undefined);
+        void drive.trashFile(id).catch(() => undefined);
       }
     },
     [ledger]

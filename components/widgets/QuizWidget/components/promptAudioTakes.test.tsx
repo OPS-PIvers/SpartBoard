@@ -10,8 +10,8 @@ import {
 import { usePromptAudio } from './usePromptAudio';
 import type { PromptAudioTake } from './usePromptAudioRecorder';
 
-const deleteFile = vi.fn<(id: string) => Promise<void>>();
-const drive = { deleteFile };
+const trashFile = vi.fn<(id: string) => Promise<void>>();
+const drive = { trashFile };
 let driveService: typeof drive | null = drive;
 
 vi.mock('@/hooks/useGoogleDrive', () => ({
@@ -41,30 +41,39 @@ const withAudio = (...ids: string[]) => ({
 });
 
 beforeEach(() => {
-  deleteFile.mockReset();
-  deleteFile.mockResolvedValue(undefined);
+  trashFile.mockReset();
+  trashFile.mockResolvedValue(undefined);
   driveService = drive;
   capturedOnTake = null;
 });
 
 describe('createPromptAudioTakeLedger', () => {
-  it('releases only takes that never reached a save', () => {
+  it('releases only committed takes that never reached a save', () => {
     const ledger = createPromptAudioTakeLedger();
     ledger.recorded('take-a');
     ledger.recorded('take-b');
+    ledger.seen(withAudio('take-a', 'take-b'));
     ledger.keep(withAudio('take-a'));
     expect(ledger.release(withAudio())).toEqual(['take-b']);
     expect(ledger.release(withAudio())).toEqual([]);
   });
 
+  it('never releases a take no committed draft has held', () => {
+    const ledger = createPromptAudioTakeLedger();
+    ledger.recorded('take-a');
+    expect(ledger.release(withAudio())).toEqual([]);
+  });
+
   it('never releases an id it did not record', () => {
     const ledger = createPromptAudioTakeLedger();
+    ledger.seen(withAudio('other'));
     expect(ledger.release(withAudio())).toEqual([]);
   });
 
   it('keeps a take the draft still uses elsewhere', () => {
     const ledger = createPromptAudioTakeLedger();
     ledger.recorded('take-a');
+    ledger.seen(withAudio('take-a'));
     expect(ledger.release(withAudio('take-a'))).toEqual([]);
     expect(ledger.release(withAudio())).toEqual(['take-a']);
   });
@@ -74,80 +83,69 @@ describe('createPromptAudioTakeLedger', () => {
     ledger.recorded('take-a');
     ledger.keep(withAudio('take-a'));
     ledger.recorded('take-a');
+    ledger.seen(withAudio('take-a'));
     expect(ledger.release(withAudio())).toEqual([]);
   });
 });
 
+const renderCleanup = () =>
+  renderHook(({ draft }) => usePromptAudioTakeCleanup(draft), {
+    initialProps: { draft: withAudio() },
+  });
+
 describe('usePromptAudioTakeCleanup', () => {
-  it('deletes a replaced take at the first save and spares saved ones', () => {
-    const { result, rerender } = renderHook(
-      ({ draft }) => usePromptAudioTakeCleanup(draft),
-      { initialProps: { draft: withAudio() } }
-    );
-    act(() => {
-      result.current.ledger.recorded('first');
-      result.current.ledger.recorded('second');
-    });
+  it('trashes a replaced take at the next save and spares saved ones', () => {
+    const { result, rerender } = renderCleanup();
+    act(() => result.current.ledger.recorded('first'));
+    rerender({ draft: withAudio('first') });
+    act(() => result.current.ledger.recorded('second'));
     rerender({ draft: withAudio('second') });
     act(() => result.current.saving(withAudio('second')));
-    expect(deleteFile.mock.calls).toEqual([['first']]);
+    expect(trashFile.mock.calls).toEqual([['first']]);
 
     act(() => result.current.ledger.recorded('third'));
     rerender({ draft: withAudio('third') });
     act(() => result.current.saving(withAudio('third')));
-    expect(deleteFile.mock.calls).toEqual([['first']]);
+    expect(trashFile.mock.calls).toEqual([['first']]);
+  });
+
+  it('spares a take recorded while a save runs, before its draft commits', () => {
+    const { result } = renderCleanup();
+    act(() => {
+      result.current.ledger.recorded('T');
+      result.current.saving(withAudio());
+    });
+    expect(trashFile).not.toHaveBeenCalled();
   });
 
   it('keeps a take a duplicated question still holds', () => {
-    const { result, rerender } = renderHook(
-      ({ draft }) => usePromptAudioTakeCleanup(draft),
-      { initialProps: { draft: withAudio() } }
-    );
+    const { result, rerender } = renderCleanup();
     act(() => result.current.ledger.recorded('shared'));
     rerender({ draft: withAudio('shared', 'replacement') });
     act(() => result.current.saving(withAudio('replacement')));
-    expect(deleteFile).not.toHaveBeenCalled();
+    expect(trashFile).not.toHaveBeenCalled();
   });
 
-  it('keeps takes sent to a bank', () => {
-    const { result, rerender } = renderHook(
-      ({ draft }) => usePromptAudioTakeCleanup(draft),
-      { initialProps: { draft: withAudio() } }
-    );
-    act(() => {
-      result.current.ledger.recorded('banked');
-      result.current.ledger.keep([
-        { bankId: 'b1' },
-        withAudio('banked').questions,
-      ]);
-    });
-    rerender({ draft: withAudio() });
-    act(() => result.current.saving(withAudio()));
-    expect(deleteFile).not.toHaveBeenCalled();
-  });
-
-  it('deletes dropped unsaved takes when the editor closes', () => {
-    const { result, rerender, unmount } = renderHook(
-      ({ draft }) => usePromptAudioTakeCleanup(draft),
-      { initialProps: { draft: withAudio() } }
-    );
+  it('trashes dropped unsaved takes when the editor unmounts', () => {
+    const { result, rerender, unmount } = renderCleanup();
     act(() => {
       result.current.ledger.recorded('dropped');
       result.current.ledger.recorded('current');
     });
+    rerender({ draft: withAudio('dropped', 'current') });
     rerender({ draft: withAudio('current') });
     unmount();
-    expect(deleteFile.mock.calls).toEqual([['dropped']]);
+    expect(trashFile.mock.calls).toEqual([['dropped']]);
   });
 
-  it('deletes nothing without Drive', () => {
+  it('trashes nothing without Drive', () => {
     driveService = null;
-    const { result } = renderHook(() => usePromptAudioTakeCleanup(withAudio()));
-    act(() => {
-      result.current.ledger.recorded('dropped');
-      result.current.saving(withAudio());
-    });
-    expect(deleteFile).not.toHaveBeenCalled();
+    const { result, rerender } = renderCleanup();
+    act(() => result.current.ledger.recorded('dropped'));
+    rerender({ draft: withAudio('dropped') });
+    rerender({ draft: withAudio() });
+    act(() => result.current.saving(withAudio()));
+    expect(trashFile).not.toHaveBeenCalled();
   });
 });
 
@@ -157,6 +155,7 @@ describe('usePromptAudio', () => {
     const ledger: PromptAudioTakeLedger = {
       recorded,
       keep: vi.fn(),
+      seen: vi.fn(),
       release: vi.fn(() => []),
     };
     const onChange = vi.fn();
