@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
@@ -39,7 +39,7 @@ export const GENERATORS = [
   ['tests/tourAnchorRoutes.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
 ];
 const GENERATOR_SOURCES =
-  /^(locales\/|docs\/live-tours\/AUTHORING\.md$|pnpm-lock\.yaml$)/;
+  /^(locales\/|docs\/live-tours\/AUTHORING\.md$|pnpm-lock\.yaml$)|tsconfig\.json$/;
 const REGENERATE_PASSES = 3;
 
 const git = (...args) =>
@@ -217,9 +217,26 @@ function run(cmd, env) {
   return r.status === 0;
 }
 
-export function regenerate(step, exec = run) {
+export function installIsStale(root = '.') {
+  const read = (file) => {
+    const path = `${root}/${file}`;
+    return existsSync(path)
+      ? readFileSync(path, 'utf8').replace(/\r\n/g, '\n')
+      : null;
+  };
+  const installed = read('node_modules/.pnpm/lock.yaml');
+  return installed === null || installed !== read('pnpm-lock.yaml');
+}
+
+export function regenerate(step, exec = run, isStale = installIsStale) {
   for (let pass = 0; pass < REGENERATE_PASSES; pass++) {
     if (exec(step.cmd, step.env)) return true;
+    if (isStale()) {
+      console.log(
+        '\nNot rewriting: installed packages differ from pnpm-lock.yaml. Run pnpm run install:all first.'
+      );
+      return false;
+    }
     exec(step.cmd, { ...step.env, ...step.update });
   }
   return exec(step.cmd, step.env);

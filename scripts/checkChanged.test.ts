@@ -1,7 +1,21 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GENERATORS, planChecks, regenerate } from './checkChanged.mjs';
+import {
+  GENERATORS,
+  installIsStale,
+  planChecks,
+  regenerate,
+} from './checkChanged.mjs';
 
 const names = (
   files: string[],
@@ -38,6 +52,7 @@ describe('planChecks', () => {
       'generated files'
     );
     expect(names(['locales/en.json'])).toContain('generated files');
+    expect(names(['tsconfig.json'])).toContain('generated files');
   });
 
   it('type-checks when shared types change', () => {
@@ -102,21 +117,47 @@ describe('regenerate', () => {
     };
     return { updates, exec };
   };
+  const fresh = () => false;
 
   it('writes nothing when the files are current', () => {
     const { updates, exec } = fake([true]);
-    expect(regenerate(step, exec)).toBe(true);
+    expect(regenerate(step, exec, fresh)).toBe(true);
     expect(updates).toEqual([false]);
   });
 
   it('rewrites again when one generated file feeds another', () => {
     const { updates, exec } = fake([false, false, true]);
-    expect(regenerate(step, exec)).toBe(true);
+    expect(regenerate(step, exec, fresh)).toBe(true);
     expect(updates).toEqual([false, true, false, true, false]);
   });
 
   it('gives up on a failure that rewriting does not fix', () => {
-    expect(regenerate(step, fake([]).exec)).toBe(false);
+    expect(regenerate(step, fake([]).exec, fresh)).toBe(false);
+  });
+
+  it('rewrites nothing when the install is behind the lockfile', () => {
+    const { updates, exec } = fake([false]);
+    expect(regenerate(step, exec, () => true)).toBe(false);
+    expect(updates).toEqual([false]);
+  });
+});
+
+describe('installIsStale', () => {
+  it('compares the installed lockfile with the committed one', () => {
+    const root = mkdtempSync(join(tmpdir(), 'check-changed-'));
+    const write = (file: string, text: string) =>
+      writeFileSync(join(root, file), text);
+    try {
+      write('pnpm-lock.yaml', 'vite: 2\n');
+      expect(installIsStale(root)).toBe(true);
+      mkdirSync(join(root, 'node_modules/.pnpm'), { recursive: true });
+      write('node_modules/.pnpm/lock.yaml', 'vite: 1\n');
+      expect(installIsStale(root)).toBe(true);
+      write('node_modules/.pnpm/lock.yaml', 'vite: 2\n');
+      expect(installIsStale(root)).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
@@ -144,5 +185,11 @@ describe('GENERATORS', () => {
     const listed = new Set(GENERATORS.map((g) => g.join(' ')));
     expect(named.length).toBeGreaterThan(10);
     expect(named.filter((n) => !listed.has(n))).toEqual([]);
+  });
+
+  it('lists only tests that exist and own a generated file', () => {
+    const named = new Set([...headers('functions/src'), ...headers('config')]);
+    expect(GENERATORS.filter(([test]) => !existsSync(test))).toEqual([]);
+    expect(GENERATORS.filter((g) => !named.has(g.join(' ')))).toEqual([]);
   });
 });
