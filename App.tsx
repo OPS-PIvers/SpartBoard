@@ -5,6 +5,7 @@ import { hasStoredTeacherSession } from './utils/teacherSession';
 import { DialogProvider } from './context/DialogContext';
 import { DialogContainer } from './components/common/DialogContainer';
 import { PageLoader } from './components/common/PageLoader';
+import { pageOnceLoaded } from './utils/pageOnceLoaded';
 import { ForceReloadWatcher } from './components/layout/ForceReloadWatcher';
 import { isConfigured, isAuthBypass } from './config/firebase';
 import { StudentProvider } from './components/student/StudentContexts';
@@ -62,11 +63,14 @@ const StudentApp = lazy(() =>
     default: module.StudentApp,
   }))
 );
-const QuizStudentApp = lazy(() =>
-  import('./components/quiz/QuizStudentApp').then((module) => ({
-    default: module.QuizStudentApp,
-  }))
-);
+const { Component: QuizStudentApp, preload: preloadQuizStudentApp } =
+  pageOnceLoaded(
+    () =>
+      import('./components/quiz/QuizStudentApp').then(
+        (module) => module.QuizStudentApp
+      ),
+    <PageLoader />
+  );
 const NextUpStudentApp = lazy(() =>
   import('./components/student/NextUpStudentApp').then((module) => ({
     default: module.NextUpStudentApp,
@@ -155,16 +159,22 @@ const PublicFlashcardsPage = lazy(() =>
     default: module.PublicFlashcardsPage,
   }))
 );
-const StudentLoginPage = lazy(() =>
-  import('./components/student/StudentLoginPage').then((module) => ({
-    default: module.StudentLoginPage,
-  }))
-);
-const MyAssignmentsPage = lazy(() =>
-  import('./components/student/MyAssignmentsPage').then((module) => ({
-    default: module.MyAssignmentsPage,
-  }))
-);
+const { Component: StudentLoginPage, preload: preloadStudentLoginPage } =
+  pageOnceLoaded(
+    () =>
+      import('./components/student/StudentLoginPage').then(
+        (module) => module.StudentLoginPage
+      ),
+    <PageLoader />
+  );
+const { Component: MyAssignmentsPage, preload: preloadMyAssignmentsPage } =
+  pageOnceLoaded(
+    () =>
+      import('./components/student/MyAssignmentsPage').then(
+        (module) => module.MyAssignmentsPage
+      ),
+    <PageLoader />
+  );
 const ProjectStudentPage = lazy(() =>
   import('./components/student/ProjectStudentPage').then((module) => ({
     default: module.ProjectStudentPage,
@@ -500,10 +510,15 @@ const WidgetGraderHarness =
         )
       )
     : null;
-const WritingAssignmentPage = lazy(() =>
-  import('./components/student/writing/WritingAssignmentPage').then(
-    (module) => ({ default: module.WritingAssignmentPage })
-  )
+const {
+  Component: WritingAssignmentPage,
+  preload: preloadWritingAssignmentPage,
+} = pageOnceLoaded(
+  () =>
+    import('./components/student/writing/WritingAssignmentPage').then(
+      (module) => module.WritingAssignmentPage
+    ),
+  <PageLoader />
 );
 const WritingDevHarness = import.meta.env.DEV
   ? lazy(() =>
@@ -832,6 +847,24 @@ const GlViewsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const isQuizPath = (pathname: string) =>
+  pathname === '/quiz' || pathname.startsWith('/quiz/');
+const isWritingAssignmentPath = (pathname: string) =>
+  pathname.startsWith('/writing/');
+const isStudentLoginPath = (pathname: string) =>
+  pathname === '/student/login' || pathname.startsWith('/student/login/');
+const isMyAssignmentsPath = (pathname: string) =>
+  pathname === '/my-assignments' || pathname.startsWith('/my-assignments/');
+
+const preloadStudentPage = (pathname: string): void => {
+  if (isQuizPath(pathname)) void preloadQuizStudentApp();
+  else if (isMyAssignmentsPath(pathname)) void preloadMyAssignmentsPage();
+  else if (isStudentLoginPath(pathname)) void preloadStudentLoginPage();
+  else if (isWritingAssignmentPath(pathname))
+    void preloadWritingAssignmentPage();
+};
+preloadStudentPage(window.location.pathname);
+
 const FullPageLoader = () => <PageLoader />;
 
 const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
@@ -985,7 +1018,7 @@ const App: React.FC = () => {
   const isMiniAppRoute = pathname.startsWith('/miniapp/');
   const isShortLinkRoute = pathname === '/r' || pathname.startsWith('/r/');
   const isStudentRoute = pathname === '/join' || pathname.startsWith('/join/');
-  const isQuizRoute = pathname === '/quiz' || pathname.startsWith('/quiz/');
+  const isQuizRoute = isQuizPath(pathname);
   const isNextUpRoute =
     pathname === '/nextup' || pathname.startsWith('/nextup/');
   const isRemoteRoute =
@@ -1000,15 +1033,13 @@ const App: React.FC = () => {
     (pathname === '/activity-wall' || pathname.startsWith('/activity-wall/'));
   const isPollVoteRoute = pathname === '/poll' || pathname.startsWith('/poll/');
   const isFlashcardAssignmentRoute = pathname.startsWith('/flashcards/a/');
-  const isWritingAssignmentRoute = pathname.startsWith('/writing/');
+  const isWritingAssignmentRoute = isWritingAssignmentPath(pathname);
   const isFlashcardsRoute =
     !isFlashcardAssignmentRoute && pathname.startsWith('/flashcards/');
   const isInviteRoute = pathname.startsWith('/invite/');
   const isPlcInviteRoute = pathname.startsWith('/plc-invite/');
-  const isStudentLoginRoute =
-    pathname === '/student/login' || pathname.startsWith('/student/login/');
-  const isMyAssignmentsRoute =
-    pathname === '/my-assignments' || pathname.startsWith('/my-assignments/');
+  const isStudentLoginRoute = isStudentLoginPath(pathname);
+  const isMyAssignmentsRoute = isMyAssignmentsPath(pathname);
   const isProjectRoute = pathname.startsWith('/project/');
   const isSubsRoute = pathname === '/subs' || pathname.startsWith('/subs/');
   const isClassroomAddonRoute = pathname.startsWith('/classroom-addon/');
