@@ -487,11 +487,14 @@ export function registerResultsTools(
             .collection('quiz_sessions')
             .where('teacherUid', '==', ctx.uid)
             .where('quizId', '==', quiz_id)
-            .limit(50)
+            .select('endedAt', 'startedAt', 'createdAt')
             .get();
-          sessions = snap.docs
-            .sort((a, b) => sessionTime(b) - sessionTime(a))
-            .slice(0, MAX_SESSIONS);
+          sessions = await Promise.all(
+            snap.docs
+              .sort((a, b) => sessionTime(b) - sessionTime(a))
+              .slice(0, MAX_SESSIONS)
+              .map((d) => d.ref.get())
+          );
         }
         const keyCache = new Map<string, unknown[]>();
         const assignments = [];

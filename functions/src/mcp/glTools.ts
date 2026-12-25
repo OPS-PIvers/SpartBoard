@@ -616,6 +616,18 @@ const SLIDE_FIELDS = [
   'videoTrims',
   'imagePaths',
 ] as const;
+const RESTORABLE_SLIDE_FIELDS = [
+  'imageUrls',
+  'imageKinds',
+  'videoTrims',
+] as const;
+const CLEARED_ON_RESTORE: readonly string[] = [
+  'description',
+  'welcomeEnabled',
+  'welcomeMessage',
+  'welcomeImageAlt',
+  'tourSetup',
+];
 
 const CONFLICT =
   'Someone saved this set in SpartBoard while Claude was editing it. Fetch it again and redo the change.';
@@ -635,6 +647,8 @@ export async function saveSet(
   const previous: Record<string, unknown> = { source: loaded.source };
   for (const key of EDITABLE)
     if (loaded.set[key] !== undefined) previous[key] = loaded.set[key];
+  for (const key of RESTORABLE_SLIDE_FIELDS)
+    if (saved[key] !== loaded.set[key]) previous[key] = loaded.set[key] ?? null;
   const batch = ctx.db.batch();
   const revisionId = snapshotRevision(ctx, batch, {
     itemType: 'guided_learning',
@@ -868,15 +882,18 @@ export async function restoreGuidedLearningRevision(
   await assertAccess(ctx, source);
   const loaded = await loadSet(ctx, source, String(rev.get('itemId')));
   const steps = (data.steps as Step[] | undefined) ?? loaded.set.steps;
-  if (!revisionStepsFitSlides(loaded.set, steps)) {
+  const next: GlSet = { ...loaded.set, steps };
+  for (const key of RESTORABLE_SLIDE_FIELDS)
+    if (key in data) next[key] = (data[key] ?? undefined) as never;
+  if (!revisionStepsFitSlides(next, steps)) {
     throw new ToolError(
       "The set's slides changed since that version, so it can't be restored here. Restore it in SpartBoard."
     );
   }
   await reserveWrite(ctx);
-  const next: GlSet = { ...loaded.set, steps };
   for (const key of EDITABLE)
-    if (key !== 'steps' && key in data) next[key] = data[key] as never;
+    if (key !== 'steps' && (key in data || CLEARED_ON_RESTORE.includes(key)))
+      next[key] = data[key] as never;
   return saveSet(ctx, loaded, next, 'restore');
 }
 

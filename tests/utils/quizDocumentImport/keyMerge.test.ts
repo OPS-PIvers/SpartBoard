@@ -3,6 +3,7 @@ import { parseDocument } from '@/utils/quizDocumentImport/parseQuestions';
 import { findAnswerKey } from '@/utils/quizDocumentImport/answerKey';
 import { readKeyItems } from '@/utils/quizDocumentImport/keyForms';
 import { mergeAnswerKey } from '@/utils/quizDocumentImport/mergeKey';
+import { mergeKeyLines } from '@/utils/quizDocumentImport/structure';
 import { fillSavedQuizKey } from '@/utils/quizDocumentImport/savedQuizKey';
 import { paperChoiceOrder } from '@/utils/paperSheetPlan';
 import { rowsFromQuestion } from '@/utils/quizChoiceRows';
@@ -662,4 +663,19 @@ describe('ordering items that look alike', () => {
     expect(unclear.correctAnswer).toBe('');
     expect(unclear.warnings.join(' ')).toMatch(/order doesn’t match/);
   });
+});
+
+describe('ordering items that are only symbols', () => {
+  it.each(['1. ≥ ≤', '1. >, =, <'])(
+    'does not save the printed order from the key line %s',
+    (line) => {
+      const quiz = read('1. Put these in order.\nA. <\nB. =\nC. >', true);
+      const [q] = mergeKeyLines(quiz, plain(`Answer Key\n${line}`), 'file', {
+        multiAnswer: true,
+      }).questions;
+      expect(q.type).toBe('Ordering');
+      expect(q.correctAnswer).toBe('');
+      expect(q.warnings.length).toBeGreaterThan(0);
+    }
+  );
 });
