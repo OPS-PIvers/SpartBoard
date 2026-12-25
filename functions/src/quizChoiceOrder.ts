@@ -27,20 +27,27 @@ export function editorOrderTexts(q: ChoiceOrderFields): string[] {
   return valid ? (order as number[]).map((i) => rows[i]) : rows;
 }
 
-export function inEditorOrder<T extends string>(
+export function editorOrderPermutation(
   q: ChoiceOrderFields,
-  options: readonly T[]
-): T[] {
+  options: readonly string[]
+): number[] {
   const used = new Set<number>();
-  const out: T[] = [];
+  const out: number[] = [];
   for (const text of editorOrderTexts(q)) {
     const i = options.findIndex((o, j) => !used.has(j) && o === text);
     if (i < 0) continue;
     used.add(i);
-    out.push(options[i]);
+    out.push(i);
   }
-  options.forEach((o, i) => {
-    if (!used.has(i)) out.push(o);
+  options.forEach((_, i) => {
+    if (!used.has(i)) out.push(i);
   });
   return out;
+}
+
+export function inEditorOrder<T extends string>(
+  q: ChoiceOrderFields,
+  options: readonly T[]
+): T[] {
+  return editorOrderPermutation(q, options).map((i) => options[i]);
 }
