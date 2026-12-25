@@ -27,11 +27,8 @@ import {
 } from '@/utils/plcWriteNotifications';
 import { useStorage, MAX_PDF_SIZE_BYTES } from '@/hooks/useStorage';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import {
-  importNotebookFile,
-  formatImportSummary,
-  isNotebookImportFile,
-} from '@/utils/notebookImport';
+import { loadOptionalChunk } from '@/utils/chunkLoadError';
+import { isNotebookImportFile } from '@/utils/notebookFileName';
 import { uploadParsedNotebook } from '@/utils/notebookUpload';
 import { getAdminBuildingConfig } from '@/utils/adminBuildingConfig';
 import { AnnotationOverlay } from './AnnotationOverlay';
@@ -1125,6 +1122,8 @@ export const DashboardView: React.FC = () => {
     addToast(t('toasts.notebookImporting'), 'info');
     void (async () => {
       try {
+        const { importNotebookFile, formatImportSummary } =
+          await loadOptionalChunk(() => import('@/utils/notebookImport'));
         const { parsed, summary } = await importNotebookFile(notebookFile);
         const notebook = await uploadParsedNotebook(user.uid, parsed, {
           uploadFile,

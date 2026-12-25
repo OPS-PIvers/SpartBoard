@@ -1,10 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
-import {
-  formatImportSummary,
-  importNotebookFile,
-  isNotebookImportFile,
-} from './notebookImport';
+import { formatImportSummary, importNotebookFile } from './notebookImport';
+import { isNotebookImportFile } from './notebookFileName';
 
 const zipFile = async (
   entries: Record<string, string>,

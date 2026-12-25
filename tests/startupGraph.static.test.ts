@@ -78,7 +78,7 @@ const loadedImports = (path: string): string[] => {
   });
 };
 
-const startupChains = (entries = ['index.tsx']): Map<string, string> => {
+const importChains = (entries: string[]): Map<string, string> => {
   const chains = new Map<string, string>();
   const queue = entries.map((entry) => join(root, entry));
   queue.forEach((path) => chains.set(path, relative(root, path)));
@@ -93,7 +93,7 @@ const startupChains = (entries = ['index.tsx']): Map<string, string> => {
 };
 
 describe('code every student and staff page downloads first', () => {
-  const chains = startupChains();
+  const chains = importChains(['index.tsx']);
   const chainTo = (file: string) => chains.get(join(root, file)) ?? null;
 
   it('follows imports from index.tsx', () => {
@@ -122,7 +122,7 @@ describe('code every teacher board downloads first', () => {
     'components/layout/Dock.tsx',
     'components/layout/sidebar/Sidebar.tsx',
   ])('%s leaves out the live tour player and registry', (entry) => {
-    const chains = startupChains([entry]);
+    const chains = importChains([entry]);
     const chainTo = (file: string) => chains.get(join(root, file)) ?? null;
     expect(chains.size).toBeGreaterThan(50);
     expect(chainTo('config/tourAttrs.ts')).not.toBeNull();
@@ -136,5 +136,41 @@ describe('teacher app boundary', () => {
     expect(readFileSync(join(root, 'App.tsx'), 'utf8')).toMatch(
       /<Suspense key="teacher" [^\n]*>\s*<TeacherApp/
     );
+  });
+});
+
+describe('code every board downloads first', () => {
+  const chains = importChains([
+    'components/layout/DashboardView.tsx',
+    'components/import/ImportScreenHost.tsx',
+  ]);
+
+  it('follows imports into the import screen', () => {
+    expect(chains.has(join(root, 'components/import/importTargets.ts'))).toBe(
+      true
+    );
+    expect(
+      chains.has(join(root, 'components/import/RubricImportFlow.tsx'))
+    ).toBe(true);
+  });
+
+  it.each([
+    'utils/quizDocumentImport/parseQuestions.ts',
+    'utils/notebookImport.ts',
+    'utils/import/rubricRead.ts',
+    'utils/import/pageImages.ts',
+  ])('leaves out the import parser %s', (file) => {
+    expect(chains.get(join(root, file)) ?? null).toBeNull();
+  });
+
+  it('leaves out jszip', () => {
+    const users = [...chains]
+      .filter(([path]) =>
+        /^import\s(?!type\b)[^;]*['"]jszip['"]/m.test(
+          readFileSync(path, 'utf8')
+        )
+      )
+      .map(([, chain]) => chain);
+    expect(users).toEqual([]);
   });
 });
