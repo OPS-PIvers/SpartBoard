@@ -336,6 +336,12 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
         if (!key.endsWith(today)) launchedItemsRef.current.delete(key);
       }
 
+      const launchedToday = Object.fromEntries(
+        Object.entries((w.config as ScheduleConfig).autoLaunched ?? {}).filter(
+          ([, day]) => day === today
+        )
+      );
+
       currentItems.forEach((item, index) => {
         if (!item.linkedWidgets || item.linkedWidgets.length === 0) return;
 
@@ -343,6 +349,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
           item.id ?? `${item.task}-${item.startTime ?? item.time}`;
         const itemKey = `${baseKey}-${today}`;
         if (launchedItemsRef.current.has(itemKey)) return;
+        if (launchedToday[baseKey]) return;
 
         const eff = currentEffective[index];
         if (!eff || eff.isIdle) return;
@@ -350,6 +357,10 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
         if (eff.endSec !== -1 && nowSec >= eff.endSec) return;
 
         launchedItemsRef.current.add(itemKey);
+        launchedToday[baseKey] = today;
+        updateWidget(w.id, {
+          config: { autoLaunched: { ...launchedToday } },
+        });
         item.linkedWidgets.forEach((widgetType, idx) => {
           addWidget(widgetType, {
             x: w.x + w.w + 20 + idx * 20,
@@ -362,7 +373,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
     const interval = setInterval(checkAutoLaunch, 10000);
     checkAutoLaunch();
     return () => clearInterval(interval);
-  }, [addWidget]);
+  }, [addWidget, updateWidget]);
 
   useEffect(() => {
     if (!autoProgress) return;

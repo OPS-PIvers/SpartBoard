@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, Upload } from 'lucide-react';
 import type {
@@ -46,6 +46,12 @@ export const StudioStepFields: React.FC<{
   const type = step.interactionType;
   const update = (patch: Partial<GuidedLearningStep>, field?: string | false) =>
     onChange({ ...step, ...patch }, field);
+  const latest = useRef({ step, onChange });
+  useLayoutEffect(() => {
+    latest.current = { step, onChange };
+  });
+  const updateAfterUpload = (patch: Partial<GuidedLearningStep>) =>
+    latest.current.onChange({ ...latest.current.step, ...patch }, false);
   const usesFocus = FOCUS_TYPES.includes(type);
   const overlay = step.showOverlay ?? 'none';
   const showsText =
@@ -180,7 +186,7 @@ export const StudioStepFields: React.FC<{
             update({ audioUrl, audioStoragePath: undefined }, 'audio')
           }
           onUploaded={(audioUrl, audioStoragePath) =>
-            update({ audioUrl, audioStoragePath }, false)
+            updateAfterUpload({ audioUrl, audioStoragePath })
           }
         />
       )}
@@ -195,7 +201,7 @@ export const StudioStepFields: React.FC<{
             update({ videoUrl, videoStoragePath: undefined }, 'video')
           }
           onUploaded={(videoUrl, videoStoragePath) =>
-            update({ videoUrl, videoStoragePath }, false)
+            updateAfterUpload({ videoUrl, videoStoragePath })
           }
         />
       )}

@@ -64,10 +64,12 @@ vi.mock('@/components/widgets/WidgetRegistry', () => ({
   DEFAULT_SCALING_CONFIG: { baseWidth: 200, baseHeight: 200 },
 }));
 
+const mockWidgetLayout = vi.hoisted(() => vi.fn());
 vi.mock('@/components/widgets/WidgetLayout', () => ({
-  WidgetLayoutWrapper: () => (
-    <div data-testid="widget-content">Widget Content</div>
-  ),
+  WidgetLayoutWrapper: (props: unknown) => {
+    mockWidgetLayout(props);
+    return <div data-testid="widget-content">Widget Content</div>;
+  },
 }));
 
 describe('WidgetRenderer', () => {
@@ -168,4 +170,22 @@ describe('WidgetRenderer', () => {
     };
     expect(props.isSpotlighted).toBe(true);
   });
+
+  it.each([{ baseTextSize: 24 }, { backgroundColor: '#ff0000' }])(
+    'redraws the widget content when only %o changes',
+    (patch) => {
+      const { rerender } = render(withCtx(<WidgetRenderer {...mockProps} />));
+      mockWidgetLayout.mockClear();
+      rerender(
+        withCtx(
+          <WidgetRenderer {...mockProps} widget={{ ...mockWidget, ...patch }} />
+        )
+      );
+      expect(mockWidgetLayout).toHaveBeenCalledWith(
+        expect.objectContaining({
+          widget: expect.objectContaining(patch) as unknown,
+        })
+      );
+    }
+  );
 });

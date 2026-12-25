@@ -17,6 +17,7 @@ interface IconOrImageInputProps {
   widgetId?: string;
   widgetType: string;
   fieldKey: string;
+  protectedImageUrls?: ReadonlySet<string>;
 }
 
 const ICON_LIST: string[] = COMMON_INSTRUCTIONAL_ICONS;
@@ -28,6 +29,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
   widgetId,
   widgetType,
   fieldKey,
+  protectedImageUrls,
 }) => {
   const [tab, setTab] = useState<'icon' | 'image'>(imageUrl ? 'image' : 'icon');
   const [iconSearch, setIconSearch] = useState('');
@@ -41,10 +43,13 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
       )
     : ICON_LIST;
 
+  const discardable = (url: string | undefined): url is string =>
+    !!url && !protectedImageUrls?.has(url);
+
   const handlePickIcon = async (name: string) => {
     const previousImage = imageUrl;
     onChange({ iconName: name, imageUrl: undefined });
-    if (previousImage) {
+    if (discardable(previousImage)) {
       try {
         await deleteFile(previousImage);
       } catch (deleteErr) {
@@ -59,7 +64,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
   const handleClearImage = async () => {
     const previousImage = imageUrl;
     onChange({ iconName: undefined, imageUrl: undefined });
-    if (previousImage) {
+    if (discardable(previousImage)) {
       try {
         await deleteFile(previousImage);
       } catch (deleteErr) {
@@ -209,7 +214,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
             onChange={(url) => {
               const previous = imageUrl;
               onChange({ iconName: undefined, imageUrl: url });
-              if (previous && previous !== url) {
+              if (discardable(previous) && previous !== url) {
                 void deleteFile(previous).catch((err: unknown) => {
                   console.warn(
                     '[StationsIconOrImageInput] Failed to delete replaced image.',

@@ -292,4 +292,26 @@ describe('Materials settings drawer fields', () => {
       customMaterialSnapshots: [],
     });
   });
+
+  it('saves a copy of a new material on the widget so a shared board shows it', async () => {
+    const updateConfig = vi.fn<(patch: Record<string, unknown>) => void>();
+    const { saveCustomMaterials } = setup();
+    const ctx = makeCtx({ selectedItems: [], activeItems: [] }, updateConfig);
+    render(React.createElement(MaterialsCatalogField, { ctx }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.change(screen.getByPlaceholderText('Glue sticks'), {
+      target: { value: 'Clay' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saveCustomMaterials).toHaveBeenCalled());
+    const [[created]] = saveCustomMaterials.mock.calls[0] as [
+      MaterialDefinition[],
+    ];
+    expect(updateConfig).toHaveBeenCalledWith(
+      expect.objectContaining({
+        selectedItems: [created.id],
+        customMaterialSnapshots: [created],
+      })
+    );
+  });
 });
