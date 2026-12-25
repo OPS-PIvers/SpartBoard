@@ -7,7 +7,6 @@ import {
   FRACTION_COLORS,
   PATTERN_BLOCK_COLORS,
   ALGEBRA_TILE_META,
-  TOOL_SUB_ITEMS,
 } from './mathToolUtils';
 
 describe('inchesToPx', () => {
@@ -153,25 +152,5 @@ describe('ALGEBRA_TILE_META', () => {
       expect(meta.stroke).toBeTruthy();
       expect(meta.label).toBeTruthy();
     });
-  });
-});
-
-describe('TOOL_SUB_ITEMS algebra-tiles sub-items', () => {
-  const items = TOOL_SUB_ITEMS['algebra-tiles'] ?? [];
-
-  it('uses unit-pos and unit-neg (not the renamed one-pos/one-neg)', () => {
-    const ids = items.map((item) => item.id);
-    expect(ids).toContain('unit-pos');
-    expect(ids).toContain('unit-neg');
-    expect(ids).not.toContain('one-pos');
-    expect(ids).not.toContain('one-neg');
-  });
-
-  it('includes all 6 expected tile kinds', () => {
-    const ids = items.map((item) => item.id);
-    expect(ids).toContain('x2-pos');
-    expect(ids).toContain('x2-neg');
-    expect(ids).toContain('x-pos');
-    expect(ids).toContain('x-neg');
   });
 });

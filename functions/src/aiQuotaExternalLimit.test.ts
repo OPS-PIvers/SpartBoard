@@ -54,10 +54,6 @@ import {
 const db = {} as Parameters<typeof __isExternalCaller>[0];
 
 describe('W7 external AI quota — defaults', () => {
-  it('external default is lower than the org default', () => {
-    expect(__DEFAULT_EXTERNAL_DAILY_LIMIT).toBeLessThan(__DEFAULT_DAILY_LIMIT);
-  });
-
   it('org default is unchanged (20) and external default is 5', () => {
     expect(__DEFAULT_DAILY_LIMIT).toBe(20);
     expect(__DEFAULT_EXTERNAL_DAILY_LIMIT).toBe(5);

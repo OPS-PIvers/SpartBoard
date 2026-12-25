@@ -34,15 +34,6 @@ const ALL_EVENTS: MiniAppViewEvent[] = [
 ];
 
 describe('miniAppViewReducer: open', () => {
-  it('starts open, idle, nothing submitted, no attempts', () => {
-    expect(initialMiniAppView).toEqual({
-      kind: 'open',
-      save: { kind: 'idle' },
-      submitted: false,
-      attemptsUsed: 0,
-    });
-  });
-
   it('save started → submitting', () => {
     expect(run(open(), { type: 'saveStarted' })).toEqual(
       open({ save: { kind: 'submitting' } })

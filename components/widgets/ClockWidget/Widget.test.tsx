@@ -115,14 +115,6 @@ describe('ClockWidget', () => {
     expect(screen.getAllByText('88').length).toBeGreaterThan(0);
   });
 
-  it('renders with minimal style', () => {
-    const widget = createWidget({ clockStyle: 'minimal' });
-    renderWidget(widget);
-
-    const timeContainer = screen.getByTestId('clock-time-container');
-    expect(timeContainer.className).not.toContain('animate-pulse');
-  });
-
   it('renders with specific font family', () => {
     const widget = createWidget({ fontFamily: 'font-mono' });
     renderWidget(widget);

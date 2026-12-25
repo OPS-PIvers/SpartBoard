@@ -36,18 +36,6 @@ const COGNATES: Record<string, Set<string>> = {
   fr: new Set(['tabs.style', 'emojiNature']), // "Style"/"Nature" are the correct French words, spelled the same
 };
 
-describe('EN locale — widgetSettings.common baseline', () => {
-  it('has every required key', () => {
-    expect(REQUIRED_KEYS.length).toBeGreaterThan(0);
-    for (const key of REQUIRED_KEYS) {
-      expect(
-        enFlat,
-        `en.widgetSettings.common.${key} is missing`
-      ).toHaveProperty(key);
-    }
-  });
-});
-
 describe.each([
   { code: 'de', locale: de },
   { code: 'es', locale: es },

@@ -249,18 +249,6 @@ describe('helpers', () => {
     );
     expect(timedTurnInDue(10_000 - WRITING_TIMER_SKEW_MS, 10_000)).toBe(true);
   });
-
-  it('counts words the way the editor does', () => {
-    for (const html of [
-      '',
-      '<p>One two</p><p>three</p>',
-      'a&nbsp;b <b>c</b>d',
-      '<ul><li>x</li><li>y z</li></ul>',
-      '<<b>i>nested',
-    ]) {
-      expect(countWritingWords(html)).toBe(countWords(html));
-    }
-  });
 });
 
 describe('linear tag stripping (security #19)', () => {

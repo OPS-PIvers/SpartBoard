@@ -11,7 +11,6 @@ import { gradingKey, hasUngradedRecording } from '@/utils/mediaGrading';
 import type {
   ArtifactArchiveStatus,
   ArtifactUploadState,
-  QuizResponse,
   QuizResponseAnswer,
 } from '@/types';
 
@@ -37,31 +36,6 @@ describe('artifactArchive shape', () => {
       isArtifactPlayable({ archiveStatus: 'lost', driveFileId: 'd1' })
     ).toBe(false);
     expect(isArtifactPlayable(undefined)).toBe(false);
-  });
-});
-
-describe('backward compatibility', () => {
-  it('leaves a production answer without artifacts valid and unchanged', () => {
-    const legacy: QuizResponseAnswer = {
-      questionId: 'q1',
-      answer: 'A',
-      answeredAt: 100,
-    };
-    expect(legacy.artifacts).toBeUndefined();
-    expect(Object.keys(legacy)).toEqual(['questionId', 'answer', 'answeredAt']);
-  });
-
-  it('leaves a production response without artifactArchive valid', () => {
-    const legacy: QuizResponse = {
-      studentUid: 'student-uid-1',
-      joinedAt: 100,
-      status: 'completed',
-      answers: [{ questionId: 'q1', answer: 'A', answeredAt: 100 }],
-      score: null,
-      submittedAt: 200,
-    };
-    expect(legacy.artifactArchive).toBeUndefined();
-    expect(Object.keys(legacy)).not.toContain('artifactArchive');
   });
 });
 

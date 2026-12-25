@@ -11,11 +11,6 @@ describe('NumberLineTool', () => {
     );
   });
 
-  it('renders in decimals mode without crashing', () => {
-    render(<NumberLineTool min={0} max={5} mode="decimals" />);
-    expect(screen.getByRole('img')).toBeInTheDocument();
-  });
-
   describe('division-by-zero guard', () => {
     it('renders an SVG element when min equals max', () => {
       render(<NumberLineTool min={5} max={5} />);

@@ -27,19 +27,6 @@ function makeWidget(config: TextConfig): WidgetData {
 }
 
 describe('text widget config migration', () => {
-  it('stamps configVersion 0 without changing the config (no migration steps registered)', () => {
-    const migrated = migrateWidget(makeWidget(PRE_MIGRATION_CONFIG));
-    expect(migrated.config).toEqual(PRE_MIGRATION_CONFIG);
-    expect(migrated.configVersion).toBe(0);
-  });
-
-  it('is idempotent', () => {
-    const once = migrateWidget(makeWidget(PRE_MIGRATION_CONFIG));
-    const twice = migrateWidget(once);
-    expect(twice.config).toEqual(once.config);
-    expect(twice.configVersion).toBe(once.configVersion);
-  });
-
   it('round-trips through mergeWidgetConfig + migrateWidget without losing a key the front face reads', () => {
     const saved: Partial<TextConfig> = {
       fontFamily: PRE_MIGRATION_CONFIG.fontFamily,

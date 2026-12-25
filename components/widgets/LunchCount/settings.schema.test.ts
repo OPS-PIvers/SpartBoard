@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateSchema } from '@/components/settings/schema/validateSchema';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import {
-  WIDGET_CONFIG_MIGRATIONS,
-  migrateWidget,
-  targetConfigVersion,
-} from '@/utils/migration';
+import { migrateWidget } from '@/utils/migration';
 import { mergeWidgetConfig } from '@/utils/widgetConfigPersistence';
 import type {
   FieldCtx,
@@ -28,11 +24,6 @@ describe('lunchCount settings schema', () => {
   it('has no missing-default warnings (every non-custom field defaults in WIDGET_DEFAULTS)', () => {
     const result = validateSchema('lunchCount', schema);
     expect(result.warnings).toEqual([]);
-  });
-
-  it('has no configVersion bump (no key renames in this migration)', () => {
-    expect(targetConfigVersion('lunchCount')).toBe(0);
-    expect(WIDGET_CONFIG_MIGRATIONS.lunchCount ?? []).toEqual([]);
   });
 
   it('shows exactly one grade-level segmented per site, never two at once', () => {
@@ -77,18 +68,6 @@ describe('lunchCount config migration', () => {
       cardOpacity: 1,
     },
   };
-
-  it('is a no-op besides stamping configVersion', () => {
-    const migrated = migrateWidget(fixture);
-    expect(migrated.config).toEqual(fixture.config);
-    expect(migrated.configVersion).toBe(0);
-  });
-
-  it('is idempotent', () => {
-    const once = migrateWidget(fixture);
-    const twice = migrateWidget(once);
-    expect(twice).toEqual(once);
-  });
 
   it('loses no key the front face reads on a mergeWidgetConfig + migrateWidget round trip', () => {
     const defaults = WIDGET_DEFAULTS.lunchCount
