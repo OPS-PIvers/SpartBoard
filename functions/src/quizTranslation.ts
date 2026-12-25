@@ -20,6 +20,7 @@ import { aiAccessMessages } from './aiMessages';
 import { generateAi } from './aiRouter';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { safeErr } from './safeLog';
+import { normalizeAnswerText } from './utils/normalizeAnswerText';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -275,7 +276,8 @@ export async function reserveTranslationUnit(
   });
 }
 
-export async function billTranslationTokens(
+async function billTokens(
+  field: 'outputTokens' | 'backOutputTokens',
   db: Firestore,
   uid: string,
   outputTokens: number,
@@ -284,10 +286,18 @@ export async function billTranslationTokens(
   if (outputTokens <= 0) return;
   const { monthlyRef } = usageRefs(db, uid, nowMs);
   await monthlyRef.set(
-    { outputTokens: inc(outputTokens), updatedAt: nowMs },
+    { [field]: inc(outputTokens), updatedAt: nowMs },
     { merge: true }
   );
 }
+
+export const billTranslationTokens = (
+  ...args: [db: Firestore, uid: string, outputTokens: number, nowMs: number]
+) => billTokens('outputTokens', ...args);
+
+export const billBackTranslationTokens = (
+  ...args: [db: Firestore, uid: string, outputTokens: number, nowMs: number]
+) => billTokens('backOutputTokens', ...args);
 
 export async function reserveBackTranslationUnit(
   db: Firestore,
@@ -327,20 +337,6 @@ export async function reserveBackTranslationUnit(
       { merge: true }
     );
   });
-}
-
-export async function billBackTranslationTokens(
-  db: Firestore,
-  uid: string,
-  outputTokens: number,
-  nowMs: number
-): Promise<void> {
-  if (outputTokens <= 0) return;
-  const { monthlyRef } = usageRefs(db, uid, nowMs);
-  await monthlyRef.set(
-    { backOutputTokens: inc(outputTokens), updatedAt: nowMs },
-    { merge: true }
-  );
 }
 
 export async function assertQuizTranslationFeature(
@@ -451,9 +447,6 @@ export function restoreFibStem(text: string, blanks: string[]): string {
 
 const sortedTokens = (text: string): string => fibTokens(text).sort().join(',');
 
-const normalizeAnswer = (s: string): string =>
-  s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');
-
 function isMultiAnswer(type: string): boolean {
   return type === 'MA';
 }
@@ -491,7 +484,7 @@ export function validateQuizTranslation(
       const expected = filteredChoices(q);
       if ((t.choices?.length ?? 0) !== expected.length)
         return `Question ${id}: expected ${expected.length} choices, got ${t.choices?.length ?? 0}.`;
-      const normalized = (t.choices ?? []).map(normalizeAnswer);
+      const normalized = (t.choices ?? []).map(normalizeAnswerText);
       if (new Set(normalized).size !== normalized.length)
         return `Question ${id}: translated choices are not mutually distinct.`;
       if (
@@ -540,7 +533,7 @@ export function validateQuizTranslation(
       )
         return `Question ${id}: categorize strings may not contain "|" or ":".`;
       const distinct = (values: string[]) =>
-        new Set(values.map(normalizeAnswer)).size === values.length;
+        new Set(values.map(normalizeAnswerText)).size === values.length;
       if (!distinct(t.categories ?? []) || !distinct(t.categoryCards ?? []))
         return `Question ${id}: translated categories and cards are not mutually distinct.`;
     }

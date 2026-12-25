@@ -20,7 +20,7 @@ import {
   type OwnFileCheck,
 } from './notes';
 import { SUPPORT_NOTE_MAX_TEXT } from './shared.gen';
-import { staffNameForUid } from '../staffName';
+import { authTeacherName } from './authTeacherName';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const MAX_BYTES = SUPPORT_NOTE_MAX_TEXT * 4;
@@ -90,10 +90,6 @@ async function checkOwnFile(
     : 'invalid';
 }
 
-async function teacherName(uid: string): Promise<string> {
-  return staffNameForUid(admin.firestore(), admin.auth(), uid);
-}
-
 const OPTIONS = {
   memory: '256MiB' as const,
   timeoutSeconds: 120,
@@ -114,7 +110,7 @@ const deps = (
 ): NotesDeps => ({
   now: Date.now(),
   isLive: classLive(db),
-  teacherName,
+  teacherName: authTeacherName,
   readNote,
   checkOwnFile,
   driveConnected: async (uid) => (await writerToken(uid)) !== null,

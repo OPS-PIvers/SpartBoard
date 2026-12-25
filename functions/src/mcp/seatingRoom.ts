@@ -7,6 +7,7 @@ import {
   buildRoomLayout,
   type RoomLayoutId,
 } from './seatingLayouts.gen';
+import { isRecord } from '../utils/guards';
 
 type Doc = Record<string, unknown>;
 
@@ -92,9 +93,6 @@ export const SEATING_ROOM_GUIDE = {
 } as const;
 
 export class SeatingRoomProblem extends Error {}
-
-const isObject = (value: unknown): value is Doc =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const whole = (value: unknown, lo: number, hi: number, name: string) => {
   if (
@@ -192,7 +190,7 @@ export function sketchPieces(
   roomW: number,
   roomH: number
 ): SketchPiece[] {
-  if (!isObject(sketch))
+  if (!isRecord(sketch))
     throw new SeatingRoomProblem('room_plan.sketch must be an object');
   const extra = Object.keys(sketch).filter(
     (k) => !['cell_ft', 'rows', 'key'].includes(k)
@@ -221,7 +219,7 @@ export function sketchPieces(
       `room_plan.sketch is ${cols} by ${lines.length} cells of ${cell} ft, bigger than the ${roomW} by ${roomH} ft room. Make the room bigger, the cells smaller or the sketch shorter.`
     );
   const key = sketch.key ?? {};
-  if (!isObject(key))
+  if (!isRecord(key))
     throw new SeatingRoomProblem('room_plan.sketch.key must be an object');
   const boxes = new Map<
     string,
@@ -257,7 +255,7 @@ export function sketchPieces(
         `room_plan.sketch letter ${letter} isn't one filled rectangle. Give each piece its own letter.`
       );
     const extra0 = key[letter];
-    if (extra0 !== undefined && !isObject(extra0))
+    if (extra0 !== undefined && !isRecord(extra0))
       throw new SeatingRoomProblem(
         `room_plan.sketch.key.${letter} must be an object`
       );
@@ -283,7 +281,7 @@ export function sketchPieces(
 }
 
 function expandRoomPlan(rest: Doc, spec: unknown): Doc {
-  if (!isObject(spec))
+  if (!isRecord(spec))
     throw new SeatingRoomProblem('room_plan must be an object');
   const extra = Object.keys(spec).filter(
     (k) => !['width_ft', 'length_ft', 'front', 'pieces', 'sketch'].includes(k)
@@ -329,7 +327,7 @@ function expandRoomPlan(rest: Doc, spec: unknown): Doc {
       i < sketched.length
         ? `sketch letter ${sketched[i].letter}`
         : `pieces[${i - sketched.length}]`;
-    if (!isObject(raw))
+    if (!isRecord(raw))
       throw new SeatingRoomProblem(`room_plan.${at} must be an object`);
     const bad = Object.keys(raw).filter(
       (k) =>
@@ -438,7 +436,7 @@ function assertRawRoom(settings: Doc): void {
   if ('room' in settings) {
     const room = settings.room;
     if (
-      !isObject(room) ||
+      !isRecord(room) ||
       !within(room.w, MIN_ROOM.w, MAX_ROOM.w) ||
       !within(room.h, MIN_ROOM.h, MAX_ROOM.h)
     )
@@ -456,7 +454,7 @@ function assertRawRoom(settings: Doc): void {
     );
   furniture.forEach((piece: unknown, i) => {
     if (
-      !isObject(piece) ||
+      !isRecord(piece) ||
       !within(piece.x, -MAX_ROOM.w, MAX_ROOM.w * 2) ||
       !within(piece.y, -MAX_ROOM.h, MAX_ROOM.h * 2) ||
       !within(piece.width, MIN_PIECE_SIZE, MAX_ROOM.w) ||
@@ -497,7 +495,7 @@ export function expandRoomLayout(
     throw new SeatingRoomProblem(
       'send room_layout or furniture and room, not both'
     );
-  if (!isObject(spec))
+  if (!isRecord(spec))
     throw new SeatingRoomProblem('room_layout must be an object');
   const layout = spec.layout;
   if (
@@ -533,10 +531,10 @@ export function expandRoomLayout(
 export function pruneSeats(config: Doc): Doc {
   if (!Array.isArray(config.furniture)) return config;
   const ids = new Set(
-    config.furniture.filter(isObject).map((f) => String(f.id))
+    config.furniture.filter(isRecord).map((f) => String(f.id))
   );
   const keep = (seats: unknown): Doc =>
-    isObject(seats)
+    isRecord(seats)
       ? Object.fromEntries(
           Object.entries(seats).filter(
             ([, seat]) => typeof seat === 'string' && ids.has(seat)
@@ -544,8 +542,8 @@ export function pruneSeats(config: Doc): Doc {
         )
       : {};
   const out: Doc = { ...config, activePlanId: null };
-  if (isObject(config.assignments)) out.assignments = keep(config.assignments);
-  if (isObject(config.assignmentsByClass))
+  if (isRecord(config.assignments)) out.assignments = keep(config.assignments);
+  if (isRecord(config.assignmentsByClass))
     out.assignmentsByClass = Object.fromEntries(
       Object.entries(config.assignmentsByClass).map(([cls, seats]) => [
         cls,

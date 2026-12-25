@@ -28,6 +28,7 @@ import {
   type FillKeyQuestion,
   type FillKind,
   type FillResult,
+  rng,
 } from './devGradebookDemo/studentWork';
 import { SESSION_COLLECTION, recomputeSession } from './gradebook/gradeIndex';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
@@ -53,28 +54,6 @@ const COLLECTION: Record<DemoAssignment['kind'], string> = {
   writing: 'writing_assignment_sessions',
   'activity-wall': 'activity_wall_sessions',
 };
-
-function hashSeed(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-type Rand = () => number;
-
-function rng(key: string): Rand {
-  let a = hashSeed(key);
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const sleep = (ms: number): Promise<void> =>
   new Promise((r) => setTimeout(r, ms));

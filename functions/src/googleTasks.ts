@@ -15,7 +15,6 @@ import { isGlobalFeatureGranted } from './featureGrant';
 import {
   GOOGLE_TASKS_FEATURE_ID,
   GOOGLE_TASKS_LIST_TITLE,
-  appOriginForProject,
   buildTaskPayload,
   diffActionItems,
   GOOGLE_TASKS_SCOPE,
@@ -31,6 +30,7 @@ import {
   type TaskSource,
 } from './googleTasksCore';
 import { safeErr } from './safeLog';
+import { projectOrigin } from './projectOrigin';
 
 const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
 const API_TIMEOUT_MS = 10_000;
@@ -377,16 +377,6 @@ async function pushDelete(session: Session, mapId: string): Promise<void> {
   }
   await ref.delete();
 }
-
-const projectOrigin = () =>
-  appOriginForProject(
-    process.env.GCLOUD_PROJECT ||
-      (
-        JSON.parse(process.env.FIREBASE_CONFIG ?? '{}') as {
-          projectId?: string;
-        }
-      ).projectId
-  );
 
 export async function syncParentWrite(args: {
   plcId: string;

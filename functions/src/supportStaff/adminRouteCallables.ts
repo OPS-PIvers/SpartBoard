@@ -54,7 +54,7 @@ import {
   type SupportStaffCaseloadRow,
   type SupportStaffCaseloadClass,
 } from './shared.gen';
-import { staffNameForUid } from '../staffName';
+import { authTeacherName } from './authTeacherName';
 
 const SECRETS = [
   CLASSLINK_CLIENT_ID,
@@ -351,10 +351,6 @@ export async function caseloadClassInfo(
     out.set(id, info);
   }
   return out;
-}
-
-async function authTeacherName(uid: string): Promise<string> {
-  return staffNameForUid(admin.firestore(), admin.auth(), uid);
 }
 
 export function caseloadCursorKey(secret: string): Buffer {

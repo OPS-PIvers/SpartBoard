@@ -19,15 +19,13 @@ import {
 import type { ClassLive } from './classLive';
 import { rawClassId } from '../districtClassId';
 import { teacherIssuerOrgs } from '../issuerClassId';
+import { refuse } from './refuse';
 
 type Doc = Record<string, unknown>;
 
 const MAX_ID = 200;
 const cleanId = (v: unknown): string =>
   typeof v === 'string' && v.length > 0 && v.length <= MAX_ID ? v : '';
-
-const refuse = (reason: string) =>
-  new HttpsError('failed-precondition', 'Cannot do that now.', { reason });
 
 export const startHoldRef = (db: Firestore, uid: string): DocumentReference =>
   db.collection(SUPPORT_START_HOLDS_COLLECTION).doc(uid);

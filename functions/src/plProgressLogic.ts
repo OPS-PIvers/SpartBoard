@@ -1,3 +1,5 @@
+import { stringsIn } from './utils/guards';
+
 export interface PlPart {
   id: string;
   kind: string;
@@ -197,14 +199,11 @@ const wholeIn = (v: unknown, max: number): number =>
     ? Math.min(max, Math.max(0, Math.round(v)))
     : 0;
 
-const attemptLimits = (maxAttempts: unknown, waitHours: unknown) => {
+export const attemptLimits = (maxAttempts: unknown, waitHours: unknown) => {
   const a = wholeIn(maxAttempts, MAX_ATTEMPTS);
   const w = wholeIn(waitHours, MAX_WAIT_HOURS);
   return { ...(a ? { maxAttempts: a } : {}), ...(w ? { waitHours: w } : {}) };
 };
-
-const strings = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
 export function readModule(data: unknown): PlModule | null {
   if (!data || typeof data !== 'object') return null;
@@ -247,9 +246,9 @@ export function readAssignment(data: unknown): PlAssignment | null {
   const repeat = readRepeat(d.repeat);
   return {
     moduleId: d.moduleId,
-    positionIds: strings(d.positionIds),
-    buildingIds: strings(d.buildingIds),
-    emails: strings(d.emails).map((e) => e.toLowerCase()),
+    positionIds: stringsIn(d.positionIds),
+    buildingIds: stringsIn(d.buildingIds),
+    emails: stringsIn(d.emails).map((e) => e.toLowerCase()),
     ...(repeat ? { repeat } : {}),
   };
 }
@@ -671,7 +670,7 @@ export function readModuleInfo(data: unknown): PlModuleInfo {
     title: text(d.title),
     hours: typeof d.hours === 'number' && d.hours > 0 ? d.hours : 0,
     category: text(d.category),
-    topics: strings(d.topics),
+    topics: stringsIn(d.topics),
     objective: text(d.objective),
     sponsor: text(d.ownerName),
   };

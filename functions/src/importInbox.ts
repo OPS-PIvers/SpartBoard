@@ -8,13 +8,10 @@ import * as admin from './firebaseAdmin';
 import { createHash } from 'node:crypto';
 import { isDistrictStaffEmail } from './districtStaff';
 import {
-  DISTRICT_DOMAIN,
   EXTENSION_OAUTH_CLIENTS,
   ExtensionCallError,
   bearerToken,
   fetchTokenInfo,
-  verifiedTokenEmail,
-  type TokenInfo,
 } from './extensionAuth';
 import { trustedUidForEmail } from './trustedSignIn';
 import {
@@ -79,10 +76,17 @@ import {
   type ImportVideoStop,
 } from './import/shared.gen';
 import { safeErr } from './safeLog';
+import {
+  checkImporterAccess,
+  type Importer,
+  type ImporterDeps,
+} from './importerAccess';
+
+export const checkImporter = (token: string, deps: ImporterDeps) =>
+  checkImporterAccess(token, deps, 'Import is not set up yet.');
 
 type Firestore = admin.firestore.Firestore;
 
-const SIGN_IN = 'Sign in to Chrome with your Orono account.';
 const MAX_DOC_BYTES = 900_000;
 
 const fail = (status: number, message: string) =>
@@ -594,29 +598,6 @@ export function failureUrl(url: string): string {
   const u = new URL(url);
   const first = u.pathname.split('/').find((s) => s) ?? '';
   return `${u.origin}/${first}`;
-}
-
-export interface Importer {
-  email: string;
-  uid: string | null;
-  enabled: boolean;
-}
-
-export interface ImporterDeps {
-  clientId: string;
-  tokenInfo: (token: string) => Promise<TokenInfo | null>;
-  uidForEmail: (email: string) => Promise<string | null>;
-  allowed: (email: string, uid: string | null) => Promise<boolean>;
-}
-
-export async function checkImporter(
-  token: string,
-  deps: ImporterDeps
-): Promise<Importer> {
-  if (!deps.clientId) throw fail(503, 'Import is not set up yet.');
-  const email = await verifiedTokenEmail(token, deps, DISTRICT_DOMAIN, SIGN_IN);
-  const uid = await deps.uidForEmail(email);
-  return { email, uid, enabled: await deps.allowed(email, uid) };
 }
 
 export interface ReaderFailureLog {

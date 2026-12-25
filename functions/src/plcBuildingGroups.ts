@@ -13,6 +13,8 @@ import { isStaffMemberData } from './districtStaff';
 import { boundedName, googleProfileName } from './staffName';
 import { ADMIN_ROLE_IDS } from './organizationInvites';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { chunk } from './utils/chunk';
+import { isOrgDomainPath } from './orgDomainOwnership';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -311,11 +313,6 @@ async function assertBuildingInOrg(
   }
 }
 
-function isOrgDomainPath(path: string): boolean {
-  const seg = path.split('/');
-  return seg.length === 4 && seg[0] === 'organizations' && seg[2] === 'domains';
-}
-
 async function isDomainVerifiedOnlyFor(
   db: Firestore,
   orgId: string,
@@ -365,13 +362,6 @@ export async function resolveAccount(
     email: emailLower,
     displayName: accountLabel(memberName, user.googleName, emailLower),
   };
-}
-
-function chunk<T>(items: readonly T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size)
-    out.push(items.slice(i, i + size));
-  return out;
 }
 
 async function addToGroup(

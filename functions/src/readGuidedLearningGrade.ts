@@ -1,17 +1,12 @@
 import { quizGradeApplies } from './readQuizGrade';
+import { isRecord, finiteOrNull } from './utils/guards';
 
 type Doc = Record<string, unknown>;
 
-const finite = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null;
-
-const isRecord = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
 const millis = (v: unknown): number | null => {
   if (isRecord(v) && typeof v.toMillis === 'function')
-    return finite((v as { toMillis: () => unknown }).toMillis());
-  return finite(v);
+    return finiteOrNull((v as { toMillis: () => unknown }).toMillis());
+  return finiteOrNull(v);
 };
 
 export function glSubmittedAt(response: {
@@ -30,13 +25,13 @@ export function readGuidedLearningGrade(
   response: Doc,
   grade: Doc | null | undefined
 ): Doc {
-  if (finite(response.score) !== null) return response;
+  if (finiteOrNull(response.score) !== null) return response;
   const submittedAt = glSubmittedAt(response);
   const submission = {
     status: submittedAt === null ? 'joined' : 'completed',
     submittedAt,
   };
   if (!quizGradeApplies(submission, grade)) return response;
-  const score = finite(grade.score);
+  const score = finiteOrNull(grade.score);
   return score === null ? response : { ...response, score };
 }

@@ -34,6 +34,7 @@ import type {
   RowScore,
   SessionMeta,
 } from './types';
+import { asRecord, nonEmptyStringsIn } from '../utils/guards';
 
 export { currentShortAnswerGrading };
 
@@ -41,13 +42,7 @@ export const GRADE_INDEX_SCHEMA_VERSION = 1;
 
 type Doc = Record<string, unknown>;
 
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
-const asStrings = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.filter((x): x is string => typeof x === 'string' && x.length > 0)
-    : [];
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 export function toMillis(v: unknown): number | null {
@@ -134,8 +129,8 @@ export function parseSessionMeta(
   }
   const classIds = [
     ...new Set([
-      ...asStrings(session.classIds),
-      ...asStrings([session.classId]),
+      ...nonEmptyStringsIn(session.classIds),
+      ...nonEmptyStringsIn([session.classId]),
     ]),
   ];
   const title =
@@ -151,7 +146,7 @@ export function parseSessionMeta(
     ownerUid: asString(session.teacherUid),
     title,
     ...(studentTitle && studentTitle !== title ? { studentTitle } : {}),
-    rosterIds: asStrings(session.rosterIds),
+    rosterIds: nonEmptyStringsIn(session.rosterIds),
     classIds,
     openAt: toMillis(session.openAt),
     dueAt: toMillis(session.dueAt),
@@ -656,7 +651,7 @@ export function scoreVideoResponse(
     answers,
     servedQuestionIds:
       Object.keys(live).length > 0
-        ? asStrings(live.askedQuestionIds)
+        ? nonEmptyStringsIn(live.askedQuestionIds)
         : undefined,
     manualGrades: parseManualGrades(
       currentShortAnswerGrading(response.grading, response.answers)

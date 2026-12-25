@@ -39,6 +39,7 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isAiTeacherCaller, type AiCallerToken } from './aiCallerGate';
 import { isExcludedFrom } from './permissionExclusion';
+import { canEditPlc } from './plcEditAccess';
 
 type Firestore = admin.firestore.Firestore;
 type Data = Record<string, unknown>;
@@ -135,15 +136,6 @@ export function parseResolveRequest(raw: unknown): ResolveRequest {
     generatedAt: d.generatedAt,
     action,
   };
-}
-
-export function canEditPlc(plc: Data | undefined, uid: string): boolean {
-  if (!plc) return false;
-  const memberUids = Array.isArray(plc.memberUids) ? plc.memberUids : [];
-  if (!memberUids.includes(uid)) return false;
-  const entry = ((plc.members ?? {}) as Record<string, Data>)[uid];
-  if (!entry) return true;
-  return entry.role !== 'viewer' && entry.status !== 'removed';
 }
 
 export function groupMembers(plc: Data | undefined): GroupMember[] {

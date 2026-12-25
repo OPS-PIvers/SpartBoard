@@ -36,6 +36,7 @@ import {
   quizSessionSummary,
   videoSessionSummary,
 } from './mcp/resultsTools';
+import { finiteOrNull } from './utils/guards';
 
 type Db = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -62,8 +63,6 @@ const rec = (v: unknown): Doc =>
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const text = (v: unknown): string =>
   typeof v === 'string' || typeof v === 'number' ? String(v) : '';
-const num = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null;
 
 export function partResults(
   part: { id: string; title: string; kind: string },
@@ -75,20 +74,20 @@ export function partResults(
     title: part.title,
     kind: part.kind,
     hidden,
-    finished: hidden ? 0 : (num(summary.completed_responses) ?? 0),
-    average: hidden ? null : num(summary.average_percent),
+    finished: hidden ? 0 : (finiteOrNull(summary.completed_responses) ?? 0),
+    average: hidden ? null : finiteOrNull(summary.average_percent),
     bands: hidden
       ? []
       : list(summary.score_bands).map((b) => ({
           label: text(rec(b).percent),
-          count: num(rec(b).students) ?? 0,
+          count: finiteOrNull(rec(b).students) ?? 0,
         })),
     questions: hidden
       ? []
       : list(summary.questions).map((q, i) => ({
-          number: num(rec(q).number) ?? i + 1,
+          number: finiteOrNull(rec(q).number) ?? i + 1,
           text: text(rec(q).text),
-          percentCorrect: num(rec(q).percent_correct),
+          percentCorrect: finiteOrNull(rec(q).percent_correct),
         })),
   };
 }

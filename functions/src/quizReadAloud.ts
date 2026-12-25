@@ -17,6 +17,8 @@ import { assertAiTeacherCaller } from './aiCallerGate';
 import { isForeignPointer } from './pointerOwnership';
 import { safeErr } from './safeLog';
 import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloudFeature';
+import { stringsIn, nonEmptyStringsIn } from './utils/guards';
+import { mapWithConcurrency } from './utils/mapWithConcurrency';
 
 export { ttsLanguageForTranslationLocale };
 
@@ -198,7 +200,7 @@ interface SessionQuestion {
 export function spokenBlankChoices(question: SessionQuestion): string[] {
   if (question.type !== 'FIB') return [];
   if (question.blankType === 'drag')
-    return [...new Set(strings(question.wordBank))];
+    return [...new Set(stringsIn(question.wordBank))];
   if (question.blankType !== 'dropdown') return [];
   const out: string[] = [];
   const blanks = Array.isArray(question.blankChoices)
@@ -209,14 +211,14 @@ export function spokenBlankChoices(question: SessionQuestion): string[] {
       blank && typeof blank === 'object'
         ? (blank as { choices?: unknown }).choices
         : undefined;
-    for (const c of strings(choices)) if (!out.includes(c)) out.push(c);
+    for (const c of stringsIn(choices)) if (!out.includes(c)) out.push(c);
   }
   return out;
 }
 
 const choiceList = (question: SessionQuestion): string[] =>
   hasChoices(question.type)
-    ? strings(question.choices)
+    ? stringsIn(question.choices)
     : spokenBlankChoices(question);
 
 const UNIT_WORDS: Record<string, string> = {
@@ -390,9 +392,6 @@ export function markToTiming(
     : { kind, startMs };
 }
 
-const strings = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-
 const capText = (text: string): string =>
   text.length > MAX_PART_CHARS ? text.slice(0, MAX_PART_CHARS) : text;
 
@@ -428,14 +427,14 @@ export function wholeSubParts(question: SessionQuestion): SubPart[] {
   };
   add('choice', choiceList(question));
   if (question.type === 'Matching') {
-    add('matchingLeft', strings(question.matchingLeft));
-    add('matchingRight', strings(question.matchingRight));
+    add('matchingLeft', stringsIn(question.matchingLeft));
+    add('matchingRight', stringsIn(question.matchingRight));
   }
   if (question.type === 'Ordering')
-    add('orderingItem', strings(question.orderingItems));
+    add('orderingItem', stringsIn(question.orderingItems));
   if (question.type === 'Categorize') {
-    add('categoryName', strings(question.categories));
-    add('categoryCard', strings(question.categoryCards));
+    add('categoryName', stringsIn(question.categories));
+    add('categoryCard', stringsIn(question.categoryCards));
   }
   return out;
 }
@@ -445,7 +444,7 @@ export function resolvePartText(
   part: QuizReadAloudPart
 ): SubPart[] | null {
   const single = (items: unknown, index: number): SubPart[] | null => {
-    const list = strings(items);
+    const list = stringsIn(items);
     if (!Number.isInteger(index) || index < 0 || index >= list.length)
       return null;
     const text = normalizeReadAloudText(
@@ -525,8 +524,8 @@ export function localizedSessionQuestion(
     imageOnlyAnswers: question.imageOnlyAnswers,
   };
   for (const field of LOCALIZED_ARRAY_FIELDS) {
-    if (strings(question[field]).length === 0) continue;
-    const translated = strings(entry[field]);
+    if (stringsIn(question[field]).length === 0) continue;
+    const translated = stringsIn(entry[field]);
     if (translated.length === 0) return null;
     (out as Record<string, unknown>)[field] = translated;
   }
@@ -577,7 +576,7 @@ export function enumerateParts(session: Record<string, unknown>): {
       >,
       items: unknown
     ) => {
-      strings(items).forEach((_item, index) => {
+      stringsIn(items).forEach((_item, index) => {
         const part = { kind, index } as QuizReadAloudPart;
         push(partKey(q.id as string, part), resolvePartText(q, part));
       });
@@ -975,24 +974,6 @@ export async function synthesizePart(
   return { path, chars, cached: false, timings, durationMs };
 }
 
-async function runPool<T>(
-  items: T[],
-  concurrency: number,
-  worker: (item: T) => Promise<void>
-): Promise<void> {
-  let next = 0;
-  const lanes = Array.from(
-    { length: Math.min(concurrency, items.length) },
-    async () => {
-      while (next < items.length) {
-        const item = items[next++];
-        await worker(item);
-      }
-    }
-  );
-  await Promise.all(lanes);
-}
-
 async function withRetry<T>(
   fn: () => Promise<T>,
   attempts: number
@@ -1105,7 +1086,7 @@ export async function prepareQuizReadAloud(
     : Number.POSITIVE_INFINITY;
   const deadline = opts.deadlineMs ? nowMs + sliceMs : Number.POSITIVE_INFINITY;
 
-  await runPool(parts, PREPARE_CONCURRENCY, async (part) => {
+  await mapWithConcurrency(parts, PREPARE_CONCURRENCY, async (part) => {
     if (deps.now() > deadline) {
       failedKeys.push(part.key);
       return;
@@ -1163,7 +1144,7 @@ export async function prepareQuizReadAloud(
       sliceMs === Number.POSITIVE_INFINITY
         ? Number.POSITIVE_INFINITY
         : deps.now() + sliceMs;
-    await runPool(localeParts, PREPARE_CONCURRENCY, async (part) => {
+    await mapWithConcurrency(localeParts, PREPARE_CONCURRENCY, async (part) => {
       if (deps.now() > localeDeadline) {
         entry.failedKeys.push(part.key);
         return;
@@ -1372,8 +1353,8 @@ async function synthesizeForStudentView(
       );
     const sid = request.part.stimulusId;
     if (
-      !strings(question.stimulusIds).includes(sid) &&
-      !strings(question.modifiedStimulusIds).includes(sid) &&
+      !stringsIn(question.stimulusIds).includes(sid) &&
+      !stringsIn(question.modifiedStimulusIds).includes(sid) &&
       !level2StimulusIds(question).includes(sid)
     )
       throw new HttpsError(
@@ -1624,8 +1605,8 @@ export async function synthesizeQuizAudio(
       );
     const sid = request.part.stimulusId;
     if (
-      !strings(question.stimulusIds).includes(sid) &&
-      !strings(question.modifiedStimulusIds).includes(sid) &&
+      !stringsIn(question.stimulusIds).includes(sid) &&
+      !stringsIn(question.modifiedStimulusIds).includes(sid) &&
       !level2StimulusIds(question).includes(sid)
     )
       throw new HttpsError(
@@ -1829,22 +1810,16 @@ export const synthesizeQuizAudioV1 = onCall(
         uid: request.auth.uid,
         email: request.auth.token.email ?? null,
         studentRole: request.auth.token.studentRole === true,
-        classIds: claimClassIds(request.auth.token.classIds),
+        classIds: nonEmptyStringsIn(request.auth.token.classIds),
       },
       buildDefaultDeps()
     );
   }
 );
 
-function claimClassIds(raw: unknown): string[] {
-  return Array.isArray(raw)
-    ? raw.filter((c): c is string => typeof c === 'string' && c.length > 0)
-    : [];
-}
-
 function level2StimulusIds(question: SessionQuestion): string[] {
   const level2 = question.modifiedLevel2;
   return typeof level2 === 'object' && level2 !== null
-    ? strings((level2 as { stimulusIds?: unknown }).stimulusIds)
+    ? stringsIn((level2 as { stimulusIds?: unknown }).stimulusIds)
     : [];
 }
