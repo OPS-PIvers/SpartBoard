@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -144,10 +145,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
       </div>
 
       {!seeded ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          {t('common.loading')}
-        </div>
+        <PageSkeleton layout="dialog" label={t('common.loading')} />
       ) : (
         <>
           <div className="divide-y divide-slate-200 border-y border-slate-200">

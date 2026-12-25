@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useId, useState, useEffect, useCallback } from 'react';
@@ -628,10 +629,14 @@ export const StarterPackConfigurationModal: React.FC<
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center py-12 text-slate-500">
-              <Spinner size="ml" className="mr-2" />
-              Loading packs...
-            </div>
+            <PageSkeleton
+              layout="list"
+              toolbar={false}
+              padded={false}
+              plain
+              rows={3}
+              label="Loading packs..."
+            />
           ) : packs.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-slate-500 text-center gap-3">
               <Wand2 className="w-10 h-10 opacity-40" />

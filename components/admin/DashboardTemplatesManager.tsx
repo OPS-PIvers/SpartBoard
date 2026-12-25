@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -364,10 +365,14 @@ export const DashboardTemplatesManager: React.FC = () => {
 
       {/* Template Rows */}
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-slate-500">
-          <Spinner size="md" className="mr-2" />
-          <span className="text-sm">Loading templates…</span>
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading templates…"
+        />
       ) : errored ? (
         <p className="text-sm text-rose-300/80 italic mb-3">
           Couldn&apos;t load templates. Refresh to try again.

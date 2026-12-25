@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect } from 'react';
@@ -422,10 +423,14 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             Its name, access settings, and buildings are preserved.
           </p>
           {loadingTemplates ? (
-            <div className="flex items-center gap-2 text-slate-500 text-sm">
-              <Spinner size="sm" />
-              Loading templates…
-            </div>
+            <PageSkeleton
+              layout="list"
+              toolbar={false}
+              padded={false}
+              plain
+              rows={3}
+              label="Loading templates…"
+            />
           ) : loadError ? (
             <p className="text-sm text-rose-500 italic">
               Couldn&apos;t load existing templates. Check your connection.
