@@ -4,6 +4,7 @@ import {
   boardFromTemplate,
   isUntouchedFirstBoard,
   rankStarterTemplates,
+  starterBoardAudience,
 } from './starterBoard';
 
 const tpl = (over: Partial<DashboardTemplate>): DashboardTemplate => ({
@@ -120,6 +121,9 @@ describe('isUntouchedFirstBoard', () => {
   it('is true only while the first board is still empty', () => {
     expect(isUntouchedFirstBoard([first], 'u1')).toBe(true);
     expect(isUntouchedFirstBoard([], 'u1')).toBe(false);
+    expect(isUntouchedFirstBoard([{ ...first, name: 'Room 12' }], 'u1')).toBe(
+      false
+    );
     expect(
       isUntouchedFirstBoard(
         [
@@ -143,5 +147,46 @@ describe('isUntouchedFirstBoard', () => {
         'u1'
       )
     ).toBe(false);
+  });
+});
+
+describe('starterBoardAudience', () => {
+  const base = {
+    selectedBuildings: [] as string[],
+    memberBuildingIds: [] as string[],
+    userGradeLevels: [] as ('k-2' | '3-5' | '6-8' | '9-12')[],
+    gradesTaught: null,
+    orgBuildings: [],
+    isAdmin: false,
+  };
+
+  it('uses the saved buildings and grades when the profile has them', () => {
+    expect(
+      starterBoardAudience({
+        ...base,
+        selectedBuildings: ['high'],
+        memberBuildingIds: ['middle'],
+        userGradeLevels: ['9-12'],
+      })
+    ).toEqual({ buildings: ['high'], gradeLevels: ['9-12'], isAdmin: false });
+  });
+
+  it('falls back to the account buildings and their grades for a new teacher', () => {
+    expect(
+      starterBoardAudience({
+        ...base,
+        memberBuildingIds: ['orono-middle-school'],
+      })
+    ).toEqual({ buildings: ['middle'], gradeLevels: ['6-8'], isAdmin: false });
+  });
+
+  it('prefers the grades a new teacher says they teach', () => {
+    expect(
+      starterBoardAudience({
+        ...base,
+        memberBuildingIds: ['middle'],
+        gradesTaught: ['3'],
+      }).gradeLevels
+    ).toEqual(['3-5']);
   });
 });

@@ -1,4 +1,12 @@
-import React, { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import React, {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { buildingRecordToBuilding } from '@/config/buildings';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
@@ -14,7 +22,9 @@ import {
   isUntouchedFirstBoard,
   rankStarterTemplates,
   STARTER_BOARD_PREVIEW_EVENT,
+  starterBoardAudience,
 } from '@/utils/starterBoard';
+import { settleStarterBoard } from './starterBoardSettled';
 import { StarterBoardDialog } from './StarterBoardDialog';
 
 const loadEnabledTemplates = async (): Promise<AnyTemplate[]> => {
@@ -59,55 +69,88 @@ const StarterBoardFlow: React.FC<{
   preview: boolean;
   onFinish?: () => void;
 }> = ({ uid, preview, onFinish }) => {
-  const { selectedBuildings, userGradeLevels, isAdmin } = useAuth();
+  const {
+    selectedBuildings,
+    buildingIds,
+    userGradeLevels,
+    gradesTaught,
+    orgBuildings,
+    orgBuildingsLoaded,
+    isAdmin,
+  } = useAuth();
   const { dashboards, createNewDashboard, deleteDashboard } = useDashboard();
   const [templates, setTemplates] = useState<AnyTemplate[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [answered, setAnswered] = useState(false);
+  const latestDashboards = useRef(dashboards);
+  useLayoutEffect(() => {
+    latestDashboards.current = dashboards;
+  });
 
   const audience = useMemo(
-    () => ({
-      buildings: selectedBuildings,
-      gradeLevels: userGradeLevels,
-      isAdmin: isAdmin === true,
-    }),
-    [selectedBuildings, userGradeLevels, isAdmin]
+    () =>
+      starterBoardAudience({
+        selectedBuildings,
+        memberBuildingIds: buildingIds,
+        userGradeLevels,
+        gradesTaught,
+        orgBuildings: orgBuildings.map(buildingRecordToBuilding),
+        isAdmin: isAdmin === true,
+      }),
+    [
+      selectedBuildings,
+      buildingIds,
+      userGradeLevels,
+      gradesTaught,
+      orgBuildings,
+      isAdmin,
+    ]
   );
   const ranked = useMemo(
     () => (templates ? rankStarterTemplates(templates, audience) : []),
     [templates, audience]
   );
   const untouched = isUntouchedFirstBoard(dashboards, uid);
+  const nothingToOffer =
+    !preview &&
+    templates !== null &&
+    orgBuildingsLoaded &&
+    (ranked.length === 0 || !untouched);
 
-  const settleFirstRun = useEffectEvent((loaded: AnyTemplate[]) => {
-    if (preview) return;
-    const offered = rankStarterTemplates(loaded, audience);
-    if (offered.length === 0 || !isUntouchedFirstBoard(dashboards, uid)) {
-      setAnswered(true);
-      void markStarterBoardDone(uid);
-    }
-  });
+  const giveUp = useEffectEvent(() => settleStarterBoard(uid));
 
   useEffect(() => {
     let cancelled = false;
     loadEnabledTemplates()
       .then((loaded) => {
-        if (cancelled) return;
-        setTemplates(loaded);
-        settleFirstRun(loaded);
+        if (!cancelled) setTemplates(loaded);
       })
       .catch((err: unknown) => {
         logError('StarterBoardGate.load', err);
+        if (!cancelled) giveUp();
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
+  const settleWithoutOffer = useEffectEvent(() => {
+    settleStarterBoard(uid);
+    void markStarterBoardDone(uid);
+  });
+
+  useEffect(() => {
+    if (nothingToOffer) settleWithoutOffer();
+  }, [nothingToOffer]);
+
   const finish = () => {
     setAnswered(true);
-    if (preview) onFinish?.();
-    else void markStarterBoardDone(uid);
+    if (preview) {
+      onFinish?.();
+      return;
+    }
+    settleStarterBoard(uid);
+    void markStarterBoardDone(uid);
   };
 
   const start = async (template: DashboardTemplate | null) => {
@@ -122,14 +165,15 @@ const StarterBoardFlow: React.FC<{
     );
     setBusy(false);
     if (!createdId) return;
-    if (!preview && isUntouchedFirstBoard(dashboards, uid)) {
+    if (!preview && isUntouchedFirstBoard(latestDashboards.current, uid)) {
       await deleteDashboard(firstBoardId(uid));
     }
     finish();
   };
 
   if (answered || templates === null) return null;
-  if (!preview && (ranked.length === 0 || !untouched)) return null;
+  if (!preview && (!orgBuildingsLoaded || ranked.length === 0 || !untouched))
+    return null;
   return (
     <StarterBoardDialog
       templates={ranked}

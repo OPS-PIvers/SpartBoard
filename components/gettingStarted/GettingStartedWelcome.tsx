@@ -9,6 +9,7 @@ import { useShowSparty } from '@/components/sparty/useShowSparty';
 import { GETTING_STARTED_PATH } from '@/config/gettingStarted';
 import { useAuth } from '@/context/useAuth';
 import { useFirstRun } from '@/hooks/useFirstRun';
+import { useStarterBoardSettled } from './starterBoardSettled';
 import { useGettingStarted } from '@/hooks/useGettingStarted';
 import { incrementHelpOpenCount } from '@/hooks/useHelpResources';
 import { dismissWelcome } from '@/utils/gettingStartedProgress';
@@ -20,9 +21,15 @@ export const GettingStartedWelcome: React.FC = () => {
   const canRun = useCanRunLiveTour();
   const tourRunning = useTourRunning();
   const [answered, setAnswered] = useState(false);
+  const starterBoardSettled = useStarterBoardSettled(user?.uid);
   if (!user || !welcomePending || !canRun || tourRunning || answered)
     return null;
-  if (starterBoardPending && canAccessFeature('starter-board')) return null;
+  if (
+    starterBoardPending &&
+    !starterBoardSettled &&
+    canAccessFeature('starter-board')
+  )
+    return null;
   return <WelcomeCard uid={user.uid} onAnswer={() => setAnswered(true)} />;
 };
 

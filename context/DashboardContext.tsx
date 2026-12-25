@@ -107,6 +107,7 @@ import { TOOLS } from '@/config/tools';
 import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
 import { markFirstRun } from '@/utils/gettingStartedProgress';
+import { FIRST_BOARD_NAME, firstBoardId } from '@/utils/starterBoard';
 import {
   defaultBackgroundFor,
   firstBoardOnDefault,
@@ -1096,6 +1097,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       );
     }
     setActiveId(id);
+    activeIdRef.current = id;
     setZoom(1);
     setAnnotationActive(false);
   }, []);
@@ -2857,8 +2859,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           roleId !== 'student'
         ) {
           const defaultDb: Dashboard = {
-            id: `first-board-${user.uid}`,
-            name: 'My First Board',
+            id: firstBoardId(user.uid),
+            name: FIRST_BOARD_NAME,
             background: DEFAULT_BOARD_BACKGROUND,
             settings: { backgroundFromApp: true },
             widgets: [],
@@ -5577,8 +5579,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
       try {
         await handleDeleteDashboard(id);
-        if (activeId === id) {
-          const filtered = dashboards.filter((d) => d.id !== id);
+        if (activeIdRef.current === id) {
+          const filtered = dashboardsRef.current.filter((d) => d.id !== id);
           updateActiveId(filtered.length > 0 ? filtered[0].id : null);
         }
         addToast('Dashboard removed');
@@ -5589,14 +5591,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         return false;
       }
     },
-    [
-      user,
-      activeId,
-      dashboards,
-      handleDeleteDashboard,
-      addToast,
-      updateActiveId,
-    ]
+    [user, handleDeleteDashboard, addToast, updateActiveId]
   );
 
   const duplicateDashboard = useCallback(

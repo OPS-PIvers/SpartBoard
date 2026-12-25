@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 
@@ -61,11 +61,14 @@ vi.mock('@/utils/gettingStartedProgress', () => ({
 vi.mock('@/utils/plcPath', () => ({ spaNavigate: h.navigate }));
 
 const { GettingStartedWelcome } = await import('./GettingStartedWelcome');
+const { resetStarterBoardSettledForTests, settleStarterBoard } =
+  await import('./starterBoardSettled');
 
 beforeEach(() => {
   h.pending = true;
   h.starterPending = false;
   h.starterFlag = false;
+  resetStarterBoardSettledForTests();
   h.canRun = true;
   h.running = false;
   h.next = { setId: 'set-profile', itemId: 'item-profile' };
@@ -110,6 +113,15 @@ describe('GettingStartedWelcome', () => {
     expect(screen.queryByText('Welcome to SpartBoard')).not.toBeInTheDocument();
     h.starterFlag = false;
     rerender(<GettingStartedWelcome />);
+    expect(screen.getByText('Welcome to SpartBoard')).toBeInTheDocument();
+  });
+
+  it('shows once the starter board has nothing to offer this session', () => {
+    h.starterPending = true;
+    h.starterFlag = true;
+    render(<GettingStartedWelcome />);
+    expect(screen.queryByText('Welcome to SpartBoard')).not.toBeInTheDocument();
+    act(() => settleStarterBoard('u1'));
     expect(screen.getByText('Welcome to SpartBoard')).toBeInTheDocument();
   });
 

@@ -1,5 +1,10 @@
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
-import { canonicalizeBuildingIds } from '@/config/buildings';
+import {
+  canonicalizeBuildingIds,
+  getBuildingGradeLevels,
+  type Building,
+} from '@/config/buildings';
+import { bandsFromGrades } from '@/utils/gradeMatch';
 import {
   DEFAULT_GLOBAL_STYLE,
   isBoardTemplate,
@@ -70,13 +75,47 @@ export const boardFromTemplate = (tpl: DashboardTemplate): Dashboard => ({
 
 export const firstBoardId = (uid: string): string => `first-board-${uid}`;
 
+export const FIRST_BOARD_NAME = 'My First Board';
+
 export const isUntouchedFirstBoard = (
   dashboards: readonly Dashboard[],
   uid: string
 ): boolean => {
   const first = dashboards.find((d) => d.id === firstBoardId(uid));
-  return first !== undefined && first.widgets.length === 0;
+  return (
+    first !== undefined &&
+    first.widgets.length === 0 &&
+    first.name === FIRST_BOARD_NAME
+  );
 };
+
+export function starterBoardAudience(input: {
+  selectedBuildings: readonly string[];
+  memberBuildingIds: readonly string[];
+  userGradeLevels: readonly GradeLevel[];
+  gradesTaught: readonly string[] | null;
+  orgBuildings: readonly Building[];
+  isAdmin: boolean;
+}): StarterBoardAudience {
+  if (input.selectedBuildings.length > 0) {
+    return {
+      buildings: input.selectedBuildings,
+      gradeLevels: input.userGradeLevels,
+      isAdmin: input.isAdmin,
+    };
+  }
+  const buildings = canonicalizeBuildingIds(input.memberBuildingIds);
+  return {
+    buildings,
+    gradeLevels: input.gradesTaught
+      ? bandsFromGrades(input.gradesTaught)
+      : getBuildingGradeLevels(
+          buildings,
+          input.orgBuildings.length > 0 ? input.orgBuildings : undefined
+        ),
+    isAdmin: input.isAdmin,
+  };
+}
 
 export const STARTER_BOARD_PREVIEW_EVENT = 'spartboard:starter-board-preview';
 
