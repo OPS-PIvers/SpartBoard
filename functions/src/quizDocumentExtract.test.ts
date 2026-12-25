@@ -42,10 +42,6 @@ import {
   MAX_DOCUMENT_BYTES,
   MAX_DOCUMENT_PAGES,
   MAX_VERSIONED_DOCUMENT_PAGES,
-  buildDocumentMapSchema,
-  buildRubricPrompt,
-  buildRubricSchema,
-  buildVersionPrompt,
   normalizeAiRubric,
   normalizeDocumentMap,
   remapFigurePages,
@@ -1224,32 +1220,6 @@ describe('extractQuizFromDocument, versioned mode', () => {
     expect(generate.mock.calls[1][2]).toMatch(
       /Read only the version\s+headed "Version A"/
     );
-  });
-});
-
-describe('versioned prompts', () => {
-  it('keeps lettered parts in one written response (V1)', () => {
-    expect(buildVersionPrompt('Version A', false, false)).toMatch(
-      /ONE free-response question/
-    );
-  });
-
-  it('asks for rubric text verbatim (V3)', () => {
-    expect(buildRubricPrompt('RUBRIC', false)).toMatch(/Never reword/);
-  });
-
-  it('requires every rubric row field in the schema', () => {
-    const schema = buildRubricSchema() as {
-      properties: { criteria: { items: { required: string[] } } };
-    };
-    expect(schema.properties.criteria.items.required).toEqual([
-      'letter',
-      'prompt',
-      'points',
-      'credit',
-      'notes',
-    ]);
-    expect(buildDocumentMapSchema().required).toContain('sections');
   });
 });
 

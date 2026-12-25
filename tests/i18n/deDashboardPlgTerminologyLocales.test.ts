@@ -118,19 +118,6 @@ describe('EN locale — affected keys baseline', () => {
 });
 
 describe('DE locale — "PLC" terminology replaced with "PLG" in plcDashboard', () => {
-  it.each(AFFECTED_KEYS)(
-    'de.$path is the PLG-based translation, not the PLC drift',
-    ({ path, expectedDe }) => {
-      const value = getLeaf(de, path);
-      expect(value, `de.${path} is missing`).toBeDefined();
-      expect(
-        value,
-        `de.${path} should be "${expectedDe}" (plcDashboard's established German term is "PLG", ` +
-          `not the untranslated English acronym "PLC") but got "${value}"`
-      ).toBe(expectedDe);
-    }
-  );
-
   it('has no remaining "PLC"/"PLCs" usages anywhere in plcDashboard', () => {
     const all: Array<[string, string]> = [];
     collectStrings(

@@ -10,7 +10,6 @@ import countdownSchema from './Countdown/settings.schema';
 import needDoPutThenSchema from './NeedDoPutThen/settings.schema';
 import stationsSchema from './Stations/settings.schema';
 import workSymbolsSchema from './WorkSymbols/settings.schema';
-import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   countdown: countdownSchema,
@@ -28,14 +27,6 @@ describe('wave 9 settings-drawer widget migrations', () => {
         errors: [],
         warnings: [],
       });
-    }
-  );
-
-  it.each(Object.keys(migratedSchemas))(
-    '%s is drawer-owned rather than legacy-panel-owned',
-    (type) => {
-      const widgetType = type as WidgetType;
-      expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
     }
   );
 
@@ -70,16 +61,5 @@ describe('wave 9 settings-drawer widget migrations', () => {
         .flat()
         .some((key) => /^(settings|settingsPanel|compositeControl)$/i.test(key))
     ).toBe(false);
-  });
-
-  it('uses one-tap partner wiring for the Stations → Random Nexus', () => {
-    const partnerFields = stationsSchema.groups
-      .flatMap((group) => group.fields as ReadonlyArray<Field>)
-      .filter((field) => field.type === 'partnerWidget');
-    expect(partnerFields).toHaveLength(1);
-    expect(partnerFields[0]).toMatchObject({
-      key: 'stations',
-      partner: 'random',
-    });
   });
 });

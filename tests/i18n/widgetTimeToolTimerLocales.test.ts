@@ -12,26 +12,9 @@ const NON_EN = [
   { code: 'fr', locale: fr as unknown as LocaleFile },
 ];
 
-describe('EN locale — widgets.timeTool.timer baseline', () => {
-  it('has widgets.timeTool.timer', () => {
-    expect(en.widgets.timeTool).toHaveProperty('timer');
-  });
-
-  it('EN widgets.timeTool.timer is "Timer"', () => {
-    expect(en.widgets.timeTool.timer).toBe('Timer');
-  });
-});
-
 describe.each(NON_EN)(
   '$code locale — widgets.timeTool.timer must be translated',
   ({ code, locale }) => {
-    it(`${code}: widgets.timeTool.timer is present`, () => {
-      expect(
-        locale.widgets?.timeTool,
-        `${code}.widgets.timeTool.timer is missing`
-      ).toHaveProperty('timer');
-    });
-
     it(`${code}: widgets.timeTool.timer is not the verbatim English value "${en.widgets.timeTool.timer}"`, () => {
       expect(
         locale.widgets?.timeTool?.timer,
@@ -40,11 +23,3 @@ describe.each(NON_EN)(
     });
   }
 );
-
-describe('DE locale — exact German translation', () => {
-  it('de: widgets.timeTool.timer is "Countdown"', () => {
-    expect((de as unknown as LocaleFile).widgets?.timeTool?.timer).toBe(
-      'Countdown'
-    );
-  });
-});

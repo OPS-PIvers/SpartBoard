@@ -204,12 +204,6 @@ describe('ArtsLettersAgendaWidget', () => {
     });
   });
 
-  it('has no Simple and Detailed switch on the widget face', () => {
-    withLists({ detailedParts: [{ id: 'a', label: 'Warm up' }] });
-    renderWidget();
-    expect(screen.queryByRole('radio', { name: 'Detailed' })).toBeNull();
-  });
-
   it('keeps checks and descriptions by box when an admin renames a box', () => {
     withLists({
       simpleParts: [

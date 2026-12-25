@@ -17,10 +17,6 @@ const REQUIRED_WIDGET_WINDOW_ACTION_KEYS = [
 ] as const;
 
 describe('EN locale — widgetWindow action keys baseline', () => {
-  it('has a widgetWindow section', () => {
-    expect(en).toHaveProperty('widgetWindow');
-  });
-
   it('has all required widgetWindow action keys', () => {
     for (const key of REQUIRED_WIDGET_WINDOW_ACTION_KEYS) {
       expect(
@@ -38,13 +34,6 @@ describe.each([
 ])(
   '$code locale — widgetWindow action keys parity with EN',
   ({ code, locale }) => {
-    it(`${code}: has a widgetWindow section`, () => {
-      expect(
-        locale,
-        `${code}.widgetWindow section is entirely missing`
-      ).toHaveProperty('widgetWindow');
-    });
-
     it(`${code}: has all required widgetWindow action keys`, () => {
       for (const key of REQUIRED_WIDGET_WINDOW_ACTION_KEYS) {
         expect(locale, `${code}.widgetWindow.${key} is missing`).toHaveProperty(

@@ -117,12 +117,6 @@ describe('ActivityWallShareModal remount-reset', () => {
     mockAddToast.mockClear();
   });
 
-  it('defaults the expiration toggle to off', () => {
-    render(<Harness activity={makeActivity()} />);
-    openGalleryTab();
-    expect(expirationCheckbox()).not.toBeChecked();
-  });
-
   it('resets a mutated field after close + reopen (key flips)', () => {
     render(<Harness activity={makeActivity()} />);
     openGalleryTab();

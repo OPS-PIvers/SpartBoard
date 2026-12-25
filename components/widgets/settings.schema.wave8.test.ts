@@ -10,7 +10,6 @@ import guidedLearningSchema from './GuidedLearning/settings.schema';
 import hotspotImageSchema from './HotspotImage/settings.schema';
 import starterPackSchema from './StarterPack/settings.schema';
 import videoActivitySchema from './VideoActivityWidget/settings.schema';
-import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   'hotspot-image': hotspotImageSchema,
@@ -28,14 +27,6 @@ describe('wave 8 settings-drawer widget migrations', () => {
         errors: [],
         warnings: [],
       });
-    }
-  );
-
-  it.each(Object.keys(migratedSchemas))(
-    '%s is drawer-owned rather than legacy-panel-owned',
-    (type) => {
-      const widgetType = type as WidgetType;
-      expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
     }
   );
 

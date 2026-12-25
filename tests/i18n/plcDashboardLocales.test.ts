@@ -641,10 +641,6 @@ const WAVE3_KEY_GROUPS: ReadonlyArray<{
 ];
 
 describe('EN locale — plcDashboard baseline', () => {
-  it('has a plcDashboard section', () => {
-    expect(en).toHaveProperty('plcDashboard');
-  });
-
   it('has all required top-level sections', () => {
     for (const key of REQUIRED_TOP_LEVEL_SECTIONS) {
       expect(
@@ -751,13 +747,6 @@ describe.each([
   { code: 'es', locale: es as unknown as LocaleFile },
   { code: 'fr', locale: fr as unknown as LocaleFile },
 ])('$code locale — plcDashboard parity with EN', ({ code, locale }) => {
-  it(`${code}: has a plcDashboard section`, () => {
-    expect(
-      locale,
-      `${code}.plcDashboard section is entirely missing`
-    ).toHaveProperty('plcDashboard');
-  });
-
   it(`${code}: has all required top-level sections`, () => {
     const plc = (locale as Record<string, unknown>).plcDashboard as
       Record<string, unknown> | undefined;

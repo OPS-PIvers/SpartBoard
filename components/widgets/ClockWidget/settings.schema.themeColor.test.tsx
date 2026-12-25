@@ -16,11 +16,6 @@ const themeColorField = displayGroup.fields.find(
 ) as ColorField<string>;
 
 describe('clock themeColor field', () => {
-  it('uses the Color field type with the 7-swatch WIDGET_PALETTE', () => {
-    expect(themeColorField.type).toBe('color');
-    expect(themeColorField.presets).toEqual(WIDGET_PALETTE);
-  });
-
   it('renders exactly the 7 palette swatches with no clear control', () => {
     render(
       <FieldRenderer

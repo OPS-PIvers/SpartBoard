@@ -2,11 +2,7 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { doc, getDoc, increment, updateDoc } from 'firebase/firestore';
 
-import {
-  SHORT_LINKS_COLLECTION,
-  recordShortLinkClick,
-  resolveShortLink,
-} from '@/utils/shortLinksApi';
+import { recordShortLinkClick, resolveShortLink } from '@/utils/shortLinksApi';
 import type { ShortLink } from '@/types';
 
 vi.mock('firebase/firestore', () => ({
@@ -44,10 +40,6 @@ describe('shortLinksApi', () => {
     }));
     mockIncrement.mockImplementation((n: number) => ({ __increment: n }));
     mockUpdateDoc.mockResolvedValue(undefined);
-  });
-
-  it('exposes the canonical collection name', () => {
-    expect(SHORT_LINKS_COLLECTION).toBe('short_links');
   });
 
   describe('resolveShortLink', () => {

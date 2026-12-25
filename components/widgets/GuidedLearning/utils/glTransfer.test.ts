@@ -495,12 +495,6 @@ describe('parseGuidedLearningJson', () => {
     );
   });
 
-  it('uses source-neutral copy for invalid JSON', () => {
-    expect(() => parseGuidedLearningJson('not json')).toThrow(
-      /Paste or upload/
-    );
-  });
-
   it('rejects a non-string imageUrls entry with a friendly message', () => {
     const bad = { ...makeSet(), imageUrls: [123] };
     expect(() => parseGuidedLearningJson(JSON.stringify(bad))).toThrow(

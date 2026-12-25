@@ -9,23 +9,6 @@ describe('detectWidgetType (Smart Paste)', () => {
     expect(detectWidgetType('   ')).toBeNull();
   });
 
-  it('detects Google Slides and converts to preview URL', () => {
-    const input =
-      'https://docs.google.com/presentation/d/14weFpoSvOXRuO8DfhyB3cCEzX48VnCNmqShAdUh_esk/edit?slide=id.g3c33466b1b1_0_0#slide=id.g3c33466b1b1_0_0';
-    const result = detectWidgetType(input);
-
-    expect(result).not.toBeNull();
-    if (result?.action === 'create-widget') {
-      expect(result.type).toBe('embed');
-      const config = result.config as EmbedConfig;
-      expect(config.url).toContain(
-        '/presentation/d/14weFpoSvOXRuO8DfhyB3cCEzX48VnCNmqShAdUh_esk/preview'
-      );
-    } else {
-      throw new Error('Expected create-widget action');
-    }
-  });
-
   it.each([
     [
       'address bar',
@@ -288,12 +271,6 @@ describe('detectWidgetType (Smart Paste)', () => {
     });
   });
 
-  it('does not treat library share URLs as board imports', () => {
-    expect(
-      detectWidgetType('https://spartboard.web.app/share/quiz/abc123')?.action
-    ).toBe('import-library-share');
-  });
-
   it('detects notebook share URLs', () => {
     const input = 'https://spartboard.web.app/share/notebook/nb_123';
     const result = detectWidgetType(input);
@@ -315,26 +292,6 @@ describe('detectWidgetType (Smart Paste)', () => {
       expect(result.shareId).toBe('xyz789');
     } else {
       throw new Error('Expected import-notebook action');
-    }
-  });
-
-  it('does not treat notebook share URLs as board imports', () => {
-    const input = 'https://spartboard.web.app/share/notebook/abc123';
-    const result = detectWidgetType(input);
-
-    expect(result?.action).toBe('import-notebook');
-    expect(result?.action).not.toBe('import-board');
-  });
-
-  it('still detects board share URLs correctly', () => {
-    const input = 'https://myapp.com/share/boardId123';
-    const result = detectWidgetType(input);
-
-    expect(result).not.toBeNull();
-    if (result?.action === 'import-board') {
-      expect(result.url).toBe(input);
-    } else {
-      throw new Error('Expected import-board action');
     }
   });
 

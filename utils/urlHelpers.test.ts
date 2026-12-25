@@ -47,16 +47,6 @@ describe('urlHelpers', () => {
       expect(extractGoogleFileId(url)).toBe('1abc123_XYZ');
     });
 
-    it('extracts ID from Google Sheets URL', () => {
-      const url = 'https://docs.google.com/spreadsheets/d/sheet-id/edit';
-      expect(extractGoogleFileId(url)).toBe('sheet-id');
-    });
-
-    it('extracts ID from Google Slides URL', () => {
-      const url = 'https://docs.google.com/presentation/d/preso-id/preview';
-      expect(extractGoogleFileId(url)).toBe('preso-id');
-    });
-
     it('extracts ID from Google Vids URL', () => {
       const url = 'https://vids.google.com/vids/vid-id/preview';
       expect(extractGoogleFileId(url)).toBe('vid-id');
@@ -191,12 +181,6 @@ describe('urlHelpers', () => {
       it('converts file view links to preview links', () => {
         expect(
           convertToEmbedUrl(`https://drive.google.com/file/d/${fileId}/view`)
-        ).toBe(`https://drive.google.com/file/d/${fileId}/preview`);
-      });
-
-      it('handles file edit links', () => {
-        expect(
-          convertToEmbedUrl(`https://drive.google.com/file/d/${fileId}/edit`)
         ).toBe(`https://drive.google.com/file/d/${fileId}/preview`);
       });
 

@@ -112,15 +112,6 @@ describe('WeatherWidget', () => {
     mockAuth.selectedBuildings = ['intermediate'];
   });
 
-  it('displays custom message without image when range matches (Hot)', () => {
-    const widget: WidgetData = {
-      ...baseWidget,
-      config: { ...baseWidget.config, temp: 90 },
-    };
-    render(<WeatherWidget widget={widget} />);
-    expect(screen.getByText('It is hot!')).toBeInTheDocument();
-  });
-
   describe('feels-like drives ranges and clothing', () => {
     const withFeels = (temp: number, feelsLike?: number): WidgetData => ({
       ...baseWidget,

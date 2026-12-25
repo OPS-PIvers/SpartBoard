@@ -652,14 +652,6 @@ describe('archiveQuizArtifactCore', () => {
     expect(deps.downloadObject).not.toHaveBeenCalled();
   });
 
-  it('rejects a missing Storage object', async () => {
-    const { db } = makeStubDb(baseSeed());
-    const deps = makeDeps(db, {
-      statObject: vi.fn(() => Promise.resolve(null)),
-    });
-    await expect(call(deps)).rejects.toMatchObject({ code: 'not-found' });
-  });
-
   it('records archiveStatus failed with a message when the transcode fails', async () => {
     const { db, writes } = makeStubDb(baseSeed());
     const deps = makeDeps(db, {

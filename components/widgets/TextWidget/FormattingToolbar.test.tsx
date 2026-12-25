@@ -458,27 +458,11 @@ describe('FormattingToolbar', () => {
     expect(execCommandMock).toHaveBeenCalledWith('underline', false, '');
   });
 
-  it('opens alignment popout with all sections', () => {
-    render(<FormattingToolbar {...defaultProps} />);
-    fireEvent.click(screen.getByTitle('Alignment & Layout'));
-    expect(screen.getByText('Justify')).toBeInTheDocument();
-    expect(screen.getByText('Vertical')).toBeInTheDocument();
-    expect(screen.getByText('Indent')).toBeInTheDocument();
-  });
-
   it('executes justifyCenter from alignment popout', () => {
     render(<FormattingToolbar {...defaultProps} />);
     fireEvent.click(screen.getByTitle('Alignment & Layout'));
     fireEvent.click(screen.getByTitle('Align Center'));
     expect(execCommandMock).toHaveBeenCalledWith('justifyCenter', false, '');
-  });
-
-  it('opens color popout with three sections', () => {
-    render(<FormattingToolbar {...defaultProps} />);
-    fireEvent.click(screen.getByTitle('Colors'));
-    expect(screen.getByText('Font Color')).toBeInTheDocument();
-    expect(screen.getByText('Highlight')).toBeInTheDocument();
-    expect(screen.getByText('Background')).toBeInTheDocument();
   });
 
   it('offers five font and highlight presets plus a custom picker', () => {

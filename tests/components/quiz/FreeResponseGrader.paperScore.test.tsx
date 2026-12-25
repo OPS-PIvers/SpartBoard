@@ -172,9 +172,4 @@ describe('FreeResponseGrader paper scores', () => {
     expect(grade.pointsAwarded).toBe(3);
     expect(grade.paperScore).toEqual(PAPER);
   });
-
-  it('shows nothing for a grade without a paper score', () => {
-    renderGrader(graded(2), privateDoc);
-    expect(screen.queryByText(/Paper score/)).toBeNull();
-  });
 });

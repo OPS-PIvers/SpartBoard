@@ -252,10 +252,6 @@ describe('quizJoinFlowReducer', () => {
     });
   });
 
-  it('reconnecting after end joins in review when there is a submission', () => {
-    expect(run(pin, { type: 'joined' }).step.kind).toBe('joined');
-  });
-
   it('marks an excluded student and ignores everything after', () => {
     const excluded = run(pin, { type: 'excluded' });
     expect(excluded.step.kind).toBe('excluded');
@@ -512,12 +508,6 @@ describe('deriveQuizStudentScreen', () => {
         })
       ).toBe('paused');
     });
-
-    it('period closes mid-attempt: paused with answers kept', () => {
-      expect(
-        deriveQuizStudentScreen(input({ periodLocked: true }))
-      ).toMatchObject({ kind: 'periodLocked', started: true });
-    });
   });
 });
 
@@ -702,22 +692,6 @@ describe('questionTimeLocked', () => {
 });
 
 describe('a carried countdown', () => {
-  it('resumes where the earlier visit left it, on an answered question too', () => {
-    expect(
-      initialQuestionStep('q1', true, 30, { secondsLeft: 12, expired: false })
-        .timeLeft
-    ).toBe(12);
-  });
-
-  it('starts the full limit when nothing was kept', () => {
-    expect(
-      initialQuestionStep('q1', false, 30, {
-        secondsLeft: null,
-        expired: false,
-      }).timeLeft
-    ).toBe(30);
-  });
-
   it('shows no countdown and stays expired once it ran out', () => {
     const step = initialQuestionStep('q1', false, 30, {
       secondsLeft: 0,

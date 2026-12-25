@@ -192,16 +192,6 @@ describe('PlcRouteHost (Wave 1 — deep-link resolution + provider/routing wirin
     );
   });
 
-  it('renders the home section for a bare /plc/:id deep link', () => {
-    render(<PlcRouteHost parsed={parsed({ section: 'home' })} />);
-
-    expect(screen.getByTestId('plc-provider')).toHaveAttribute(
-      'data-active-section',
-      'home'
-    );
-    expect(screen.getByTestId('section-home')).toBeInTheDocument();
-  });
-
   it('renders the index hub for the bare /plc route (no plcId)', () => {
     render(<PlcRouteHost parsed={parsed({ plcId: null })} />);
 

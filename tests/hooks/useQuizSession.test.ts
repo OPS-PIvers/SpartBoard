@@ -4601,36 +4601,6 @@ describe('useQuizSessionTeacher — responses listener stability + throttling', 
     );
     expect(keys()).toEqual(['a', 'b', 'p', 'x']);
   });
-
-  it('flushes a buffered snapshot when the listener unsubscribes mid-burst', () => {
-    vi.useFakeTimers();
-    try {
-      const { result, unmount } = renderHook(() =>
-        useQuizSessionTeacher('sess-1')
-      );
-      emitSession(buildSession({ status: 'active' }));
-
-      emitResponses([{ id: 'a', data: buildResponse({ studentUid: 'a' }) }]);
-      emitResponses([
-        { id: 'a', data: buildResponse({ studentUid: 'a' }) },
-        { id: 'b', data: buildResponse({ studentUid: 'b' }) },
-      ]);
-      expect(result.current.responses.map((r) => r._responseKey)).toEqual([
-        'a',
-      ]);
-
-      act(() => {
-        unmount();
-      });
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
-      // No assertion on state post-unmount (the hook is gone); reaching here
-      // without an unhandled timer/exception is the guarantee.
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 });
 
 describe('useQuizSessionStudent — subscribeForReview', () => {

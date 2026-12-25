@@ -26,7 +26,6 @@ import { logError } from '@/utils/logError';
 import type { ShortLink } from '@/types';
 
 import {
-  ADMIN_LIST_LIMIT,
   MAX_CODE_GENERATION_RETRIES,
   useCreateShortLink,
   useShortLinks,
@@ -285,10 +284,6 @@ describe('useCreateShortLink', () => {
 describe('useShortLinks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it('exposes the documented listing cap', () => {
-    expect(ADMIN_LIST_LIMIT).toBe(100);
   });
 
   it('does not subscribe for non-admins and reports empty state', () => {

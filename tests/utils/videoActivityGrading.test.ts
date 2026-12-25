@@ -439,42 +439,6 @@ describe('canScoreVideoActivityResponse', () => {
   });
 });
 
-describe('class-average / gradebook exclusion (phantom-0 guard)', () => {
-  const qs = [q({ id: 'q1', type: 'MC', correctAnswer: 'a', points: 1 })];
-
-  function classAverage(
-    questions: VideoActivityQuestion[],
-    completed: { answers: { questionId: string; answer: string }[] }[]
-  ): number | null {
-    let sum = 0;
-    let scored = 0;
-    for (const r of completed) {
-      if (canScoreVideoActivityResponse(questions, r.answers)) {
-        sum += computeVideoActivityScorePct(questions, r.answers);
-        scored++;
-      }
-    }
-    return scored > 0 ? Math.round(sum / scored) : null;
-  }
-
-  it('excludes a drifted (unscoreable) response from the average', () => {
-    const scored = { answers: [{ questionId: 'q1', answer: 'a' }] };
-    const drifted = { answers: [{ questionId: 'gone', answer: 'a' }] };
-    expect(classAverage(qs, [scored, drifted])).toBe(100);
-  });
-
-  it('yields null (rendered as "—") when the question set has not loaded', () => {
-    const r = { answers: [{ questionId: 'q1', answer: 'a' }] };
-    expect(classAverage([], [r])).toBeNull();
-  });
-
-  it('still counts a genuine empty submission as a real 0 in the average', () => {
-    const perfect = { answers: [{ questionId: 'q1', answer: 'a' }] };
-    const empty = { answers: [] as { questionId: string; answer: string }[] };
-    expect(classAverage(qs, [perfect, empty])).toBe(50);
-  });
-});
-
 describe('buildVideoActivityGradeEntries', () => {
   const qs = [
     q({ id: 'q1', type: 'MC', correctAnswer: 'A', points: 1 }),

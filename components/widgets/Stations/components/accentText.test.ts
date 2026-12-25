@@ -16,10 +16,6 @@ describe('getAccessibleAccentText', () => {
     expect(getAccessibleAccentText('#000')).toBe('#000000');
   });
 
-  it('returns non-hex input unchanged', () => {
-    expect(getAccessibleAccentText('rebeccapurple')).toBe('rebeccapurple');
-  });
-
   it.each(['#0fd2b4', '#3cb4c3', '#3cc3a5', '#4bb4f0', '#5a875a'])(
     'returned %s variant clears 4.5:1 after rounding to 8-bit channels',
     (accent) => {

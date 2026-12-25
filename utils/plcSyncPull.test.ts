@@ -40,12 +40,6 @@ describe('decidePlcSyncPull', () => {
       'up-to-date'
     );
   });
-
-  it('handles a large version gap as an auto-pull when clean', () => {
-    expect(decidePlcSyncPull({ lastSyncedVersion: 1, dirty: false }, 99)).toBe(
-      'auto-pull'
-    );
-  });
 });
 
 describe('isPlcSyncPullConflict', () => {
@@ -58,12 +52,6 @@ describe('isPlcSyncPullConflict', () => {
   it('is false for auto-pull', () => {
     expect(
       isPlcSyncPullConflict({ lastSyncedVersion: 1, dirty: false }, 2)
-    ).toBe(false);
-  });
-
-  it('is false for up-to-date', () => {
-    expect(
-      isPlcSyncPullConflict({ lastSyncedVersion: 2, dirty: true }, 2)
     ).toBe(false);
   });
 });

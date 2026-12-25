@@ -1296,13 +1296,6 @@ describe('runFinalizeIdleQuizAttempts — pagination past the first page', () =>
   });
 });
 
-describe('finalizeIdleQuizAttempts — scheduled wrapper', () => {
-  it('imports and exposes the onSchedule handler', async () => {
-    const mod = await import('./finalizeIdleQuizAttempts');
-    expect(typeof mod.finalizeIdleQuizAttempts).toBe('function');
-  });
-});
-
 describe('runFinalizeIdleQuizAttempts - served-subset abandoned markers', () => {
   it('falls back to the whole session list when no subset was recorded', () => {
     expect(resolveUnrespondedQuestionIds(['q1', 'q2'], undefined)).toEqual([

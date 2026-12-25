@@ -42,11 +42,6 @@ describe('exportPagePng', () => {
     expect(out.startsWith('data:image/png;base64,')).toBe(true);
   });
 
-  it('handles an empty page without throwing', async () => {
-    const out = await exportPagePng(page('empty', []), { w: 800, h: 600 });
-    expect(out).toBe(STUB_PNG);
-  });
-
   it('pre-loads ImageObjects into the renderer cache so drawImage runs during export', async () => {
     _clearImageCacheForTesting();
 

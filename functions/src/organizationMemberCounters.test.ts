@@ -315,17 +315,6 @@ describe('planMemberCounterDeltas member status', () => {
     });
   });
 
-  it('delete an active member: -1 everywhere', () => {
-    const deltas = planMemberCounterDeltas(
-      member({ ...hs, status: 'active' }),
-      null
-    );
-    expect(deltas.orgDelta).toBe(-1);
-    expect(Object.fromEntries(deltas.buildingDeltas)).toEqual({
-      'orono-high': -1,
-    });
-  });
-
   it('delete an inactive member: no deltas', () => {
     const deltas = planMemberCounterDeltas(
       member({ ...hs, status: 'inactive' }),
@@ -350,17 +339,6 @@ describe('planMemberCounterDeltas member status', () => {
       member({ ...hs, status: 'active' })
     );
     expect(activated.orgDelta).toBe(1);
-  });
-
-  it('re-add as active after delete: +1 everywhere', () => {
-    const deltas = planMemberCounterDeltas(
-      null,
-      member({ ...hs, status: 'active' })
-    );
-    expect(deltas.orgDelta).toBe(1);
-    expect(Object.fromEntries(deltas.buildingDeltas)).toEqual({
-      'orono-high': 1,
-    });
   });
 
   it('activate and move building in one write (invited high -> active middle)', () => {

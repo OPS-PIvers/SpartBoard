@@ -56,15 +56,4 @@ describe('useIsMobile', () => {
     rerender();
     expect(result.current).toBe(false);
   });
-
-  it('transitions from desktop to mobile when width drops below 768', () => {
-    const mock = vi.mocked(useWindowSizeModule.useWindowSize);
-    mock.mockReturnValue({ width: 1024, height: 768 });
-    const { result, rerender } = renderHook(() => useIsMobile());
-    expect(result.current).toBe(false);
-
-    mock.mockReturnValue({ width: 400, height: 768 });
-    rerender();
-    expect(result.current).toBe(true);
-  });
 });

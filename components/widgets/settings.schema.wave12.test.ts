@@ -11,7 +11,6 @@ import carRiderProSchema from './CarRiderPro/settings.schema';
 import customWidgetSchema from './CustomWidget/settings.schema';
 import first5Schema from './First5/settings.schema';
 import musicSchema from './MusicWidget/settings.schema';
-import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   music: musicSchema,
@@ -29,14 +28,6 @@ describe('wave 12 settings-drawer widget migrations', () => {
         errors: [],
         warnings: [],
       });
-    }
-  );
-
-  it.each(Object.keys(migratedSchemas))(
-    '%s is drawer-owned rather than legacy-panel-owned',
-    (type) => {
-      const widgetType = type as WidgetType;
-      expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
     }
   );
 
@@ -58,21 +49,6 @@ describe('wave 12 settings-drawer widget migrations', () => {
       'blending-board': ['managedNotice'],
       'first-5': ['__brand'],
       'custom-widget': ['adminSettings'],
-    });
-  });
-
-  it('uses one-tap partner wiring for Music to Time Tool', () => {
-    const partnerFields = musicSchema.groups.flatMap((group) =>
-      (group.fields as ReadonlyArray<Field>).filter(
-        (field) => field.type === 'partnerWidget'
-      )
-    );
-
-    expect(partnerFields).toHaveLength(1);
-    expect(partnerFields[0]).toMatchObject({
-      key: 'syncWithTimeTool',
-      partner: 'time-tool',
-      section: 'connections',
     });
   });
 

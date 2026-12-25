@@ -60,10 +60,6 @@ const REQUIRED_WHATS_NEW_GROUP_KEYS = [
 ] as const;
 
 describe('EN locale — whatsNew baseline', () => {
-  it('has a whatsNew section', () => {
-    expect(en).toHaveProperty('whatsNew');
-  });
-
   it('has all required whatsNew keys', () => {
     for (const key of REQUIRED_WHATS_NEW_KEYS) {
       expect(
@@ -88,13 +84,6 @@ describe.each([
   { code: 'es', locale: es as unknown as LocaleFile },
   { code: 'fr', locale: fr as unknown as LocaleFile },
 ])('$code locale — whatsNew parity with EN', ({ code, locale }) => {
-  it(`${code}: has a whatsNew section`, () => {
-    expect(
-      locale,
-      `${code}.whatsNew section is entirely missing`
-    ).toHaveProperty('whatsNew');
-  });
-
   it(`${code}: has all required whatsNew keys`, () => {
     const whatsNew = (locale as Record<string, unknown>).whatsNew as
       Record<string, unknown> | undefined;

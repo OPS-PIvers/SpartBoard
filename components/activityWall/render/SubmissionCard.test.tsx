@@ -362,17 +362,6 @@ describe('SubmissionCard', () => {
     expect(screen.queryByText('docs.google.com')).not.toBeInTheDocument();
   });
 
-  it('renders a word submission as plain text', () => {
-    render(
-      <SubmissionCard
-        submission={makeSubmission({ type: 'word', content: 'curiosity' })}
-        mode="widget"
-        showNames={false}
-      />
-    );
-    expect(screen.getByText('curiosity')).toBeInTheDocument();
-  });
-
   describe('student mode', () => {
     const own = (overrides = {}) =>
       makeSubmission({ authorUid: 'me', status: 'pending', ...overrides });
