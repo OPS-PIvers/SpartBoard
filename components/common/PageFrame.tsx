@@ -68,3 +68,11 @@ export const PageTitleRow: React.FC<{
     {actions}
   </div>
 );
+
+export const PageList: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => (
+  <ul className="divide-y divide-slate-200 border-y border-slate-200">
+    {children}
+  </ul>
+);
