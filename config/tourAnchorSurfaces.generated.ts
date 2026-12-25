@@ -3653,6 +3653,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'tour-editor.add-step': ['board.tour-editor'],
     'tour-editor.record': ['board.tour-editor'],
     'tour-editor.step-more': ['board.tour-editor'],
+    'web-tours.back': ['board.web-tours-page'],
     'web-tours.new': ['board.web-tours-page'],
     'web-tours.edit': ['board.web-tours-page'],
     'web-tours.check': ['board.web-tours-page'],

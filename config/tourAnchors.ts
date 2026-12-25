@@ -16314,6 +16314,9 @@ export const TOUR_ANCHORS = {
   'tour-editor.step-more': {
     label: "More toggle on the selected step's card in the tour editor",
   },
+  'web-tours.back': {
+    label: 'Back to board button on the Web tours page',
+  },
   'web-tours.new': {
     label: 'New web tour button on the Web tours page',
     creates: true,
