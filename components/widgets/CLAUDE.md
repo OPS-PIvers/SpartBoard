@@ -24,7 +24,7 @@ Sound goes through the shared `AudioContext` in `utils/timeToolAudio.ts` (`getAu
 
 ## Persistence
 
-- Update widget state via `updateWidget(id, { config: {...} })`; it debounces and syncs to Firestore. `saveCurrentDashboard()` is only for rare manual saves.
+- Update widget state via `updateWidget(id, { config: {...} })`; it debounces and syncs to Firestore.
 - Widget z-index starts at 1; never set it manually — use `bringToFront(id)`. Dimensions are px, not percentages.
 - The `flipped` flag means the widget's settings drawer is open. It is managed by `DraggableWindow` and `SettingsDrawerHost`, not individual widgets.
 - A live-tour anchor (`tourAttr`) that only shows after setup declares it with `requires` in `config/tourAnchors.ts` (`widget-selected`, `widget-restored`, `in-view`, `dock-expanded`).

@@ -7,7 +7,6 @@ import type {
   FlashcardSpeakSettings,
   FlashcardsSpeakAdminConfig,
   SpeakDialect,
-  SpeakLanguage,
 } from '@/types';
 import { AuthContext } from '@/context/AuthContextValue';
 import { speakLanguageOf } from '@/config/pronunciationGroups';
@@ -106,10 +105,6 @@ export const useFlashcardEditorState = (
   const [notice, setNotice] = useState<string | null>(null);
   const [speakAdmin, setSpeakAdmin] =
     useState<FlashcardsSpeakAdminConfig | null>(null);
-  const [speakEdit, setSpeakEdit] = useState<{
-    language: SpeakLanguage;
-    settings: FlashcardSpeakSettings;
-  } | null>(null);
   const [ipaDrafts, setIpaDrafts] = useState<SpeakIpaDrafts>({});
   const [checkingCount, setCheckingCount] = useState(0);
 
@@ -133,16 +128,10 @@ export const useFlashcardEditorState = (
       : undefined;
   const speakSettings: FlashcardSpeakSettings | null = !speakLanguage
     ? null
-    : speakEdit?.language === speakLanguage
-      ? speakEdit.settings
-      : speakAdmin
-        ? initialSpeakSettings(termLanguage, savedSpeak, speakAdmin)
-        : null;
+    : speakAdmin
+      ? initialSpeakSettings(termLanguage, savedSpeak, speakAdmin)
+      : null;
   const speakOn = speakLanguage !== null && speakSettings !== null;
-
-  const setSpeakSettings = (settings: FlashcardSpeakSettings): void => {
-    if (speakLanguage) setSpeakEdit({ language: speakLanguage, settings });
-  };
 
   const confirmSpeakCard = (id: string): void => {
     setCards((current) =>
@@ -230,11 +219,6 @@ export const useFlashcardEditorState = (
     });
   };
 
-  const needsLookup = (cleaned: FlashcardCard[]): boolean =>
-    !!speakOn &&
-    !!speakSettings &&
-    cardsNeedingLookup(cleaned, speakSettings.dialects, ipaDrafts).length > 0;
-
   const lookupReferences = async (
     cleaned: FlashcardCard[]
   ): Promise<FlashcardCard[]> => {
@@ -266,7 +250,7 @@ export const useFlashcardEditorState = (
   const composeSet = (savedCards: FlashcardCard[]): FlashcardSet => {
     const speak = !speakOn
       ? initialSet.speak
-      : speakSettings && (speakEdit?.language === speakLanguage || savedSpeak)
+      : speakSettings && savedSpeak
         ? speakSettings
         : undefined;
     const {
@@ -288,7 +272,6 @@ export const useFlashcardEditorState = (
   };
 
   return {
-    canSpeak,
     title,
     setTitle,
     description,
@@ -304,14 +287,8 @@ export const useFlashcardEditorState = (
     error,
     setError,
     notice,
-    setNotice,
-    speakLanguage,
-    speakSettings,
-    setSpeakSettings,
     speakOn,
     speakRow,
-    speakEdit,
-    ipaDrafts,
     confirmSpeakCard,
     checkingCount,
     voiceFill,
@@ -320,7 +297,6 @@ export const useFlashcardEditorState = (
     removeCard,
     swapSides,
     appendCards,
-    needsLookup,
     lookupReferences,
     composeSet,
   };

@@ -36,7 +36,6 @@ export interface HubHero {
 }
 
 export interface HubNextMeeting {
-  title: string;
   dateLabel: string;
   agenda: { id: string; text: string; who: string; onRemove?: () => void }[];
   onOpenNote: () => void;

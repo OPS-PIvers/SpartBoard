@@ -27,10 +27,7 @@ export interface PopoverProps {
   triggerClassName?: string;
   triggerAnchor?: TourAnchorAttrs;
   open?: boolean;
-  onOpenChange?: (open: boolean) => void;
   shrink?: boolean;
-  zIndex?: number;
-  disabled?: boolean;
 }
 
 const GAP = 4;
@@ -257,16 +254,12 @@ export const Popover: React.FC<PopoverProps> = ({
   triggerClassName = '',
   triggerAnchor,
   open: openProp,
-  onOpenChange,
   shrink = false,
-  zIndex = Z_INDEX.popover,
-  disabled,
 }) => {
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
   const setOpen = (next: boolean) => {
     if (openProp === undefined) setOwnOpen(next);
-    onOpenChange?.(next);
   };
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closePanel = () => setOpen(false);
@@ -281,7 +274,6 @@ export const Popover: React.FC<PopoverProps> = ({
         {...triggerAnchor}
         ref={triggerRef}
         type="button"
-        disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={triggerLabel}
@@ -301,7 +293,7 @@ export const Popover: React.FC<PopoverProps> = ({
           align={align}
           width={width}
           padding={padding}
-          zIndex={zIndex}
+          zIndex={Z_INDEX.popover}
         >
           {typeof children === 'function' ? children(closePanel) : children}
         </AnchoredPanel>

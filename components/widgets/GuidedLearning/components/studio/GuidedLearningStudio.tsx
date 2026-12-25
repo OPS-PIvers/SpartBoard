@@ -224,10 +224,6 @@ const StudioSession: React.FC<
 
   const editorState = useGuidedLearningEditorState({
     existingSet: set,
-    existingMeta: meta,
-    folders,
-    folderId,
-    onFolderChange,
     setWideTimeline: true,
     onUploadIssues: toastUploadIssues,
   });

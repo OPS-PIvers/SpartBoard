@@ -73,7 +73,6 @@ export type SettingsDrawerProps = {
   canAccessWidget?: (type: WidgetType) => boolean;
   toolLabel?: (type: WidgetType) => string;
   followLeader?: WidgetData | null;
-  defaults?: Record<string, unknown>;
   styleDefaults?: {
     widgetDefaults?: Record<string, unknown>;
     buildingConfig?: Record<string, unknown>;
@@ -121,7 +120,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
   canAccessWidget,
   toolLabel,
   followLeader,
-  defaults,
   styleDefaults,
   settingsDefaults,
   headingRef,
@@ -379,7 +377,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       widget={widget}
       ctx={ctx}
       updateConfig={updateConfig}
-      defaults={defaults}
     />
   );
 
@@ -476,7 +473,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
             widget={widget}
             ctx={ctx}
             updateConfig={updateConfig}
-            defaults={defaults}
             emptyFallback={
               <p className="text-sm text-slate-700">
                 {t('widgetSettings.common.empty')}
@@ -510,7 +506,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
               widget={widget}
               ctx={ctx}
               updateConfig={updateConfig}
-              defaults={defaults}
               tab="style"
             />
             {contentTier && (

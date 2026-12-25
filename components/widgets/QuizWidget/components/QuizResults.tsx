@@ -21,7 +21,6 @@ import React, {
   useContext,
 } from 'react';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { TabExitsPopover } from '@/components/common/TabExitsPopover';
 import { Popover } from '@/components/common/Popover';
 import { LiveLogList } from './monitor/LiveLogList';
@@ -396,7 +395,6 @@ interface QuizResultsProps {
     import('@/types').StudentOverride
   > | null;
   servedLanguageByStudentUid?: Record<string, string> | null;
-  plcView?: boolean;
   paperSheetsEnabled?: boolean;
   countedChoicesSaver?: SaveCountedChoices;
   fibAnswerAccepter?: AcceptFibAnswer;
@@ -478,7 +476,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   lenientFibLocales = null,
   overridesByStudentUid = null,
   servedLanguageByStudentUid = null,
-  plcView = false,
   paperSheetsEnabled = false,
   studentResultsActions,
   onPublishScores,
@@ -578,7 +575,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     !!session &&
     !isReview &&
     !isGame &&
-    !plcView &&
     ((session.attemptLimit ?? null) !== 1 || hasRetakes);
   const changeFinalScore = async (policy: AttemptPolicy) => {
     if (!user?.uid || !session?.id || policy === shownPolicy || outward.locked)
@@ -872,7 +868,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
 
   const canUploadStudentAudio =
     showMediaGrading &&
-    !plcView &&
     !isReview &&
     !!session &&
     !!user?.uid &&
@@ -997,7 +992,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     const sessionId = session?.id;
     if (
       !sessionId ||
-      plcView ||
       isReview ||
       !user?.uid ||
       user.uid !== session?.teacherUid ||
@@ -1010,14 +1004,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       ((responseKey, sectionId, picked) =>
         saveCountedChoices({ sessionId, responseKey, sectionId, picked, quiz }))
     );
-  }, [session, plcView, isReview, user?.uid, quiz, countedChoicesSaver]);
+  }, [session, isReview, user?.uid, quiz, countedChoicesSaver]);
 
   const viewerUid = user?.uid;
   const acceptFibAnswerFor = useMemo<AcceptFibAnswer | undefined>(() => {
     const sessionId = session?.id;
     if (
       !sessionId ||
-      plcView ||
       isReview ||
       !viewerUid ||
       viewerUid !== session?.teacherUid
@@ -1028,7 +1021,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       ((questionId, answer) =>
         acceptFibAnswer({ sessionId, questionId, answer, quiz }))
     );
-  }, [session, plcView, isReview, viewerUid, quiz, fibAnswerAccepter]);
+  }, [session, isReview, viewerUid, quiz, fibAnswerAccepter]);
 
   const saveBackTranslation = useCallback(
     async (
@@ -1289,13 +1282,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
 
   const handleSelectStudents = useMemo(
     () =>
-      selection && studentResultsActions && !plcView
+      selection && studentResultsActions
         ? (keys: string[]) => {
             selection.setSelection(keys);
             setScreen('students');
           }
         : undefined,
-    [selection, studentResultsActions, plcView, setScreen]
+    [selection, studentResultsActions, setScreen]
   );
 
   const [expandedStudentKey, setExpandedStudentKey] = useState<string | null>(
@@ -1303,18 +1296,15 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   );
   const [focusStudentKey, setFocusStudentKey] = useState<string | null>(null);
   const handleOpenStudent = useMemo(
-    () =>
-      !plcView
-        ? (responseKey: string) => {
-            setExpandedStudentKey(responseKey);
-            setFocusStudentKey(responseKey);
-            setScreen('students');
-          }
-        : undefined,
-    [plcView, setScreen]
+    () => (responseKey: string) => {
+      setExpandedStudentKey(responseKey);
+      setFocusStudentKey(responseKey);
+      setScreen('students');
+    },
+    [setScreen]
   );
 
-  const canPrintResults = !plcView && !isReview;
+  const canPrintResults = !isReview;
 
   const handleReopenStudents = async (keys: string[]): Promise<boolean> => {
     if (!onReopenStudent) return false;
@@ -2621,11 +2611,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               unshown={unshown}
               resolveStudentName={resolveTargetStudentName}
               formatStudentName={formatStudentName}
-              showStudentNames={!plcView}
+              showStudentNames={true}
               onSelectStudents={handleSelectStudents}
               onOpenStudent={handleOpenStudent}
               teacherScore={
-                canOpenGrader && !plcView && user?.uid
+                canOpenGrader && user?.uid
                   ? {
                       teacherUid: user.uid,
                       keyOf: responseDocKeyString,
@@ -2679,15 +2669,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               studentResultsActions={studentResultsActions}
               onPrintStudents={canPrintResults ? openPrint : undefined}
               onReopenStudents={
-                !plcView && !isReview && onReopenStudent
-                  ? handleReopenStudents
-                  : undefined
+                !isReview && onReopenStudent ? handleReopenStudents : undefined
               }
               reopenBlockedReason={reopenBlockedReason}
               onSubmitStudents={
-                !plcView && !isReview && onSubmitStudent
-                  ? handleSubmitStudents
-                  : undefined
+                !isReview && onSubmitStudent ? handleSubmitStudents : undefined
               }
               expandedKey={expandedStudentKey}
               onExpandedKeyChange={setExpandedStudentKey}
@@ -3100,7 +3086,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             }).catch(() => undefined)
           }
           onSaveRubric={saveRubricAndRescore}
-          onAttachRubric={plcView || isReview ? undefined : onAttachRubric}
+          onAttachRubric={isReview ? undefined : onAttachRubric}
           classFilter={periodFilter}
           classOptions={availablePeriods}
           onClassFilterChange={setPeriodFilter}
@@ -3211,10 +3197,8 @@ const SMALL_ICON = {
 const SelectStudentsButton: React.FC<{
   students: DrilldownStudent[];
   onSelect: (keys: string[]) => void;
-  anchor?: TourAnchorAttrs;
-}> = ({ students, onSelect, anchor }) => (
+}> = ({ students, onSelect }) => (
   <button
-    {...anchor}
     type="button"
     onClick={() => onSelect(students.map((s) => s.responseKey))}
     {...tourTypeAttr('quiz-results.select-students', 'quiz')}

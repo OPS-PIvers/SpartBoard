@@ -57,7 +57,6 @@ interface ClipboardEntry {
 
 interface PageEditorProps {
   svg: string;
-  className?: string;
   tool?: Tool;
   penColor?: string;
   penWidth?: number;
@@ -212,7 +211,6 @@ const transformedBox = (svgEl: SVGSVGElement, obj: SVGGraphicsElement): Box => {
 
 export const PageEditor: React.FC<PageEditorProps> = ({
   svg,
-  className,
   tool = 'select',
   penColor = PEN_COLORS[0],
   penWidth = PEN_WIDTHS[1],
@@ -1898,10 +1896,7 @@ export const PageEditor: React.FC<PageEditorProps> = ({
           : 'default';
 
   return (
-    <div
-      data-no-drag="true"
-      className={`relative h-full w-full ${className ?? ''}`}
-    >
+    <div data-no-drag="true" className="relative h-full w-full ">
       <div
         ref={(el) => {
           containerRef.current = el;

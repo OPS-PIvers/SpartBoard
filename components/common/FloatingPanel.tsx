@@ -2,29 +2,19 @@ import React, { HTMLAttributes } from 'react';
 
 interface FloatingPanelProps extends HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
-  variant?: 'solid' | 'glass';
   padding?: 'none' | 'sm' | 'md' | 'lg';
-  shape?: 'default' | 'pill' | 'square';
   overflow?: 'hidden' | 'visible';
 }
 
 export const FloatingPanel: React.FC<FloatingPanelProps> = ({
   children,
   className = '',
-  variant = 'solid',
   padding = 'md',
-  shape = 'default',
   overflow = 'visible',
   ...props
 }) => {
   const baseStyles =
     'z-popover animate-in fade-in zoom-in-95 duration-200 border shadow-xl';
-
-  const variantStyles = {
-    solid: 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700',
-    glass:
-      'bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl border-white/40 dark:border-slate-700/40',
-  };
 
   const paddingStyles = {
     none: 'p-0',
@@ -33,13 +23,7 @@ export const FloatingPanel: React.FC<FloatingPanelProps> = ({
     lg: 'p-4',
   };
 
-  const shapeStyles = {
-    default: 'rounded-2xl',
-    pill: 'rounded-full',
-    square: 'rounded-none',
-  };
-
-  const computedClass = `${baseStyles} ${variantStyles[variant]} ${paddingStyles[padding]} ${shapeStyles[shape]} overflow-${overflow} ${className}`;
+  const computedClass = `${baseStyles} bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 ${paddingStyles[padding]} rounded-2xl overflow-${overflow} ${className}`;
 
   return (
     <div className={computedClass} {...props}>

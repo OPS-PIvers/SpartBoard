@@ -19,7 +19,6 @@ describe('FolderSidebar — "All items" badge count', () => {
   it('sums every folder bucket, not just the unfoldered ("root") bucket', () => {
     render(
       <FolderSidebar
-        widget="quiz"
         folders={[makeFolder('f1', 'Unit 2')]}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}
@@ -36,7 +35,6 @@ describe('FolderSidebar — "All items" badge count', () => {
   it('hides the badge entirely when there are no items at all', () => {
     render(
       <FolderSidebar
-        widget="quiz"
         folders={[]}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}

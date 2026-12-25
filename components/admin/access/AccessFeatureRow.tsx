@@ -616,7 +616,6 @@ interface AccessFeatureRowProps {
   onSave: () => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
   lead?: React.ReactNode;
-  extraChips?: React.ReactNode[];
   status?: React.ReactNode;
   children?: React.ReactNode;
   displayLabel?: string;
@@ -634,7 +633,6 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
   onSave,
   showMessage,
   lead,
-  extraChips = [],
   status,
   children,
   displayLabel,
@@ -660,10 +658,7 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
         featureId={featureId}
         label={displayLabel ?? def.label}
         icon={<Icon className="w-4 h-4" aria-hidden />}
-        chips={[
-          ...permissionChips(featureId, permission, isSaved),
-          ...extraChips,
-        ]}
+        chips={permissionChips(featureId, permission, isSaved)}
         status={status ?? def.description}
         expanded={expanded}
         onToggleExpanded={() => setExpanded((v) => !v)}
@@ -757,7 +752,6 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
               betaUsers={permission.betaUsers}
               onChange={(betaUsers) => onUpdate({ betaUsers })}
               showMessage={showMessage}
-              variant="expanded"
             />
           )}
           <BetaUsersPanel
@@ -765,7 +759,6 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
             betaUsers={permission.excludedUsers ?? []}
             onChange={(excludedUsers) => onUpdate({ excludedUsers })}
             showMessage={showMessage}
-            variant="expanded"
           />
           {GEMINI_FEATURES.includes(featureId) && (
             <DailyLimitEditor

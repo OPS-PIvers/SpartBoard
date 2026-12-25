@@ -1204,11 +1204,10 @@ const UsersPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
 type KpiSortKey = 'email' | 'building' | 'lastActive';
 
 const KpiUserModal: React.FC<{
-  isOpen: boolean;
   onClose: () => void;
   category: KpiCategory;
   users: KpiUser[];
-}> = ({ isOpen, onClose, category, users }) => {
+}> = ({ onClose, category, users }) => {
   const KNOWN_BUILDINGS = useKnownBuildings();
   const [emailSearch, setEmailSearch] = useState('');
   const [buildingFilter, setBuildingFilter] = useState('all');
@@ -1308,7 +1307,7 @@ const KpiUserModal: React.FC<{
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen={true}
       onClose={onClose}
       title={KPI_TITLES[category]}
       maxWidth="max-w-3xl"
@@ -2054,7 +2053,6 @@ export const AnalyticsManager: React.FC = () => {
 
       {kpiModal && (
         <KpiUserModal
-          isOpen={!!kpiModal}
           onClose={() => setKpiModal(null)}
           category={kpiModal}
           users={filteredUserList}

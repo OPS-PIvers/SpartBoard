@@ -255,7 +255,6 @@ export const WidgetPermissionCardBody: React.FC<
               betaUsers={permission.betaUsers}
               onChange={(betaUsers) => updatePermission({ betaUsers })}
               showMessage={showMessage}
-              variant="expanded"
             />
           )}
           <BetaUsersPanel
@@ -263,7 +262,6 @@ export const WidgetPermissionCardBody: React.FC<
             betaUsers={permission.excludedUsers ?? []}
             onChange={(excludedUsers) => updatePermission({ excludedUsers })}
             showMessage={showMessage}
-            variant="expanded"
           />
           {subFeatures && (
             <div>

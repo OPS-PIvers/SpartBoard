@@ -83,7 +83,6 @@ export const StatusCards: React.FC<{ counts: ReportCounts }> = ({ counts }) => {
 };
 
 export const ReportFrame: React.FC<{
-  back?: { label: string; onClose: () => void };
   title: string;
   sheetName?: string;
   actions?: React.ReactNode;

@@ -38538,29 +38538,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "plc-notes.action-due",
-    "label": "Action due field in the PLC notes tab",
-    "scope": "field",
-    "panel": true,
-    "row_wildcard": true,
-    "row_list": "plc-notes-action-rows",
-    "routes": [
-      {
-        "surface": "plc.notes",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs#row-*",
-          "plc-dashboard.section-tab:plc#docs"
-        ],
-        "needs": [
-          "plc"
-        ]
-      }
-    ]
-  },
-  {
     "id": "plc-notes.action-remove",
     "label": "Action remove button in the PLC notes tab",
     "scope": "field",
@@ -38630,32 +38607,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "destructive": true,
     "persists": true,
-    "routes": [
-      {
-        "surface": "plc.notes",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs#row-*",
-          "plc-dashboard.section-tab:plc#docs"
-        ],
-        "needs": [
-          "plc"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "plc-notes.toolbar-select",
-    "label": "Toolbar select select in the PLC notes tab",
-    "scope": "field",
-    "keys": [
-      "plc#assignee",
-      "plc#due",
-      "plc#sort",
-      "plc#status"
-    ],
     "routes": [
       {
         "surface": "plc.notes",

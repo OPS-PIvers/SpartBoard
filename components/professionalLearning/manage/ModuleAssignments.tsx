@@ -43,7 +43,6 @@ interface Props {
   module: Pick<LearningModule, 'id' | 'ownerEmail' | 'title'>;
   kind?: 'module' | 'path';
   config: LearningConfig;
-  onClose: () => void;
 }
 
 export const ModuleAssignments: React.FC<Props> = ({

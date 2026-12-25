@@ -5,7 +5,6 @@ import {
   deleteField,
   doc,
   getDoc,
-  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -64,7 +63,6 @@ interface UseShortLinksResult {
     patch: UpdateShortLinkInput
   ) => Promise<UpdateResult>;
   deleteShortLink: (code: string) => Promise<void>;
-  refresh: () => Promise<void>;
 }
 
 export const createShortLinkAtomic = async (
@@ -217,29 +215,6 @@ export const useShortLinks = (): UseShortLinksResult => {
     return () => unsubscribe();
   }, [isAdmin]);
 
-  const refresh = useCallback(async () => {
-    if (!isAdmin) return;
-    try {
-      setLoading(true);
-      const snapshot = await getDocs(
-        query(
-          collection(db, COLLECTION),
-          orderBy('createdAt', 'desc'),
-          limit(ADMIN_LIST_LIMIT)
-        )
-      );
-      const next: ShortLink[] = [];
-      snapshot.forEach((docSnap) => next.push(docSnap.data() as ShortLink));
-      setLinks(next);
-      setError(null);
-    } catch (err) {
-      logError('useShortLinks.refresh', err);
-      setError('Failed to load short links.');
-    } finally {
-      setLoading(false);
-    }
-  }, [isAdmin]);
-
   const updateShortLink = useCallback(
     async (
       code: string,
@@ -318,6 +293,5 @@ export const useShortLinks = (): UseShortLinksResult => {
     createShortLink,
     updateShortLink,
     deleteShortLink,
-    refresh,
   };
 };

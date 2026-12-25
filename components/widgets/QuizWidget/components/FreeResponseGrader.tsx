@@ -3907,7 +3907,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       </div>
       {attachingRubric && onAttachRubric && question && (
         <RubricBuilderPanel
-          questionId={question.id}
           teacherUid={teacherUid}
           fitTotal={maxPoints}
           onAttach={async (rubric) => {

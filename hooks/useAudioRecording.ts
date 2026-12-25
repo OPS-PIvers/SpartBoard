@@ -113,7 +113,6 @@ export interface UseAudioRecordingResult {
   stop: () => void;
   discard: () => void;
   commit: (restored?: AudioTake) => AudioTake | null;
-  reset: () => void;
   restore: (take: AudioTake) => boolean;
 }
 
@@ -390,13 +389,6 @@ export function useAudioRecording(
     return true;
   }, []);
 
-  const reset = useCallback(() => {
-    dropTake();
-    setRecordSecondsLeft(null);
-    setPrepSecondsLeft(config.prepSeconds > 0 ? config.prepSeconds : null);
-    setPhase(config.prepSeconds > 0 ? 'prep' : 'armed');
-  }, [config.prepSeconds, dropTake]);
-
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -431,7 +423,6 @@ export function useAudioRecording(
     stop,
     discard,
     commit,
-    reset,
     restore,
   };
 }

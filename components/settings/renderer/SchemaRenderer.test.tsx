@@ -17,7 +17,6 @@ const CATALOG: Record<string, string> = {
   'widgetSettings.common.group.content': 'Content',
   'widgetSettings.common.group.behavior': 'Behavior',
   'widgetSettings.common.group.display': 'Display',
-  'widgetSettings.common.reset': 'Reset',
 };
 
 const t = (key: string, options?: Record<string, unknown>): string => {
@@ -208,7 +207,6 @@ describe('FieldRenderer', () => {
     config: Record<string, unknown> = {},
     extra: {
       updateConfig?: UpdateConfig;
-      defaults?: Record<string, unknown>;
     } = {}
   ) =>
     render(
@@ -217,7 +215,6 @@ describe('FieldRenderer', () => {
         widget={widget}
         ctx={makeCtx(config)}
         updateConfig={extra.updateConfig ?? vi.fn()}
-        defaults={extra.defaults}
       />
     );
 
@@ -286,26 +283,13 @@ describe('FieldRenderer', () => {
     renderField(
       { type: 'text', key: 'b', label: 'title' },
       { b: 'changed' },
-      { updateConfig, defaults: { b: 'original' } }
+      { updateConfig }
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'original' } });
+    fireEvent.blur(input);
     expect(updateConfig).toHaveBeenCalledTimes(1);
     expect(updateConfig).toHaveBeenCalledWith({ b: 'original' });
-  });
-
-  it('never renders the reset link for a custom field, even when its value differs from default', () => {
-    const field = {
-      type: 'custom' as const,
-      key: 'mode',
-      label: 'title',
-      render: () => <span>custom</span>,
-    };
-    renderField(
-      field,
-      { mode: 'countdown' },
-      { defaults: { mode: 'stopwatch' } }
-    );
-    expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
   });
 
   it('gives Custom a stable updateConfig and re-renders only when its config changes', () => {

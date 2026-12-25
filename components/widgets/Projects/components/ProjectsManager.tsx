@@ -675,7 +675,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="projects"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}

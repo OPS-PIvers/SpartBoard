@@ -2181,7 +2181,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   const folderSidebarSlot =
     (managerTab === 'library' || banksOpen) && userId ? (
       <FolderSidebar
-        widget="quiz"
         folders={libraryFolders}
         loading={folderState.loading}
         error={folderState.error}

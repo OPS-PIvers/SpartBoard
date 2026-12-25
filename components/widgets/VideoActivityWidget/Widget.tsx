@@ -457,9 +457,6 @@ const TeacherVideoActivityWidget: React.FC<{
     canAccessFeature('gemini-functions') &&
     canAccessFeature('video-activity-ai');
 
-  const audioTranscriptionEnabled =
-    isAdmin === true && canAccessFeature('video-activity-audio-transcription');
-
   const setView = useCallback(
     (view: VideoActivityConfig['view']) => {
       updateWidget(widget.id, {
@@ -765,7 +762,6 @@ const TeacherVideoActivityWidget: React.FC<{
       <Creator
         onBack={() => setView('manager')}
         aiEnabled={canUseAi}
-        audioTranscriptionEnabled={audioTranscriptionEnabled}
         createTemplateSheet={createTemplateSheet}
         onSave={async (activity) => {
           try {
@@ -805,7 +801,6 @@ const TeacherVideoActivityWidget: React.FC<{
         }
         title={videoAssignmentTitles(assignments).get(selectedSession.id)}
         responses={responses}
-        plc={resultsAssignment?.plc}
         initialClass={resultsClassName(
           classOf(selectedSession.id),
           selectedSession

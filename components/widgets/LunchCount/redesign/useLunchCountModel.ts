@@ -40,7 +40,7 @@ export interface LunchStudent {
 export type LunchZoneId = 'hot' | 'bento' | 'home';
 
 export function useLunchCountModel(widget: WidgetData) {
-  const { updateWidget, addToast, rosters, activeDashboard } = useDashboard();
+  const { updateWidget, addToast, rosters } = useDashboard();
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
   const widgetClass = widgetRoster.roster ?? undefined;
   const { user, selectedBuildings, featurePermissions, canAccessFeature } =
@@ -340,7 +340,6 @@ export function useLunchCountModel(widget: WidgetData) {
     cachedMenu,
     rosterMode,
     rosters,
-    activeDashboard,
     schoolSite,
     lunchTimeHour,
     lunchTimeMinute,

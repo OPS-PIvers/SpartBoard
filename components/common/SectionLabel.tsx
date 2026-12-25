@@ -1,6 +1,5 @@
 import React, { ReactNode, createElement } from 'react';
 import { LucideIcon } from 'lucide-react';
-import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { pieceMarker } from '@/utils/pieceMarker';
 
 export type SectionLabelSize =
@@ -114,7 +113,6 @@ export interface SectionLabelProps extends Omit<
   block?: boolean;
   space?: SectionLabelSpace;
   className?: string;
-  anchor?: TourAnchorAttrs;
 }
 
 export const SectionLabel: React.FC<SectionLabelProps> = ({
@@ -131,7 +129,6 @@ export const SectionLabel: React.FC<SectionLabelProps> = ({
   block = true,
   space = 'sm',
   className = '',
-  anchor,
   ...rest
 }) => {
   const marker = pieceMarker(
@@ -164,7 +161,6 @@ export const SectionLabel: React.FC<SectionLabelProps> = ({
     {
       ...rest,
       ...marker,
-      ...anchor,
       id,
       className: classes,
       ...(as === 'label' ? { htmlFor } : {}),

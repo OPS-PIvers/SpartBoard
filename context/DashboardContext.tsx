@@ -3777,24 +3777,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     []
   );
 
-  const setAllToolsVisibility = useCallback((visible: boolean) => {
-    const nextTools = visible ? TOOLS.map((t) => t.type) : [];
-    setVisibleTools(nextTools);
-    localStorage.setItem('classroom_visible_tools', JSON.stringify(nextTools));
-
-    const nextDock = visible ? migrateToDockItems(nextTools) : [];
-    setDockItems(nextDock);
-    localStorage.setItem('classroom_dock_items', JSON.stringify(nextDock));
-  }, []);
-
-  const reorderTools = useCallback(
-    (tools: (WidgetType | InternalToolType)[]) => {
-      setVisibleTools(tools);
-      localStorage.setItem('classroom_visible_tools', JSON.stringify(tools));
-    },
-    []
-  );
-
   const reorderLibrary = useCallback(
     (tools: (WidgetType | InternalToolType)[]) => {
       setLibraryOrder(tools);
@@ -4734,47 +4716,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [addToast]
   );
 
-  const createFolderWithItems = useCallback(
-    (name: string, items: (WidgetType | InternalToolType)[]) => {
-      setDockItems((prev) => {
-        let currentItems = [...prev];
-        items.forEach((type) => {
-          currentItems = currentItems
-            .map((item) => {
-              if (item.type === 'folder') {
-                return {
-                  ...item,
-                  folder: {
-                    ...item.folder,
-                    items: item.folder.items.filter((t) => t !== type),
-                  },
-                };
-              }
-              return item;
-            })
-            .filter(
-              (item) => !(item.type === 'tool' && item.toolType === type)
-            );
-        });
-
-        const newFolder: DockFolder = {
-          id: crypto.randomUUID(),
-          name,
-          items,
-        };
-
-        const next = [
-          ...currentItems,
-          { type: 'folder' as const, folder: newFolder },
-        ];
-        localStorage.setItem('classroom_dock_items', JSON.stringify(next));
-        return next;
-      });
-      addToast('Group created');
-    },
-    [addToast]
-  );
-
   const renameFolder = useCallback((id: string, name: string) => {
     setDockItems((prev) => {
       const next = prev.map((item) =>
@@ -4842,27 +4783,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             : item
         );
 
-        localStorage.setItem('classroom_dock_items', JSON.stringify(next));
-        return next;
-      });
-    },
-    []
-  );
-
-  const removeItemFromFolder = useCallback(
-    (folderId: string, type: WidgetType | InternalToolType) => {
-      setDockItems((prev) => {
-        const next = prev.map((item) =>
-          item.type === 'folder' && item.folder.id === folderId
-            ? {
-                ...item,
-                folder: {
-                  ...item.folder,
-                  items: item.folder.items.filter((t) => t !== type),
-                },
-              }
-            : item
-        );
         localStorage.setItem('classroom_dock_items', JSON.stringify(next));
         return next;
       });
@@ -5583,24 +5503,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       deleteImportedCollections,
     ]
   );
-
-  const saveCurrentDashboard = useCallback(async () => {
-    if (!user) {
-      addToast('Must be signed in to save', 'error');
-      return;
-    }
-
-    const active = dashboards.find((d) => d.id === activeId);
-    if (active) {
-      try {
-        await saveDashboard(active, buildSaveBaseline(active.id));
-        addToast('All changes saved to cloud', 'success');
-      } catch (err) {
-        console.error('Save failed:', err);
-        addToast('Save failed', 'error');
-      }
-    }
-  }, [user, dashboards, activeId, saveDashboard, buildSaveBaseline, addToast]);
 
   const deleteDashboardRaw = useCallback(
     async (id: string): Promise<boolean> => {
@@ -8486,7 +8388,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       addToast,
       removeToast,
       createNewDashboard,
-      saveCurrentDashboard,
       deleteDashboard,
       duplicateDashboard,
       duplicateCollection,
@@ -8548,8 +8449,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       shareDashboard: handleShareDashboard,
       shareSubstituteDashboard: handleShareSubstituteDashboard,
       loadSharedDashboard: handleLoadSharedDashboard,
-      pendingShareId,
-      clearPendingShare,
       pendingShareImport,
       cancelPendingShareImport,
       importSharedBoard,
@@ -8564,7 +8463,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       setPendingAssignmentSetup,
       clearPendingAssignmentSetup,
       pendingAssignmentEditId,
-      setPendingAssignmentEdit,
       clearPendingAssignmentEdit,
       pendingQuizReveal,
       setPendingQuizReveal,
@@ -8585,7 +8483,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         sharedCollectionApi.loadSharedCollectionBoards,
       importSharedCollection,
       pendingSharedCollectionId,
-      setPendingSharedCollectionId,
       clearPendingSharedCollection,
       zoom,
       setZoom,
@@ -8618,7 +8515,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       addToast,
       removeToast,
       createNewDashboard,
-      saveCurrentDashboard,
       deleteDashboard,
       duplicateDashboard,
       duplicateCollection,
@@ -8680,8 +8576,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       handleShareDashboard,
       handleShareSubstituteDashboard,
       handleLoadSharedDashboard,
-      pendingShareId,
-      clearPendingShare,
       pendingShareImport,
       cancelPendingShareImport,
       importSharedBoard,
@@ -8696,7 +8590,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       setPendingAssignmentSetup,
       clearPendingAssignmentSetup,
       pendingAssignmentEditId,
-      setPendingAssignmentEdit,
       clearPendingAssignmentEdit,
       pendingQuizReveal,
       setPendingQuizReveal,
@@ -8716,7 +8609,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       endSubstituteCollectionShare,
       listSubstituteCollectionShares,
       pendingSharedCollectionId,
-      setPendingSharedCollectionId,
       clearPendingSharedCollection,
       zoom,
       setZoom,
@@ -8745,17 +8637,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       hiddenTools,
       toggleToolHidden,
       toggleToolVisibility,
-      setAllToolsVisibility,
-      reorderTools,
       reorderLibrary,
       reorderDockItems,
       resetDockToDefaults,
       addFolder,
-      createFolderWithItems,
       renameFolder,
       deleteFolder,
       addItemToFolder,
-      removeItemFromFolder,
       moveItemOutOfFolder,
       reorderFolderItems,
     }),
@@ -8766,17 +8654,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       hiddenTools,
       toggleToolHidden,
       toggleToolVisibility,
-      setAllToolsVisibility,
-      reorderTools,
       reorderLibrary,
       reorderDockItems,
       resetDockToDefaults,
       addFolder,
-      createFolderWithItems,
       renameFolder,
       deleteFolder,
       addItemToFolder,
-      removeItemFromFolder,
       moveItemOutOfFolder,
       reorderFolderItems,
     ]

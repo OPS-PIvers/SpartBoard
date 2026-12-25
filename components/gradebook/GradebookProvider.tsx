@@ -74,7 +74,6 @@ const newBatchId = (): string =>
 
 interface UndoStep {
   at: number;
-  label: string;
   field: GradebookHistoryField | null;
   before: GradebookMark[];
 }
@@ -482,7 +481,6 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
       }
       undoStack.current.push({
         at: Date.now(),
-        label: label ?? 'Change',
         field,
         before: pairs.map((p) => p.before),
       });

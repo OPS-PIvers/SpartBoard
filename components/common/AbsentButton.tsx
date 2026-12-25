@@ -8,15 +8,11 @@ import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 interface AbsentButtonProps {
   roster: ClassRoster | null | undefined;
-  className?: string;
-  onClick?: () => void;
   anchor?: TourAnchorAttrs;
 }
 
 export const AbsentButton: React.FC<AbsentButtonProps> = ({
   roster,
-  className,
-  onClick,
   anchor,
 }) => {
   const { t } = useTranslation();
@@ -30,7 +26,7 @@ export const AbsentButton: React.FC<AbsentButtonProps> = ({
 
   if (!roster || roster.students.length === 0) return null;
 
-  const handleClick = onClick ?? (() => setInternalOpen(true));
+  const handleClick = () => setInternalOpen(true);
 
   return (
     <>
@@ -45,7 +41,7 @@ export const AbsentButton: React.FC<AbsentButtonProps> = ({
           defaultValue: 'Open attendance — {{count}} marked absent today',
           count: absentCount,
         })}
-        className={`relative flex items-center rounded-xl bg-white border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-brand-blue-primary transition-colors cursor-pointer ${className ?? ''}`.trim()}
+        className="relative flex items-center rounded-xl bg-white border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-brand-blue-primary transition-colors cursor-pointer"
         style={{
           gap: 'clamp(6px, 1.5cqmin, 10px)',
           padding: 'clamp(6px, 1.5cqmin, 10px) clamp(10px, 2.5cqmin, 18px)',
@@ -73,13 +69,11 @@ export const AbsentButton: React.FC<AbsentButtonProps> = ({
         )}
       </button>
 
-      {!onClick && (
-        <AbsentStudentsModal
-          isOpen={internalOpen}
-          onClose={() => setInternalOpen(false)}
-          roster={roster}
-        />
-      )}
+      <AbsentStudentsModal
+        isOpen={internalOpen}
+        onClose={() => setInternalOpen(false)}
+        roster={roster}
+      />
     </>
   );
 };

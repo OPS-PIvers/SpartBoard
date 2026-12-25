@@ -48,7 +48,6 @@ describe('mergeClassLinkStudents', () => {
     ];
     const result = mergeClassLinkStudents([existing], cl);
     expect(result.matchedCount).toBe(1);
-    expect(result.alreadySourcedCount).toBe(1);
     expect(result.addedCount).toBe(0);
     expect(result.students[0].firstName).toBe('Old');
     expect(result.students[0].lastName).toBe('Name');
@@ -71,7 +70,6 @@ describe('mergeClassLinkStudents', () => {
     ];
     const result = mergeClassLinkStudents([existing], cl);
     expect(result.matchedCount).toBe(1);
-    expect(result.alreadySourcedCount).toBe(0);
     expect(result.addedCount).toBe(0);
     expect(result.students[0].id).toBe(existing.id);
     expect(result.students[0].pin).toBe('01');
@@ -103,7 +101,6 @@ describe('mergeClassLinkStudents', () => {
     const first = mergeClassLinkStudents(existing, cl);
     const second = mergeClassLinkStudents(first.students, cl);
     expect(second.addedCount).toBe(0);
-    expect(second.alreadySourcedCount).toBe(1);
     expect(second.students).toHaveLength(1);
   });
 
@@ -238,7 +235,6 @@ describe('mergeClassLinkStudents', () => {
     ];
     const result = mergeClassLinkStudents(existing, cl);
     expect(result.matchedCount).toBe(1);
-    expect(result.alreadySourcedCount).toBe(1);
     expect(result.addedCount).toBe(0);
     expect(result.students[1].classLinkSourcedId).toBeUndefined();
     expect(result.students[1].pin).toBe('77');

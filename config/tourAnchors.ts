@@ -9423,13 +9423,6 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'plc-notes-action-rows',
   },
-  'plc-notes.action-due': {
-    label: 'Action due field in the PLC notes tab',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'plc-notes-action-rows',
-  },
   'plc-notes.action-remove': {
     label: 'Action remove button in the PLC notes tab',
     perField: true,
@@ -9450,10 +9443,6 @@ export const TOUR_ANCHORS = {
     label: 'Toolbar reset button in the PLC notes tab',
     persists: true,
     destructive: true,
-  },
-  'plc-notes.toolbar-select': {
-    label: 'Toolbar select select in the PLC notes tab',
-    perField: true,
   },
   'plc-notes.panel-open': {
     label: 'Panel open button in the PLC notes tab',

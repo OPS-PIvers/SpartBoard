@@ -37,7 +37,6 @@ import { librarySharePath } from '@/utils/shareRoutes';
 import { RubricPlcShareDialog } from '@/components/import/RubricPlcShareDialog';
 
 export interface RubricBuilderPanelProps {
-  questionId: string;
   existingSnapshot?: Rubric;
   onAttach: (rubric: Rubric, rubricId?: string) => void | Promise<void>;
   onDetach: () => void;

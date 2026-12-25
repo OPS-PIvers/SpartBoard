@@ -21,7 +21,6 @@ export type QuizBehaviorPanelVariant = 'live' | 'quiz' | 'review';
 export interface QuizBehaviorSettingsPanelProps {
   value: QuizBehaviorSettings;
   onChange: (next: QuizBehaviorSettings) => void;
-  modeLocked?: boolean;
   variant?: QuizBehaviorPanelVariant;
   readAloudAvailable?: boolean;
   handRaiseMode?: QuizHandRaiseMode;
@@ -33,7 +32,6 @@ export const QuizBehaviorSettingsPanel: React.FC<
 > = ({
   value,
   onChange,
-  modeLocked = false,
   variant = 'live',
   readAloudAvailable = false,
   handRaiseMode = DEFAULT_QUIZ_HAND_RAISE_MODE,
@@ -53,7 +51,7 @@ export const QuizBehaviorSettingsPanel: React.FC<
     <>
       {/* Toggle group: integrity / feedback / randomization + gamification */}
       <AssignmentSettingsToggleGroup
-        modeLocked={modeLocked}
+        modeLocked={false}
         anchors={{
           focusMode: tourTypeAttr('quiz-settings.focus-mode', 'quiz'),
           copyPaste: tourTypeAttr('quiz-settings.block-copy-paste', 'quiz'),
