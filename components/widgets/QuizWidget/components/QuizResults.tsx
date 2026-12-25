@@ -45,7 +45,6 @@ import {
   Trash2,
   RefreshCw,
   Lock,
-  FileScan,
   GraduationCap,
   Paperclip,
   Send,
@@ -315,10 +314,7 @@ import { readLmsLink, schoologyLinkedTargets } from '@/utils/gradebook/lmsPush';
 import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import {
-  ModificationLevelBadge,
-  ModToggle,
-} from './results/ModificationLevelBadge';
+import { ModToggle } from './results/ModificationLevelBadge';
 import { modificationLevelForResponse } from '@/utils/quizCalcResponse';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -5003,6 +4999,24 @@ const StudentsScreen: React.FC<{
                 }
               : undefined;
           const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+          const level = view.levels
+            ? modificationLevelForResponse(r, fibGrading)
+            : 0;
+          const onPaper =
+            r.answers?.some((a) => isPaperWrittenAnswer(a)) ||
+            (!!r.paperBatchId && !!paperCopyBatchIds?.includes(r.paperBatchId));
+          const rowDetails = [
+            reducedQuestionsLabel(
+              r.servedQuestionIds,
+              questions,
+              (session?.bankSlots?.length ?? 0) > 0
+            ),
+            level > 0 ? `Level ${level}` : null,
+            ...servedVersionLabels(session?.bankSlots, r.servedQuestionIds),
+            onPaper ? t('quizMediaResponse.grading.paper.badge') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
 
           if (isConfirming) {
             return (
@@ -5149,38 +5163,16 @@ const StudentsScreen: React.FC<{
                   {resultsActions && (
                     <ResultsOverrideBadge override={r.resultsOverride} />
                   )}
-                  {(() => {
-                    const label = reducedQuestionsLabel(
-                      r.servedQuestionIds,
-                      questions,
-                      (session?.bankSlots?.length ?? 0) > 0
-                    );
-                    return label ? (
-                      <span className="shrink-0">
-                        <SessionBadge tone="neutral" label={label} />
-                      </span>
-                    ) : null;
-                  })()}
-                  {view.levels && (
-                    <ModificationLevelBadge response={r} source={fibGrading} />
-                  )}
-                  {servedVersionLabels(
-                    session?.bankSlots,
-                    r.servedQuestionIds
-                  ).map((label) => (
-                    <span key={label} className="shrink-0">
-                      <SessionBadge tone="neutral" label={label} />
-                    </span>
-                  ))}
-                  {(r.answers?.some((a) => isPaperWrittenAnswer(a)) ||
-                    (!!r.paperBatchId &&
-                      !!paperCopyBatchIds?.includes(r.paperBatchId))) && (
-                    <span className="shrink-0">
-                      <SessionBadge
-                        tone="neutral"
-                        icon={FileScan}
-                        label={t('quizMediaResponse.grading.paper.badge')}
-                      />
+                  {rowDetails && (
+                    <span
+                      className="font-sans text-brand-gray-primary truncate shrink-[2]"
+                      title={rowDetails}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      }}
+                    >
+                      {rowDetails}
                     </span>
                   )}
                   {tabWarningsEnabled && warnings > 0 && (

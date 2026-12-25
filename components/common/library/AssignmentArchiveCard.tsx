@@ -3,49 +3,10 @@ import React from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from './libraryMenuProps';
-import type { AssignmentArchiveCardProps, LibraryBadgeTone } from './types';
+import type { AssignmentArchiveCardProps } from './types';
 import { StatusBadge } from '../StatusBadge';
 import { ExcludedStudentCount } from './ExcludedStudentCount';
-
-interface ToneStyles {
-  badgeBg: string;
-  badgeFg: string;
-  dot: string;
-  activeBorder: string;
-}
-
-const TONE_STYLES: Record<LibraryBadgeTone, ToneStyles> = {
-  success: {
-    badgeBg: 'bg-emerald-100',
-    badgeFg: 'text-emerald-700',
-    dot: 'bg-emerald-500',
-    activeBorder: 'border-emerald-200/60 hover:shadow-md',
-  },
-  warn: {
-    badgeBg: 'bg-amber-100',
-    badgeFg: 'text-amber-700',
-    dot: 'bg-amber-500',
-    activeBorder: 'border-amber-200/60 hover:shadow-sm',
-  },
-  neutral: {
-    badgeBg: 'bg-slate-200',
-    badgeFg: 'text-slate-500',
-    dot: 'bg-slate-400',
-    activeBorder: 'border-slate-200/60 hover:shadow-sm',
-  },
-  info: {
-    badgeBg: 'bg-blue-100',
-    badgeFg: 'text-blue-700',
-    dot: 'bg-blue-500',
-    activeBorder: 'border-blue-200/60 hover:shadow-sm',
-  },
-  danger: {
-    badgeBg: 'bg-red-100',
-    badgeFg: 'text-red-700',
-    dot: 'bg-red-500',
-    activeBorder: 'border-red-200/60 hover:shadow-sm',
-  },
-};
+import { isExceptionTone } from './isExceptionTone';
 
 export function AssignmentArchiveCard<TAssignment>({
   assignment,
@@ -59,8 +20,9 @@ export function AssignmentArchiveCard<TAssignment>({
   tourIndex,
   tourWidgetType,
 }: AssignmentArchiveCardProps<TAssignment>): React.ReactElement {
-  const tone = TONE_STYLES[status.tone];
+  const needsAttention = isExceptionTone(status.tone);
   const isArchive = mode === 'archive';
+  const showLiveDot = status.tone === 'success' && status.dot && !isArchive;
   const tourRowKey = tourIndex != null ? `row-${tourIndex + 1}` : undefined;
   const tourWidgetTypeResolved = tourWidgetType ?? 'library';
 
@@ -81,29 +43,6 @@ export function AssignmentArchiveCard<TAssignment>({
       }}
     >
       <div className="flex items-center" style={{ gap: 'min(10px, 2.2cqmin)' }}>
-        {/* Status dot (live pulse / paused static dot). The slot is always
-            reserved so titles line up vertically across rows regardless of
-            whether a given row has a dot. */}
-        <div
-          className="flex shrink-0 items-center justify-center"
-          style={{ width: 'min(8px, 2cqmin)' }}
-          aria-hidden="true"
-        >
-          {status.dot && !isArchive && (
-            <div
-              className={`rounded-full ${tone.dot} ${
-                status.tone === 'success'
-                  ? 'animate-pulse shadow-[0_0_6px_rgba(16,185,129,0.5)]'
-                  : ''
-              }`}
-              style={{
-                width: 'min(8px, 2cqmin)',
-                height: 'min(8px, 2cqmin)',
-              }}
-            />
-          )}
-        </div>
-
         {/* Title + subtitle + meta */}
         <div className="flex-1 min-w-0">
           <div
@@ -126,6 +65,25 @@ export function AssignmentArchiveCard<TAssignment>({
                 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
+            {!needsAttention && (
+              <span
+                data-testid="assignment-status-text"
+                className={`inline-flex items-center font-semibold ${isArchive ? '' : 'text-brand-blue-primary'}`}
+                style={{ gap: 'min(4px, 1cqmin)' }}
+              >
+                {showLiveDot && (
+                  <span
+                    aria-hidden="true"
+                    className="shrink-0 rounded-full bg-emerald-500"
+                    style={{
+                      width: 'min(8px, 2cqmin)',
+                      height: 'min(8px, 2cqmin)',
+                    }}
+                  />
+                )}
+                {status.label}
+              </span>
+            )}
             {subtitle !== undefined && subtitle !== null && (
               <span className="font-semibold min-w-0 whitespace-normal [overflow-wrap:anywhere]">
                 {subtitle}
@@ -138,22 +96,15 @@ export function AssignmentArchiveCard<TAssignment>({
           </div>
         </div>
 
-        {/* Status badge — fixed minimum width and centered text so the
-            badge column reads as a column even when labels differ in
-            length (Live / Paused / Shared / Ended). */}
-        <div
-          data-testid="assignment-status-badge"
-          className={`flex items-center justify-center rounded-full font-bold uppercase tracking-wide shrink-0 ${tone.badgeBg} ${tone.badgeFg}`}
-          style={{
-            gap: 'min(4px, 1cqmin)',
-            minWidth: 'min(60px, 14cqmin)',
-            paddingInline: 'min(8px, 2cqmin)',
-            paddingBlock: 'min(2px, 0.6cqmin)',
-            fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          {status.label}
-        </div>
+        {needsAttention && (
+          <StatusBadge
+            tone={status.tone === 'danger' ? 'danger' : 'warn'}
+            scaled
+            data-testid="assignment-status-badge"
+          >
+            {status.label}
+          </StatusBadge>
+        )}
 
         {/* Primary action — omitted on archived view-only cards where the
             link is dead and a Copy button would be misleading. The wrapper
