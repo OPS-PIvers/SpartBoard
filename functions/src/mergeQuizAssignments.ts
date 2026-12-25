@@ -16,6 +16,7 @@ import {
 import { STUDENT_VERSIONS_COLLECTION } from './supportStaff/shared.gen';
 import { movedQuizGrade, quizGradeRef } from './quizGradeDocs';
 import { quizGradeApplies } from './readQuizGrade';
+import { stringsIn } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -122,8 +123,6 @@ interface Loaded {
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const num = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) ? v : 0;
-const strs = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 const rec = (v: unknown): Doc =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Doc) : {};
 const millis = (v: unknown): number | null => {
@@ -161,7 +160,7 @@ export function questionFingerprint(
       str(s.id),
       num(s.count),
       num(s.points),
-      sort(strs(s.poolQuestionIds)),
+      sort(stringsIn(s.poolQuestionIds)),
     ])
     .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   return JSON.stringify([qs, slots, session.sections ?? null]);
@@ -180,7 +179,7 @@ const answersOf = (a: Loaded): string =>
   questionFingerprint(a.questions, a.session) +
   stable([
     a.assignment.localizedFibAnswers ?? null,
-    [...strs(a.assignment.lenientFibLocales)].sort(),
+    [...stringsIn(a.assignment.lenientFibLocales)].sort(),
   ]);
 
 const settingsOf = (a: Loaded) =>
@@ -220,7 +219,7 @@ const plcOf = (a: Loaded): string =>
 
 const hasPass = (a: Loaded, now: number): boolean =>
   !!a.session.passHold ||
-  strs(a.session.reopenedFor).length > 0 ||
+  stringsIn(a.session.reopenedFor).length > 0 ||
   Object.values(rec(a.session.studentAccess)).some((until) => num(until) > now);
 
 const hasWork = (r: Doc): boolean =>
@@ -378,7 +377,7 @@ interface ClassNames {
 }
 
 const classIdsOf = (a: Loaded) => {
-  const ids = strs(a.session.classIds);
+  const ids = stringsIn(a.session.classIds);
   const one = str(a.session.classId);
   return ids.length > 0 ? ids : one ? [one] : [];
 };
@@ -430,8 +429,8 @@ function mergedClassNames(
   const allNames = [
     ...new Set(
       all.flatMap((a) => [
-        ...strs(a.session.periodNames),
-        ...strs(a.assignment.periodNames),
+        ...stringsIn(a.session.periodNames),
+        ...stringsIn(a.assignment.periodNames),
       ])
     ),
   ];
@@ -642,7 +641,7 @@ export async function previewMerge(
       id: a.id,
       createdAt: num(a.assignment.createdAt),
       students: [...a.responses.values()].filter(hasWork).length,
-      classIds: strs(a.session.classIds),
+      classIds: stringsIn(a.session.classIds),
       schoology: a.schoology,
     })),
     conflicts: await buildConflicts(deps, all),
@@ -689,7 +688,7 @@ export function mergedTargeting(
 ): { session: Doc; assignment: Doc } {
   const all = [target, ...sources];
   const union = (field: string, of: (a: Loaded) => Doc) => [
-    ...new Set(all.flatMap((a) => strs(of(a)[field]))),
+    ...new Set(all.flatMap((a) => stringsIn(of(a)[field]))),
   ];
   const periodNamesOf = (of: (a: Loaded) => Doc) =>
     union('periodNames', of).filter(
@@ -701,7 +700,7 @@ export function mergedTargeting(
     all
       .filter((a) => !students(a))
       .flatMap((a) => {
-        const narrowed = new Set(strs(a.session.studentTargetClassIds));
+        const narrowed = new Set(stringsIn(a.session.studentTargetClassIds));
         return classIdsOf(a).filter((id) => !narrowed.has(id));
       })
   );
@@ -1228,7 +1227,7 @@ async function runMerge(
   await sweepOrphans(
     deps,
     uid,
-    strs(
+    stringsIn(
       (Array.isArray(target.assignment.mergedFrom)
         ? (target.assignment.mergedFrom as unknown[])
         : []
@@ -1239,7 +1238,7 @@ async function runMerge(
   const from = new Map<string, Loaded>();
   const destOf = new Map<string, Rename>();
   const periodNames = [
-    ...new Set(all.flatMap((a) => strs(a.session.periodNames))),
+    ...new Set(all.flatMap((a) => stringsIn(a.session.periodNames))),
   ];
   const drop: string[] = [];
   for (const s of groupStudents(all)) {

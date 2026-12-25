@@ -18,6 +18,7 @@ import { renderRoomPicture, type RoomPiece } from './seatingRoomPicture';
 import { WIDGET_CATALOGUE } from './widgetCatalogue.gen';
 import { partialWidgetSchema } from './widgetConfigValidator';
 import { safeErr } from '../safeLog';
+import { isRecord } from '../utils/guards';
 
 type Doc = Record<string, unknown>;
 
@@ -28,8 +29,6 @@ const MAX_CHECK_LINES = 30;
 export const IN_USE_WINDOW_MS = 5 * 60 * 1000;
 
 const BOARD_ID = /^[A-Za-z0-9_-]{1,128}$/;
-const isObject = (value: unknown): value is Doc =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const num = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 const str = (value: unknown): string =>
@@ -49,7 +48,7 @@ export async function readBoard(
   assertBoardId(boardId);
   const snap = await ctx.db.doc(`${boardsPath(ctx.uid)}/${boardId}`).get();
   const data = snap.data();
-  if (!snap.exists || !isObject(data))
+  if (!snap.exists || !isRecord(data))
     throw new ToolError(`Board ${boardId} was not found.`);
   return { ...data, id: boardId };
 }
@@ -65,16 +64,16 @@ export async function fillSlimMiniApps(
   const inlineByWidget = new Map<string, Doc>();
   const inlineByApp = new Map<string, Doc>();
   if (Array.isArray(existing))
-    existing.filter(isObject).forEach((w) => {
-      const app = isObject(w.config) ? w.config.activeApp : null;
-      if (!isObject(app) || typeof app.id !== 'string') return;
-      if (!app.html && !isObject(app.htmlFile)) return;
+    existing.filter(isRecord).forEach((w) => {
+      const app = isRecord(w.config) ? w.config.activeApp : null;
+      if (!isRecord(app) || typeof app.id !== 'string') return;
+      if (!app.html && !isRecord(app.htmlFile)) return;
       inlineByWidget.set(str(w.id), app);
       if (!inlineByApp.has(app.id)) inlineByApp.set(app.id, app);
     });
   const slimId = (w: Doc): string | null => {
-    const app = isObject(w.config) ? w.config.activeApp : null;
-    if (!isObject(app) || app.html || app.htmlFile) return null;
+    const app = isRecord(w.config) ? w.config.activeApp : null;
+    if (!isRecord(app) || app.html || app.htmlFile) return null;
     return typeof app.id === 'string' && BOARD_ID.test(app.id) ? app.id : null;
   };
   const ids = [
@@ -91,7 +90,7 @@ export async function fillSlimMiniApps(
     snaps.forEach((snap, i) => {
       const data = snap.exists ? snap.data() : undefined;
       if (!snap.exists) gone.add(ids[i]);
-      found.set(ids[i], isObject(data) ? data : {});
+      found.set(ids[i], isRecord(data) ? data : {});
     });
   } catch (err) {
     console.error('[mcpServer] mini app fill failed', {
@@ -105,11 +104,11 @@ export async function fillSlimMiniApps(
     const libDoc = id
       ? (found.get(id) ?? (readFailed ? {} : undefined))
       : undefined;
-    if (!id || !libDoc || !isObject(w.config) || !isObject(w.config.activeApp))
+    if (!id || !libDoc || !isRecord(w.config) || !isRecord(w.config.activeApp))
       return w;
     const libHasHtml =
       (typeof libDoc.html === 'string' && libDoc.html !== '') ||
-      isObject(libDoc.htmlFile);
+      isRecord(libDoc.htmlFile);
     const lib = libHasHtml
       ? libDoc
       : (inlineByWidget.get(str(w.id)) ??
@@ -131,12 +130,12 @@ export async function fillSlimMiniApps(
     const activeApp: Doc = {
       ...slimRest,
       html: typeof lib.html === 'string' ? lib.html : '',
-      ...(isObject(lib.htmlFile) ? { htmlFile: lib.htmlFile } : {}),
+      ...(isRecord(lib.htmlFile) ? { htmlFile: lib.htmlFile } : {}),
       ...(lib.collectsResults !== undefined
         ? { collectsResults: lib.collectsResults }
         : {}),
-      ...(isObject(lib.manifest) ? { manifest: lib.manifest } : {}),
-      ...(isObject(lib.submitCheck) ? { submitCheck: lib.submitCheck } : {}),
+      ...(isRecord(lib.manifest) ? { manifest: lib.manifest } : {}),
+      ...(isRecord(lib.submitCheck) ? { submitCheck: lib.submitCheck } : {}),
     };
     return { ...w, config: { ...w.config, activeApp } };
   });
@@ -148,7 +147,7 @@ export async function fillSlimMiniApps(
 }
 
 export const boardWidgets = (board: Doc): Doc[] =>
-  Array.isArray(board.widgets) ? board.widgets.filter(isObject) : [];
+  Array.isArray(board.widgets) ? board.widgets.filter(isRecord) : [];
 
 export const boardName = (board: Doc): string =>
   str(board.name).trim() || 'Untitled board';
@@ -177,7 +176,7 @@ export async function resolveBoardScreen(
       .doc(`users/${ctx.uid}/userProfile/profile`)
       .get();
     const recorded: unknown = profile.data()?.boardScreen;
-    if (isObject(recorded)) {
+    if (isRecord(recorded)) {
       const w = num(recorded.w);
       const h = num(recorded.h);
       if (screenOk(w, h))
@@ -221,7 +220,7 @@ export function libraryItemOf(
   const ref = LIBRARY_ITEM_KEYS[type];
   if (!ref) return null;
   const value = config[ref.key];
-  const id = isObject(value) ? str(value.id) : str(value);
+  const id = isRecord(value) ? str(value.id) : str(value);
   return id ? { kind: ref.kind, id } : null;
 }
 
@@ -314,10 +313,10 @@ function redactStudentFields(type: string, config: Doc): Doc {
       // A quiz-built team (Send to Scoreboard, or an ended live sync) is one student: `pin-`/`uid-` id, their name.
       .filter(
         (team: unknown) =>
-          !(isObject(team) && /^(?:pin|uid)-/.test(str(team.id)))
+          !(isRecord(team) && /^(?:pin|uid)-/.test(str(team.id)))
       )
       .map((team: unknown) =>
-        isObject(team) &&
+        isRecord(team) &&
         (Array.isArray(team.memberStudentIds) || str(team.linkedRosterGroupId))
           ? { ...team, name: '[class group]' }
           : team
@@ -326,15 +325,15 @@ function redactStudentFields(type: string, config: Doc): Doc {
 }
 
 export function summarizeSettings(type: string, raw: unknown): Doc {
-  if (!isObject(raw)) return {};
+  if (!isRecord(raw)) return {};
   const config = redactStudentFields(type, raw);
   const schema = partialWidgetSchema(type);
-  const props = isObject(schema?.properties) ? schema.properties : null;
+  const props = isRecord(schema?.properties) ? schema.properties : null;
   const itemKey = LIBRARY_ITEM_KEYS[type]?.key;
   const out: Doc = {};
   for (const [key, value] of Object.entries(config)) {
     if (!props || !Object.hasOwn(props, key) || hiddenKey(key)) continue;
-    if (key === itemKey && isObject(value)) continue;
+    if (key === itemKey && isRecord(value)) continue;
     if (value === undefined || value === null || value === '') continue;
     out[key] = summarizeValue(value, 1);
   }
@@ -441,7 +440,7 @@ export function describeBoard(board: Doc, screen: ScreenShape): BoardPicture {
     if (!labels.has(w.id)) labels.set(w.id, widgetLabel(raw[i]));
   const widgets = raw.slice(0, MAX_WIDGETS_LISTED).map((widget, i) => {
     const type = str(widget.type);
-    const config = isObject(widget.config) ? widget.config : {};
+    const config = isRecord(widget.config) ? widget.config : {};
     const rect = isOffCanvas(layout[i]) ? null : widgetRect(layout[i], screen);
     const item = libraryItemOf(type, config);
     const flags = [
@@ -520,11 +519,11 @@ export function describeBoard(board: Doc, screen: ScreenShape): BoardPicture {
   const rooms: Buffer[] = [];
   for (const widget of raw) {
     if (rooms.length >= MAX_ROOM_PICTURES) break;
-    const config = isObject(widget.config) ? widget.config : {};
+    const config = isRecord(widget.config) ? widget.config : {};
     const room = config.room;
     if (
       str(widget.type) !== 'seating-chart' ||
-      !isObject(room) ||
+      !isRecord(room) ||
       !Array.isArray(config.furniture) ||
       config.furniture.length === 0
     )
@@ -533,7 +532,7 @@ export function describeBoard(board: Doc, screen: ScreenShape): BoardPicture {
       name: widgetLabel(widget),
       room: { w: Number(room.w), h: Number(room.h) },
       front: str(config.frontSide) || 'top',
-      furniture: config.furniture.filter(isObject) as unknown as RoomPiece[],
+      furniture: config.furniture.filter(isRecord) as unknown as RoomPiece[],
     });
     rooms.push(picture.png);
     for (const line of picture.check)

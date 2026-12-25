@@ -123,7 +123,6 @@ export const TeamResourcesPage: React.FC<TeamPageProps> = ({ plc }) => {
       {filter !== 'links' && (
         <PlcResourcesBody
           plc={plc}
-          embedded
           kinds={filter === 'all' ? ADMIN_KINDS : [filter]}
           onNavigate={(id) => {
             if (id === 'sharedBoards') setFilter(boards ? 'board' : 'all');

@@ -830,7 +830,6 @@ const NotesBodyInner: React.FC<
       members={members}
       canEdit={!editorReadOnly}
       currentUid={currentUid}
-      panel
       onChange={(next) => {
         if (collab) {
           crdt.setActionItems(next);
@@ -857,7 +856,6 @@ const NotesBodyInner: React.FC<
       members={members}
       canEdit={canEdit}
       currentUid={currentUid}
-      panel
       onChange={(next) => handleDocActionItems(selectedDoc.id, next)}
     />
   ) : selectedNote ? (

@@ -68,5 +68,3 @@ export const SupportPage: React.FC = () => (
     </LegalP>
   </LegalPageLayout>
 );
-
-export default SupportPage;

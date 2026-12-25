@@ -39,6 +39,10 @@ import {
 } from './secrets';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { DRIVE_APP_FOLDER } from './devDriveWriteGuard';
+import { isRecord } from './utils/guards';
+import { invalid, parseId } from './utils/invalid';
+import { mapLimited } from './utils/mapLimited';
+import { studentsFromRosterFile } from './rosterFile';
 
 const OFFLINE_GRANT_SECRETS = [
   GOOGLE_OAUTH_CLIENT_ID,
@@ -52,7 +56,6 @@ const DRIVE_TIMEOUT_MS = 20000;
 const APP_DRIVE_FOLDER = DRIVE_APP_FOLDER;
 const QUIZ_DRIVE_FOLDER = 'Quizzes';
 
-const MAX_ID_LENGTH = 128;
 const MAX_ROSTERS = 40;
 const MAX_STUDENTS_PER_ROSTER = 300;
 const MAX_SPARES = 20;
@@ -197,21 +200,6 @@ export interface TeammatePrintWriteDeps extends TeammatePrintDeps {
   ) => Promise<boolean>;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-function invalid(message: string): never {
-  throw new HttpsError('invalid-argument', message);
-}
-
-const parseId = (value: unknown, label: string): string =>
-  typeof value === 'string' &&
-  value.length > 0 &&
-  value.length <= MAX_ID_LENGTH &&
-  !value.includes('/')
-    ? value
-    : invalid(`${label} is required.`);
-
 function parseSelection(raw: unknown): TeammatePrintSelectionInput {
   if (!isRecord(raw)) return invalid('Malformed class selection.');
   const studentIds = Array.isArray(raw.studentIds) ? raw.studentIds : [];
@@ -265,18 +253,6 @@ export function parseWithdrawTeammatePaperBatchInput(
   };
 }
 
-async function mapLimited<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
-  const out: R[] = [];
-  for (let i = 0; i < items.length; i += limit) {
-    out.push(...(await Promise.all(items.slice(i, i + limit).map(fn))));
-  }
-  return out;
-}
-
 interface ResolvedRoster {
   id: string;
   name: string;
@@ -293,13 +269,6 @@ function toPrintStudent(
     firstName: typeof raw.firstName === 'string' ? raw.firstName : '',
     lastName: typeof raw.lastName === 'string' ? raw.lastName : '',
   };
-}
-
-function studentsFromRosterFile(parsed: unknown): unknown[] {
-  if (Array.isArray(parsed)) return parsed;
-  if (isRecord(parsed) && Array.isArray(parsed.students))
-    return parsed.students;
-  throw new Error('Roster Drive file is not a recognized roster payload');
 }
 
 async function readTargetRosters(

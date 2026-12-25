@@ -210,9 +210,19 @@ describe('firebase-dev-deploy.yml check modes', () => {
     );
   });
 
-  it('lets a newer push deploy instead of an older run landing last', () => {
+  it('lets a started run finish and never drops a waiting push', () => {
+    expect(yaml).toMatch(
+      /^concurrency:\n {2}group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false\n {2}queue: max\n/m
+    );
+    expect(yaml).not.toContain('cancel-in-progress: true');
+  });
+
+  it('stops a re-run of an older commit from landing last', () => {
     for (const name of ['deploy', 'deploy-hosting']) {
       const body = job(name);
+      expect(body).toContain(
+        '- name: Stop if a newer push superseded this one\n        if: github.run_attempt > 1\n'
+      );
       const guard = body.indexOf(
         '- name: Stop if a newer push superseded this one'
       );
@@ -243,10 +253,9 @@ describe('firebase-dev-deploy.yml check modes', () => {
     }
   });
 
-  it('ends plan by cancelling a superseded run', () => {
+  it('starts plan by cancelling a superseded run', () => {
     const plan = job('plan');
-    const steps = plan.split('\n      - ');
-    const guard = steps[steps.length - 1];
+    const guard = plan.split('\n      - ')[1];
     expect(guard).toContain('name: Stop if a newer push superseded this one');
     expect(guard).toContain('[[ "$status" == ahead ]]');
     expect(guard).toContain(

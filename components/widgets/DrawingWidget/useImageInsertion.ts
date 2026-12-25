@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useStorage } from '@/hooks/useStorage';
 import { useImageUpload } from '@/hooks/useImageUpload';
@@ -25,16 +25,6 @@ interface UseImageInsertionOptions {
 }
 
 interface UseImageInsertionResult {
-  openPicker: () => void;
-  fileInputProps: {
-    ref: React.RefObject<HTMLInputElement | null>;
-    type: 'file';
-    accept: 'image/*';
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    className: 'hidden';
-    'aria-hidden': true;
-    tabIndex: -1;
-  };
   handlePaste: (e: React.ClipboardEvent) => void;
   handleNativePaste: (e: ClipboardEvent) => void;
   handleDrop: (e: React.DragEvent) => void;
@@ -121,8 +111,6 @@ export const useImageInsertion = ({
     },
   });
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   const ingestFile = useCallback(
     async (
       file: File,
@@ -157,20 +145,6 @@ export const useImageInsertion = ({
       return url;
     },
     [canvasRef, onImageReady, processAndUploadImage, getVisibleArea]
-  );
-
-  const openPicker = useCallback(() => {
-    fileInputRef.current?.click();
-  }, []);
-
-  const handleFileInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      e.target.value = '';
-      if (!file) return;
-      void ingestFile(file, null);
-    },
-    [ingestFile]
   );
 
   const ingestFromClipboard = useCallback(
@@ -250,16 +224,6 @@ export const useImageInsertion = ({
   );
 
   return {
-    openPicker,
-    fileInputProps: {
-      ref: fileInputRef,
-      type: 'file',
-      accept: 'image/*',
-      onChange: handleFileInputChange,
-      className: 'hidden',
-      'aria-hidden': true,
-      tabIndex: -1,
-    },
     handlePaste,
     handleNativePaste,
     handleDrop,

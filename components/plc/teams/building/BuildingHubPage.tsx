@@ -1,6 +1,7 @@
 import { LATEST_UPDATES_COUNT, pickHeroUpdate } from '@/utils/teamUpdates';
 import { UpdateHeroView } from '../updates/UpdateHero';
 import { useTeamUpdatesData } from '../updates/useTeamUpdatesData';
+import { HubPinnedHero } from '@/components/plc/teams/heroes/HubPinnedHero';
 import type { TeamPageProps } from '@/components/plc/teams/types';
 import { BuildingGoalsCard } from './BuildingGoalsCard';
 import { BuildingHubView } from './BuildingHubView';
@@ -24,6 +25,8 @@ export function BuildingHubPage({
 
   const ref = layout.hero.mode === 'pinned' ? layout.hero.ref : undefined;
   const heroIsCalendar = ref?.kind === 'calendar';
+  const pinnedKind =
+    ref && ref.kind !== 'calendar' && ref.kind !== 'update' ? ref.kind : null;
   const heroUpdate =
     !heroIsCalendar && (!ref || ref.kind === 'update')
       ? pickHeroUpdate(
@@ -54,6 +57,18 @@ export function BuildingHubPage({
       isLead={isLead}
       myUid={myUid}
       hero={hero}
+      pinnedHero={
+        pinnedKind ? (
+          <HubPinnedHero
+            kind={pinnedKind}
+            plc={plc}
+            layout={layout}
+            isLead={isLead}
+            onChangeHero={onChangeHero}
+            onNavigate={onNavigate}
+          />
+        ) : undefined
+      }
       heroLabel={heroIsCalendar ? 'Calendar' : 'Pinned update'}
       heroIsCalendar={heroIsCalendar}
       quickLinks={quickLinks}

@@ -1,3 +1,4 @@
+import { sanitizeDriveNameSegment } from './utils/driveNames';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
@@ -354,30 +355,6 @@ export function exceedsTakeLimit(
   if (typeof takeLimit !== 'number' || !Number.isFinite(takeLimit))
     return false;
   return existingTakes + 1 > takeLimit;
-}
-
-const FORBIDDEN_DRIVE_NAME_CHARS = new Set([
-  '\\',
-  '/',
-  ':',
-  '*',
-  '?',
-  '"',
-  '<',
-  '>',
-  '|',
-]);
-
-export function sanitizeDriveNameSegment(raw: string): string {
-  const cleaned = Array.from(raw)
-    .filter(
-      (ch) => ch.charCodeAt(0) >= 0x20 && !FORBIDDEN_DRIVE_NAME_CHARS.has(ch)
-    )
-    .join('')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^\.+/, '');
-  return cleaned.slice(0, 60);
 }
 
 function archivePersonLabel(

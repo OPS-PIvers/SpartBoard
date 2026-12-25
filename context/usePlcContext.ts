@@ -65,39 +65,6 @@ export interface PlcStoreState {
 }
 
 export interface PlcActions {
-  setMemberRole: (uid: string, role: PlcRole) => Promise<void>;
-  transferLead: (toUid: string) => Promise<void>;
-  removeMember: (uid: string) => Promise<void>;
-  leavePlc: () => Promise<void>;
-  renamePlc: (name: string) => Promise<void>;
-  createNote: (input: {
-    title: string;
-    body: string;
-    kind?: 'freeform' | 'meeting';
-    meetingId?: string | null;
-    actionItems?: PlcNote['actionItems'];
-  }) => Promise<string>;
-  updateNote: (
-    noteId: string,
-    patch: {
-      title?: string;
-      body?: string;
-      kind?: 'freeform' | 'meeting';
-      meetingId?: string | null;
-      actionItems?: PlcNote['actionItems'];
-      deletedAt?: number | null;
-    },
-    options?: { expectedVersion?: number }
-  ) => Promise<void>;
-  deleteNote: (noteId: string, expectedVersion?: number) => Promise<void>;
-  restoreNote: (noteId: string, expectedVersion?: number) => Promise<void>;
-  createDoc: (input: { title: string; url: string }) => Promise<string>;
-  updateDoc: (
-    docId: string,
-    patch: { title?: string; url?: string }
-  ) => Promise<void>;
-  deleteDoc: (docId: string) => Promise<void>;
-  restoreDoc: (docId: string) => Promise<void>;
   updateAssessment: (
     assessmentId: string,
     patch: {
@@ -108,8 +75,6 @@ export interface PlcActions {
       status?: PlcCommonAssessment['status'];
     }
   ) => Promise<void>;
-  deleteAssessment: (assessmentId: string) => Promise<void>;
-  restoreAssessment: (assessmentId: string) => Promise<void>;
   archiveQuiz: (target: {
     plcQuizId: string | null;
     assessmentId: string | null;
@@ -118,38 +83,6 @@ export interface PlcActions {
     plcQuizId: string | null;
     assessmentId: string | null;
   }) => Promise<void>;
-  createMeeting: (input?: {
-    facilitatorUid?: string;
-    assessmentIds?: string[];
-    attendeeUids?: string[];
-    agenda?: string;
-  }) => Promise<string>;
-  updateMeeting: (
-    meetingId: string,
-    patch: {
-      attendeeUids?: string[];
-      assessmentIds?: string[];
-      agenda?: string;
-      decisions?: PlcMeeting['decisions'];
-      actionItems?: PlcMeeting['actionItems'];
-      notesBody?: string;
-      status?: PlcMeeting['status'];
-    }
-  ) => Promise<void>;
-  saveMeeting: (
-    meetingId: string,
-    input?: {
-      attendeeUids?: string[];
-      assessmentIds?: string[];
-      agenda?: string;
-      decisions?: PlcMeeting['decisions'];
-      actionItems?: PlcMeeting['actionItems'];
-      notesBody?: string;
-    }
-  ) => Promise<string[]>;
-  deleteMeeting: (meetingId: string) => Promise<void>;
-  restoreMeeting: (meetingId: string) => Promise<void>;
-  promoteMeetingActionItems: (meetingId: string) => Promise<string[]>;
 }
 
 export interface PlcStore {

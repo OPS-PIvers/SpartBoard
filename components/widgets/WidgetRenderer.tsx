@@ -67,15 +67,9 @@ interface WidgetRendererProps {
     currentStatus: 'active' | 'frozen' | 'disconnected'
   ) => Promise<void>;
   toggleGlobalFreeze: (freeze: boolean) => Promise<void>;
-  updateWidget: (id: string, updates: Partial<WidgetData>) => void;
-  removeWidget: (id: string) => void;
-  duplicateWidget: (id: string) => void;
-  bringToFront: (id: string) => void;
-  addToast: (message: string, type?: 'info' | 'success' | 'error') => void;
   globalStyle: GlobalStyle;
   dashboardBackground?: string;
   dashboardSettings?: DashboardSettings;
-  updateDashboardSettings?: (updates: Partial<DashboardSettings>) => void;
   isActive?: boolean;
 }
 

@@ -1,7 +1,5 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+import { isRecord } from './utils/guards';
 
 export function assertPlcMember(
   plcData: Record<string, unknown> | undefined,

@@ -2,7 +2,6 @@ import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloudDownload, FilePlus, FileText, X } from 'lucide-react';
-import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { useFilesDrop } from '@/hooks/useFileDrop';
 import { documentKind } from '@/utils/quizDocumentImport/fileKind';
 import {
@@ -42,14 +41,11 @@ interface TestAndKeyUploaderProps {
   allowCartridge?: boolean;
   pickFromDrive?: () => Promise<{ file: Blob; fileName: string } | null>;
   submitLabel: string;
-  keyAloneLabel?: string;
   busy?: boolean;
   busyLabel?: string;
   onSubmit: (selection: TestAndKeySelection) => void;
-  children?: React.ReactNode;
   keyBehindLink?: boolean;
   submitContainer?: Element | null;
-  anchor?: TourAnchorAttrs;
   looksLikeKey?: (file: Blob, name: string) => Promise<boolean>;
   decode?: (file: File) => Promise<File>;
 }
@@ -80,14 +76,11 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
   allowCartridge = false,
   pickFromDrive,
   submitLabel,
-  keyAloneLabel,
   busy = false,
   busyLabel,
   onSubmit,
-  children,
   keyBehindLink = false,
   submitContainer,
-  anchor,
   looksLikeKey = looksLikeAnswerKey,
   decode = decodeIfHeic,
 }) => {
@@ -338,16 +331,12 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
       fullWidth
     >
       {busy && <Spinner size="sm" />}
-      {busy && busyLabel
-        ? busyLabel
-        : keyAloneLabel && showTest && !content.test && content.key
-          ? keyAloneLabel
-          : submitLabel}
+      {busy && busyLabel ? busyLabel : submitLabel}
     </Button>
   );
 
   return (
-    <div className="space-y-3" {...anchor}>
+    <div className="space-y-3">
       <div
         className={`grid gap-3 ${showTest && showKey && !keyCollapsed ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}
       >
@@ -433,8 +422,6 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
           Swap test and answer key
         </button>
       )}
-
-      {children}
 
       {submitContainer === undefined
         ? submitButton

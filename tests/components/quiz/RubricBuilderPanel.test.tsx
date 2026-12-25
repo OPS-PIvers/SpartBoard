@@ -67,7 +67,6 @@ import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/R
 const open = (existingSnapshot?: Rubric) =>
   render(
     <RubricBuilderPanel
-      questionId="q1"
       existingSnapshot={existingSnapshot}
       onAttach={vi.fn()}
       onDetach={vi.fn()}
@@ -342,7 +341,6 @@ describe('RubricBuilderPanel — attaching', () => {
   const attach = (existingSnapshot: Rubric, onAttach = vi.fn()) => {
     render(
       <RubricBuilderPanel
-        questionId="q1"
         existingSnapshot={existingSnapshot}
         onAttach={onAttach}
         onDetach={vi.fn()}

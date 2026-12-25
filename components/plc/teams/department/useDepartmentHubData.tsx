@@ -145,9 +145,6 @@ export function useDepartmentHubData(
 
   const nextMeeting: DepartmentHubViewProps['nextMeeting'] = next
     ? {
-        title: nextNote?.title.trim()
-          ? nextNote.title
-          : meetingNoteTitle(t, 'department', next.meetingAt),
         dateLabel: formatDayDate(next.meetingAt),
         agenda: (nextNote?.blocks ?? [])
           .filter(

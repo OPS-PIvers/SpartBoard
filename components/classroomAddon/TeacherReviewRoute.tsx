@@ -940,5 +940,3 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     </AddonShell>
   );
 };
-
-export default ClassroomAddonTeacherReview;

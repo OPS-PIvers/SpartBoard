@@ -56,7 +56,7 @@ describe('CalendarConfigurationModal — blocked-date timezone', () => {
     vi.spyOn(Date.prototype, 'getMonth').mockReturnValue(5);
     vi.spyOn(Date.prototype, 'getDate').mockReturnValue(15);
 
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
     await waitForLoaded();
 
     act(() => {
@@ -75,7 +75,7 @@ describe('CalendarConfigurationModal — blocked-date timezone', () => {
     vi.spyOn(Date.prototype, 'getMonth').mockReturnValue(5);
     vi.spyOn(Date.prototype, 'getDate').mockReturnValue(15);
 
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
     await waitForLoaded();
 
     act(() => {

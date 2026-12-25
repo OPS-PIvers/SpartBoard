@@ -82,9 +82,15 @@ const reader = voiceRefs.createVoiceReader({
   },
 });
 
-const previous = args.fresh ? null : readJson(VOICE_REFS_PATH, null);
-const reuse =
-  previous?.model === PRONUNCIATION_MODEL.md5Prefix ? previous.readings : {};
+const stored = readJson(VOICE_REFS_PATH, null);
+const sameModel = stored?.model === PRONUNCIATION_MODEL.md5Prefix;
+const sets = args.set ?? CORPUS_SETS;
+const partial = CORPUS_SETS.some((name) => !sets.includes(name));
+if (partial && stored && !sameModel)
+  throw new Error(
+    'The model changed since voice-refs.json was written. Run without --set.'
+  );
+const reuse = !args.fresh && sameModel ? stored.readings : {};
 const out = {
   version: 1,
   note: 'Voiced-example references for the corpus words (S11a pipeline), written by voice-refs.mjs. Regenerate when the voices, the model or the espeak references change.',
@@ -95,7 +101,21 @@ const out = {
   refs: {},
 };
 
-for (const setName of args.set ?? CORPUS_SETS) {
+if (stored && sameModel) {
+  for (const setName of CORPUS_SETS) {
+    const words = readJson(corpusSet(setName).wordsPath);
+    for (const [language, spec] of Object.entries(words.languages)) {
+      for (const { word } of spec.words) {
+        for (const part of ['espeak', 'readings', 'refs']) {
+          const value = stored[part]?.[language]?.[word];
+          if (value !== undefined) (out[part][language] ??= {})[word] = value;
+        }
+      }
+    }
+  }
+}
+
+for (const setName of sets) {
   const words = readJson(corpusSet(setName).wordsPath);
   for (const [language, spec] of Object.entries(words.languages)) {
     for (const [i, entry] of spec.words.entries()) {

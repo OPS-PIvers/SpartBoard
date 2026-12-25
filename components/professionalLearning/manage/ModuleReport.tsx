@@ -219,13 +219,11 @@ const RemindCard: React.FC<{
 
 export const ModuleReport: React.FC<{
   module: Pick<LearningModule, 'id' | 'title'>;
-  onClose: () => void;
   grant?: (moduleId: string, email: string) => Promise<number>;
   load?: (moduleId: string) => Promise<ModuleReportData>;
   remind?: (moduleId: string) => Promise<{ sent: number; open: number }>;
 }> = ({
   module,
-  onClose,
   grant = grantAttempt,
   load = loadModuleReport,
   remind = remindNotFinished,
@@ -240,7 +238,6 @@ export const ModuleReport: React.FC<{
   const title = module.title || 'Untitled module';
   return (
     <ReportFrame
-      back={{ label: 'Modules', onClose }}
       title={title}
       loaded={report !== null}
       loadError={error}

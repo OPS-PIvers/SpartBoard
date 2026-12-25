@@ -205,9 +205,6 @@ export const DashboardView: React.FC = () => {
     dashboards,
     addWidget,
     updateWidget,
-    removeWidget,
-    duplicateWidget,
-    bringToFront,
     addToast,
     loadDashboard,
     minimizeAllWidgets,
@@ -1573,12 +1570,6 @@ export const DashboardView: React.FC = () => {
           removeStudent={removeStudent}
           toggleFreezeStudent={toggleFreezeStudent}
           toggleGlobalFreeze={toggleGlobalFreeze}
-          updateWidget={updateWidget}
-          removeWidget={removeWidget}
-          duplicateWidget={duplicateWidget}
-          bringToFront={bringToFront}
-          addToast={addToast}
-          updateDashboardSettings={updateDashboardSettings}
         />
       </div>
 

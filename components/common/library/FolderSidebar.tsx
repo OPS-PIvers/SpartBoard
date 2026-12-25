@@ -9,11 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useDroppable } from '@dnd-kit/core';
-import type {
-  LibraryFolder,
-  LibraryFolderColor,
-  LibraryFolderWidget,
-} from '@/types';
+import type { LibraryFolder, LibraryFolderColor } from '@/types';
 import type { FolderDeleteUndo } from '@/hooks/useFolderTree';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { FolderTree } from './FolderTree';
@@ -71,7 +67,6 @@ export interface FolderSidebarExtraNav {
 }
 
 export interface FolderSidebarProps {
-  widget: LibraryFolderWidget;
   folders: LibraryFolder[];
   selectedFolderId: string | null;
   onSelectFolder: (folderId: string | null) => void;

@@ -288,6 +288,7 @@ describe('merged student page — session likes and comments', () => {
 
   it('like is denied when allowLikes is off', async () => {
     await seedSession(padletSession({ allowLikes: false }));
+    await seedSubmission('sub-1', submission());
     await assertFails(
       setDoc(
         doc(asStudent(), likePath('sub-1', STUDENT_UID)),
@@ -298,6 +299,7 @@ describe('merged student page — session likes and comments', () => {
 
   it('like doc id must be {submissionId}__{uid}', async () => {
     await seedSession(padletSession({ allowLikes: true }));
+    await seedSubmission('sub-1', submission());
     await assertFails(
       setDoc(
         doc(asStudent(), likePath('sub-1', OTHER_STUDENT_UID)),
@@ -321,6 +323,7 @@ describe('merged student page — session likes and comments', () => {
 
   it('guest on an SSO-only, unshared wall cannot like', async () => {
     await seedSession(padletSession({ allowLikes: true }));
+    await seedSubmission('sub-1', submission());
     await assertFails(
       setDoc(
         doc(asAnonymous(), likePath('sub-1', ANON_UID)),
@@ -372,6 +375,7 @@ describe('merged student page — session likes and comments', () => {
 
   it('comment is denied when allowComments is off', async () => {
     await seedSession(padletSession({ allowComments: false }));
+    await seedSubmission('sub-1', submission());
     await assertFails(
       setDoc(doc(asStudent(), commentPath('c-1')), comment('c-1', STUDENT_UID))
     );
@@ -381,6 +385,7 @@ describe('merged student page — session likes and comments', () => {
     await seedSession(
       padletSession({ allowComments: true, allowCommentResponses: false })
     );
+    await seedSubmission('sub-1', submission());
     await assertFails(
       setDoc(
         doc(asStudent(), commentPath('c-2')),
@@ -410,6 +415,7 @@ describe('merged student page — session likes and comments', () => {
         studentsCanSeePosts: false,
       })
     );
+    await seedSubmission('sub-1', submission());
     await assertFails(
       getDocs(
         collection(asStudent(), `activity_wall_sessions/${SESSION_ID}/likes`)
@@ -514,6 +520,7 @@ describe('merged student page — engagement on a closed wall', () => {
     await seedSession(
       padletSession({ allowLikes: true, acceptingResponses: false })
     );
+    await seedSubmission('sub-1', submission());
     await assertFails(
       setDoc(
         doc(asStudent(), likePath('sub-1', STUDENT_UID)),
@@ -526,6 +533,7 @@ describe('merged student page — engagement on a closed wall', () => {
     await seedSession(
       padletSession({ allowComments: true, acceptingResponses: false })
     );
+    await seedSubmission('sub-1', submission());
     await assertFails(
       setDoc(
         doc(asStudent(), commentPath('c-closed')),

@@ -407,7 +407,6 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
 
   const folderSidebar = (
     <FolderSidebar
-      widget="flashcards"
       folders={folders.folders}
       selectedFolderId={view.selectedFolderId}
       onSelectFolder={view.onSelectFolder}

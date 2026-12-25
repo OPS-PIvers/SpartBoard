@@ -1,6 +1,7 @@
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
+import { escapeHtml } from './utils/escapeHtml';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -20,15 +21,6 @@ export interface RolloutRequestDoc {
   status: 'new';
   createdAt: number;
   submittedByUid: string;
-}
-
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 export function buildRolloutRequestEmail(

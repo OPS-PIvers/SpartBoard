@@ -58,7 +58,6 @@ import {
   buildClaimUrl,
   generateToken,
   buildInvitationEmail,
-  escapeHtml,
   formatRoleLabel,
   CLAIM_URL_ORIGIN,
   DEFAULT_EXPIRES_IN_DAYS,
@@ -68,6 +67,7 @@ import {
   type InvitationRecord,
   type MemberRecord,
 } from './organizationInvites';
+import { escapeHtml } from './utils/escapeHtml';
 
 beforeEach(() => {
   tokenQueue.length = 0;

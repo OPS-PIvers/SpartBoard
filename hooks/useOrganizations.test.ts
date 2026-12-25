@@ -159,25 +159,4 @@ describe('useOrganizations', () => {
     );
     expect(mockCall).not.toHaveBeenCalled();
   });
-
-  it('archiveOrg sets status to archived', async () => {
-    mockUseAuth.mockReturnValue({
-      user: { email: 'super@spartboard.io' },
-      roleId: 'super_admin',
-      orgId: 'orono',
-    });
-    mockOnSnapshot.mockReturnValue(() => undefined);
-
-    const { result } = renderHook(() => useOrganizations());
-
-    await act(async () => {
-      await result.current.archiveOrg('orono');
-    });
-
-    expect(mockCall).toHaveBeenCalledWith({
-      action: 'updateOrg',
-      orgId: 'orono',
-      patch: { status: 'archived' },
-    });
-  });
 });

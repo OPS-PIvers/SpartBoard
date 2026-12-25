@@ -8,15 +8,11 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PinnedSectionProps {
   pinnedBoards: Dashboard[];
-  selectedCollectionId: string | null;
-  onSelectCollection: (id: string | null) => void;
   onOpenBoard: (id: string) => void;
 }
 
 export const PinnedSection: React.FC<PinnedSectionProps> = ({
   pinnedBoards,
-  selectedCollectionId: _selectedCollectionId,
-  onSelectCollection: _onSelectCollection,
   onOpenBoard,
 }) => {
   const { t } = useTranslation();

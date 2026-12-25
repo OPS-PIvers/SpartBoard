@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { safeErr } from '../safeLog';
+import { objectOrEmpty } from '../utils/guards';
 
 export const SCHOOLOGY_API_ORIGIN = 'https://api.schoology.com';
 const API_BASE = `${SCHOOLOGY_API_ORIGIN}/v1`;
@@ -146,8 +147,6 @@ async function sgyFetch(
   throw new SchoologyRestError('Too many Schoology redirects.', 0);
 }
 
-const asRecord = (v: unknown): Record<string, unknown> =>
-  v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
 const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const asIdString = (v: unknown): string =>
   typeof v === 'number' || (typeof v === 'string' && ID_RE.test(v))
@@ -172,9 +171,9 @@ async function listAll(
   let next: string | null = `${path}${sep}start=0&limit=${PAGE_LIMIT}`;
   for (let page = 0; next && page < MAX_PAGES; page++) {
     const { json }: { json: unknown } = await sgyFetch(creds, 'GET', next);
-    const rec = asRecord(json);
+    const rec = objectOrEmpty(json);
     out.push(...asArray(rec[key]));
-    const link = asRecord(rec.links).next;
+    const link = objectOrEmpty(rec.links).next;
     next = typeof link === 'string' && isSchoologyApiUrl(link) ? link : null;
   }
   return out;
@@ -187,7 +186,7 @@ export interface GradingCategory {
 }
 
 function toCategory(raw: unknown): GradingCategory | null {
-  const r = asRecord(raw);
+  const r = objectOrEmpty(raw);
   const id = asIdString(r.id);
   if (!id) return null;
   return {
@@ -207,7 +206,7 @@ export async function listGradingCategories(
     'GET',
     `/sections/${sectionId}/grading_categories`
   );
-  return asArray(asRecord(json).grading_category)
+  return asArray(objectOrEmpty(json).grading_category)
     .map(toCategory)
     .filter((c): c is GradingCategory => c !== null);
 }
@@ -232,8 +231,8 @@ export async function createGradingCategories(
       },
     }
   );
-  const rows = asArray(asRecord(json).grading_category);
-  const failed = rows.filter((r) => !isOkCode(asRecord(r).response_code));
+  const rows = asArray(objectOrEmpty(json).grading_category);
+  const failed = rows.filter((r) => !isOkCode(objectOrEmpty(r).response_code));
   if (failed.length > 0) {
     throw new SchoologyRestError(
       `Schoology refused ${failed.length} grading categor${failed.length === 1 ? 'y' : 'ies'}.`,
@@ -304,16 +303,8 @@ export async function getColumnCategory(
   sectionId: string,
   columnId: string
 ): Promise<string | null> {
-  assertId(sectionId, 'section id');
-  assertId(columnId, 'column id');
-  const items = await listAll(
-    creds,
-    `/sections/${sectionId}/grade_items`,
-    'assignment'
-  );
-  const item = items.find((i) => asIdString(asRecord(i).id) === columnId);
-  if (!item) return null;
-  return asIdString(asRecord(item).grading_category) || '0';
+  const column = await getColumnTotal(creds, sectionId, columnId);
+  return column?.categoryId ?? null;
 }
 
 export async function getColumnTotal(
@@ -328,9 +319,9 @@ export async function getColumnTotal(
     `/sections/${sectionId}/grade_items`,
     'assignment'
   );
-  const item = items.find((i) => asIdString(asRecord(i).id) === columnId);
+  const item = items.find((i) => asIdString(objectOrEmpty(i).id) === columnId);
   if (!item) return null;
-  const rec = asRecord(item);
+  const rec = objectOrEmpty(item);
   const raw = rec.max_points;
   const n = typeof raw === 'string' ? Number(raw) : raw;
   return {
@@ -389,8 +380,8 @@ export async function listColumnGrades(
     `/sections/${sectionId}/grades?assignment_id=${columnId}`
   );
   const out: ColumnGrade[] = [];
-  for (const raw of asArray(asRecord(asRecord(json).grades).grade)) {
-    const r = asRecord(raw);
+  for (const raw of asArray(objectOrEmpty(objectOrEmpty(json).grades).grade)) {
+    const r = objectOrEmpty(raw);
     const enrollmentId = asIdString(r.enrollment_id);
     if (!enrollmentId) continue;
     const grade =
@@ -441,8 +432,8 @@ export async function setExceptions(
       },
     }
   );
-  const results = asArray(asRecord(asRecord(json).grades).grade);
-  return rows.map((_, i) => isOkCode(asRecord(results[i]).response_code));
+  const results = asArray(objectOrEmpty(objectOrEmpty(json).grades).grade);
+  return rows.map((_, i) => isOkCode(objectOrEmpty(results[i]).response_code));
 }
 
 export interface GradeWrite {
@@ -482,8 +473,8 @@ export async function setGrades(
       },
     }
   );
-  const results = asArray(asRecord(asRecord(json).grades).grade);
-  return rows.map((_, i) => isOkCode(asRecord(results[i]).response_code));
+  const results = asArray(objectOrEmpty(objectOrEmpty(json).grades).grade);
+  return rows.map((_, i) => isOkCode(objectOrEmpty(results[i]).response_code));
 }
 
 export interface Enrollment {
@@ -504,7 +495,7 @@ export async function listEnrollments(
   );
   const out: Enrollment[] = [];
   for (const raw of rows) {
-    const r = asRecord(raw);
+    const r = objectOrEmpty(raw);
     const enrollmentId = asIdString(r.id);
     const uid = asIdString(r.uid);
     if (!enrollmentId || !uid) continue;
@@ -545,7 +536,7 @@ export async function getSectionBySisId(
     if (err instanceof SchoologyRestError && err.status === 404) return null;
     throw err;
   }
-  const r = asRecord(json);
+  const r = objectOrEmpty(json);
   const id = asIdString(r.id);
   if (!id) return null;
   const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
@@ -580,7 +571,7 @@ export async function getGradingPeriod(
     if (err instanceof SchoologyRestError && err.status === 404) return null;
     throw err;
   }
-  const r = asRecord(json);
+  const r = objectOrEmpty(json);
   const date = (v: unknown): string =>
     typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : '';
   return {

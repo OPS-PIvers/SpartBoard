@@ -106,20 +106,12 @@ export function computeAdminAction(
     };
   }
 
-  const shouldBeAdmin =
-    after !== null &&
-    typeof after.roleId === 'string' &&
-    ADMIN_ROLES.includes(after.roleId) &&
-    after.status === 'active';
+  const shouldBeAdmin = isAdminEligible(after);
 
-  const wasAdmin =
-    before !== null &&
-    typeof before.roleId === 'string' &&
-    ADMIN_ROLES.includes(before.roleId) &&
-    before.status === 'active';
+  const wasAdmin = isAdminEligible(before);
 
   if (shouldBeAdmin) {
-    const afterRoleId = after.roleId as string;
+    const afterRoleId = after.roleId;
 
     if (!existingAdmin) {
       return {
@@ -258,16 +250,8 @@ async function mirrorAdminDoc(
     });
     throw err;
   }
-  const beforeEligible =
-    beforeData !== null &&
-    typeof beforeData.roleId === 'string' &&
-    ADMIN_ROLES.includes(beforeData.roleId) &&
-    beforeData.status === 'active';
-  const afterEligible =
-    afterData !== null &&
-    typeof afterData.roleId === 'string' &&
-    ADMIN_ROLES.includes(afterData.roleId) &&
-    afterData.status === 'active';
+  const beforeEligible = isAdminEligible(beforeData);
+  const afterEligible = isAdminEligible(afterData);
   const roleIdUnchanged = beforeData?.roleId === afterData?.roleId;
 
   if (beforeEligible === afterEligible && roleIdUnchanged) {

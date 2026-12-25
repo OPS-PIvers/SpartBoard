@@ -39,7 +39,6 @@ import {
 import {
   PAPER_HANDWRITING_AI_FEATURE,
   PAPER_HANDWRITTEN_FEATURE,
-  PAPER_PRIVATE_SUBCOLLECTION,
   PAPER_TRANSCRIPTION_JOBS,
   PAPER_WRITTEN_CROP_PREFIX,
   cleanBlanks,
@@ -59,6 +58,7 @@ import {
   type PaperRescoreDeps,
 } from './paperRescore';
 import { runAsDistrictCaller, withDistrictCaller } from './districtScope';
+import { jobsCollection, privateRefFor } from './paperTranscriptionRefs';
 
 export const JOB_LEASE_MS = 6 * 60 * 1000;
 export const MAX_JOB_ATTEMPTS = 10;
@@ -106,20 +106,12 @@ export const RETRYABLE_JOB_STATUSES: readonly PaperTranscriptionJobStatus[] = [
   'queued',
 ];
 
-function jobsCollection(db: Firestore, uid: string) {
-  return db.collection('users').doc(uid).collection(PAPER_TRANSCRIPTION_JOBS);
-}
-
 function responseRefFor(db: Firestore, job: PaperTranscriptionJob) {
   return db
     .collection('quiz_sessions')
     .doc(job.sessionId)
     .collection('responses')
     .doc(job.responseKey);
-}
-
-function privateRefFor(responseRef: DocumentReference, questionId: string) {
-  return responseRef.collection(PAPER_PRIVATE_SUBCOLLECTION).doc(questionId);
 }
 
 function answersOf(data: Record<string, unknown> | undefined): StoredAnswer[] {

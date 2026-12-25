@@ -24,6 +24,7 @@ import {
   type SaveCourseReply,
   type SaveCourseRequest,
 } from './shared.gen';
+import { invalid } from '../utils/invalid';
 
 type Firestore = admin.firestore.Firestore;
 type Data = Record<string, unknown>;
@@ -58,10 +59,6 @@ export interface CourseDeps {
 export function newCourseId(): string {
   return randomBytes(16).toString('base64url');
 }
-
-const bad = (message: string): never => {
-  throw new HttpsError('invalid-argument', message);
-};
 
 const coursePath = (uid: string, id: string) =>
   `users/${uid}/${COURSES_SUBCOLLECTION}/${id}`;
@@ -408,24 +405,25 @@ async function saveOnce(
   deps: CourseDeps
 ): Promise<SaveCourseReply> {
   const courseId = input.id === undefined ? null : input.id;
-  if (courseId !== null && !isCourseDocId(courseId)) bad('Unknown course.');
+  if (courseId !== null && !isCourseDocId(courseId)) invalid('Unknown course.');
   const creating = courseId === null;
   let name: string | undefined;
   if (input.name !== undefined || creating) {
     name = cleanCourseText(input.name, COURSE_MAX_NAME_LENGTH);
-    if (!name) bad('A course needs a name.');
+    if (!name) invalid('A course needs a name.');
   }
   let wantedIds: string[] | undefined;
   if (input.rosterIds !== undefined || creating) {
     const rawIds = Array.isArray(input.rosterIds) ? input.rosterIds : [];
-    if (!rawIds.every(isCourseDocId)) bad('Unknown class.');
-    wantedIds = [...new Set(rawIds as string[])];
-    if (wantedIds.length > COURSE_MAX_CLASSES) bad('Too many classes.');
+    if (!rawIds.every(isCourseDocId)) invalid('Unknown class.');
+    wantedIds = [...new Set(rawIds)];
+    if (wantedIds.length > COURSE_MAX_CLASSES) invalid('Too many classes.');
   }
   if (input.agenda != null && !cleanCourseAgenda(input.agenda))
-    bad('That Agenda file is not valid.');
+    invalid('That Agenda file is not valid.');
   const expected = input.expectedUpdatedAt;
-  if (expected !== undefined && typeof expected !== 'number') bad('Bad save.');
+  if (expected !== undefined && typeof expected !== 'number')
+    invalid('Bad save.');
 
   const all = await readAllCourses(db, teacher.uid);
   const stored = courseId ? all.find((c) => c.id === courseId) : undefined;
@@ -435,7 +433,7 @@ async function saveOnce(
     wantedIds ?? stored?.rosterIds ?? []
   );
   const rosterIds = [...rosters.keys()];
-  if (rosterIds.length === 0) bad('A course needs at least one class.');
+  if (rosterIds.length === 0) invalid('A course needs at least one class.');
   const known: Record<string, string> = {};
   for (const c of all) Object.assign(known, c.rosterClassIds);
   const confirmed = await confirmClasses(db, teacher, rosters, known, deps);
@@ -452,7 +450,7 @@ async function saveOnce(
       if (!(await tx.get(db.doc(`users/${teacher.uid}/rosters/${r}`))).exists)
         throw new StaleRead();
     }
-    const prev = courseId !== null ? courses.get(courseId as string) : null;
+    const prev = courseId !== null ? courses.get(courseId) : null;
     if (courseId !== null && !prev)
       throw new HttpsError('not-found', 'That course is gone.');
     if (prev && typeof expected === 'number' && prev.updatedAt !== expected)
@@ -552,15 +550,15 @@ async function unlink(
   deps: CourseDeps
 ): Promise<SaveCourseReply> {
   if (!isCourseDocId(courseId) || !isCourseDocId(rosterId))
-    bad('Unknown class.');
-  const r = rosterId as string;
+    invalid('Unknown class.');
+  const r = rosterId;
   const rosters = await loadRosters(db, teacher.uid, [r]);
   const roster = rosters.get(r);
   if (!roster) throw new HttpsError('not-found', 'Unknown class.');
   const rosterName = cleanCourseText(roster.name, COURSE_MAX_NAME_LENGTH);
   const stored = readCourse(
-    courseId as string,
-    (await db.doc(coursePath(teacher.uid, courseId as string)).get()).data()
+    courseId,
+    (await db.doc(coursePath(teacher.uid, courseId)).get()).data()
   );
   const confirmed = await confirmClasses(
     db,
@@ -571,12 +569,10 @@ async function unlink(
   );
   const now = deps.now();
   return db.runTransaction(async (tx) => {
-    const snap = await tx.get(
-      db.doc(coursePath(teacher.uid, courseId as string))
-    );
-    const c = readCourse(courseId as string, snap.data());
+    const snap = await tx.get(db.doc(coursePath(teacher.uid, courseId)));
+    const c = readCourse(courseId, snap.data());
     if (!c) throw new HttpsError('not-found', 'That course is gone.');
-    if (!c.rosterIds.includes(r)) bad('Unknown class.');
+    if (!c.rosterIds.includes(r)) invalid('Unknown class.');
     if (c.rosterIds.length < 2)
       throw new HttpsError('failed-precondition', 'That class is on its own.');
     const rest: Record<string, string> = { ...c.rosterClassIds };
@@ -656,14 +652,11 @@ async function remove(
   courseId: unknown,
   deps: CourseDeps
 ): Promise<SaveCourseReply> {
-  if (!isCourseDocId(courseId)) bad('Unknown course.');
+  if (!isCourseDocId(courseId)) invalid('Unknown course.');
   const now = deps.now();
   await db.runTransaction(async (tx) => {
-    const path = coursePath(teacher.uid, courseId as string);
-    const c = readCourse(
-      courseId as string,
-      (await tx.get(db.doc(path))).data()
-    );
+    const path = coursePath(teacher.uid, courseId);
+    const c = readCourse(courseId, (await tx.get(db.doc(path))).data());
     if (!c) return;
     const writes = plan([copiesOf(teacher.uid, c, now)], []);
     writes.set(path, null);
@@ -682,16 +675,16 @@ async function recordDeckCheck(
   req: Record<string, unknown>,
   deps: CourseDeps
 ): Promise<SaveCourseReply> {
-  if (!isCourseDocId(req.courseId)) bad('Unknown course.');
+  if (!isCourseDocId(req.courseId)) invalid('Unknown course.');
   const modifiedAt = req.modifiedAt;
   if (
     modifiedAt !== null &&
     !(typeof modifiedAt === 'number' && Number.isFinite(modifiedAt))
   )
-    bad('Bad check.');
+    invalid('Bad check.');
   if (!COURSE_DECK_SHARING.includes(req.sharing as CourseDeckSharing))
-    bad('Bad check.');
-  const ref = db.doc(coursePath(uid, req.courseId as string));
+    invalid('Bad check.');
+  const ref = db.doc(coursePath(uid, req.courseId));
   await db.runTransaction(async (tx) => {
     if (!(await tx.get(ref)).exists)
       throw new HttpsError('not-found', 'That course is gone.');
@@ -704,7 +697,7 @@ async function recordDeckCheck(
     });
   });
   return {
-    courseId: req.courseId as string,
+    courseId: req.courseId,
     rostersWithoutClassPage: [],
     classLinkUnavailable: false,
   };
@@ -729,7 +722,8 @@ export async function handleSaveCourse(
   switch (req.action) {
     case 'save': {
       const course = req.course;
-      if (!course || typeof course !== 'object') return bad('Missing course.');
+      if (!course || typeof course !== 'object')
+        return invalid('Missing course.');
       return save(db, teacher, course as Record<string, unknown>, deps);
     }
     case 'unlink':
@@ -739,7 +733,7 @@ export async function handleSaveCourse(
     case 'recordDeckCheck':
       return recordDeckCheck(db, teacher.uid, req, deps);
     default:
-      return bad('Unknown action.');
+      return invalid('Unknown action.');
   }
 }
 

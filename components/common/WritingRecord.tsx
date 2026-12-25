@@ -144,8 +144,7 @@ export const WritingRecordView: React.FC<{
   chunks: readonly WritingRecordChunk[];
   facts: WritingRecordFacts;
   drafts?: readonly DraftMarkSource[];
-  boxHeight?: string;
-}> = ({ chunks, facts, drafts, boxHeight = 'h-64' }) => {
+}> = ({ chunks, facts, drafts }) => {
   const record = useMemo(
     () =>
       readWritingRecord(chunks, {
@@ -182,11 +181,7 @@ export const WritingRecordView: React.FC<{
     <div className="space-y-4">
       <SummaryRow summary={facts.summary} />
       {record.kind === 'playback' && (
-        <WritingPlayer
-          log={record.log}
-          boxHeight={boxHeight}
-          facts={playerFacts}
-        />
+        <WritingPlayer log={record.log} boxHeight="h-64" facts={playerFacts} />
       )}
       {record.kind === 'purged' && (
         <p className="text-sm font-semibold text-slate-700">{S.purged}</p>
@@ -222,8 +217,7 @@ export const WritingRecord: React.FC<{
   studentUid: string;
   facts: WritingRecordFacts;
   drafts?: readonly DraftMarkSource[];
-  boxHeight?: string;
-}> = ({ sessionId, studentUid, facts, drafts, boxHeight }) => {
+}> = ({ sessionId, studentUid, facts, drafts }) => {
   const load = useWritingRecordChunks(sessionId, studentUid);
   if (load.kind === 'loading')
     return (
@@ -239,11 +233,6 @@ export const WritingRecord: React.FC<{
       </p>
     );
   return (
-    <WritingRecordView
-      chunks={load.chunks}
-      facts={facts}
-      drafts={drafts}
-      boxHeight={boxHeight}
-    />
+    <WritingRecordView chunks={load.chunks} facts={facts} drafts={drafts} />
   );
 };

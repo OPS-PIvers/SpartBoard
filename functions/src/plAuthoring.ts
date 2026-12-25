@@ -1,4 +1,5 @@
 import { FINISH, MAX_PATH_MODULES, type PathNext } from './plPathLogic';
+import { attemptLimits } from './plProgressLogic';
 
 export const PL_CATEGORIES = [
   'A',
@@ -65,8 +66,6 @@ export const PL_LIBRARY: Record<PlActivityKind, string> = {
 export const PL_MAX_PARTS = 20;
 export const PL_MAX_TITLE = 120;
 export const PL_MAX_TEXT = 1000;
-export const PL_MAX_ATTEMPTS = 10;
-export const PL_MAX_WAIT_HOURS = 168;
 export const PL_MAX_HOURS = 100;
 export const PL_MAX_BRANCHES = 6;
 
@@ -114,16 +113,6 @@ export interface StoredPart {
     waitHours?: number;
   };
 }
-
-const attemptLimits = (maxAttempts: unknown, waitHours: unknown) => {
-  const whole = (v: unknown, max: number) =>
-    typeof v === 'number' && Number.isFinite(v)
-      ? Math.min(max, Math.max(0, Math.round(v)))
-      : 0;
-  const a = whole(maxAttempts, PL_MAX_ATTEMPTS);
-  const w = whole(waitHours, PL_MAX_WAIT_HOURS);
-  return { ...(a ? { maxAttempts: a } : {}), ...(w ? { waitHours: w } : {}) };
-};
 
 export interface PlConfig {
   positions: { id: string; name: string }[];

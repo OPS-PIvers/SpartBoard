@@ -174,7 +174,6 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
               {rosterMode === 'class' && (
                 <div className="min-w-0 max-w-full">
                   <ActiveClassChip
-                    compact
                     className="max-w-full"
                     anchor={tourAttr(
                       'lunch-count.class-chip',

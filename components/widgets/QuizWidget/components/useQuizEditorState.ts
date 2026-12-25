@@ -105,14 +105,12 @@ export interface QuizEditorController {
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
   selectedQuestion: QuizQuestion | null;
-  selectedIndex: number;
   updateQuestion: (id: string, updates: Partial<QuizQuestion>) => void;
   addQuestion: () => void;
   deleteQuestion: (id: string) => void;
   duplicateQuestion: (id: string) => void;
   addPart: (id: string) => void;
   unlinkQuestionPart: (id: string) => void;
-  reorderQuestions: (next: QuizQuestion[]) => void;
   bankSlots: QuizBankSlot[];
   order: QuizOrderEntry[];
   selectedSlot: QuizBankSlot | null;
@@ -253,11 +251,6 @@ export function useQuizEditorState({
 
   const selectedQuestion = useMemo(
     () => questions.find((q) => q.id === selectedId) ?? null,
-    [questions, selectedId]
-  );
-
-  const selectedIndex = useMemo(
-    () => (selectedId ? questions.findIndex((q) => q.id === selectedId) : -1),
     [questions, selectedId]
   );
 
@@ -430,18 +423,6 @@ export function useQuizEditorState({
     );
     setQuestions(next.questions);
     setOrder(next.order);
-  }, []);
-
-  const reorderQuestions = useCallback((next: QuizQuestion[]) => {
-    setQuestions(next);
-    setOrder((prev) => {
-      let i = 0;
-      return prev.map((e) =>
-        e.kind === 'question'
-          ? { kind: 'question' as const, id: next[i++].id }
-          : e
-      );
-    });
   }, []);
 
   const reorderEntries = useCallback(
@@ -852,14 +833,12 @@ export function useQuizEditorState({
     selectedId,
     setSelectedId,
     selectedQuestion,
-    selectedIndex,
     updateQuestion,
     addQuestion,
     deleteQuestion,
     duplicateQuestion,
     addPart,
     unlinkQuestionPart,
-    reorderQuestions,
     bankSlots,
     order,
     selectedSlot,

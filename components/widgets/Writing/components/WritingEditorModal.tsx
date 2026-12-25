@@ -331,7 +331,6 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
         rubricBuilderOpen && (
           <RubricBuilderPanel
             key={draft.id}
-            questionId={draft.id}
             existingSnapshot={
               grading.mode === 'rubric' ? grading.rubricSnapshot : undefined
             }

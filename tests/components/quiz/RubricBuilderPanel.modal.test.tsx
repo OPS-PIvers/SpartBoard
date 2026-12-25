@@ -56,7 +56,6 @@ describe('RubricBuilderPanel as the rubric modal', () => {
     render(
       <AuthContext.Provider value={auth}>
         <RubricBuilderPanel
-          questionId="q1"
           onAttach={onAttach}
           onDetach={vi.fn()}
           onClose={vi.fn()}
@@ -84,7 +83,6 @@ describe('RubricBuilderPanel as the rubric modal', () => {
     render(
       <AuthContext.Provider value={auth}>
         <RubricBuilderPanel
-          questionId="q1"
           onAttach={vi.fn()}
           onDetach={vi.fn()}
           onClose={vi.fn()}
@@ -118,7 +116,6 @@ describe('RubricBuilderPanel as the rubric modal', () => {
       <div data-testid="host" style={{ position: 'fixed', zIndex: 10000 }}>
         <AuthContext.Provider value={auth}>
           <RubricBuilderPanel
-            questionId="q1"
             onAttach={vi.fn()}
             onDetach={vi.fn()}
             onClose={vi.fn()}

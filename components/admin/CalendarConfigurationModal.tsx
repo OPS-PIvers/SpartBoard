@@ -60,13 +60,12 @@ const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
 ];
 
 interface CalendarConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
 }
 
 export const CalendarConfigurationModal: React.FC<
   CalendarConfigurationModalProps
-> = ({ isOpen, onClose }) => {
+> = ({ onClose }) => {
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
   const { user, ensureGoogleScope } = useAuth();
@@ -109,20 +108,11 @@ export const CalendarConfigurationModal: React.FC<
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      void fetchConfig();
-    }
-  }, [isOpen, fetchConfig]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
+    void fetchConfig();
+  }, [fetchConfig]);
 
   useEffect(() => {
-    if (!isOpen) {
-      // Reset on close so a reopen never shows a stale "connected" status
-      // before the probe re-resolves (null = hidden until the probe resolves).
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      setIsCalendarConnected(null);
-      return;
-    }
     let cancelled = false;
     void (async () => {
       const token = await ensureGoogleScope('calendar.readonly');
@@ -131,7 +121,7 @@ export const CalendarConfigurationModal: React.FC<
     return () => {
       cancelled = true;
     };
-  }, [isOpen, ensureGoogleScope]);
+  }, [ensureGoogleScope]);
 
   const handleSave = async (
     updatedConfig?: CalendarGlobalConfig
@@ -280,8 +270,6 @@ export const CalendarConfigurationModal: React.FC<
     });
   };
 
-  if (!isOpen) return null;
-
   const header = (
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
       <div className="flex items-center gap-3">
@@ -366,7 +354,7 @@ export const CalendarConfigurationModal: React.FC<
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen={true}
       onClose={onClose}
       maxWidth="max-w-4xl"
       customHeader={header}

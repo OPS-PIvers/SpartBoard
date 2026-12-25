@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { TextField } from '@/components/common/TextField';
 import { Image as ImageIcon, X, Smile } from 'lucide-react';
 import { STATIC_LUCIDE_ICONS } from '@/utils/lucideStaticIcons';
@@ -33,7 +33,6 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
 }) => {
   const [tab, setTab] = useState<'icon' | 'image'>(imageUrl ? 'image' : 'icon');
   const [iconSearch, setIconSearch] = useState('');
-  const containerRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
   const { uploadSticker, deleteFile } = useStorage();
 
@@ -94,7 +93,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
   );
 
   return (
-    <div ref={containerRef} className="space-y-2">
+    <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"

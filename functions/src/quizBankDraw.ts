@@ -6,6 +6,7 @@ import { ALLOWED_ORIGINS, encodeResponseKeySegment } from './classlinkShared';
 import { withQuizSessionContent } from './quizSessionContent';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { studentTokenReachesSession } from './studentSessionGate';
+import { objectOrEmpty, stringsIn } from './utils/guards';
 
 const SESSIONS = 'quiz_sessions';
 const MAX_ID_LENGTH = 200;
@@ -31,28 +32,18 @@ const isId = (value: unknown): value is string =>
   value.length <= MAX_ID_LENGTH &&
   !value.includes('/');
 
-const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-    ? (value as Record<string, unknown>)
-    : {};
-
-const asStringList = (value: unknown): string[] =>
-  Array.isArray(value)
-    ? value.filter((v): v is string => typeof v === 'string')
-    : [];
-
 export function parseBankSlots(raw: unknown): BankSlot[] {
   if (!Array.isArray(raw)) return [];
   const out: BankSlot[] = [];
   for (const entry of raw) {
-    const r = asRecord(entry);
+    const r = objectOrEmpty(entry);
     if (!isId(r.id)) continue;
     const count = typeof r.count === 'number' ? Math.floor(r.count) : 0;
     out.push({
       id: r.id,
       count: Math.max(0, count),
       points: typeof r.points === 'number' ? r.points : 1,
-      poolQuestionIds: asStringList(r.poolQuestionIds),
+      poolQuestionIds: stringsIn(r.poolQuestionIds),
       position: typeof r.position === 'number' ? Math.floor(r.position) : 0,
       ...(r.dealing === 'balanced' ? { dealing: 'balanced' as const } : {}),
     });
@@ -135,7 +126,7 @@ export function balancedPeriodKey(
   if (pin) return pin[1];
   if (typeof response.classId !== 'string')
     return encodeResponseKeySegment(undefined);
-  const period = asRecord(classPeriodByClassId)[response.classId];
+  const period = objectOrEmpty(classPeriodByClassId)[response.classId];
   return encodeResponseKeySegment(
     typeof period === 'string' ? period : response.classId
   );
@@ -149,15 +140,15 @@ export function trustedPeriodKey(
   const fallback = encodeResponseKeySegment(undefined);
   const pin = /^pin-([a-z0-9_]+)-[a-z0-9_]+$/.exec(responseKey);
   if (pin) {
-    const periods = asStringList(session.periodNames).map((p) =>
+    const periods = stringsIn(session.periodNames).map((p) =>
       encodeResponseKeySegment(p)
     );
     if (periods.length === 0) return fallback;
     return periods.includes(pin[1]) ? pin[1] : null;
   }
-  const byClass = asRecord(session.classPeriodByClassId);
+  const byClass = objectOrEmpty(session.classPeriodByClassId);
   const targeted = new Set([
-    ...asStringList(session.classIds),
+    ...stringsIn(session.classIds),
     ...Object.keys(byClass),
   ]);
   if (typeof response.classId !== 'string' || response.classId === '')
@@ -242,7 +233,7 @@ export interface DrawQuizBankQuestionsResult {
 }
 
 export function parseDrawInput(raw: unknown): DrawQuizBankQuestionsInput {
-  const data = asRecord(raw);
+  const data = objectOrEmpty(raw);
   if (!isId(data.sessionId) || !isId(data.responseKey))
     throw new HttpsError(
       'invalid-argument',
@@ -287,7 +278,7 @@ export async function handleDrawQuizBankQuestions(
       ? (session.publicQuestions as unknown[])
       : []
   )
-    .map((q) => asRecord(q).id)
+    .map((q) => objectOrEmpty(q).id)
     .filter(isId);
   const responseRef = sessionRef.collection('responses').doc(input.responseKey);
 
@@ -298,7 +289,7 @@ export async function handleDrawQuizBankQuestions(
     const response = snap.data() ?? {};
     if (response.studentUid !== callerUid)
       throw new HttpsError('permission-denied', 'Not your response.');
-    const existing = asStringList(response.servedQuestionIds);
+    const existing = stringsIn(response.servedQuestionIds);
     if (existing.length > 0 && isValidDraw(publicQuestionIds, slots, existing))
       return { servedQuestionIds: existing };
     if (response.status === 'completed' && response.unlocked !== true)
@@ -333,7 +324,7 @@ export async function handleDrawQuizBankQuestions(
             slots,
             {
               servedQuestionIds: existing,
-              dealtQuestionIds: asStringList(response.dealtQuestionIds),
+              dealtQuestionIds: stringsIn(response.dealtQuestionIds),
             },
             counts,
             randomIndex

@@ -76,7 +76,6 @@ describe('PathReport', () => {
         path={path}
         modules={modules}
         config={{ positions: [{ id: 'para', name: 'Para' }], tags: [] }}
-        onClose={vi.fn()}
       />
     );
     expect(await screen.findByText('6 of 7 finished')).toBeTruthy();

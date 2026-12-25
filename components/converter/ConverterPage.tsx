@@ -311,5 +311,3 @@ const Stat: React.FC<{ label: string; value: string; small?: boolean }> = ({
     </SectionLabel>
   </div>
 );
-
-export default ConverterPage;

@@ -644,10 +644,7 @@ export const FeaturePermissionsManager: React.FC = () => {
       )}
 
       {activeModalTool?.type === 'calendar' && (
-        <CalendarConfigurationModal
-          isOpen={true}
-          onClose={() => setActiveModalTool(null)}
-        />
+        <CalendarConfigurationModal onClose={() => setActiveModalTool(null)} />
       )}
 
       {activeModalTool?.type === 'specialist-schedule' && (
@@ -685,7 +682,6 @@ export const FeaturePermissionsManager: React.FC = () => {
 
       {activeModalTool?.type === 'catalyst' && (
         <CatalystConfigurationModal
-          isOpen={true}
           onClose={() => setActiveModalTool(null)}
           permission={getPermission('catalyst')}
           onSave={(updates) => updatePermission('catalyst', updates)}

@@ -46,10 +46,9 @@ import {
   logLmsExportFailureV1,
   recordLmsExportFailure,
   sendId,
-  type Importer,
-  type ImporterDeps,
   type ImportStore,
 } from './importInbox';
+import type { Importer, ImporterDeps } from './importerAccess';
 import {
   DEFAULT_SEND_BLOCK_PATTERNS,
   IMPORT_INBOX_TTL_MS,

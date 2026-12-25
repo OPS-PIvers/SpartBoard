@@ -6368,6 +6368,13 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'quiz-monitor-roster',
   },
+  'quiz-monitor.student-name': {
+    label: 'Student name in the Quiz monitor roster, which opens Live view',
+    perField: true,
+    persists: true,
+    rows: true,
+    rowList: 'quiz-monitor-roster',
+  },
   'quiz-live-view.previous': {
     label: 'Previous student button in Quiz Live view',
     perWidgetType: true,
@@ -7031,11 +7038,6 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.scoreboard.cancel-reset': {
     label: 'No button on the Scoreboard reset prompt',
-    perWidget: true,
-    panel: true,
-  },
-  'widget-settings.scoreboard.layout': {
-    label: 'Layout choice in Scoreboard settings',
     perWidget: true,
     panel: true,
   },
@@ -7938,6 +7940,12 @@ export const TOUR_ANCHORS = {
     label:
       'Primary action button on an assignment row (In Progress or Archive tab)',
     persists: true,
+    perField: true,
+    rows: true,
+    rowList: 'assignment-rows',
+  },
+  'library-shell.archive-open': {
+    label: 'Assignment name on an assignment row (In Progress or Archive tab)',
     perField: true,
     rows: true,
     rowList: 'assignment-rows',
@@ -9423,13 +9431,6 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'plc-notes-action-rows',
   },
-  'plc-notes.action-due': {
-    label: 'Action due field in the PLC notes tab',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'plc-notes-action-rows',
-  },
   'plc-notes.action-remove': {
     label: 'Action remove button in the PLC notes tab',
     perField: true,
@@ -9450,10 +9451,6 @@ export const TOUR_ANCHORS = {
     label: 'Toolbar reset button in the PLC notes tab',
     persists: true,
     destructive: true,
-  },
-  'plc-notes.toolbar-select': {
-    label: 'Toolbar select select in the PLC notes tab',
-    perField: true,
   },
   'plc-notes.panel-open': {
     label: 'Panel open button in the PLC notes tab',
@@ -10204,9 +10201,6 @@ export const TOUR_ANCHORS = {
     label: 'Save button in the team layout editor',
     panel: true,
     persists: true,
-  },
-  'teams.meeting.join': {
-    label: 'Join button in the live meeting banner',
   },
   'teams.members.manage': {
     label:
@@ -14209,7 +14203,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'admin.org.add-domain-submit': {
-    label: 'Send verification button in Organization add domain dialog',
+    label: 'Add domain button in Organization add domain dialog',
     persists: true,
     panel: true,
   },
@@ -19520,10 +19514,6 @@ export const TOUR_ANCHORS = {
     label: 'Track, album or playlist row in the Music Spotify player',
     perWidgetType: true,
   },
-  'music.spotify-refresh': {
-    label: 'Refresh library button in the Music Spotify player',
-    perWidgetType: true,
-  },
   'music.spotify-open-library': {
     label: 'Open library button on the empty Music Spotify player',
     perWidgetType: true,
@@ -22048,6 +22038,11 @@ export const TOUR_ANCHORS = {
   },
   'writing-monitor.live-view': {
     label: 'Live view button on a student in the Writing monitor',
+    perField: true,
+    persists: true,
+  },
+  'writing-monitor.student-name': {
+    label: 'Student name in the Writing monitor, which opens Live view',
     perField: true,
     persists: true,
   },

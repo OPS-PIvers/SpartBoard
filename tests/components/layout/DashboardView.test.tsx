@@ -167,7 +167,6 @@ vi.mock('@/hooks/usePlcs', () => ({
     deletePlc: vi.fn(),
     setPlcSharedSheetUrl: vi.fn(),
     clearPlcSharedSheetUrl: vi.fn(),
-    getPlcSharedSheetUrl: vi.fn(),
   }),
 }));
 
