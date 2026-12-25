@@ -41,6 +41,7 @@ import {
   NeedDoPutThenConfig,
 } from '@/types';
 import {
+  collection,
   deleteField,
   doc,
   getDoc,
@@ -178,12 +179,9 @@ import {
   sanitizeBoardSnapshot,
   withoutDriveFileId,
 } from '@/utils/dashboardSanitize';
-import {
-  grantedRosters,
-  resolveSubShareDriveGrants,
-  subShareWarner,
-} from '@/utils/subShareDriveGrants';
+import { grantedRosters, subShareWarner } from '@/utils/subShareDriveGrants';
 import { wallPostsReader } from '@/utils/subShareWallPosts';
+import { shareSubShareRosterCopies } from '@/utils/subShareRosterCopies';
 import { subShareRosterSupports } from '@/utils/subShareRosterSupports';
 import {
   driveQueueReader,
@@ -211,6 +209,7 @@ import {
   useSharedCollection,
   type SubShareTree,
   type CopyShareTree,
+  type SubShareRosterCopyWriter,
 } from '@/hooks/useSharedCollection';
 import type { SubShareBundle } from '@/utils/bundleSubShareContent';
 import { authError, setDriveAuthErrorHandler } from '@/utils/driveAuthErrors';
@@ -2271,26 +2270,33 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         );
 
       const subEmails = input.subEmails ?? [];
-      const fileIds = (input.sharedRosters ?? []).map((r) => r.driveFileId);
-      const { driveGrants, failedPairs } = await resolveSubShareDriveGrants({
-        driveService,
-        fileIds,
-        emails: subEmails,
-        scope: 'shareSubstituteDashboard',
-      });
+      const shared = input.sharedRosters ?? [];
+      const reservedShareId = doc(collection(db, 'shared_boards')).id;
+      const { sharedRosters, driveGrants, failedPairs } =
+        subEmails.length > 0
+          ? await shareSubShareRosterCopies({
+              drive: driveService,
+              shareId: reservedShareId,
+              shared,
+              rosters,
+              emails: subEmails,
+              scope: 'shareSubstituteDashboard',
+            })
+          : { sharedRosters: [], driveGrants: [], failedPairs: [] };
 
       const shareId = await shareSubstituteDashboardFirestore({
+        shareId: reservedShareId,
         dashboard: scrubbedSeed,
         expiresAt: input.expiresAt,
         buildingId: input.buildingId,
         subEmails: input.subEmails,
         driveGrants: driveGrants.length > 0 ? driveGrants : undefined,
-        sharedRosters: grantedRosters(input.sharedRosters, driveGrants),
+        sharedRosters: grantedRosters(sharedRosters, driveGrants),
         hostDisplayName: hostName,
       });
       warnIfTooLarge();
 
-      const attempted = subEmails.length * fileIds.length;
+      const attempted = subEmails.length * shared.length;
       return {
         shareId,
         driveGrants:
@@ -2308,6 +2314,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       driveService,
       user,
       fillMiniAppsForShare,
+      rosters,
     ]
   );
 
@@ -5169,12 +5176,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
       const subEmails = input.subEmails ?? [];
       const fileIds = (input.sharedRosters ?? []).map((r) => r.driveFileId);
-      const { driveGrants, failedPairs } = await resolveSubShareDriveGrants({
-        driveService,
-        fileIds,
-        emails: subEmails,
-        scope: 'shareSubstituteCollection',
-      });
+      let failedPairs: Array<{ email: string; fileId: string }> = [];
+      const rosterCopies: SubShareRosterCopyWriter = async (id) => {
+        const copies = await shareSubShareRosterCopies({
+          drive: driveService,
+          shareId: id,
+          shared: input.sharedRosters ?? [],
+          rosters,
+          emails: subEmails,
+          scope: 'shareSubstituteCollection',
+        });
+        failedPairs = copies.failedPairs;
+        return copies;
+      };
 
       const namesOutcome = {
         attempted: false,
@@ -5185,8 +5199,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         ...input,
         hostUid: user.uid,
         hostDisplayName: user.displayName,
-        driveGrants: driveGrants.length > 0 ? driveGrants : undefined,
         sharedRosters: subEmails.length > 0 ? input.sharedRosters : [],
+        ...(subEmails.length > 0 && fileIds.length > 0 ? { rosterCopies } : {}),
         rosterSupports: subShareRosterSupports(
           rosters,
           subEmails.length > 0 ? (input.sharedRosters ?? []) : [],
@@ -5277,13 +5291,20 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!user) throw new Error('Not authenticated');
       const warn = subShareWarner(input.onWarnings, addToast);
       const subEmails = input.subEmails ?? [];
-      const fileIds = (input.sharedRosters ?? []).map((r) => r.driveFileId);
-      const { driveGrants, failedPairs } = await resolveSubShareDriveGrants({
-        driveService,
-        fileIds,
-        emails: subEmails,
-        scope: 'updateSubstituteCollectionShare',
-      });
+      let failedPairs: Array<{ email: string; fileId: string }> = [];
+      const rosterCopies: SubShareRosterCopyWriter = async (id, existing) => {
+        const copies = await shareSubShareRosterCopies({
+          drive: driveService,
+          shareId: id,
+          shared: input.sharedRosters ?? [],
+          rosters,
+          existing,
+          emails: subEmails,
+          scope: 'updateSubstituteCollectionShare',
+        });
+        failedPairs = copies.failedPairs;
+        return copies;
+      };
 
       const clearedEverySub =
         input.subEmails !== undefined && subEmails.length === 0;
@@ -5296,7 +5317,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       await sharedCollectionApi.updateSubstituteShare({
         ...input,
         ...(input.subEmails !== undefined ? { subEmails } : {}),
-        ...(driveGrants.length > 0 ? { driveGrants } : {}),
+        ...(subEmails.length > 0 ? { rosterCopies } : {}),
         ...(clearedEverySub
           ? { sharedRosters: [], rosterSupports: null }
           : input.sharedRosters

@@ -203,7 +203,16 @@ type SubstituteShareInput = ShareCollectionInput &
     onBundle?: (bundle: SubShareBundle) => void;
     names?: SubShareNamesServices;
     rosterSupports?: SubShareRosterSupportsDoc | null;
+    rosterCopies?: SubShareRosterCopyWriter;
   };
+
+export type SubShareRosterCopyWriter = (
+  shareId: string,
+  existing: SubstituteShareRoster[] | undefined
+) => Promise<{
+  sharedRosters: SubstituteShareRoster[];
+  driveGrants: SubstituteShareDriveGrant[];
+}>;
 
 async function commitContentBatches({
   shareId,
@@ -539,8 +548,13 @@ export const useSharedCollection = () => {
       const namesWrite = subShareNamesIsEmpty(names)
         ? null
         : ((await input.names?.write(shareId, names)) ?? null);
+      const copies = input.rosterCopies
+        ? await input.rosterCopies(shareId, undefined)
+        : null;
+      const sharedRosters = copies ? copies.sharedRosters : input.sharedRosters;
       const allGrants = [
         ...(input.driveGrants ?? []),
+        ...(copies?.driveGrants ?? []),
         ...(namesWrite?.driveGrants ?? []),
       ];
 
@@ -573,7 +587,7 @@ export const useSharedCollection = () => {
           : {}),
         ...(input.calendarIds ? { calendarIds: input.calendarIds } : {}),
         ...(allGrants.length > 0 ? { driveGrants: allGrants } : {}),
-        ...(input.sharedRosters ? { sharedRosters: input.sharedRosters } : {}),
+        ...(sharedRosters ? { sharedRosters } : {}),
         ...(namesWrite ? { namesFileId: namesWrite.driveFileId } : {}),
         kind: input.kind,
         sourceId: input.sourceId,
@@ -639,6 +653,7 @@ export const useSharedCollection = () => {
         rosterSupports?: SubShareRosterSupportsDoc | null;
         onBundle?: (bundle: SubShareBundle) => void;
         names?: SubShareNamesServices;
+        rosterCopies?: SubShareRosterCopyWriter;
         onMiniAppsTooLarge?: () => void;
       }
     ): Promise<void> => {
@@ -676,8 +691,14 @@ export const useSharedCollection = () => {
           ? ((await input.names?.write(shareId, names, current.namesFileId)) ??
             null)
           : null;
+      const copies =
+        input.rosterCopies && input.sharedRosters?.length
+          ? await input.rosterCopies(shareId, current.sharedRosters)
+          : null;
+      const sharedRosters = copies ? copies.sharedRosters : input.sharedRosters;
       const incomingGrants = [
         ...(input.driveGrants ?? []),
+        ...(copies?.driveGrants ?? []),
         ...(namesWrite?.driveGrants ?? []),
       ];
       const mergedGrants =
@@ -714,7 +735,7 @@ export const useSharedCollection = () => {
         ...(input.subEmails ? { subEmails: input.subEmails } : {}),
         ...(input.calendarIds ? { calendarIds: input.calendarIds } : {}),
         ...(mergedGrants ? { driveGrants: mergedGrants } : {}),
-        ...(input.sharedRosters ? { sharedRosters: input.sharedRosters } : {}),
+        ...(sharedRosters ? { sharedRosters } : {}),
         ...(namesWrite ? { namesFileId: namesWrite.driveFileId } : {}),
       });
       await parentBatch.commit();
