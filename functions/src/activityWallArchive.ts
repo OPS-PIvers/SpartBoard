@@ -620,14 +620,7 @@ const settleOnOldestFolder = async (
   createdId: string
 ): Promise<string> => {
   try {
-    const oldest = (await listDriveFiles(accessToken, query))[0]?.id;
-    if (!oldest || oldest === createdId) return createdId;
-    const contents = await listDriveFiles(
-      accessToken,
-      `'${createdId}' in parents and trashed = false`
-    );
-    if (contents.length === 0) await deleteDriveFile(accessToken, createdId);
-    return oldest;
+    return (await listDriveFiles(accessToken, query))[0]?.id ?? createdId;
   } catch (error) {
     console.warn('[activityWallArchive] folder dedupe failed', safeErr(error));
     return createdId;

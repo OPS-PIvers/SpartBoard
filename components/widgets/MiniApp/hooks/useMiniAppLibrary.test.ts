@@ -103,6 +103,7 @@ describe('exporting the Mini App library', () => {
   it('puts the code of Drive-stored apps in the file', async () => {
     const { addToast, saved } = await exportOne();
     expect(saved[0]?.html).toBe('<p>drive</p>');
+    expect(saved[0]).not.toHaveProperty('htmlFile');
     expect(addToast).toHaveBeenCalledWith(
       'Library exported successfully',
       'success'

@@ -199,7 +199,8 @@ export function useMiniAppLibrary({
       library.map(async (app) => {
         if (!isDriveHtml(app) || !app.htmlFile) return app;
         try {
-          return { ...app, html: await loadMiniAppHtml(app.htmlFile) };
+          const { htmlFile: _drive, ...inline } = app;
+          return { ...inline, html: await loadMiniAppHtml(app.htmlFile) };
         } catch (err) {
           logError('MiniAppWidget.exportLibrary', err, { appId: app.id });
           missing.push(app.title);

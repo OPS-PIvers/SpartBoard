@@ -2934,7 +2934,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       if (pasteClipboard()) e.preventDefault();
       return;
     }
-    if (mod && e.key.toLowerCase() === 'd') {
+    if (mod && !e.shiftKey && e.key.toLowerCase() === 'd') {
       if (
         liveSelection?.kind !== 'pieces' &&
         !selectedFrameIds(liveSelection).length

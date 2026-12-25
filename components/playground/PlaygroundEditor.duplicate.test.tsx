@@ -88,6 +88,15 @@ describe('PlaygroundEditor frame duplicate and copy', () => {
     expect(latest.frames).toBe(1);
   });
 
+  it('leaves Ctrl+Shift+D to the browser', () => {
+    render(<Harness count={2} />);
+    press('a');
+    expect(
+      fireEvent.keyDown(window, { key: 'D', ctrlKey: true, shiftKey: true })
+    ).toBe(true);
+    expect(latest.frames).toBe(2);
+  });
+
   it('enables Paste on a narrow screen after copying several frames', () => {
     render(<Harness count={2} />);
     press('a');
