@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertFails,
   assertSucceeds,
   type RulesTestEnvironment,
@@ -18,8 +15,8 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-site-admin-student-data';
 const TEACHER_UID = 'teacher-uid';
 const SESSION_ID = 'quiz-session-1';
 const VA_SESSION_ID = 'va-session-1';
@@ -86,8 +83,6 @@ const ADMINS = {
   syncedBuilding: 'building-admin@orono.k12.mn.us',
 } as const;
 
-const RULES = fileURLToPath(new URL('../../firestore.rules', import.meta.url));
-
 let testEnv: RulesTestEnvironment;
 
 const as = (email: string) =>
@@ -106,17 +101,7 @@ const seed = async (path: string, data: Record<string, unknown>) => {
 };
 
 beforeAll(async () => {
-  const [host, port] = (
-    process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'
-  ).split(':');
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES, 'utf8'),
-      host,
-      port: Number(port),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
