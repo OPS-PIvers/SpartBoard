@@ -573,7 +573,11 @@ describe('computeAssessmentAggregate', () => {
     expect(agg.alignment).toBe('positional');
     expect(agg.alignmentWarning).toBe(ALIGNMENT_WARNING);
     expect(agg.perQuestion[0]).toMatchObject({ answered: 2, correct: 1 });
-    expect(agg.perQuestion[1]).toMatchObject({ answered: 1, correct: 1 });
+    expect(agg.perQuestion[1]).toMatchObject({
+      answered: 2,
+      graded: 2,
+      correct: 1,
+    });
     expect(agg.perQuestion[0].choiceDistribution[1]).toEqual({
       label: 'Duluth',
       count: 1,
@@ -610,6 +614,34 @@ describe('computeAssessmentAggregate', () => {
     expect(agg.perTeacher.map((t) => t.teacherUid)).toEqual(['teacherA']);
   });
 
+  it('counts a submitted blank as a zero unless it is excused or unscored', () => {
+    const blankQ2 = (extra: Partial<CompletedResponse> = {}) =>
+      response([answer('q1', 'St. Paul')], extra);
+    const run = (r: CompletedResponse, sections?: SessionInput['sections']) =>
+      compute([{ ...session('s-a', 'teacherA', [r]), sections }])
+        .perQuestion[1];
+    expect(run(blankQ2())).toMatchObject({ graded: 1, correct: 0 });
+    expect(run(blankQ2({ excusedQuestionIds: ['q2'] }))).toMatchObject({
+      graded: 0,
+    });
+    expect(
+      run(blankQ2(), [{ notScored: true, questionIds: ['q2'] }])
+    ).toMatchObject({ graded: 0 });
+  });
+
+  it('keeps blanks out of video activity question results', () => {
+    const agg = computeAssessmentAggregate({
+      assessmentId: 'a1',
+      title: 'Video',
+      kind: 'video-activity',
+      groupQuestions,
+      sessions: [
+        session('s-a', 'teacherA', [response([answer('q1', 'St. Paul')])]),
+      ],
+    });
+    expect(agg.perQuestion[1].graded).toBe(0);
+  });
+
   it('uses the representative answer per question inside a response', () => {
     const agg = compute([
       session('s-a', 'teacherA', [
@@ -625,7 +657,7 @@ describe('computeAssessmentAggregate', () => {
       ]),
     ]);
     expect(agg.perQuestion[0]).toMatchObject({ answered: 1, correct: 1 });
-    expect(agg.perQuestion[1].answered).toBe(0);
+    expect(agg.perQuestion[1]).toMatchObject({ graded: 1, correct: 0 });
   });
 
   it('counts linked, published and scored totals separately', () => {

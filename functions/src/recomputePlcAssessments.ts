@@ -102,6 +102,7 @@ export function parseCompletedResponse(
     manualGrades: parseManualGrades(
       currentShortAnswerGrading(raw.grading, raw.answers)
     ),
+    ...excusedField(raw.grading),
     countedChoices: parseCountedChoices(raw),
     modificationLevel: raw.modificationLevel,
   };
@@ -158,6 +159,22 @@ export function currentShortAnswerGrading(
       );
     })
   );
+}
+
+function excusedField(grading: unknown): {
+  excusedQuestionIds?: string[];
+} {
+  if (typeof grading !== 'object' || grading === null) return {};
+  const ids = Object.entries(grading as Record<string, unknown>)
+    .filter(
+      ([key, value]) =>
+        !key.includes('::') &&
+        typeof value === 'object' &&
+        value !== null &&
+        (value as Record<string, unknown>).excused === true
+    )
+    .map(([key]) => key);
+  return ids.length > 0 ? { excusedQuestionIds: ids } : {};
 }
 
 export function parseManualGrades(
