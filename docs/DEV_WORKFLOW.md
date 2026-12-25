@@ -34,7 +34,7 @@ Once you're happy with your change:
 
 ### Merging into dev-paul without restarting CI
 
-`dev-paul` does not require a PR to be up to date with it. The push run after each merge reruns every check on the merged tree before any backend deploys, so that run is the integration check. One dev run goes at a time per branch: a merge doesn't cancel the run in progress, and only the newest merge waits behind it, so a waiting run that shows as cancelled was replaced by a newer one.
+`dev-paul` does not require a PR to be up to date with it. The push run after each merge reruns every check on the merged tree before any backend deploys, so that run is the integration check. One dev run goes at a time per branch: a merge doesn't cancel the run in progress. When it ends, only the newest waiting merge runs, and the older ones show as cancelled.
 
 - Rebase onto `origin/dev-paul` once, before the first push. After that, never update a PR only because `dev-paul` moved. Updating restarts its CI (about 6 minutes) and gains nothing.
 - Update a PR only when it conflicts (the `merge-conflict` label, or `mergeable: false`). Merge `origin/dev-paul` in, resolve and push.
