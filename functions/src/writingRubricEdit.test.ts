@@ -265,4 +265,56 @@ describe('updateWritingSessionV1 rubric edit', () => {
     ).rejects.toThrow('A rubric edit is sent on its own.');
     expect(store.get(SESSION).status).toBe('active');
   });
+
+  it('keeps an entry another save added while this one ran', async () => {
+    const other = {
+      criteria: [{ id: 'c1', levels: [{ id: 'l1', points: 9 }] }],
+    };
+    const real = db.runTransaction.bind(db);
+    const spy = vi
+      .spyOn(db, 'runTransaction')
+      .mockImplementationOnce(real)
+      .mockImplementationOnce((fn) => {
+        const session = store.get(SESSION);
+        store.set(SESSION, {
+          ...session,
+          rubricRescorePending: [...session.rubricRescorePending, other],
+        });
+        return real(fn);
+      });
+    await expect(edit(rubric(4))).resolves.toMatchObject({ scoresFailed: 0 });
+    spy.mockRestore();
+    expect(store.get(SESSION).rubricRescorePending).toEqual([other]);
+  });
+
+  it('leaves its entry when the save stops before it finishes', async () => {
+    const real = db.runTransaction.bind(db);
+    const spy = vi
+      .spyOn(db, 'runTransaction')
+      .mockImplementationOnce(real)
+      .mockImplementationOnce(real)
+      .mockImplementationOnce(() => Promise.reject(new Error('stopped')));
+    await expect(edit(rubric(4))).rejects.toThrow('stopped');
+    spy.mockRestore();
+    expect(store.get(SESSION).rubricRescorePending).toEqual([
+      {
+        criteria: [
+          {
+            id: 'c1',
+            levels: [
+              { id: 'l1', points: 1 },
+              { id: 'l2', points: 3 },
+            ],
+          },
+          {
+            id: 'c2',
+            levels: [
+              { id: 'm1', points: 1 },
+              { id: 'm2', points: 2 },
+            ],
+          },
+        ],
+      },
+    ]);
+  });
 });

@@ -208,6 +208,9 @@ export function pendingRubricsOf(raw: unknown): RescoreRubric[] {
     .slice(-PENDING_MAX);
 }
 
+const sameList = (a: RescoreRubric[], b: RescoreRubric[]): boolean =>
+  a.length === b.length && a.every((r, i) => pointsKey(r) === pointsKey(b[i]));
+
 const withRubric = (
   list: RescoreRubric[],
   added: RescoreRubric[]
@@ -244,20 +247,19 @@ export async function editWritingRubric(
         'This assignment has no rubric.'
       );
     const edited = editedWritingRubric(raw, saved, now);
+    const before = withRubric(pendingRubricsOf(session[PENDING_FIELD]), [
+      savedRubric,
+    ]);
     tx.update(refs.session, {
       grading: { ...grading, rubricSnapshot: stripRubricExamples(edited) },
+      [PENDING_FIELD]: before,
       rubricRefreshedAt: now,
       updatedAt: now,
     });
     const examples = rubricExamplesByCriterion(edited);
     if (recordSnap.exists && Object.keys(examples).length > 0)
       tx.update(refs.record, { rubricExamples: examples, updatedAt: now });
-    return {
-      before: withRubric(pendingRubricsOf(session[PENDING_FIELD]), [
-        savedRubric,
-      ]),
-      after: edited,
-    };
+    return { before, after: edited };
   });
   const responses = await refs.session.collection(WRITING_RESPONSES).get();
   let scoresFailed = 0;
@@ -281,12 +283,15 @@ export async function editWritingRubric(
     const snap = await tx.get(refs.session);
     if (!snap.exists) return;
     const pending = pendingRubricsOf(snap.data()?.[PENDING_FIELD]);
-    if (scoresFailed > 0)
-      tx.update(refs.session, {
-        [PENDING_FIELD]: withRubric(pending, before),
-      });
-    else if (pending.length > 0)
-      tx.update(refs.session, { [PENDING_FIELD]: FieldValue.delete() });
+    const handled = new Set(before.map(pointsKey));
+    const next =
+      scoresFailed > 0
+        ? withRubric(pending, before)
+        : pending.filter((r) => !handled.has(pointsKey(r)));
+    if (sameList(next, pending)) return;
+    tx.update(refs.session, {
+      [PENDING_FIELD]: next.length > 0 ? next : FieldValue.delete(),
+    });
   });
   return { updated: true, rubricSaved: true, scoresFailed };
 }
