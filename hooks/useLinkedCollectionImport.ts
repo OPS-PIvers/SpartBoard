@@ -17,6 +17,7 @@ import {
   uniqueLinkedBoards,
 } from '@/utils/linkedCollectionImport';
 import type { LinkedCollection, LinkedCollectionBoard } from '@/types';
+import { isPermissionDenied } from '@/utils/firestoreErrors';
 
 export type LinkedCollectionImportResult =
   | {
@@ -29,11 +30,6 @@ export type LinkedCollectionImportResult =
   | { ok: false; reason: 'ended' | 'denied' | 'error' };
 
 const BOARD_BATCH = 10;
-
-const isPermissionDenied = (err: unknown): boolean =>
-  typeof err === 'object' &&
-  err !== null &&
-  (err as { code?: unknown }).code === 'permission-denied';
 
 export const useLinkedCollectionImport = () => {
   const { user } = useAuth();

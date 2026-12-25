@@ -2,13 +2,13 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ClassRoster } from '@/types';
-import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { AssignWhenStep } from './AssignWhenStep';
 import {
   defaultWhenValue,
   formatWhenValue,
   type AssignWhenVariant,
 } from './assignWhenValue';
+import { EMPTY_PERIOD_ACCESS } from '@/components/common/library/assignStepper/devPeriodAccess.dev';
 
 const roster = (n: number, name: string): ClassRoster => ({
   id: `r${n}`,
@@ -25,12 +25,6 @@ const ROSTERS = [
   roster(2, 'Sample 2'),
   roster(3, 'Sample 3'),
 ];
-
-const CTX: AssignPeriodAccessContext = {
-  bellOptions: [],
-  bellWindow: () => null,
-  onTagRoster: () => undefined,
-};
 
 const Example: React.FC<{
   label: string;
@@ -72,7 +66,7 @@ const Example: React.FC<{
             onChange={setValue}
             variant={variant}
             rosters={rosters}
-            periodAccess={bells ? CTX : undefined}
+            periodAccess={bells ? EMPTY_PERIOD_ACCESS : undefined}
           />
         </div>
       </div>

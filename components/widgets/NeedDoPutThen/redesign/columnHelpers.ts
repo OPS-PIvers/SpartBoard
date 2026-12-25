@@ -26,7 +26,7 @@ export const addAnchor = (
     then: tourAttr('need-do-put-then.add-then', widgetId, widgetType),
   })[id];
 
-export const newId = () =>
+export const newTileId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `tile-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

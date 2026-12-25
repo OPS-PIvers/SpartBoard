@@ -196,11 +196,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-
-const RAIL_NAME_COLLATOR = new Intl.Collator(undefined, {
-  sensitivity: 'base',
-  numeric: true,
-});
+import { NAME_COLLATOR } from '@/utils/collators';
 
 export const ADVANCE_DELAY_MS = 900;
 export const POINTS_IDLE_MS = 1500;
@@ -1104,7 +1100,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       return (key && displayNameByResponseKey?.get(key)) ?? '';
     };
     return [...inClass].sort((a, b) =>
-      RAIL_NAME_COLLATOR.compare(nameOf(a), nameOf(b))
+      NAME_COLLATOR.compare(nameOf(a), nameOf(b))
     );
   }, [allResponses, activeClass, displayNameByResponseKey]);
 

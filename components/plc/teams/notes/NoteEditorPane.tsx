@@ -51,15 +51,11 @@ import { MeetingNoteArticle, type ArticleSection } from './NotesDocsView';
 import { TeamActionItemList } from './TeamActionItemList';
 import { useNoteDraft } from './useNoteDraft';
 import { dataBlockModel, decisionLinkModel } from './useTeamNotes';
-import {
-  formatDayDate,
-  formatShortDate,
-  formatTime,
-  fromDateInput,
-  toDateInput,
-} from './noteFormat';
+import { formatShortDate, fromDateInput, toDateInput } from './noteFormat';
 import { buildItemAnalysis } from '@/utils/plcDataOverview';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { formatClockTime as formatTime } from '@/utils/formatDates';
+import { formatWeekdayMonthDay as formatDayDate } from '@/utils/formatDates';
 
 export interface NoteEditorPaneProps {
   plc: Plc;

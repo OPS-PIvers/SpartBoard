@@ -30,15 +30,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { TextField } from '@/components/common/TextField';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-
-const formatDate = (epoch: number | null | undefined): string => {
-  if (!epoch) return '—';
-  return new Date(epoch).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
+import { formatEpochDate } from '@/components/admin/formatEpochDate';
 
 const DestinationCell: React.FC<{ destination: string }> = ({
   destination,
@@ -75,7 +67,7 @@ const formatRelative = (epoch: number | null | undefined): string => {
   if (diff < hour) return `${Math.floor(diff / minute)}m ago`;
   if (diff < day) return `${Math.floor(diff / hour)}h ago`;
   if (diff < 7 * day) return `${Math.floor(diff / day)}d ago`;
-  return formatDate(epoch);
+  return formatEpochDate(epoch);
 };
 
 interface CreateFormProps {
@@ -547,7 +539,7 @@ export const LinkShortenerManager: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 align-top">
                       <div className="text-slate-700">
-                        {formatDate(link.createdAt)}
+                        {formatEpochDate(link.createdAt)}
                       </div>
                       <div className="text-xs text-slate-500 truncate max-w-48">
                         {link.createdByEmail}

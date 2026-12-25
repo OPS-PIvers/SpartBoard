@@ -18,8 +18,7 @@ import { useImportBlockList, useReaderFailures } from './useImportBlockList';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
-const inputClass =
-  'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
+import { INPUT_CLASS } from '@/components/admin/adminInputClass';
 
 const formatWhen = (ms: number | null): string =>
   ms === null
@@ -225,7 +224,7 @@ export const ImportBlockListPanel: React.FC = () => {
               placeholder="Add an address, like *.example.com/grades*"
               value={newPattern}
               onChange={(e) => setNewPattern(e.target.value)}
-              className={`${inputClass} flex-1 font-mono`}
+              className={`${INPUT_CLASS} flex-1 font-mono`}
             />
             <Button
               {...tourAttr('admin.import-block-list.add')}
@@ -258,7 +257,7 @@ export const ImportBlockListPanel: React.FC = () => {
               placeholder="Test an address"
               value={testUrl}
               onChange={(e) => setTestUrl(e.target.value)}
-              className={`${inputClass} flex-1 min-w-48`}
+              className={`${INPUT_CLASS} flex-1 min-w-48`}
             />
             {testResult !== null && (
               <span

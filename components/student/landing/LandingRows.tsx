@@ -46,6 +46,7 @@ import {
   needsSchoolProfile,
 } from './schoolProfileContext';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { formatWeekdayMonthDay } from '@/utils/formatDates';
 
 const KIND_INK: Record<SessionKind, string> = {
   quiz: 'text-emerald-700',
@@ -69,13 +70,6 @@ export const KindIcon: React.FC<{ kind: SessionKind }> = ({ kind }) => {
     </span>
   );
 };
-
-const fmtDay = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
 
 const kindLabel = (
   a: Pick<AssignmentSummary, 'kind' | 'flashcardKind'>
@@ -236,10 +230,11 @@ function dueLine(
 ): React.ReactNode {
   const a = row.assignment;
   if (row.state === 'missing-open') {
-    const was = a.dueAt !== undefined ? `was due ${fmtDay(a.dueAt)}` : '';
+    const was =
+      a.dueAt !== undefined ? `was due ${formatWeekdayMonthDay(a.dueAt)}` : '';
     const closes =
       a.closeAt !== undefined && !shut
-        ? `${was ? ', ' : ''}closes ${fmtDay(a.closeAt)}`
+        ? `${was ? ', ' : ''}closes ${formatWeekdayMonthDay(a.closeAt)}`
         : '';
     return (
       <>
@@ -270,7 +265,7 @@ function dueLine(
   if (a.dueAt < nowMs)
     return (
       <span className="font-semibold text-slate-800">
-        Was due {fmtDay(a.dueAt)}
+        Was due {formatWeekdayMonthDay(a.dueAt)}
       </span>
     );
   return <span className="text-slate-500">{label}</span>;
@@ -645,7 +640,9 @@ const missingMessage = (item: DoneItem, teachers: string): string => {
   const when =
     item.row?.assignment.closeAt ?? item.row?.assignment.endedAt ?? item.when;
   const closed =
-    when !== undefined ? `This closed on ${fmtDay(when)}` : 'This closed';
+    when !== undefined
+      ? `This closed on ${formatWeekdayMonthDay(when)}`
+      : 'This closed';
   return `${closed} before you submitted it. Talk to ${teachers || 'your teacher'} if you need it reopened.`;
 };
 
@@ -678,7 +675,8 @@ export const DoneRow: React.FC<DoneRowProps> = ({
               <>
                 <RowDot />
                 <span>
-                  {item.missing ? 'Closed' : 'Due'} {fmtDay(item.when)}
+                  {item.missing ? 'Closed' : 'Due'}{' '}
+                  {formatWeekdayMonthDay(item.when)}
                 </span>
               </>
             )}
@@ -687,7 +685,7 @@ export const DoneRow: React.FC<DoneRowProps> = ({
           <span className="mt-0.5 block truncate text-xs text-slate-500">
             {doneKindLabel(item)}
             {item.when !== undefined &&
-              ` · ${item.missing ? 'closed' : 'due'} ${fmtDay(item.when)}`}
+              ` · ${item.missing ? 'closed' : 'due'} ${formatWeekdayMonthDay(item.when)}`}
           </span>
         )}
         {comment && (

@@ -53,7 +53,6 @@ import {
 } from '@/components/common/library';
 import type {
   LibraryMenuAction,
-  LibrarySortOption,
   LibraryTab,
 } from '@/components/common/library/types';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
@@ -75,22 +74,10 @@ import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem'
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { formatMonthDayYear } from '@/utils/formatDates';
+import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
 
 type Item = WritingAssignmentDefinition;
-
-const formatDate = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
-const SORT_OPTIONS: LibrarySortOption[] = [
-  { key: 'manual', label: 'Manual order', defaultDir: 'asc' },
-  { key: 'title', label: 'Title', defaultDir: 'asc' },
-  { key: 'updatedAt', label: 'Last updated', defaultDir: 'desc' },
-  { key: 'createdAt', label: 'Date created', defaultDir: 'desc' },
-];
 
 const LIBRARY_SEARCH_FIELDS = (a: Item): string[] => [a.title];
 const LIBRARY_INITIAL_SORT = { key: 'manual', dir: 'asc' as const };
@@ -424,7 +411,7 @@ export const WritingManager: React.FC<
     <span>
       {writingGradingLabel(item.grading)}
       {' · Updated '}
-      {formatDate(item.updatedAt)}
+      {formatMonthDayYear(item.updatedAt)}
     </span>
   );
 
@@ -626,7 +613,7 @@ export const WritingManager: React.FC<
         tab === 'library' ? (
           <LibraryToolbar
             {...view.toolbarProps}
-            sortOptions={SORT_OPTIONS}
+            sortOptions={MANUAL_TITLE_DATE_SORT_OPTIONS}
             searchPlaceholder="Search writing assignments…"
             widgetType="writing"
             rightSlot={selectButton}

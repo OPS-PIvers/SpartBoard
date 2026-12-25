@@ -20,19 +20,10 @@ import {
   parseActionItems,
   sanitizeActionItemsForWrite,
 } from '@/utils/plcActionItems';
+import { resolveActorName } from '@/utils/resolveActorName';
 
 const PLCS_COLLECTION = 'plcs';
 const NOTES_SUBCOLLECTION = 'notes';
-
-function resolveActorName(user: {
-  displayName?: string | null;
-  email?: string | null;
-  uid: string;
-}): string {
-  const displayName = user.displayName?.trim() ?? '';
-  const email = user.email?.trim() ?? '';
-  return displayName || email || user.uid;
-}
 
 export class PlcNoteVersionConflictError extends Error {
   readonly noteId: string;

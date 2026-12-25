@@ -20,6 +20,7 @@ import { nextSpeechStart } from '@/utils/audioSilence';
 import { WaveformScrubber } from '@/components/quiz/recording/WaveformScrubber';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { TimedNotesList } from './TimedNotesList';
+import { makeAnnotationId } from '@/components/widgets/QuizWidget/components/annotationId';
 
 const SKIP_LEAD_MS = 150;
 
@@ -40,9 +41,6 @@ export interface AudioAnnotatedResponseViewProps {
   seekToMs?: number;
   seekNonce?: number;
 }
-
-const makeId = (): string =>
-  `ann_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
 export const AudioAnnotatedResponseView: React.FC<
   AudioAnnotatedResponseViewProps
@@ -120,7 +118,7 @@ export const AudioAnnotatedResponseView: React.FC<
   const addAtCursor = () => {
     const at = Math.round(elapsedMs);
     const next: WrittenAnswerAnnotation = {
-      id: makeId(),
+      id: makeAnnotationId(),
       from: at,
       to: at,
       highlightColor: 'yellow',

@@ -69,12 +69,6 @@ export interface VideoActivityAssignDeps {
   >;
 }
 
-export const DEFAULT_VIDEO_PLAYER_SETTINGS: VideoActivitySessionSettings = {
-  autoPlay: false,
-  requireCorrectAnswer: true,
-  allowSkipping: false,
-};
-
 export async function assignVideoActivity(
   deps: VideoActivityAssignDeps,
   meta: VideoActivityMetadata,

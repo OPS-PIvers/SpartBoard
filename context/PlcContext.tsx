@@ -60,6 +60,7 @@ import {
   type PlcSlice,
   type PlcStoreState,
 } from '@/context/usePlcContext';
+import { sortAggregates } from '@/utils/sortAggregates';
 
 const PLCS_COLLECTION = 'plcs';
 
@@ -180,12 +181,6 @@ const noOrder = (ref: ReturnType<typeof collection>): Query => query(ref);
 
 function filterLive<T extends { deletedAt?: number | null }>(list: T[]): T[] {
   return list.filter((item) => item.deletedAt == null);
-}
-
-function sortAggregates(
-  list: PlcAssessmentAggregate[]
-): PlcAssessmentAggregate[] {
-  return [...list].sort((a, b) => a.assessmentId.localeCompare(b.assessmentId));
 }
 
 const EMPTY_MEMBERS: PlcMember[] = [];

@@ -13,7 +13,7 @@ export const comparable = (text: string): string =>
 export const wordCount = (text: string): number =>
   text.split(' ').filter(Boolean).length;
 
-const NUMBER_WORDS: Record<string, number> = {
+export const NUMBER_WORDS: Record<string, number> = {
   one: 1,
   two: 2,
   three: 3,

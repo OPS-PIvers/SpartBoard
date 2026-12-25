@@ -1,5 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
+import { isPermissionDenied } from '@/utils/firestoreErrors';
 
 const REFRESH_EVERY_MS = 20 * 60 * 60 * 1000;
 const RETRY_MS = 60 * 60 * 1000;
@@ -57,11 +58,6 @@ export function openClassLinkImport(): void {
     })
   );
 }
-
-const isPermissionDenied = (err: unknown): boolean =>
-  typeof err === 'object' &&
-  err !== null &&
-  (err as { code?: unknown }).code === 'permission-denied';
 
 export async function withVerifiedClassesRetry<T>(
   uid: string,

@@ -1,4 +1,4 @@
-const BLOCK_TAGS = new Set([
+export const BLOCK_LEVEL_TAGS = new Set([
   'DIV',
   'P',
   'UL',
@@ -31,7 +31,7 @@ export const needsBlockNormalization = (
     if (child.nodeType === Node.ELEMENT_NODE) {
       const el = child as HTMLElement;
       if (el.tagName === 'BR') return true;
-      if (BLOCK_TAGS.has(el.tagName)) {
+      if (BLOCK_LEVEL_TAGS.has(el.tagName)) {
         sawBlock = true;
         if (wrapTag === 'p' && el.tagName === 'DIV') {
           sawDivToCoerce = true;
@@ -86,7 +86,7 @@ const wrapTopLevelContent = (
         if (child.parentNode === editor) editor.removeChild(child);
         continue;
       }
-      if (BLOCK_TAGS.has(el.tagName)) {
+      if (BLOCK_LEVEL_TAGS.has(el.tagName)) {
         flushPending(child);
         if (wrapTag === 'p' && el.tagName === 'DIV') {
           const replacement = document.createElement('p');

@@ -7,11 +7,7 @@ import {
   WidgetType,
   AddWidgetOverrides,
 } from '@/types';
-
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 export function useCatalystSets() {
   const [sets, setSets] = useState<CatalystSet[]>([]);
@@ -30,7 +26,7 @@ export function useCatalystSets() {
     const ref = collection(
       db,
       'artifacts',
-      appId,
+      FIREBASE_APP_ID,
       'public',
       'data',
       'catalystSets'
@@ -79,7 +75,7 @@ export function useCatalystSets() {
             const oldRef = collection(
               db,
               'artifacts',
-              appId,
+              FIREBASE_APP_ID,
               'public',
               'data',
               'catalystRoutines'

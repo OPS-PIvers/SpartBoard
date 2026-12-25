@@ -1,4 +1,5 @@
 import { documentKind, isHeicFile } from './fileKind';
+import { NAME_COLLATOR } from '@/utils/collators';
 
 export interface UploadedDocument {
   file: Blob;
@@ -66,13 +67,8 @@ export async function looksLikeAnswerKey(
   }
 }
 
-const collator = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: 'base',
-});
-
 export function naturalCompare(a: string, b: string): number {
-  return collator.compare(a, b);
+  return NAME_COLLATOR.compare(a, b);
 }
 
 export async function decodeIfHeic(file: File): Promise<File> {

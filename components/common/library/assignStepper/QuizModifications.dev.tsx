@@ -14,16 +14,9 @@ import {
 } from './WrittenAnswersStep.format';
 import type { SharingStepValue } from './SharingStep.format';
 import type { Plc } from '@/types';
+import { person } from '@/components/common/library/assignStepper/devPeople.dev';
 
 const PLCS = [{ id: 'plc-a', name: 'English 9 PLC' }] as Plc[];
-
-const person = (id: string, first: string, last: string) => ({
-  id,
-  firstName: first,
-  lastName: last,
-  pin: id,
-  classLinkSourcedId: `SID-${id}`,
-});
 
 const ROSTERS: ClassRoster[] = [
   {

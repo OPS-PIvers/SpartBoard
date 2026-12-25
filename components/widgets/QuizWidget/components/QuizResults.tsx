@@ -219,7 +219,6 @@ import {
 import {
   computeQuestionStats,
   makeQuestionGradeFn,
-  type QuestionStat,
 } from '@/utils/quizQuestionStats';
 import {
   computeStudentDrilldown,
@@ -297,6 +296,7 @@ import { DEFAULT_MASTERY_CUTOFFS } from '@/utils/learningTargets';
 import {
   computeTargetStats,
   type QuizTargetStats,
+  EMPTY_QUESTION_STAT,
 } from '@/utils/quizTargetStats';
 import {
   servedLocaleForResponse,
@@ -321,6 +321,9 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { writeQuizGrading } from '@/hooks/quizAssignments/gradeDocs';
+import { NAME_COLLATOR } from '@/utils/collators';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { SMALL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 type ExportErrorState =
   | { kind: 'generic'; message: string }
@@ -3171,28 +3174,8 @@ const ScoreDistribution: React.FC<{
   return <ScoreDistributionBars scores={completedScores} />;
 };
 
-const EMPTY_QUESTION_STAT: QuestionStat = {
-  answered: 0,
-  autoTotal: 0,
-  correct: 0,
-  noAnswer: 0,
-  manualTotal: 0,
-  graded: 0,
-  scoredCount: 0,
-  ratioSum: 0,
-  averagePct: null,
-};
-
 const pctOf = (count: number, total: number): number =>
   total > 0 ? Math.round((count / total) * 100) : 0;
-
-const SMALL_TEXT = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-} as const;
-const SMALL_ICON = {
-  width: 'min(12px, 3.8cqmin)',
-  height: 'min(12px, 3.8cqmin)',
-} as const;
 
 const SelectStudentsButton: React.FC<{
   students: DrilldownStudent[];
@@ -4606,11 +4589,6 @@ const StudentDrilldownPanel: React.FC<{
   );
 };
 
-const collator = new Intl.Collator(undefined, {
-  sensitivity: 'base',
-  numeric: true,
-});
-
 const StudentsScreen: React.FC<{
   rubricFor: (
     response: QuizResponse,
@@ -4895,7 +4873,7 @@ const StudentsScreen: React.FC<{
               : -1,
         }))
         .sort((a, b) => {
-          const byName = collator.compare(a.sortName, b.sortName);
+          const byName = NAME_COLLATOR.compare(a.sortName, b.sortName);
           const byScore = b.sortScore - a.sortScore;
           if (view.sort === 'lastName') return byName || byScore;
           return byScore || byName;

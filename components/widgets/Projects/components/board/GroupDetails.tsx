@@ -8,7 +8,7 @@ import { lastFirst } from '@/utils/studentName';
 import { StudentNameList } from '@/components/common/StudentNameList';
 import { useProjectGroupEvents } from '@/hooks/useProjectGroupEvents';
 import { sortUploads, uploadArchiveLabel } from '../../projectUploads';
-import { describeEvent, relativeTime } from '../../boardHelpers';
+import { describeEvent, relativeTime, stepTitle } from '../../boardHelpers';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface GroupDetailsProps {
@@ -28,9 +28,6 @@ interface GroupDetailsProps {
 const TEXT = 'min(13px, 3.8cqmin)';
 const SMALL = 'min(11px, 3.2cqmin)';
 const ICON = { width: 'min(13px, 3.4cqmin)', height: 'min(13px, 3.4cqmin)' };
-
-const stepTitle = (steps: ProjectStep[], stepId?: string): string | null =>
-  stepId ? (steps.find((s) => s.id === stepId)?.title ?? null) : null;
 
 const Section: React.FC<{
   icon: typeof Users;

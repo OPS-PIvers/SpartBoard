@@ -50,6 +50,12 @@ import {
   writingReleasedGrade,
   type WritingResultRow,
 } from '@/utils/writingGrading';
+import { NAME_COLLATOR } from '@/utils/collators';
+import {
+  monitorFooterButtonStyle,
+  monitorFooterIcon,
+} from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
+import { CONTROL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 const ACCENT = LIBRARY_HEADER_ACCENTS.writing ?? '#854d0e';
 
@@ -91,10 +97,6 @@ const BULK_ANCHORS: StudentResultsBulkBarAnchors = {
   clear: tourTypeAttr('writing-results.bulk-clear', 'writing'),
   dialog: SHOW_DIALOG_ANCHORS,
 };
-const checkboxStyle = {
-  width: 'min(14px, 4.5cqmin)',
-  height: 'min(14px, 4.5cqmin)',
-} as const;
 const noToast = (): void => undefined;
 
 const bulkResponse = (r: WritingResultRow): QuizResponse => ({
@@ -110,21 +112,8 @@ type Screen = 'home' | 'students';
 type StudentSort = 'lastName' | 'score';
 
 const headerIcon = { width: 'min(16px, 5cqmin)', height: 'min(16px, 5cqmin)' };
-const footerIcon = {
-  width: 'min(14px, 4.5cqmin)',
-  height: 'min(14px, 4.5cqmin)',
-};
 const footerButtonClass =
   'inline-flex items-center whitespace-nowrap rounded-md border border-brand-gray-lighter bg-white font-sans font-semibold text-brand-blue-primary transition-colors hover:border-brand-blue-light disabled:opacity-60';
-const footerButtonStyle = {
-  gap: 'min(6px, 1.5cqmin)',
-  padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-};
-const collator = new Intl.Collator(undefined, {
-  sensitivity: 'base',
-  numeric: true,
-});
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const gradePercent = (g: WritingGrade | undefined): number | null => {
@@ -198,7 +187,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
     const key = (r: WritingResultRow): string =>
       hideNames ? (masked.get(r.studentUid) ?? '') : r.sortKey;
     return rows.slice().sort((a, b) => {
-      const byName = collator.compare(key(a), key(b));
+      const byName = NAME_COLLATOR.compare(key(a), key(b));
       const scoreOf = (r: WritingResultRow): number =>
         gradePercent(grades.get(r.studentUid)) ?? -1;
       const diff = scoreOf(b) - scoreOf(a);
@@ -238,7 +227,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             ? undefined
             : tourTypeAttr('writing-results.select-all', 'writing')
         }
-        style={checkboxStyle}
+        style={CONTROL_ICON}
       />
       {withLabel && 'Select all'}
     </label>
@@ -488,7 +477,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                           'writing',
                           row
                         )}
-                        style={checkboxStyle}
+                        style={CONTROL_ICON}
                       />
                     )}
                     <button
@@ -608,9 +597,9 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             disabled={!firstToGrade}
             {...tourTypeAttr('writing-results.grade', 'writing')}
             className={footerButtonClass}
-            style={footerButtonStyle}
+            style={monitorFooterButtonStyle}
           >
-            <Pencil aria-hidden style={footerIcon} />
+            <Pencil aria-hidden style={monitorFooterIcon} />
             Grade
           </button>
           {sheet && (
@@ -627,8 +616,8 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                   'writing'
                 )}
                 className={footerButtonClass}
-                style={footerButtonStyle}
-                iconStyle={footerIcon}
+                style={monitorFooterButtonStyle}
+                iconStyle={monitorFooterIcon}
               />
             </div>
           )}

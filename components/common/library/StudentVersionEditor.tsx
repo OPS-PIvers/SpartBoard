@@ -22,6 +22,7 @@ import {
 import type { ServedModificationLevel } from '@/utils/quizModificationLevels';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayTime } from '@/utils/formatDates';
 
 export interface StudentVersionEditorProps {
   isOpen: boolean;
@@ -38,14 +39,6 @@ export interface StudentVersionEditorProps {
   onChoose?: (versionId: string) => Promise<void>;
   uploadPicture: (file: File) => Promise<string>;
 }
-
-const when = (ms: number) =>
-  new Date(ms).toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
 
 const newId = () =>
   `v${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
@@ -240,7 +233,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                   </p>
                   <p className="text-xs text-slate-500 break-all">
                     {v.authorEmail === myEmail ? 'You' : v.authorEmail} ·{' '}
-                    {when(v.updatedAt)}
+                    {formatMonthDayTime(v.updatedAt)}
                     {v.inUse && (
                       <span className="ml-1 font-semibold text-emerald-700">
                         · In use

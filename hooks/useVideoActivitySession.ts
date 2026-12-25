@@ -111,18 +111,12 @@ import {
   setVideoActivitySessionDocs,
   type VideoActivitySessionWindow,
 } from '@/utils/videoActivitySessionDoc';
+import { quizLedgerKey } from '@/hooks/quizSession/draftHelpers';
 
 const SESSIONS_COLLECTION = 'video_activity_sessions';
 const RESPONSES_SUBCOLLECTION = 'responses';
 const VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION =
   'video_activity_attempt_ledger';
-
-function videoActivityLedgerKey(
-  assignmentId: string,
-  studentUid: string
-): string {
-  return `${assignmentId}__${studentUid}`;
-}
 
 export interface UseVideoActivitySessionTeacherResult {
   createSession: (
@@ -350,7 +344,7 @@ export const useVideoActivitySessionTeacher =
             ? doc(
                 db,
                 VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION,
-                videoActivityLedgerKey(sessionId, existing.studentUid)
+                quizLedgerKey(sessionId, existing.studentUid)
               )
             : null;
         const ledgerSnap = ledgerRef ? await getDoc(ledgerRef) : null;
@@ -931,7 +925,7 @@ export const useVideoActivitySessionStudent =
             const ledgerRef = doc(
               db,
               VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION,
-              videoActivityLedgerKey(targetSessionId, currentUser.uid)
+              quizLedgerKey(targetSessionId, currentUser.uid)
             );
             const ledgerSnap = await getDoc(ledgerRef).catch((err: unknown) => {
               logError('useVideoActivitySessionStudent.ledgerRead', err, {
@@ -1155,7 +1149,7 @@ export const useVideoActivitySessionStudent =
         ? doc(
             db,
             VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION,
-            videoActivityLedgerKey(sessionId, studentUid)
+            quizLedgerKey(sessionId, studentUid)
           )
         : null;
 

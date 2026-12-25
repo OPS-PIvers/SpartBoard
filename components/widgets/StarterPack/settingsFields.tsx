@@ -9,11 +9,7 @@ import { useDashboard } from '@/context/useDashboard';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { createBoardSnapshot } from '@/utils/widgetHelpers';
 import { tourAttr } from '@/config/tourAnchors';
-
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
   ctx,
@@ -43,7 +39,14 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
       setSaving(true);
       setSuccess(null);
       await addDoc(
-        collection(db, 'artifacts', appId, 'users', user.uid, 'starterPacks'),
+        collection(
+          db,
+          'artifacts',
+          FIREBASE_APP_ID,
+          'users',
+          user.uid,
+          'starterPacks'
+        ),
         {
           name: packName,
           description: t('capturedWorkspace'),
@@ -68,7 +71,14 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
       setSaving(true);
       setSuccess(null);
       await addDoc(
-        collection(db, 'artifacts', appId, 'public', 'data', 'starterPacks'),
+        collection(
+          db,
+          'artifacts',
+          FIREBASE_APP_ID,
+          'public',
+          'data',
+          'starterPacks'
+        ),
         {
           name: packName,
           description: t('capturedWorkspace'),

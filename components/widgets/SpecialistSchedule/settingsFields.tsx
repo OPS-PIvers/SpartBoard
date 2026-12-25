@@ -16,15 +16,7 @@ import { SpecialistWarningFields } from './WarningFields';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Select } from '@/components/common/Select';
-const DAYS_OF_WEEK = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-] as const;
+import { WEEKDAY_KEYS } from '@/utils/weekdays';
 
 const RECURRING_DEFAULTS = [
   { task: '🍴 Lunch', startTime: '11:00', endTime: '11:30' },
@@ -457,7 +449,7 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
   };
 
   const dayName = (dayOfWeek: number | undefined) =>
-    t(DAYS_OF_WEEK[dayOfWeek ?? 0]);
+    t(WEEKDAY_KEYS[dayOfWeek ?? 0]);
 
   return (
     <div
@@ -673,7 +665,7 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
                     current ? { ...current, dayOfWeek: Number(value) } : current
                   )
                 }
-                options={DAYS_OF_WEEK.map((day, index) => ({
+                options={WEEKDAY_KEYS.map((day, index) => ({
                   value: String(index),
                   label: t(day),
                 }))}

@@ -72,7 +72,7 @@ interface MutableTargetGroup {
   questionIds: Set<string>;
 }
 
-const EMPTY_QUESTION_STAT: QuestionStat = {
+export const EMPTY_QUESTION_STAT: QuestionStat = {
   answered: 0,
   autoTotal: 0,
   correct: 0,

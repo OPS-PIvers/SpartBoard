@@ -119,6 +119,7 @@ import {
 } from '@/components/import/importHandoff';
 import { useWallBoardAccessCleanup } from '@/components/widgets/ActivityWall/hooks/useWallBoardAccessCleanup';
 import { PageLoader } from '@/components/common/PageLoader';
+import { isTypingFieldActive } from '@/utils/isTypingFieldActive';
 
 const DeepLinkShareImporter = React.lazy(() =>
   import('./DeepLinkShareImporter').then((m) => ({
@@ -158,14 +159,6 @@ const SWIPE_MIN_DISTANCE_PX = 60;
 
 const SWIPE_MINIMIZE_ENABLED = false;
 const SIDEBAR_EDGE_SWIPE_WIDTH_PX = 40;
-
-const isTypingFieldActive = (): boolean => {
-  const activeEl = document.activeElement as HTMLElement | null;
-  return (
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl?.tagName ?? '') ||
-    !!activeEl?.isContentEditable
-  );
-};
 
 const isHelpCenterFocused = (): boolean =>
   !!(document.activeElement as HTMLElement | null)?.closest?.(
