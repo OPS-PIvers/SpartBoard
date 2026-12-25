@@ -1027,6 +1027,20 @@ describe('withMockClasses', () => {
     ).toMatchObject({ classlinkClassId: 'mock-a', studentSourcedId: key });
   });
 
+  it('says the class list is down in production instead of finding no one', async () => {
+    const stub = makeStubFirestore({});
+    const down = {
+      ...fakeDeps(),
+      searchStudents: () => Promise.reject(new Error('ClassLink 503')),
+    };
+    await expect(
+      withMockClasses(asDb(stub.db), down, false).searchStudents('kid')
+    ).rejects.toThrow('ClassLink 503');
+    expect(
+      await withMockClasses(asDb(stub.db), down).searchStudents('kid')
+    ).toEqual([]);
+  });
+
   it("expands only into an admin's mock class when not open", async () => {
     const key = 'test:kid1@orono.k12.mn.us';
     const id = supportStaffCaseloadId(STAFF, key);
