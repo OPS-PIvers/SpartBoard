@@ -26,6 +26,11 @@ const FirstRunSetup = lazy(() =>
     default: module.FirstRunSetup,
   }))
 );
+const StarterBoardGate = lazy(() =>
+  import('@/components/gettingStarted/StarterBoardGate').then((module) => ({
+    default: module.StarterBoardGate,
+  }))
+);
 const MobileRemoteApp = lazy(() =>
   import('@/components/remote/MobileRemoteView').then((module) => ({
     default: module.MobileRemoteView,
@@ -210,6 +215,7 @@ const AppContent: React.FC = () => {
       <SchoologyLinkNudge />
       {pathname === '/' && (
         <Suspense fallback={null}>
+          <StarterBoardGate />
           <GettingStartedWelcome />
         </Suspense>
       )}

@@ -1837,6 +1837,11 @@
     "kindBoard": "Tablero",
     "kindCollection": "Carpeta · {{count}} tablero(s)"
   },
+  "starterBoard": {
+    "title": "Empieza con un tablero",
+    "blank": "Tablero en blanco",
+    "start": "Empezar"
+  },
   "backgrounds": {
     "presets": "Preajustes",
     "colors": "Colores",

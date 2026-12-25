@@ -37,6 +37,7 @@ const {
   QUIET_START_MS,
   isQuietStart,
   markFirstRun,
+  markStarterBoardDone,
   normalizeGettingStartedProgress,
   resetGettingStartedProgress,
 } = await import('./gettingStartedProgress');
@@ -59,6 +60,12 @@ describe('gettingStartedProgress', () => {
     expect(
       normalizeGettingStartedProgress({ welcome: 'maybe', firstSignInAt: '5' })
     ).toEqual({ finished: {} });
+    expect(
+      normalizeGettingStartedProgress({ starterBoard: 'done' }).starterBoard
+    ).toBe('done');
+    expect(
+      normalizeGettingStartedProgress({ starterBoard: 'maybe' }).starterBoard
+    ).toBeUndefined();
     expect(normalizeGettingStartedProgress(undefined)).toEqual({
       finished: {},
     });
@@ -68,7 +75,10 @@ describe('gettingStartedProgress', () => {
     await markFirstRun('u1', Date.now() - 1000);
     expect(fs.txSet).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ welcome: 'pending' }),
+      expect.objectContaining({
+        welcome: 'pending',
+        starterBoard: 'pending',
+      }),
       { merge: true }
     );
     fs.txSet.mockClear();
@@ -82,6 +92,23 @@ describe('gettingStartedProgress', () => {
     await markFirstRun('u1', null);
     await markFirstRun('u1', Number.NaN);
     expect(fs.txSet).not.toHaveBeenCalled();
+  });
+
+  it('marks the starter board answered', async () => {
+    await markStarterBoardDone('u1');
+    expect(fs.setDoc).toHaveBeenCalledWith(
+      expect.anything(),
+      { starterBoard: 'done' },
+      { merge: true }
+    );
+  });
+
+  it('Restart never offers the starter board again', async () => {
+    await resetGettingStartedProgress('u1');
+    expect(fs.setDoc).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.not.objectContaining({ starterBoard: 'pending' })
+    );
   });
 
   it('Restart clears checkmarks and brings the welcome back', async () => {

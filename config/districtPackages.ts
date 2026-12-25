@@ -109,6 +109,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'widget-links': 'basic',
   'page-frame': 'basic',
   'prompt-live-italic': 'basic',
+  'starter-board': 'basic',
   'embed-reload': 'basic',
   'need-do-put-then-redesign': 'basic',
   'weather-details': 'basic',
