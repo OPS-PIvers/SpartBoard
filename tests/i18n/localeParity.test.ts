@@ -25,6 +25,11 @@ const placeholders = (value: unknown) =>
     ),
   ].sort();
 
+const emptyOrNonText = (strings: Map<string, unknown>) =>
+  [...strings]
+    .filter(([, value]) => typeof value !== 'string' || !value.trim())
+    .map(([key]) => key);
+
 const barePlurals = (strings: Map<string, unknown>) =>
   [...strings.keys()].filter(
     (key) => strings.has(`${key}_one`) && strings.has(`${key}_other`)
@@ -49,6 +54,10 @@ const has = (strings: Map<string, unknown>, key: string) =>
 describe('en locale', () => {
   it('has no bare key beside its own plural forms', () => {
     expect(barePlurals(english)).toEqual([]);
+  });
+
+  it('has no empty or non-text value', () => {
+    expect(emptyOrNonText(english)).toEqual([]);
   });
 });
 
@@ -76,11 +85,7 @@ describe.each(translations)('$code locale', ({ strings }) => {
   });
 
   it('has no empty or non-text value', () => {
-    expect(
-      [...strings]
-        .filter(([, value]) => typeof value !== 'string' || !value.trim())
-        .map(([key]) => key)
-    ).toEqual([]);
+    expect(emptyOrNonText(strings)).toEqual([]);
   });
 
   it('keeps the English placeholders', () => {
@@ -94,6 +99,25 @@ describe.each(translations)('$code locale', ({ strings }) => {
     expect(wrong.map(([key]) => key)).toEqual([]);
   });
 });
+
+const PINNED_PLACEHOLDERS = {
+  'quizResults.stats.gradedOf': ['m', 'n'],
+  'quizResults.stats.barLabel': ['pct'],
+  'plcDashboard.assessmentDetail.gradedOfAnswered': [
+    'answered',
+    'graded',
+    'served',
+  ],
+};
+
+describe.each([{ code: 'en', strings: english }, ...translations])(
+  '$code pinned placeholders',
+  ({ strings }) => {
+    it.each(Object.entries(PINNED_PLACEHOLDERS))('%s', (key, names) => {
+      expect(placeholders(strings.get(key))).toEqual(names);
+    });
+  }
+);
 
 describe('untranslatedKeys.json', () => {
   it('lists only English keys that de, es and fr all still lack', () => {
