@@ -1,4 +1,5 @@
 import { defineConfig, mergeConfig, configDefaults } from 'vitest/config';
+import { weightedShardSequencer } from './scripts/weightedShardSequencer.ts';
 import viteConfig from './vite.config';
 import { domTestFiles } from './scripts/domTestFiles.ts';
 
@@ -58,6 +59,7 @@ export default mergeConfig(
           branches: 30,
         },
       },
+      sequence: { sequencer: weightedShardSequencer('root') },
     },
   })
 );
