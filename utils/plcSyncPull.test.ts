@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   decidePlcSyncPull,
-  isPlcSyncPullConflict,
   type PlcLocalReplicaSyncState,
 } from './plcSyncPull';
 
@@ -39,19 +38,5 @@ describe('decidePlcSyncPull', () => {
     expect(decidePlcSyncPull({ lastSyncedVersion: 4, dirty: true }, 4)).toBe(
       'up-to-date'
     );
-  });
-});
-
-describe('isPlcSyncPullConflict', () => {
-  it('is true only in the conflict case', () => {
-    expect(
-      isPlcSyncPullConflict({ lastSyncedVersion: 1, dirty: true }, 2)
-    ).toBe(true);
-  });
-
-  it('is false for auto-pull', () => {
-    expect(
-      isPlcSyncPullConflict({ lastSyncedVersion: 1, dirty: false }, 2)
-    ).toBe(false);
   });
 });

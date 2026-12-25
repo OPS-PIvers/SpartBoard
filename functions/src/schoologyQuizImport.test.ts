@@ -28,10 +28,9 @@ import {
   inboxItemId,
   parseInboxPayload,
   receiveQuiz,
-  type Importer,
-  type ImporterDeps,
   type InboxStore,
 } from './schoologyQuizImport';
+import type { Importer, ImporterDeps } from './importerAccess';
 
 const CLIENT = 'client-123.apps.googleusercontent.com';
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

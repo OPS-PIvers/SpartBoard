@@ -18,7 +18,6 @@ vi.mock('firebase-functions/logger', () => ({
 }));
 
 import {
-  isSingleDocId,
   liveVideoResponseData,
   parseCompletedResponse,
   parseLocalizedFibAnswers,
@@ -34,6 +33,7 @@ import {
 import { activePlcMemberUids } from './plcActiveMembers';
 import { AGGREGATE_SCHEMA_VERSION } from './plcAssessmentMath';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
+import { isDocumentId } from './utils/ids';
 
 type Db = Parameters<typeof runRecomputePlcAssessments>[0];
 
@@ -1303,11 +1303,11 @@ describe('recomputeOnePlcAssessment assignmentId check', () => {
   });
 });
 
-describe('isSingleDocId', () => {
+describe('isDocumentId', () => {
   it('accepts one document id and refuses paths and reserved ids', () => {
-    expect(isSingleDocId('set-1')).toBe(true);
+    expect(isDocumentId('set-1')).toBe(true);
     for (const bad of ['', 'x/y', 'x//y', '__x__', '.', '..', 'a'.repeat(1501)])
-      expect(isSingleDocId(bad)).toBe(false);
+      expect(isDocumentId(bad)).toBe(false);
   });
 });
 

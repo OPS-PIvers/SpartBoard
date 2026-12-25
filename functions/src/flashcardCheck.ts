@@ -13,6 +13,9 @@ import { verifiedStaffIdentity, type StaffIdentity } from './staffAudience';
 import { isForeignPointer } from './pointerOwnership';
 import { TIME_LIMIT_GRACE_MS } from './quizTurnIn';
 import { toMillis } from './gradebook/gradeRowMath';
+import { isRecord, isFiniteNumber, nonEmptyStringsIn } from './utils/guards';
+import { invalid } from './utils/invalid';
+import { sessionClassIds, windowField } from './utils/sessionWindow';
 
 type FlashcardMode = 'flashcards' | 'write' | 'test' | 'speak';
 type FlashcardTestType = 'mc' | 'fib';
@@ -79,16 +82,6 @@ const MAX_ATTEMPTS = 1000;
 const DEFAULT_MASTERY_THRESHOLD = 3;
 const TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib'];
 const MC_MIN_CARDS = 4;
-
-function invalid(message: string): never {
-  throw new HttpsError('invalid-argument', message);
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
 
 const isTestType = (value: unknown): value is FlashcardTestType =>
   TEST_TYPES.includes(value as FlashcardTestType);
@@ -279,26 +272,6 @@ export function checkGrader(session: Record<string, unknown>) {
     }).result !== 'wrong';
   return { settings, answerFor, typedCorrect };
 }
-
-function sessionClassIds(session: Record<string, unknown>): string[] {
-  const ids = Array.isArray(session.classIds)
-    ? session.classIds.filter((c): c is string => typeof c === 'string')
-    : [];
-  if (typeof session.classId === 'string' && !ids.includes(session.classId))
-    ids.push(session.classId);
-  return ids;
-}
-
-const windowField = (
-  pointer: Record<string, unknown>,
-  session: Record<string, unknown>,
-  field: 'openAt' | 'closeAt'
-): number | null => {
-  const pointerValue = pointer[field];
-  if (isFiniteNumber(pointerValue)) return pointerValue;
-  const sessionValue = session[field];
-  return isFiniteNumber(sessionValue) ? sessionValue : null;
-};
 
 const clampAttempts = (value: number | undefined): number =>
   value === undefined
@@ -974,12 +947,6 @@ export const submitFlashcardCheckV1 = onCall(
   }
 );
 
-function claimClassIds(raw: unknown): string[] {
-  return Array.isArray(raw)
-    ? raw.filter((c): c is string => typeof c === 'string' && c.length > 0)
-    : [];
-}
-
 async function callerFrom(
   auth: CallableRequest['auth']
 ): Promise<FlashcardCheckCaller | null> {
@@ -988,7 +955,7 @@ async function callerFrom(
         uid: auth.uid,
         studentRole:
           auth.token.studentRole === true && auth.token.pinLogin !== true,
-        classIds: claimClassIds(auth.token.classIds),
+        classIds: nonEmptyStringsIn(auth.token.classIds),
         staff: await verifiedStaffIdentity(admin.firestore(), auth.token),
       }
     : null;

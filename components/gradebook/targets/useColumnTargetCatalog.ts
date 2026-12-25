@@ -9,31 +9,20 @@ import {
 } from '@/utils/learningTargets';
 import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 
-export interface TargetCatalogEntry {
-  tag: GradebookTargetTag;
-  search: string;
-}
-
-const entry = (tag: GradebookTargetTag): TargetCatalogEntry => ({
-  tag,
-  search: `${tag.code ?? ''} ${tag.label}`.toLowerCase(),
-});
-
 export function useColumnTargetCatalog(): {
-  entries: TargetCatalogEntry[];
-  loading: boolean;
+  entries: { tag: GradebookTargetTag }[];
 } {
   const { effectiveGrades } = useAuth();
-  const { benchmarks, loading } = useStandardsCatalog();
+  const { benchmarks } = useStandardsCatalog();
   const { sources } = useLearningTargetSources();
 
   const entries = useMemo(() => {
     const seen = new Set<string>();
-    const out: TargetCatalogEntry[] = [];
+    const out: { tag: GradebookTargetTag }[] = [];
     const add = (tag: GradebookTargetTag) => {
       if (seen.has(tag.id)) return;
       seen.add(tag.id);
-      out.push(entry(tag));
+      out.push({ tag });
     };
     const grades = new Set(effectiveGrades);
     for (const b of benchmarks) {
@@ -49,5 +38,5 @@ export function useColumnTargetCatalog(): {
     return out;
   }, [sources, benchmarks, effectiveGrades]);
 
-  return { entries, loading };
+  return { entries };
 }

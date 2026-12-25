@@ -169,10 +169,6 @@ export const VideoActivitiesSection: React.FC<{
           onBack={() => setOpen(null)}
           backLabel={BACK_LABEL}
           aiEnabled={canUseAi}
-          audioTranscriptionEnabled={
-            auth.isAdmin === true &&
-            canAccessFeature('video-activity-audio-transcription')
-          }
           createTemplateSheet={library.createTemplateSheet}
           onSave={async (activity) => {
             try {

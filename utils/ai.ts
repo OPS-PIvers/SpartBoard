@@ -537,47 +537,6 @@ export async function recommendVideoForActivity(
   };
 }
 
-export async function transcribeVideoWithGemini(
-  url: string,
-  typeCounts: VideoTypeCounts,
-  durationSeconds?: number
-): Promise<GeneratedVideoActivity> {
-  try {
-    const fn = httpsCallable<
-      {
-        url: string;
-        typeCounts: VideoTypeCounts;
-        durationSeconds?: number;
-      },
-      GeneratedVideoActivity
-    >(functions, 'transcribeVideoWithGemini', {
-      timeout: VIDEO_ACTIVITY_CALL_TIMEOUT_MS,
-    });
-
-    const result = await fn({ url, typeCounts, durationSeconds });
-
-    if (
-      !result.data.title ||
-      !Array.isArray(result.data.questions) ||
-      result.data.questions.length === 0
-    ) {
-      throw new Error('Invalid response format from AI');
-    }
-
-    return result.data;
-  } catch (error) {
-    console.error('Audio Transcription Error:', error);
-    if (isFunctionsDeadlineExceededError(error)) {
-      throw new Error(VIDEO_ACTIVITY_TIMEOUT_ERROR, { cause: error });
-    }
-    if (error instanceof Error && !isCallableError(error)) throw error;
-    throw aiError(
-      error,
-      "Couldn't make questions from this video. Check your connection and try again."
-    );
-  }
-}
-
 export interface GeneratedGuidedLearning {
   suggestedTitle: string;
   suggestedMode: GuidedLearningMode;

@@ -135,9 +135,9 @@ import {
   buildGlBuildingIndexEntry,
   claimGlBuildingIndexRebuild,
   glBuildingIndexMirror,
-  GL_INDEX_LOCK_STALE_MS,
   rebuildGlBuildingIndexV1,
 } from './glBuildingIndex';
+import { GL_LOCK_STALE_MS } from './glClaimLock';
 import type * as adminNs from './firebaseAdmin';
 
 const cases = JSON.parse(
@@ -330,7 +330,7 @@ describe('automatic backfill from the trigger', () => {
     const now = 1_000_000_000;
     h.store.set(LOCK, { startedAt: now - 60_000 });
     expect(await claimGlBuildingIndexRebuild(db, now)).toBe(false);
-    h.store.set(LOCK, { startedAt: now - GL_INDEX_LOCK_STALE_MS - 1 });
+    h.store.set(LOCK, { startedAt: now - GL_LOCK_STALE_MS - 1 });
     expect(await claimGlBuildingIndexRebuild(db, now)).toBe(true);
     expect(h.store.get(LOCK)).toEqual({ startedAt: now });
     h.store.set(META, { backfilledAt: now });

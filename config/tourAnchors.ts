@@ -1,3 +1,5 @@
+import { parseTourAnchorRef } from './tourRefs.ts';
+
 export interface TourAnchorDef {
   label: string;
   perWidget?: true;
@@ -2510,10 +2512,6 @@ export const TOUR_ANCHORS = {
     label:
       'Question Randomization or Answer Feedback section header in the Assign window',
     perField: true,
-    panel: true,
-  },
-  'assign-settings.disclosure': {
-    label: 'Edit settings button in the Assign window',
     panel: true,
   },
   'assign-quiz-behavior.gamification': {
@@ -6370,6 +6368,13 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'quiz-monitor-roster',
   },
+  'quiz-monitor.student-name': {
+    label: 'Student name in the Quiz monitor roster, which opens Live view',
+    perField: true,
+    persists: true,
+    rows: true,
+    rowList: 'quiz-monitor-roster',
+  },
   'quiz-live-view.previous': {
     label: 'Previous student button in Quiz Live view',
     perWidgetType: true,
@@ -7033,11 +7038,6 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.scoreboard.cancel-reset': {
     label: 'No button on the Scoreboard reset prompt',
-    perWidget: true,
-    panel: true,
-  },
-  'widget-settings.scoreboard.layout': {
-    label: 'Layout choice in Scoreboard settings',
     perWidget: true,
     panel: true,
   },
@@ -7940,6 +7940,12 @@ export const TOUR_ANCHORS = {
     label:
       'Primary action button on an assignment row (In Progress or Archive tab)',
     persists: true,
+    perField: true,
+    rows: true,
+    rowList: 'assignment-rows',
+  },
+  'library-shell.archive-open': {
+    label: 'Assignment name on an assignment row (In Progress or Archive tab)',
     perField: true,
     rows: true,
     rowList: 'assignment-rows',
@@ -9425,13 +9431,6 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'plc-notes-action-rows',
   },
-  'plc-notes.action-due': {
-    label: 'Action due field in the PLC notes tab',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'plc-notes-action-rows',
-  },
   'plc-notes.action-remove': {
     label: 'Action remove button in the PLC notes tab',
     perField: true,
@@ -9452,10 +9451,6 @@ export const TOUR_ANCHORS = {
     label: 'Toolbar reset button in the PLC notes tab',
     persists: true,
     destructive: true,
-  },
-  'plc-notes.toolbar-select': {
-    label: 'Toolbar select select in the PLC notes tab',
-    perField: true,
   },
   'plc-notes.panel-open': {
     label: 'Panel open button in the PLC notes tab',
@@ -10206,9 +10201,6 @@ export const TOUR_ANCHORS = {
     label: 'Save button in the team layout editor',
     panel: true,
     persists: true,
-  },
-  'teams.meeting.join': {
-    label: 'Join button in the live meeting banner',
   },
   'teams.members.manage': {
     label:
@@ -14211,7 +14203,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'admin.org.add-domain-submit': {
-    label: 'Send verification button in Organization add domain dialog',
+    label: 'Add domain button in Organization add domain dialog',
     persists: true,
     panel: true,
   },
@@ -18519,35 +18511,6 @@ export const TOUR_ANCHORS = {
     label: 'Open sidebar button on a retired Classes widget',
     perWidget: true,
   },
-  'classes-widget.editor-back': {
-    label: 'Back button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-name': {
-    label: 'Class name box in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-save': {
-    label: 'Save button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-add-last-name': {
-    label: 'Add Last Name column button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-add-pin': {
-    label: 'Add Quiz PIN column button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-remove-last-name': {
-    label: 'Remove Last Name column button in the Classes roster editor',
-    perWidgetType: true,
-    destructive: true,
-  },
-  'classes-widget.editor-hide-pin': {
-    label: 'Hide Quiz PIN column button in the Classes roster editor',
-    perWidgetType: true,
-  },
   'url.open-link': {
     label: 'Link button in Links',
     perField: true,
@@ -19549,10 +19512,6 @@ export const TOUR_ANCHORS = {
   },
   'music.spotify-result': {
     label: 'Track, album or playlist row in the Music Spotify player',
-    perWidgetType: true,
-  },
-  'music.spotify-refresh': {
-    label: 'Refresh library button in the Music Spotify player',
     perWidgetType: true,
   },
   'music.spotify-open-library': {
@@ -22082,6 +22041,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     persists: true,
   },
+  'writing-monitor.student-name': {
+    label: 'Student name in the Writing monitor, which opens Live view',
+    perField: true,
+    persists: true,
+  },
   'writing-live-view.previous': {
     label: 'Previous student button in Writing Live view',
     perWidgetType: true,
@@ -24298,12 +24262,11 @@ export const TOUR_ANCHORS = {
 
 export type TourAnchorId = keyof typeof TOUR_ANCHORS;
 
-export const WHOLE_BOARD_ANCHOR: TourAnchorId = 'board.whole';
-
 export const isTourAnchorId = (id: string): id is TourAnchorId =>
   Object.prototype.hasOwnProperty.call(TOUR_ANCHORS, id);
 
 export * from './tourAttrs.ts';
+export * from './tourRefs.ts';
 
 export const tourAnchorRef = (
   id: TourAnchorId,
@@ -24323,18 +24286,6 @@ export const isRowWildcardRef = (ref: string): boolean => {
   if (fieldKey !== ROW_WILDCARD || !isTourAnchorId(id)) return false;
   const def: TourAnchorDef = TOUR_ANCHORS[id];
   return !!def.rows && !def.destructive;
-};
-
-export const parseTourAnchorRef = (
-  ref: string
-): { id: string; widgetType?: string; fieldKey?: string } => {
-  const hash = ref.indexOf('#');
-  const head = hash === -1 ? ref : ref.slice(0, hash);
-  const fieldKey = hash === -1 ? undefined : ref.slice(hash + 1);
-  const sep = head.indexOf(':');
-  return sep === -1
-    ? { id: head, fieldKey }
-    : { id: head.slice(0, sep), widgetType: head.slice(sep + 1), fieldKey };
 };
 
 export const anchorPrerequisite = (

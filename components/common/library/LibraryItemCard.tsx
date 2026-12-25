@@ -183,6 +183,7 @@ interface CardBodyProps<TMeta> extends LibraryItemCardProps<TMeta> {
   dragHandle?: React.ReactNode;
   isDragging?: boolean;
   dropTarget?: boolean;
+  titleOpens?: boolean;
 }
 
 const cardTitle = (title: unknown): string =>
@@ -209,8 +210,10 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
     onSelectionToggle,
     tourIndex,
     tourWidgetType,
+    titleOpens,
   } = props;
   const displayTitle = cardTitle(title);
+  const openFromTitle = titleOpens && !selectionMode ? onClick : undefined;
 
   const folderPathLabel = useLibraryFolderView()?.pathByItemId.get(props.id);
   const PrimaryIcon = primaryAction?.icon;
@@ -355,7 +358,20 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
               : 'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
           }}
         >
-          {displayTitle}
+          {openFromTitle ? (
+            // no-tour-anchor: the card's library-shell.card-open anchor already points at this row
+            <button
+              type="button"
+              onClick={(e) => {
+                if (e.detail <= 1) openFromTitle();
+              }}
+              className={`max-w-full text-left font-black rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${wrapText ? 'wrap-break-word' : 'truncate'}`}
+            >
+              {displayTitle}
+            </button>
+          ) : (
+            displayTitle
+          )}
         </h3>
         {subtitle && (
           <div
@@ -515,7 +531,7 @@ export function LibraryItemCard<TMeta = unknown>(
     (!selectionMode || dragEnabled);
 
   if (!canSort) {
-    return <CardBody {...props} />;
+    return <CardBody {...props} titleOpens={!isDragOverlay} />;
   }
 
   return <SortableCard {...props} lockedReason={lockState.reason} />;

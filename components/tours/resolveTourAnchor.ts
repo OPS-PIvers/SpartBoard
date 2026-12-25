@@ -275,10 +275,6 @@ const onScreen = (el: Element) => {
   );
 };
 
-export function isAnchorUsable(el: Element): boolean {
-  return isAnchorShown(el) && onScreen(el);
-}
-
 const SCROLLS = /(auto|scroll|overlay)/;
 
 function scrollers(el: Element): HTMLElement[] {

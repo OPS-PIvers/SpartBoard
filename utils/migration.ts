@@ -171,25 +171,6 @@ export const WIDGET_CONFIG_MIGRATIONS: Partial<
 export const targetConfigVersion = (type: WidgetType): number =>
   WIDGET_CONFIG_MIGRATIONS[type]?.length ?? 0;
 
-export const renameKeyStep =
-  (oldKey: string, newKey: string): ConfigMigrationStep =>
-  (config) => {
-    const c = config as Record<string, unknown>;
-    if (!(oldKey in c) || c[newKey] !== undefined) return config;
-    return { ...c, [newKey]: c[oldKey] };
-  };
-
-export const deleteKeyStep =
-  (oldKey: string, newKey: string): ConfigMigrationStep =>
-  (config) => {
-    const c = config as Record<string, unknown>;
-    if (!(oldKey in c)) return config;
-    const next = { ...c };
-    if (next[newKey] === undefined) next[newKey] = next[oldKey];
-    delete next[oldKey];
-    return next;
-  };
-
 export const migrateWidget = (widget: WidgetData): WidgetData => {
   const rewritten = applyLegacyRewrites(widget);
   const target = targetConfigVersion(rewritten.type);

@@ -598,7 +598,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
         rubricBuilderOpen && (
           <RubricBuilderPanel
             key={draft.id}
-            questionId={draft.id}
             existingSnapshot={draft.rubric}
             attachLabel="Use for project"
             onAttach={(rubric) => {

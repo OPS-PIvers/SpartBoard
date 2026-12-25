@@ -1226,19 +1226,17 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           )}
 
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={() => {
-                  selection.clear();
-                  setSelectionMode(false);
-                }}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={() => {
+                selection.clear();
+                setSelectionMode(false);
+              }}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+            />
           )}
 
           <LibraryGrid<LibraryEntry>
@@ -1403,7 +1401,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="guided_learning"
         folders={sourceFolders.folders}
         loading={folderState.loading}
         error={folderState.error}

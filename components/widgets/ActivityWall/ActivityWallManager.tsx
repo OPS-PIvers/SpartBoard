@@ -318,7 +318,6 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
 
   const folderSidebarSlot = uid ? (
     <FolderSidebar
-      widget="activity_wall"
       folders={folderState.folders}
       loading={folderState.loading}
       error={folderState.error}
@@ -418,21 +417,19 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
       ) : (
         <div className="flex flex-col">
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={exitSelection}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-                anchors={{
-                  move: tourAttr('activity-wall.bulk-move'),
-                  delete: tourAttr('activity-wall.bulk-delete'),
-                  clear: tourAttr('activity-wall.bulk-clear'),
-                }}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={exitSelection}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+              anchors={{
+                move: tourAttr('activity-wall.bulk-move'),
+                delete: tourAttr('activity-wall.bulk-delete'),
+                clear: tourAttr('activity-wall.bulk-clear'),
+              }}
+            />
           )}
           <LibraryGrid<ActivityWallLibraryEntry>
             items={reorder.orderedItems}

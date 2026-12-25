@@ -8,16 +8,19 @@ import {
   TOOL_LAUNCH_URL,
   MESSAGE_TYPE_DEEP_LINKING,
 } from './config';
-import { verifyLaunchJwt, launchRedirectTarget } from './jwt';
-import type { NrpsEndpoint } from './jwt';
+import {
+  verifyLaunchJwt,
+  launchRedirectTarget,
+  type NrpsEndpoint,
+} from './jwt';
 import { ltiStudentUid } from './identity';
 import { resolveClasslinkIdentity } from './classlinkBridge';
 import {
   persistLtiLaunchContext,
   ltiQuizOwner,
   resolveLtiTargetSession,
+  type LtiTargetSessionArgs,
 } from './nrpsStore';
-import type { LtiTargetSessionArgs } from './nrpsStore';
 import { chooseLaunchUid } from './preLinkResponse';
 import {
   putOidcState,
@@ -25,8 +28,8 @@ import {
   mintLaunchCode,
   consumeLaunchCode,
   newOpaqueId,
+  type StoredLaunch,
 } from './stores';
-import type { StoredLaunch } from './stores';
 import { isDistrictTeacher } from './teacherAuth';
 import {
   ALLOWED_ORIGINS,
@@ -47,8 +50,8 @@ import {
   browserFamily,
   restartLoginPath,
   restartPageHtml,
+  type LoginRestartParams,
 } from './browserBinding';
-import type { LoginRestartParams } from './browserBinding';
 import { safeErr } from '../safeLog';
 import { expandTokenClassIds } from '../studentTokenClassIds';
 
@@ -603,29 +606,8 @@ export const ltiExchange = onCall(
         bridgedClassId: bridged?.classlinkClassId ?? null,
       };
       try {
-        if (launch.custom?.['kind'] === 'va') {
-          const sessionId =
-            typeof launch.custom?.['session_id'] === 'string'
-              ? launch.custom['session_id']
-              : '';
-          await persistLtiLaunchContext(db, {
-            kind: 'va',
-            sessionId,
-            teacherUid: launchTeacherUid(launch.custom),
-            ...common,
-          });
-        } else {
-          const quizCode =
-            typeof launch.custom?.['quiz_code'] === 'string'
-              ? launch.custom['quiz_code']
-              : '';
-          await persistLtiLaunchContext(db, {
-            kind: 'quiz',
-            quizCode,
-            teacherUid: launchTeacherUid(launch.custom),
-            ...common,
-          });
-        }
+        const target = launchTargetSession(launch.custom, contextId);
+        if (target) await persistLtiLaunchContext(db, { ...target, ...common });
       } catch (err) {
         console.warn(
           '[ltiExchange] LTI launch-context persist failed (non-fatal)',

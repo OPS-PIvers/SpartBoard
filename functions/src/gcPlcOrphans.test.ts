@@ -17,7 +17,6 @@ vi.mock('firebase-functions/v2/scheduler', () => ({
 }));
 
 import {
-  toMillis,
   isStalePresence,
   isExpiredTombstone,
   isStaleActivity,
@@ -35,6 +34,7 @@ import {
   MAX_VERSIONS_SCAN_PER_GROUP,
   GROUP_SWEEP_CONCURRENCY,
 } from './gcPlcOrphans';
+import { toMillis } from './utils/guards';
 
 const NOW = 1_700_000_000_000;
 

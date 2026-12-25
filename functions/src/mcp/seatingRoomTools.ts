@@ -14,6 +14,7 @@ import {
   type RoomPiece,
 } from './seatingRoomPicture';
 import { CREATES, READ_ONLY, iso, run } from './toolKit';
+import { isRecord } from '../utils/guards';
 
 export const MAX_SAVED_ROOMS = 30;
 const UNITS_PER_FT = 40;
@@ -33,20 +34,17 @@ interface SavedRoom {
 
 const profilePath = (uid: string) => `users/${uid}/userProfile/profile`;
 
-const isObject = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
 const rawRoomsOf = (profile: Doc | undefined): unknown[] => {
   const presets = profile?.savedWidgetPresets;
-  const seating = isObject(presets) ? presets['seating-chart'] : undefined;
-  const list: unknown = isObject(seating) ? seating.savedRooms : undefined;
+  const seating = isRecord(presets) ? presets['seating-chart'] : undefined;
+  const list: unknown = isRecord(seating) ? seating.savedRooms : undefined;
   return Array.isArray(list) ? (list as unknown[]) : [];
 };
 
 const roomsOf = (profile: Doc | undefined): SavedRoom[] =>
   rawRoomsOf(profile).filter(
     (r): r is SavedRoom =>
-      isObject(r) && typeof r.id === 'string' && Array.isArray(r.furniture)
+      isRecord(r) && typeof r.id === 'string' && Array.isArray(r.furniture)
   );
 
 const ft = (units: number) => Math.round((units / UNITS_PER_FT) * 10) / 10;
@@ -232,7 +230,7 @@ export function registerSeatingRoomTools(
             savedAt: Date.now(),
           };
           const next = room_id
-            ? raw.map((r) => (isObject(r) && r.id === room_id ? saved : r))
+            ? raw.map((r) => (isRecord(r) && r.id === room_id ? saved : r))
             : [...raw, saved];
           tx.set(
             ref,

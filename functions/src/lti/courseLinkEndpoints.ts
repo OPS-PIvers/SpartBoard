@@ -7,14 +7,14 @@ import { ALLOWED_ORIGINS } from '../classlinkShared';
 import { getAgsAccessToken } from './ags';
 import { fetchNrpsMembers } from './nrps';
 import {
-  QUIZ_SESSIONS_COLLECTION,
-  VIDEO_ACTIVITY_SESSIONS_COLLECTION,
   LTI_SESSION_MEMBERSHIPS_COLLECTION,
   LTI_SEEN_SECTIONS_SUBCOLLECTION,
   USERS_COLLECTION,
   dropLinkedSectionPeriod,
   type LtiSessionKind,
   contextOwnedBy,
+  sessionCollectionForKind,
+  parseKind,
 } from './nrpsStore';
 import { classroomAddonNet } from '../classroomAddonAuth';
 import { assertViewAsAllowed } from '../viewAsGuard';
@@ -98,12 +98,6 @@ const LTI_TOOL_PRIVATE_KEY = defineSecret('LTI_TOOL_PRIVATE_KEY');
 const CLASSLINK_CLIENT_ID = defineSecret('CLASSLINK_CLIENT_ID');
 const CLASSLINK_CLIENT_SECRET = defineSecret('CLASSLINK_CLIENT_SECRET');
 const CLASSLINK_TENANT_URL = defineSecret('CLASSLINK_TENANT_URL');
-
-function sessionCollectionForKind(kind: LtiSessionKind): string {
-  return kind === 'va'
-    ? VIDEO_ACTIVITY_SESSIONS_COLLECTION
-    : QUIZ_SESSIONS_COLLECTION;
-}
 
 interface SeenContext {
   contextTitle: string | null;
@@ -207,12 +201,6 @@ async function requireTeacher(request: {
 }
 
 const ID_RE = /^[A-Za-z0-9:_.-]{1,256}$/;
-
-function parseKind(kind: unknown): LtiSessionKind {
-  if (kind === undefined || kind === 'quiz') return 'quiz';
-  if (kind === 'va') return 'va';
-  throw new HttpsError('invalid-argument', "kind must be 'quiz' or 'va'.");
-}
 
 async function authorizedTestClassIds(
   email: string | undefined

@@ -6,7 +6,6 @@ import { writePlcContent } from '@/utils/plcContentWrites';
 
 import { PlcProvider } from '@/context/PlcContext';
 import {
-  usePlcRootDoc,
   usePlcMembers,
   usePlcRole,
   usePlcAssessmentsData,
@@ -14,6 +13,7 @@ import {
   usePlcPresence,
   usePlcActivity,
   usePlcActions,
+  usePlcSearch,
 } from '@/context/usePlcContext';
 import { usePlcDocs } from '@/hooks/usePlcDocs';
 import { usePlcMeetings } from '@/hooks/usePlcMeetings';
@@ -222,6 +222,40 @@ describe('PlcProvider — listener dedup', () => {
 });
 
 describe('PlcProvider — team page slice gating', () => {
+  it('search on another page loads assessments, quizzes and videos', () => {
+    const seen: { ids: string[] } = { ids: [] };
+    function Search() {
+      const search = usePlcSearch(PLC_ID, 'fractions');
+      useEffect(() => {
+        seen.ids = search.flat.map((r) => r.id);
+      });
+      return <button onClick={search.startSearch}>go</button>;
+    }
+    const { getByText } = render(
+      <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="members">
+        <Search />
+      </PlcProvider>
+    );
+    expect(subscriptionCount('quizzes')).toBe(0);
+    act(() => getByText('go').click());
+    expect(subscriptionCount('assessments')).toBe(1);
+    expect(subscriptionCount('video_activities')).toBe(1);
+    emit('quizzes', [
+      {
+        id: 'q1',
+        data: {
+          title: 'Fractions quiz',
+          questionCount: 1,
+          syncGroupId: 's',
+          sharedBy: 'u-2',
+          sharedAt: 1,
+          updatedAt: 1,
+        },
+      },
+    ]);
+    expect(seen.ids).toContain('q1');
+  });
+
   it('opens the meeting record slices on the record route', () => {
     render(
       <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="meeting">
@@ -313,13 +347,11 @@ describe('usePlc* selectors — Object.is bailout', () => {
     expect(cap.none).toBeNull();
   });
 
-  it('usePlcRootDoc + usePlcMembers expose the root + active members', () => {
-    const cap: { rootId?: string; memberUids?: string[] } = {};
+  it('usePlcMembers exposes the active members', () => {
+    const cap: { memberUids?: string[] } = {};
     const Probe: React.FC = () => {
-      const root = usePlcRootDoc();
       const uids = usePlcMembers().map((m) => m.uid);
       useEffect(() => {
-        cap.rootId = root?.id;
         cap.memberUids = uids;
       });
       return null;
@@ -329,7 +361,6 @@ describe('usePlc* selectors — Object.is bailout', () => {
         <Probe />
       </PlcProvider>
     );
-    expect(cap.rootId).toBe(PLC_ID);
     expect([...(cap.memberUids ?? [])].sort()).toEqual(['u-mate', 'u-self']);
   });
 });

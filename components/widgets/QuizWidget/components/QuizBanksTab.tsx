@@ -510,7 +510,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     libraryFolders.sidebar
   ) : userId ? (
     <FolderSidebar
-      widget="question_bank"
       folders={sourceFolders.folders}
       loading={folderState.loading}
       error={folderState.error}

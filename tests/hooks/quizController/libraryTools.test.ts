@@ -73,6 +73,59 @@ describe('useQuizMerge', () => {
     }
   );
 
+  it('brings passages, sections and bank questions along', async () => {
+    const passage = { id: 'p', type: 'text', url: '', label: 'Fox', text: 'x' };
+    const full = {
+      title: 'Full',
+      language: 'es',
+      questions: [
+        {
+          ...question('a'),
+          stimulusIds: ['p'],
+          passageRef: { stimulusId: 'p', blockIds: [] },
+        },
+      ],
+      stimuli: [passage],
+      sections: [{ id: 's', title: 'Reading', chooseCount: 1 }],
+      bankSlots: [
+        {
+          id: 'b',
+          bankId: 'bank',
+          bankTitle: 'Bank',
+          mode: 'random',
+          count: 2,
+        },
+      ],
+      order: [
+        { kind: 'section', id: 's' },
+        { kind: 'slot', id: 'b' },
+        { kind: 'question', id: 'id-a' },
+      ],
+    } as unknown as QuizData;
+    const plain = { ...quiz('c'), title: 'Plain', language: 'es' };
+    loadQuizData.mockImplementation((id: string) =>
+      Promise.resolve(id === 'f-1' ? full : plain)
+    );
+    await merge();
+    const saved = saveQuiz.mock.calls[0][0] as QuizData;
+    expect(saved.stimuli).toEqual([
+      { ...passage, id: saved.questions[0].stimulusIds?.[0] },
+    ]);
+    expect(saved.questions[0].passageRef?.stimulusId).toBe(
+      saved.stimuli?.[0].id
+    );
+    expect(saved.language).toBe('es');
+    expect(saved.bankSlots).toMatchObject([{ bankId: 'bank', count: 2 }]);
+    expect(saved.sections?.map((s) => s.title)).toEqual(['Reading', 'Plain']);
+    expect(saved.order).toEqual([
+      { kind: 'section', id: saved.sections?.[0].id },
+      { kind: 'slot', id: saved.bankSlots?.[0].id },
+      { kind: 'question', id: saved.questions[0].id },
+      { kind: 'section', id: saved.sections?.[1].id },
+      { kind: 'question', id: saved.questions[1].id },
+    ]);
+  });
+
   it('reports a failed read and saves nothing', async () => {
     loadQuizData.mockRejectedValue(new Error('Drive is down'));
     expect(await merge()).toBe(false);

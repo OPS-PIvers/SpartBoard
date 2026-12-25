@@ -8,7 +8,6 @@ import {
   usePlcUpdates,
   useUpdateAcksFor,
   type PlcUpdateDraft,
-  type PlcUpdatesApi,
 } from '@/hooks/usePlcUpdates';
 import type { Plc, PlcUpdate } from '@/types';
 import { logError } from '@/utils/logError';
@@ -22,20 +21,18 @@ import {
 export interface TeamUpdatesDataOptions {
   withRosters?: boolean;
   visible?: number;
-  source?: PlcUpdatesApi;
 }
 
 export function useTeamUpdatesData(
   plc: Plc,
   isLead: boolean,
-  { withRosters = true, visible, source }: TeamUpdatesDataOptions = {}
+  { withRosters = true, visible }: TeamUpdatesDataOptions = {}
 ) {
   const { user } = useAuth();
   const { addToast } = useDashboard();
   const { showConfirm } = useDialog();
   const { openPicker } = useGooglePicker();
-  const own = usePlcUpdates(plc.id, !source);
-  const api = source ?? own;
+  const api = usePlcUpdates(plc.id);
   const { updates } = api;
 
   const ackIds = useMemo(

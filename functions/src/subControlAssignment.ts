@@ -3,7 +3,6 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import {
-  bad,
   denied,
   requireSubLaunchEnabled,
   shortId,
@@ -29,6 +28,8 @@ import {
   type LiveEvent,
 } from './subLivePacing';
 import { hostHasLiveLaunch, liveHostHasFeature } from './subHostFeature';
+import { invalid as bad } from './utils/invalid';
+import { subShareCallerOf } from './callableCaller';
 
 export { controlPatches };
 
@@ -378,19 +379,6 @@ export const controlSubAssignmentV1 = onCall(
     const handle = statusOnly
       ? handleSubLiveStatus
       : handleControlSubAssignment;
-    return handle(
-      admin.firestore(),
-      request.auth
-        ? {
-            uid: request.auth.uid,
-            email: request.auth.token.email ?? null,
-            emailVerified: request.auth.token.email_verified === true,
-            anonymous:
-              request.auth.token.firebase?.sign_in_provider === 'anonymous',
-            studentRole: request.auth.token.studentRole === true,
-          }
-        : null,
-      request.data
-    );
+    return handle(admin.firestore(), subShareCallerOf(request), request.data);
   }
 );

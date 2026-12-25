@@ -19,7 +19,6 @@ import {
   PenLine,
 } from 'lucide-react';
 import {
-  PlcLinkage,
   QuizQuestion,
   StudentTargetRef,
   VideoActivityQuestion,
@@ -145,7 +144,6 @@ interface ResultsProps {
   initialClass?: string;
   onClassChange?: (name: string) => void;
   onBack: () => void;
-  plc?: PlcLinkage;
   onAssignMakeUp?: (targetStudents: StudentTargetRef[]) => void;
   gradeStudentUid?: string;
 }
@@ -162,7 +160,6 @@ export const Results: React.FC<ResultsProps> = ({
   initialClass = '',
   onClassChange,
   onBack,
-  plc: _plc,
   onAssignMakeUp,
   gradeStudentUid,
 }) => {

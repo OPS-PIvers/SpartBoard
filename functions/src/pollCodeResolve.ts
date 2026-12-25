@@ -11,6 +11,7 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { pointerMembers } from './pollCodeMembers';
 import { safeErr } from './safeLog';
 import { clientKey } from './clientKey';
+import { isRecord } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -486,9 +487,6 @@ export const mintPollCodeV1 = onCall(
     };
   }
 );
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 type BoardRole = 'host' | 'collaborator' | 'viewer' | null;
 

@@ -17,11 +17,11 @@ import {
   QUIZ_ATTEMPT_SCORES_COLLECTION,
   restorePatch,
 } from './quizAttemptHistory';
+import { isShortId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
 
-const MAX_ID_LENGTH = 128;
 const MAX_ATTEMPT = 1000;
 
 export interface DeleteAttemptCaller {
@@ -35,12 +35,6 @@ export interface DeleteAttemptCaller {
 export interface DeleteAttemptResult {
   current: number;
 }
-
-const isId = (v: unknown): v is string =>
-  typeof v === 'string' &&
-  v.length > 0 &&
-  v.length <= MAX_ID_LENGTH &&
-  !v.includes('/');
 
 const count = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
@@ -61,8 +55,8 @@ export async function handleDeleteQuizAttempt(
   const data = (raw ?? {}) as Doc;
   const { sessionId, responseKey, attempt } = data;
   if (
-    !isId(sessionId) ||
-    !isId(responseKey) ||
+    !isShortId(sessionId) ||
+    !isShortId(responseKey) ||
     typeof attempt !== 'number' ||
     !Number.isInteger(attempt) ||
     attempt < 1 ||

@@ -2591,6 +2591,7 @@ describe('read-aloud and student supports on a sub launch', () => {
     expect(carry).toHaveBeenCalledWith(expect.anything(), {
       hostUid: HOST,
       sessionId: 'new-session-id',
+      shareId: SHARE,
       classIds: ['class-A'],
       rosterIds: [ROSTER],
       readAloudAll: true,

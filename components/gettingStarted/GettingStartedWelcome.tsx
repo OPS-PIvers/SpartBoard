@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { TourDialog } from '@/components/tours/TourDialog';
 import { primaryBtn, secondaryBtn } from '@/components/tours/tourButtons';
+import { preloadLiveTourRunner } from '@/components/tours/liveTourRunnerLoader';
 import { requestStartTour, useTourRunning } from '@/components/tours/tourState';
 import { useCanRunLiveTour } from '@/components/tours/useCanRunLiveTour';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
@@ -40,6 +41,7 @@ const WelcomeCard: React.FC<{ uid: string; onAnswer: () => void }> = ({
   const { t } = useTranslation();
   const showSparty = useShowSparty();
   const { loading, nextEssential } = useGettingStarted();
+  useEffect(preloadLiveTourRunner, []);
   if (loading) return null;
 
   const start = () => {

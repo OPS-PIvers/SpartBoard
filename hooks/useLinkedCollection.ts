@@ -21,7 +21,6 @@ import type {
 export const LINKED_COLLECTIONS_PATH = 'linked_collections';
 export const LINKED_COLLECTION_MAX_BOARDS = 200;
 export const LINKED_COLLECTION_MAX_SECTIONS = 200;
-export const LINKED_COLLECTION_MAX_PARTICIPANTS = 50;
 
 export interface CreateLinkedCollectionInput {
   linkId?: string;

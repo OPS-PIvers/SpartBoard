@@ -16,8 +16,6 @@ import { CustomWidgetDoc, ToolMetadata } from '@/types';
 import { useAuth } from './useAuth';
 import { CustomWidgetsContext } from './CustomWidgetsContextValue';
 
-export { CustomWidgetsContext } from './CustomWidgetsContextValue';
-
 export const CustomWidgetsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {

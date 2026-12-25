@@ -674,12 +674,6 @@ const BoardHarness: React.FC = () => {
         removeStudent={noopAsync}
         toggleFreezeStudent={noopAsync}
         toggleGlobalFreeze={noopAsync}
-        updateWidget={ctx.updateWidget}
-        removeWidget={ctx.removeWidget}
-        duplicateWidget={ctx.duplicateWidget}
-        bringToFront={ctx.bringToFront}
-        addToast={ctx.addToast}
-        updateDashboardSettings={ctx.updateDashboardSettings}
       />
     </>
   );

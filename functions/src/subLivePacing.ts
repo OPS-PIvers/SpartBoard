@@ -1,4 +1,4 @@
-import { bad } from './subShareAccess';
+import { invalid as bad } from './utils/invalid';
 
 export type LiveEvent =
   | { type: 'start' }

@@ -3,7 +3,6 @@ import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
 import {
   needsKeyUpgrade,
-  openRefreshToken,
   RefreshTokenKeyUnavailableError,
   refreshTokenKeyring,
   sealRefreshToken,
@@ -12,6 +11,7 @@ import {
 import axios from 'axios';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
+import { decryptStoredRefreshToken } from './decryptStoredRefreshToken';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -88,38 +88,6 @@ function keyUpgradeFields(
     logWarn('refreshGoogleAccessToken.upgradeKey', err, { uid });
     return null;
   }
-}
-
-function decryptRefreshToken(stored: SealedGoogleToken): string {
-  let decrypted: string;
-  try {
-    decrypted = openRefreshToken(
-      GOOGLE_REFRESH_TOKEN_KEYRING,
-      stored.encryptedRefreshToken,
-      stored.keyVersion
-    );
-  } catch (err) {
-    if (err instanceof RefreshTokenKeyUnavailableError) throw err;
-    console.error('[decryptRefreshToken] decrypt threw', safeErr(err));
-    throw new HttpsError(
-      'internal',
-      'Failed to decrypt stored refresh token. The encryption key may have rotated.'
-    );
-  }
-  // eslint-disable-next-line no-control-regex
-  const hasControlChars = /[\x00-\x08\x0e-\x1f\x7f]/.test(decrypted);
-  if (!decrypted || hasControlChars) {
-    console.error('[decryptRefreshToken] decrypt returned bad data', {
-      empty: !decrypted,
-      hasControlChars,
-      length: decrypted.length,
-    });
-    throw new HttpsError(
-      'internal',
-      'Failed to decrypt stored refresh token. The encryption key may have rotated.'
-    );
-  }
-  return decrypted;
 }
 
 function requireAuthUid(authUid: string | undefined): string {
@@ -485,7 +453,11 @@ export async function refreshGoogleAccessTokenForUid(
 
   let refreshToken: string;
   try {
-    refreshToken = decryptRefreshToken(stored);
+    refreshToken = decryptStoredRefreshToken(
+      GOOGLE_REFRESH_TOKEN_KEYRING,
+      stored,
+      'refresh token'
+    );
   } catch (err) {
     if (err instanceof RefreshTokenKeyUnavailableError) {
       logWarn('refreshGoogleAccessToken.keyUnavailable', err, {
@@ -654,7 +626,11 @@ export const revokeGoogleRefreshToken = onCall(
     let plaintext: string | null = null;
     if (stored) {
       try {
-        plaintext = decryptRefreshToken(stored);
+        plaintext = decryptStoredRefreshToken(
+          GOOGLE_REFRESH_TOKEN_KEYRING,
+          stored,
+          'refresh token'
+        );
       } catch (err) {
         logWarn('revokeGoogleRefreshToken.decrypt', err, { uid });
         plaintext = null;

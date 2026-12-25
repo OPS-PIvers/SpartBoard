@@ -1,3 +1,4 @@
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import React, { useCallback } from 'react';
 import {
@@ -178,6 +179,10 @@ export const WritingAssignmentRow: React.FC<{
             : monitor
       }
       secondaryActions={secondaries}
+      onOpen={assignmentRowOpen(
+        { live: mode === 'active' && !paused },
+        { monitor: monitor?.onClick, results: results.onClick }
+      )}
     />
   );
 };

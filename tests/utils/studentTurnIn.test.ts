@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  compareByDueDate,
   formatDueLabel,
   isMissingStillOpen,
   readTurnInState,
-  type TurnInState,
 } from '@/utils/studentTurnIn';
 
 describe('readTurnInState', () => {
@@ -149,47 +147,6 @@ describe('isMissingStillOpen', () => {
         NOW
       )
     ).toBe(false);
-  });
-});
-
-describe('compareByDueDate', () => {
-  const mk = (title: string, dueAt?: number, createdAt = 0) => ({
-    ...work,
-    title,
-    dueAt,
-    createdAt,
-  });
-
-  it('orders missing-still-open, then by due date, then undated', () => {
-    const rows = [
-      mk('undated'),
-      mk('later', NOW + 5 * HOUR),
-      mk('missing', NOW - HOUR),
-      mk('soon', NOW + HOUR),
-    ];
-    const turnIn = (): TurnInState => 'not-started';
-    rows.sort((a, b) => compareByDueDate(a, b, turnIn, NOW));
-    expect(rows.map((r) => r.title)).toEqual([
-      'missing',
-      'soon',
-      'later',
-      'undated',
-    ]);
-  });
-
-  it('breaks ties newest first, then by title', () => {
-    const turnIn = (): TurnInState => 'not-started';
-    const a = mk('a', NOW + HOUR, 1);
-    const b = mk('b', NOW + HOUR, 2);
-    expect(compareByDueDate(a, b, turnIn, NOW)).toBeGreaterThan(0);
-    expect(
-      compareByDueDate(
-        mk('a', undefined, 1),
-        mk('b', undefined, 1),
-        turnIn,
-        NOW
-      )
-    ).toBeLessThan(0);
   });
 });
 

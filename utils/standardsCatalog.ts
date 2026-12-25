@@ -155,11 +155,6 @@ export function parseStandardHeading(
 export const standardTagId = (set: string, standardCode: string): string =>
   `${set}:std:${standardCode}`;
 
-export const STANDARD_TAG_MARKER = ':std:';
-
-export const isStandardTagId = (id: string): boolean =>
-  id.includes(STANDARD_TAG_MARKER);
-
 export const benchmarkHeading = (b: StandardBenchmark): StandardHeading =>
   b.standardCode && b.standardTitle !== undefined
     ? { code: b.standardCode, title: b.standardTitle }

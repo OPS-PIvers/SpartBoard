@@ -67,15 +67,9 @@ interface WidgetRendererProps {
     currentStatus: 'active' | 'frozen' | 'disconnected'
   ) => Promise<void>;
   toggleGlobalFreeze: (freeze: boolean) => Promise<void>;
-  updateWidget: (id: string, updates: Partial<WidgetData>) => void;
-  removeWidget: (id: string) => void;
-  duplicateWidget: (id: string) => void;
-  bringToFront: (id: string) => void;
-  addToast: (message: string, type?: 'info' | 'success' | 'error') => void;
   globalStyle: GlobalStyle;
   dashboardBackground?: string;
   dashboardSettings?: DashboardSettings;
-  updateDashboardSettings?: (updates: Partial<DashboardSettings>) => void;
   isActive?: boolean;
 }
 
@@ -266,6 +260,8 @@ const WidgetRendererComponent: React.FC<WidgetRendererProps> = ({
       widget.isLive,
       widget.transparency,
       widget.annotation,
+      widget.baseTextSize,
+      widget.backgroundColor,
       positionKey,
       isStudentView,
       isSpotlighted,
@@ -439,6 +435,8 @@ const InnerWidgetRenderer = memo(
     if (pw.isLive !== nw.isLive) return false;
     if (pw.transparency !== nw.transparency) return false;
     if (pw.annotation !== nw.annotation) return false;
+    if (pw.baseTextSize !== nw.baseTextSize) return false;
+    if (pw.backgroundColor !== nw.backgroundColor) return false;
     if (pw.config !== nw.config) return false;
 
     return true;

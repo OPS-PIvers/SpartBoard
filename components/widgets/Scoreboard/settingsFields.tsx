@@ -9,15 +9,7 @@ import {
   RandomConfig,
   RandomGroup,
 } from '@/types';
-import {
-  Plus,
-  Trash2,
-  Users,
-  RefreshCw,
-  LayoutGrid,
-  List,
-  Workflow,
-} from 'lucide-react';
+import { Plus, Trash2, Users, RefreshCw, Workflow } from 'lucide-react';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { followLeaderId, liveConnections } from '@/utils/connectionEngine';
 import { openConnectionEditor } from '@/context/connectionsUiStore';
@@ -43,8 +35,7 @@ import { IconButton } from '@/components/common/IconButton';
 
 export const ScoreboardSettings: React.FC<{
   widget: WidgetData;
-  showLayout?: boolean;
-}> = ({ widget, showLayout = true }) => {
+}> = ({ widget }) => {
   const { t } = useTranslation();
   const { updateWidget, updateDashboard, activeDashboard, addToast, rosters } =
     useDashboard();
@@ -54,7 +45,6 @@ export const ScoreboardSettings: React.FC<{
   const [useGroupNames, setUseGroupNames] = useState(false);
   const config = widget.config as ScoreboardConfig;
   const teams = Array.isArray(config.teams) ? config.teams : [];
-  const layout = config.layout ?? 'cards';
 
   const connectionsOn = useConnectionsEnabled();
   const leaderId = connectionsOn
@@ -201,11 +191,6 @@ export const ScoreboardSettings: React.FC<{
     }
   };
 
-  const setLayout = (next: 'cards' | 'rows') => {
-    if (next === layout) return;
-    updateWidget(widget.id, { config: { ...config, layout: next } });
-  };
-
   const randomWidget = useMemo(
     () => activeDashboard?.widgets.find((w) => w.type === 'random'),
     [activeDashboard]
@@ -314,59 +299,8 @@ export const ScoreboardSettings: React.FC<{
     addToast(t('widgetSettings.scoreboard.scoresReset'), 'info');
   };
 
-  const layoutLabelId = `scoreboard-layout-label-${widget.id}`;
-
   return (
     <div className="space-y-6">
-      {showLayout && (
-        <div>
-          <SettingsLabel as="span" id={layoutLabelId}>
-            {t('widgetSettings.scoreboard.layout')}
-          </SettingsLabel>
-          <div
-            className="flex items-center bg-slate-200/80 rounded-lg p-0.5"
-            role="radiogroup"
-            aria-labelledby={layoutLabelId}
-            {...tourAttr(
-              'widget-settings.scoreboard.layout',
-              widget.id,
-              widget.type
-            )}
-          >
-            {/* no-tour-anchor: radio inside the layout choice, which carries the anchor */}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={layout === 'cards'}
-              onClick={() => setLayout('cards')}
-              className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-md transition-all ${
-                layout === 'cards'
-                  ? 'bg-white text-slate-700 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              {t('widgetSettings.scoreboard.cards')}
-            </button>
-            {/* no-tour-anchor: radio inside the layout choice, which carries the anchor */}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={layout === 'rows'}
-              onClick={() => setLayout('rows')}
-              className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-md transition-all ${
-                layout === 'rows'
-                  ? 'bg-white text-slate-700 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <List className="w-3.5 h-3.5" />
-              {t('widgetSettings.scoreboard.rows')}
-            </button>
-          </div>
-        </div>
-      )}
-
       {leaderRandomizer ? (
         <div className="flex items-center gap-3 py-3 border-y border-slate-200">
           <Workflow

@@ -35,17 +35,6 @@ function removeFromGroup(group: RandomGroup, name: string): RandomGroup {
   );
 }
 
-export function findGroupIdForName(
-  groups: RandomGroup[] | null | undefined,
-  name: string
-): string | null {
-  if (!groups) return null;
-  for (const g of groups) {
-    if (g.names.includes(name)) return g.id ?? null;
-  }
-  return null;
-}
-
 export function moveNameToGroup(
   groups: RandomGroup[],
   name: string,
@@ -69,15 +58,6 @@ export function toggleLockedName(
   return current.includes(name)
     ? current.filter((n) => n !== name)
     : [...current, name];
-}
-
-export function clearLockedNames(
-  lockedNames: string[] | undefined,
-  names: string[]
-): string[] {
-  if (!lockedNames || lockedNames.length === 0) return [];
-  const drop = new Set(names);
-  return lockedNames.filter((n) => !drop.has(n));
 }
 
 export interface RebalanceArgs {
@@ -125,12 +105,6 @@ export function shuffleWithLocks(
     }
   }
   return result;
-}
-
-export function collectGroupNames(groups: RandomGroup[]): string[] {
-  const out: string[] = [];
-  for (const g of groups) out.push(...g.names);
-  return out;
 }
 
 export function rotateGroups(

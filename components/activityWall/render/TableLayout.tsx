@@ -168,5 +168,3 @@ export const TableLayout: React.FC<WallRenderProps> = ({
     </DndContext>
   );
 };
-
-export default TableLayout;

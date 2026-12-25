@@ -876,7 +876,7 @@ export async function runPaperCropSweep(
 
 export const sweepPaperTranscriptionJobs = onSchedule(
   {
-    schedule: 'every 30 minutes',
+    schedule: 'every 5 minutes',
     timeZone: 'America/Chicago',
     memory: '256MiB',
     maxInstances: 1,

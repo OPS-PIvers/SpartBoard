@@ -46,6 +46,10 @@ vi.mock('@/components/tours/tourState', () => ({
   requestStartTour: h.start,
   useTourRunning: () => h.running,
 }));
+const preload = vi.hoisted(() => vi.fn());
+vi.mock('@/components/tours/liveTourRunnerLoader', () => ({
+  preloadLiveTourRunner: preload,
+}));
 vi.mock('@/components/sparty/useShowSparty', () => ({
   useShowSparty: () => false,
 }));
@@ -75,9 +79,19 @@ beforeEach(() => {
   h.start.mockClear();
   h.dismiss.mockClear();
   h.navigate.mockClear();
+  preload.mockClear();
 });
 
 describe('GettingStartedWelcome', () => {
+  it('fetches the tour player only once the welcome is on screen', () => {
+    h.pending = false;
+    const { rerender } = render(<GettingStartedWelcome />);
+    expect(preload).not.toHaveBeenCalled();
+    h.pending = true;
+    rerender(<GettingStartedWelcome key="shown" />);
+    expect(preload).toHaveBeenCalledTimes(1);
+  });
+
   it('Start runs the first Essentials tour, chained, and puts the welcome away', () => {
     render(<GettingStartedWelcome />);
     fireEvent.click(screen.getByTestId('getting-started-welcome-start'));

@@ -22,12 +22,15 @@ import { loadTargetDirectory } from './studentTargetDirectory';
 import { isGlobalFeatureGranted } from './featureGrant';
 import {
   WRITING_RESPONSES,
-  WRITING_SESSIONS,
   loadStudentAccess,
   writingCallerFrom,
   type WritingCaller,
+  sessionRef,
 } from './writingResponses';
 import { stripTagsOnce } from './writingResponseState';
+import { isDocumentId } from './utils/ids';
+import { sessionIdOf } from './writingSessionId';
+import { isFiniteNumber } from './utils/guards';
 
 type Data = Record<string, unknown>;
 
@@ -55,29 +58,9 @@ export type PeerGrant = (teacherUid: string) => Promise<boolean>;
 
 export const PEER_FEATURE = 'writing-peer-review';
 
-const isNum = (v: unknown): v is number =>
-  typeof v === 'number' && Number.isFinite(v);
 const isInt = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v);
 
-const isDocumentId = (v: unknown): v is string =>
-  typeof v === 'string' &&
-  v.length > 0 &&
-  v.length <= 1500 &&
-  !v.includes('/') &&
-  v !== '.' &&
-  v !== '..' &&
-  !/^__.*__$/.test(v);
-
-function sessionIdOf(data: unknown): string {
-  const id = (data as Data | null)?.sessionId;
-  if (!isDocumentId(id))
-    throw new HttpsError('invalid-argument', 'sessionId is required.');
-  return id;
-}
-
-const sessionRef = (db: Firestore, sid: string) =>
-  db.collection(WRITING_SESSIONS).doc(sid);
 const squash = (t: string) => t.replace(/\s+/g, ' ').trim();
 
 const LINE_TAG_START = /^<(?:br|\/p|\/div|\/li|\/h[1-6])\b/i;
@@ -154,7 +137,8 @@ export function parseGroups(raw: unknown): string[][] {
 
 const runningReview = (session: Data): { access: PeerAccess } | null => {
   const pr = session.peerReview as Data | null | undefined;
-  if (!pr || isNum(pr.endedAt) || session.status !== 'active') return null;
+  if (!pr || isFiniteNumber(pr.endedAt) || session.status !== 'active')
+    return null;
   return PEER_ACCESS.includes(pr.access as PeerAccess)
     ? { access: pr.access as PeerAccess }
     : null;
@@ -238,11 +222,12 @@ export async function handleSetPeerReview(
     });
   for (const uid of prevMembers)
     if (!members.has(uid)) batch.delete(linkRef(db, sid, uid));
-  const running = prev && !isNum(prev.endedAt);
+  const running = prev && !isFiniteNumber(prev.endedAt);
   batch.update(sessionRef(db, sid), {
     peerReview: {
       access: d.access,
-      startedAt: running && isNum(prev.startedAt) ? prev.startedAt : now,
+      startedAt:
+        running && isFiniteNumber(prev.startedAt) ? prev.startedAt : now,
       endedAt: null,
     },
     updatedAt: now,
@@ -290,7 +275,7 @@ const markOut = (id: string, m: Data): PeerMarkOut => ({
   ...(typeof m.insert === 'string' ? { insert: m.insert } : {}),
   ...(typeof m.body === 'string' ? { body: m.body } : {}),
   status: typeof m.status === 'string' ? m.status : 'open',
-  createdAt: isNum(m.createdAt) ? m.createdAt : 0,
+  createdAt: isFiniteNumber(m.createdAt) ? m.createdAt : 0,
 });
 
 async function myMarks(

@@ -29,7 +29,7 @@ import {
   draftFromLayout,
   layoutFromDraft,
 } from './shell/layoutDraft';
-import { selectMyItems } from './shell/myItems';
+import { selectMyDoneItems } from './shell/myItems';
 import { districtDefaultLayout, layoutForNewTeam } from './teamRollout';
 
 const plcLayout: PlcTeamLayout = {
@@ -342,7 +342,7 @@ describe('hero pinnedBy', () => {
   });
 });
 
-describe('selectMyItems', () => {
+describe('selectMyDoneItems', () => {
   const note = (actionItems: PlcNote['actionItems']): PlcNote => ({
     id: 'n1',
     title: 'PLC meeting Oct 2',
@@ -355,8 +355,8 @@ describe('selectMyItems', () => {
   });
   const now = Date.UTC(2026, 9, 7);
 
-  it('splits my open items from ones I finished lately', () => {
-    const items = selectMyItems(
+  it('lists only the items I finished lately', () => {
+    const items = selectMyDoneItems(
       [
         note([
           {
@@ -398,8 +398,7 @@ describe('selectMyItems', () => {
       'me',
       now
     );
-    expect(items.open.map((v) => v.item.id)).toEqual(['1']);
-    expect(items.done.map((v) => v.item.id)).toEqual(['2']);
+    expect(items.map((v) => v.item.id)).toEqual(['2']);
   });
 });
 

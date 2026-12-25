@@ -1,3 +1,5 @@
+import { nonEmptyStringsIn } from './utils/guards';
+
 export interface SessionClassTargets {
   classIds?: unknown;
   classId?: unknown;
@@ -13,11 +15,6 @@ export interface ResponseClassMarkers {
   classPeriod?: unknown;
 }
 
-const strings = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.filter((x): x is string => typeof x === 'string' && x.length > 0)
-    : [];
-
 const record = (v: unknown): Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
     ? (v as Record<string, unknown>)
@@ -30,18 +27,18 @@ export function sessionClassPredicate(
   session: SessionClassTargets | null | undefined
 ): (response: ResponseClassMarkers) => boolean {
   const removed = record(session?.removedClasses);
-  const removedIds = new Set(strings(removed.classIds));
-  const removedPeriods = new Set(strings(removed.periodNames));
+  const removedIds = new Set(nonEmptyStringsIn(removed.classIds));
+  const removedPeriods = new Set(nonEmptyStringsIn(removed.periodNames));
   if (!session || (removedIds.size === 0 && removedPeriods.size === 0))
     return () => true;
-  const classIds = strings(session.classIds);
+  const classIds = nonEmptyStringsIn(session.classIds);
   const legacyClassId = nonEmpty(session.classId);
   const periodAccess = record(session.periodAccess);
   const activeIds = new Set<string>([
     ...(classIds.length > 0 ? classIds : legacyClassId ? [legacyClassId] : []),
     ...Object.keys(periodAccess),
   ]);
-  const periodNames = strings(session.periodNames);
+  const periodNames = nonEmptyStringsIn(session.periodNames);
   const legacyPeriod = nonEmpty(session.periodName);
   const activePeriods = new Set<string>(
     periodNames.length > 0 ? periodNames : legacyPeriod ? [legacyPeriod] : []
@@ -62,13 +59,4 @@ export function sessionClassPredicate(
       (!!period && activePeriods.has(period))
     );
   };
-}
-
-export function filterToSessionClasses<R extends ResponseClassMarkers>(
-  responses: readonly R[],
-  session: SessionClassTargets | null | undefined
-): R[] {
-  const keep = sessionClassPredicate(session);
-  const out = responses.filter(keep);
-  return out.length === responses.length ? (responses as R[]) : out;
 }

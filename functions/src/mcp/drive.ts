@@ -40,16 +40,6 @@ export async function driveTokenFor(
   }
 }
 
-export async function hasDriveGrant(uid: string): Promise<boolean> {
-  try {
-    await driveTokenFor(uid);
-    return true;
-  } catch (err) {
-    if (err instanceof ToolError) return false;
-    throw err;
-  }
-}
-
 async function driveFetch(
   token: string,
   url: string,
@@ -208,18 +198,6 @@ export async function replaceDriveJson(
 }
 
 const GL_SLIDE_APP_PROPERTIES = { spartboardGlSlide: '1' };
-
-export async function slideImageFolder(token: string): Promise<string> {
-  const root = await findOrCreateFolder(token, DRIVE_APP_FOLDER);
-  const assets = await findOrCreateFolder(token, 'Assets', root);
-  return findOrCreateFolder(token, 'HotspotImages', assets);
-}
-
-export async function claudePictureFolder(token: string): Promise<string> {
-  const root = await findOrCreateFolder(token, DRIVE_APP_FOLDER);
-  const assets = await findOrCreateFolder(token, 'Assets', root);
-  return findOrCreateFolder(token, 'Claude pictures', assets);
-}
 
 async function createImageFile(
   token: string,

@@ -2,8 +2,9 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { isRecord, readAnswerKey, readManifest } from './miniAppGrading';
+import { readAnswerKey, readManifest } from './miniAppGrading';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { isRecord, isFiniteNumber } from './utils/guards';
 
 const SESSIONS = 'mini_app_sessions';
 const MAX_ID_LENGTH = 128;
@@ -45,9 +46,6 @@ export interface PublishedMiniAppResult {
   items?: PublishedMiniAppItem[];
   details?: Record<string, unknown>;
 }
-
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
 
 export function parsePublishInput(raw: unknown): {
   sessionId: string;

@@ -34,10 +34,10 @@ import {
   type AnswerVerdictFields,
 } from './quizAnswerVerdict';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
+import { objectOrEmpty, stringsIn } from './utils/guards';
+import { isShortId } from './utils/ids';
 
 const SESSIONS = 'quiz_sessions';
-
-const MAX_ID_LENGTH = 128;
 
 export interface ScoreOnSubmitAnswer {
   questionId: string;
@@ -66,28 +66,12 @@ export interface ScoreContext {
   manualGrades?: Record<string, ManualGrade>;
 }
 
-const isId = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  value.length > 0 &&
-  value.length <= MAX_ID_LENGTH &&
-  !value.includes('/');
-
-const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-    ? (value as Record<string, unknown>)
-    : {};
-
-const asStringList = (value: unknown): string[] =>
-  Array.isArray(value)
-    ? value.filter((v): v is string => typeof v === 'string')
-    : [];
-
 export function parseKeyQuestions(raw: unknown): KeyQuestion[] {
   const byId = new Map<string, KeyQuestion>();
   for (const entry of Array.isArray(raw) ? raw : []) {
     const parsed = parseSyncedQuestion(entry);
     if (!parsed || byId.has(parsed.id)) continue;
-    const r = asRecord(entry);
+    const r = objectOrEmpty(entry);
     byId.set(parsed.id, {
       ...parsed,
       manual: parsed.type === 'free-response' || r.recording === true,
@@ -138,7 +122,7 @@ export function scoreAttempt(
     answer: typeof a.answer === 'string' ? a.answer : '',
   }));
   const entryOf = new Map(raw.map((r, i) => [r, i]));
-  const snapshot = asStringList(response.servedQuestionIds);
+  const snapshot = stringsIn(response.servedQuestionIds);
   const subset =
     snapshot.length > 0 ? snapshot : (ctx.overrideQuestionIds ?? []);
   const total = scoreResponseTotal({
@@ -212,22 +196,24 @@ export function servedFibAnswers(
   assignment: Record<string, unknown>,
   studentUid: string
 ): Record<string, FibExtras> {
-  const override = asRecord(
-    asRecord(assignment.overridesByStudentUid)[studentUid]
+  const override = objectOrEmpty(
+    objectOrEmpty(assignment.overridesByStudentUid)[studentUid]
   );
-  const served = asRecord(assignment.servedLanguageByStudentUid)[studentUid];
+  const served = objectOrEmpty(assignment.servedLanguageByStudentUid)[
+    studentUid
+  ];
   const locale =
     typeof override.language === 'string'
       ? override.language
       : typeof served === 'string'
         ? served
         : undefined;
-  const lenient = asStringList(assignment.lenientFibLocales);
+  const lenient = stringsIn(assignment.lenientFibLocales);
   const out: Record<string, FibExtras> = {};
   for (const [qid, byLocale] of Object.entries(
-    asRecord(assignment.localizedFibAnswers)
+    objectOrEmpty(assignment.localizedFibAnswers)
   )) {
-    const extras = fibExtrasFor(asRecord(byLocale), locale, lenient);
+    const extras = fibExtrasFor(objectOrEmpty(byLocale), locale, lenient);
     if (fibExtrasParts(extras).answers.length > 0) out[qid] = extras;
   }
   return out;
@@ -239,8 +225,8 @@ export async function handleScoreQuizOnSubmit(
   rawInput: unknown
 ): Promise<{ score: number | null }> {
   if (!callerUid) throw new HttpsError('unauthenticated', 'Sign in required.');
-  const sessionId = asRecord(rawInput).sessionId;
-  if (!isId(sessionId))
+  const sessionId = objectOrEmpty(rawInput).sessionId;
+  if (!isShortId(sessionId))
     throw new HttpsError('invalid-argument', 'sessionId is required.');
   const sessionRef = db.collection(SESSIONS).doc(sessionId);
   const [sessionSnap, responseSnap] = await Promise.all([
@@ -273,10 +259,10 @@ export async function handleScoreQuizOnSubmit(
   )
     return { score: null };
   const teacherUid: unknown = session.teacherUid;
-  const assignmentId = isId(session.assignmentId)
+  const assignmentId = isShortId(session.assignmentId)
     ? session.assignmentId
     : sessionId;
-  if (!isId(teacherUid)) return { score: null };
+  if (!isShortId(teacherUid)) return { score: null };
   const assignmentRef = db
     .collection('users')
     .doc(teacherUid)
@@ -291,8 +277,8 @@ export async function handleScoreQuizOnSubmit(
   const ctx: ScoreContext = {
     questions: parseKeyQuestions(keySnap.data()?.questions),
     sections: parseChooseSections(session.sections),
-    overrideQuestionIds: asStringList(
-      asRecord(asRecord(assignment.overridesByStudentUid)[callerUid])
+    overrideQuestionIds: stringsIn(
+      objectOrEmpty(objectOrEmpty(assignment.overridesByStudentUid)[callerUid])
         .questionIds
     ),
     fibAnswersByQuestion: servedFibAnswers(assignment, callerUid),
@@ -321,7 +307,9 @@ export async function handleScoreQuizOnSubmit(
       session.sessionMode === 'student'
         ? servedLevelOf(
             data,
-            asRecord(asRecord(assignment.overridesByStudentUid)[callerUid])
+            objectOrEmpty(
+              objectOrEmpty(assignment.overridesByStudentUid)[callerUid]
+            )
           )
         : 0;
     const result = scoreAttempt(

@@ -249,10 +249,7 @@ describe('usePlcQuizzes - parseEntry (via snapshot)', () => {
 
 describe('usePlcQuizzes - run-settings write path', () => {
   it('omits undefined run-settings fields from the shared Firestore doc', async () => {
-    mockOnSnapshot.mockReturnValue(() => undefined);
-    const { result } = renderHook(() => usePlcQuizzes(PLC_ID));
-
-    await result.current.shareQuizWithPlc({
+    await writePlcQuizEntry(PLC_ID, TEACHER_UID, {
       plcQuizId: 'pq-1',
       syncGroupId: 'group-1',
       title: 'My Quiz',
@@ -273,10 +270,7 @@ describe('usePlcQuizzes - run-settings write path', () => {
   });
 
   it('writes attemptLimit:null (unlimited) but omits the other undefined fields', async () => {
-    mockOnSnapshot.mockReturnValue(() => undefined);
-    const { result } = renderHook(() => usePlcQuizzes(PLC_ID));
-
-    await result.current.shareQuizWithPlc({
+    await writePlcQuizEntry(PLC_ID, TEACHER_UID, {
       plcQuizId: 'pq-1',
       syncGroupId: 'group-1',
       title: 'My Quiz',
@@ -298,11 +292,8 @@ describe('usePlcQuizzes - run-settings write path', () => {
   });
 
   it('writes the supplied run-settings fields verbatim when all are present', async () => {
-    mockOnSnapshot.mockReturnValue(() => undefined);
-    const { result } = renderHook(() => usePlcQuizzes(PLC_ID));
-
     const sessionOptions = { showResultToStudent: true };
-    await result.current.shareQuizWithPlc({
+    await writePlcQuizEntry(PLC_ID, TEACHER_UID, {
       plcQuizId: 'pq-1',
       syncGroupId: 'group-1',
       title: 'My Quiz',
@@ -497,11 +488,8 @@ describe('usePlcQuizzes - state reset on plcId change', () => {
 });
 
 describe('usePlcQuizzes - mutators', () => {
-  it('shareQuizWithPlc writes the canonical payload to plcs/{plcId}/quizzes/{plcQuizId}', async () => {
-    mockOnSnapshot.mockReturnValue(() => undefined);
-    const { result } = renderHook(() => usePlcQuizzes(PLC_ID));
-
-    await result.current.shareQuizWithPlc({
+  it('writePlcQuizEntry writes the canonical payload to plcs/{plcId}/quizzes/{plcQuizId}', async () => {
+    await writePlcQuizEntry(PLC_ID, TEACHER_UID, {
       plcQuizId: 'pq-1',
       syncGroupId: 'group-1',
       title: 'My Quiz',
@@ -625,44 +613,6 @@ describe('usePlcQuizzes - mutators', () => {
       err,
       { plcId: PLC_ID, plcQuizId: 'pq-1' }
     );
-  });
-
-  it('unshareQuizFromPlc soft-deletes via a deletedAt tombstone (Decision 3.1)', async () => {
-    mockOnSnapshot.mockReturnValue(() => undefined);
-    const { result } = renderHook(() => usePlcQuizzes(PLC_ID));
-
-    await result.current.unshareQuizFromPlc('pq-1');
-
-    expect(mockDeleteDoc).not.toHaveBeenCalled();
-    expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
-    const [path, fields] = mockUpdateDoc.mock.calls[0] as [
-      string,
-      Record<string, unknown>,
-    ];
-    expect(path).toBe(`plcs/${PLC_ID}/quizzes/pq-1`);
-    expect(typeof fields.deletedAt).toBe('number');
-    expect(typeof fields.updatedAt).toBe('number');
-    expect(fields).not.toHaveProperty('id');
-    expect(fields).not.toHaveProperty('syncGroupId');
-    expect(fields).not.toHaveProperty('sharedBy');
-    expect(fields).not.toHaveProperty('title');
-  });
-
-  it('restoreQuizInPlc clears the deletedAt tombstone (Decision 3.1)', async () => {
-    mockOnSnapshot.mockReturnValue(() => undefined);
-    const { result } = renderHook(() => usePlcQuizzes(PLC_ID));
-
-    await result.current.restoreQuizInPlc('pq-1');
-
-    expect(mockDeleteDoc).not.toHaveBeenCalled();
-    expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
-    const [path, fields] = mockUpdateDoc.mock.calls[0] as [
-      string,
-      Record<string, unknown>,
-    ];
-    expect(path).toBe(`plcs/${PLC_ID}/quizzes/pq-1`);
-    expect(fields.deletedAt).toBeNull();
-    expect(typeof fields.updatedAt).toBe('number');
   });
 });
 

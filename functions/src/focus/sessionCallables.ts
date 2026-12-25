@@ -1,9 +1,4 @@
-import {
-  HttpsError,
-  onCall,
-  onRequest,
-  type CallableRequest,
-} from 'firebase-functions/v2/https';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
@@ -28,11 +23,11 @@ import {
   handleFocusRelease,
   handleFocusStart,
   sweepFocusSessions,
-  type FocusCaller,
   type FocusDeps,
 } from './sessions';
 import { safeErr } from '../safeLog';
 import { staffNameForUid } from '../staffName';
+import { callerWithClaims } from '../callableCaller';
 
 const liveDeps: FocusDeps = {
   now: () => Date.now(),
@@ -47,19 +42,6 @@ const liveDeps: FocusDeps = {
   staffName: (uid) => staffNameForUid(admin.firestore(), admin.auth(), uid),
   wake: (uids) => wakeFocusStudents(admin.firestore(), uids, liveFocusPushDeps),
 };
-
-function callerOf(request: CallableRequest): FocusCaller | null {
-  const auth = request.auth;
-  if (!auth) return null;
-  return {
-    uid: auth.uid,
-    email: auth.token.email ?? null,
-    emailVerified: auth.token.email_verified === true,
-    anonymous: auth.token.firebase?.sign_in_provider === 'anonymous',
-    studentRole: auth.token.studentRole === true,
-    claims: auth.token,
-  };
-}
 
 const OPTIONS = {
   memory: '256MiB' as const,
@@ -78,7 +60,7 @@ export const focusStartV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   return handleFocusStart(
     admin.firestore(),
-    callerOf(request),
+    callerWithClaims(request),
     request.data,
     liveDeps
   );
@@ -88,7 +70,7 @@ export const focusExtendV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   return handleFocusExtend(
     admin.firestore(),
-    callerOf(request),
+    callerWithClaims(request),
     request.data,
     liveDeps
   );
@@ -98,7 +80,7 @@ export const focusReleaseV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   return handleFocusRelease(
     admin.firestore(),
-    callerOf(request),
+    callerWithClaims(request),
     request.data,
     liveDeps
   );
@@ -108,7 +90,7 @@ export const focusAddSiteV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   return handleFocusAddSite(
     admin.firestore(),
-    callerOf(request),
+    callerWithClaims(request),
     request.data,
     liveDeps
   );
@@ -118,7 +100,7 @@ export const focusOpenV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { read: true });
   return handleFocusOpen(
     admin.firestore(),
-    callerOf(request),
+    callerWithClaims(request),
     request.data,
     liveDeps
   );
@@ -128,7 +110,7 @@ export const focusEndV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   return handleFocusEnd(
     admin.firestore(),
-    callerOf(request),
+    callerWithClaims(request),
     request.data,
     liveDeps
   );

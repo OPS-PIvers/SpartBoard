@@ -367,7 +367,7 @@ export function useQuizAssignedRows(
           else {
             if (qs)
               needsGrading = completed.filter((r) =>
-                isResponseAwaitingGrade(r, qs)
+                isResponseAwaitingGrade(r, qs, a.paperWrittenQuestionIds)
               ).length;
           }
         }

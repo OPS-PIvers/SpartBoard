@@ -253,6 +253,7 @@ export interface AssignmentArchiveCardProps<TAssignment> {
   subtitle?: React.ReactNode;
   tourIndex?: number;
   tourWidgetType?: string;
+  onOpen?: () => void;
 }
 
 export interface AssignModeOption {

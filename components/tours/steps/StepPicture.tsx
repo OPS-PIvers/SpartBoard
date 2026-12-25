@@ -91,8 +91,7 @@ export const StepPicture: React.FC<{
   index: number;
   state: StepPictureState | undefined;
   labels: StepsLabels;
-  markup?: React.ReactNode;
-}> = ({ step, index, state, labels, markup }) => {
+}> = ({ step, index, state, labels }) => {
   const pic = step.picture;
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   const [frameRef, frame] = useMeasured<HTMLElement>();
@@ -171,14 +170,6 @@ export const StepPicture: React.FC<{
               height={pic.h}
               overDim
             />
-          )}
-          {markup && (
-            <div
-              data-testid="step-picture-markup"
-              className="pointer-events-none absolute inset-0"
-            >
-              {markup}
-            </div>
           )}
         </>
       ) : (

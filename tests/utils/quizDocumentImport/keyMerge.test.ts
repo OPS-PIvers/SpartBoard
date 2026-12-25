@@ -615,3 +615,51 @@ describe('fillSavedQuizKey (R26)', () => {
     expect(result.filled).toEqual([]);
   });
 });
+
+describe('ordering items that look alike', () => {
+  const orderOf = (options: string[], ordering: string[]) => {
+    const { questions } = read(
+      `1. Put these in order.\n${options
+        .map((o, i) => `${'abcd'[i]}. ${o}`)
+        .join('\n')}`
+    );
+    return mergeAnswerKey(quizOf(questions), [
+      { item: 1, answer: '', ordering },
+    ]).questions[0];
+  };
+
+  it.each([
+    [
+      ['100', '10', '1'],
+      ['1', '10', '100'],
+    ],
+    [
+      ['cell wall', 'cell'],
+      ['cell', 'cell wall'],
+    ],
+    [
+      ['3', '0', '-3'],
+      ['-3', '0', '3'],
+    ],
+    [
+      ['Egg mass', 'Egg', 'Adult'],
+      ['Egg', 'Egg mass', 'Adult'],
+    ],
+  ])('orders %j as %j', (options, ordering) => {
+    expect(orderOf(options, ordering).correctAnswer).toBe(ordering.join('|'));
+  });
+
+  it('asks the teacher when a shortened item fits two options', () => {
+    const q = orderOf(
+      ['The fox ran home', 'The fox ran away', 'The end'],
+      ['The fox ran', 'The end', 'The fox ran away']
+    );
+    expect(q.correctAnswer).toBe('The fox ran home|The end|The fox ran away');
+    const unclear = orderOf(
+      ['The fox ran home', 'The fox ran away'],
+      ['The fox', 'The fox ran']
+    );
+    expect(unclear.correctAnswer).toBe('');
+    expect(unclear.warnings.join(' ')).toMatch(/order doesn’t match/);
+  });
+});

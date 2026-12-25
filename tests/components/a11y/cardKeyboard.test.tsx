@@ -86,6 +86,7 @@ const cases = [
     card: /Science/,
     element: (open: () => void) => (
       <CollectionTree
+        onOpenBoard={vi.fn()}
         collections={[
           collection,
           { ...collection, id: 'c2', name: 'Labs', parentCollectionId: 'c1' },
@@ -140,6 +141,7 @@ describe('All Boards row', () => {
     render(
       <Dnd>
         <CollectionTree
+          onOpenBoard={vi.fn()}
           collections={[]}
           boards={[]}
           selectedCollectionId="c1"

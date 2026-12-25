@@ -552,7 +552,6 @@ export const WritingManager: React.FC<
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="writing"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}
@@ -652,21 +651,19 @@ export const WritingManager: React.FC<
             </p>
           )}
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={exitSelection}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-                anchors={{
-                  move: tourAttr('writing.bulk-move'),
-                  delete: tourAttr('writing.bulk-delete'),
-                  clear: tourAttr('writing.bulk-clear'),
-                }}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={exitSelection}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+              anchors={{
+                move: tourAttr('writing.bulk-move'),
+                delete: tourAttr('writing.bulk-delete'),
+                clear: tourAttr('writing.bulk-clear'),
+              }}
+            />
           )}
           <LibraryGrid<Item>
             items={reorder.orderedItems}
