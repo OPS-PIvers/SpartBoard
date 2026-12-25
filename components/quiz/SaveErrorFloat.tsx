@@ -1,9 +1,9 @@
 import React from 'react';
 import { AlertCircle } from 'lucide-react';
 
-export const SaveErrorFloat: React.FC<{ message: string | null }> = ({
-  message,
-}) =>
+export const SaveErrorFloat: React.FC<{
+  message: string | null | undefined;
+}> = ({ message }) =>
   message ? (
     <div className="pointer-events-none absolute inset-x-0 bottom-full z-10 pb-2">
       <div
