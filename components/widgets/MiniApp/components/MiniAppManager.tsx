@@ -665,7 +665,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId && !isGlobalView ? (
       <FolderSidebar
-        widget="miniapp"
         folders={sourceFolders.folders}
         loading={folderState.loading}
         error={folderState.error}

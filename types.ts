@@ -1864,7 +1864,6 @@ export interface ActivityWallConfig {
   activeClassWallId?: string | null;
   libraryViewMode?: 'grid' | 'list';
   folderPanelMode?: 'auto' | 'full' | 'rail' | 'hidden';
-  draftActivity?: ActivityWallActivity;
   imageSize?: 'small' | 'medium' | 'large';
   cardColor?: string;
   cardOpacity?: number;
@@ -7601,7 +7600,6 @@ export interface SharedGroup {
   id: string;
   name: string;
   color?: string;
-  rosterGroupId?: string;
 }
 
 export interface SpartStickerDropPayload {
@@ -8449,7 +8447,6 @@ export interface CounterBlockConfig {
   min?: number;
   max?: number;
   step?: number;
-  eventThreshold?: number;
 }
 export interface ToggleBlockConfig {
   label?: string;
@@ -8501,7 +8498,6 @@ export interface TimerBlockConfig {
 export interface ScoreBlockConfig {
   label?: string;
   startValue?: number;
-  eventThreshold?: number;
 }
 export interface ChecklistBlockConfig {
   items: string[];

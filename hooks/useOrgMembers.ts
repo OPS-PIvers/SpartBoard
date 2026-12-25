@@ -394,7 +394,6 @@ export const useOrgMembers = (orgId: string | null) => {
     loading: fixture ? false : loading,
     error,
     activityPartial: activityPartial.partial,
-    activityFailedBatchCount: activityPartial.failedBatchCount,
     updateMember,
     bulkUpdateMembers,
     removeMembers,

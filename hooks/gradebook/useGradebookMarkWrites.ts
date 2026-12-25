@@ -450,7 +450,6 @@ export function useGradebookMarkWrites(
     fillDown,
     markAll,
     undoBatch,
-    undoLast: undoBatch,
     undoScope,
   };
 }

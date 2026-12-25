@@ -57,12 +57,7 @@ export const CollectionTree: React.FC<CollectionTreeProps> = ({
 
   return (
     <div className="w-72 shrink-0 border-r border-slate-200 bg-white overflow-y-auto custom-scrollbar flex flex-col">
-      <PinnedSection
-        pinnedBoards={pinnedBoards}
-        selectedCollectionId={selectedCollectionId}
-        onSelectCollection={onSelectCollection}
-        onOpenBoard={onOpenBoard}
-      />
+      <PinnedSection pinnedBoards={pinnedBoards} onOpenBoard={onOpenBoard} />
 
       <div className="px-2 pt-3 pb-2 flex-1">
         <div className="flex items-center gap-1.5 px-2 mb-1.5">

@@ -62,7 +62,6 @@ export interface PlcQuizActionTarget {
 
 export interface PlcQuizActionsApi {
   importQuiz: (target: PlcQuizActionTarget) => void;
-  reimportQuiz: (target: PlcQuizActionTarget) => void;
   assignQuiz: (target: PlcQuizActionTarget) => void;
   editQuiz: (target: PlcQuizActionTarget) => void;
   openVersionHistory: (target: PlcQuizActionTarget) => void;
@@ -1007,7 +1006,6 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
 
   return {
     importQuiz: setImportTarget,
-    reimportQuiz: setImportTarget,
     assignQuiz: setAssignTarget,
     editQuiz,
     openVersionHistory,

@@ -1401,7 +1401,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="guided_learning"
         folders={sourceFolders.folders}
         loading={folderState.loading}
         error={folderState.error}

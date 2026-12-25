@@ -307,29 +307,6 @@ export const useStorage = () => {
       audience: 'anyone',
     });
 
-  const uploadScreenshot = async (
-    _userId: string,
-    blob: Blob
-  ): Promise<string> => {
-    if (driveService) {
-      beginUpload();
-      try {
-        const driveFile = await uploadDriveAsset(driveService, {
-          blob,
-          name: `screenshot-${Date.now()}.jpg`,
-          folder: 'Assets/Screenshots',
-          audience: 'domain',
-          domain: userDomain,
-        });
-        return driveImageUrl(driveFile.id);
-      } finally {
-        endUpload();
-      }
-    }
-
-    throw driveRequired();
-  };
-
   const deleteWithin = async (
     filePath: string,
     allowed: (path: string) => boolean
@@ -537,7 +514,6 @@ export const useStorage = () => {
     uploadSticker,
     uploadDisplayImage,
     uploadHotspotImage,
-    uploadScreenshot,
     deleteFile,
     deleteAdminAsset,
     uploadAdminBackground,

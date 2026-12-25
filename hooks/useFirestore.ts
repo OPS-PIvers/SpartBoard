@@ -4,7 +4,6 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
   setDoc,
   addDoc,
   deleteDoc,
@@ -136,11 +135,6 @@ class MockDashboardStore {
   private notifyListeners(): void {
     const sorted = this.getDashboards();
     this.listeners.forEach((callback) => callback(sorted, false));
-  }
-
-  reset(): void {
-    this.dashboards = [];
-    this.listeners.clear();
   }
 }
 
@@ -436,19 +430,6 @@ export const useFirestore = (
         : null,
     [userId]
   );
-
-  const loadDashboards = useCallback(async (): Promise<Dashboard[]> => {
-    if (isAuthBypass) {
-      return mockStore.getDashboards();
-    }
-    if (!dashboardsRef) return [];
-    const snapshot = await getDocs(
-      query(dashboardsRef, orderBy('createdAt', 'desc'))
-    );
-    return snapshot.docs.map(
-      (doc) => ({ ...doc.data(), id: doc.id }) as Dashboard
-    );
-  }, [dashboardsRef]);
 
   const deferredSavesRef = useRef(new Map<string, DeferredSave[]>());
   useEffect(() => {
@@ -1171,7 +1152,6 @@ export const useFirestore = (
   );
 
   return {
-    loadDashboards,
     saveDashboard,
     saveDashboards,
     hasDeferredSave,

@@ -4,7 +4,6 @@ import { CSS_PPI, cmToPx, inchesToPx } from './mathToolUtils';
 interface RulerToolProps {
   units: 'in' | 'cm' | 'both';
   pixelsPerInch?: number;
-  metric?: boolean;
   rotation?: number;
   contain?: boolean;
 }

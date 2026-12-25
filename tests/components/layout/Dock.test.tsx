@@ -329,7 +329,7 @@ function setupMocks({
     duration: 0,
     startRecording: vi.fn(),
     stopRecording: vi.fn(),
-  } as unknown as ReturnType<typeof useScreenRecord>);
+  });
 
   vi.mocked(useGoogleDrive).mockReturnValue({
     driveService: null,
@@ -575,7 +575,6 @@ describe('Dock screen-record – startRecording identity is stable across unrela
       duration: 0,
       startRecording: stableStartRecording,
       stopRecording: stableStopRecording,
-      error: null,
     });
 
     const { rerender } = render(<Dock />);
@@ -603,7 +602,6 @@ describe('Dock screen-record – startRecording identity is stable across unrela
       duration: 0,
       startRecording: stableStartRecording, // same reference
       stopRecording: stableStopRecording, // same reference
-      error: null,
     });
 
     rerender(<Dock />);
@@ -638,7 +636,6 @@ describe('Dock screen-record – startRecording identity is stable across unrela
         duration: 0,
         startRecording: vi.fn(),
         stopRecording: vi.fn(),
-        error: null,
       };
     });
 
@@ -773,7 +770,6 @@ describe('Dock screen-record – recording filename uses local time, not UTC', (
         duration: 0,
         startRecording: vi.fn(),
         stopRecording: vi.fn(),
-        error: null,
       };
     });
 

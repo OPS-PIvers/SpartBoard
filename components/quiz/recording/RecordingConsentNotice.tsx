@@ -8,15 +8,9 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const RecordingConsentNotice: React.FC<{
   onAcknowledge: () => void;
-  busy?: boolean;
   variant?: 'acknowledge' | 'reminder';
   light?: boolean;
-}> = ({
-  onAcknowledge,
-  busy = false,
-  variant = 'acknowledge',
-  light = true,
-}) => {
+}> = ({ onAcknowledge, variant = 'acknowledge', light = true }) => {
   const { t } = useTranslation();
   const drawing = useContext(RecordingNoticeDrawingContext);
   const drawOnly = drawing === 'draw-only';
@@ -124,7 +118,7 @@ export const RecordingConsentNotice: React.FC<{
         {...tourAttr('student.quiz.recording-notice-ok')}
         type="button"
         onClick={onAcknowledge}
-        disabled={busy}
+        disabled={false}
         textCase="sentence"
         size="lg"
         shape="xl"

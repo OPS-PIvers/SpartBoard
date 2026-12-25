@@ -552,7 +552,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
               style={{ padding: 'min(8px, 1.5cqmin) min(12px, 2.5cqmin) 0' }}
             >
               <ActiveClassChip
-                compact
                 className="min-w-0"
                 rosterId={widgetRoster.rosterId}
                 onSelectRoster={(id) => widgetRoster.selectRoster(id)}

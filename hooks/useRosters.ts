@@ -488,11 +488,6 @@ class MockRosterStore {
     const sorted = this.getRosters();
     this.listeners.forEach((callback) => callback(sorted));
   }
-
-  reset(): void {
-    this.rosters = [];
-    this.listeners.clear();
-  }
 }
 
 const mockRosterStore = MockRosterStore.getInstance();

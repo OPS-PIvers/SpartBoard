@@ -552,7 +552,6 @@ export const WritingManager: React.FC<
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="writing"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}

@@ -48,7 +48,6 @@ const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 interface CatalystConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
   permission?: FeaturePermission;
   onSave?: (updates: Partial<FeaturePermission>) => void;
@@ -107,7 +106,7 @@ const EMPTY_ROUTINE_EDITOR: RoutineEditorState = {
 
 export const CatalystConfigurationModal: React.FC<
   CatalystConfigurationModalProps
-> = ({ isOpen, onClose, permission, onSave }) => {
+> = ({ onClose, permission, onSave }) => {
   const fieldId = useId();
   const { activeDashboard, addToast } = useDashboard();
   const { uploadCatalystImage, uploading } = useStorage();
@@ -143,14 +142,13 @@ export const CatalystConfigurationModal: React.FC<
   );
 
   useEffect(() => {
-    if (isOpen && permission?.config) {
+    if (permission?.config) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
       setGlobalConfig(permission.config);
     }
-  }, [isOpen, permission?.config]);
+  }, [permission?.config]);
 
   useEffect(() => {
-    if (!isOpen) return;
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
       setSets([
@@ -235,7 +233,7 @@ export const CatalystConfigurationModal: React.FC<
       () => setLoading(false)
     );
     return () => unsub();
-  }, [isOpen]);
+  }, []);
 
   const revokePreview = () => {
     if (imagePreviewUrlRef.current) {
@@ -243,16 +241,6 @@ export const CatalystConfigurationModal: React.FC<
       imagePreviewUrlRef.current = null;
     }
   };
-
-  useEffect(() => {
-    if (!isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      setView('sets-list');
-      setSetEditor(null);
-      setRoutineEditor(EMPTY_ROUTINE_EDITOR);
-      revokePreview();
-    }
-  }, [isOpen]);
 
   const handleImageChange = (file: File, isRoutine: boolean) => {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -326,6 +314,7 @@ export const CatalystConfigurationModal: React.FC<
         imageUrl: finalImageUrl.length > 0 ? finalImageUrl : undefined,
         routines: setEditor.routines,
         createdAt:
+          // eslint-disable-next-line react-hooks/purity -- runs when the teacher saves, not during render
           sets.find((s) => s.id === setEditor.id)?.createdAt ?? Date.now(),
       };
       await setDoc(doc(db, ...COLLECTION_PATH, setEditor.id), dataToSave, {
@@ -473,8 +462,6 @@ export const CatalystConfigurationModal: React.FC<
     setIconSearch('');
     setView('routine-editor');
   };
-
-  if (!isOpen) return null;
 
   return (
     <Modal

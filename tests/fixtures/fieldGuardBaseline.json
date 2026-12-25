@@ -79,7 +79,7 @@
     "components/plc/bodies/NotesBody.tsx": 1,
     "components/plc/comments/PlcCommentsThread.tsx": 1,
     "components/plc/goals/GoalEditorModal.tsx": 2,
-    "components/plc/notes/NoteActionItems.tsx": 2,
+    "components/plc/notes/NoteActionItems.tsx": 1,
     "components/plc/PlcNewVideoActivityAssignmentModal.tsx": 2,
     "components/plc/PlcTeammatePrintModal.tsx": 1,
     "components/plc/redesignMockup/AdminTeamDefaultsMock.tsx": 2,

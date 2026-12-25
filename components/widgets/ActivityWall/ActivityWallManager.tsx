@@ -318,7 +318,6 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
 
   const folderSidebarSlot = uid ? (
     <FolderSidebar
-      widget="activity_wall"
       folders={folderState.folders}
       loading={folderState.loading}
       error={folderState.error}

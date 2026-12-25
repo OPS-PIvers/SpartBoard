@@ -14,7 +14,6 @@ import { joinErrorMessage } from './joinErrorMessage';
 import { useTranslation } from 'react-i18next';
 import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
 
-const noop = () => undefined;
 const asyncNoop = async () => {
   await Promise.resolve();
 };
@@ -228,11 +227,6 @@ const StudentAppInner: React.FC = () => {
           toggleFreezeStudent={asyncNoop}
           studentPin={studentPin}
           toggleGlobalFreeze={asyncNoop}
-          updateWidget={noop}
-          removeWidget={noop}
-          duplicateWidget={noop}
-          bringToFront={noop}
-          addToast={noop}
           globalStyle={DEFAULT_GLOBAL_STYLE}
         />
       </div>

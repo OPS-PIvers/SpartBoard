@@ -34,7 +34,7 @@ const setDocMock = setDoc as unknown as Mock;
 describe('CalendarConfigurationModal number fields', () => {
   it('lets the sync-frequency field be cleared and retyped', async () => {
     const user = userEvent.setup();
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
     const input = await waitFor(() => {
       const el = document.querySelector<HTMLInputElement>(
         'input[type="number"][max="24"]'
@@ -50,7 +50,7 @@ describe('CalendarConfigurationModal number fields', () => {
 
   it('lets the days-visible field be cleared and retyped', async () => {
     const user = userEvent.setup();
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
     const input = await waitFor(() => {
       const el = document.querySelector<HTMLInputElement>(
         'input[type="number"][max="30"]'
@@ -79,7 +79,7 @@ describe('CalendarConfigurationModal number fields', () => {
         },
       }),
     });
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
     await waitFor(() =>
       expect(document.querySelector('#cal-font-b1')).not.toBeNull()
     );

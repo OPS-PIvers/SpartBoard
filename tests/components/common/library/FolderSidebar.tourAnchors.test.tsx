@@ -13,7 +13,6 @@ Element.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 10, 10);
 const renderSidebar = () =>
   render(
     <FolderSidebar
-      widget="quiz"
       folders={[]}
       selectedFolderId={null}
       onSelectFolder={vi.fn()}

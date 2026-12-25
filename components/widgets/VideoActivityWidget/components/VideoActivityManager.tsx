@@ -1310,7 +1310,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="video_activity"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}

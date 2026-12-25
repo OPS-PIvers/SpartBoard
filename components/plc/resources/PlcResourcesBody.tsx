@@ -22,7 +22,6 @@ import { pullSyncedVideoActivityContent } from '@/hooks/useSyncedVideoActivityGr
 import { logError } from '@/utils/logError';
 import { getPlcMemberEmail } from '@/utils/plc';
 import type { PlcSectionId } from '@/components/plc/sections';
-import { PlcGroupLinks } from './PlcGroupLinks';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
@@ -30,7 +29,6 @@ import { Spinner } from '@/components/common/Spinner';
 interface PlcResourcesBodyProps {
   plc: Plc;
   onNavigate?: (id: PlcSectionId) => void;
-  embedded?: boolean;
   kinds?: readonly PlcResourceKind[];
 }
 
@@ -67,7 +65,6 @@ const DEEP_LINK_TARGET: Partial<Record<PlcResourceKind, PlcSectionId>> = {
 export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
   plc,
   onNavigate,
-  embedded = false,
   kinds,
 }) => {
   const { t } = useTranslation();
@@ -203,7 +200,7 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
     );
   }
 
-  if (embedded && resources.length === 0) return null;
+  if (resources.length === 0) return null;
 
   const grouped = KIND_ORDER.reduce<Record<PlcResourceKind, PlcResource[]>>(
     (acc, kind) => {
@@ -215,17 +212,6 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
 
   return (
     <div className="space-y-6">
-      {!embedded && (
-        <div>
-          <h2 className="text-lg font-bold text-slate-800">
-            {t('plcDashboard.resources.inboxTitle', {
-              defaultValue: 'Resources',
-            })}
-          </h2>
-        </div>
-      )}
-
-      {!embedded && <PlcGroupLinks plc={plc} />}
       {resources.length > 0 && (
         <h3 className="text-base font-bold text-slate-800 pt-2">
           {t('plcDashboard.resources.groupFromAdmin', {

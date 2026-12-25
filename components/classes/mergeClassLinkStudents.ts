@@ -4,7 +4,6 @@ export interface MergeClassLinkResult {
   students: Student[];
   addedCount: number;
   matchedCount: number;
-  alreadySourcedCount: number;
   removedCount: number;
   removalSkipped: boolean;
 }
@@ -40,14 +39,12 @@ export function mergeClassLinkStudents(
 
   let addedCount = 0;
   let matchedCount = 0;
-  let alreadySourcedCount = 0;
 
   for (const cls of classLinkStudents) {
     const sourcedIndex = bySourcedId.get(cls.sourcedId);
     if (sourcedIndex !== undefined && !consumed.has(sourcedIndex)) {
       consumed.add(sourcedIndex);
       matchedCount += 1;
-      alreadySourcedCount += 1;
       if (cls.email && !result[sourcedIndex].email) {
         result[sourcedIndex] = { ...result[sourcedIndex], email: cls.email };
       }
@@ -108,7 +105,6 @@ export function mergeClassLinkStudents(
     students: result.filter((s) => !departingIds.has(s.id)),
     addedCount,
     matchedCount,
-    alreadySourcedCount,
     removedCount: departingIds.size,
     removalSkipped,
   };

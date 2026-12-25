@@ -59,9 +59,7 @@ const addPat = () => {
 
 describe('ModuleAssignments repeats', () => {
   it('lists a repeat rule and saves a yearly one', async () => {
-    render(
-      <ModuleAssignments module={module} config={config} onClose={vi.fn()} />
-    );
+    render(<ModuleAssignments module={module} config={config} />);
     expect(
       screen.getByText(
         'pat@x.org · No due date · Repeats 2 years after finishing'
@@ -90,9 +88,7 @@ describe('ModuleAssignments repeats', () => {
 
   it('refuses an email outside the district, added or left typed', () => {
     mocks.add.mockClear();
-    render(
-      <ModuleAssignments module={module} config={config} onClose={vi.fn()} />
-    );
+    render(<ModuleAssignments module={module} config={config} />);
     const box = screen.getByLabelText('Add a person by email');
     fireEvent.change(box, { target: { value: 'pat@gmail.com' } });
     fireEvent.keyDown(box, { key: 'Enter' });
@@ -108,14 +104,7 @@ describe('ModuleAssignments repeats', () => {
   });
 
   it('has no repeat for a path', () => {
-    render(
-      <ModuleAssignments
-        module={module}
-        kind="path"
-        config={config}
-        onClose={vi.fn()}
-      />
-    );
+    render(<ModuleAssignments module={module} kind="path" config={config} />);
     expect(screen.queryByRole('combobox', { name: 'Repeat' })).toBeNull();
   });
 });
