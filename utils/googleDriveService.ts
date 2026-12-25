@@ -11,8 +11,6 @@ import {
   type DriveTokenRefresher,
 } from './driveRequest';
 
-export { isDriveAuthError } from './driveAuthErrors';
-
 const GOOGLE_DOC_MIME_TYPE = 'application/vnd.google-apps.document';
 const DOCX_MIME_TYPE =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';

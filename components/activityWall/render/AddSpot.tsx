@@ -45,5 +45,3 @@ export const AddSpot: React.FC<AddSpotProps> = ({
     </button>
   );
 };
-
-export default AddSpot;

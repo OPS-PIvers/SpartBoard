@@ -20,8 +20,6 @@ import {
 } from './studentTargetDirectory';
 
 export {
-  MAX_OWNED_CLASSES,
-  MAX_STORED_TARGET_REFS,
   MAX_TAUGHT_CLASSES,
   MAX_TARGET_REFS,
   isTestClassAuthority,
@@ -34,13 +32,8 @@ export {
   resolveTargets,
   targetRefsFromAssignment,
   uidForRef,
-  type ClassLinkCredentials,
-  type ResolvedTarget,
-  type SkipReason,
   type StudentTargetRef,
   type TargetAuthorizationContext,
-  type TargetDirectory,
-  type TargetDirectoryName,
 } from './studentTargetDirectory';
 
 const LANGUAGE_TAG_MAX = 35;

@@ -96,7 +96,6 @@ export const SURFACES: TourSurfaceMap = {
       'components/common/library/QuizTimeLimitRow.tsx',
       'components/common/library/TabWarningRows.tsx',
       'components/common/library/AssignmentSettingsToggleGroup.tsx',
-      'components/common/library/QuizAssignSettingsInline.tsx',
     ],
   },
   'library.override-row': {

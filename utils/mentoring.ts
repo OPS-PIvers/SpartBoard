@@ -227,15 +227,6 @@ export function pairTaskStatus(
   );
 }
 
-export function partnerTaskStatus(
-  task: StatusTask,
-  ws: StatusWorkspace,
-  uid: string,
-  now: number
-): MentoringPairStatus {
-  return statusFor([submittedAtBy(task, ws, uid)], task.dueDate, now);
-}
-
 export interface MentoringTaskSummary {
   task: MentoringTask;
   submitted: number;

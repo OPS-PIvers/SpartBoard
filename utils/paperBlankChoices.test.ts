@@ -4,7 +4,6 @@ import {
   isPaperBlankStimulus,
   paperBlankBanks,
   paperBlankTestStimuli,
-  publicPaperBlankBanks,
   withPaperBlankStimuli,
 } from './paperBlankChoices';
 import { paperPrintWords } from './paperPrintWords';
@@ -85,19 +84,6 @@ describe('paperBlankBanks', () => {
         EN
       )
     ).toEqual([]);
-  });
-
-  it('reads a student copy of the question, which has no answer key', () => {
-    expect(
-      publicPaperBlankBanks(
-        {
-          type: 'FIB',
-          blankType: 'drag',
-          wordBank: ['b', 'a'],
-        },
-        EN
-      )
-    ).toEqual([{ title: 'Word bank', words: ['b', 'a'] }]);
   });
 });
 

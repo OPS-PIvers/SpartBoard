@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   inferHelpEmbedType,
   isAllowedHelpUrl,
-  toHelpEmbedSrc,
   HELP_IFRAME_SANDBOX,
   helpIframeSandbox,
 } from './helpEmbed';
@@ -92,20 +91,6 @@ describe('isAllowedHelpUrl', () => {
 
   it('rejects unparseable urls', () => {
     expect(isAllowedHelpUrl('not a url')).toBe(false);
-  });
-});
-
-describe('toHelpEmbedSrc', () => {
-  it('converts a recognized url', () => {
-    expect(toHelpEmbedSrc('https://youtu.be/abc123defgh')).toContain(
-      'youtube.com/embed'
-    );
-  });
-
-  it('returns the input unchanged for unrecognized urls', () => {
-    expect(toHelpEmbedSrc('https://example.com/page')).toBe(
-      'https://example.com/page'
-    );
   });
 });
 

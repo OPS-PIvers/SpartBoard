@@ -1,5 +1,4 @@
 import { capBases } from './sketchChanges.gen';
-import { randomUUID } from 'node:crypto';
 
 export const SKETCHES_COLLECTION = 'playground_sketches';
 
@@ -212,8 +211,6 @@ export type SketchPiece =
   | ShapePiece
   | ComponentPiece;
 
-export type PieceKind = SketchPiece['kind'];
-
 export type SketchInstruction =
   | {
       id: string;
@@ -336,8 +333,6 @@ const num = (v: unknown, fallback = 0): number =>
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const optStr = (v: unknown): string | undefined =>
   typeof v === 'string' && v !== '' ? v : undefined;
-
-export const newSketchId = (): string => randomUUID();
 
 const windowSide = (n: unknown): boolean =>
   typeof n === 'number' && Number.isFinite(n) && n >= 80 && n <= 4000;
@@ -802,42 +797,6 @@ export function parseSavedComponent(id: string, data: unknown): SavedComponent {
     createdBy: parsePerson(d.createdBy),
     createdAt: num(d.createdAt),
     updatedAt: num(d.updatedAt),
-  };
-}
-
-export function createEmptySketch(
-  id: string,
-  person: SketchPerson,
-  now: number,
-  title = 'Untitled sketch'
-): Sketch {
-  const frameId = newSketchId();
-  return {
-    id,
-    schemaVersion: SKETCH_SCHEMA_VERSION,
-    title,
-    status: 'open',
-    createdBy: person,
-    updatedBy: person,
-    createdAt: now,
-    updatedAt: now,
-    frames: [
-      {
-        id: frameId,
-        name: 'Frame 1',
-        x: 0,
-        y: 0,
-        w: 400,
-        h: 300,
-        content: { kind: 'shell', shell: 'standard' },
-        showChrome: true,
-        showSettings: false,
-        sizesDesignedAt: [{ w: 400, h: 300 }],
-      },
-    ],
-    pieces: [],
-    instructions: [],
-    chosenFrameId: frameId,
   };
 }
 

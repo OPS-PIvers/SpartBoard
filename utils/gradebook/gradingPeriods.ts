@@ -1,71 +1,10 @@
-import { canonicalizeBuildingIds } from '@/config/buildings';
-import type { GradingPeriod, GradingPeriodSetDoc } from './gradebookCore';
+import type { GradingPeriodSetDoc } from './gradebookCore';
 
 export interface GradingPeriodSet extends GradingPeriodSetDoc {
   id: string;
 }
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-export function localDateKey(ms: number): string {
-  const d = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-export function isValidPeriod(p: GradingPeriod): boolean {
-  return DATE_RE.test(p.start) && DATE_RE.test(p.end) && p.start <= p.end;
-}
-
-export function columnPeriodDate(col: {
-  dueAt?: number | null;
-  openAt?: number | null;
-  createdAt?: number | null;
-}): number | null {
-  return col.dueAt ?? col.openAt ?? col.createdAt ?? null;
-}
-
-export function inPeriod(ms: number | null, period: GradingPeriod): boolean {
-  if (ms === null || !isValidPeriod(period)) return false;
-  const key = localDateKey(ms);
-  return key >= period.start && key <= period.end;
-}
-
-export function currentPeriod(
-  periods: readonly GradingPeriod[],
-  now: number
-): GradingPeriod | null {
-  const valid = sortPeriods(periods.filter(isValidPeriod));
-  if (!valid.length) return null;
-  const today = localDateKey(now);
-  return (
-    valid.find((p) => today >= p.start && today <= p.end) ??
-    [...valid].reverse().find((p) => p.end < today) ??
-    valid[0]
-  );
-}
-
-export function sortPeriods(
-  periods: readonly GradingPeriod[]
-): GradingPeriod[] {
-  return [...periods].sort(
-    (a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end)
-  );
-}
-
-export function periodSetForBuildings(
-  sets: readonly GradingPeriodSet[],
-  buildingIds: readonly string[]
-): GradingPeriodSet | null {
-  const mine = new Set(canonicalizeBuildingIds(buildingIds));
-  return (
-    [...sets]
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .find((s) =>
-        canonicalizeBuildingIds(s.buildingIds).some((b) => mine.has(b))
-      ) ?? null
-  );
-}
 
 export function parsePeriodSet(
   id: string,

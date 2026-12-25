@@ -42,9 +42,3 @@ export function recordingLimitCeiling(
   }
   return best;
 }
-
-export function countRecordingSlots(
-  questions: readonly Pick<QuizQuestion, 'recording'>[]
-): number {
-  return questions.reduce((n, q) => (q.recording ? n + 1 : n), 0);
-}

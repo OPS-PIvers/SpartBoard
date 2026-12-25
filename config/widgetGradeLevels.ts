@@ -1,7 +1,6 @@
 import {
   WidgetType,
   GradeLevel,
-  GradeFilter,
   InternalToolType,
   FeaturePermission,
 } from '@/types';
@@ -130,17 +129,6 @@ export function matchesUserBuilding(
       ? permLevels
       : getWidgetGradeLevels(type);
   return levels.some((l) => userGradeLevels.includes(l));
-}
-
-export function widgetMatchesGradeFilter(
-  widgetType: WidgetType | InternalToolType,
-  filter: GradeFilter
-): boolean {
-  if (filter === 'all') return true;
-
-  const levels = getWidgetGradeLevels(widgetType);
-
-  return levels.includes(filter);
 }
 
 const GRADE_RANGE_BOUNDS: Record<GradeLevel, [string, string]> = {

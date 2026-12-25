@@ -4,7 +4,7 @@ import {
   textMarks,
   type PdfMarkOps,
 } from '@/utils/quizDocumentImport/pdfMarks';
-import { markBoldItems } from '@/utils/quizDocumentImport/pdfReader';
+import { readPageText } from '@/utils/quizDocumentImport/pdfReader';
 import { layoutPage } from '@/utils/quizDocumentImport/pdfLayout';
 import { parseDocument } from '@/utils/quizDocumentImport/parseQuestions';
 
@@ -102,7 +102,7 @@ describe('marks drawn on a PDF page', () => {
         ),
       commonObjs: { get: () => ({}) },
     };
-    const items = await markBoldItems(
+    const { items } = await readPageText(
       page,
       [
         text('1. Which word means dry?', 36, 700),

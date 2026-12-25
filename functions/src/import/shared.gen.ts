@@ -299,9 +299,6 @@ export function normalizeBlockPattern(raw: string): string | null {
   return path === '/' ? host : host + path;
 }
 
-export const isValidBlockPattern = (raw: string): boolean =>
-  normalizeBlockPattern(raw) !== null;
-
 function globMatch(glob: string, text: string): boolean {
   let g = 0;
   let t = 0;

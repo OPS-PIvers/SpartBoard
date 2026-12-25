@@ -382,5 +382,3 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
     closeNow,
   };
 }
-
-export { studentTargetRefKey };

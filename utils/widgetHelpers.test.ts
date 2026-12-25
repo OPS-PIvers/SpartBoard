@@ -1,43 +1,13 @@
-import React from 'react';
 import { describe, it, expect } from 'vitest';
 import {
   getTitle,
   getDefaultWidgetConfig,
-  isWidgetLayout,
   createBoardSnapshot,
 } from './widgetHelpers';
-import {
-  WidgetData,
-  ChecklistConfig,
-  FeaturePermission,
-  WidgetLayout,
-  WidgetOutput,
-} from '@/types';
+import { WidgetData, ChecklistConfig, FeaturePermission } from '@/types';
 import { RETIRED_TOOLS, TOOLS } from '@/config/tools';
 
 describe('widgetHelpers', () => {
-  describe('isWidgetLayout', () => {
-    it('returns true for a valid WidgetLayout object', () => {
-      const layout: WidgetLayout = { content: 'test content' };
-      expect(isWidgetLayout(layout)).toBe(true);
-    });
-
-    it('returns false for React elements', () => {
-      const element = React.createElement('div', null, 'hello');
-      expect(isWidgetLayout(element)).toBe(false);
-    });
-
-    it('returns false for null/undefined/string', () => {
-      expect(isWidgetLayout(null)).toBe(false);
-      expect(isWidgetLayout('string')).toBe(false);
-    });
-
-    it('returns false for an object without content property', () => {
-      const obj = { someOtherProp: 'test' };
-      expect(isWidgetLayout(obj as unknown as WidgetOutput)).toBe(false);
-    });
-  });
-
   describe('getTitle', () => {
     it('returns custom title if present', () => {
       const widget = {

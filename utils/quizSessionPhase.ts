@@ -1,11 +1,7 @@
 import { deleteField } from 'firebase/firestore';
 import type { QuizSession } from '@/types';
 import { isReviewGame } from './quizWidgetKind';
-import {
-  deriveRunState,
-  endSessionPatch,
-  type RunState,
-} from '@/utils/sessionLifecycle';
+import { deriveRunState, endSessionPatch } from '@/utils/sessionLifecycle';
 
 export type QuestionStep = 'answering' | 'reviewing';
 
@@ -79,22 +75,6 @@ export function deriveQuizSessionPhase(
             ? null
             : (session.autoProgressAt ?? null),
       };
-  }
-}
-
-export function quizRunState(phase: QuizSessionPhase): RunState {
-  switch (phase.kind) {
-    case 'lobby':
-      return { phase: 'waiting' };
-    case 'paused':
-      return {
-        phase: 'paused',
-        resumeTo: phase.resumeTo === 'lobby' ? 'waiting' : 'active',
-      };
-    case 'ended':
-      return { phase: 'ended' };
-    default:
-      return { phase: 'active' };
   }
 }
 

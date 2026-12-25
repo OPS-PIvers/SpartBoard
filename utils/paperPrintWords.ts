@@ -265,11 +265,3 @@ export function paperPrintWords(language?: string): PaperPrintWords {
 }
 
 export const ENGLISH_PRINT_WORDS = paperPrintWords();
-
-export function paperGroupInstruction(
-  group: PaperGroupKind,
-  opts: GroupInstructionOpts,
-  language?: string
-): string {
-  return paperPrintWords(language).groupInstruction(group, opts);
-}

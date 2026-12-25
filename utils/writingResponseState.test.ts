@@ -8,10 +8,8 @@ import {
   WRITING_TIMER_SKEW_MS,
   canSaveFeedback,
   canTakeBack,
-  canTurnIn,
   countWritingWords,
   deriveWritingStatus,
-  isWritingTurnedIn,
   isWritingUnlocked,
   resolveWritingCloseAt,
   resolveWritingDueAt,
@@ -183,7 +181,7 @@ describe('turnInBlock', () => {
   });
   it('enforces word limits only when asked', () => {
     const limits = { minWords: 100, maxWords: 200 };
-    expect(canTurnIn('draft', { ...facts, ...limits })).toBe(true);
+    expect(turnInBlock('draft', { ...facts, ...limits })).toBeNull();
     expect(
       turnInBlock('draft', { ...facts, ...limits, enforceWordLimit: true })
     ).toBe('too-short');
@@ -199,14 +197,10 @@ describe('turnInBlock', () => {
 });
 
 describe('helpers', () => {
-  it('unlocked and turned-in sets', () => {
+  it('unlocked set', () => {
     expect(WRITING_RESPONSE_STATUSES.filter(isWritingUnlocked)).toEqual([
       'draft',
       'revising',
-    ]);
-    expect(WRITING_RESPONSE_STATUSES.filter(isWritingTurnedIn)).toEqual([
-      'turned-in',
-      'returned',
     ]);
   });
 

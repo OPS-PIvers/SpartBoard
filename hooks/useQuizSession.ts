@@ -167,23 +167,15 @@ import {
   type CommittedAnswers,
 } from '@/hooks/quizSession/draftHelpers';
 export {
-  committedFromPatch,
   HISTORY_REMOVAL_WINDOW_SKEW_MS,
-  isAnswerLocked,
   isHistoryDocInRemovalWindow,
   isUnsafeBlankDraft,
   isUnsafeStatusDowngrade,
   isWriteAtAfter,
-  quizLedgerKey,
   servedSnapshotPatch,
   settleDraftsWithin,
   shouldSnapshotHistory,
   snapshotAtToMillis,
-  takeArtifacts,
-} from '@/hooks/quizSession/draftHelpers';
-export type {
-  CommitRecordingTakeInput,
-  CommittedAnswers,
 } from '@/hooks/quizSession/draftHelpers';
 
 import {
@@ -195,7 +187,6 @@ import {
 } from '@/hooks/quizSession/responseKeys';
 export {
   AttemptLimitReachedError,
-  computeQuizResponseKey,
   computeResponseKey,
   getResponseDocKey,
   retakeKeyStrip,
@@ -215,12 +206,7 @@ import {
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
 export {
-  ARCHIVED_RESPONSES_COLLECTION,
-  QUIZ_ATTEMPT_LEDGER_COLLECTION,
-  QUIZ_LIVE_COLLECTION,
-  QUIZ_LIVE_STATE_DOC,
   QUIZ_SESSIONS_COLLECTION,
-  RESPONSE_HISTORY_COLLECTION,
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
 
@@ -233,7 +219,6 @@ export {
   hasSubmittedContent,
   isWrittenAnswerAwaitingGrade,
   isPaperWrittenSlotAwaiting,
-  hasPaperWrittenAwaiting,
   paperAnswerFor,
   gradeAnswer,
 } from '@/hooks/quizSession/grading';

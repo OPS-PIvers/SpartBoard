@@ -276,14 +276,6 @@ export function lunchNotesReadFresh(
   return known.complete || now - known.readAt < LUNCH_NOTES_REREAD_MS;
 }
 
-export function boardLacksLunchNotes(dashboard: Dashboard): boolean {
-  return dashboard.widgets.some(
-    (widget) =>
-      widget.type === 'lunchCount' &&
-      lacksSentDetails(widget.config as LunchCountConfig, widget.id)
-  );
-}
-
 export function keepDriveLunchNotes(
   dashboard: Dashboard,
   drivePii: unknown

@@ -1132,25 +1132,6 @@ export const GRADEBOOK_COLLECTIONS = {
 export const PLC_GRADEBOOK_META_ID = 'gradebookSettings';
 export const ORG_GRADEBOOK_SETTINGS_ID = 'gradebook';
 
-export interface GradebookSettingsDoc extends GradebookSettingsBody {
-  ownerUid: string;
-  editorUids: string[];
-  isDefault?: boolean;
-  updatedAt: number;
-}
-
-export interface PlcGradebookSettingsDoc extends GradebookSettingsBody {
-  updatedAt: number;
-  updatedBy: string;
-}
-
-export interface DistrictGradebookConfigDoc extends GradebookSettingsBody {
-  orgId: string;
-  buildingIds: string[];
-  isDefault: boolean;
-  updatedAt: number;
-}
-
 export type GradebookConfigRef =
   | { source: 'personal'; configId: string }
   | { source: 'district'; configId: string }
@@ -1189,11 +1170,6 @@ export interface GradingPeriodSetDoc {
   orgId: string;
   buildingIds: string[];
   periods: GradingPeriod[];
-  updatedAt: number;
-}
-
-export interface GradebookOrgSettingsDoc
-  extends ProficiencyScale, LegacyScaleFields {
   updatedAt: number;
 }
 

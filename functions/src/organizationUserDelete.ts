@@ -2,11 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import './functionsInit';
-import {
-  OPERATOR_ORG_ID,
-  STRICT_SUPER_ADMIN_ROLE_IDS,
-  isStrictSuperAdmin,
-} from './authz';
+import { STRICT_SUPER_ADMIN_ROLE_IDS, isStrictSuperAdmin } from './authz';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { deleteAllCourseCopies } from './course/saveCourse';
 import { safeErr } from './safeLog';
@@ -18,8 +14,6 @@ if (!admin.apps.length) {
 type Firestore = admin.firestore.Firestore;
 
 export const DELETE_ROLE_IDS: readonly string[] = STRICT_SUPER_ADMIN_ROLE_IDS;
-
-export { OPERATOR_ORG_ID };
 
 export const MAX_BLOCKERS_REPORTED = 50;
 

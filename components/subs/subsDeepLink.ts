@@ -28,8 +28,3 @@ export function parseSubsDeepLink(pathname: string): SubsDeepLink | null {
   if (boardId === null || !isUsableId(boardId)) return null;
   return { shareId, boardId };
 }
-
-export function subsDeepLinkPath(shareId: string, boardId?: string): string {
-  const base = `/subs/s/${encodeURIComponent(shareId)}`;
-  return boardId ? `${base}/${encodeURIComponent(boardId)}` : base;
-}

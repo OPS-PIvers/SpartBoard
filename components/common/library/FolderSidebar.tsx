@@ -795,5 +795,3 @@ const GENERIC_ITEM_NOUN = { one: 'item', many: 'items' };
 
 const NEW_FOLDER_INPUT_CLASS =
   'w-full px-2 py-1.5 text-sm rounded-lg border border-brand-blue-primary/40 bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
-
-export default FolderSidebar;

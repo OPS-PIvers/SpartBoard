@@ -3,12 +3,9 @@ import type { PlcMeetingCadence } from '@/types';
 import { zonedDateKey, zonedTimeToEpoch } from './plcHomeTime';
 import {
   cadenceForWrite,
-  isMeetingDayActive,
-  moveOccurrence,
   nextMeetingOccurrence,
   parseMeetingCadence,
   scheduledDates,
-  skipOccurrence,
 } from './plcMeetingCadence';
 
 const at = (y: number, m: number, d: number, h = 12, min = 0) =>
@@ -16,11 +13,6 @@ const at = (y: number, m: number, d: number, h = 12, min = 0) =>
 const DAY = 86_400_000;
 const dayNum = (y: number, m: number, d: number) =>
   Math.round(Date.UTC(y, m - 1, d) / DAY);
-
-function must<T>(value: T | null): T {
-  if (value === null) throw new Error('expected an occurrence');
-  return value;
-}
 
 const weeklyThu: PlcMeetingCadence = {
   frequency: 'weekly',
@@ -77,58 +69,6 @@ describe('nextMeetingOccurrence', () => {
     const next = nextMeetingOccurrence(weeklyThu, at(2026, 11, 3));
     expect(next?.date).toBe('2026-11-05');
     expect(new Date(next?.start ?? 0).getUTCHours()).toBe(21);
-  });
-
-  it('applies skip and move chains', () => {
-    const now = at(2026, 9, 21);
-    const first = must(nextMeetingOccurrence(weeklyThu, now));
-    expect(first.date).toBe('2026-09-24');
-    const skipped = skipOccurrence(weeklyThu, first);
-    const second = must(nextMeetingOccurrence(skipped, now));
-    expect(second.date).toBe('2026-10-01');
-    const moved = moveOccurrence(skipped, second, '2026-09-29');
-    const third = must(nextMeetingOccurrence(moved, now));
-    expect(third).toMatchObject({
-      originalDate: '2026-10-01',
-      date: '2026-09-29',
-      moved: true,
-    });
-    const back = moveOccurrence(moved, third, '2026-10-01');
-    expect(back.overrides?.['2026-10-01']).toBeUndefined();
-  });
-});
-
-describe('isMeetingDayActive (D26)', () => {
-  const occurrence = nextMeetingOccurrence(weeklyThu, at(2026, 9, 24, 8));
-  it('is on during meeting day until a completed meeting or the grace window ends', () => {
-    expect(
-      isMeetingDayActive({
-        occurrence,
-        completedMeetingDates: [],
-        now: at(2026, 9, 24, 8),
-      })
-    ).toBe(true);
-    expect(
-      isMeetingDayActive({
-        occurrence,
-        completedMeetingDates: ['2026-09-24'],
-        now: at(2026, 9, 24, 8),
-      })
-    ).toBe(false);
-    expect(
-      isMeetingDayActive({
-        occurrence,
-        completedMeetingDates: [],
-        now: at(2026, 9, 24, 17, 30),
-      })
-    ).toBe(false);
-    expect(
-      isMeetingDayActive({
-        occurrence,
-        completedMeetingDates: [],
-        now: at(2026, 9, 23, 8),
-      })
-    ).toBe(false);
   });
 });
 

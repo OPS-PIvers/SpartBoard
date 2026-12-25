@@ -1,4 +1,4 @@
-import type { QuizPublicQuestion, QuizQuestion, QuizStimulus } from '@/types';
+import type { QuizQuestion, QuizStimulus } from '@/types';
 import { blankTypeOf, dropdownChoices, wordBankWords } from './quizBlankTypes';
 import { printsBlankBubbles, seededRandom } from './paperSheetPlan';
 import type { PaperTestStimulus } from './paperTestStimuli';
@@ -56,24 +56,6 @@ export function paperBlankBanks(
   if (type === 'dropdown') return banksOf(dropdownChoices(q), null, words);
   if (type === 'drag')
     return banksOf(null, steadyShuffle(wordBankWords(q)), words);
-  return [];
-}
-
-export function publicPaperBlankBanks(
-  q: Pick<
-    QuizPublicQuestion,
-    'type' | 'blankType' | 'blankChoices' | 'wordBank'
-  >,
-  words: PaperPrintWords
-): PaperBlankBank[] {
-  if (q.type !== 'FIB') return [];
-  if (q.blankType === 'dropdown')
-    return banksOf(
-      (q.blankChoices ?? []).map((b) => b.choices ?? []),
-      null,
-      words
-    );
-  if (q.blankType === 'drag') return banksOf(null, q.wordBank ?? [], words);
   return [];
 }
 
