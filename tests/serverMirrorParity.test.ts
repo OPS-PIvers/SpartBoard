@@ -371,6 +371,30 @@ describe('quiz modification levels', () => {
   });
 });
 
+const RESCORE_SOURCE = 'utils/rubricRescore.ts';
+const RESCORE_FILE = resolve(
+  process.cwd(),
+  'functions/src/rubricRescore.gen.ts'
+);
+
+describe('rubric rescore', () => {
+  it('functions copy matches utils/rubricRescore.ts (UPDATE_RUBRIC_RESCORE_COPY=1 rewrites it)', async () => {
+    const text = [
+      '// Generated from utils/rubricRescore.ts by tests/serverMirrorParity.test.ts; rerun it with UPDATE_RUBRIC_RESCORE_COPY=1.',
+      readFileSync(resolve(process.cwd(), RESCORE_SOURCE), 'utf8'),
+    ].join('\n');
+    if (process.env.UPDATE_RUBRIC_RESCORE_COPY) {
+      await writeGenerated(RESCORE_FILE, text);
+      return;
+    }
+    const config = await resolveConfig(RESCORE_FILE);
+    expect(readFileSync(RESCORE_FILE, 'utf8')).toBe(
+      await format(text, { ...config, filepath: RESCORE_FILE })
+    );
+    expect(readFileSync(RESCORE_FILE, 'utf8')).not.toMatch(/^import /m);
+  });
+});
+
 describe('web tour locator css', () => {
   it('allows the same selectors on both sides', () => {
     for (const css of [

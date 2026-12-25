@@ -197,6 +197,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'rubric-score-scaling': 'full',
   'writing-peer-review': 'full',
   'writing-student-results': 'full',
+  'writing-rubric-edit': 'full',
   'focus-sessions': 'full',
   'input-signals': 'full',
   'managed-profile-check': 'full',

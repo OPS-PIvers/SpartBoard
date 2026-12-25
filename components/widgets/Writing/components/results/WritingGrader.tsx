@@ -1,6 +1,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import type {
+  Rubric,
   WritingAssignmentSession,
   WritingDraft,
   WritingPeerMark,
@@ -58,6 +59,7 @@ export interface WritingGraderProps {
   onSaveFeedback: (
     input: SaveWritingFeedbackInput
   ) => Promise<{ counts: boolean }>;
+  onSaveRubric?: (rubric: Rubric) => Promise<void>;
   onReturn: (
     studentUid: string,
     revise: boolean,
@@ -84,6 +86,7 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
   teacherUid,
   rubricExamples,
   onSaveFeedback,
+  onSaveRubric,
   onReturn,
   onClose,
   recordFixture,
@@ -283,6 +286,7 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
       teacherUid={teacherUid}
       onSaveGrade={save}
       onClearGrade={(uid, draftId) => save(uid, draftId, null)}
+      onSaveRubric={onSaveRubric}
       workIdFor={(uid, questionId) => draftFor(uid, questionId)?.id}
       graderMode="student"
       initialTarget={initialTarget}

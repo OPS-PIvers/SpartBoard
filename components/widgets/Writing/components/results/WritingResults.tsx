@@ -4,6 +4,7 @@ import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import {
   returnWriting,
   saveWritingFeedback,
+  saveWritingSessionRubric,
   setWritingResults,
   useWritingAllDrafts,
   useWritingRecord,
@@ -22,6 +23,15 @@ import { WritingResultsView } from './WritingResultsView';
 import { WritingGrader } from './WritingGrader';
 import { lastFirst } from '@/utils/studentName';
 import { useDashboard } from '@/context/useDashboard';
+import { useDialog } from '@/context/useDialog';
+import type { Rubric } from '@/types';
+import {
+  RUBRIC_SCORES_FAILED,
+  RubricSaveCancelled,
+  rubricConversionChanged,
+} from '@/utils/rubricPoints';
+import { writingRescoreCount } from '@/utils/writingRubricEdit';
+import { confirmRubricRecalculate } from '@/components/widgets/QuizWidget/components/rubricRecalculateConfirm';
 import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 
 export const WritingResults: React.FC<{
@@ -41,6 +51,7 @@ export const WritingResults: React.FC<{
 }) => {
   const { user, orgId, canAccessFeature } = useAuth();
   const { addToast } = useDashboard();
+  const { showConfirm } = useDialog();
   const record = useWritingRecord(user?.uid, sessionId);
   const { session, responses, loading, error } = useWritingResults(sessionId);
   const classIds = session?.classIds ?? record?.classIds ?? null;
@@ -146,6 +157,32 @@ export const WritingResults: React.FC<{
     [perStudent, sessionId]
   );
 
+  const rubricBefore =
+    sessionGrading.mode === 'rubric' &&
+    canAccessFeature('writing-rubric-edit') &&
+    !!user?.uid &&
+    user.uid === session?.teacherUid
+      ? sessionGrading.rubricSnapshot
+      : null;
+  const saveRubric = rubricBefore
+    ? async (rubric: Rubric) => {
+        if (
+          rubricConversionChanged(rubricBefore, rubric) &&
+          !(await confirmRubricRecalculate(
+            showConfirm,
+            writingRescoreCount(rubricBefore, rubric, drafts.byStudent)
+          ))
+        )
+          throw new RubricSaveCancelled();
+        const { scoresFailed } = await saveWritingSessionRubric(
+          sessionId,
+          rubric
+        );
+        if (scoresFailed > 0) throw new Error(RUBRIC_SCORES_FAILED);
+        addToast('Rubric saved.', 'success');
+      }
+    : undefined;
+
   return (
     <>
       <WritingResultsView
@@ -196,6 +233,7 @@ export const WritingResults: React.FC<{
           teacherUid={user?.uid ?? ''}
           rubricExamples={record?.rubricExamples}
           onSaveFeedback={saveWritingFeedback}
+          onSaveRubric={saveRubric}
           onReturn={(studentUid, revise, studentCanViewRecord) =>
             returnWriting(
               {

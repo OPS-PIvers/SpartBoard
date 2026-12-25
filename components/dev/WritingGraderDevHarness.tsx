@@ -671,6 +671,11 @@ export const WritingGraderDevHarness: React.FC<{
                 draftsByStudent={draftsByStudent}
                 teacherUid="t"
                 onSaveFeedback={() => Promise.resolve({ counts: true })}
+                onSaveRubric={
+                  params.get('rubricEdit') === '1'
+                    ? () => Promise.resolve()
+                    : undefined
+                }
                 onReturn={() => Promise.resolve()}
                 onClose={noop}
                 recordFixture={() => RECORD}
