@@ -5489,3 +5489,15 @@ rather than "no data") is also still open.
     - The `SupportsEditor` title rule differs between the Add button and the implicit save.
     - `generateWithAI` has no refund if the config read fails.
   - Not re-reviewed: #7203. It is unchanged at ecb75858 and still waits on the release-order decision (PT-388, PT-386).
+
+## 2026-12-25
+- PRs reviewed: #8224 Professional Learning: the minimum time does nothing, #8225 Rubric table Edit in the Writing grader, #8226 AB-752: matching in flashcard tests, #8227 AB-754: live video runs from Assign and sub launches. #7203 (Lunch Count mirror, release 2 of 2) was checked but not re-reviewed.
+- Comments processed: 10 claude[bot] notes. 0 fixed by this run. 3 were already fixed by later commits on their branches (#8224 last Part saved, #8224 waiting-panel spinner gone, #8227 key check on `open`). 7 are explained in the review bodies. There are no unresolved inline threads.
+- Fixes pushed: none.
+- Reviews posted: 4
+  - Ready: #8226.
+  - Ready with minor notes: #8224, #8225 and #8227.
+    - #8224: `ModuleView` now calls `plProgressV1` on every open of a published module, including modules with no minimum time.
+    - #8225: `writing-rubric-edit` is checked only on the client. The callable still needs the session owner. Paul decides whether to gate it on the server too.
+    - #8227: on the Library page, Back leaves a live run open with no way to reopen it there, and the Assigned list leaves teacher-paced runs out. This needs a product decision.
+  - Not re-reviewed: #7203. It is unchanged at ecb75858 and still waits on the release-order decision (PT-388, PT-386). `dev-paul` changed `submitLunchReport.ts` on Dec 24 (#8153, #8157), in lines this PR doesn't touch, so it still merges cleanly.
