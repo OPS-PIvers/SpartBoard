@@ -184,6 +184,7 @@ import {
   subShareWarner,
 } from '@/utils/subShareDriveGrants';
 import { wallPostsReader } from '@/utils/subShareWallPosts';
+import { subShareRosterSupports } from '@/utils/subShareRosterSupports';
 import {
   driveQueueReader,
   writeSubShareNamesFile,
@@ -5177,6 +5178,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         hostDisplayName: user.displayName,
         driveGrants: driveGrants.length > 0 ? driveGrants : undefined,
         sharedRosters: subEmails.length > 0 ? input.sharedRosters : [],
+        rosterSupports: subShareRosterSupports(
+          rosters,
+          subEmails.length > 0 ? (input.sharedRosters ?? []) : [],
+          Date.now()
+        ),
         onMiniAppsTooLarge: warnMiniAppsTooLarge,
         names: {
           write: async (id, names) => {
@@ -5232,7 +5238,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       warn.flush();
       return shareId;
     },
-    [user, sharedCollectionApi, driveService, addToast, warnMiniAppsTooLarge]
+    [
+      user,
+      sharedCollectionApi,
+      driveService,
+      addToast,
+      warnMiniAppsTooLarge,
+      rosters,
+    ]
   );
 
   const updateSubstituteCollectionShare = useCallback(
@@ -5274,9 +5287,16 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         ...(input.subEmails !== undefined ? { subEmails } : {}),
         ...(driveGrants.length > 0 ? { driveGrants } : {}),
         ...(clearedEverySub
-          ? { sharedRosters: [] }
+          ? { sharedRosters: [], rosterSupports: null }
           : input.sharedRosters
-            ? { sharedRosters: input.sharedRosters }
+            ? {
+                sharedRosters: input.sharedRosters,
+                rosterSupports: subShareRosterSupports(
+                  rosters,
+                  input.sharedRosters,
+                  Date.now()
+                ),
+              }
             : {}),
         onMiniAppsTooLarge: warnMiniAppsTooLarge,
         names: {
@@ -5327,7 +5347,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       warn.flush();
     },
-    [user, sharedCollectionApi, driveService, addToast, warnMiniAppsTooLarge]
+    [
+      user,
+      sharedCollectionApi,
+      driveService,
+      addToast,
+      warnMiniAppsTooLarge,
+      rosters,
+    ]
   );
 
   const extendSubstituteCollectionShare = useCallback(

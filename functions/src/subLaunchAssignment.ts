@@ -1776,6 +1776,7 @@ export async function handleLaunchSubAssignment(
     await deps.carryQuizSupports(db, {
       hostUid,
       sessionId,
+      shareId,
       classIds: targeting.classIds,
       rosterIds: pickedRosters,
       readAloudAll,
