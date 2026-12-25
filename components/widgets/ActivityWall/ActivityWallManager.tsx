@@ -39,6 +39,7 @@ import {
   wallOpenAction,
   wallSubtitle,
 } from './wallLibraryShared';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 const SORT_OPTIONS: LibrarySortOption[] = [
@@ -317,7 +318,6 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
 
   const folderSidebarSlot = uid ? (
     <FolderSidebar
-      widget="activity_wall"
       folders={folderState.folders}
       loading={folderState.loading}
       error={folderState.error}
@@ -399,34 +399,37 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
       }
     >
       {loading ? (
-        <div
-          className="flex items-center justify-center text-brand-blue-primary"
-          style={{ height: 'min(160px, 40cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            label="Loading walls"
-            style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-          />
-        </div>
+        <LibraryListLoading>
+          <div
+            className="flex items-center justify-center text-brand-blue-primary"
+            style={{ height: 'min(160px, 40cqmin)' }}
+          >
+            <Spinner
+              size="ml"
+              label="Loading walls"
+              style={{
+                width: 'min(24px, 6cqmin)',
+                height: 'min(24px, 6cqmin)',
+              }}
+            />
+          </div>
+        </LibraryListLoading>
       ) : (
         <div className="flex flex-col">
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={exitSelection}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-                anchors={{
-                  move: tourAttr('activity-wall.bulk-move'),
-                  delete: tourAttr('activity-wall.bulk-delete'),
-                  clear: tourAttr('activity-wall.bulk-clear'),
-                }}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={exitSelection}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+              anchors={{
+                move: tourAttr('activity-wall.bulk-move'),
+                delete: tourAttr('activity-wall.bulk-delete'),
+                clear: tourAttr('activity-wall.bulk-clear'),
+              }}
+            />
           )}
           <LibraryGrid<ActivityWallLibraryEntry>
             items={reorder.orderedItems}

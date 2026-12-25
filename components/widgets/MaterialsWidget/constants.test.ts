@@ -7,7 +7,6 @@ import {
 } from '@/utils/lucideIconMap';
 import {
   BUILT_IN_MATERIALS,
-  MATERIAL_ICON_FALLBACK,
   MATERIAL_ICON_OPTIONS,
   TEACHER_MATERIAL_ID_PREFIX,
   buildMaterialSnapshots,
@@ -55,7 +54,7 @@ describe('MaterialsWidget constants', () => {
     const fallbackResolved = resolveMaterialDefinition({
       id: 'fallback',
       label: 'Fallback',
-      icon: MATERIAL_ICON_FALLBACK,
+      icon: 'Package',
       color: '#2563eb',
     });
 

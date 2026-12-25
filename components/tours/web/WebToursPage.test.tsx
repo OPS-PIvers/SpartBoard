@@ -2,6 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GuidedLearningSet } from '@/types';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { WebToursPage } from './WebToursPage';
 
 type Published = { set: unknown; publishedAt: number };
@@ -600,5 +601,70 @@ describe('WebToursPage', () => {
     render(<WebToursPage />);
     expect(h.load).not.toHaveBeenCalled();
     expect(window.location.search).toBe('');
+  });
+});
+
+describe('WebToursPage in the page frame', () => {
+  const renderFramed = () =>
+    render(
+      <AuthContext.Provider
+        value={
+          {
+            user: { uid: 'u1', email: 'admin@example.com' },
+            isAdmin: true,
+            canAccessFeature: (id: string) => id === 'page-frame',
+          } as unknown as AuthContextType
+        }
+      >
+        <WebToursPage />
+      </AuthContext.Provider>
+    );
+
+  beforeEach(() => {
+    h.onDrafts = null;
+    h.onDraftsError = null;
+    h.create.mockReset();
+    h.published = new Map();
+    fresh.articles = null;
+    window.history.replaceState(null, '', '/web-tours');
+    localStorage.clear();
+  });
+
+  it('has a way back and keeps the toolbar in place while tours load', () => {
+    renderFramed();
+    expect(
+      screen.getByRole('button', { name: 'Back to board' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('status', { name: 'Loading web tours' })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Search web tours')).toBeInTheDocument();
+    showDrafts([tour('a', 'Alpha'), tour('b', 'Beta')]);
+    expect(
+      screen.queryByRole('status', { name: 'Loading web tours' })
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search web tours'), {
+      target: { value: 'beta' },
+    });
+    const rows = screen.getAllByTestId('web-tour-row');
+    expect(rows.filter((r) => !r.hidden)).toHaveLength(1);
+  });
+
+  it('drops the search and filters when there are no tours', () => {
+    renderFramed();
+    showDrafts([]);
+    expect(screen.getByText('No web tours yet')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Search web tours')).not.toBeInTheDocument();
+  });
+
+  it('says so when the list fails and still offers New web tour', async () => {
+    h.create.mockResolvedValue(tour('new', ''));
+    renderFramed();
+    act(() => h.onDraftsError?.());
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Web tours couldn't load."
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'New web tour' }));
+    expect(await screen.findByTestId('editor')).toHaveTextContent('new');
   });
 });

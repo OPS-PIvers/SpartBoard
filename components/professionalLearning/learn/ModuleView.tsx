@@ -845,6 +845,7 @@ export const ModuleParts: React.FC<
   return (
     <div
       data-module-player="rail"
+      data-page-bleed="rail"
       className="flex min-h-full flex-1 flex-col md:flex-row"
     >
       <PageNavRail

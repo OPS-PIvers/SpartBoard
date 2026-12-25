@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  parseDateKey,
-  schoolYearStart,
-  zonedDateKey,
-  zonedParts,
-  zonedTimeToEpoch,
-} from './plcHomeTime';
+import { parseDateKey, zonedParts, zonedTimeToEpoch } from './plcHomeTime';
 
 describe('plcHomeTime', () => {
   it('round-trips Chicago wall-clock times across both DST seasons', () => {
@@ -25,16 +19,6 @@ describe('plcHomeTime', () => {
     }
     expect(new Date(zonedTimeToEpoch(2026, 1, 15, 12)).getUTCHours()).toBe(18);
     expect(new Date(zonedTimeToEpoch(2026, 7, 15, 12)).getUTCHours()).toBe(17);
-  });
-
-  it('starts the school year on Aug 1 in Chicago', () => {
-    const fall = zonedTimeToEpoch(2026, 10, 1);
-    const spring = zonedTimeToEpoch(2027, 3, 1);
-    expect(zonedDateKey(schoolYearStart(fall))).toBe('2026-08-01');
-    expect(zonedDateKey(schoolYearStart(spring))).toBe('2026-08-01');
-    expect(
-      zonedDateKey(schoolYearStart(zonedTimeToEpoch(2026, 7, 31, 23)))
-    ).toBe('2025-08-01');
   });
 
   it('parseDateKey rejects dates that do not exist on the calendar', () => {

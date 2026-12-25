@@ -21,7 +21,7 @@ vi.mock('./quizMediaArchive', () => ({
   QUIZ_MEDIA_ARCHIVE_SECRETS: [],
 }));
 vi.mock('firebase-functions/v2/scheduler', () => ({
-  onSchedule: (_opts: unknown, handler: unknown) => handler,
+  onSchedule: (options: object, run: unknown) => ({ ...options, run }),
 }));
 vi.mock('firebase-functions/v2/firestore', () => ({
   onDocumentCreated: (_opts: unknown, handler: unknown) => handler,
@@ -33,14 +33,17 @@ vi.mock('firebase-functions/v2/https', () => ({
 
 import {
   AWAITING_DRIVE_HOLD_MS,
+  FAILED_RETRY_DELAY_MS,
   JOB_QUERY_LIMIT,
   MAX_CROPS_PER_RUN,
   MAX_OBJECTS_PER_OWNER_PER_RUN,
+  QUEUED_STUCK_MS,
   buildExpiryWarningEmail,
   parseCropPath,
   parsePagePath,
   runPaperCropSweep,
   runPaperJobSweep,
+  sweepPaperTranscriptionJobs,
   type CropSweepDeps,
   type ListedCrop,
 } from './paperTranscriptionSweep';
@@ -212,6 +215,67 @@ describe('runPaperJobSweep', () => {
     expect(fresh.has(`${JOBS}/scan1_3_1_1`)).toBe(true);
     expect(fresh.has(`${JOBS}/scan1_3_2_1`)).toBe(false);
   });
+});
+
+describe('sweepPaperTranscriptionJobs every 5 minutes', () => {
+  const sweepAt = (stub: ReturnType<typeof base>, nowMs: number) =>
+    runPaperJobSweep({
+      db: stub.db as unknown as Firestore,
+      now: () => nowMs,
+      isAdmin: () => Promise.resolve(false),
+    });
+
+  it('runs often enough to reuse a warm container, one at a time', () => {
+    expect(sweepPaperTranscriptionJobs).toMatchObject({
+      schedule: 'every 5 minutes',
+      maxInstances: 1,
+    });
+  });
+
+  it('leaves a job queued or failed under 30 minutes ago alone', async () => {
+    const s = base({
+      [`${JOBS}/scan1_3_1_0`]: job({ createdAt: NOW }),
+      [`${JOBS}/scan1_3_2_0`]: job({
+        page: 2,
+        status: 'failed',
+        updatedAt: NOW,
+      }),
+    });
+    expect(QUEUED_STUCK_MS).toBe(30 * 60 * 1000);
+    expect(FAILED_RETRY_DELAY_MS).toBe(30 * 60 * 1000);
+    for (let minutes = 5; minutes <= 30; minutes += 5) {
+      expect(await sweepAt(s, NOW + minutes * 60 * 1000)).toMatchObject({
+        stuckQueued: 0,
+        failed: 0,
+        requeued: 0,
+      });
+    }
+    expect(await sweepAt(s, NOW + 35 * 60 * 1000)).toMatchObject({
+      stuckQueued: 1,
+      failed: 1,
+      requeued: 2,
+    });
+  });
+
+  it.each(['queued', 'failed', 'running'])(
+    're-queues a %s job once across two back-to-back sweeps',
+    async (status) => {
+      const s = base({
+        [`${JOBS}/scan1_3_1_0`]: job({
+          status,
+          createdAt: NOW - 60 * 60 * 1000,
+          updatedAt: NOW - 60 * 60 * 1000,
+          ...(status === 'running' ? { leaseUntil: NOW - 1 } : {}),
+        }),
+      });
+      expect(await sweepAt(s, NOW)).toMatchObject({ requeued: 1 });
+      expect(await sweepAt(s, NOW + 5 * 60 * 1000)).toMatchObject({
+        requeued: 0,
+      });
+      expect(s.has(`${JOBS}/scan1_3_1_1`)).toBe(true);
+      expect(s.has(`${JOBS}/scan1_3_1_2`)).toBe(false);
+    }
+  );
 });
 
 describe('runPaperJobSweep backlog', () => {

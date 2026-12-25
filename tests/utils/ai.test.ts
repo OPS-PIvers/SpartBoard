@@ -13,7 +13,6 @@ import {
   generatePoll,
   generateQuiz,
   generateVideoActivity,
-  transcribeVideoWithGemini,
   generateGuidedLearning,
   recommendVideoForActivity,
 } from '@/utils/ai';
@@ -525,14 +524,6 @@ describe('video activity callables', () => {
   it('maps deadline-exceeded to the friendly video activity error', async () => {
     await expect(
       generateVideoActivity('https://youtube.com/watch?v=timeout', { MC: 3 })
-    ).rejects.toThrow('This video took too long. Try one under 15 minutes.');
-  });
-
-  it('maps deadline-exceeded to the friendly transcription error', async () => {
-    await expect(
-      transcribeVideoWithGemini('https://youtube.com/watch?v=timeout', {
-        MC: 3,
-      })
     ).rejects.toThrow('This video took too long. Try one under 15 minutes.');
   });
 

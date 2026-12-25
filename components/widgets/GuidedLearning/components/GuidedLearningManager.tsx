@@ -91,6 +91,7 @@ import { pickedStudents } from '@/utils/assignedStudents';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
 import { ExcludedStudentCount } from '@/components/common/library/ExcludedStudentCount';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 interface LibraryEntry {
@@ -1189,15 +1190,20 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const renderLibraryTab = () => {
     if (loading || buildingLoading) {
       return (
-        <div
-          className="flex items-center justify-center text-slate-500"
-          style={{ height: 'min(160px, 40cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          />
-        </div>
+        <LibraryListLoading>
+          <div
+            className="flex items-center justify-center text-slate-500"
+            style={{ height: 'min(160px, 40cqmin)' }}
+          >
+            <Spinner
+              size="ml"
+              style={{
+                width: 'min(20px, 5cqmin)',
+                height: 'min(20px, 5cqmin)',
+              }}
+            />
+          </div>
+        </LibraryListLoading>
       );
     }
 
@@ -1220,19 +1226,17 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           )}
 
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={() => {
-                  selection.clear();
-                  setSelectionMode(false);
-                }}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={() => {
+                selection.clear();
+                setSelectionMode(false);
+              }}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+            />
           )}
 
           <LibraryGrid<LibraryEntry>
@@ -1270,11 +1274,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
 
   const renderAssignedTab = () => (
     <RunAssignedTab<GuidedLearningAssignment>
-      split={
-        pageOn
-          ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
-          : undefined
-      }
+      page={pageOn}
       makeUp={
         pageOn
           ? {
@@ -1401,7 +1401,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="guided_learning"
         folders={sourceFolders.folders}
         loading={folderState.loading}
         error={folderState.error}

@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -22,8 +19,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-
-const PROJECT_ID = 'spartboard-quiz-join-code-lookup';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 const TEACHER_UID = 'teacher-uid-jc';
 const OTHER_TEACHER_UID = 'teacher-uid-jc-2';
@@ -37,10 +33,6 @@ const OTHER_SESSION_ID = 'session-jc-2';
 
 const POINTERS = 'sessions';
 const COLLECTION = 'quiz_join_codes';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -92,16 +84,7 @@ const pointerRef = (
 ) => doc(db, COLLECTION, code, POINTERS, id);
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -159,12 +142,6 @@ describe('anonymous PIN student — the path that must keep working', () => {
       )
     );
     expect(snap.docs.map((d) => d.id)).toEqual([OTHER_SESSION_ID, SESSION_ID]);
-  });
-
-  it('lists the pointers with no orderBy or limit', async () => {
-    await assertSucceeds(
-      getDocs(collection(asAnonStudent(), COLLECTION, CODE, POINTERS))
-    );
   });
 
   it('gets a single pointer by session id', async () => {

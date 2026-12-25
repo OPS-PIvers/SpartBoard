@@ -15,7 +15,7 @@ import {
   TalkingToolGlobalConfig,
   ToolMetadata,
 } from '@/types';
-import { Trash2, AppWindow } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { ExpectationsConfigurationPanel } from './ExpectationsConfigurationPanel';
 import { ScheduleConfigurationPanel } from './ScheduleConfigurationPanel';
 import { ClockConfigurationPanel } from './ClockConfigurationPanel';
@@ -677,18 +677,6 @@ export const FeatureConfigurationPanel: React.FC<
               })
             }
           />
-        </div>
-      )}
-
-      {tool.type === 'miniApp' && (
-        <div className="text-center py-8 bg-slate-50 rounded-2xl border border-slate-200">
-          <AppWindow className="w-10 h-10 text-violet-400 mx-auto mb-3 opacity-50" />
-          <p className="text-sm font-bold text-slate-600 mb-1">
-            Global Mini App Library
-          </p>
-          <p className="text-xxs text-slate-500 max-w-[200px] mx-auto">
-            Managed in the Library.
-          </p>
         </div>
       )}
 

@@ -347,12 +347,6 @@ describe('VideoActivityLivePlayer open question', () => {
     expect(screen.queryByRole('button', { name: /answer$/ })).toBeNull();
   });
 
-  it('reveals with the key so students can see it', () => {
-    renderPlayer(openSession(), responses);
-    fireEvent.click(screen.getByRole('button', { name: 'Reveal answer' }));
-    expect(controls.revealAnswer).toHaveBeenCalledWith(true, 'A');
-  });
-
   it('ends the live state before the finalize path', async () => {
     const { onEnd } = renderPlayer(openSession(), responses);
     fireEvent.click(screen.getByRole('button', { name: 'End' }));

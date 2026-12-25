@@ -3,7 +3,6 @@ import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
 import {
   needsKeyUpgrade,
-  openRefreshToken,
   RefreshTokenKeyUnavailableError,
   refreshTokenKeyring,
   sealRefreshToken,
@@ -12,6 +11,7 @@ import {
 import axios from 'axios';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
+import { decryptStoredRefreshToken } from './decryptStoredRefreshToken';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -71,38 +71,6 @@ function encryptRefreshToken(plaintext: string): SealedSpotifyToken {
     encryptedRefreshToken: sealed.ciphertext as Ciphertext,
     keyVersion: sealed.keyVersion,
   };
-}
-
-function decryptRefreshToken(stored: SealedSpotifyToken): string {
-  let decrypted: string;
-  try {
-    decrypted = openRefreshToken(
-      SPOTIFY_REFRESH_TOKEN_KEYRING,
-      stored.encryptedRefreshToken,
-      stored.keyVersion
-    );
-  } catch (err) {
-    if (err instanceof RefreshTokenKeyUnavailableError) throw err;
-    console.error('[decryptRefreshToken] decrypt threw', safeErr(err));
-    throw new HttpsError(
-      'internal',
-      'Failed to decrypt stored Spotify refresh token. The encryption key may have rotated.'
-    );
-  }
-  // eslint-disable-next-line no-control-regex
-  const hasControlChars = /[\x00-\x08\x0e-\x1f\x7f]/.test(decrypted);
-  if (!decrypted || hasControlChars) {
-    console.error('[decryptRefreshToken] decrypt returned bad data', {
-      empty: !decrypted,
-      hasControlChars,
-      length: decrypted.length,
-    });
-    throw new HttpsError(
-      'internal',
-      'Failed to decrypt stored Spotify refresh token. The encryption key may have rotated.'
-    );
-  }
-  return decrypted;
 }
 
 function requireAuthUid(authUid: string | undefined): string {
@@ -308,7 +276,11 @@ export const refreshSpotifyAccessToken = onCall(
 
     let refreshToken: string;
     try {
-      refreshToken = decryptRefreshToken(stored);
+      refreshToken = decryptStoredRefreshToken(
+        SPOTIFY_REFRESH_TOKEN_KEYRING,
+        stored,
+        'Spotify refresh token'
+      );
     } catch (err) {
       if (err instanceof RefreshTokenKeyUnavailableError) {
         logWarn('refreshSpotifyAccessToken.keyUnavailable', err, {

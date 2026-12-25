@@ -21,7 +21,6 @@ const renderTeams = (ctx: CustomRenderCtx) =>
     },
     React.createElement(ScoreboardSettings, {
       widget: ctx.widget,
-      showLayout: false,
     })
   );
 

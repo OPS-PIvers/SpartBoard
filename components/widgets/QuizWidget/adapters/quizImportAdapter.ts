@@ -29,7 +29,6 @@ import {
 } from '@/utils/quizDocumentImport/versionPlan';
 import { QuizDocumentReview } from '../components/QuizDocumentReview';
 import { QuizVersionReview } from '../components/QuizVersionReview';
-import { QuizDriveService } from '@/utils/quizDriveService';
 import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import { flagMissingKeys, missingKeyNumbers } from '@/utils/quizNeedsKey';
 
@@ -529,8 +528,4 @@ export function createQuizImportAdapter(
       });
     },
   };
-}
-
-export function getQuizTemplateTSV(): string {
-  return QuizDriveService.getQuizTemplateTSV();
 }

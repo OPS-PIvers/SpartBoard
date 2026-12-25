@@ -7,6 +7,7 @@ import {
   type AggregatePerTeacher,
   type QuestionTargetSnapshot,
 } from './plcAssessmentMath';
+import { finiteOrNull } from './utils/guards';
 
 export interface FlashcardCheckCard {
   id: string;
@@ -42,8 +43,6 @@ export interface FlashcardAggregateInput {
 }
 
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
-const finite = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null;
 
 export function parseFlashcardCheckCards(raw: unknown): FlashcardCheckCard[] {
   if (!Array.isArray(raw)) return [];
@@ -58,7 +57,7 @@ export function parseFlashcardCheckCards(raw: unknown): FlashcardCheckCard[] {
 export function parseSubmittedFlashcardCheck(
   raw: Record<string, unknown> | undefined
 ): SubmittedFlashcardCheck | null {
-  if (!raw || finite(raw.submittedAt) === null) return null;
+  if (!raw || finiteOrNull(raw.submittedAt) === null) return null;
   const accepted = new Set(
     Array.isArray(raw.flags)
       ? raw.flags.flatMap((f: unknown) => {
@@ -81,8 +80,8 @@ export function parseSubmittedFlashcardCheck(
     : [];
   return {
     classId: asString(raw.classId) || undefined,
-    score: finite(raw.score),
-    total: finite(raw.total),
+    score: finiteOrNull(raw.score),
+    total: finiteOrNull(raw.total),
     answerLog,
   };
 }

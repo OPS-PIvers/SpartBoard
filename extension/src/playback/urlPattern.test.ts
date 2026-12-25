@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesUrlPattern, startUrlFromPattern } from './urlPattern';
+import { matchesUrlPattern } from './urlPattern';
 
 describe('matchesUrlPattern', () => {
   it('matches origin and path, ignoring a trailing slash and unlisted query keys', () => {
@@ -73,16 +73,5 @@ describe('matchesUrlPattern', () => {
   it('returns false for garbage', () => {
     expect(matchesUrlPattern('not a url', 'https://a.example/')).toBe(false);
     expect(matchesUrlPattern('https://a.example/', 'nope')).toBe(false);
-  });
-});
-
-describe('startUrlFromPattern', () => {
-  it('opens only a concrete https address', () => {
-    expect(startUrlFromPattern('https://a.example/x')).toBe(
-      'https://a.example/x'
-    );
-    expect(startUrlFromPattern('https://a.example/*/x')).toBeNull();
-    expect(startUrlFromPattern('javascript:alert(1)')).toBeNull();
-    expect(startUrlFromPattern('http://a.example/')).toBeNull();
   });
 });

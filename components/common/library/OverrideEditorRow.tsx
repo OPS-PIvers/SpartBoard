@@ -66,7 +66,6 @@ export interface OverrideEditorRowProps {
   extraChips?: string[];
   footer?: React.ReactNode;
   appearance?: 'default' | 'card' | 'row';
-  trailing?: React.ReactNode;
 }
 
 const TIME_MULTIPLIER_OPTIONS: Array<{
@@ -131,7 +130,6 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
   extraChips = [],
   footer,
   appearance = 'default',
-  trailing,
 }) => {
   const card = appearance === 'card';
   const row = appearance === 'row';
@@ -268,10 +266,7 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
       }
     >
       {row ? (
-        <div className="flex items-center gap-1">
-          {header}
-          {trailing}
-        </div>
+        <div className="flex items-center gap-1">{header}</div>
       ) : (
         <button
           type="button"
@@ -898,5 +893,3 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
     </div>
   );
 };
-
-export default OverrideEditorRow;

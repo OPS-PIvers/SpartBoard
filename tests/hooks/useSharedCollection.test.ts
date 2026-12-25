@@ -671,6 +671,48 @@ describe('useSharedCollection', () => {
       expect(existingFileId).toBe('names-file');
     });
 
+    it('stores the class list copies and their grants, not the raw files', async () => {
+      const { result } = renderHook(() => useSharedCollection());
+      const raw = { id: 'r1', name: 'P1', driveFileId: 'raw-1' };
+      const copy = { id: 'r1', name: 'P1', driveFileId: 'copy-1' };
+      const copyGrant = {
+        email: 'sub@orono.k12.mn.us',
+        fileId: 'copy-1',
+        permissionId: 'p1',
+      };
+      const rosterCopies = vi.fn().mockResolvedValue({
+        sharedRosters: [copy],
+        driveGrants: [copyGrant],
+      });
+
+      const shareId = await result.current.shareSubstituteCollection({
+        ...subShareInput([dashboard('b1')]),
+        subEmails: ['sub@orono.k12.mn.us'],
+        sharedRosters: [raw],
+        rosterCopies,
+      });
+
+      const helpers = await getHelpers();
+      const parent = helpers.docs.get(`shared_collections/${shareId}`) as {
+        sharedRosters: unknown[];
+        driveGrants: unknown[];
+      };
+      expect(rosterCopies).toHaveBeenCalledWith(shareId, undefined);
+      expect(parent.sharedRosters).toEqual([copy]);
+      expect(parent.driveGrants).toEqual([copyGrant]);
+
+      await result.current.updateSubstituteShare({
+        shareId,
+        collection: sourceCollection(),
+        boards: [dashboard('b1')],
+        ...tree(),
+        sharedRosters: [raw],
+        rosterCopies,
+      });
+
+      expect(rosterCopies).toHaveBeenLastCalledWith(shareId, [copy]);
+    });
+
     it('leaves the share without a file when the write fails', async () => {
       const { result } = renderHook(() => useSharedCollection());
 

@@ -131,7 +131,6 @@ interface WidgetLibraryProps {
 const SortableLibraryTool = React.memo(
   ({
     tool,
-    isActive,
     isEditMode,
     isHidden = false,
     sortDisabled,
@@ -142,7 +141,6 @@ const SortableLibraryTool = React.memo(
     subLabel,
   }: {
     tool: (typeof TOOLS)[0];
-    isActive: boolean;
     isEditMode: boolean;
     isHidden?: boolean;
     sortDisabled?: boolean;
@@ -183,12 +181,8 @@ const SortableLibraryTool = React.memo(
             onToggle(tool.type);
           }}
           {...tourTypeAttr('library.item', tool.type)}
-          aria-pressed={isActive}
-          className={`w-full flex flex-col items-center gap-2 p-4 rounded-2xl transition-all group active:scale-95 border-2 ${
-            isActive
-              ? 'bg-white/80 border-brand-blue-primary shadow-md'
-              : 'bg-white/20 border-transparent hover:bg-white/30'
-          } ${isHidden ? 'opacity-60' : 'opacity-100'} ${
+          aria-pressed={false}
+          className={`w-full flex flex-col items-center gap-2 p-4 rounded-2xl transition-all group active:scale-95 border-2 bg-white/20 border-transparent hover:bg-white/30 ${isHidden ? 'opacity-60' : 'opacity-100'} ${
             sortDisabled
               ? 'cursor-pointer'
               : isDragging
@@ -203,11 +197,6 @@ const SortableLibraryTool = React.memo(
             {isEditMode && !isHidden && (
               <div className="absolute -top-1 -right-1 bg-emerald-500 text-white rounded-full p-0.5 shadow-xs ring-2 ring-white">
                 <Plus className="w-2.5 h-2.5" />
-              </div>
-            )}
-            {!isEditMode && isActive && (
-              <div className="absolute -top-1 -right-1 bg-green-500 text-white rounded-full p-0.5 shadow-xs">
-                <Plus className="w-2.5 h-2.5 rotate-45" />
               </div>
             )}
           </div>
@@ -862,7 +851,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                       <SortableLibraryTool
                         key={tool.type}
                         tool={tool}
-                        isActive={false}
                         isEditMode={isEditMode}
                         isHidden={hiddenToolsSet.has(tool.type)}
                         sortDisabled={sortDisabled}
@@ -916,7 +904,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                       <SortableLibraryTool
                         key={tool.type}
                         tool={tool}
-                        isActive={false}
                         isEditMode={isEditMode}
                         isHidden
                         sortDisabled
@@ -965,7 +952,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                       <SortableLibraryTool
                         key={tool.type}
                         tool={tool}
-                        isActive={false}
                         isEditMode={false}
                         sortDisabled
                         onToggle={onToggle}

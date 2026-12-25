@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -462,8 +463,15 @@ export const LinkShortenerManager: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="px-5 py-10 flex items-center justify-center text-slate-500">
-            <Spinner size="md" className="mr-2" /> Loading short links…
+          <div className="px-5">
+            <PageSkeleton
+              layout="list"
+              toolbar={false}
+              padded={false}
+              plain
+              rows={5}
+              label="Loading short links…"
+            />
           </div>
         ) : error ? (
           <div className="px-5 py-6 text-sm text-red-600">{error}</div>

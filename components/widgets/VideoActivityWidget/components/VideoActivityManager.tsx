@@ -1,3 +1,4 @@
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -111,6 +112,7 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { VideoActivityLifecycle } from '../videoActivityLifecycle';
 import { VideoActivityAssignedTab } from './VideoActivityAssignedTab';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface VideoActivityAssignExtras {
@@ -399,6 +401,14 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
       secondaryActions={secondaryActions}
       tourIndex={tourIndex}
       tourWidgetType="video-activity"
+      onOpen={assignmentRowOpen(
+        { live: isLiveActive, viewOnly: assignmentIsViewOnly },
+        {
+          monitor:
+            onArchiveMonitor && (() => void onArchiveMonitor(assignment)),
+          results: onArchiveResults && (() => onArchiveResults(assignment)),
+        }
+      )}
     />
   );
 };
@@ -789,23 +799,26 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
 
   if (loading) {
     return (
-      <div
-        className="flex items-center justify-center h-full text-brand-blue-primary"
-        style={{ gap: 'min(8px, 2cqmin)' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-        />
-        <span
-          className="font-medium"
-          style={{
-            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-          }}
+      <LibraryListLoading>
+        <div
+          className="flex items-center justify-center h-full text-brand-blue-primary"
+          style={{ gap: 'min(8px, 2cqmin)' }}
         >
-          Loading activities…
-        </span>
-      </div>
+          <Spinner
+            size="ml"
+            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
+          />
+          <span
+            className="font-medium"
+            style={{
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
+            Loading activities…
+          </span>
+        </div>
+      </LibraryListLoading>
     );
   }
 
@@ -874,16 +887,14 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         )}
 
         {selectionMode && selection.count > 0 && (
-          <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-            <BulkActionBar
-              count={selection.count}
-              onClear={() => selection.clear()}
-              folders={folderState.folders}
-              onMove={handleBulkMove}
-              onDelete={handleBulkDelete}
-              busy={bulkBusy}
-            />
-          </div>
+          <BulkActionBar
+            count={selection.count}
+            onClear={() => selection.clear()}
+            folders={folderState.folders}
+            onMove={handleBulkMove}
+            onDelete={handleBulkDelete}
+            busy={bulkBusy}
+          />
         )}
 
         <LibraryGrid<VideoActivityMetadata>
@@ -1299,7 +1310,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="video_activity"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}
@@ -1383,7 +1393,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       {tab === 'library' && renderLibraryTab()}
       {tab === 'active' && assignedOn && classLifecycle && (
         <VideoActivityAssignedTab
-          split={pageOn}
+          page={pageOn}
           assignments={assignments}
           loading={assignmentsLoading}
           rosters={rosters}

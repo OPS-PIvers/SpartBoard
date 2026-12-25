@@ -31,7 +31,6 @@
   "components/widgets/QuizWidget/components/SharePlcResultsModal.tsx": 1,
   "components/widgets/QuizWidget/components/StimulusManagerPanel.tsx": 1,
   "components/widgets/Scoreboard/components/ScoreboardKeypad.tsx": 1,
-  "components/widgets/Scoreboard/settingsFields.tsx": 1,
   "components/widgets/SpecialistSchedule/settingsFields.tsx": 1,
   "components/widgets/TimeTool/settingsFields.tsx": 1
 }

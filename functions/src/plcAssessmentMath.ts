@@ -12,15 +12,21 @@ import {
   servedLevelOf,
   modifiedPartsFor,
 } from './quizModificationLevels.gen';
-import { notChosenIds, type ChooseSection } from './quizSectionsChosen';
-import { scoreResponseTotal } from './quizResponseTotal';
+import {
+  notChosenIds,
+  notScoredIds,
+  type ChooseSection,
+} from './quizSectionsChosen';
+import { scoreResponseTotal, type QuestionTotal } from './quizResponseTotal';
 import {
   fibExtrasParts,
   fibLenientAccepts,
   type FibExtras,
 } from './quizFibMatch';
+import { isRecord, asString } from './utils/guards';
+import { normalizeAnswerText } from './utils/normalizeAnswerText';
 
-export const AGGREGATE_SCHEMA_VERSION = 9;
+export const AGGREGATE_SCHEMA_VERSION = 11;
 
 export const SCORE_BAND_MINS = [90, 80, 60, 0] as const;
 
@@ -137,6 +143,7 @@ export interface CompletedResponse {
   classId?: string;
   paperAttested?: boolean;
   manualGrades?: Record<string, ManualGrade>;
+  excusedQuestionIds?: string[];
   countedChoices?: Record<string, string[]>;
   responseKey?: string;
   modificationLevel?: unknown;
@@ -161,6 +168,7 @@ export interface SessionInput {
   sections?: ChooseSection[];
   paperWrittenQuestionIds?: string[];
   extraPickScoring?: boolean;
+  unshownQuestionIds?: string[];
 }
 
 export const ANY_LOCALE = '*';
@@ -281,10 +289,6 @@ export interface AggregatePayload {
 
 export const ALIGNMENT_WARNING =
   'Some linked sessions had a different question count and were matched by position; per-question counts may be incomplete.';
-
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : '';
-}
 
 function asFiniteNumber(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -455,9 +459,6 @@ export function parseSyncedQuestion(raw: unknown): GroupQuestion | null {
   };
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
 function syncedCalc(calc: CalcSpec, r: Record<string, unknown>): CalcSpec {
   if (calc.level2Answer) return calc;
   const level2 = modifiedPartsFor(
@@ -506,6 +507,43 @@ export function publicQuestionIds(publicQuestions: unknown[]): string[] {
     .map(parsePublicQuestion)
     .filter((q): q is GroupQuestion => q !== null)
     .map((q) => q.id);
+}
+
+const PACED_MODES = new Set(['teacher', 'auto', 'game']);
+
+export function unshownQuizQuestionIds(
+  session: Record<string, unknown>
+): string[] {
+  if (session.status !== 'ended') return [];
+  if (!PACED_MODES.has(session.sessionMode as string)) return [];
+  if (Array.isArray(session.bankSlots) && session.bankSlots.length > 0)
+    return [];
+  const index = session.currentQuestionIndex;
+  const questions = Array.isArray(session.publicQuestions)
+    ? (session.publicQuestions as unknown[])
+    : [];
+  if (typeof index !== 'number' || !Number.isFinite(index)) return [];
+  if (index >= questions.length - 1) return [];
+  return questions
+    .slice(Math.max(0, Math.floor(index) + 1))
+    .map((q) => {
+      const id = (q as Record<string, unknown> | null)?.id;
+      return typeof id === 'string' ? id : '';
+    })
+    .filter((id) => id.length > 0);
+}
+
+function unreachedQuestionIds(
+  unshown: readonly string[],
+  responses: readonly CompletedResponse[]
+): Set<string> {
+  const out = new Set(unshown);
+  if (out.size === 0) return out;
+  for (const r of responses)
+    for (const a of Array.isArray(r.answers) ? r.answers : [])
+      if (typeof a?.questionId === 'string' && a.unresponded !== 'abandoned')
+        out.delete(a.questionId);
+  return out;
 }
 
 function publicCalcSeeds(publicQuestions: unknown[]): Map<string, string> {
@@ -638,24 +676,63 @@ export function alignSessionQuestions(
 export function selectRepresentativeAnswers(
   answers: RawAnswer[]
 ): Map<string, RawAnswer> {
-  const eligible = answers.filter(
-    (a) =>
-      typeof a.questionId === 'string' &&
-      a.questionId.length > 0 &&
-      a.status !== 'draft' &&
-      (a.unresponded === undefined || a.unresponded === null)
+  return latestEntries(
+    answers.filter(
+      (a) =>
+        a.status !== 'draft' &&
+        (a.unresponded === undefined || a.unresponded === null)
+    )
   );
-  const sorted = [...eligible].sort((a, b) => {
-    const ai = a.takeIndex ?? 0;
-    const bi = b.takeIndex ?? 0;
-    if (ai !== bi) return bi - ai;
-    return (a.answeredAt ?? 0) - (b.answeredAt ?? 0);
-  });
+}
+
+function latestEntries(answers: readonly RawAnswer[]): Map<string, RawAnswer> {
+  const sorted = answers
+    .filter((a) => typeof a.questionId === 'string' && a.questionId.length > 0)
+    .sort((a, b) => {
+      const ai = a.takeIndex ?? 0;
+      const bi = b.takeIndex ?? 0;
+      if (ai !== bi) return bi - ai;
+      return (a.answeredAt ?? 0) - (b.answeredAt ?? 0);
+    });
   const byQuestion = new Map<string, RawAnswer>();
   for (const a of sorted) {
     if (!byQuestion.has(a.questionId)) byQuestion.set(a.questionId, a);
   }
   return byQuestion;
+}
+
+export interface BlankZeroContext {
+  answers: readonly RawAnswer[];
+  notScored: ReadonlySet<string>;
+  excused: ReadonlySet<string>;
+}
+
+export function blankZeroGrades(
+  totals: readonly QuestionTotal[],
+  context: BlankZeroContext
+): Map<string, LocalGrade> {
+  const out = new Map<string, LocalGrade>();
+  if (!context.answers.some((a) => a.unresponded !== 'abandoned')) return out;
+  const latest = latestEntries(context.answers);
+  for (const t of totals) {
+    const id = t.question.id;
+    if (!t.counted || (t.answer && hasSubmittedContent(t.answer.answer)))
+      continue;
+    if (latest.get(id)?.unresponded === 'paper-unclear') continue;
+    if (context.notScored.has(id) || context.excused.has(id)) continue;
+    if (t.state === 'awaiting-grade' || t.state === 'no-key') continue;
+    if (t.question.type === 'free-response') {
+      if (t.grade.state === 'scored') out.set(id, t.grade);
+      continue;
+    }
+    out.set(
+      id,
+      t.grade.state === 'scored'
+        ? t.grade
+        : { ...t.grade, isCorrect: false, pointsEarned: 0 }
+    );
+  }
+  return out;
 }
 
 export type LocalGradeState =
@@ -668,9 +745,6 @@ export interface LocalGrade {
   state: LocalGradeState;
 }
 
-const normalizeAnswer = (s: string): string =>
-  s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');
-
 function multiAnswerParts(value: string): string[] {
   return (value ?? '').split('|').filter((s) => s.trim().length > 0);
 }
@@ -681,17 +755,19 @@ export function scoreMultiAnswerServer(
   studentAnswer: string,
   extraPicks = false
 ): { fraction: number; exact: boolean } {
-  const right = new Set(multiAnswerParts(correctAnswer).map(normalizeAnswer));
+  const right = new Set(
+    multiAnswerParts(correctAnswer).map(normalizeAnswerText)
+  );
   const wrongTotal = new Set(
     incorrectAnswers
-      .map(normalizeAnswer)
+      .map(normalizeAnswerText)
       .filter((s) => s.length > 0 && !right.has(s))
   ).size;
   const given = new Set(
     (studentAnswer ?? '')
       .split('|')
       .filter((s) => s.length > 0)
-      .map(normalizeAnswer)
+      .map(normalizeAnswerText)
   );
   given.delete('');
   let rightPicked = 0;
@@ -770,7 +846,7 @@ export function scoreFibBlanksServer(
   let correct = 0;
   mains.forEach((main, i) => {
     const raw = typed[i] ?? '';
-    const t = normalizeAnswer(raw);
+    const t = normalizeAnswerText(raw);
     if (t === '') return;
     const keys = [main, ...(question.blankAlternates?.[i]?.answers ?? [])];
     const translated = blank(parts.answers, i);
@@ -780,10 +856,10 @@ export function scoreFibBlanksServer(
           raw,
           keys,
           { ...parts, answers: translated, exact },
-          normalizeAnswer
+          normalizeAnswerText
         )
       : [...keys, ...translated, ...exact].some(
-          (a) => a.trim() !== '' && normalizeAnswer(a) === t
+          (a) => a.trim() !== '' && normalizeAnswerText(a) === t
         );
     if (ok) correct++;
   });
@@ -794,11 +870,11 @@ function longestOrderedSubsequenceLength(
   correct: string[],
   given: string[]
 ): number {
-  const correctNorm = correct.map(normalizeAnswer);
+  const correctNorm = correct.map(normalizeAnswerText);
   const used = new Array<boolean>(correct.length).fill(false);
   const seq: number[] = [];
   for (const g of given) {
-    const target = normalizeAnswer(g);
+    const target = normalizeAnswerText(g);
     let chosen = -1;
     for (let i = 0; i < correctNorm.length; i++) {
       if (!used[i] && correctNorm[i] === target) {
@@ -955,8 +1031,8 @@ function gradeOwnAnswer(
       state,
     };
   }
-  const correct = normalizeAnswer(question.correctAnswer);
-  const given = normalizeAnswer(studentAnswer);
+  const correct = normalizeAnswerText(question.correctAnswer);
+  const given = normalizeAnswerText(studentAnswer);
   const partial = question.allowPartialCredit;
   if (
     question.type === 'FIB' &&
@@ -980,11 +1056,11 @@ function gradeOwnAnswer(
   }
   if (question.type === 'MA') {
     const right = new Set(
-      multiAnswerParts(question.correctAnswer).map(normalizeAnswer)
+      multiAnswerParts(question.correctAnswer).map(normalizeAnswerText)
     );
     const score = scoreMultiAnswerServer(
       question.correctAnswer,
-      question.choices.filter((c) => !right.has(normalizeAnswer(c))),
+      question.choices.filter((c) => !right.has(normalizeAnswerText(c))),
       studentAnswer,
       question.extraPickScoring === true
     );
@@ -1000,7 +1076,7 @@ function gradeOwnAnswer(
     const score = scoreCategorize(
       question.correctAnswer,
       studentAnswer,
-      normalizeAnswer
+      normalizeAnswerText
     );
     return {
       isCorrect: score.exact,
@@ -1015,13 +1091,13 @@ function gradeOwnAnswer(
       return sep < 0 ? [p, ''] : [p.slice(0, sep), p.slice(sep + 1)];
     };
     const correctMap = new Map<string, string>();
-    for (const p of correct.split('|').map(normalizeAnswer)) {
+    for (const p of correct.split('|').map(normalizeAnswerText)) {
       const [left, right] = splitPair(p);
       correctMap.set(left, right);
     }
     const seenLefts = new Set<string>();
     let matched = 0;
-    for (const p of given.split('|').map(normalizeAnswer)) {
+    for (const p of given.split('|').map(normalizeAnswerText)) {
       const [left, right] = splitPair(p);
       if (seenLefts.has(left)) continue;
       seenLefts.add(left);
@@ -1051,7 +1127,7 @@ function gradeOwnAnswer(
       ? correctItems.filter(
           (item, i) =>
             i < givenItems.length &&
-            normalizeAnswer(item) === normalizeAnswer(givenItems[i])
+            normalizeAnswerText(item) === normalizeAnswerText(givenItems[i])
         ).length
       : longestOrderedSubsequenceLength(correctItems, givenItems);
     return {
@@ -1072,13 +1148,13 @@ function gradeOwnAnswer(
             studentAnswer,
             [question.correctAnswer, ...(question.alternateAnswers ?? [])],
             extras,
-            normalizeAnswer
+            normalizeAnswerText
           )
         : [
             ...(question.alternateAnswers ?? []),
             ...extras.answers,
             ...extras.exact,
-          ].some((a) => normalizeAnswer(a) === given)));
+          ].some((a) => normalizeAnswerText(a) === given)));
   return {
     isCorrect,
     pointsEarned: isCorrect ? max : 0,
@@ -1307,6 +1383,10 @@ export function computeAssessmentAggregate(
 
     const mappedGroupIds = new Set(alignment.map.values());
     const servedSeeds = publicCalcSeeds(session.publicQuestions);
+    const unshown = unreachedQuestionIds(
+      session.unshownQuestionIds ?? [],
+      completed
+    );
     for (const r of completed) {
       studentCount++;
       teacher.studentCount++;
@@ -1323,7 +1403,15 @@ export function computeAssessmentAggregate(
         r.servedQuestionIds,
         r.countedChoices
       );
-      const servedSet = new Set(servedIds.filter((id) => !notChosen.has(id)));
+      const fullServed = new Set(servedIds.filter((id) => !notChosen.has(id)));
+      const reached = new Set(
+        answers
+          .filter((a) => a?.unresponded !== 'abandoned')
+          .map((a) => a?.questionId)
+      );
+      const servedSet = new Set(
+        [...fullServed].filter((id) => !unshown.has(id) || reached.has(id))
+      );
       for (const sessionQid of servedSet) {
         const groupQid = alignment.map.get(sessionQid);
         const q = groupQid ? acc.get(groupQid) : undefined;
@@ -1358,7 +1446,7 @@ export function computeAssessmentAggregate(
               ? { needsPartA: undefined }
               : {}),
           });
-        else if (servedSet.has(sessionQid)) unmapped = true;
+        else if (fullServed.has(sessionQid)) unmapped = true;
       }
       keyed.sort(
         (a, b) =>
@@ -1415,6 +1503,21 @@ export function computeAssessmentAggregate(
         )
           scoredGrades.set(t.question.id, t.grade);
       }
+      const blankZeros =
+        input.kind === 'quiz'
+          ? blankZeroGrades(
+              total.questions.filter(
+                (t) =>
+                  !scoredGrades.has(t.question.id) &&
+                  !unshown.has(t.question.id)
+              ),
+              {
+                answers,
+                notScored: notScoredIds(session.sections),
+                excused: new Set(r.excusedQuestionIds ?? []),
+              }
+            )
+          : new Map<string, LocalGrade>();
       const published = asFiniteNumber(r.score);
       const score = total.notScored
         ? null
@@ -1432,6 +1535,10 @@ export function computeAssessmentAggregate(
       for (const t of total.questions) {
         if (t.question.teacherScored && scoredGrades.has(t.question.id))
           seen.set(t.question.id, { questionId: t.question.id, answer: '' });
+      }
+      for (const [id, grade] of blankZeros) {
+        seen.set(id, { questionId: id, answer: '' });
+        scoredGrades.set(id, grade);
       }
       for (const [sessionQid, a] of seen) {
         if (notChosen.has(sessionQid)) continue;

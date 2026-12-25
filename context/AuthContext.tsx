@@ -502,6 +502,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setStudentRoleResolved(isAuthBypass);
     setMembershipResolved(isAuthBypass);
     setIsStudentRole(false);
+    setProfileLoaded(isAuthBypass);
   }
   const roleResolved = studentRoleResolved && membershipResolved;
 
@@ -1598,8 +1599,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         driveProbedForUidRef.current = null;
         firestoreProbedForUidRef.current = null;
         setSelectedBuildingsState([]);
-        setSavedWidgetConfigs({});
-        setSavedWidgetPresets({});
         setProfileLoaded(true);
         return;
       }
@@ -1610,8 +1609,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         if (isCancelled) return;
         if (!profileDoc.exists()) {
           setSelectedBuildingsState([]);
-          setSavedWidgetConfigs({});
-          setSavedWidgetPresets({});
           setProfileLoaded(true);
           return;
         }

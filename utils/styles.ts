@@ -20,3 +20,6 @@ export const hexToRgba = (hex: string | undefined, alpha: number): string => {
   if (isNaN(r) || isNaN(g) || isNaN(b)) return `rgba(255, 255, 255, ${a})`;
   return `rgba(${r}, ${g}, ${b}, ${a})`;
 };
+
+export const categoryTint = (color: string): string =>
+  `color-mix(in srgb, ${color} 14%, white)`;

@@ -1014,6 +1014,13 @@ export const SURFACES: TourSurfaceMap = {
     files: ['components/boardsModal/CreateFromTemplateModal.tsx'],
     opensWith: 'boards-modal.create-from-template',
   },
+  'board.starter-board': {
+    label: 'Starter board',
+    kind: 'modal',
+    files: ['components/gettingStarted/StarterBoardDialog.tsx'],
+    opensWith: 'admin.templates.starter-preview',
+    needs: ['admin'],
+  },
   'board.share-link': {
     label: 'Share board',
     kind: 'modal',

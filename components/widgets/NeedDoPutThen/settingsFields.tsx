@@ -14,7 +14,6 @@ import {
   MAX_LIST_ITEMS,
   MAX_TILE_ITEMS,
   MIN_LIST_ITEMS,
-  SECTION_COLORS,
 } from './constants';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
@@ -55,8 +54,7 @@ const TileEditor: React.FC<{
   items: NeedDoPutThenTile[];
   defaults: NeedDoPutThenTile[];
   showCheckbox: boolean;
-  accentColor: string;
-}> = ({ ctx, keyName, items, defaults, showCheckbox, accentColor }) => {
+}> = ({ ctx, keyName, items, defaults, showCheckbox }) => {
   const updateItems = (next: NeedDoPutThenTile[]) =>
     ctx.updateConfig({ [keyName]: next });
 
@@ -107,7 +105,6 @@ const TileEditor: React.FC<{
             <div
               key={item.id}
               className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2"
-              style={{ borderLeftColor: accentColor, borderLeftWidth: 3 }}
             >
               {showCheckbox && (
                 // no-tour-anchor: per-item row, generated from the list
@@ -183,8 +180,7 @@ const TileListField: React.FC<{
   keyName: TileKey;
   defaults: NeedDoPutThenTile[];
   showCheckbox: boolean;
-  accentColor: string;
-}> = ({ ctx, keyName, defaults, showCheckbox, accentColor }) => {
+}> = ({ ctx, keyName, defaults, showCheckbox }) => {
   const config = configFor(ctx);
   const items = config[keyName] ?? defaults;
 
@@ -196,7 +192,6 @@ const TileListField: React.FC<{
         items={items}
         defaults={defaults}
         showCheckbox={showCheckbox}
-        accentColor={accentColor}
       />
     </FieldRoot>
   );
@@ -296,7 +291,6 @@ export const NeedItemsField: React.FC<{ ctx: CustomRenderCtx }> = ({ ctx }) => (
     keyName="needItems"
     defaults={DEFAULT_NEED_ITEMS}
     showCheckbox
-    accentColor={SECTION_COLORS.need}
   />
 );
 
@@ -310,7 +304,6 @@ export const PutItemsField: React.FC<{ ctx: CustomRenderCtx }> = ({ ctx }) => (
     keyName="putItems"
     defaults={DEFAULT_PUT_ITEMS}
     showCheckbox
-    accentColor={SECTION_COLORS.put}
   />
 );
 
@@ -320,6 +313,5 @@ export const ThenItemsField: React.FC<{ ctx: CustomRenderCtx }> = ({ ctx }) => (
     keyName="thenItems"
     defaults={DEFAULT_THEN_ITEMS}
     showCheckbox={false}
-    accentColor={SECTION_COLORS.then}
   />
 );

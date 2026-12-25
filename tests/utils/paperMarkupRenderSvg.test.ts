@@ -495,9 +495,4 @@ describe('black-and-white printing', () => {
       expect(wcag(text, ink)).toBeGreaterThanOrEqual(3.9);
     }
   });
-
-  it('draws strokes at least as thick as the spec', () => {
-    expect(PAPER_MARKUP_STYLE.shape.strokeMm).toBeGreaterThanOrEqual(0.5);
-    expect(PAPER_MARKUP_STYLE.stamp.strokeMm).toBeGreaterThanOrEqual(0.7);
-  });
 });

@@ -117,7 +117,6 @@ const Harness: React.FC<{ set: GuidedLearningSet; batch?: boolean }> = ({
 }) => {
   const state = useGuidedLearningEditorState({
     existingSet: set,
-    existingMeta: null,
   });
   useEffect(() => {
     latest.current = state;

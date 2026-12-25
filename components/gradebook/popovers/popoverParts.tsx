@@ -88,10 +88,9 @@ export const Toggle: React.FC<{
   checked: boolean;
   onChange: (checked: boolean) => void;
   children: React.ReactNode;
-  disabled?: boolean;
   small?: boolean;
   anchor?: TourAnchorAttrs;
-}> = ({ checked, onChange, children, disabled, small, anchor }) => (
+}> = ({ checked, onChange, children, small, anchor }) => (
   <label
     className={`inline-flex cursor-pointer select-none items-center gap-2 text-slate-600 ${
       small ? 'text-xs' : 'text-[13px]'
@@ -100,7 +99,6 @@ export const Toggle: React.FC<{
     <SharedToggle
       checked={checked}
       onChange={onChange}
-      disabled={disabled}
       size="xs"
       showLabels={false}
       anchor={anchor}
@@ -113,11 +111,9 @@ export const FlagMenuList: React.FC<{
   flags: GradebookFlagDef[];
   active: ActiveFlag[];
   onToggle: (flagId: string) => void;
-  disabled?: boolean;
-  anchor?: TourAnchorAttrs;
   itemAnchor?: (flagId: string) => TourAnchorAttrs;
-}> = ({ flags, active, onToggle, disabled, anchor, itemAnchor }) => (
-  <div {...anchor} role="menu" className="flex flex-col">
+}> = ({ flags, active, onToggle, itemAnchor }) => (
+  <div role="menu" className="flex flex-col">
     {flags.map((f) => {
       const on = active.find((a) => a.id === f.id);
       return (
@@ -127,7 +123,6 @@ export const FlagMenuList: React.FC<{
           type="button"
           role="menuitemcheckbox"
           aria-checked={!!on}
-          disabled={disabled}
           onClick={() => onToggle(f.id)}
           className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-hidden ${
             on ? 'font-semibold text-slate-900' : 'text-slate-700'

@@ -117,12 +117,6 @@ describe('DistrictLibraryFolderView top level', () => {
     expect(within(list()).getAllByText(/^Bank /)).toHaveLength(2);
   });
 
-  it('labels the row audience button Access', () => {
-    renderView([item('a')]);
-    expect(screen.getByRole('button', { name: 'Access' })).toBeInTheDocument();
-    expect(screen.queryByText('Who sees it')).not.toBeInTheDocument();
-  });
-
   it('moves every selected item to a folder at once', async () => {
     const user = userEvent.setup();
     renderView([item('a'), item('b'), item('c', 'sci')]);

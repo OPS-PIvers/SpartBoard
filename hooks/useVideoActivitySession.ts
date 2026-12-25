@@ -25,9 +25,6 @@ import {
   increment,
   runTransaction,
   Unsubscribe,
-  query,
-  where,
-  orderBy,
   writeBatch,
   type DocumentReference,
   type DocumentSnapshot,
@@ -146,12 +143,6 @@ export interface UseVideoActivitySessionTeacherResult {
     window?: VideoActivitySessionWindow,
     plcLink?: VideoActivityPlcLink
   ) => Promise<string>;
-  sessions: VideoActivitySession[];
-  sessionsLoading: boolean;
-  subscribeToActivitySessions: (activityId: string, teacherUid: string) => void;
-  unsubscribeFromActivitySessions: () => void;
-  renameSession: (sessionId: string, assignmentName: string) => Promise<void>;
-  endSession: (sessionId: string) => Promise<void>;
   responses: VideoActivityResponse[];
   liveSession: VideoActivitySession | null;
   subscribeToSession: (sessionId: string) => void;
@@ -167,8 +158,6 @@ export interface UseVideoActivitySessionTeacherResult {
 
 export const useVideoActivitySessionTeacher =
   (): UseVideoActivitySessionTeacherResult => {
-    const [sessions, setSessions] = useState<VideoActivitySession[]>([]);
-    const [sessionsLoading, setSessionsLoading] = useState(false);
     const [responses, setResponses] = useState<VideoActivityResponse[]>([]);
     const [liveSession, setLiveSession] = useState<VideoActivitySession | null>(
       null
@@ -177,7 +166,6 @@ export const useVideoActivitySessionTeacher =
     const [error, setError] = useState<string | null>(null);
     const unsubRef = useRef<Unsubscribe | null>(null);
     const sessionDocUnsubRef = useRef<Unsubscribe | null>(null);
-    const sessionsUnsubRef = useRef<Unsubscribe | null>(null);
     const authContext = useContext(AuthContext);
     const tabAwayTimerOn =
       authContext?.canAccessFeature?.('tab-away-timer') === true;
@@ -264,70 +252,6 @@ export const useVideoActivitySessionTeacher =
       },
       [tabAwayTimerOn, pageProtectionsOn, schoolProfileOn, plcVideoResultsOn]
     );
-
-    const subscribeToActivitySessions = useCallback(
-      (activityId: string, teacherUid: string) => {
-        if (sessionsUnsubRef.current) {
-          sessionsUnsubRef.current();
-          sessionsUnsubRef.current = null;
-        }
-
-        setSessionsLoading(true);
-        sessionsUnsubRef.current = onSnapshot(
-          query(
-            collection(db, SESSIONS_COLLECTION),
-            where('activityId', '==', activityId),
-            where('teacherUid', '==', teacherUid),
-            orderBy('createdAt', 'desc')
-          ),
-          (snap) => {
-            setSessions(
-              snap.docs.map((sessionDoc) => {
-                const data = sessionDoc.data() as Partial<VideoActivitySession>;
-                return normalizeVideoActivitySession(sessionDoc.id, data);
-              })
-            );
-            setSessionsLoading(false);
-          },
-          (err) => {
-            console.error(
-              '[useVideoActivitySessionTeacher] Activity session list error:',
-              err
-            );
-            setSessions([]);
-            setSessionsLoading(false);
-          }
-        );
-      },
-      []
-    );
-
-    const unsubscribeFromActivitySessions = useCallback(() => {
-      if (sessionsUnsubRef.current) {
-        sessionsUnsubRef.current();
-        sessionsUnsubRef.current = null;
-      }
-      setSessions([]);
-      setSessionsLoading(false);
-    }, []);
-
-    const renameSession = useCallback(
-      async (sessionId: string, assignmentName: string): Promise<void> => {
-        await updateDoc(doc(db, SESSIONS_COLLECTION, sessionId), {
-          assignmentName: assignmentName.trim(),
-        });
-      },
-      []
-    );
-
-    const endSession = useCallback(async (sessionId: string): Promise<void> => {
-      const now = Date.now();
-      await updateDoc(doc(db, SESSIONS_COLLECTION, sessionId), {
-        status: 'ended',
-        endedAt: now,
-        expiresAt: now,
-      });
-    }, []);
 
     const subscribeToSession = useCallback((sessionId: string) => {
       if (unsubRef.current) {
@@ -466,10 +390,6 @@ export const useVideoActivitySessionTeacher =
 
     useEffect(() => {
       return () => {
-        if (sessionsUnsubRef.current) {
-          sessionsUnsubRef.current();
-          sessionsUnsubRef.current = null;
-        }
         if (unsubRef.current) {
           unsubRef.current();
           unsubRef.current = null;
@@ -493,12 +413,6 @@ export const useVideoActivitySessionTeacher =
 
     return useSandboxedVideoActivitySession({
       createSession,
-      sessions,
-      sessionsLoading,
-      subscribeToActivitySessions,
-      unsubscribeFromActivitySessions,
-      renameSession,
-      endSession,
       responses: visibleResponses,
       liveSession,
       subscribeToSession,

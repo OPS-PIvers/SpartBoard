@@ -50,44 +50,6 @@ export function cropPxToSheetMm(
   return { x: view.x + px.x / s.x, y: view.y + px.y / s.y };
 }
 
-export function sheetMmToCropPx(
-  mm: PaperPointMm,
-  boxMm: PaperRectMm,
-  image: ImageSizePx
-): PaperPointMm {
-  const view = cropViewportMm(boxMm);
-  const s = scaleOf(view, image);
-  return { x: (mm.x - view.x) * s.x, y: (mm.y - view.y) * s.y };
-}
-
-export function cropRectPxToSheetMm(
-  rect: PaperRectMm,
-  boxMm: PaperRectMm,
-  image: ImageSizePx
-): PaperRectMm {
-  const a = cropPxToSheetMm({ x: rect.x, y: rect.y }, boxMm, image);
-  const b = cropPxToSheetMm(
-    { x: rect.x + rect.w, y: rect.y + rect.h },
-    boxMm,
-    image
-  );
-  return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
-}
-
-export function sheetRectMmToCropPx(
-  rect: PaperRectMm,
-  boxMm: PaperRectMm,
-  image: ImageSizePx
-): PaperRectMm {
-  const a = sheetMmToCropPx({ x: rect.x, y: rect.y }, boxMm, image);
-  const b = sheetMmToCropPx(
-    { x: rect.x + rect.w, y: rect.y + rect.h },
-    boxMm,
-    image
-  );
-  return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
-}
-
 export interface PaperMarkupComment {
   number: number;
   itemId: string;

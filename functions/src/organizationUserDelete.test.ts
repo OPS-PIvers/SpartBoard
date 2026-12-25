@@ -518,6 +518,50 @@ describe('deleteOrganizationUser — preflight and execution', () => {
     );
   });
 
+  it('keeps the member doc, admin doc and Auth account when the Storage delete fails', async () => {
+    const { db, deleted, added } = makeDb({
+      docs: {
+        ...baseDocs,
+        'users/uid9': {},
+        'admins/teacher@orono.k12.mn.us': { roleId: 'building_admin' },
+      },
+    });
+    firestoreMock.mockReturnValue(db);
+    getUserByEmailMock.mockResolvedValue({ uid: 'uid9' });
+    deleteFilesMock.mockRejectedValue(new Error('storage down'));
+
+    await expect(handler({ auth: SUPER, data: target })).rejects.toMatchObject({
+      code: 'internal',
+    });
+    expect(deleteUserMock).not.toHaveBeenCalled();
+    expect(deleted).not.toContain(
+      'organizations/orono/members/teacher@orono.k12.mn.us'
+    );
+    expect(deleted).not.toContain('admins/teacher@orono.k12.mn.us');
+    expect(added).toEqual([]);
+  });
+
+  it('finishes on a second run once the Storage delete succeeds', async () => {
+    const { db, deleted } = makeDb({
+      docs: { ...baseDocs, 'users/uid9': {} },
+    });
+    firestoreMock.mockReturnValue(db);
+    getUserByEmailMock.mockResolvedValue({ uid: 'uid9' });
+    deleteFilesMock.mockRejectedValueOnce(new Error('storage down'));
+
+    await expect(handler({ auth: SUPER, data: target })).rejects.toMatchObject({
+      code: 'internal',
+    });
+
+    const res = await handler({ auth: SUPER, data: target });
+
+    expect(res.deleted).toBe(true);
+    expect(deleteFilesMock).toHaveBeenCalledTimes(2);
+    expect(deleted).toContain(
+      'organizations/orono/members/teacher@orono.k12.mn.us'
+    );
+  });
+
   it('treats an already-missing Auth account as deleted, so a retry completes', async () => {
     const { db, deleted } = makeDb({
       docs: { ...baseDocs, 'users/uid9': {} },

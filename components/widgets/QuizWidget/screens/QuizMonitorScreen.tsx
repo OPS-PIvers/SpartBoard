@@ -7,10 +7,8 @@ import { Spinner } from '@/components/common/Spinner';
 import {
   QuizAssignmentSettings,
   QuizPrintedQueueDialog,
-  QuizPublishDialogs,
   QuizSharePlcResultsDialog,
 } from './QuizSharedDialogs';
-import { QuizAssignmentPageBar } from './QuizAssignmentPageBar';
 import type { QuizSession } from '@/types';
 import type { QuizWidgetController } from '../controller/useQuizWidgetController';
 
@@ -306,15 +304,7 @@ export const QuizMonitorScreen: React.FC<{
         lenientFibLocales={monitorActiveAssignment?.lenientFibLocales ?? null}
         rosterTargets={monitorActiveAssignment ?? null}
         responsesLoaded={liveResponsesLoaded}
-        pageViews={
-          pageFor ? (
-            <QuizAssignmentPageBar
-              controller={controller}
-              pageFor={pageFor}
-              current="students"
-            />
-          ) : undefined
-        }
+        assignmentPage={!!pageFor}
         assignedTab={
           (canAccessFeature('assigned-tab') || !!pageFor) &&
           !isReview &&
@@ -342,7 +332,6 @@ export const QuizMonitorScreen: React.FC<{
       {assignmentSettingsModal}
       <QuizSharePlcResultsDialog controller={controller} />
       <QuizPrintedQueueDialog controller={controller} />
-      {pageFor && <QuizPublishDialogs controller={controller} />}
     </>
   );
 };

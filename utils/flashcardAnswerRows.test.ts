@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   answerDisplayLines,
   expandAnswerRows,
-  hasAnswerShorthand,
   joinAnswerRows,
   splitAnswerRows,
 } from './flashcardAnswerRows';
@@ -26,8 +25,6 @@ describe('flashcard answer rows', () => {
   });
 
   it('keeps one-letter slash words like km/h whole', () => {
-    expect(hasAnswerShorthand('km/h', 'en-US')).toBe(false);
-    expect(hasAnswerShorthand('el/la doctor/a', 'es')).toBe(true);
     expect(expandAnswerRows('km/h', 'en-US')).toEqual(['km/h']);
   });
 

@@ -98,6 +98,7 @@ import {
 import { writeHelpCenterSelection } from '@/components/admin/HelpCenter/helpCenterSelection';
 import type { AdminSettingsTabRequest } from '@/components/admin/AdminSettings';
 import { TOUR_EDIT_EVENT } from '@/components/tours/editor/tourEditStore';
+import { STARTER_BOARD_PREVIEW_EVENT } from '@/utils/starterBoard';
 import { useTourFrameHold } from '@/components/tours/tourFrame';
 import { AdminSettingsSlot } from './AdminSettingsSlot';
 import {
@@ -294,7 +295,9 @@ export const Sidebar: React.FC = () => {
     window.addEventListener(TOUR_RECORD_EVENT, clearBoard);
     window.addEventListener(TOUR_START_EVENT, clearBoard);
     window.addEventListener(TOUR_EDIT_EVENT, clearBoard);
+    window.addEventListener(STARTER_BOARD_PREVIEW_EVENT, clearBoard);
     return () => {
+      window.removeEventListener(STARTER_BOARD_PREVIEW_EVENT, clearBoard);
       window.removeEventListener(TOUR_RECORD_EVENT, clearBoard);
       window.removeEventListener(TOUR_START_EVENT, clearBoard);
       window.removeEventListener(TOUR_EDIT_EVENT, clearBoard);
@@ -644,7 +647,10 @@ export const Sidebar: React.FC = () => {
                   />
                   <SidebarNavRow
                     {...tourAttr('sidebar.backgrounds')}
-                    onClick={() => setIsBackgroundsModalOpen(true)}
+                    onClick={() => {
+                      setIsBackgroundsModalOpen(true);
+                      setIsOpen(false);
+                    }}
                     icon={Paintbrush}
                     label={t('sidebar.nav.backgrounds')}
                   />
@@ -808,7 +814,10 @@ export const Sidebar: React.FC = () => {
                   />
                   <SidebarNavRow
                     {...tourAttr('sidebar.quick-access')}
-                    onClick={() => setIsQuickAccessModalOpen(true)}
+                    onClick={() => {
+                      setIsQuickAccessModalOpen(true);
+                      setIsOpen(false);
+                    }}
                     icon={Zap}
                     label={t('sidebar.nav.quickAccess', {
                       defaultValue: 'Quick Access',
@@ -869,7 +878,10 @@ export const Sidebar: React.FC = () => {
                   {!isExternalUser && (
                     <SidebarNavRow
                       {...tourAttr('sidebar.whats-new')}
-                      onClick={() => setShowWhatsNew(true)}
+                      onClick={() => {
+                        setShowWhatsNew(true);
+                        setIsOpen(false);
+                      }}
                       icon={Sparkles}
                       dot={hasUnreadWhatsNew}
                       label={t('sidebar.nav.whatsNew', {

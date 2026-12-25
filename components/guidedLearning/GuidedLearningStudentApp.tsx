@@ -482,7 +482,6 @@ const StudentExperience: React.FC<{
       return (
         <CompletionScreen
           session={session}
-          score={null}
           isViewOnly={false}
           visibility="none"
           onReplay={() => undefined}
@@ -493,7 +492,6 @@ const StudentExperience: React.FC<{
       return (
         <CompletionScreen
           session={session}
-          score={null}
           isViewOnly={isViewOnly}
           visibility={resolveResultsVisibility(session, myResponse).visibility}
           onReplay={() => {

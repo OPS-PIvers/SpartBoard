@@ -72,6 +72,7 @@ import { WritingAssignmentRow } from './WritingAssignmentRow';
 import { WritingAssignedTab } from './WritingAssignedTab';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
@@ -551,7 +552,6 @@ export const WritingManager: React.FC<
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="writing"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}
@@ -651,21 +651,19 @@ export const WritingManager: React.FC<
             </p>
           )}
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={exitSelection}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-                anchors={{
-                  move: tourAttr('writing.bulk-move'),
-                  delete: tourAttr('writing.bulk-delete'),
-                  clear: tourAttr('writing.bulk-clear'),
-                }}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={exitSelection}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+              anchors={{
+                move: tourAttr('writing.bulk-move'),
+                delete: tourAttr('writing.bulk-delete'),
+                clear: tourAttr('writing.bulk-clear'),
+              }}
+            />
           )}
           <LibraryGrid<Item>
             items={reorder.orderedItems}
@@ -700,7 +698,7 @@ export const WritingManager: React.FC<
         </div>
       ) : tab === 'active' && assignedOn ? (
         <WritingAssignedTab
-          split={pageOn}
+          page={pageOn}
           records={sessions.records}
           loading={sessions.loading}
           rosters={rosters}
@@ -798,14 +796,16 @@ export const WritingManager: React.FC<
 };
 
 const LoadingRow: React.FC = () => (
-  <div
-    className="flex items-center justify-center text-brand-blue-primary"
-    style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
-  >
-    <Spinner
-      size="ml"
-      label="Loading"
-      style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-    />
-  </div>
+  <LibraryListLoading>
+    <div
+      className="flex items-center justify-center text-brand-blue-primary"
+      style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
+    >
+      <Spinner
+        size="ml"
+        label="Loading"
+        style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
+      />
+    </div>
+  </LibraryListLoading>
 );

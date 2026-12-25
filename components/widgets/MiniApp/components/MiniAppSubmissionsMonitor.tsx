@@ -86,7 +86,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   initialClass?: string | null;
   orgId: string | null | undefined;
   onClose: () => void;
-  pageViews?: React.ReactNode;
   uidOf?: (id: string) => string | null;
   onPause?: (
     studentUid: string,
@@ -107,7 +106,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   initialClass,
   orgId,
   onClose,
-  pageViews,
   uidOf = () => null,
   onPause,
   onLetIn,
@@ -323,7 +321,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         }
         backAnchor={tourTypeAttr('mini-app.submissions-close', 'miniApp')}
       />
-      {screen === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto custom-scrollbar"

@@ -221,7 +221,7 @@ export interface QuizLiveMonitorProps {
   responsesLoaded?: boolean;
   loadPaperBatch?: LoadPaperBatch;
   assignedTab?: { assignment: QuizAssignment; lifecycle: QuizLifecycle } | null;
-  pageViews?: React.ReactNode;
+  assignmentPage?: boolean;
   initialClass?: string | null;
   reopenPicker?: {
     classKey?: string | null;
@@ -317,7 +317,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     reopenPicker = null,
     loadPaperBatch,
     assignedTab = null,
-    pageViews,
+    assignmentPage = false,
     initialClass = null,
   } = props;
   const assessmentOnly = assessmentOnlyProp || !isReviewGame(session);
@@ -715,7 +715,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     };
 
   const closeOffersMakeUp =
-    !!pageViews &&
+    assignmentPage &&
     !!assignedAssignment?.periodAccess &&
     !assignedAssignment.paper &&
     assignedAssignment.mode !== 'view-only';
@@ -749,17 +749,18 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     key: string | null,
     name: string | null
   ): AssignedBarAction[] => {
+    const shown = assignmentPage ? null : name;
     const open: AssignedBarAction = {
       kind: 'open',
-      label: name ? `Open for ${name}` : 'Open',
+      label: shown ? `Open for ${shown}` : 'Open',
       primary: true,
       anchor: tourTypeAttr('quiz-monitor.period-start', 'quiz'),
       onClick: () => startPeriods(() => classActions.openClass(key)),
     };
     const close = (primary: boolean): AssignedBarAction => ({
       kind: 'close',
-      label: name ? `Close ${name}` : 'Close',
-      primary,
+      label: shown ? `Close ${shown}` : 'Close',
+      primary: primary && !assignmentPage,
       anchor: tourTypeAttr('quiz-monitor.class-close', 'quiz'),
       onClick: async () => {
         if (closeOffersMakeUp) return setClosing({ key });
@@ -795,7 +796,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         return [
           {
             kind: 'reopen',
-            label: name ? `Reopen for ${name}` : 'Reopen',
+            label: shown ? `Reopen for ${shown}` : 'Reopen',
             primary: true,
             anchor: tourTypeAttr('quiz-monitor.class-reopen', 'quiz'),
             onClick: () => startPeriods(() => classActions.reopenClass(key)),
@@ -817,7 +818,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       return 'Late';
     if (c.status === 'open' && c.closesAt != null)
       return `Open until ${formatClock(c.closesAt)}`;
-    if (pageViews && c.status === 'ready')
+    if (assignmentPage && c.status === 'ready')
       return c.inSession ? 'In class now' : '';
     return CLASS_STATUS_WORD[c.status];
   };
@@ -1531,7 +1532,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           }
           rosters={rosters}
           close={closeForMakeUp}
-          onDone={() => setClosing(null)}
+          onDone={(closed) => {
+            setClosing(null);
+            if (closed) onBack?.();
+          }}
         />
       )}
       {heldNotice && noticeStudents.length > 0 && assignedAssignment && (
@@ -1620,7 +1624,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         }
         classStatus={assignedOn ? headerClassStatus : undefined}
         hidePill={
-          !!pageViews &&
+          assignmentPage &&
           (headerClassStatus === 'ready' || headerClassStatus === 'scheduled')
         }
         onBack={
@@ -1639,7 +1643,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         accent={LIBRARY_HEADER_ACCENTS[tourType]}
         paddingRight={liveScoreboardLink ? 40 : undefined}
       />
-      {screen.name === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"

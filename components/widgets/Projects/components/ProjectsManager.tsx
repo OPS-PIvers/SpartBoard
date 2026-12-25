@@ -64,6 +64,7 @@ import {
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
@@ -674,7 +675,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="projects"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}
@@ -818,24 +818,22 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
               </div>
             )}
             {selectionMode && selection.count > 0 && (
-              <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-                <BulkActionBar
-                  count={selection.count}
-                  onClear={() => {
-                    selection.clear();
-                    setSelectionMode(false);
-                  }}
-                  folders={folderState.folders}
-                  onMove={handleBulkMove}
-                  onDelete={handleBulkDelete}
-                  busy={bulkBusy}
-                  anchors={{
-                    move: tourAttr('projects.bulk-move'),
-                    delete: tourAttr('projects.bulk-delete'),
-                    clear: tourAttr('projects.bulk-clear'),
-                  }}
-                />
-              </div>
+              <BulkActionBar
+                count={selection.count}
+                onClear={() => {
+                  selection.clear();
+                  setSelectionMode(false);
+                }}
+                folders={folderState.folders}
+                onMove={handleBulkMove}
+                onDelete={handleBulkDelete}
+                busy={bulkBusy}
+                anchors={{
+                  move: tourAttr('projects.bulk-move'),
+                  delete: tourAttr('projects.bulk-delete'),
+                  clear: tourAttr('projects.bulk-clear'),
+                }}
+              />
             )}
             <LibraryGrid<ProjectDefinition>
               items={reorder.orderedItems}
@@ -960,21 +958,23 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
 };
 
 const LoadingRow: React.FC<{ label: string }> = ({ label }) => (
-  <div
-    className="flex items-center justify-center text-brand-blue-primary"
-    style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
-  >
-    <Spinner
-      size="ml"
-      style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-    />
-    <span
-      className="font-medium"
-      style={{
-        fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
-      }}
+  <LibraryListLoading>
+    <div
+      className="flex items-center justify-center text-brand-blue-primary"
+      style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
     >
-      {label}
-    </span>
-  </div>
+      <Spinner
+        size="ml"
+        style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
+      />
+      <span
+        className="font-medium"
+        style={{
+          fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
+      >
+        {label}
+      </span>
+    </div>
+  </LibraryListLoading>
 );

@@ -41,6 +41,7 @@ import {
   RubricImportFlow,
   type RubricImportJob,
 } from '@/components/import/RubricImportFlow';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
@@ -223,9 +224,11 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
         }
       >
         {loading ? (
-          <div className="grid place-items-center py-16">
-            <Spinner size="lg" tone="brand" label="Loading" />
-          </div>
+          <LibraryListLoading>
+            <div className="grid place-items-center py-16">
+              <Spinner size="lg" tone="brand" label="Loading" />
+            </div>
+          </LibraryListLoading>
         ) : error ? (
           <p className="py-16 text-center text-sm font-semibold text-slate-600">
             Couldn&apos;t load your rubrics. Reload the page.

@@ -15,7 +15,6 @@ export interface WalkthroughProps {
   labels: StepsLabels;
   onExit: () => void;
   renderText?: (text: string) => React.ReactNode;
-  renderMarkup?: (step: StepsViewStep) => React.ReactNode;
 }
 
 const segment = (on: boolean) =>
@@ -86,7 +85,6 @@ export const StepsView: React.FC<{
   print?: { title: string; subtitle?: string };
   initialMode?: StepsMode;
   renderText?: (text: string) => React.ReactNode;
-  renderMarkup?: (step: StepsViewStep) => React.ReactNode;
   barStart?: React.ReactNode;
 }> = ({
   steps,
@@ -97,7 +95,6 @@ export const StepsView: React.FC<{
   print,
   initialMode = 'steps',
   renderText,
-  renderMarkup,
   barStart,
 }) => {
   const [asked, setMode] = useState<StepsMode>(initialMode);
@@ -116,7 +113,6 @@ export const StepsView: React.FC<{
       pictures={pictures}
       labels={labels}
       renderText={renderText}
-      renderMarkup={renderMarkup}
     />
   );
 
@@ -181,7 +177,6 @@ export const StepsView: React.FC<{
           labels={labels}
           onExit={() => setMode('steps')}
           renderText={renderText}
-          renderMarkup={renderMarkup}
         />
       ) : (
         <StepsPrintContext.Provider value={browserPrint}>

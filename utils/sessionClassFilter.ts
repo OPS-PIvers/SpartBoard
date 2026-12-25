@@ -111,15 +111,6 @@ export function targetsFromKey(key: string): SessionClassTargets | null {
   };
 }
 
-export function filterToSessionClasses<R extends ResponseClassMarkers>(
-  responses: readonly R[],
-  session: SessionClassTargets | null | undefined
-): R[] {
-  const keep = sessionClassPredicate(session);
-  const out = responses.filter(keep);
-  return out.length === responses.length ? (responses as R[]) : out;
-}
-
 export interface LinkedSectionTargets {
   classIds: string[];
   periodNames: string[];

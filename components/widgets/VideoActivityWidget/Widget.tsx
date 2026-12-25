@@ -1,10 +1,9 @@
+import { MonitorClose } from '@/components/common/library/assigned/MonitorClose';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { VIDEO_ACTIVITY_CLASS_COLLECTIONS } from './videoActivityLifecycle';
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 
-import {
-  AssignmentPageViews,
-  type AssignmentPageView,
-} from '@/components/common/library/assigned/AssignmentPageViews';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import {
@@ -458,9 +457,6 @@ const TeacherVideoActivityWidget: React.FC<{
     canAccessFeature('gemini-functions') &&
     canAccessFeature('video-activity-ai');
 
-  const audioTranscriptionEnabled =
-    isAdmin === true && canAccessFeature('video-activity-audio-transcription');
-
   const setView = useCallback(
     (view: VideoActivityConfig['view']) => {
       updateWidget(widget.id, {
@@ -766,7 +762,6 @@ const TeacherVideoActivityWidget: React.FC<{
       <Creator
         onBack={() => setView('manager')}
         aiEnabled={canUseAi}
-        audioTranscriptionEnabled={audioTranscriptionEnabled}
         createTemplateSheet={createTemplateSheet}
         onSave={async (activity) => {
           try {
@@ -783,30 +778,6 @@ const TeacherVideoActivityWidget: React.FC<{
       />
     );
   }
-
-  const pageAssignment = selectedSession
-    ? assignments.find((a) => a.id === selectedSession.id)
-    : undefined;
-  const pageViews = (current: AssignmentPageView) =>
-    canAccessFeature('assignment-page') &&
-    pageAssignment &&
-    pageAssignment.status !== 'inactive' &&
-    pageAssignment.mode !== 'view-only' &&
-    pageAssignment.sessionMode !== 'teacher' ? (
-      <AssignmentPageViews
-        view={current}
-        onView={(next) => {
-          if (next === current) return;
-          updateWidget(widget.id, {
-            config: {
-              ...config,
-              view: next === 'students' ? 'monitor' : 'results',
-            },
-          });
-        }}
-        tourWidgetType="video-activity"
-      />
-    ) : undefined;
 
   if (view === 'results' && selectedSession) {
     const resultsAssignment = assignments.find(
@@ -830,14 +801,12 @@ const TeacherVideoActivityWidget: React.FC<{
         }
         title={videoAssignmentTitles(assignments).get(selectedSession.id)}
         responses={responses}
-        plc={resultsAssignment?.plc}
         initialClass={resultsClassName(
           classOf(selectedSession.id),
           selectedSession
         )}
         onClassChange={(name) => setClass(selectedSession.id, name || null)}
         onBack={exitResults}
-        pageViews={pageViews('results')}
         onAssignMakeUp={(targetStudents) => {
           const meta = activities.find(
             (a) =>
@@ -947,89 +916,102 @@ const TeacherVideoActivityWidget: React.FC<{
     );
     return (
       <>
-        <VideoActivityLiveMonitor
-          session={sessionForMonitor}
-          initialClass={resultsClassName(
-            classOf(selectedSession.id),
-            sessionForMonitor
-          )}
-          pageViews={pageViews('students')}
-          onEditSettings={
-            monitorAssignment &&
-            monitorAssignment.mode !== 'view-only' &&
-            monitorAssignment.sessionMode !== 'teacher'
-              ? () => setEditingSettings(monitorAssignment)
-              : undefined
+        <MonitorClose
+          kind="video-activity"
+          run={
+            monitorAssignment?.mode === 'view-only' ? null : monitorAssignment
           }
-          responses={responses}
-          makeUp={
-            monitorAssignment &&
-            canAccessFeature('assignment-page') &&
-            monitorAssignment.mode !== 'view-only' &&
-            Object.keys(monitorAssignment.periodAccess ?? {}).length > 0
-              ? {
-                  run: monitorAssignment,
-                  lifecycle: assignedTabLifecycle,
-                  onClosed: exitToManager,
-                }
-              : undefined
-          }
-          onEnd={async () => {
-            try {
-              await endFromMonitor(selectedSession.id);
-              addToast('Assignment ended.', 'success');
-            } catch (err) {
-              addToast(
-                err instanceof Error ? err.message : 'Failed to end assignment',
-                'error'
-              );
-              return;
+          title={sessionForMonitor.assignmentName}
+          accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+          collections={VIDEO_ACTIVITY_CLASS_COLLECTIONS}
+          lifecycle={assignedTabLifecycle}
+          onClosed={exitToManager}
+        >
+          <VideoActivityLiveMonitor
+            session={sessionForMonitor}
+            initialClass={resultsClassName(
+              classOf(selectedSession.id),
+              sessionForMonitor
+            )}
+            onEditSettings={
+              monitorAssignment &&
+              monitorAssignment.mode !== 'view-only' &&
+              monitorAssignment.sessionMode !== 'teacher'
+                ? () => setEditingSettings(monitorAssignment)
+                : undefined
             }
-            unsubscribeFromSession();
-            setSelectedSession(null);
-            updateWidget(widget.id, {
-              config: {
-                ...config,
-                view: 'manager',
-                resultsSessionId: null,
-              },
-            });
-          }}
-          onPause={async () => {
-            try {
-              await pauseAssignment(selectedSession.id);
-              addToast('Assignment paused.', 'success');
-            } catch (err) {
-              addToast(
-                err instanceof Error ? err.message : 'Failed to pause',
-                'error'
-              );
+            responses={responses}
+            makeUp={
+              monitorAssignment &&
+              canAccessFeature('assignment-page') &&
+              monitorAssignment.mode !== 'view-only' &&
+              Object.keys(monitorAssignment.periodAccess ?? {}).length > 0
+                ? {
+                    run: monitorAssignment,
+                    lifecycle: assignedTabLifecycle,
+                    onClosed: exitToManager,
+                  }
+                : undefined
             }
-          }}
-          onResume={async () => {
-            try {
-              await resumeAssignment(selectedSession.id);
-              addToast('Assignment resumed.', 'success');
-            } catch (err) {
-              addToast(
-                err instanceof Error ? err.message : 'Failed to resume',
-                'error'
-              );
-            }
-          }}
-          onUnlockStudent={unlockStudentAttempt}
-          onBack={() => {
-            unsubscribeFromSession();
-            setSelectedSession(null);
-            updateWidget(widget.id, {
-              config: {
-                ...config,
-                view: 'manager',
-                resultsSessionId: null,
-              },
-            });
-          }}
-        />
+            onEnd={async () => {
+              try {
+                await endFromMonitor(selectedSession.id);
+                addToast('Assignment ended.', 'success');
+              } catch (err) {
+                addToast(
+                  err instanceof Error
+                    ? err.message
+                    : 'Failed to end assignment',
+                  'error'
+                );
+                return;
+              }
+              unsubscribeFromSession();
+              setSelectedSession(null);
+              updateWidget(widget.id, {
+                config: {
+                  ...config,
+                  view: 'manager',
+                  resultsSessionId: null,
+                },
+              });
+            }}
+            onPause={async () => {
+              try {
+                await pauseAssignment(selectedSession.id);
+                addToast('Assignment paused.', 'success');
+              } catch (err) {
+                addToast(
+                  err instanceof Error ? err.message : 'Failed to pause',
+                  'error'
+                );
+              }
+            }}
+            onResume={async () => {
+              try {
+                await resumeAssignment(selectedSession.id);
+                addToast('Assignment resumed.', 'success');
+              } catch (err) {
+                addToast(
+                  err instanceof Error ? err.message : 'Failed to resume',
+                  'error'
+                );
+              }
+            }}
+            onUnlockStudent={unlockStudentAttempt}
+            onBack={() => {
+              unsubscribeFromSession();
+              setSelectedSession(null);
+              updateWidget(widget.id, {
+                config: {
+                  ...config,
+                  view: 'manager',
+                  resultsSessionId: null,
+                },
+              });
+            }}
+          />
+        </MonitorClose>
         {settingsModal}
       </>
     );

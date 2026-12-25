@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
@@ -6,8 +6,6 @@ import { logError } from '@/utils/logError';
 import { GRADEBOOK_COLLECTIONS } from '@/utils/gradebook/gradebookCore';
 import {
   parsePeriodSet,
-  periodSetForBuildings,
-  sortPeriods,
   type GradingPeriodSet,
 } from '@/utils/gradebook/gradingPeriods';
 
@@ -45,15 +43,4 @@ export function useGradingPeriodSets(enabled = true): {
 
   const current = live && state.orgId === orgId;
   return { sets: current ? state.sets : [], loading: live && !current };
-}
-
-export function useGradingPeriods(enabled = true) {
-  const { selectedBuildings } = useAuth();
-  const { sets, loading } = useGradingPeriodSets(enabled);
-  const set = useMemo(
-    () => periodSetForBuildings(sets, selectedBuildings),
-    [sets, selectedBuildings]
-  );
-  const periods = useMemo(() => sortPeriods(set?.periods ?? []), [set]);
-  return { set, periods, loading };
 }

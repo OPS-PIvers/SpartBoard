@@ -35,22 +35,3 @@ export const shuffleArray = <T>(array: T[]): T[] => {
   }
   return result;
 };
-
-export const generateSecureSessionCode = (): string => {
-  const cryptoAPI =
-    typeof globalThis !== 'undefined' && globalThis.crypto
-      ? globalThis.crypto
-      : typeof window !== 'undefined' && window.crypto
-        ? window.crypto
-        : null;
-
-  if (cryptoAPI && typeof cryptoAPI.randomUUID === 'function') {
-    return cryptoAPI.randomUUID().substring(0, 6).toUpperCase();
-  }
-
-  return Math.random()
-    .toString(36)
-    .substring(2, 8)
-    .toUpperCase()
-    .padEnd(6, '0');
-};

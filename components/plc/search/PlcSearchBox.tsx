@@ -65,7 +65,10 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
 
   const debouncedQuery = useDebounce(query, SEARCH_DEBOUNCE_MS);
-  const { groups, flat, loadingBoards } = usePlcSearch(plcId, debouncedQuery);
+  const { groups, flat, loading, startSearch } = usePlcSearch(
+    plcId,
+    debouncedQuery
+  );
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -80,7 +83,7 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
 
   const hasQuery = debouncedQuery.trim().length >= 2;
   const showDropdown = open && hasQuery;
-  const showEmpty = showDropdown && flat.length === 0 && !loadingBoards;
+  const showEmpty = showDropdown && flat.length === 0 && !loading;
 
   useClickOutside(containerRef, () => setOpen(false));
 
@@ -125,7 +128,7 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
 
   const liveMessage = !hasQuery
     ? ''
-    : loadingBoards && flat.length === 0
+    : loading && flat.length === 0
       ? t('plcDashboard.search.searching', { defaultValue: 'Searching…' })
       : t('plcDashboard.search.resultCount', {
           count: flat.length,
@@ -161,11 +164,15 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
           })}
           value={query}
           onChange={(e) => {
+            startSearch();
             setQuery(e.target.value);
             setOpen(true);
             setActiveIndex(0);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            startSearch();
+            setOpen(true);
+          }}
           onKeyDown={handleKeyDown}
           className="w-full rounded-lg bg-white/15 hover:bg-white/20 focus:bg-white/25 border border-white/20 focus:border-white/40 pl-8 pr-8 py-1.5 text-sm text-white placeholder:text-white/60 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
         />
@@ -196,7 +203,7 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
 
       {showDropdown && (
         <div className="absolute left-0 right-0 z-modal-content mt-1.5 max-h-[60vh] overflow-y-auto rounded-xl border border-slate-200 bg-white text-left shadow-xl">
-          {loadingBoards && flat.length === 0 ? (
+          {loading && flat.length === 0 ? (
             <div className="flex items-center gap-2 px-3 py-4 text-xs text-slate-500">
               <Spinner size="sm" />
               {t('plcDashboard.search.searching', {

@@ -43,3 +43,28 @@ describe('wordColor', () => {
     expect(wordColor('fox')).toMatch(/^hsl\(\d+, 65%, 38%\)$/);
   });
 });
+
+describe('buildWordCloud in other languages', () => {
+  const words = (content: string) =>
+    buildWordCloud([{ content }])
+      .map((entry) => entry.word)
+      .sort();
+
+  it('keeps accented words whole', () => {
+    expect(words('El niño café está')).toEqual(['café', 'el', 'está', 'niño']);
+  });
+
+  it('counts composed and decomposed accents as one word', () => {
+    expect(
+      buildWordCloud([{ content: 'café' }, { content: 'cafe\u0301' }])
+    ).toMatchObject([{ word: 'café', count: 2 }]);
+  });
+
+  it('keeps words in other scripts', () => {
+    expect(words('水 привет 日本')).toEqual(['привет', '日本', '水'].sort());
+  });
+
+  it('still skips single letters and parts of numbers', () => {
+    expect(words("x 3rd b2b don't 'quoted'")).toEqual(["don't", 'quoted']);
+  });
+});

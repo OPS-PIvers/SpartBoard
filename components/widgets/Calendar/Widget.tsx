@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from 'react';
 import {
   useGlobalStyle,
   useDashboardActions,
@@ -57,6 +63,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
   const [personalEvents, setPersonalEvents] = useState<CalendarEvent[]>([]);
   const [calendarToken, setCalendarToken] = useState<string | null>(null);
   const [calendarNeedsConnect, setCalendarNeedsConnect] = useState(false);
+  const refusedTokenRef = useRef<string | null>(null);
 
   const shared = useSubShareCalendar(widget.id);
   const inShare = shared.active;
@@ -99,7 +106,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     void (async () => {
       const token = await ensureGoogleScope('calendar.readonly');
       if (cancelled) return;
-      if (token) {
+      if (token && token !== refusedTokenRef.current) {
         setCalendarToken(token);
         setCalendarNeedsConnect(false);
       } else {
@@ -139,6 +146,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
       } catch (err) {
         const status = (err as { status?: number } | null)?.status;
         if ((status === 401 || status === 403) && !cancelled) {
+          refusedTokenRef.current = calendarToken;
           setCalendarToken(null);
           return;
         }
@@ -150,13 +158,14 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     return () => {
       cancelled = true;
     };
-  }, [calendarService, personalIds, todayMidnightMs]);
+  }, [calendarService, calendarToken, personalIds, todayMidnightMs]);
 
   const handleConnectCalendar = useCallback(async () => {
     const token = await ensureGoogleScope('calendar.readonly', {
       interactive: true,
     });
     if (token) {
+      refusedTokenRef.current = null;
       setCalendarToken(token);
       setCalendarNeedsConnect(false);
     }
@@ -367,10 +376,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
                     height: rowHeight,
                     backgroundColor: bgColor,
                     padding: 'min(12px, 2.5cqmin) min(16px, 3.5cqmin)',
-                    border: `1px solid ${isToday ? 'rgba(99, 102, 241, 0.3)' : 'rgba(148, 163, 184, 0.25)'}`,
-                    borderLeft: isToday
-                      ? 'min(4px, 1cqmin) solid rgb(99, 102, 241)'
-                      : undefined,
+                    border: `1px solid ${isToday ? 'rgb(99, 102, 241)' : 'rgba(148, 163, 184, 0.25)'}`,
                     boxShadow: isToday
                       ? '0 2px 8px rgba(99, 102, 241, 0.12)'
                       : '0 1px 3px rgba(0,0,0,0.06)',

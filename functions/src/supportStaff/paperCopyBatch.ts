@@ -1,6 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { MAX_PAGE, MAX_SEAT } from '../paperBatchPlan';
 import { TEXT_PT } from '../paperRubricPlan';
+import { isRecord } from '../utils/guards';
 
 type Doc = Record<string, unknown>;
 
@@ -58,8 +59,6 @@ const TRUE_FLAGS = [
   'rubricPages',
 ];
 
-export const isDoc = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 const isInt = (v: unknown, min: number, max: number): v is number =>
   Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 const isStringList = (v: unknown): v is string[] =>
@@ -70,11 +69,11 @@ function optionLists(value: unknown, out: string[][] = []): string[][] {
   if (Array.isArray(value)) {
     if (value.length > 0 && isStringList(value)) out.push(value);
     const blanks = value.flatMap((v) =>
-      isDoc(v) && isStringList(v.choices) ? v.choices : []
+      isRecord(v) && isStringList(v.choices) ? v.choices : []
     );
     if (blanks.length > 0) out.push(blanks);
     for (const v of value) optionLists(v, out);
-  } else if (isDoc(value)) {
+  } else if (isRecord(value)) {
     for (const v of Object.values(value)) optionLists(v, out);
   }
   return out;
@@ -133,8 +132,8 @@ function sameValue(a: unknown, b: unknown): boolean {
       a.length === b.length &&
       a.every((v, i) => sameValue(v, b[i]))
     );
-  if (isDoc(a) || isDoc(b)) {
-    if (!isDoc(a) || !isDoc(b)) return false;
+  if (isRecord(a) || isRecord(b)) {
+    if (!isRecord(a) || !isRecord(b)) return false;
     const keys = Object.keys(a);
     return (
       keys.length === Object.keys(b).length &&
@@ -165,13 +164,13 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
     batch.rosterIds[0] !== seat.rosterId
   )
     throw bad();
-  const seatEntries = isDoc(batch.seats) ? Object.entries(batch.seats) : [];
+  const seatEntries = isRecord(batch.seats) ? Object.entries(batch.seats) : [];
   if (seatEntries.length !== 1) throw bad();
   const [seatKey, seatRow] = seatEntries[0];
   const seatNumber = Number(seatKey);
   if (
     !isInt(seatNumber, 1, MAX_SEAT) ||
-    !isDoc(seatRow) ||
+    !isRecord(seatRow) ||
     Object.keys(seatRow).length !== 2 ||
     seatRow.rosterId !== seat.rosterId ||
     seatRow.studentId !== seat.studentId
@@ -201,12 +200,12 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
   if (!isInt(batch.choiceCount, 1, MAX_ROW_CHOICES)) throw bad();
   if (!isInt(batch.pagesPerSheet, 1, MAX_PAGE)) throw bad();
 
-  const hiddenByQuestion = isDoc(override.hiddenOptionIdsByQuestion)
+  const hiddenByQuestion = isRecord(override.hiddenOptionIdsByQuestion)
     ? override.hiddenOptionIdsByQuestion
     : {};
   if ('choiceOrder' in batch) {
     const recorded = batch.choiceOrder;
-    if (!isDoc(recorded)) throw bad();
+    if (!isRecord(recorded)) throw bad();
     for (const [qid, order] of Object.entries(recorded)) {
       const question = served.get(qid);
       if (
@@ -233,12 +232,12 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
       throw bad();
     const sheetRows: unknown[] = [];
     maps.forEach((map, i) => {
-      if (!isDoc(map) || map.page !== i + 1 || !Array.isArray(map.items))
+      if (!isRecord(map) || map.page !== i + 1 || !Array.isArray(map.items))
         throw bad();
       if ('prompt' in map && !isServedId(map.prompt)) throw bad();
       if ('orientation' in map && map.orientation !== 'landscape') throw bad();
       for (const item of map.items) {
-        if (!isDoc(item) || !isServedId(item.questionId)) throw bad();
+        if (!isRecord(item) || !isServedId(item.questionId)) throw bad();
         if (!PAGE_ITEM_KINDS.includes(item.kind)) throw bad();
         if (item.kind === 'rubric' && !RUBRIC_TEXT_PT.includes(item.textPt))
           throw bad();
@@ -255,7 +254,7 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
   if ('stimulusMm' in batch) {
     if (
       !hasMaps ||
-      !isDoc(batch.stimulusMm) ||
+      !isRecord(batch.stimulusMm) ||
       !Object.values(batch.stimulusMm).every(
         (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0
       )
@@ -277,7 +276,7 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
     throw bad();
 
   const group = batch.printedGroup;
-  if (!isDoc(group) || group.single !== true) throw bad();
+  if (!isRecord(group) || group.single !== true) throw bad();
   const hasHidden = Object.keys(hiddenByQuestion).length > 0;
   if (
     'hiddenChoices' in group

@@ -52,9 +52,6 @@ const BY_CLASS: Record<string, MockStudent[]> = {
 
 export const ALL_STUDENTS = [...PERIOD_1_STUDENTS, ...PERIOD_3_STUDENTS];
 
-export const fullName = (s: MockStudent): string =>
-  `${s.givenName} ${s.familyName}`;
-
 answerCallables((name, data) => {
   if (name !== 'getPseudonymsForAssignmentV1') return undefined;
   const classId = (data as { classId?: unknown } | null)?.classId;

@@ -190,10 +190,6 @@ describe('buildPlcAssessmentPath', () => {
       docId: null,
     });
   });
-
-  it('ignores an id after the legacy sharedData alias', () => {
-    expect(parsePlcPath('/plc/plc-123/sharedData/abc').assessmentId).toBeNull();
-  });
 });
 
 describe('buildPlcDocPath', () => {

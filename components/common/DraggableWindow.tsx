@@ -50,13 +50,7 @@ import {
   snapMove,
   type GuideRect,
 } from '@/utils/alignmentGuides';
-import {
-  WidgetData,
-  WidgetType,
-  GlobalStyle,
-  Path,
-  DashboardSettings,
-} from '@/types';
+import { WidgetData, WidgetType, GlobalStyle, Path } from '@/types';
 import { SNAP_LAYOUTS, SnapZone } from '@/config/snapLayouts';
 import {
   resolveBaseTextScale,
@@ -167,7 +161,6 @@ interface DraggableWindowProps {
   title: string;
   style?: React.CSSProperties;
   isSpotlighted?: boolean;
-  updateDashboardSettings?: (updates: Partial<DashboardSettings>) => void;
   skipCloseConfirmation?: boolean;
   headerActions?: React.ReactNode;
   globalStyle: GlobalStyle;
@@ -2142,7 +2135,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       onContextMenu={(e) => e.preventDefault()}
       transparency={transparency}
       disableBlur={isDragging || isResizing}
-      allowInvisible={true}
       selected={isSelected}
       cornerRadius={isMaximized ? 'none' : undefined}
       className={`absolute select-none widget group focus-visible:outline-2 focus-visible:outline-blue-500 data-pointer-focus:outline-none! ${

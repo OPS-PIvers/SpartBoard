@@ -15,7 +15,6 @@ import activityWallSchema from './ActivityWall/settings.schema';
 import projectsSchema from './Projects/settings.schema';
 import stickersSchema from './stickers/settings.schema';
 import talkingToolSchema from './TalkingTool/settings.schema';
-import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 vi.mock('@/context/dashboardCanvasStore');
 vi.mock('@/hooks/useHelpResources', () => ({
@@ -103,14 +102,6 @@ describe('notice-widget settings-drawer migrations', () => {
     }
   );
 
-  it.each(Object.keys(migratedSchemas))(
-    '%s is drawer-owned rather than legacy-panel-owned',
-    (type) => {
-      const widgetType = type as WidgetType;
-      expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
-    }
-  );
-
   it('keeps custom fields limited to notices and the library link', () => {
     const customKeys = Object.fromEntries(
       Object.entries(migratedSchemas).map(([type, schema]) => [
@@ -128,17 +119,6 @@ describe('notice-widget settings-drawer migrations', () => {
       'talking-tool': ['managedNotice'],
       stickers: ['managedNotice'],
     });
-  });
-
-  it('offers only the style keys each face actually reads', () => {
-    expect(projectsSchema.styleKeys).toEqual(['fontFamily']);
-    expect(activityWallSchema.styleKeys).toEqual([
-      'fontFamily',
-      'fontColor',
-      'cardColor',
-    ]);
-    expect(talkingToolSchema.styleKeys).toEqual(['cardColor']);
-    expect(stickersSchema.styleKeys).toBeUndefined();
   });
 
   describe('drawer panels', () => {

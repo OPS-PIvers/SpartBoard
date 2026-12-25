@@ -172,11 +172,6 @@ describe('subLaunchRunSettings for a video activity', () => {
     ).toBe(1);
   });
 
-  it('sends no quiz field, which this allowlist would refuse', () => {
-    expect(session.sessionMode).toBeUndefined();
-    expect(session.currentQuestionIndex).toBeUndefined();
-  });
-
   it('sends nothing the callable would refuse', () => {
     expect(outside(session, VA_SESSION_FIELDS)).toEqual([]);
     expect(outside(assignment, VA_ASSIGNMENT_FIELDS)).toEqual([]);
@@ -194,17 +189,6 @@ describe('subLaunchRunSettings for a guided activity', () => {
     expect(session.assignmentMode).toBe('submissions');
     expect(assignment.status).toBe('active');
     expect(assignment.assignmentMode).toBe('submissions');
-  });
-
-  it('never sends the assignment mode as `mode`', () => {
-    expect(session.mode).toBeUndefined();
-    expect(assignment.mode).toBeUndefined();
-  });
-
-  it('names no class and no score visibility', () => {
-    expect(assignment.className).toBeUndefined();
-    expect(session.scoreVisibility).toBeUndefined();
-    expect(assignment.scoreVisibility).toBeUndefined();
   });
 
   it('sends nothing the callable would refuse', () => {

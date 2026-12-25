@@ -20,7 +20,6 @@ export type SchemaRendererProps = {
   widget: WidgetData;
   ctx: FieldCtx;
   updateConfig: UpdateConfig;
-  defaults?: Record<string, unknown>;
   tab?: SettingsTab;
   emptyFallback?: React.ReactNode;
 };
@@ -30,7 +29,6 @@ export const SchemaRenderer: React.FC<SchemaRendererProps> = ({
   widget,
   ctx,
   updateConfig,
-  defaults,
   tab = 'settings',
   emptyFallback = null,
 }) => {
@@ -100,7 +98,6 @@ export const SchemaRenderer: React.FC<SchemaRendererProps> = ({
                         widget={widget}
                         ctx={ctx}
                         updateConfig={updateConfig}
-                        defaults={defaults}
                       />
                     </React.Fragment>
                   );

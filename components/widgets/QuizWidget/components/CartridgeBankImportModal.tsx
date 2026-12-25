@@ -599,7 +599,7 @@ export const CartridgeBankImportModal: React.FC<
 };
 
 const QuestionList: React.FC<{ bank: CartridgeBank }> = ({ bank }) => (
-  <ol className="mt-2 space-y-2 border-l-2 border-slate-100 pl-3">
+  <ol className="mt-2 space-y-2 pl-3">
     {bank.questions.map((q) => (
       <li key={q.number} className="text-xs text-slate-700">
         <p className="line-clamp-3 whitespace-pre-line">

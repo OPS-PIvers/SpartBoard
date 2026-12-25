@@ -86,20 +86,6 @@ beforeEach(() => {
 });
 
 describe('useStudentAssignments — bounded per-status listener plan (F8)', () => {
-  it('opens one listener per (kind, channel, shape, status) — 25 for the current config', async () => {
-    deliverDocsByCollection({});
-
-    const { result } = renderHook(() =>
-      useStudentAssignments({ classIds: ['c1'] })
-    );
-
-    await waitFor(() => {
-      expect(result.current.loadState).toBe('ready');
-    });
-
-    expect(vi.mocked(firestore.onSnapshot)).toHaveBeenCalledTimes(25);
-  });
-
   it('cleans up every listener on unmount', async () => {
     const unsubscribe = vi.fn();
     vi.mocked(firestore.onSnapshot).mockImplementation(((

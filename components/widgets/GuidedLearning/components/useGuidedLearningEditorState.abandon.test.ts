@@ -34,7 +34,7 @@ vi.mock('@/utils/guidedLearningMedia', async (importOriginal) => ({
 describe('abandonUploads', () => {
   it('deletes an upload that lands after the author closed, and adds no slide', async () => {
     const { result } = renderHook(() =>
-      useGuidedLearningEditorState({ existingSet: null, existingMeta: null })
+      useGuidedLearningEditorState({ existingSet: null })
     );
     const file = new File(['x'], 'slide.png', { type: 'image/png' });
     let upload: Promise<void> = Promise.resolve();

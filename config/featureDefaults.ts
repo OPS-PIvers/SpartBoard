@@ -80,6 +80,7 @@ import {
   Columns3,
   BookOpenText,
   FileInput,
+  LayoutTemplate,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -1899,7 +1900,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Assignment page',
     icon: ClipboardList,
     description:
-      'The Assigned tab can be viewed by assignment or by class. Each assignment opens its own page with Students and Results. A reminder appears when a class ends.',
+      'The Assigned tab is a plain list with one line per assignment. Each assignment opens to its classes, with Open or Monitor on each. Pause and Close are in Monitor. A reminder appears when a class ends.',
     previewWidgets: [
       'quiz',
       'video-activity',
@@ -2110,12 +2111,34 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'starter-board': {
+    label: 'Starter board',
+    icon: LayoutTemplate,
+    description:
+      "A new teacher's first sign-in offers the board templates for their building and grade.",
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'widget-links': {
     label: 'Links in To-Dos and Text',
     icon: Link2,
     description:
       'Teachers link words in To-Dos tasks and Text notes. A link opens a web page, a widget or an item from their library.',
     previewWidgets: ['checklist', 'text'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'page-frame': {
+    label: 'Page layout',
+    icon: LayoutDashboard,
+    description:
+      'Teacher pages share one header and layout. Getting Started, My Teams, Web tours, Student Supports, Professional Learning, Gradebook, Analysis, Teams and Library have it.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

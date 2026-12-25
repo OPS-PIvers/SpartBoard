@@ -5,6 +5,7 @@ export interface QueuedSegment {
   path: string;
   blob: Blob;
   queuedAt: number;
+  uid?: string;
 }
 
 export interface SegmentQueue {
@@ -47,6 +48,7 @@ export function parseQueuedSegment(raw: unknown): QueuedSegment | null {
     path: r.path,
     blob: r.blob,
     queuedAt: typeof r.queuedAt === 'number' ? r.queuedAt : 0,
+    ...(typeof r.uid === 'string' ? { uid: r.uid } : {}),
   };
 }
 

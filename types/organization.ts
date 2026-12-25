@@ -106,19 +106,6 @@ export interface MemberRecord {
   addedBySource?: string;
 }
 
-export interface InvitationRecord {
-  token: string;
-  orgId: string;
-  email: string;
-  roleId: RoleId;
-  buildingIds: string[];
-  createdAt: string;
-  expiresAt: string;
-  issuedBy: string;
-  claimedAt?: string;
-  claimedByUid?: string;
-}
-
 export interface UserRecord {
   id: string;
   orgId: string;

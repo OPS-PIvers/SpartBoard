@@ -85,22 +85,6 @@ describe('parseGeminiJson', () => {
     expect(result[0]).toEqual({ foo: 'a', items: [1, 2] });
   });
 
-  it('prefers the outermost array when the array appears before the first object', () => {
-    const raw = '[{"foo":"only","items":[]}]';
-    const result = parseGeminiJson<Sample[]>(raw);
-    expect(Array.isArray(result)).toBe(true);
-    expect(result).toHaveLength(1);
-    expect(result[0].foo).toBe('only');
-  });
-
-  it('still prefers an object when the `{` appears before any `[`', () => {
-    const raw = '{"foo":"obj","items":[1,2,3]}';
-    expect(parseGeminiJson<Sample>(raw)).toEqual({
-      foo: 'obj',
-      items: [1, 2, 3],
-    });
-  });
-
   it('handles leading prose containing brackets before a JSON object', () => {
     const raw = 'See the [docs] for details:\n{"foo":"bar","items":[1,2]}';
     expect(parseGeminiJson<Sample>(raw)).toEqual({

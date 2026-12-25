@@ -355,17 +355,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const ssoAutoJoinStartedRef = useRef(false);
   const [ssoAutoJoinError, setSsoAutoJoinError] = useState<string | null>(null);
 
-  // Re-arm the started ref when the hook reports an error so the effect
-  // pass below can retry. Done as adjust-state-during-render rather than
-  // an effect to avoid an extra render cycle (per CLAUDE.md "useEffect is
-  // an escape hatch"). Pairs with `joinStatus` in the effect deps —
-  // without that dep, the reset would have nothing to trigger the rerun.
-  // eslint-disable-next-line react-hooks/refs -- re-arms SSO auto-join after an error
-  if (joinStatus === 'error' && ssoAutoJoinStartedRef.current) {
-    // eslint-disable-next-line react-hooks/refs -- re-arms SSO auto-join after an error
-    ssoAutoJoinStartedRef.current = false;
-  }
-
   useEffect(() => {
     if (previewKey) void previewResponse(sessionId, previewKey);
   }, [previewKey, sessionId, previewResponse]);
@@ -832,6 +821,13 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       !scoreIsStale && typeof myResponse?.score === 'number'
         ? myResponse.score
         : null;
+    const answeredSincePublish =
+      typeof published.publishedAt === 'number' &&
+      lastAnsweredAt > published.publishedAt + 5000;
+    const shownPercent =
+      withheldScore !== null && !answeredSincePublish
+        ? withheldScore
+        : Math.round((correct / correctTotal) * 100);
     const questionsHidden =
       showScore && totalQuestions === 0 && withheldScore !== null;
 
@@ -891,7 +887,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                     correctTotal > 0 && (
                       <div className="bg-brand-blue-lighter border border-brand-blue-primary/15 rounded-2xl p-5">
                         <p className="text-5xl font-black text-brand-blue-primary">
-                          {Math.round((correct / correctTotal) * 100)}%
+                          {shownPercent}%
                         </p>
                         <p className="text-slate-500 text-sm font-medium mt-1">
                           {correct} of {correctTotal} correct

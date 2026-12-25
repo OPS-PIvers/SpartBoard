@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Circle,
   LayoutTemplate,
-  Mic,
   Settings,
   Users2,
   X,
@@ -12,7 +11,6 @@ import {
 import type { PlcActivityEvent } from '@/types';
 import { PlcActivityRow } from '@/components/plc/activity/PlcActivityFeed';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { Button } from '@/components/common/Button';
 import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { initials } from '@/components/plc/home/avatarInitials';
 import {
@@ -28,7 +26,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const GearMenuView: React.FC<{
   isLead: boolean;
-  onMembers: () => void;
+  onMembers?: () => void;
   onSettings: () => void;
   onLayout: () => void;
 }> = ({ isLead, onMembers, onSettings, onLayout }) => {
@@ -37,14 +35,16 @@ export const GearMenuView: React.FC<{
     <MenuPanel
       aria-label={t('teams.header.teamMenu', { defaultValue: 'Team menu' })}
       data-team-overlay
-      className="absolute right-14 top-full z-popover mt-1 w-48"
+      className={`absolute top-full z-popover mt-1 w-48 ${onMembers ? 'right-14' : 'right-0'}`}
     >
-      <MenuRow
-        icon={Users2}
-        label={t('plcDashboard.tabs.members', { defaultValue: 'Members' })}
-        onClick={onMembers}
-        {...tourAttr('teams.menu.members')}
-      />
+      {onMembers && (
+        <MenuRow
+          icon={Users2}
+          label={t('plcDashboard.tabs.members', { defaultValue: 'Members' })}
+          onClick={onMembers}
+          {...tourAttr('teams.menu.members')}
+        />
+      )}
       <MenuRow
         icon={Settings}
         label={t('plcDashboard.tabs.settings', { defaultValue: 'Settings' })}
@@ -347,27 +347,5 @@ export const TeamDrawerView: React.FC<{
         )}
       </div>
     </aside>
-  );
-};
-
-export const MeetingBannerView: React.FC<{
-  meta: string;
-  onJoin: () => void;
-}> = ({ meta, onJoin }) => {
-  const { t } = useTranslation();
-  return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-brand-blue-lighter px-4 py-2 text-sm text-brand-blue-dark md:px-6">
-      <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="font-bold">
-        {t('teams.meeting.inProgress', {
-          defaultValue: 'Meeting in progress',
-        })}
-      </span>
-      <span className="truncate text-xs">{meta}</span>
-      <span className="flex-1" />
-      <Button size="sm" onClick={onJoin} {...tourAttr('teams.meeting.join')}>
-        {t('teams.meeting.join', { defaultValue: 'Join' })}
-      </Button>
-    </div>
   );
 };

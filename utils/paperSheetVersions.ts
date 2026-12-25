@@ -436,9 +436,6 @@ export function pageMapsForSeat(
   }));
 }
 
-export const versionForTurn = (turn: number, versionCount: number): number =>
-  versionCount > 0 ? turn % versionCount : 0;
-
 export function promptRowsFor(
   promptSets: readonly Readonly<Record<string, PaperPromptPage>>[],
   labelled: boolean

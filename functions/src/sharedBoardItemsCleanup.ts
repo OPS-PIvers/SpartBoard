@@ -32,11 +32,7 @@ function isThisInstanceCopy(
   share: Record<string, unknown>
 ): boolean {
   const nonce: unknown = copy.get('shareNonce');
-  if (nonce !== undefined) return nonce === (share.createdNonce ?? null);
-  if (share.createdNonce === undefined) return true;
-  const at: unknown = copy.get('publishedAt');
-  const sharedAt = typeof share.sharedAt === 'number' ? share.sharedAt : 0;
-  return typeof at === 'number' && at >= sharedAt;
+  return (nonce ?? null) === (share.createdNonce ?? null);
 }
 
 const picksDocs = (

@@ -153,11 +153,7 @@ export const StepNumberField: React.FC<{
 
 export const StepSubRows: React.FC<{ children: React.ReactNode }> = ({
   children,
-}) => (
-  <div className="ml-1 space-y-1.5 border-l-2 border-slate-100 pl-3">
-    {children}
-  </div>
-);
+}) => <div className="ml-1 space-y-1.5 pl-3">{children}</div>;
 
 export function StepSegmented<V extends string>({
   label,

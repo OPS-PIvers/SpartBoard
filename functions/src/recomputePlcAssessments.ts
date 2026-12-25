@@ -16,6 +16,7 @@ import {
   type QuestionTargetSnapshot,
   type RawAnswer,
   type SessionInput,
+  unshownQuizQuestionIds,
 } from './plcAssessmentMath';
 import { withQuizSessionContent } from './quizSessionContent';
 import {
@@ -31,14 +32,12 @@ import { sessionClassPredicate } from './sessionClassFilter';
 import { calcAttemptKey } from './quizCalculated';
 import { quizGradesOf, readQuizGradeSnaps } from './quizGradeDocs';
 import { readVideoGradeSnaps } from './readVideoActivityGrade';
+import { asString } from './utils/guards';
+import { isDocumentId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
 
 export const RECOMPUTE_BATCH_LIMIT = 50;
-
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : '';
-}
 
 function parseAnswer(raw: unknown): RawAnswer | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -82,6 +81,7 @@ export function parseCompletedResponse(
   const answers = Array.isArray(raw.answers)
     ? raw.answers.map(parseAnswer).filter((a): a is RawAnswer => a !== null)
     : [];
+  const grading = currentShortAnswerGrading(raw.grading, raw.answers);
   return {
     studentUid: asString(raw.studentUid),
     answers,
@@ -99,9 +99,8 @@ export function parseCompletedResponse(
     paperAttested:
       asString(raw.paperBatchId) !== '' ||
       asString(raw.paperWrittenBatchId) !== '',
-    manualGrades: parseManualGrades(
-      currentShortAnswerGrading(raw.grading, raw.answers)
-    ),
+    manualGrades: parseManualGrades(grading),
+    ...excusedField(grading),
     countedChoices: parseCountedChoices(raw),
     modificationLevel: raw.modificationLevel,
   };
@@ -158,6 +157,22 @@ export function currentShortAnswerGrading(
       );
     })
   );
+}
+
+function excusedField(grading: unknown): {
+  excusedQuestionIds?: string[];
+} {
+  if (typeof grading !== 'object' || grading === null) return {};
+  const ids = Object.entries(grading as Record<string, unknown>)
+    .filter(
+      ([key, value]) =>
+        !key.includes('::') &&
+        typeof value === 'object' &&
+        value !== null &&
+        (value as Record<string, unknown>).excused === true
+    )
+    .map(([key]) => key);
+  return ids.length > 0 ? { excusedQuestionIds: ids } : {};
 }
 
 export function parseManualGrades(
@@ -298,17 +313,6 @@ export function parseServedLanguageMap(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-export function isSingleDocId(id: string): boolean {
-  return (
-    id.length > 0 &&
-    id.length <= 1500 &&
-    !id.includes('/') &&
-    id !== '.' &&
-    id !== '..' &&
-    !/^__.*__$/.test(id)
-  );
-}
-
 async function claimDirtyMark(
   db: Firestore,
   ref: admin.firestore.DocumentReference
@@ -366,7 +370,7 @@ async function flashcardAggregateFor(
     const key = `${teacherUid}/${setId}`;
     let pending = setTargets.get(key);
     if (!pending) {
-      pending = isSingleDocId(setId)
+      pending = isDocumentId(setId)
         ? db
             .doc(`users/${teacherUid}/flashcard_sets/${setId}`)
             .get()
@@ -469,7 +473,7 @@ export async function recomputeOnePlcAssessment(
     const s = await withQuizSessionContent(sessionDoc.ref, sessionDoc.data());
     const teacherUid = asString(s.teacherUid);
     const assignmentId = asString(s.assignmentId) || sessionDoc.id;
-    const assignmentOk = !!teacherUid && isSingleDocId(assignmentId);
+    const assignmentOk = !!teacherUid && isDocumentId(assignmentId);
     const completedResponses = sessionDoc.ref.collection('responses');
     const [responsesSnap, grades, assignmentSnap, keySnap] = await Promise.all([
       isVideo
@@ -558,6 +562,7 @@ export async function recomputeOnePlcAssessment(
         s.paperWrittenQuestionIds
       ),
       extraPickScoring: s.extraPickScoring === true,
+      ...(isVideo ? {} : { unshownQuestionIds: unshownQuizQuestionIds(s) }),
     });
   }
 

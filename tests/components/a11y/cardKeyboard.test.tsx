@@ -86,6 +86,7 @@ const cases = [
     card: /Science/,
     element: (open: () => void) => (
       <CollectionTree
+        onOpenBoard={vi.fn()}
         collections={[
           collection,
           { ...collection, id: 'c2', name: 'Labs', parentCollectionId: 'c1' },
@@ -140,6 +141,7 @@ describe('All Boards row', () => {
     render(
       <Dnd>
         <CollectionTree
+          onOpenBoard={vi.fn()}
           collections={[]}
           boards={[]}
           selectedCollectionId="c1"
@@ -214,5 +216,39 @@ describe('library card', () => {
     expect(
       screen.getByRole('button', { name: 'Unit 4 quiz' })
     ).toHaveAccessibleDescription(/Clear search to reorder/);
+  });
+
+  const renderOpenable = (props: {
+    onClick?: () => void;
+    selectionMode?: boolean;
+    onSelectionToggle?: () => void;
+  }) => {
+    render(
+      <Dnd>
+        <LibraryGrid
+          items={[{ id: 'a' }]}
+          getId={(i) => i.id}
+          renderCard={(item) => (
+            <LibraryItemCard
+              key={item.id}
+              id={item.id}
+              title="Unit 4 quiz"
+              primaryAction={{ label: 'Assign', onClick: vi.fn() }}
+              {...props}
+            />
+          )}
+        />
+      </Dnd>
+    );
+    return screen.getByRole('button', { name: 'Unit 4 quiz' });
+  };
+
+  it('opens on Enter and keeps Space for keyboard drag', () => {
+    const open = vi.fn();
+    const card = renderOpenable({ onClick: open });
+    expect(pressEnter(card)).toBe(false);
+    expect(open).toHaveBeenCalledTimes(1);
+    pressSpace(card);
+    expect(open).toHaveBeenCalledTimes(1);
   });
 });

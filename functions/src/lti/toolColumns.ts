@@ -19,6 +19,7 @@ import {
   type GradingCategory,
 } from '../schoology/restClient';
 import { safeErr } from '../safeLog';
+import { mapWithConcurrency } from '../utils/mapWithConcurrency';
 
 export const CREATE_LEASE_MS = 180_000;
 const SCORE_CONCURRENCY = 8;
@@ -196,25 +197,6 @@ const skipAll = (
   ok = false
 ): PushResult[] =>
   grades.map((g) => ({ pseudonymUid: g.pseudonymUid, ok, reason }));
-
-async function mapLimit<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
-  const out: R[] = new Array<R>(items.length);
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const i = next++;
-      out[i] = await fn(items[i]);
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, worker)
-  );
-  return out;
-}
 
 type ColumnResult =
   | {
@@ -610,7 +592,7 @@ export async function pushSection(
     pushed
   );
 
-  await mapLimit(agsScores, SCORE_CONCURRENCY, async (m) => {
+  await mapWithConcurrency(agsScores, SCORE_CONCURRENCY, async (m) => {
     const r = await deps.postScore({
       lineitemUrl: record.lineitemUrl,
       accessToken: token,
@@ -640,7 +622,7 @@ export async function pushSection(
       results,
       pushed
     );
-    await mapLimit(fallback, SCORE_CONCURRENCY, postComment);
+    await mapWithConcurrency(fallback, SCORE_CONCURRENCY, postComment);
   }
 
   if (

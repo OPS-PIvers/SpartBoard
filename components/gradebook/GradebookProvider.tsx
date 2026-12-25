@@ -1,4 +1,10 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ClassRoster, Student } from '@/types';
 import {
   computeOverall,
@@ -72,11 +78,48 @@ const newBatchId = (): string =>
     ? crypto.randomUUID()
     : `b${Date.now()}${Math.random().toString(36).slice(2)}`;
 
+const sameValue = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+const revertList = (
+  current: string[],
+  before: string[],
+  after: string[]
+): string[] => [
+  ...current.filter((id) => before.includes(id) || !after.includes(id)),
+  ...before.filter((id) => !after.includes(id) && !current.includes(id)),
+];
+
+const revertMark = (
+  current: GradebookMark,
+  before: GradebookMark,
+  after: GradebookMark,
+  isLatest: boolean
+): GradebookMark => {
+  const canRevert = (key: 'override' | 'comment' | 'publishOverride') =>
+    !sameValue(before[key], after[key]) &&
+    (isLatest || sameValue(current[key], after[key]));
+  return {
+    ...current,
+    override: canRevert('override') ? before.override : current.override,
+    comment: canRevert('comment') ? before.comment : current.comment,
+    publishOverride: canRevert('publishOverride')
+      ? before.publishOverride
+      : current.publishOverride,
+    flags: revertList(current.flags, before.flags, after.flags),
+    suppressedAuto: revertList(
+      current.suppressedAuto,
+      before.suppressedAuto,
+      after.suppressedAuto
+    ),
+  };
+};
+
 interface UndoStep {
   at: number;
-  label: string;
   field: GradebookHistoryField | null;
   before: GradebookMark[];
+  after: GradebookMark[];
 }
 
 interface GradebookProviderProps {
@@ -441,14 +484,19 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
     [saveMarks]
   );
 
-  const undo = useCallback(async () => {
-    const step = undoStack.current.pop();
+  const undoStep = async (step: UndoStep | undefined) => {
+    const at = step ? undoStack.current.indexOf(step) : -1;
+    if (!step || at < 0) return;
+    const isLatest = at === undoStack.current.length - 1;
+    undoStack.current.splice(at, 1);
     syncUndoTop();
-    if (!step) return;
-    const pairs = step.before.map((b) => ({
-      before: baseMark(b.sessionId, b.studentUid),
-      after: b,
-    }));
+    const pairs = step.before.map((b, i) => {
+      const current = baseMark(b.sessionId, b.studentUid);
+      return {
+        before: current,
+        after: revertMark(current, b, step.after[i], isLatest),
+      };
+    });
     try {
       await writeMarks(
         pairs,
@@ -457,11 +505,19 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
       );
       toast('Undone');
     } catch {
-      undoStack.current.push(step);
+      undoStack.current.splice(at, 0, step);
       syncUndoTop();
       toast('Could not undo that change');
     }
-  }, [baseMark, writeMarks, toast, syncUndoTop]);
+  };
+  const undoStepRef = useRef(undoStep);
+  useLayoutEffect(() => {
+    undoStepRef.current = undoStep;
+  });
+  const undo = useCallback(
+    () => undoStepRef.current(undoStack.current[undoStack.current.length - 1]),
+    []
+  );
 
   const applyPatches = useCallback(
     async (
@@ -480,16 +536,17 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
         toast('Could not save that change');
         return;
       }
-      undoStack.current.push({
+      const step: UndoStep = {
         at: Date.now(),
-        label: label ?? 'Change',
         field,
         before: pairs.map((p) => p.before),
-      });
+        after: pairs.map((p) => p.after),
+      };
+      undoStack.current.push(step);
       syncUndoTop();
-      if (label) toast(label, () => void undo());
+      if (label) toast(label, () => void undoStepRef.current(step));
     },
-    [baseMark, writeMarks, toast, undo, syncUndoTop]
+    [baseMark, writeMarks, toast, syncUndoTop]
   );
 
   const toggleFlag = useCallback(

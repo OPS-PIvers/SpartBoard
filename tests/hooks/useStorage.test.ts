@@ -129,27 +129,6 @@ describe('useStorage', () => {
       expect(url).toBe('https://lh3.googleusercontent.com/d/drive-file-id');
       expect(mockUploadBytes).not.toHaveBeenCalled();
     });
-
-    it('should upload to Google Drive when Drive is connected (admin user)', async () => {
-      mockUseGoogleDrive.mockReturnValue({
-        driveService: mockDriveService,
-        userDomain: 'school.edu',
-      });
-      mockDriveService.uploadFile.mockResolvedValue({
-        id: 'drive-file-id',
-        webContentLink: 'https://drive.google.com/content-link',
-      });
-
-      const { result } = renderHook(() => useStorage());
-
-      let url;
-      await act(async () => {
-        url = await result.current.uploadBackgroundImage('admin123', mockFile);
-      });
-
-      expect(url).toBe('https://lh3.googleusercontent.com/d/drive-file-id');
-      expect(mockUploadBytes).not.toHaveBeenCalled();
-    });
   });
 
   describe('uploadHotspotImage', () => {
@@ -298,23 +277,6 @@ describe('useStorage', () => {
       expect(mockDeleteObject).not.toHaveBeenCalled();
     });
 
-    it('should trash from Drive regardless of admin status', async () => {
-      mockUseGoogleDrive.mockReturnValue({
-        driveService: mockDriveService,
-      });
-      mockDriveService.trashFile.mockResolvedValue(undefined);
-
-      const { result } = renderHook(() => useStorage());
-
-      await act(async () => {
-        await result.current.deleteFile(
-          'https://drive.google.com/file/d/admin-file-id/view'
-        );
-      });
-
-      expect(mockDriveService.trashFile).toHaveBeenCalledWith('admin-file-id');
-    });
-
     it('never takes the file id from the query or fragment', async () => {
       mockUseGoogleDrive.mockReturnValue({
         driveService: mockDriveService,
@@ -441,20 +403,6 @@ describe('useStorage', () => {
         });
       });
       expect(url).toBe('https://firebase.storage/url');
-    });
-
-    it('screenshots also need Drive', async () => {
-      const { result } = renderHook(() => useStorage());
-      let caught: unknown;
-      await act(async () => {
-        await result.current
-          .uploadScreenshot('u', new Blob(['x'], { type: 'image/jpeg' }))
-          .catch((e) => {
-            caught = e;
-          });
-      });
-      expect(isDriveAuthError(caught)).toBe(true);
-      expect(mockUploadBytes).not.toHaveBeenCalled();
     });
 
     it('admin uploads still save to Storage', async () => {

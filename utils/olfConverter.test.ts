@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import fs from 'node:fs';
 import JSZip from 'jszip';
 import {
   convertOlfToBundle,
@@ -11,12 +10,6 @@ import {
   MeasureText,
 } from './olfConverter';
 import { parseNotebookFile } from './notebookParser';
-
-const SAMPLE_PATHS = [
-  'C:\\Users\\PAUL~1.IVE\\AppData\\Local\\Temp\\claude\\C--Users-paul-ivers-Desktop-Code-SpartBoard--claude-worktrees-spartboard-realtime-sync-ee34e1\\037b0c15-7e63-4766-a7ef-cb86131dc6cc\\scratchpad\\olf\\sample.olf',
-  'C:\\Users\\paul.ivers\\Desktop\\delete later\\Spielmaterialien, Spielaktivitäten, Spielarten.olf',
-];
-const SAMPLE_PATH = SAMPLE_PATHS.find((p) => fs.existsSync(p)) ?? '';
 
 const monoMeasure: MeasureText = (text, css) => {
   const size = parseFloat(/(\d+(?:\.\d+)?)px/.exec(css)?.[1] ?? '16');
@@ -849,41 +842,6 @@ describe('box element placement', () => {
   });
 });
 
-describe('convertOlfToBundle against the real sample', () => {
-  const exists = SAMPLE_PATH !== '';
-
-  it.runIf(exists)(
-    'converts sample.olf with the expected object mix',
-    async () => {
-      const bytes = fs.readFileSync(SAMPLE_PATH);
-      const file = new File([new Uint8Array(bytes)], 'sample.olf');
-      const result = await convertOlfToBundle(file, {
-        measureText: monoMeasure,
-      });
-
-      expect(result.pageCount).toBe(1);
-      expect(result.hiddenPageCount).toBe(0);
-      const { zip, manifest } = await readBundle(result.blob);
-      expect(manifest.pages).toEqual([
-        { file: 'pages/0.svg', width: 1920, height: 1080 },
-      ]);
-
-      const svg = await pageSvg(zip);
-      expect(svg.match(/data-olf-id="9bbae995/g)).toHaveLength(1);
-      expect(svg.match(/data-olf-id="4bc0c20d/g)).toHaveLength(14);
-      expect(svg.match(/data-olf-id="4bc0c20d[^"]*-p0-c\d+"/g)).toHaveLength(5);
-      expect(svg.match(/data-olf-id="4bc0c20d[^"]*-p1-c\d+"/g)).toHaveLength(5);
-      expect(svg.match(/data-olf-id="4bc0c20d[^"]*-p2-c\d+"/g)).toHaveLength(4);
-      expect(svg).toContain('>das Spielbrett</tspan>');
-      expect(svg).toContain('>eine Runde aussetzen</tspan>');
-      expect(svg.match(/data-olf-id="dd677dd0/g)).toHaveLength(3);
-      expect(svg.match(/<polygon /g)).toHaveLength(1);
-      expect(svg).toContain('Ordnen Sie die Ausdrücke ein.');
-      expect(result.skipped).toEqual({});
-    }
-  );
-});
-
 describe('paragraph object identity', () => {
   const textarea = (paragraphs: unknown[]) => ({
     textarea: {
@@ -1191,132 +1149,4 @@ describe('convertOlfToBundle images, ink and shapes', () => {
     expect(svg.match(/<marker /g)).toHaveLength(1);
     expect(svg.match(/marker-end=/g)).toHaveLength(2);
   });
-});
-
-describe('convertOlfToBundle real .olf samples', () => {
-  const SCRATCH =
-    'C:\\Users\\PAUL~1.IVE\\AppData\\Local\\Temp\\claude\\C--Users-paul-ivers-Desktop-Code-SpartBoard--claude-worktrees-spartboard-realtime-sync-ee34e1\\bef16118-50ef-4aee-91b4-3824c2f685ec\\scratchpad\\olf\\';
-
-  const convertSample = async (
-    name: string
-  ): Promise<{
-    result: Awaited<ReturnType<typeof convertOlfToBundle>>;
-    svg: string;
-    svgs: string[];
-  }> => {
-    const bytes = fs.readFileSync(`${SCRATCH}${name}`);
-    const file = new File([new Uint8Array(bytes)], name);
-    const result = await convertOlfToBundle(file, {
-      measureText: monoMeasure,
-      optimizeImage: (b) =>
-        Promise.resolve(`data:image/webp;base64,STUB${b.byteLength}`),
-    });
-    const { zip } = await readBundle(result.blob);
-    const svgs: string[] = [];
-    for (let i = 0; i < result.pageCount; i++) svgs.push(await pageSvg(zip, i));
-    return { result, svg: svgs.join(''), svgs };
-  };
-
-  const countOf = (svg: string, re: RegExp): number =>
-    svg.match(re)?.length ?? 0;
-
-  it.skipIf(!fs.existsSync(`${SCRATCH}seating.olf`))(
-    'converts seating.olf with nothing skipped',
-    async () => {
-      const { result, svg, svgs } = await convertSample('seating.olf');
-      expect(result.pageCount).toBe(4);
-      expect(result.skipped).toEqual({});
-      expect(countOf(svg, /<image /g)).toBe(14);
-      expect(countOf(svg, /<polyline /g)).toBe(13);
-      expect(countOf(svg, /class="foreground" transform/g)).toBe(0);
-      const box = (page: number): number[] =>
-        (
-          /viewBox="(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)"/
-            .exec(svgs[page])
-            ?.slice(1) ?? []
-        ).map(Number);
-      expect(box(1).slice(0, 2)).toEqual([0, 0]);
-      expect(box(1)[2]).toBeGreaterThan(1920);
-      expect(box(1)[3]).toBe(1080);
-      expect(box(0)).toEqual([0, 0, 1920, 1080]);
-      expect(box(2)).toEqual([0, 0, 1920, 1080]);
-      expect(box(3)[0]).toBeLessThan(0);
-      expect(box(3)[1]).toBeLessThan(0);
-    }
-  );
-
-  it.skipIf(!fs.existsSync(`${SCRATCH}seating.olf`))(
-    'places seating.olf page 2 boxes at translate(x,y) * matrix * local',
-    async () => {
-      const { svgs } = await convertSample('seating.olf');
-      const svg = svgs[2];
-
-      const attrOf = (tag: string, name: string): string =>
-        new RegExp(`${name}="([^"]*)"`).exec(tag)?.[1] ?? '';
-
-      const images = Array.from(svg.matchAll(/<image [^>]*\/>/g)).map(
-        (m) => m[0]
-      );
-      expect(images).toHaveLength(4);
-
-      const expected: [number, number, number][] = [
-        [1391.2, 508.3, 271.1],
-        [940.9, 514.2, 242.4],
-        [964.8, 174.6, 180],
-        [1382.1, 134.7, 278.7],
-      ];
-      images.forEach((tag, index) => {
-        const [x, y, size] = expected[index];
-        expect(Number(attrOf(tag, 'x'))).toBe(0);
-        expect(Number(attrOf(tag, 'y'))).toBe(0);
-        expect(Number(attrOf(tag, 'width'))).toBe(300);
-        const t = parseTransform(attrOf(tag, 'transform'));
-        const [rx, ry] = applyTransform(t, 0, 0);
-        expect(Math.abs(rx - x)).toBeLessThan(0.5);
-        expect(Math.abs(ry - y)).toBeLessThan(0.5);
-        expect(Math.abs(300 * scaleOf(t) - size)).toBeLessThan(0.5);
-      });
-
-      const label = /<g data-olf-id="5a3346b5[^>]*>/.exec(svg)?.[0] ?? '';
-      const labelT = parseTransform(attrOf(label, 'transform'));
-      const [lx, ly] = applyTransform(labelT, 0, 0);
-      expect(Math.abs(lx - 901.5)).toBeLessThan(0.5);
-      expect(Math.abs(ly - 95.2)).toBeLessThan(0.5);
-      expect(scaleOf(labelT)).toBeCloseTo(1.7, 3);
-      const inner = /<text [^>]*y="([\d.]+)"/.exec(
-        svg.slice(svg.indexOf(label))
-      );
-      expect(Number(inner?.[1])).toBeCloseTo(15.2, 3);
-
-      const points = /<polyline [^>]*points="([^"]*)"/.exec(svg)?.[1] ?? '';
-      const pairs = points.split(' ').map((p) => p.split(',').map(Number));
-      expect(
-        Math.abs(Math.min(...pairs.map((p) => p[0])) - 1018.8)
-      ).toBeLessThan(0.5);
-      expect(Math.abs(Math.min(...pairs.map((p) => p[1])) - 242)).toBeLessThan(
-        0.5
-      );
-    }
-  );
-
-  it.skipIf(!fs.existsSync(`${SCRATCH}kreise.olf`))(
-    'converts kreise.olf with nothing skipped',
-    async () => {
-      const { result, svg, svgs } = await convertSample('kreise.olf');
-      expect(result.pageCount).toBe(1);
-      expect(svgs[0]).toContain('viewBox="0 0 1067 600"');
-      expect(result.skipped).toEqual({});
-      expect(countOf(svg, /<ellipse /g)).toBe(2);
-      expect(countOf(svg, /<image /g)).toBe(4);
-      expect(countOf(svg, /marker-end=/g)).toBe(1);
-    }
-  );
-
-  it.skipIf(!fs.existsSync(`${SCRATCH}sample.olf`))(
-    'keeps sample.olf at the declared page size',
-    async () => {
-      const { svgs } = await convertSample('sample.olf');
-      expect(svgs[0]).toContain('viewBox="0 0 1920 1080"');
-    }
-  );
 });

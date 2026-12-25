@@ -16,7 +16,6 @@ export interface StockPhotoSelection {
   url: string;
   thumbnailUrl: string;
   label: string;
-  photographer: string;
 }
 
 interface StockPhotoPickerProps {
@@ -77,7 +76,6 @@ export const StockPhotoPicker: React.FC<StockPhotoPickerProps> = ({
       url: photo.src.large2x,
       thumbnailUrl: photo.src.medium,
       label: photo.alt || `Photo by ${photo.photographer}`,
-      photographer: photo.photographer,
     });
   };
 

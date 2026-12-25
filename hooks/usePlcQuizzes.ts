@@ -116,13 +116,10 @@ interface UsePlcQuizzesResult {
   quizzes: PlcQuizEntry[];
   loading: boolean;
   error: Error | null;
-  shareQuizWithPlc: (input: ShareQuizWithPlcInput) => Promise<void>;
   mirrorPlcQuizHeader: (
     plcQuizId: string,
     patch: PlcQuizHeaderPatch
   ) => Promise<void>;
-  unshareQuizFromPlc: (plcQuizId: string) => Promise<void>;
-  restoreQuizInPlc: (plcQuizId: string) => Promise<void>;
 }
 
 export function parsePlcQuizEntry(
@@ -202,8 +199,7 @@ const QUIZ_LIBRARY: PlcLibrarySpec<PlcQuizEntry, ShareQuizWithPlcInput> = {
 
 export const usePlcQuizzes = (plcId: string | null): UsePlcQuizzesResult => {
   const { user } = useAuth();
-  const { entries, loading, error, share, unshare, restore } =
-    usePlcLibraryEntries(plcId, QUIZ_LIBRARY);
+  const { entries, loading, error } = usePlcLibraryEntries(plcId, QUIZ_LIBRARY);
 
   const mirrorPlcQuizHeader = useCallback(
     async (plcQuizId: string, patch: PlcQuizHeaderPatch): Promise<void> => {
@@ -227,12 +223,9 @@ export const usePlcQuizzes = (plcId: string | null): UsePlcQuizzesResult => {
       quizzes: entries,
       loading,
       error,
-      shareQuizWithPlc: share,
       mirrorPlcQuizHeader,
-      unshareQuizFromPlc: unshare,
-      restoreQuizInPlc: restore,
     }),
-    [entries, loading, error, share, mirrorPlcQuizHeader, unshare, restore]
+    [entries, loading, error, mirrorPlcQuizHeader]
   );
 };
 

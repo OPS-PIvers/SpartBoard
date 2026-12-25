@@ -15,8 +15,6 @@ import {
 } from '@/utils/supportStaff/studentSupports';
 import { StudentSupportsPage } from './StudentSupportsPage';
 
-export const STUDENT_SUPPORTS_PATH = '/student-supports';
-
 export const StudentSupportsRouteHost: React.FC = () => {
   const { canAccessFeature, user } = useAuth();
   const { rosters } = useDashboard();

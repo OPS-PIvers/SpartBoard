@@ -109,7 +109,6 @@ describe('AssignmentDetailPane post-publish language advisory', () => {
     ).mockReturnValue({
       saveEdit: vi.fn(),
       closeNow: vi.fn(),
-      toTargetingValue: vi.fn(),
     });
   });
 

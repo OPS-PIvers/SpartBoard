@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { usePageVisible } from '@/hooks/usePageVisible';
 import type { WritingAssignmentRecord } from '@/types';
 import { heldStudents, type SubmittedTimes } from '@/utils/assignedStatus';
 import { logError } from '@/utils/logError';
@@ -13,7 +14,8 @@ export function useHeldTurnedIn(
   nowMs: number
 ): ReadonlyMap<string, SubmittedTimes> {
   const fixture = useContext(WritingAssignedFixture);
-  const key = fixture
+  const visible = usePageVisible();
+  const currentKey = fixture
     ? ''
     : records
         .flatMap((r) =>
@@ -21,7 +23,13 @@ export function useHeldTurnedIn(
         )
         .sort()
         .join('|');
-  const tick = Math.floor(nowMs / RECHECK_MS);
+  const currentTick = Math.floor(nowMs / RECHECK_MS);
+  const [{ key, tick }, setChecked] = useState(() => ({
+    key: visible ? currentKey : '',
+    tick: currentTick,
+  }));
+  if (visible && (key !== currentKey || tick !== currentTick))
+    setChecked({ key: currentKey, tick: currentTick });
   const [byId, setById] = useState<ReadonlyMap<string, SubmittedTimes>>(
     () => new Map()
   );

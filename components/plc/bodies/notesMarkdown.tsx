@@ -251,10 +251,7 @@ export const NotesMarkdown: React.FC<NotesMarkdownProps> = ({ body }) => {
             );
           case 'quote':
             return (
-              <blockquote
-                key={key}
-                className="border-l-2 border-slate-300 pl-3 italic text-slate-600"
-              >
+              <blockquote key={key} className="pl-4 italic text-slate-600">
                 {renderInline(block.text, key)}
               </blockquote>
             );

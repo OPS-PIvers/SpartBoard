@@ -442,10 +442,3 @@ describe('runExpireActivityWallShares — pagination past the first page', () =>
     expect(result.sessionsRelocked).toBe(total);
   });
 });
-
-describe('expireActivityWallShares — scheduled wrapper', () => {
-  it('imports and exposes the onSchedule handler', async () => {
-    const mod = await import('./expireActivityWallShares');
-    expect(typeof mod.expireActivityWallShares).toBe('function');
-  });
-});

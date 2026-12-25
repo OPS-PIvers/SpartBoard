@@ -26,7 +26,7 @@ export const ProtractorTool: React.FC<ProtractorToolProps> = ({
       const my = cy - (e.clientY - rect.top);
       let deg = Math.round((Math.atan2(my, mx) * 180) / Math.PI);
       if (deg < 0) deg += 360;
-      if (deg >= 0 && deg <= 180) setAngleDeg(deg);
+      if (deg >= 0 && deg <= 180) setAngleDeg(180 - deg);
     },
     [cx, cy]
   );

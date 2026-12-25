@@ -29,6 +29,7 @@ import {
   StudentResultsBulkBar,
   type StudentResultsBulkBarAnchors,
 } from '@/components/widgets/QuizWidget/components/results/StudentResultsBulkBar';
+import { SelectionSwapRow } from '@/components/widgets/QuizWidget/components/results/SelectionSwapRow';
 import type {
   ShowResultsDialogAnchors,
   ShowResultsLevel,
@@ -62,7 +63,6 @@ export interface WritingResultsViewProps {
   onGrade: (studentUid: string) => void;
   sheet?: ResultsSheetExport;
   canExport?: boolean;
-  pageViews?: React.ReactNode;
   classControls?: React.ReactNode;
   resultsActions?: StudentResultsActions;
   onReturn?: (studentUid: string, revise: boolean) => Promise<void>;
@@ -145,7 +145,6 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   onGrade,
   sheet,
   canExport = false,
-  pageViews,
   classControls,
   resultsActions,
   onReturn,
@@ -234,7 +233,11 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             ? selection.clearSelection()
             : selection.addToSelection(allKeys)
         }
-        anchor={tourTypeAttr('writing-results.select-all', 'writing')}
+        anchor={
+          withLabel && anySelected
+            ? undefined
+            : tourTypeAttr('writing-results.select-all', 'writing')
+        }
         style={checkboxStyle}
       />
       {withLabel && 'Select all'}
@@ -326,20 +329,16 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             <Eye aria-hidden style={headerIcon} />
           )}
         </button>
-        {!pageViews && (
-          <span
-            className="shrink-0 rounded-full bg-black/25 font-sans font-semibold uppercase tracking-wider text-white"
-            style={{
-              fontSize:
-                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-            }}
-          >
-            Results
-          </span>
-        )}
+        <span
+          className="shrink-0 rounded-full bg-black/25 font-sans font-semibold uppercase tracking-wider text-white"
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+          }}
+        >
+          Results
+        </span>
       </div>
-      {screen === 'home' && pageViews}
       {screen === 'home' && classControls && (
         <div
           className="shrink-0"
@@ -411,27 +410,30 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
               className="flex flex-col"
               style={{ gap: 'min(6px, 1.5cqmin)' }}
             >
-              {resultsActions && anySelected ? (
-                <StudentResultsBulkBar
-                  responses={bulkResponses}
-                  selection={selection}
-                  actions={resultsActions}
-                  classVisibility="none"
-                  resolveName={(resp) => {
-                    const row = rows.find(
-                      (x) => x.studentUid === resp.studentUid
-                    );
-                    return row ? shownName(row) : 'Student';
-                  }}
-                  addToast={addToast}
-                  anchors={BULK_ANCHORS}
-                  variant="inline"
-                  leading={selectAllBox(false)}
-                  levels={WRITING_RESULTS_LEVELS}
-                  allowProtection={false}
-                />
-              ) : (
-                (graded || resultsActions) && (
+              {(graded || resultsActions) && (
+                <SelectionSwapRow
+                  bar={
+                    resultsActions && anySelected ? (
+                      <StudentResultsBulkBar
+                        responses={bulkResponses}
+                        selection={selection}
+                        actions={resultsActions}
+                        classVisibility="none"
+                        resolveName={(resp) => {
+                          const row = rows.find(
+                            (x) => x.studentUid === resp.studentUid
+                          );
+                          return row ? shownName(row) : 'Student';
+                        }}
+                        addToast={addToast}
+                        anchors={BULK_ANCHORS}
+                        leading={selectAllBox(false)}
+                        levels={WRITING_RESULTS_LEVELS}
+                        allowProtection={false}
+                      />
+                    ) : null
+                  }
+                >
                   <div
                     className="flex flex-wrap items-center"
                     style={{
@@ -457,7 +459,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                       </div>
                     )}
                   </div>
-                )
+                </SelectionSwapRow>
               )}
               {studentRows.map((r, i) => {
                 const can = isGradable(r);

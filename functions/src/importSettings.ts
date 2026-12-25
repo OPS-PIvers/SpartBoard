@@ -1,3 +1,5 @@
+import { isRecord } from './utils/guards';
+
 export type ImportAiTarget = 'flashcards' | 'activityWall' | 'board' | 'rubric';
 
 export const IMPORT_AI_TARGET_SOURCES: Record<ImportAiTarget, string[]> = {
@@ -23,9 +25,6 @@ const LABELS: Record<ImportAiTarget, string> = {
 
 export const DEFAULT_IMPORT_AI_DAILY_LIMIT = 20;
 const MAX_LIMIT = 1000;
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === 'object' && !Array.isArray(v);
 
 const validLimit = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_LIMIT
@@ -53,16 +52,16 @@ export function importAiAccess(
   legacyLimit: unknown,
   flag?: ImportFlagLimits
 ): ImportAiAccess {
-  const doc = isObject(settings) ? settings : {};
-  const ai = isObject(doc.ai) && isObject(doc.ai[target]) ? doc.ai[target] : {};
-  const sources = isObject(doc.sources) ? doc.sources : {};
+  const doc = isRecord(settings) ? settings : {};
+  const ai = isRecord(doc.ai) && isRecord(doc.ai[target]) ? doc.ai[target] : {};
+  const sources = isRecord(doc.sources) ? doc.sources : {};
   const switchOn =
     typeof ai.enabled === 'boolean'
       ? ai.enabled
       : target !== 'rubric' && doc.enabled === true;
   const offered = IMPORT_AI_TARGET_SOURCES[target].some((kind) => {
     const s = sources[kind];
-    if (!isObject(s)) return true;
+    if (!isRecord(s)) return true;
     return (
       s.enabled !== false && !(Array.isArray(s.off) && s.off.includes(target))
     );

@@ -7,7 +7,6 @@ import type {
   WrittenReturnMode,
 } from '@/types';
 import {
-  canTransitionPaperPrivate,
   defaultPaperBoxSize,
   isPaperBoxSize,
   paperBoxSizeOf,
@@ -160,14 +159,6 @@ describe('status helpers', () => {
     expect(publicTranscriptState('done')).toBe('done');
     expect(publicTranscriptState('blank')).toBe('blank');
     expect(publicTranscriptState('image')).toBe('image');
-  });
-
-  it('allows only the planned transitions', () => {
-    expect(canTransitionPaperPrivate('pending', 'done')).toBe(true);
-    expect(canTransitionPaperPrivate('failed', 'pending')).toBe(true);
-    expect(canTransitionPaperPrivate('blank', 'pending')).toBe(true);
-    expect(canTransitionPaperPrivate('done', 'pending')).toBe(false);
-    expect(canTransitionPaperPrivate('blank', 'done')).toBe(false);
   });
 });
 

@@ -54,7 +54,7 @@ import {
 import { useTooLoudAlert } from './useTooLoudAlert';
 import { useQuietGoal } from './useQuietGoal';
 import { useNoiseSession } from './useNoiseSession';
-import { usePageVisible } from './usePageVisible';
+import { usePageVisible } from '@/hooks/usePageVisible';
 import {
   awardPoint,
   connectedScoreboardIds,

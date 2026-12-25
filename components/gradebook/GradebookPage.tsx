@@ -16,6 +16,8 @@ import { GradebookAnalysis } from './analysis/GradebookAnalysis';
 import { GradebookAnalyzeModal } from './analysis/GradebookAnalyzeModal';
 import { GradebookStudentView } from './student/GradebookStudentView';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { PageFrame } from '@/components/common/PageFrame';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const isTyping = (el: EventTarget | null): boolean =>
@@ -23,13 +25,54 @@ const isTyping = (el: EventTarget | null): boolean =>
   (el.isContentEditable ||
     ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
+type GradebookTab = 'grid' | 'analysis';
+
+const GradebookTabs: React.FC<{
+  tab: GradebookTab;
+  rosterId: string;
+  tone?: 'light' | 'onDark';
+}> = ({ tab, rosterId, tone = 'light' }) => (
+  <SegmentedControl
+    tone={tone}
+    ariaLabel="Gradebook views"
+    anchor={tourAttr('gradebook.tabs')}
+    value={tab}
+    onChange={(id) => spaNavigate(buildGradebookPath(rosterId, id))}
+    options={(
+      [
+        ['grid', 'Grades'],
+        ['analysis', 'Analysis'],
+      ] as const
+    ).map(([id, label]) => ({
+      value: id,
+      label,
+      anchor: tourFieldAttr('gradebook.tab', 'gradebook', id),
+    }))}
+  />
+);
+
 export const GradebookShell: React.FC<{
-  tab: 'grid' | 'analysis';
+  tab: GradebookTab;
   rosterId: string | null;
   onClose: () => void;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   children: React.ReactNode;
 }> = ({ tab, rosterId, onClose, onKeyDown, children }) => {
+  const framed = usePageFrame();
+  if (framed)
+    return (
+      <PageFrame
+        title="Gradebook"
+        icon={ClipboardList}
+        onBack={onClose}
+        backAnchor={tourAttr('gradebook.close')}
+        backLabel="Back to board"
+        onKeyDown={onKeyDown}
+        fill
+      >
+        {children}
+      </PageFrame>
+    );
   return (
     <FullPageDialog
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
@@ -58,23 +101,7 @@ export const GradebookShell: React.FC<{
           Gradebook
         </h1>
         {rosterId && (
-          <SegmentedControl
-            tone="onDark"
-            ariaLabel="Gradebook views"
-            anchor={tourAttr('gradebook.tabs')}
-            value={tab}
-            onChange={(id) => spaNavigate(buildGradebookPath(rosterId, id))}
-            options={(
-              [
-                ['grid', 'Grades'],
-                ['analysis', 'Analysis'],
-              ] as const
-            ).map(([id, label]) => ({
-              value: id,
-              label,
-              anchor: tourFieldAttr('gradebook.tab', 'gradebook', id),
-            }))}
-          />
+          <GradebookTabs tab={tab} rosterId={rosterId} tone="onDark" />
         )}
         <span className="flex-1" />
       </header>
@@ -99,6 +126,8 @@ export const GradebookPage: React.FC<{
   classFailed?: boolean;
 }> = ({ parsed, onClose, classFailed = false }) => {
   const gb = useGradebook();
+  const framed = usePageFrame();
+  const scrollArea = `min-h-0 flex-1 overflow-y-auto px-4 ${framed ? 'pb-24 md:px-8' : 'pb-10 pt-4 md:px-6 md:pt-6'}`;
   const popoverWrites = useGradebookMarkWrites(gb.rosterId, gb.settings.flags);
   const popoverUndo = useLastUndo(popoverWrites.undoScope);
   const tab = parsed.view === 'analysis' ? 'analysis' : 'grid';
@@ -132,7 +161,7 @@ export const GradebookPage: React.FC<{
 
   let body: React.ReactNode;
   if (gb.status === 'loading') {
-    body = <PageSkeleton />;
+    body = <PageSkeleton toolbar={!framed} />;
   } else if (gb.status === 'error') {
     body = (
       <GradebookEmpty
@@ -144,13 +173,13 @@ export const GradebookPage: React.FC<{
     );
   } else if (parsed.view === 'analysis') {
     body = (
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-4 md:px-6 md:pt-6">
+      <div className={scrollArea}>
         <GradebookAnalysis />
       </div>
     );
   } else if (parsed.view === 'student' && parsed.studentUid) {
     body = (
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-4 md:px-6 md:pt-6">
+      <div className={scrollArea}>
         <GradebookStudentView studentUid={parsed.studentUid} />
       </div>
     );
@@ -163,7 +192,9 @@ export const GradebookPage: React.FC<{
     );
   } else {
     body = (
-      <div className="flex min-h-0 flex-1 flex-col p-4 md:p-6">
+      <div
+        className={`flex min-h-0 flex-1 flex-col ${framed ? 'px-4 pb-4 md:px-8 md:pb-6' : 'p-4 md:p-6'}`}
+      >
         <GradebookGrid />
       </div>
     );
@@ -176,7 +207,14 @@ export const GradebookPage: React.FC<{
       onClose={onClose}
       onKeyDown={onKeyDown}
     >
-      <GradebookSubBar onGrid={onGrid && gb.status === 'ready'} />
+      <GradebookSubBar
+        onGrid={onGrid && gb.status === 'ready'}
+        tabs={
+          framed && gb.rosterId ? (
+            <GradebookTabs tab={tab} rosterId={gb.rosterId} />
+          ) : null
+        }
+      />
       {body}
       {parsed.view === 'assignment' && parsed.sessionId && (
         <GradebookAnalyzeModal

@@ -6,6 +6,8 @@ import {
   createOrgEmailChecker,
   resolveStaffEmailsForUids,
 } from './mailRecipients';
+import { toMillis } from './utils/guards';
+import { escapeHtml } from './utils/escapeHtml';
 
 export const DIGEST_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -49,28 +51,6 @@ export interface DigestUpdate {
   authorName: string;
   createdAt: number;
   requiresAck?: boolean;
-}
-
-export function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-export function toMillis(value: unknown): number {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (
-    value !== null &&
-    typeof value === 'object' &&
-    typeof (value as { toMillis?: unknown }).toMillis === 'function'
-  ) {
-    const ms = (value as { toMillis: () => unknown }).toMillis();
-    return typeof ms === 'number' && Number.isFinite(ms) ? ms : 0;
-  }
-  return 0;
 }
 
 export function isDigestOptIn(plc: { digestOptIn?: unknown }): boolean {

@@ -473,5 +473,3 @@ export const ActivityWallTimelineDevHarness: React.FC = () => {
     </div>
   );
 };
-
-export default ActivityWallTimelineDevHarness;
