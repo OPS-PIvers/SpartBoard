@@ -277,6 +277,25 @@ describe('other ways the same things are printed', () => {
     );
   });
 
+  it.each([
+    [['10', '1', '5'], '1. 1 2. 5 3. 10', '1|5|10'],
+    [['3', '0', '-3'], '1. -3 2. 0 3. 3', '-3|0|3'],
+    [['2', '1', '3'], '1. 3 2. 1 3. 2', '3|1|2'],
+    [
+      ['Cell wall', 'Cell', 'Nucleus'],
+      'Cell, Nucleus, Cell wall',
+      'Cell|Nucleus|Cell wall',
+    ],
+  ])('orders look-alike items %j from the key "%s"', (items, key, order) => {
+    const { questions } = read(
+      `1. Number the steps in order.\n${items.map((i) => `___ ${i}`).join('\n')}\nAnswer Key\n1. ${key}\n3 POINTS`
+    );
+    expect(questions[0]).toMatchObject({
+      type: 'Ordering',
+      correctAnswer: order,
+    });
+  });
+
   it('takes the order from the numbers a key puts on the blanks', () => {
     const { questions } = read(
       '1. Number the steps in order.\n___ Eat the toast.\n___ Slice the bread.\n___ Toast the bread.\nAnswer Key\n1. 3, 1, 2\n3 POINTS'

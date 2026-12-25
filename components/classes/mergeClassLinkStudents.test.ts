@@ -301,3 +301,29 @@ describe('mergeClassLinkStudents', () => {
     });
   });
 });
+
+describe('two students with the same name', () => {
+  it('keeps the first student linked when the newcomer is listed first', () => {
+    const first = makeLocal({
+      firstName: 'Sam',
+      lastName: 'Lee',
+      pin: '42',
+      classLinkSourcedId: 's1',
+    });
+    const names = { givenName: 'Sam', familyName: 'Lee' };
+    const { students } = mergeClassLinkStudents(
+      [first],
+      [
+        makeCL({ ...names, sourcedId: 's2' }),
+        makeCL({ ...names, sourcedId: 's1' }),
+      ]
+    );
+    expect(students).toHaveLength(2);
+    expect(students[0]).toMatchObject({
+      id: first.id,
+      pin: '42',
+      classLinkSourcedId: 's1',
+    });
+    expect(students[1].classLinkSourcedId).toBe('s2');
+  });
+});

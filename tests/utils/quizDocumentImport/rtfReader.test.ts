@@ -192,3 +192,16 @@ describe('readQuizDocument — .rtf', () => {
     expect(quiz.warnings.join(' ')).not.toMatch(/picture/i);
   });
 });
+
+describe('TextEdit paragraphs', () => {
+  it.each(['\n', '\r\n', '\r'])('ends a line at a backslash and %j', (nl) => {
+    const lines = parseRtf(
+      `${HEADER}\\pard 1. What is 2+2?\\${nl}A) 3\\${nl}B) 4}`
+    );
+    expect(lines.map((l) => l.text.trim())).toEqual([
+      '1. What is 2+2?',
+      'A) 3',
+      'B) 4',
+    ]);
+  });
+});

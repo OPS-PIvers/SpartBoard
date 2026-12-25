@@ -165,6 +165,24 @@ describe('reading photos of a test', () => {
     expect(quiz.warnings.join(' ')).not.toMatch(/Pictures in a PDF/);
   });
 
+  it('passes on what the answer key says about missing questions', async () => {
+    const photos = [photo('p1.jpg')];
+    const quiz = await readQuizDocument(photos[0], {
+      fileName: 'p1.jpg',
+      pdf: browserImageDeps(photos, {
+        rasterize,
+        recognize: () =>
+          Promise.resolve(
+            '1. What is 2 + 2?\nA. 3\nB. 4\n2. Name a planet.\nA. Mars\nB. Moon\nAnswer Key\n1. B\n2. A\n3. C'
+          ),
+      }),
+      pages: photos,
+    });
+    expect(quiz.questions.map((q) => q.correctAnswer)).toEqual(['4', 'Mars']);
+    expect(quiz.keySummary).toBeDefined();
+    expect(quiz.warnings.join(' ')).toMatch(/3/);
+  });
+
   it('holds photos to the 20-page cap', async () => {
     const photos = Array.from({ length: 21 }, (_, i) => photo(`p${i}.jpg`));
     await expect(
