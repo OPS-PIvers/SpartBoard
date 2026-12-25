@@ -199,30 +199,26 @@ export function useItemAnalysis(
           googleAccessToken,
           refreshGoogleToken
         );
-        const [quiz, snap, session, grades, frozenQuestions] =
-          await Promise.all([
-            loadAssignmentAnswerKeyQuiz(
-              assignment?.quizDriveFileId ?? fileId,
-              frozenId,
-              {
-                loadQuizData: (id) => drive.loadQuiz(id),
-                loadBankContentsForQuiz: () =>
-                  Promise.resolve(new Map<string, BankContent>()),
-              },
-              keyFixOptionsFor(assignment)
-            ),
-            getDocs(collection(db, 'quiz_sessions', sessionId, 'responses')),
-            getDoc(doc(db, 'quiz_sessions', sessionId)),
-            getDocs(collection(db, 'quiz_sessions', sessionId, 'grades')).catch(
-              (err: unknown) => {
-                logError('useItemAnalysis.grades', err, { sessionId });
-                return null;
-              }
-            ),
-            assignment?.sessionMode === 'student'
-              ? Promise.resolve([])
-              : contentQuestions(sessionId),
-          ]);
+        const [quiz, snap, session, grades] = await Promise.all([
+          loadAssignmentAnswerKeyQuiz(
+            assignment?.quizDriveFileId ?? fileId,
+            frozenId,
+            {
+              loadQuizData: (id) => drive.loadQuiz(id),
+              loadBankContentsForQuiz: () =>
+                Promise.resolve(new Map<string, BankContent>()),
+            },
+            keyFixOptionsFor(assignment)
+          ),
+          getDocs(collection(db, 'quiz_sessions', sessionId, 'responses')),
+          getDoc(doc(db, 'quiz_sessions', sessionId)),
+          getDocs(collection(db, 'quiz_sessions', sessionId, 'grades')).catch(
+            (err: unknown) => {
+              logError('useItemAnalysis.grades', err, { sessionId });
+              return null;
+            }
+          ),
+        ]);
         const gradeByKey = new Map(
           grades?.docs.map((d) => [d.id, d.data()]) ?? []
         );
@@ -230,8 +226,13 @@ export function useItemAnalysis(
         const sections = sessionData?.sections;
         const shownFrom =
           sessionData?.questionsInContent === true &&
+          sessionData.status === 'ended' &&
+          sessionData.sessionMode !== 'student' &&
           !sessionData.bankSlots?.length
-            ? { ...sessionData, publicQuestions: frozenQuestions }
+            ? {
+                ...sessionData,
+                publicQuestions: await contentQuestions(sessionId),
+              }
             : sessionData;
         const everyResponse = snap.docs.map((d) =>
           wellFormedQuizResponse(
