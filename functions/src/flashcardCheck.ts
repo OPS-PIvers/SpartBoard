@@ -547,7 +547,10 @@ export async function handleSubmitFlashcardCheck(
     const fewCards = settings.testTypes.filter(
       (t) => cards.length >= CHOICE_MIN_CARDS || t === 'fib'
     );
-    const allowedTypes = fewCards.length > 0 ? fewCards : ['fib'];
+    const allowedTypes =
+      fewCards.length > 0 && !settings.testTypes.includes('matching')
+        ? fewCards
+        : [...fewCards, 'fib'];
     graded = input.answerLog.map((entry, i) => {
       const type = entry.type ?? (forced ? 'fib' : undefined);
       if (

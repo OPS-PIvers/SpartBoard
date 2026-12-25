@@ -108,4 +108,31 @@ describe('matching blocks', () => {
     expect(questionSpan(questions, 8)).toEqual({ start: 6, end: 12 });
     expect(questionSpan(questions, 2)).toEqual({ start: 2, end: 3 });
   });
+
+  it('builds only the locked types, plus fill in the blank for a matching leftover', () => {
+    for (let size = 4; size <= 20; size += 1) {
+      for (const count of [5, 7, 11, 'all'] as const) {
+        const onlyMatching = buildQuestions(
+          deck(size),
+          'term',
+          ['matching'],
+          count,
+          's'
+        );
+        expect(
+          onlyMatching.every((q) => q.type === 'matching' || q.type === 'fib')
+        ).toBe(true);
+        const mixed = buildQuestions(
+          deck(size),
+          'term',
+          ['mc', 'matching'],
+          count,
+          's'
+        );
+        expect(
+          mixed.every((q) => q.type === 'matching' || q.type === 'mc')
+        ).toBe(true);
+      }
+    }
+  });
 });

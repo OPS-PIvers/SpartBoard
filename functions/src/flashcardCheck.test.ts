@@ -918,6 +918,61 @@ describe('handleSubmitFlashcardCheck matching', () => {
     );
   });
 
+  const sevenCards = [
+    ...CARDS,
+    { id: 'c5', term: 'el sol', definition: 'sun' },
+    { id: 'c6', term: 'la luna', definition: 'moon' },
+    { id: 'c7', term: 'el mar', definition: 'sea' },
+  ];
+  const sevenSession = () =>
+    session({
+      checkMode: 'test',
+      cards: sevenCards,
+      lockedSettings: {
+        showFirst: 'definition',
+        strict: false,
+        testTypes: ['matching'],
+        testCount: 'all',
+      },
+      rules: { sessionOptions: { timeLimitMinutes: 10 } },
+    });
+  const sevenLog = () => [
+    ...sevenCards.slice(0, 6).map((card) => ({
+      cardId: card.id,
+      response: card.term,
+      type: 'matching',
+    })),
+    { cardId: 'c7', response: 'el mar', type: 'fib' },
+  ];
+
+  it('accepts the fill in the blank question left over from a 7-card matching test', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: sevenSession(),
+      [PROGRESS_PATH]: { attemptStartedAt: NOW - 60_000 },
+    };
+    const result = await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      { assignmentId: 'a1', answerLog: sevenLog() },
+      NOW
+    );
+    expect(result).toEqual({ score: 7, total: 7, submittedAt: NOW });
+  });
+
+  it('accepts the leftover fill in the blank on a forced submit too', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: sevenSession(),
+      [PROGRESS_PATH]: { attemptStartedAt: NOW - 60_000 },
+    };
+    const result = await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      { assignmentId: 'a1', answerLog: sevenLog().slice(3), forced: 'time' },
+      NOW
+    );
+    expect(result).toMatchObject({ score: 4, total: 7 });
+  });
+
   it('refuses matching when the teacher did not lock it in', async () => {
     await expectCode(
       handleSubmitFlashcardCheck(
