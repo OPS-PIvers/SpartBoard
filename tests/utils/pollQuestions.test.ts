@@ -2,9 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { PollConfig } from '@/types';
 import {
   clampQuestionIndex,
-  getCurrentQuestion,
   getPollQuestions,
-  makeEmptyPollQuestion,
   withPollQuestions,
   withQuestionAt,
 } from '@/utils/pollQuestions';
@@ -62,18 +60,6 @@ describe('clampQuestionIndex', () => {
   });
 });
 
-describe('getCurrentQuestion', () => {
-  it('follows the presentation cursor', () => {
-    expect(getCurrentQuestion(multi).id).toBe('q2');
-  });
-
-  it('falls back to the first question when the cursor is stale', () => {
-    expect(getCurrentQuestion({ ...multi, currentQuestionIndex: 7 }).id).toBe(
-      'q2'
-    );
-  });
-});
-
 describe('withPollQuestions', () => {
   it('drops the legacy mirror so the two shapes cannot drift', () => {
     const next = withPollQuestions(legacy, [
@@ -114,15 +100,5 @@ describe('withQuestionAt', () => {
     });
     expect(next.questions?.[0].options[0].votes).toBe(3);
     expect('options' in next).toBe(false);
-  });
-});
-
-describe('makeEmptyPollQuestion', () => {
-  it('mints unique ids for the question and its starter options', () => {
-    const a = makeEmptyPollQuestion();
-    const b = makeEmptyPollQuestion();
-    expect(a.id).not.toBe(b.id);
-    expect(a.options).toHaveLength(2);
-    expect(a.options[0].id).not.toBe(a.options[1].id);
   });
 });

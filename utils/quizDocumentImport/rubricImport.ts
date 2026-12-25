@@ -173,20 +173,6 @@ export function pairRubricsByOrder(set: RubricSource): RubricPairing {
   };
 }
 
-export function reassignRubric(
-  pairing: RubricPairing,
-  unitIndex: number,
-  rubricIndex: number | null
-): RubricPairing {
-  if (unitIndex < 0 || unitIndex >= pairing.units.length) return pairing;
-  return {
-    ...pairing,
-    rubricFor: pairing.rubricFor.map((r, i) =>
-      i === unitIndex ? rubricIndex : r
-    ),
-  };
-}
-
 export function countMismatchFlag(pairing: RubricPairing): RubricFlag | null {
   const m = pairing.countMismatch;
   if (!m) return null;
@@ -571,11 +557,4 @@ export function planImportedRubrics(
     });
   });
   return plans;
-}
-
-export async function saveImportedRubrics(
-  plans: readonly ImportedRubricPlan[],
-  save: (rubric: Rubric) => Promise<void>
-): Promise<void> {
-  for (const plan of plans) await save(plan.libraryRubric);
 }

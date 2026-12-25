@@ -10574,19 +10574,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "assign-settings.disclosure",
-    "label": "Edit settings button in the Assign window",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "library.assign-behavior",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "assign-quiz-behavior.gamification",
     "label": "Gamification section header in the Quiz assign settings",
     "scope": "board",
@@ -47545,10 +47532,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       },
       {
-        "surface": "admin.widgets.config.starter-pack-unused",
-        "kind": "modal"
-      },
-      {
         "surface": "admin.widgets.config.stations",
         "kind": "modal",
         "path": [
@@ -47787,10 +47770,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       },
       {
-        "surface": "admin.widgets.config.starter-pack-unused",
-        "kind": "modal"
-      },
-      {
         "surface": "admin.widgets.config.weather",
         "kind": "modal",
         "path": [
@@ -47929,10 +47908,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "admin"
         ]
-      },
-      {
-        "surface": "admin.widgets.config.starter-pack-unused",
-        "kind": "modal"
       },
       {
         "surface": "admin.widgets.config.video-activity",
@@ -78409,140 +78384,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "classes-widget.manage",
     "label": "Open sidebar button on a retired Classes widget",
     "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-back",
-    "label": "Back button in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-name",
-    "label": "Class name box in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-save",
-    "label": "Save button in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-add-last-name",
-    "label": "Add Last Name column button in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-add-pin",
-    "label": "Add Quiz PIN column button in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-remove-last-name",
-    "label": "Remove Last Name column button in the Classes roster editor",
-    "scope": "widget type",
-    "destructive": true,
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-hide-pin",
-    "label": "Hide Quiz PIN column button in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
     "routes": [
       {
         "surface": "widgets.classes.face",

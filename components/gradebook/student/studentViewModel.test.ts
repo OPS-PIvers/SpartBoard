@@ -10,7 +10,6 @@ import {
   categoryGrades,
   comparisonRows,
   median,
-  moveCard,
   resolveCardOrder,
   standardsRows,
   trendPoints,
@@ -108,14 +107,6 @@ describe('card layout', () => {
       'compare',
       'insights',
       'assignments',
-    ]);
-  });
-  it('moves within bounds only', () => {
-    const order = resolveCardOrder(undefined);
-    expect(moveCard(order, 'performance', -1)).toBe(order);
-    expect(moveCard(order, 'performance', 1).slice(0, 2)).toEqual([
-      'habits',
-      'performance',
     ]);
   });
 });

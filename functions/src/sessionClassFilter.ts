@@ -63,12 +63,3 @@ export function sessionClassPredicate(
     );
   };
 }
-
-export function filterToSessionClasses<R extends ResponseClassMarkers>(
-  responses: readonly R[],
-  session: SessionClassTargets | null | undefined
-): R[] {
-  const keep = sessionClassPredicate(session);
-  const out = responses.filter(keep);
-  return out.length === responses.length ? (responses as R[]) : out;
-}

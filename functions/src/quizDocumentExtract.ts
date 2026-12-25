@@ -20,8 +20,6 @@ import {
   type AiRubricCriterion,
 } from './rubricRows';
 
-export { MAX_CRITERIA, type AiRubricCriterion } from './rubricRows';
-
 export const QUIZ_DOCUMENT_IMPORT_FEATURE_ID = 'quiz-document-import';
 export const GEMINI_FEATURE_ID = 'gemini-functions';
 export const QUIZ_QUOTA_FEATURE_ID = 'quiz-document-ai-reader';

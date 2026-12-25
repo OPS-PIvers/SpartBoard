@@ -278,5 +278,3 @@ export const WhiteboardAnnotatedResponseView: React.FC<
     </div>
   );
 };
-
-export default WhiteboardAnnotatedResponseView;

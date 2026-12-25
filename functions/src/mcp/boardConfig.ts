@@ -17,10 +17,6 @@ type Doc = Record<string, unknown>;
 const isObject = (value: unknown): value is Doc =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-export const APPEARANCE_KEYS: ReadonlySet<string> = new Set(
-  WIDGET_CONFIG_RUNTIME.appearanceKeys
-);
-
 export interface WidgetAccessContext {
   db: Firestore;
   uid: string;

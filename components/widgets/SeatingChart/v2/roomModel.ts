@@ -9,14 +9,7 @@ import {
   type RoomSize,
 } from './roomLayouts';
 
-export {
-  FURNITURE_SIZES,
-  MAX_ROOM,
-  ROOM_GRID,
-  snapTo,
-  type FurnitureType,
-  type RoomSize,
-};
+export { MAX_ROOM, ROOM_GRID, snapTo, type FurnitureType, type RoomSize };
 
 export const DEFAULT_ROOM: RoomSize = { w: 1000, h: 700 };
 export const MIN_ROOM: RoomSize = { w: 400, h: 300 };

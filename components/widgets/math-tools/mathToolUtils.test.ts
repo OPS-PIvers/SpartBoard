@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   inchesToPx,
   cmToPx,
-  isStickerTool,
   getPatternBlockPoints,
   FRACTION_COLORS,
   PATTERN_BLOCK_COLORS,
@@ -27,28 +26,6 @@ describe('cmToPx', () => {
 
   it('respects a custom ppi value', () => {
     expect(cmToPx(2.54, 72)).toBeCloseTo(72);
-  });
-});
-
-describe('isStickerTool', () => {
-  it('returns true for ruler/protractor sticker tools', () => {
-    expect(isStickerTool('ruler-in')).toBe(true);
-    expect(isStickerTool('ruler-cm')).toBe(true);
-    expect(isStickerTool('protractor')).toBe(true);
-  });
-
-  it('returns true for manipulative sticker tools', () => {
-    expect(isStickerTool('base-10')).toBe(true);
-    expect(isStickerTool('fraction-tiles')).toBe(true);
-    expect(isStickerTool('pattern-blocks')).toBe(true);
-    expect(isStickerTool('algebra-tiles')).toBe(true);
-  });
-
-  it('returns false for interactive widget tools', () => {
-    expect(isStickerTool('number-line')).toBe(false);
-    expect(isStickerTool('calculator')).toBe(false);
-    expect(isStickerTool('geoboard')).toBe(false);
-    expect(isStickerTool('coordinate-plane')).toBe(false);
   });
 });
 

@@ -3,11 +3,9 @@ import { SettingsRow } from '@/components/common/SettingsRow';
 import { TextField } from '@/components/common/TextField';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { AlertCircle, Link } from 'lucide-react';
-import { Toggle } from '@/components/common/Toggle';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useDashboard } from '@/context/useDashboard';
-import type { QRConfig, WidgetData } from '@/types';
-import { useTranslation } from 'react-i18next';
+import type { QRConfig } from '@/types';
 import { deriveSyncedUrl, resolveQRSource } from './deriveSyncedUrl';
 import { useWidgetShareLink } from '@/utils/widgetShareLinks';
 import { tourAttr } from '@/config/tourAnchors';
@@ -102,56 +100,6 @@ export const QRTextSyncField: React.FC<{ ctx: CustomRenderCtx }> = ({
       <p className="text-xxs font-medium leading-relaxed text-indigo-500">
         {ctx.t('widgetSettings.qr.syncHelp')}
       </p>
-    </div>
-  );
-};
-
-export const QRSettingsFields: React.FC<{ widget: WidgetData }> = ({
-  widget,
-}) => {
-  const { updateWidget } = useDashboard();
-  const { t } = useTranslation();
-  const config = widget.config as QRConfig;
-  const updateConfig = (patch: Record<string, unknown>) =>
-    updateWidget(widget.id, { config: { ...config, ...patch } });
-  const baseCtx = {
-    config: config as Record<string, unknown>,
-    widget,
-    isAdmin: false,
-    canAccessFeature: () => false,
-    t,
-    updateConfig,
-    describedBy: undefined,
-  };
-
-  return (
-    <div className="space-y-4">
-      <label id="qr-test-url-label" className="text-xs font-semibold">
-        {t('widgetSettings.qr.destinationUrl')}
-      </label>
-      <QRDestinationField
-        ctx={{
-          ...baseCtx,
-          id: 'qr-test-url',
-          labelId: 'qr-test-url-label',
-        }}
-      />
-      <Toggle
-        checked={config.showUrl ?? false}
-        onChange={(checked) => updateConfig({ showUrl: checked })}
-        label={t('widgetSettings.qr.showUrl')}
-        showLabels={false}
-      />
-      <span id="qr-test-sync-label" className="sr-only">
-        {t('widgetSettings.qr.linkRepeater')}
-      </span>
-      <QRTextSyncField
-        ctx={{
-          ...baseCtx,
-          id: 'qr-test-sync',
-          labelId: 'qr-test-sync-label',
-        }}
-      />
     </div>
   );
 };

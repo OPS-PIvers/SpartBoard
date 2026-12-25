@@ -75,13 +75,3 @@ export async function persistClassroomAttachmentLinks(
     updatedAt: Date.now(),
   });
 }
-
-export async function persistClassroomAttachmentLink(
-  db: Firestore,
-  kind: AssignRunnerKind,
-  sessionId: string,
-  uid: string,
-  link: ClassroomAttachmentLink
-): Promise<void> {
-  await persistClassroomAttachmentLinks(db, kind, sessionId, uid, [link]);
-}

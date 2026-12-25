@@ -230,8 +230,6 @@ export {
   isVerifiedBetaMember as __isVerifiedBetaMember,
 };
 
-export { vertexClientOptions, getGeminiModelConfig };
-
 export function specificFeatureIdFor(
   genType: string,
   source: unknown

@@ -1,4 +1,4 @@
-import type { Dashboard, WidgetData } from '@/types';
+import type { WidgetData } from '@/types';
 import {
   REFERENCE_VIEWPORT,
   computeWidgetPixelRect,
@@ -35,9 +35,6 @@ export const widgetNeedsProportionalMigration = (w: WidgetData): boolean => {
   }
   return false;
 };
-
-export const dashboardNeedsProportionalMigration = (d: Dashboard): boolean =>
-  d.widgets.some(widgetNeedsProportionalMigration);
 
 export const migrateWidgetToProportional = (
   widget: WidgetData,

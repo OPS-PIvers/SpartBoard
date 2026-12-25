@@ -1977,5 +1977,3 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     </div>
   );
 };
-
-export default PageEditor;

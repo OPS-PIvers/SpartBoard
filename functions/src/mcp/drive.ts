@@ -40,16 +40,6 @@ export async function driveTokenFor(
   }
 }
 
-export async function hasDriveGrant(uid: string): Promise<boolean> {
-  try {
-    await driveTokenFor(uid);
-    return true;
-  } catch (err) {
-    if (err instanceof ToolError) return false;
-    throw err;
-  }
-}
-
 async function driveFetch(
   token: string,
   url: string,

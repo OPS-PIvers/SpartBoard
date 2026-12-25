@@ -17,7 +17,6 @@ import {
   restorePasses,
   scheduleStudents,
   setHeldStudentTime,
-  unscheduleStudents,
   type PassDocs,
 } from '@/utils/heldStudentTime';
 
@@ -85,7 +84,7 @@ describe('passes for a kind only the server writes', () => {
       { studentAccess: { c: 2 }, studentAccessFrom: { c: 1 } },
       true
     );
-    await unscheduleStudents(docs, ['a']);
+    await restorePasses(docs, { a: null });
     expect(server).toHaveBeenLastCalledWith(
       { studentAccess: { a: null }, studentAccessFrom: {} },
       false

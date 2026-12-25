@@ -376,5 +376,3 @@ export function useLunchCountModel(widget: WidgetData) {
     sentDetailsLoading: isLoadingSentDetails(sentClass),
   };
 }
-
-export type LunchCountModel = ReturnType<typeof useLunchCountModel>;

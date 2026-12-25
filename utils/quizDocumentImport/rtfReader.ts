@@ -158,10 +158,6 @@ function hexBytes(chunks: readonly string[]): Uint8Array {
   return out.subarray(0, length);
 }
 
-export function parseRtf(rtf: string): DocLine[] {
-  return parseRtfDocument(rtf).lines;
-}
-
 export function parseRtfDocument(rtf: string): {
   lines: DocLine[];
   pictures: RtfPicture[];

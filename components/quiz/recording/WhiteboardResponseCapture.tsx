@@ -72,7 +72,7 @@ export interface WhiteboardResponseCaptureProps {
   noticeAckedAt: number | null;
   onAcknowledgeNotice: () => void;
   noticeRequired?: boolean;
-  onCommit: (take: WhiteboardTake) => Promise<void>;
+  onCommit: (take: WhiteboardTake, onSaved: () => void) => Promise<void>;
   onRetryUpload?: () => Promise<void>;
   onPrepExpired?: (expiry: RecordingConfig['prepExpiry']) => void;
   latestArtifacts?: ResponseArtifact[];
@@ -214,7 +214,8 @@ export const WhiteboardResponseCapture: React.FC<
     [queueRecovery]
   );
   const wipeRecovery = useCallback(
-    () => queueRecovery((store, key) => store.remove(key)),
+    (onlyTakeId?: string) =>
+      queueRecovery((store, key) => store.remove(key, onlyTakeId)),
     [queueRecovery]
   );
 
@@ -240,33 +241,43 @@ export const WhiteboardResponseCapture: React.FC<
     [setPicture, startingImages, startingPage]
   );
 
-  const inFlightRef = useRef<Promise<void> | null>(null);
+  const inFlightRef = useRef<Promise<boolean> | null>(null);
   const commitTake = useCallback(
-    (captured: WhiteboardCapturedTake): Promise<void> => {
+    (captured: WhiteboardCapturedTake): Promise<boolean> => {
       if (inFlightRef.current) return inFlightRef.current;
       setCommitState('committing');
       const run = (async () => {
+        let saved = false;
+        const markSaved = () => {
+          if (saved) return;
+          saved = true;
+          wipeRecovery(captured.takeId);
+        };
         try {
           const picture = await renderPicture(captured);
-          wipeRecovery();
-          await onCommitRef.current({
-            audio: captured.audio,
-            picture,
-            log: new Blob([serializeWhiteboardLog(captured.log)], {
-              type: 'application/json',
-            }),
-            durationMs: captured.durationMs,
-            micState: captured.micState,
-          });
+          await onCommitRef.current(
+            {
+              audio: captured.audio,
+              picture,
+              log: new Blob([serializeWhiteboardLog(captured.log)], {
+                type: 'application/json',
+              }),
+              durationMs: captured.durationMs,
+              micState: captured.micState,
+              ...(captured.takeId ? { takeId: captured.takeId } : {}),
+            },
+            markSaved
+          );
+          markSaved();
           keepSubmitted(captured, picture);
           setCommitState('idle');
         } catch {
-          setCommitState('archive-failed');
+          setCommitState(saved ? 'archive-failed' : 'not-saved');
         }
-      })().then(() => {
         inFlightRef.current = null;
-        finishTakeRef.current();
-      });
+        if (saved) finishTakeRef.current();
+        return saved;
+      })();
       inFlightRef.current = run;
       return run;
     },
@@ -300,10 +311,10 @@ export const WhiteboardResponseCapture: React.FC<
     onPrepExpired,
     onTakeReady: handleTakeReady,
     onBeforeStop: () => canvasRef.current?.flush(),
-    onStarted: ({ mimeType, micState }) => {
+    onStarted: ({ mimeType, micState, takeId }) => {
       const at = Date.now();
       queueRecovery((store, key) =>
-        store.begin(key, mimeType, at, { micState })
+        store.begin(key, mimeType, at, { micState, takeId })
       );
     },
     onAudioChunk: (chunk) => {
@@ -356,7 +367,9 @@ export const WhiteboardResponseCapture: React.FC<
     phase === 'recording' || phase === 'stopping' || phase === 'reviewing';
   const stopRef = useRef(recorder.stop);
   const takeRef = useRef(recorder.take);
+  const commitTakeRef = useRef(commitTake);
   useLayoutEffect(() => {
+    commitTakeRef.current = commitTake;
     stopRef.current = recorder.stop;
     takeRef.current = recorder.take;
   });
@@ -365,11 +378,11 @@ export const WhiteboardResponseCapture: React.FC<
     return registerActiveTake({
       commitNow: async () => {
         const captured = takeRef.current ?? (await stopRef.current('cutoff'));
-        if (!captured) return;
-        await commitTake(captured);
+        if (!captured) return true;
+        return commitTakeRef.current(captured);
       },
     });
-  }, [commitTake, liveTake]);
+  }, [liveTake]);
 
   useEffect(() => {
     return () => {
@@ -384,6 +397,7 @@ export const WhiteboardResponseCapture: React.FC<
   }, [commitTake, recorder.take]);
 
   const handleRedo = useCallback(() => {
+    setCommitState('idle');
     addRedo();
     recorder.discard();
     wipeRecovery();
@@ -398,6 +412,10 @@ export const WhiteboardResponseCapture: React.FC<
   }, [commitState]);
 
   const handleRetryUpload = useCallback(async () => {
+    if (commitState === 'not-saved') {
+      await handleCommit();
+      return;
+    }
     if (!onRetryUpload) return;
     setCommitState('retrying');
     try {
@@ -408,7 +426,7 @@ export const WhiteboardResponseCapture: React.FC<
       focusAfterRetryRef.current = 'retry';
       setCommitState('archive-failed');
     }
-  }, [onRetryUpload]);
+  }, [commitState, handleCommit, onRetryUpload]);
 
   if (slotClosed) {
     return (
@@ -448,15 +466,19 @@ export const WhiteboardResponseCapture: React.FC<
           total: config.takeLimit,
         });
 
+  const notSaved = commitState === 'not-saved';
+  const canRetry = notSaved || !!onRetryUpload;
   const archivePending =
     (!!latestArtifacts?.some((a) => a.uploadState === 'pending') &&
-      commitState !== 'archive-failed') ||
+      commitState !== 'archive-failed' &&
+      !notSaved) ||
     commitState === 'committing' ||
     commitState === 'retrying';
   const archiveFailed =
     !archivePending &&
     (!!latestArtifacts?.some((a) => a.uploadState === 'failed') ||
-      commitState === 'archive-failed');
+      commitState === 'archive-failed' ||
+      notSaved);
 
   const recording = phase === 'recording';
   const reviewing = phase === 'reviewing' && recorder.take !== null;
@@ -616,22 +638,24 @@ export const WhiteboardResponseCapture: React.FC<
                     {t('quizMediaResponse.capture.redo')}
                   </Button>
                 )}
-                <Button
-                  {...tourAttr('student.quiz.recording-submit')}
-                  type="button"
-                  onClick={() => void handleCommit()}
-                  disabled={commitState === 'committing'}
-                  textCase="sentence"
-                  shape="xl"
-                  className="outline-brand-blue-primary"
-                >
-                  {commitState === 'committing' ? (
-                    <Spinner size="sm" />
-                  ) : (
-                    <Check aria-hidden className="h-4 w-4" />
-                  )}
-                  {t('quizMediaResponse.capture.commit')}
-                </Button>
+                {!notSaved && (
+                  <Button
+                    {...tourAttr('student.quiz.recording-submit')}
+                    type="button"
+                    onClick={() => void handleCommit()}
+                    disabled={commitState === 'committing'}
+                    textCase="sentence"
+                    shape="xl"
+                    className="outline-brand-blue-primary"
+                  >
+                    {commitState === 'committing' ? (
+                      <Spinner size="sm" />
+                    ) : (
+                      <Check aria-hidden className="h-4 w-4" />
+                    )}
+                    {t('quizMediaResponse.capture.commit')}
+                  </Button>
+                )}
               </>
             )}
           </div>
@@ -747,12 +771,12 @@ export const WhiteboardResponseCapture: React.FC<
                 <Spinner size="sm" className="mt-0.5 shrink-0" />
               )}
               {archiveFailed
-                ? onRetryUpload
+                ? canRetry
                   ? t('quizMediaResponse.whiteboard.notSubmittedFailed')
                   : t('quizMediaResponse.whiteboard.notSubmittedFailedFinal')
                 : t('quizMediaResponse.whiteboard.notSubmittedPending')}
             </p>
-            {archiveFailed && onRetryUpload && (
+            {archiveFailed && canRetry && (
               <button
                 {...tourAttr('student.quiz.recording-retry-upload')}
                 ref={retryBtnRef}

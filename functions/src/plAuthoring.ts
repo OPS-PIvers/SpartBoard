@@ -1,9 +1,4 @@
-import {
-  FINISH,
-  MAX_PATH_MODULES,
-  PATH_TYPE,
-  type PathNext,
-} from './plPathLogic';
+import { FINISH, MAX_PATH_MODULES, type PathNext } from './plPathLogic';
 
 export const PL_CATEGORIES = [
   'A',
@@ -103,12 +98,6 @@ export interface DetailsInput {
   building_levels?: (typeof PL_LEVELS)[number][];
   tags?: string[];
   catalog?: boolean;
-}
-
-export interface ModuleInput extends DetailsInput {
-  hours: number;
-  min_minutes?: number;
-  parts: PartInput[];
 }
 
 export interface StoredPart {
@@ -622,5 +611,3 @@ export function stepsOf(nodes: readonly StoredNode[]): StepInput[] {
     }
   });
 }
-
-export { PATH_TYPE };

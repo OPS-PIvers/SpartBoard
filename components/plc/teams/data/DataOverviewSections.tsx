@@ -860,4 +860,3 @@ export const MeetingStripView: React.FC<MeetingStripProps> = ({
   );
 };
 
-export { Section };

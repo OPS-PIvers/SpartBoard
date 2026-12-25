@@ -31,7 +31,7 @@ import type {
   PlcRole,
   PlcVideoActivityEntry,
 } from '@/types';
-import { getPlcMembers, getPlcRole } from '@/utils/plc';
+import { getPlcRole } from '@/utils/plc';
 import { filterWhoIsHere } from '@/hooks/usePlcPresence';
 import type { PlcSectionId } from '@/components/plc/sections';
 
@@ -187,10 +187,6 @@ export const PlcActionsContext = createContext<PlcActions | null>(null);
 const noopSubscribe = (): (() => void) => () => undefined;
 const getNullSnapshot = (): null => null;
 
-export function usePlcStore(): PlcStore | null {
-  return useContext(PlcStoreContext);
-}
-
 export function usePlcSelector<T>(
   selector: (s: PlcStoreState) => T
 ): T | undefined {
@@ -221,10 +217,6 @@ export function usePlcSubcollection<T>(
   if (!matches) return null;
   if (!slice || !slice.enabled) return null;
   return slice;
-}
-
-export function usePlcRootDoc(): Plc | null {
-  return usePlcSelector((s) => s.root) ?? null;
 }
 
 export function usePlcMembers(): PlcMember[] {
@@ -278,10 +270,6 @@ export function usePlcAggregatesData({
     usePlcSelector((s) => s.aggregates) ?? EMPTY_AGGREGATES_SLICE,
     flashcards
   );
-}
-
-export function usePlcMeetingsData(): PlcSlice<PlcMeeting[]> {
-  return usePlcSelector((s) => s.meetings) ?? EMPTY_MEETINGS_SLICE;
 }
 
 export function usePlcPresence(): PlcPresenceEntry[] {
@@ -472,11 +460,3 @@ const EMPTY_AGGREGATES_SLICE: PlcSlice<PlcAssessmentAggregate[]> = {
   error: null,
   enabled: false,
 };
-const EMPTY_MEETINGS_SLICE: PlcSlice<PlcMeeting[]> = {
-  data: [],
-  loading: false,
-  error: null,
-  enabled: false,
-};
-
-export { getPlcMembers };

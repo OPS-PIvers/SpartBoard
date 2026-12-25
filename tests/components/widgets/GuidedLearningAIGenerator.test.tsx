@@ -54,9 +54,6 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 
-vi.mock('@/components/common/DriveImagePicker', () => ({
-  DriveImagePicker: () => null,
-}));
 vi.mock('@/components/common/DriveFileAttachment', () => ({
   DriveFileAttachment: () => null,
 }));
