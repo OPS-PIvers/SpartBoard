@@ -7,7 +7,7 @@ const OUT = resolve(import.meta.dirname, 'test-durations.json');
 
 export const SUITES = {
   root: { defaultMs: 1200, perFileMs: 1200, heavyMs: 2000 },
-  rules: { defaultMs: 5800, perFileMs: 0, heavyMs: 8000 },
+  rules: { defaultMs: 1600, perFileMs: 0, heavyMs: 3500 },
 };
 
 /** Files much slower than their suite's usual one; the rest share the suite default. */
