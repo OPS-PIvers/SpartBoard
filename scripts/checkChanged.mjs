@@ -12,19 +12,35 @@ const guardTests = () => [
     .map((f) => `tests/${f}`),
   'tests/copyGuard.test.ts',
 ];
+const WIDGET_SCHEMA = /^components\/widgets\/[^/]+\/settings\.schema\.ts$/;
 const PIN_TESTS = [
   'tests/components/landing/landingIcons.test.tsx',
   'tests/hostingFramingHeaders.test.ts',
   'tests/ci.functionCodebases.test.ts',
 ];
 
-// Generated lists that fail CI when a widget setting or anchor changes without a regenerate.
-const MCP_LIST_TESTS = [
-  'tests/mcpTourAnchorList.test.ts',
-  'tests/mcpWidgetConfigSchemas.test.ts',
-  'tests/mcpWidgetCatalogue.test.ts',
+export const GENERATORS = [
+  ['tests/courseSharedCopy.test.ts', 'UPDATE_COURSE_SHARED_COPY'],
+  ['tests/focusSharedCopy.test.ts', 'UPDATE_FOCUS_SHARED_COPY'],
+  ['tests/importSharedCopy.test.ts', 'UPDATE_IMPORT_SHARED_COPY'],
+  ['tests/liveTourGuideSync.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
+  ['tests/mcpBoardBackgroundsCopy.test.ts', 'UPDATE_BOARD_BACKGROUNDS_COPY'],
+  ['tests/mcpBoardEngineCopy.test.ts', 'UPDATE_BOARD_ENGINE_COPY'],
+  ['tests/mcpSeatingLayoutsCopy.test.ts', 'UPDATE_SEATING_LAYOUTS_COPY'],
+  ['tests/mcpSketchChangesCopy.test.ts', 'UPDATE_SKETCH_CHANGES_COPY'],
+  ['tests/mcpTourAnchorList.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
+  ['tests/mcpTourConditionList.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
+  ['tests/mcpWidgetCatalogue.test.ts', 'UPDATE_WIDGET_CATALOGUE'],
+  ['tests/mcpWidgetConfigSchemas.test.ts', 'UPDATE_WIDGET_CONFIG_SCHEMAS'],
+  ['tests/mcpWidgetFrameList.test.ts', 'UPDATE_WIDGET_FRAME_LIST'],
+  ['tests/serverMirrorParity.test.ts', 'UPDATE_STUDENT_NAME_COPY'],
+  ['tests/serverMirrorParity.test.ts', 'UPDATE_MODIFICATION_LEVELS_COPY'],
+  ['tests/supportStaffSharedCopy.test.ts', 'UPDATE_SUPPORT_STAFF_SHARED_COPY'],
+  ['tests/tourAnchorRoutes.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
 ];
-const WIDGET_SCHEMA = /^components\/widgets\/[^/]+\/settings\.schema\.ts$/;
+const GENERATOR_SOURCES =
+  /^(locales\/|docs\/live-tours\/AUTHORING\.md$|pnpm-lock\.yaml$)/;
+const REGENERATE_PASSES = 3;
 
 const git = (...args) =>
   execFileSync('git', args, { encoding: 'utf8' })
@@ -70,6 +86,22 @@ export function planChecks(
     (f) => !f.startsWith('functions/') && !f.startsWith('extension/')
   );
 
+  if (
+    any(CODE) ||
+    any(GENERATOR_SOURCES) ||
+    gone.length ||
+    deleted.some((f) => GENERATOR_SOURCES.test(f))
+  )
+    steps.push({
+      name: 'generated files',
+      cmd: pnpm(
+        'exec',
+        'vitest',
+        'run',
+        ...new Set(GENERATORS.map(([test]) => test))
+      ),
+      update: Object.fromEntries(GENERATORS.map(([, flag]) => [flag, '1'])),
+    });
   if (pretty.length)
     steps.push({
       name: 'prettier',
@@ -162,15 +194,6 @@ export function planChecks(
     deleted.some((f) => f.startsWith('backlog/'))
   )
     steps.push({ name: 'backlog', cmd: pnpm('run', 'backlog', 'check') });
-  if (
-    any(
-      /^(components\/widgets\/[^/]+\/(settings\.schema)\.tsx?|locales\/|types\.ts|config\/tourAnchors)/
-    )
-  )
-    steps.push({
-      name: 'generated MCP lists',
-      cmd: pnpm('exec', 'vitest', 'run', ...MCP_LIST_TESTS),
-    });
   if (any(SHARED_TYPES) || any(WIDGET_SCHEMA) || goneApp)
     steps.push({ name: 'type-check (app)', cmd: pnpm('run', 'type-check') });
   if (fns.length || goneIn('functions/'))
@@ -186,15 +209,35 @@ export function planChecks(
   return steps;
 }
 
+function run(cmd, env) {
+  const r = spawnSync(cmd[0], cmd.slice(1), {
+    stdio: 'inherit',
+    env: { ...process.env, ...env },
+  });
+  return r.status === 0;
+}
+
+export function regenerate(step, exec = run) {
+  for (let pass = 0; pass < REGENERATE_PASSES; pass++) {
+    if (exec(step.cmd, step.env)) return true;
+    exec(step.cmd, { ...step.env, ...step.update });
+  }
+  return exec(step.cmd, step.env);
+}
+
 function main() {
   const argv = process.argv.slice(2);
   const base =
     argv.find((a) => a.startsWith('--base='))?.slice(7) ?? 'origin/dev-paul';
-  const { files, deleted } = changedFiles(base);
-  const steps = planChecks(files, {
-    lint: !argv.includes('--no-lint'),
-    deleted,
-  });
+  const plan = () => {
+    const { files, deleted } = changedFiles(base);
+    const steps = planChecks(files, {
+      lint: !argv.includes('--no-lint'),
+      deleted,
+    });
+    return { files, steps };
+  };
+  let { files, steps } = plan();
   console.log(
     `${files.length} changed files since ${base}; ${steps.length} checks.`
   );
@@ -206,17 +249,21 @@ function main() {
     return;
   }
   const failed = [];
+  const generated = steps.find((s) => s.update);
+  if (argv.includes('--fix') && generated) {
+    console.log(`\n== ${generated.name} (--fix)`);
+    if (!regenerate(generated)) failed.push(generated.name);
+    steps = plan().steps.filter((s) => !s.update);
+  }
   for (const s of steps) {
     console.log(`\n== ${s.name}`);
-    const r = spawnSync(s.cmd[0], s.cmd.slice(1), {
-      stdio: 'inherit',
-      env: { ...process.env, ...s.env },
-    });
-    if (r.status !== 0) failed.push(s.name);
+    if (!run(s.cmd, s.env)) failed.push(s.name);
   }
   console.log(
     failed.length ? `\nFailed: ${failed.join(', ')}` : '\nAll checks passed.'
   );
+  if (failed.includes('generated files') && !argv.includes('--fix'))
+    console.log('Run pnpm check:changed --fix to rewrite generated files.');
   if (failed.length) process.exitCode = 1;
 }
 
