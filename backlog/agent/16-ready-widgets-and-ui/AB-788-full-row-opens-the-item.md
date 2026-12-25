@@ -1,0 +1,1 @@
+- **AB-788 The full row opens the item** (M). `docs/plans/UI_CONSISTENCY.md` U4, step 4, with the list under "Findings: rows". Start with `AssignmentArchiveCard`, `RosterRow` and `LibraryItemCard` outside a sortable list. Each row gets a test for mouse, Enter, and an inner button that keeps its own action. Check drag and select mode still work.

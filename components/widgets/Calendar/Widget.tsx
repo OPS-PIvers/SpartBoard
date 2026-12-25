@@ -367,10 +367,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
                     height: rowHeight,
                     backgroundColor: bgColor,
                     padding: 'min(12px, 2.5cqmin) min(16px, 3.5cqmin)',
-                    border: `1px solid ${isToday ? 'rgba(99, 102, 241, 0.3)' : 'rgba(148, 163, 184, 0.25)'}`,
-                    borderLeft: isToday
-                      ? 'min(4px, 1cqmin) solid rgb(99, 102, 241)'
-                      : undefined,
+                    border: `1px solid ${isToday ? 'rgb(99, 102, 241)' : 'rgba(148, 163, 184, 0.25)'}`,
                     boxShadow: isToday
                       ? '0 2px 8px rgba(99, 102, 241, 0.12)'
                       : '0 1px 3px rgba(0,0,0,0.06)',

@@ -84,6 +84,10 @@ const StudentSupportsRouteHost = lazy(() =>
 
 const FullPageLoader = () => <PageLoader />;
 
+const OverBoardLoader = () => (
+  <PageLoader className="fixed inset-0 z-modal bg-slate-50" />
+);
+
 function subscribePathname(onChange: () => void): () => void {
   window.addEventListener('popstate', onChange);
   window.addEventListener(SPA_NAVIGATE_EVENT, onChange);
@@ -210,38 +214,38 @@ const AppContent: React.FC = () => {
         </Suspense>
       )}
       {isPlcRoute && plcParsed && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <PlcRouteHost parsed={plcParsed} />
         </Suspense>
       )}
       {gradebookParsed && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <GradebookRouteHost parsed={gradebookParsed} />
         </Suspense>
       )}
       {pathname === '/library' && canAccessFeature('library-page') && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <LibraryRouteHost />
         </Suspense>
       )}
       {pathname === '/analysis' && canAccessFeature('analysis') && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <AnalysisRouteHost />
         </Suspense>
       )}
       {pathname === '/caseload' && canAccessFeature('support-staff') && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <CaseloadRouteHost />
         </Suspense>
       )}
       {pathname === '/student-supports' &&
         canAccessFeature('support-staff') && (
-          <Suspense fallback={<FullPageLoader />}>
+          <Suspense fallback={<OverBoardLoader />}>
             <StudentSupportsRouteHost />
           </Suspense>
         )}
       {isGettingStartedRoute(pathname) && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <GettingStartedPage />
         </Suspense>
       )}
@@ -254,7 +258,7 @@ export const TeacherApp: React.FC<{ isRemote: boolean }> = ({ isRemote }) => (
     <SavedWidgetsProvider>
       <DashboardProvider>
         {isRemote ? (
-          <Suspense fallback={<FullPageLoader />}>
+          <Suspense fallback={<OverBoardLoader />}>
             <MobileRemoteApp />
           </Suspense>
         ) : (

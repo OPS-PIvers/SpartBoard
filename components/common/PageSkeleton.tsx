@@ -7,6 +7,7 @@ export interface PageSkeletonProps {
   layout?: PageSkeletonLayout;
   rail?: boolean;
   toolbar?: boolean;
+  padded?: boolean;
   label?: string;
   className?: string;
 }
@@ -108,6 +109,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
   layout = 'table',
   rail = false,
   toolbar = true,
+  padded = true,
   label = 'Loading',
   className = '',
 }) => (
@@ -118,7 +120,10 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
     className={`flex min-h-0 w-full flex-1 self-stretch overflow-hidden ${className}`}
   >
     {rail && <Rail />}
-    <div className="min-w-0 flex-1 px-4 py-5 sm:px-8" aria-hidden="true">
+    <div
+      className={`min-w-0 flex-1 ${padded ? 'px-4 py-5 sm:px-8' : ''}`}
+      aria-hidden="true"
+    >
       {toolbar && <Toolbar />}
       {layout === 'table' && <TableRows />}
       {layout === 'list' && <ListRows />}

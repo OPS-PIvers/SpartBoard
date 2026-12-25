@@ -317,6 +317,9 @@ export const TOUR_ANCHORS = {
   'getting-started.close': {
     label: 'Back to board button on the Getting Started page',
   },
+  'getting-started.more': {
+    label: 'More options button on the Getting Started page',
+  },
   'getting-started.resume': {
     label: 'Start or Resume button on the Getting Started page',
   },

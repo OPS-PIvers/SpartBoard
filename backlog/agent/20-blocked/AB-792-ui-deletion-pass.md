@@ -1,0 +1,1 @@
+- **AB-792 UI deletion pass** (M). `docs/plans/UI_CONSISTENCY.md` step 8, with the list under "Findings: extra text". One area per PR with before and after screenshots, run through the `ui-copy` skill. Blocked on AB-787 and AB-790, which change the same rows and pages.

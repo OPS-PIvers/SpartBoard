@@ -118,10 +118,19 @@ export const Button: React.FC<ButtonProps> = ({
       type="button"
       className={computedClass}
       disabled={(disabled ?? false) || isLoading}
+      aria-busy={isLoading || undefined}
       {...props}
     >
       {isLoading ? (
-        <Spinner size="sm" />
+        <span className="relative inline-flex items-center justify-center gap-[inherit]">
+          <span className="inline-flex items-center justify-center gap-[inherit] opacity-0">
+            {icon}
+            {children}
+          </span>
+          <span className="absolute inset-0 flex items-center justify-center">
+            <Spinner size="sm" />
+          </span>
+        </span>
       ) : (
         <>
           {icon}

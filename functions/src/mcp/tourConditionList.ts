@@ -106,6 +106,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'noise-meter-pro',
   'ocr',
   'org-admin-writes',
+  'page-frame',
   'paper-answer-sheets',
   'paper-handwriting-ai',
   'paper-handwritten-responses',
