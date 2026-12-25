@@ -1,6 +1,12 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import type { ClassRoster, FlashcardSet, Plc } from '@/types';
 import { AuthContext } from '@/context/AuthContextValue';
 import type { AssignPeriodAccessContext } from '@/components/common/library/AssignPeriodAccessSection';
@@ -96,6 +102,7 @@ const renderStepper = ({
   rosterIds = ['r1'],
   periodAccess,
   canSpeak = false,
+  canMatch = false,
   resource = false,
   set = makeSet(),
   plcs,
@@ -103,6 +110,7 @@ const renderStepper = ({
   rosterIds?: string[];
   periodAccess?: AssignPeriodAccessContext;
   canSpeak?: boolean;
+  canMatch?: boolean;
   resource?: boolean;
   set?: FlashcardSet;
   plcs?: Plc[];
@@ -113,7 +121,9 @@ const renderStepper = ({
   );
   const auth = {
     user: { uid: 'teacher-1' },
-    canAccessFeature: (id: string) => canSpeak && id === 'flashcards-speak',
+    canAccessFeature: (id: string) =>
+      (canSpeak && id === 'flashcards-speak') ||
+      (canMatch && id === 'flashcard-matching'),
   } as unknown as React.ContextType<typeof AuthContext>;
   render(
     <AuthContext.Provider value={auth}>
@@ -237,6 +247,31 @@ describe('FlashcardAssignStepper', () => {
       'fib',
     ]);
     expect(lastSubmission(onAssign).input.studySettings?.shuffle).toBe(true);
+  });
+
+  it('keeps a remembered matching choice only while the preview is on', async () => {
+    const study = {
+      showFirst: 'term' as const,
+      shuffle: false,
+      strict: false,
+      testTypes: ['matching' as const],
+      locked: false,
+    };
+    lastUsed.value = { ...DEFAULT_FLASHCARD_ASSIGN_FORM, study };
+    const off = renderStepper({ resource: true });
+    assign();
+    await waitFor(() => expect(off.onAssign).toHaveBeenCalled());
+    expect(lastSubmission(off.onAssign).input.studySettings?.testTypes).toEqual(
+      ['mc', 'fib']
+    );
+    cleanup();
+    lastUsed.value = { ...DEFAULT_FLASHCARD_ASSIGN_FORM, study };
+    const on = renderStepper({ resource: true, canMatch: true });
+    assign();
+    await waitFor(() => expect(on.onAssign).toHaveBeenCalled());
+    expect(lastSubmission(on.onAssign).input.studySettings?.testTypes).toEqual([
+      'matching',
+    ]);
   });
 
   it('stamps no study settings on a check', async () => {

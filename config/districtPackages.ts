@@ -227,6 +227,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'mini-app-ai': 'ai',
   'drawing-ai': 'ai',
   'webcam-ai': 'ai',
+  'flashcard-matching': 'expanded',
   'flashcards-ai': 'ai',
   'flashcards-speak': 'ai',
   'dashboard-layout': 'ai',

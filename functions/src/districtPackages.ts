@@ -228,6 +228,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'mini-app-ai': 'ai',
   'drawing-ai': 'ai',
   'webcam-ai': 'ai',
+  'flashcard-matching': 'expanded',
   'flashcards-ai': 'ai',
   'flashcards-speak': 'ai',
   'dashboard-layout': 'ai',

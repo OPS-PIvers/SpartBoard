@@ -817,6 +817,138 @@ describe('handleSubmitFlashcardCheck test mode', () => {
   });
 });
 
+describe('handleSubmitFlashcardCheck matching', () => {
+  const matchingSession = (over: Doc = {}) =>
+    session({
+      checkMode: 'test',
+      lockedSettings: {
+        showFirst: 'definition',
+        strict: false,
+        testTypes: ['matching'],
+        testCount: 'all',
+        ...over,
+      },
+    });
+  const pairs = (responses: Record<string, string>) =>
+    CARDS.map((card) => ({
+      cardId: card.id,
+      response: responses[card.id] ?? card.term,
+      type: 'matching',
+    }));
+
+  it('scores each pair against the session cards', async () => {
+    const docs: Record<string, Doc> = { [SESSION_PATH]: matchingSession() };
+    const result = await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      {
+        assignmentId: 'a1',
+        answerLog: pairs({ c1: 'el gato', c3: 'el perro' }),
+      },
+      NOW
+    );
+    expect(result).toEqual({ score: 2, total: 4, submittedAt: NOW });
+    expect(docs[PROGRESS_PATH].answerLog).toEqual([
+      { cardId: 'c1', response: 'el gato', type: 'matching', correct: false },
+      {
+        cardId: 'c2',
+        response: 'la canción',
+        type: 'matching',
+        correct: true,
+      },
+      { cardId: 'c3', response: 'el perro', type: 'matching', correct: false },
+      { cardId: 'c4', response: 'la casa', type: 'matching', correct: true },
+    ]);
+  });
+
+  it('rejects a typed variant that is not one of the answers', async () => {
+    const docs: Record<string, Doc> = { [SESSION_PATH]: matchingSession() };
+    await expectCode(
+      handleSubmitFlashcardCheck(
+        makeDb(docs),
+        student,
+        { assignmentId: 'a1', answerLog: pairs({ c2: 'la cancion' }) },
+        NOW
+      ),
+      'invalid-argument'
+    );
+  });
+
+  it('rejects an answer used twice or one from outside the matched cards', async () => {
+    for (const responses of [
+      { c1: 'la casa' },
+      { c1: 'invented' },
+      { c1: 'dog' },
+    ]) {
+      await expectCode(
+        handleSubmitFlashcardCheck(
+          makeDb({ [SESSION_PATH]: matchingSession() }),
+          student,
+          { assignmentId: 'a1', answerLog: pairs(responses) },
+          NOW
+        ),
+        'invalid-argument'
+      );
+    }
+  });
+
+  it('accepts an answer only from cards logged as matching', async () => {
+    await expectCode(
+      handleSubmitFlashcardCheck(
+        makeDb({
+          [SESSION_PATH]: matchingSession({ testTypes: ['fib', 'matching'] }),
+        }),
+        student,
+        {
+          assignmentId: 'a1',
+          answerLog: [
+            { cardId: 'c1', response: 'la casa', type: 'matching' },
+            { cardId: 'c2', response: 'la canción', type: 'matching' },
+            { cardId: 'c3', response: 'el gato', type: 'matching' },
+            { cardId: 'c4', response: 'la casa', type: 'fib' },
+          ],
+        },
+        NOW
+      ),
+      'invalid-argument'
+    );
+  });
+
+  it('refuses matching when the teacher did not lock it in', async () => {
+    await expectCode(
+      handleSubmitFlashcardCheck(
+        makeDb({ [SESSION_PATH]: matchingSession({ testTypes: ['fib'] }) }),
+        student,
+        { assignmentId: 'a1', answerLog: pairs({}) },
+        NOW
+      ),
+      'invalid-argument'
+    );
+  });
+
+  it('refuses matching when the set has fewer than four cards', async () => {
+    await expectCode(
+      handleSubmitFlashcardCheck(
+        makeDb({
+          [SESSION_PATH]: session({
+            checkMode: 'test',
+            cards: CARDS.slice(0, 3),
+            lockedSettings: {
+              showFirst: 'definition',
+              testTypes: ['matching'],
+              testCount: 'all',
+            },
+          }),
+        }),
+        student,
+        { assignmentId: 'a1', answerLog: pairs({}).slice(0, 3) },
+        NOW
+      ),
+      'invalid-argument'
+    );
+  });
+});
+
 describe('handleSubmitFlashcardCheck per-period access', () => {
   const SEAT_PATH = `${SESSION_PATH}/seats/${UID}`;
   const CONTENT_PATH = `${SESSION_PATH}/content/cards`;

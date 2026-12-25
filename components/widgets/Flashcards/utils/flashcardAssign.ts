@@ -81,13 +81,16 @@ export const flashcardTestCountOptions = (
 export const isMcAvailable = (cardCount: number): boolean =>
   cardCount >= FLASHCARD_MC_MIN_CARDS;
 
+export const isTestTypeAvailable = (
+  type: FlashcardTestType,
+  cardCount: number
+): boolean => type === 'fib' || isMcAvailable(cardCount);
+
 export const effectiveTestTypes = (
   form: FlashcardAssignForm,
   cardCount: number
 ): FlashcardTestType[] =>
-  isMcAvailable(cardCount)
-    ? form.testTypes
-    : form.testTypes.filter((type) => type !== 'mc');
+  form.testTypes.filter((type) => isTestTypeAvailable(type, cardCount));
 
 const effectiveTestCount = (
   form: FlashcardAssignForm,

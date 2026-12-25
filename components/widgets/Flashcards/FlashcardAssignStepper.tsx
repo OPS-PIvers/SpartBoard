@@ -104,7 +104,7 @@ import {
 } from '@/hooks/useLastFlashcardAssignSettings';
 import {
   buildFlashcardAssignSubmission,
-  isMcAvailable,
+  isTestTypeAvailable,
   rosterHasSsoClass,
   validateFlashcardAssignForm,
   type FlashcardAssignSubmission,
@@ -117,6 +117,7 @@ import type {
   FlashcardSpeakChoice,
   FlashcardSpeakSettings,
   FlashcardStudySettings,
+  FlashcardTestType,
   FlashcardsSpeakAdminConfig,
   Plc,
 } from '@/types';
@@ -208,6 +209,10 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
   const speakAvailable =
     (auth?.canAccessFeature('flashcards-speak') ?? false) &&
     speakLanguageOf(set.termLanguage) !== null;
+  const matchingAvailable =
+    auth?.canAccessFeature('flashcard-matching') ?? false;
+  const offeredTestType = (type: FlashcardTestType): boolean =>
+    matchingAvailable || type !== 'matching';
   const [cards, setCards] = useState<FlashcardsCardsValue>(
     DEFAULT_FLASHCARDS_CARDS_VALUE
   );
@@ -244,6 +249,19 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
     setStudySeeded(true);
     if (lastUsed.lastUsed?.study) setStudy(lastUsed.lastUsed.study);
   }
+  const offeredTestTypes = (
+    types: FlashcardTestType[]
+  ): FlashcardTestType[] => {
+    const offered = types.filter(offeredTestType);
+    return offered.length > 0
+      ? offered
+      : DEFAULT_FLASHCARDS_STUDY_VALUE.testTypes;
+  };
+  const offeredStudy: FlashcardStudySettings = study.testTypes.every(
+    offeredTestType
+  )
+    ? study
+    : { ...study, testTypes: offeredTestTypes(study.testTypes) };
   const changeStudy = (next: FlashcardStudySettings) => {
     setStudySeeded(true);
     setStudy(next);
@@ -320,11 +338,16 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
   const termOnly = isTermOnlyDeck(
     kind === 'work' ? resolveSelectedCards(cards, set.cards) : set.cards
   );
+  const offeredCheck: FlashcardsCheckValue = check.testTypes.every(
+    offeredTestType
+  )
+    ? check
+    : { ...check, testTypes: offeredTestTypes(check.testTypes) };
   const effectiveCheck: FlashcardsCheckValue =
-    (check.checkMode === 'speak' && !speakAvailable) ||
-    (termOnly && DEFINITION_MODES.includes(check.checkMode))
-      ? { ...check, checkMode: 'flashcards' }
-      : check;
+    (offeredCheck.checkMode === 'speak' && !speakAvailable) ||
+    (termOnly && DEFINITION_MODES.includes(offeredCheck.checkMode))
+      ? { ...offeredCheck, checkMode: 'flashcards' }
+      : offeredCheck;
   const form = { ...effectiveCheck, collectSubmission: kind === 'work' };
   const useCardChoice = kind === 'work';
   const chosenCount = useCardChoice
@@ -471,6 +494,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
           onChange={changeCheck}
           cardCount={chosenCount}
           speakAvailable={speakAvailable}
+          matchingAvailable={matchingAvailable}
           termOnly={termOnly}
           speakRules={
             speakRulesOn && speakRules && speakLanguage ? (
@@ -490,12 +514,13 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
       body: <SharingStep value={sharing} onChange={setSharing} plcs={plcs} />,
     },
     study: {
-      value: formatFlashcardsStudyValue(study),
+      value: formatFlashcardsStudyValue(offeredStudy),
       body: (
         <FlashcardsStudyStep
-          value={study}
+          value={offeredStudy}
           onChange={changeStudy}
           cardCount={cardCount}
+          matchingAvailable={matchingAvailable}
         />
       ),
     },
@@ -606,11 +631,12 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
         : undefined;
     if (speakChoice) submission.input.speakChoice = speakChoice;
     if (kind === 'resource') {
-      const mcOnly = study.testTypes.every((type) => type === 'mc');
+      const noneAvailable = offeredStudy.testTypes.every(
+        (type) => !isTestTypeAvailable(type, cardCount)
+      );
       submission.input.studySettings = {
-        ...study,
-        testTypes:
-          mcOnly && !isMcAvailable(cardCount) ? ['mc', 'fib'] : study.testTypes,
+        ...offeredStudy,
+        testTypes: noneAvailable ? ['mc', 'fib'] : offeredStudy.testTypes,
       };
     }
     const sharePlc =

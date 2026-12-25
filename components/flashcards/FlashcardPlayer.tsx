@@ -51,6 +51,7 @@ import type { SpeakModeProps } from './SpeakMode';
 import { FlashcardsMode } from './FlashcardsMode';
 import { WriteMode } from './WriteMode';
 import { TestMode } from './TestMode';
+import { CHOICE_MIN_CARDS, testTypeLabelKey } from './testQuestions';
 import { CheckSubmitPanel } from './PlayerPrimitives';
 import { cx, DEFINITION_MODES, isTermOnlyDeck } from './playerUtils';
 import {
@@ -245,6 +246,17 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
       ...(check?.mode === 'flashcards' ? { hideMastered: true } : {}),
     };
   });
+  const matchingOffered =
+    Boolean(lockedSettings?.testTypes.includes('matching')) ||
+    (!check && Boolean(studySettings?.testTypes.includes('matching')));
+  const offeredTestTypes: FlashcardTestType[] = matchingOffered
+    ? ['mc', 'fib', 'matching']
+    : ['mc', 'fib'];
+  const offeredSelection = settings.testTypes.filter((type) =>
+    offeredTestTypes.includes(type)
+  );
+  const testTypes =
+    offeredSelection.length > 0 ? offeredSelection : DEFAULT_SETTINGS.testTypes;
   const [chosenMode, setMode] = useState<FlashcardMode>(
     allowedModes[0] ?? 'flashcards'
   );
@@ -693,7 +705,7 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
     width: 'min(17px, 4cqmin)',
     height: 'min(17px, 4cqmin)',
   };
-  const modeKey = `${mode}:${missedOnly}:${session.round}:${session.roundCards.map((card) => card.id).join(',')}:${settings.showFirst}:${settings.strict}:${settings.testTypes.join(',')}:${settings.testCount}`;
+  const modeKey = `${mode}:${missedOnly}:${session.round}:${session.roundCards.map((card) => card.id).join(',')}:${settings.showFirst}:${settings.strict}:${testTypes.join(',')}:${settings.testCount}`;
   const testDraftKey = `${missedOnly}:${session.round}:${settings.showFirst}`;
   const speakKey = `speak:${missedOnly}:${session.speakRound}:${session.speakCards.map((card) => card.id).join(',')}`;
 
@@ -1039,7 +1051,7 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
             termLanguage={termLanguage}
             definitionLanguage={definitionLanguage}
             strict={settings.strict}
-            testTypes={settings.testTypes}
+            testTypes={testTypes}
             testCount={settings.testCount}
             dark={dark}
             seed={seed}
@@ -1211,7 +1223,7 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
             termLanguage={termLanguage}
             definitionLanguage={definitionLanguage}
             strict={settings.strict}
-            testTypes={settings.testTypes}
+            testTypes={testTypes}
             testCount={settings.testCount}
             dark={dark}
             seed={seed}
@@ -1444,20 +1456,21 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
 
             {mode === 'test' && (
               <SettingsGroup label={t('flashcards.settings.test')} dark={dark}>
-                {(['mc', 'fib'] satisfies FlashcardTestType[]).map((type) => {
-                  const disabled = type === 'mc' && testPool.length < 4;
-                  const checked = settings.testTypes.includes(type);
+                {offeredTestTypes.map((type) => {
+                  const disabled =
+                    type !== 'fib' && testPool.length < CHOICE_MIN_CARDS;
+                  const checked = testTypes.includes(type);
                   return (
                     <ToggleSetting
                       key={type}
-                      label={t(
-                        type === 'mc'
-                          ? 'flashcards.settings.multipleChoice'
-                          : 'flashcards.settings.fillBlank'
-                      )}
+                      label={t(testTypeLabelKey(type))}
                       description={
                         disabled
-                          ? t('flashcards.settings.mcNeedsFour')
+                          ? t(
+                              type === 'mc'
+                                ? 'flashcards.settings.mcNeedsFour'
+                                : 'flashcards.settings.matchingNeedsFour'
+                            )
                           : undefined
                       }
                       checked={checked && !disabled}
@@ -1465,10 +1478,8 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                       dark={dark}
                       onChange={(nextChecked) => {
                         const nextTypes = nextChecked
-                          ? [...settings.testTypes, type]
-                          : settings.testTypes.filter(
-                              (current) => current !== type
-                            );
+                          ? [...testTypes, type]
+                          : testTypes.filter((current) => current !== type);
                         if (nextTypes.length > 0) {
                           updateSettings({
                             testTypes: [...new Set(nextTypes)],

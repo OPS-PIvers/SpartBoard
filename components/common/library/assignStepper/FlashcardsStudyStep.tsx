@@ -1,10 +1,11 @@
 import React from 'react';
 import type { FlashcardStudySettings, FlashcardTestType } from '@/types';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { isMcAvailable } from '@/components/widgets/Flashcards/utils/flashcardAssign';
+import { isTestTypeAvailable } from '@/components/widgets/Flashcards/utils/flashcardAssign';
 import {
   FLASHCARD_SIDE_OPTIONS,
-  FLASHCARD_TEST_TYPE_OPTIONS,
+  flashcardTestTypeOptions,
+  flashcardTestTypeUnavailableTitle,
 } from '@/components/widgets/Flashcards/utils/flashcardAssignOptions';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StepRow, StepSubRows, StepToggleRow } from './QuizStepRows';
@@ -13,16 +14,17 @@ export interface FlashcardsStudyStepProps {
   value: FlashcardStudySettings;
   onChange: (value: FlashcardStudySettings) => void;
   cardCount: number;
+  matchingAvailable?: boolean;
 }
 
 export const FlashcardsStudyStep: React.FC<FlashcardsStudyStepProps> = ({
   value,
   onChange,
   cardCount,
+  matchingAvailable = false,
 }) => {
   const update = (patch: Partial<FlashcardStudySettings>): void =>
     onChange({ ...value, ...patch });
-  const mcAvailable = isMcAvailable(cardCount);
   const toggleTestType = (type: FlashcardTestType, on: boolean): void => {
     const next = on
       ? [...value.testTypes.filter((t) => t !== type), type]
@@ -57,19 +59,21 @@ export const FlashcardsStudyStep: React.FC<FlashcardsStudyStepProps> = ({
       />
       <StepRow label="Test question types" />
       <StepSubRows>
-        {FLASHCARD_TEST_TYPE_OPTIONS.map((option) => {
-          const disabled = option.value === 'mc' && !mcAvailable;
+        {flashcardTestTypeOptions(matchingAvailable).map((option) => {
+          const disabled = !isTestTypeAvailable(option.value, cardCount);
           const checked = !disabled && value.testTypes.includes(option.value);
           const onlyOne =
             checked &&
-            value.testTypes.filter((t) => t !== 'mc' || mcAvailable).length ===
-              1;
+            value.testTypes.filter((t) => isTestTypeAvailable(t, cardCount))
+              .length === 1;
           return (
             <StepToggleRow
               key={option.value}
               label={option.label}
               title={
-                disabled ? 'Multiple choice needs at least 4 cards.' : undefined
+                disabled
+                  ? flashcardTestTypeUnavailableTitle(option.value)
+                  : undefined
               }
               unavailable={disabled}
               disabled={disabled || onlyOne}

@@ -8,7 +8,7 @@ export const DEFAULT_FLASHCARDS_STUDY_VALUE: FlashcardStudySettings = {
   locked: false,
 };
 
-const TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib'];
+const TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib', 'matching'];
 
 export const parseFlashcardsStudyValue = (
   raw: unknown

@@ -6711,7 +6711,7 @@ export interface FlashcardsSpeakAdminConfig {
   unclearConfidence: number;
 }
 export type FlashcardSide = 'term' | 'definition';
-export type FlashcardTestType = 'mc' | 'fib';
+export type FlashcardTestType = 'mc' | 'fib' | 'matching';
 
 export interface FlashcardModeSettings {
   showFirst: FlashcardSide;
@@ -8121,7 +8121,8 @@ export type GlobalFeature =
   | 'prompt-live-italic'
   | 'excluded-student-count'
   | 'schoology-unopened-scores'
-  | 'quiz-skip-students';
+  | 'quiz-skip-students'
+  | 'flashcard-matching';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';
