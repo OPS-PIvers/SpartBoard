@@ -27,10 +27,8 @@ import {
   getTourLayoutOverrides,
   useTourHidden,
 } from '@/context/dashboardCanvasStore';
-import {
-  teacherMustClick,
-  type TourSlots,
-} from '@/components/tours/tourSession';
+import { teacherMustClick } from '@/components/tours/tourGates';
+import type { TourSlots } from '@/components/tours/tourSession';
 import {
   iconBtn,
   primaryBtn,

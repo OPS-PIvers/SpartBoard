@@ -20,7 +20,7 @@ import {
   getTourWidgetPatches,
   useTourWidgetPatch,
 } from '@/context/dashboardCanvasStore';
-import { TOUR_DOCK_EVENT, type TourDockRequest } from './tourPrerequisites';
+import { TOUR_DOCK_EVENT, type TourDockRequest } from './tourState';
 import { getTourFrame } from './tourFrame';
 import { Z_INDEX } from '@/config/zIndex';
 import {
@@ -3662,6 +3662,32 @@ describe('LiveTourRunner with Sparty', () => {
     await frames();
     fireEvent.click(barButton('Done'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('LiveTourRunner loaded for a waiting start', () => {
+  it('runs the waiting tour once, even when the start event is not repeated', async () => {
+    h.loadTour.mockResolvedValue(
+      makeSet([{ anchor: 'sidebar.boards', action: 'observe' }])
+    );
+    const waiting = { setId: 'set-1' };
+    const { rerender } = render(
+      <>
+        <Fixture />
+        <LiveTourRunner firstStart={waiting} />
+      </>
+    );
+    act(() => requestStartTour({ setId: 'set-2' }));
+    await frames();
+    rerender(
+      <>
+        <Fixture />
+        <LiveTourRunner firstStart={waiting} />
+      </>
+    );
+    await frames();
+    expect(progress()).toBe('1 / 1');
+    expect(h.loadTour).toHaveBeenCalledExactlyOnceWith('set-1');
   });
 });
 

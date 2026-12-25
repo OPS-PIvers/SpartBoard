@@ -240,6 +240,13 @@ import {
   seatRef,
   sharesClass,
 } from '@/hooks/quizSession/joinHelpers';
+import {
+  keepLookup,
+  readLedgerCompleted,
+  reusableLookup,
+  startLedgerRead,
+  type LookedUpSession,
+} from '@/hooks/quizSession/signedInJoin';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 
 export interface UseQuizSessionTeacherResult {
@@ -1290,6 +1297,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       : merged;
   }, [session, content, readAloudPaths, names, myCalcKey]);
 
+  const lookupRef = useRef<LookedUpSession | null>(null);
   const lookupSession = useCallback(
     async (
       code: string,
@@ -1302,6 +1310,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       staffAudience: boolean;
       viewOnly: boolean;
     } | null> => {
+      lookupRef.current = null;
+      const uid = auth.currentUser?.uid;
       try {
         const normCode = normalizeQuizCode(code);
         if (!normCode) return null;
@@ -1313,8 +1323,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         joinable.sort(
           (a, b) => (b.data.startedAt ?? 0) - (a.data.startedAt ?? 0)
         );
-        const sessionData = joinable[0].data;
-        const sessionId = joinable[0].id;
+        const { id: sessionId, data: sessionData } = joinable[0];
+        lookupRef.current = keepLookup(normCode, teacherUid, uid, joinable[0]);
         return {
           periodNames: resolvePeriodNames(sessionData),
           classIds: Array.isArray(sessionData.classIds)
@@ -1354,6 +1364,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       classPeriod?: string,
       teacherUid?: string
     ): Promise<string> => {
+      const lookedUp = lookupRef.current;
+      lookupRef.current = null;
       if (studentPreviewBlocksWrite()) throw new Error('View-only');
       setLoading(true);
       setError(null);
@@ -1374,16 +1386,19 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
         const sanitizedPin = (pin ?? '').trim().substring(0, 10);
 
-        const matches = await findQuizSessionsByCode(
-          normCode,
-          teacherUid
-        ).catch((err: unknown) =>
-          logQuizJoinFirestoreError('lookup-sessions', err, {
-            codeNorm: normCode,
-            studentUid,
-            isAnonymous,
-          })
-        );
+        const isLinkJoin = !sanitizedPin && !classPeriod;
+        const matches =
+          (isLinkJoin
+            ? reusableLookup(lookedUp, normCode, teacherUid, currentUser)
+            : null) ??
+          (await findQuizSessionsByCode(normCode, teacherUid).catch(
+            (err: unknown) =>
+              logQuizJoinFirestoreError('lookup-sessions', err, {
+                codeNorm: normCode,
+                studentUid,
+                isAnonymous,
+              })
+          ));
         if (matches.length === 0)
           throw new Error('No active quiz found with that code.');
 
@@ -1509,19 +1524,18 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           sanitizedPin,
           classPeriod
         );
-        const { key: responseKey, snap: existingSnap } =
-          await findExistingResponseDoc(
-            sessionDoc.id,
-            studentUid,
-            isAnonymous,
-            deterministicKey,
-            computeResponseKey(
-              studentUid,
-              isAnonymous,
-              sanitizedPin,
-              classPeriod
-            )
-          );
+        const responseRead = findExistingResponseDoc(
+          sessionDoc.id,
+          studentUid,
+          isAnonymous,
+          deterministicKey,
+          computeResponseKey(studentUid, isAnonymous, sanitizedPin, classPeriod)
+        );
+        const ledgerRead =
+          isLinkJoin && !isAnonymous
+            ? startLedgerRead(sessionDoc.id, studentUid)
+            : null;
+        const { key: responseKey, snap: existingSnap } = await responseRead;
 
         if (
           !existingSnap?.exists() &&
@@ -1552,28 +1566,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           responseKey
         );
 
-        let ledgerCompleted = 0;
-        if (!isAnonymous) {
-          const ledgerRef = doc(
-            db,
-            QUIZ_ATTEMPT_LEDGER_COLLECTION,
-            quizLedgerKey(sessionDoc.id, studentUid)
-          );
-          const ledgerSnap = await getDoc(ledgerRef).catch((err: unknown) => {
-            if (getErrorCode(err) === 'permission-denied') {
-              console.warn(
-                '[useQuizSession] permission-denied reading ledger; treating as 0',
-                { quizId: sessionData.quizId, studentUid, err }
-              );
-              return null;
-            }
-            throw err;
-          });
-          if (ledgerSnap?.exists()) {
-            const ledger = ledgerSnap.data() as QuizAttemptLedger;
-            ledgerCompleted = ledger.completedAttempts ?? 0;
-          }
-        }
+        const ledgerCompleted = isAnonymous
+          ? 0
+          : await (ledgerRead ??
+              readLedgerCompleted(sessionDoc.id, studentUid));
 
         const limit = sessionData.attemptLimit ?? null;
         const hasTimeLimit =

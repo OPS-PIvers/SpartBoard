@@ -14,16 +14,18 @@ import {
 } from '@/hooks/useGuidedLearning';
 import { requestEditTour } from '@/components/tours/editor/tourEditStore';
 import {
-  canRebind,
-  needsTypeToRebind,
   formatUnmappedAnchors,
-  queueDisplayState,
-  type QueueDisplayState,
   type TourAnchorQueueItem,
 } from '@/components/tours/anchorQueue';
+import { rebindQueueItem } from '@/components/tours/anchorQueueRebind';
+import {
+  canRebind,
+  needsTypeToRebind,
+  queueDisplayState,
+  type QueueDisplayState,
+} from '@/components/tours/anchorQueueRegistry';
 import {
   dismissQueueItem,
-  rebindQueueItem,
   useTourAnchorQueue,
 } from '@/components/tours/anchorQueueStore';
 
