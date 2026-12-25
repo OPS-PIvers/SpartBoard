@@ -81,7 +81,10 @@ describe('users/{uid}/plc_state/{plcId} — owner-only cursor', () => {
 
   it('rejects an extra unknown field (schema lock-down)', async () => {
     await assertFails(
-      setDoc(doc(asOwner(), STATE_PATH), { lastSeenAt: 1000, extra: true })
+      setDoc(doc(asOwner(), STATE_PATH), {
+        lastSeenAt: serverTimestamp(),
+        extra: true,
+      })
     );
   });
 

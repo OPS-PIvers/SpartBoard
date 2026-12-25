@@ -6,7 +6,7 @@
  * exceeds 256 KiB (262144 bytes) with a bare
  * `HTTP Error: 400, Request contains an invalid argument` at the
  * `firebaserules.googleapis.com/v1/projects/*:test` compile step — no mention
- * of size. Comments count toward the cap.
+ * of size. Comments in the deployed text count toward the cap.
  *
  * Nothing else in the pipeline catches this: the Firestore emulator that backs
  * `pnpm run test:rules` does NOT enforce the cap, so the full rules suite goes
@@ -122,19 +122,17 @@ const pct = ((bytes / MAX_BYTES) * 100).toFixed(1);
 
 if (bytes > MAX_BYTES) {
   const over = bytes - MAX_BYTES;
-  const commentBytes = readFileSync(RULES_PATH, 'utf8')
-    .split('\n')
-    .filter((line) => line.trimStart().startsWith('//'))
-    .reduce((sum, line) => sum + Buffer.byteLength(line, 'utf8') + 1, 0);
   console.error(
     `\nfirestore.rules is ${bytes} bytes — ${over} OVER the ${MAX_BYTES}-byte ` +
       `(256 KiB) Firebase ruleset cap.\n\n` +
       `The deploy will fail with "HTTP Error: 400, Request contains an invalid ` +
       `argument" at the rules compile step. The emulator does not enforce this, ` +
       `so test:rules will still pass.\n\n` +
-      `Comments count toward the cap and currently account for ${commentBytes} ` +
-      `bytes. Condense comment blocks to reclaim headroom (see #2089 and #2915) ` +
-      `— that is a comments-only change with no rule-logic impact.\n`
+      `Comments and blank lines are not counted, because the deploy strips them ` +
+      `(scripts/stripRulesComments.mjs), so shortening comments will not help. ` +
+      `Cut rule text: use the incoming()/existing()/unchanged()/isStr() ` +
+      `shorthands (node scripts/rulesAst/applyShorthands.mjs) or factor repeated ` +
+      `conditions into functions.\n`
   );
   process.exit(1);
 }
