@@ -7,8 +7,8 @@
  *   - members for every current /admins/* email (roleId: domain_admin)
  *
  * All writes use `{ merge: true }`. On a re-run, existing docs keep their user
- * counts, dates, domain status, system role permissions and student page
- * settings, so running it twice produces no diff.
+ * counts, dates, domain status and student page settings. Seed values, building
+ * admins, the building count and system roles are written every time.
  *
  * Usage:
  *   node scripts/setup-organization.js [--dry-run] [--seed <path>]
@@ -209,7 +209,7 @@ class Writer {
         return { path, data: exists ? data : { ...onCreate, ...data } };
       })
     );
-    this.queued = resolved.filter((q) => Object.keys(q.data).length > 0);
+    this.queued = resolved;
   }
 
   async flush() {
@@ -265,19 +265,26 @@ async function run() {
   const buildings = seed.buildings ?? [];
   const given = (source, keys) =>
     Object.fromEntries(
-      keys.filter((k) => source[k] !== undefined).map((k) => [k, source[k]])
+      keys.filter((k) => source[k] != null).map((k) => [k, source[k]])
     );
   writer.set(
     `organizations/${orgId}`,
     {
       id: orgId,
       name: seed.org.name,
-      shortCode: seed.org.shortCode,
-      ...given(seed.org, ['shortName', 'state', 'plan', 'status', 'seedColor']),
-      ...(seed.org.aiEnabled === undefined
+      buildings: buildings.length,
+      ...given(seed.org, [
+        'shortCode',
+        'shortName',
+        'state',
+        'plan',
+        'status',
+        'seedColor',
+      ]),
+      ...(seed.org.aiEnabled == null
         ? {}
         : { aiEnabled: Boolean(seed.org.aiEnabled) }),
-      ...(seed.org.primaryAdminEmail === undefined
+      ...(seed.org.primaryAdminEmail == null
         ? {}
         : { primaryAdminEmail: seed.org.primaryAdminEmail.toLowerCase() }),
       ...(seed.org.supportUrl ? { supportUrl: seed.org.supportUrl } : {}),
@@ -287,12 +294,11 @@ async function run() {
       state: '',
       plan: 'basic',
       aiEnabled: false,
-      primaryAdminEmail: '',
+      primaryAdminEmail: seed.org.primaryAdminEmail?.toLowerCase() ?? '',
       status: 'active',
       seedColor: 'bg-indigo-600',
       createdAt: nowIso,
       users: 0,
-      buildings: buildings.length,
     }
   );
 
@@ -305,11 +311,9 @@ async function run() {
         orgId,
         name: b.name,
         ...given(b, ['type', 'address', 'grades']),
-        ...(b.adminEmails?.length
-          ? { adminEmails: b.adminEmails.map((e) => e.toLowerCase()) }
-          : {}),
+        adminEmails: (b.adminEmails ?? []).map((e) => e.toLowerCase()),
       },
-      { type: 'other', address: '', grades: '', adminEmails: [], users: 0 }
+      { type: 'other', address: '', grades: '', users: 0 }
     );
   }
 
@@ -335,7 +339,7 @@ async function run() {
   }
 
   for (const role of SYSTEM_ROLES) {
-    writer.set(`organizations/${orgId}/roles/${role.id}`, {}, role);
+    writer.set(`organizations/${orgId}/roles/${role.id}`, role);
   }
 
   const studentPage = seed.studentPage ?? {};

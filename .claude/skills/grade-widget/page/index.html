@@ -645,6 +645,13 @@
       $('progress').textContent = total
         ? `Card ${index + 1} of ${total} · Graded ${done} of ${toGrade.length}`
         : '';
+      const { id: focused, selectionStart, selectionEnd } = document.activeElement || {};
+      const refocus = () => {
+        const next = focused ? $(focused) : null;
+        if (!next) return;
+        next.focus({ preventScroll: true });
+        if (next.tagName === 'TEXTAREA') next.setSelectionRange(selectionStart, selectionEnd);
+      };
       $('prev').disabled = index === 0;
       $('next').disabled = index >= total - 1;
       $('done').disabled = finished || !db;
@@ -657,18 +664,26 @@
       }
       const c = card();
       main.replaceChildren(el('div', { class: 'card' }, renderShots(c), renderScoring(c)));
+      refocus();
     };
 
     const release = () => {
+      if (!pressed) return;
       pressed = false;
       setTimeout(() => {
         if (stale) render();
       }, 0);
     };
-    document.addEventListener('pointerdown', () => (pressed = true), true);
-    document.addEventListener('pointerup', release, true);
-    document.addEventListener('pointercancel', release, true);
-    window.addEventListener('blur', release);
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (e.button === 0) pressed = true;
+      },
+      true
+    );
+    for (const type of ['pointerup', 'pointercancel', 'contextmenu', 'keydown'])
+      document.addEventListener(type, release, true);
+    if (document.defaultView) document.defaultView.addEventListener('blur', release);
     $('prev').addEventListener('click', () => go(index - 1));
     $('next').addEventListener('click', () => go(index + 1));
     $('done').addEventListener('click', async () => {
