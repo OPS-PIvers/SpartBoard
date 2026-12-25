@@ -77,7 +77,7 @@
     "expected": true
   },
   {
-    "name": "a reopened-for student stays open",
+    "name": "a student reopened with no closing time stays open",
     "session": {
       "reopenedFor": ["a"]
     },
@@ -182,5 +182,117 @@
     "response": {},
     "blank": false,
     "expected": false
+  },
+  {
+    "name": "a reopened student whose closing time is later stays open",
+    "session": {
+      "reopenedFor": ["a"],
+      "studentAccess": {
+        "a": 2000
+      }
+    },
+    "response": {
+      "studentUid": "a",
+      "unlocked": true,
+      "unlockKind": "reopen",
+      "unlockedAt": 100
+    },
+    "blank": false,
+    "expected": true
+  },
+  {
+    "name": "a reopened student past their closing time is submitted",
+    "session": {
+      "reopenedFor": ["a"],
+      "studentAccess": {
+        "a": 900
+      }
+    },
+    "response": {
+      "studentUid": "a"
+    },
+    "blank": false,
+    "expected": false
+  },
+  {
+    "name": "a reopened attempt past its closing time is submitted",
+    "session": {
+      "reopenedFor": ["a"],
+      "studentAccess": {
+        "a": 900
+      }
+    },
+    "response": {
+      "studentUid": "a",
+      "unlocked": true,
+      "unlockKind": "reopen",
+      "unlockedAt": -59100
+    },
+    "blank": false,
+    "closeAt": 50,
+    "expected": false
+  },
+  {
+    "name": "a reopened attempt with no closing time stays open",
+    "session": {
+      "reopenedFor": ["a"]
+    },
+    "response": {
+      "studentUid": "a",
+      "unlocked": true,
+      "unlockKind": "reopen",
+      "unlockedAt": 100
+    },
+    "blank": false,
+    "expected": true
+  },
+  {
+    "name": "a student reopened again after their closing time stays open",
+    "session": {
+      "reopenedFor": ["a"],
+      "studentAccess": {
+        "a": 900
+      }
+    },
+    "response": {
+      "studentUid": "a",
+      "unlocked": true,
+      "unlockKind": "reopen",
+      "unlockedAt": 950
+    },
+    "blank": false,
+    "expected": true
+  },
+  {
+    "name": "another student's ended closing time does not count",
+    "session": {
+      "reopenedFor": ["a", "b"],
+      "studentAccess": {
+        "a": 2000,
+        "b": 900
+      }
+    },
+    "response": {
+      "studentUid": "a"
+    },
+    "blank": false,
+    "expected": true
+  },
+  {
+    "name": "a student reopened again 10 seconds before their closing time stays open",
+    "session": {
+      "reopenedFor": ["a"],
+      "studentAccess": {
+        "a": 900
+      }
+    },
+    "response": {
+      "studentUid": "a",
+      "unlocked": true,
+      "unlockKind": "reopen",
+      "unlockedAt": -9100
+    },
+    "blank": false,
+    "expected": true
   }
 ]

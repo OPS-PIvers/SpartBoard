@@ -281,6 +281,46 @@ describe('turnInClosedVideoClass', () => {
     expect(turnedIn()).toEqual(['expired', 'plain', 'unlocked']);
   });
 
+  it('submits a reopened student once their own closing time passes and rechecks the rest', async () => {
+    const later = NOW + 60_000;
+    store.docs.set(
+      S,
+      session(
+        { state: 'closed', closedAt: CLOSED_AT },
+        {
+          studentAccess: { done: NOW - 1, still: later },
+          reopenedFor: ['done', 'still', 'legacy'],
+        }
+      )
+    );
+    const back = { classId: 'p1', unlocked: true, unlockKind: 'reopen' };
+    open('done', { ...back, unlockedAt: NOW - 3_600_000 });
+    open('still', { ...back, unlockedAt: NOW - 3_600_000 });
+    open('legacy', back);
+    const r = await run();
+    expect(turnedIn()).toEqual(['done']);
+    expect(r.recheckAt).toBe(later);
+  });
+
+  it('leaves a reopened student unlocked again after their closing time open and sets no recheck from them', async () => {
+    store.docs.set(
+      S,
+      session(
+        { state: 'closed', closedAt: CLOSED_AT },
+        { studentAccess: { again: NOW - 60_000 }, reopenedFor: ['again'] }
+      )
+    );
+    open('again', {
+      classId: 'p1',
+      unlocked: true,
+      unlockKind: 'reopen',
+      unlockedAt: NOW - 1000,
+    });
+    const r = await run();
+    expect(turnedIn()).toEqual([]);
+    expect(r.recheckAt).toBeUndefined();
+  });
+
   it('is stale once the class was reopened, is only Ready, was closed again later, or is gone', async () => {
     open('a', { classId: 'p1' });
     store.docs.set(S, session({ state: 'open', closedAt: null }));
