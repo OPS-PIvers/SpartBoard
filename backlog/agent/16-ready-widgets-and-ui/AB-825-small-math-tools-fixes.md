@@ -1,5 +1,2 @@
 - **AB-825 Small Math Tools fixes** (S). Low-severity bugs from the 2026-12-25 whole-repo audit, confirmed by reading the code only. Reproduce each with a failing test before you fix it, and drop any that doesn't reproduce. Line numbers are from commit d151aef2. A changed screen or wording needs Paul's screenshot OK before merge, so put those in their own PR.
-  - `components/widgets/math-tools/AlgebraTilesTool.tsx:88`: With tiles x², −x, −1, −1 the algebra tiles tool shows "x² − x + -2".
   - `components/widgets/math-tools/CoordinatePlaneTool.tsx:82`: A teacher plots A and B, removes A, then plots another point: it is also called B.
-  - `components/widgets/math-tools/NumberLineTool.tsx:204`: On the number line a teacher clears Min and types -5: the box jumps to 0 as soon as they clear it or type the minus sign, so they get 5 or 05.
-  - `components/widgets/math-tools/PatternBlocksTool.tsx:62`: A teacher adds a tenth pattern block and nothing appears.

@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import React, { useState } from 'react';
 import { describe, it, expect } from 'vitest';
 import { NumberLineTool } from './NumberLineTool';
 
@@ -80,5 +81,47 @@ describe('NumberLineTool', () => {
         'Number line from -50 to 150'
       );
     });
+  });
+});
+
+describe('NumberLineTool range boxes', () => {
+  const Harness: React.FC = () => {
+    const [range, setRange] = useState({ min: -10, max: 10 });
+    return (
+      <NumberLineTool
+        min={range.min}
+        max={range.max}
+        onRangeChange={(min, max) => setRange({ min, max })}
+      />
+    );
+  };
+  const line = () => screen.getByRole('img').getAttribute('aria-label');
+
+  it.each(['Min:', 'Max:'])(
+    'leaves %s empty while it is cleared and keeps the old range',
+    (label) => {
+      render(<Harness />);
+      const box = screen.getByLabelText<HTMLInputElement>(label);
+      fireEvent.change(box, { target: { value: '' } });
+      expect(box.value).toBe('');
+      expect(line()).toBe('Number line from -10 to 10');
+    }
+  );
+
+  it('accepts a negative number typed after clearing the box', () => {
+    render(<Harness />);
+    const box = screen.getByLabelText<HTMLInputElement>('Min:');
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.change(box, { target: { value: '-5' } });
+    expect(box.value).toBe('-5');
+    expect(line()).toBe('Number line from -5 to 10');
+  });
+
+  it('shows the range in use again when an empty box loses focus', () => {
+    render(<Harness />);
+    const box = screen.getByLabelText<HTMLInputElement>('Min:');
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.blur(box);
+    expect(box.value).toBe('-10');
   });
 });

@@ -26,6 +26,11 @@ function getTileValue(kind: Tile['kind']): string {
   return signs[kind] > 0 ? '+' : '−';
 }
 
+function formatCoefficient(n: number): string {
+  const size = Math.abs(n) === 1 ? '' : `${Math.abs(n)}`;
+  return `${n < 0 ? '−' : ''}${size}`;
+}
+
 export const AlgebraTilesTool: React.FC = () => {
   const [tiles, setTiles] = useState<Tile[]>([
     { id: crypto.randomUUID(), kind: 'x2-pos' },
@@ -83,11 +88,11 @@ export const AlgebraTilesTool: React.FC = () => {
       groupedTiles['unit-pos'].length - groupedTiles['unit-neg'].length;
 
     const parts: string[] = [];
-    if (x2 !== 0) parts.push(`${x2 === 1 ? '' : x2 === -1 ? '−' : x2}x²`);
-    if (x !== 0) parts.push(`${x === 1 ? '' : x === -1 ? '−' : x}x`);
-    if (unit !== 0) parts.push(`${unit}`);
+    if (x2 !== 0) parts.push(`${formatCoefficient(x2)}x²`);
+    if (x !== 0) parts.push(`${formatCoefficient(x)}x`);
+    if (unit !== 0) parts.push(`${unit < 0 ? '−' : ''}${Math.abs(unit)}`);
     const computedExpr =
-      parts.length > 0 ? parts.join(' + ').replace('+ −', '− ') : '0';
+      parts.length > 0 ? parts.join(' + ').replace(/\+ −/g, '− ') : '0';
 
     const computedRects: TileRect[] = [];
     let curX = PAD;

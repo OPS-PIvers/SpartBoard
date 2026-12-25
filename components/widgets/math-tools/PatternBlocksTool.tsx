@@ -43,6 +43,20 @@ const PALETTE_LABELS: Record<ShapeType, string> = {
 
 const CANVAS_W = 420;
 const CANVAS_H = 260;
+const COLS = 3;
+const ROWS = 3;
+const LAYERS = 3;
+const LAYER_OFFSET = 14;
+
+function blockPosition(index: number): { x: number; y: number } {
+  const col = index % COLS;
+  const row = Math.floor(index / COLS) % ROWS;
+  const layer = Math.floor(index / (COLS * ROWS)) % LAYERS;
+  return {
+    x: 80 + col * 110 + layer * LAYER_OFFSET,
+    y: 60 + row * 90 - layer * LAYER_OFFSET,
+  };
+}
 
 export const PatternBlocksTool: React.FC = () => {
   const [blocks, setBlocks] = useState<PlacedBlock[]>([]);
@@ -51,15 +65,10 @@ export const PatternBlocksTool: React.FC = () => {
   const addBlock = useCallback((shape: ShapeType) => {
     const newId = crypto.randomUUID();
     setBlocks((prev) => {
-      const idx = prev.length;
-      const cols = 3;
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
       const newBlock: PlacedBlock = {
         id: newId,
         shape,
-        x: 80 + col * 110,
-        y: 60 + row * 90,
+        ...blockPosition(prev.length),
         rotation: 0,
       };
       return [...prev, newBlock];
