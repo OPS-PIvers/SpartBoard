@@ -13,7 +13,8 @@ const ALLOW = 'allow-left-strip:';
 
 const WIDE_BORDER =
   /(?<![\w-])border-[ls]-(?:[248]|\[(?:[2-9]|\d{2,})(?:\.\d+)?px\]|\[0?\.\d+r?em\])(?![\w-])/;
-const CSS_BORDER = /border-left(?:-width)?\s*:\s*(?:[2-9]|\d{2,})(?:\.\d+)?px/;
+const CSS_BORDER =
+  /border-left(?:-width)?\s*:\s*(?:[2-9]|\d{2,})(?:\.\d+)?px(?![^;]*transparent)/;
 const NARROW = /(?<![\w-])w-(?:px|0\.5|1|1\.5|\[[1-6]px\])(?![\w-])/;
 const TALL =
   /(?<![\w-])(?:inset-y-|h-full|top-\S+[^]*bottom-|bottom-\S+[^]*top-)/;
@@ -39,6 +40,16 @@ const isThinValue = (value: ts.Expression): boolean => {
   return ts.isIdentifier(value) && value.text === 'undefined';
 };
 
+const isCaret = (node: ts.PropertyAssignment) =>
+  node.initializer.getText().includes('transparent') ||
+  (ts.isObjectLiteralExpression(node.parent) &&
+    node.parent.properties.some(
+      (p) =>
+        ts.isPropertyAssignment(p) &&
+        /^border(?:Top|Bottom)/.test(p.name.getText()) &&
+        p.initializer.getText().includes('transparent')
+    ));
+
 export const countStrips = (source: ts.SourceFile): number => {
   let n = 0;
   const visit = (node: ts.Node) => {
@@ -51,7 +62,8 @@ export const countStrips = (source: ts.SourceFile): number => {
         isStripClass(node.text)) ||
       (ts.isPropertyAssignment(node) &&
         /^['"]?borderLeft(?:Width)?['"]?$/.test(node.name.getText()) &&
-        !isThinValue(node.initializer));
+        !isThinValue(node.initializer) &&
+        !isCaret(node));
     if (hit && !isAllowed(node, ALLOW)) n += 1;
     ts.forEachChild(node, visit);
   };
@@ -105,5 +117,12 @@ describe('left strip guard', () => {
        const c = { borderLeft: on ? '1px solid red' : undefined };`
     );
     expect(countStrips(styles)).toBe(2);
+    const carets = parse(
+      'a.tsx',
+      `const a = { borderLeft: '6px solid transparent', borderTop: '6px solid red' };
+       const b = { borderLeft: '8px solid red', borderTop: '6px solid transparent' };
+       const c = 'border-left: 6px solid transparent';`
+    );
+    expect(countStrips(carets)).toBe(0);
   });
 });

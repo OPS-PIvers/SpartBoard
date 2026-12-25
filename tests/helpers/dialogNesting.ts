@@ -7,6 +7,15 @@ const SHELLS = new Set([
   'components/common/Modal.tsx#Modal',
   'components/common/EditorModalShell.tsx#EditorModalShell',
 ]);
+const IMAGE_PICKER =
+  'components/common/imagePicker/ImagePicker.tsx#ImagePicker';
+const OPENERS = new Set([
+  IMAGE_PICKER,
+  'components/common/ImageLightbox.tsx#ImageLightbox',
+  'components/common/AIGeneratorOverlay.tsx#AIGeneratorOverlay',
+  'components/common/library/importer/ImportWizard.tsx#AiAssistOverlay',
+  'components/widgets/GuidedLearning/components/GuidedLearningAIGenerator.tsx#GuidedLearningAIGenerator',
+]);
 const NOT_DIALOGS = new Set([
   'components/common/DialogContainer.tsx',
   'components/common/FullPageDialog.tsx',
@@ -45,6 +54,11 @@ const resolvePath = (from: string, spec: string, has: Set<string>) => {
 };
 
 const lazyTarget = (init: ts.Expression) => {
+  if (
+    !ts.isCallExpression(init) ||
+    !/(^|\.)lazy[A-Za-z]*$/.test(init.expression.getText())
+  )
+    return null;
   let spec: string | null = null;
   let name = 'default';
   const walk = (n: ts.Node) => {
@@ -159,6 +173,16 @@ const tagOf = (el: Element) =>
 
 const isElement = (n: ts.Node): n is Element =>
   ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n);
+
+const isInlineField = (el: Element) => {
+  const layout = (
+    ts.isJsxElement(el) ? el.openingElement : el
+  ).attributes.properties.find(
+    (a): a is ts.JsxAttribute =>
+      ts.isJsxAttribute(a) && a.name.getText() === 'layout'
+  )?.initializer;
+  return !layout || (ts.isStringLiteral(layout) && layout.text === 'field');
+};
 
 const isStyled = (el: ts.JsxElement) =>
   el.openingElement.attributes.properties.some(
@@ -306,12 +330,16 @@ export const findNestedDialogs = (sources: ts.SourceFile[]): Counts => {
     let within = inside;
     if (isElement(node)) {
       const target = local(path, tagOf(node));
-      if (target && isDialog(target)) {
+      const opener =
+        !!target &&
+        OPENERS.has(target) &&
+        !(target === IMAGE_PICKER && isInlineField(node));
+      if (target && (opener || isDialog(target))) {
         const isRoot = [...rootCache.values()].some((r) => r.includes(node));
         if (inside && !isRoot && !isAllowed(node, ALLOW_NESTED))
           nested.set(node, `${path} <${tagOf(node)}>`);
         within = true;
-      } else if (target && inside) addContent(target);
+      } else if (target && inside && !OPENERS.has(target)) addContent(target);
     } else if (
       inside &&
       ts.isCallExpression(node) &&
@@ -335,7 +363,8 @@ export const findNestedDialogs = (sources: ts.SourceFile[]): Counts => {
 
   const dialogs = new Set([...components.keys()].filter(isDialog));
   for (const [key, { path, node }] of components)
-    if (!SHELLS.has(key)) scan(path, node, dialogs.has(key));
+    if (!SHELLS.has(key))
+      scan(path, node, dialogs.has(key) || OPENERS.has(key));
   for (let i = 0; i < queue.length; i++) {
     const found = components.get(queue[i]);
     if (found) scan(found.path, found.node, true);

@@ -57,6 +57,31 @@ describe('nested dialog guard', () => {
     ).toEqual({ 'components/Field.tsx <Picker>': 1 });
   });
 
+  it('counts a picker that opens over a dialog, not an inline field', () => {
+    expect(
+      run({
+        'components/common/imagePicker/ImagePicker.tsx': `export const ImagePicker = () => <div />;`,
+        'components/A.tsx': `${IMPORT}
+          import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+          export const Editor = () => (<Modal><ImagePicker layout="button" /><ImagePicker /></Modal>);
+          export const Page = () => <section className="p-4"><ImagePicker layout="button" /></section>;`,
+      })
+    ).toEqual({ 'components/A.tsx <ImagePicker>': 1 });
+  });
+
+  it('reads a component that imports on demand', () => {
+    expect(
+      run({
+        'components/A.tsx': `${IMPORT}
+          const Picker = () => <Modal>pick</Modal>;
+          export const Editor = () => {
+            const save = () => import('./save');
+            return <Modal onClose={save}><Picker /></Modal>;
+          };`,
+      })
+    ).toEqual({ 'components/A.tsx <Picker>': 1 });
+  });
+
   it('allows a dialog opened from a page', () => {
     expect(
       run({
