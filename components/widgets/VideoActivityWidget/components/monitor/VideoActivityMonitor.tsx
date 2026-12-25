@@ -1,6 +1,7 @@
+import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
 import { Button } from '@/components/common/Button';
 import { Spinner } from '@/components/common/Spinner';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useContext, useCallback, useMemo, useState } from 'react';
 import { plainPromptText } from '@/utils/promptMath';
 import { BarChart3, Pause, Play, Settings, Square } from 'lucide-react';
 import type { VideoActivityQuestion, VideoActivityResponse } from '@/types';
@@ -156,6 +157,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   const chipNames = new Set(
     Object.keys(session.periodAccess ?? {}).map(periodNameFor)
   );
+  const closing = useContext(MonitorCloseContext);
   const periodBar = perPeriod && periodNames.every((p) => chipNames.has(p));
   const classPicker = periodNames.length > 1 && !perPeriod;
 
@@ -640,16 +642,18 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
               {isStopped ? 'Resume' : 'Pause'}
             </Button>
           )}
-          <MonitorFooterButton
-            label={CLOSE_ALL_LABEL}
-            icon={Square}
-            tone="danger"
-            onClick={() => void handleEnd()}
-            busy={ending}
-            disabled={outward.locked}
-            title={outward.lockedTitle}
-            anchor={tourAttr('video-activity.monitor-end')}
-          />
+          {!(closing?.onlyClass && periodBar) && (
+            <MonitorFooterButton
+              label={CLOSE_ALL_LABEL}
+              icon={Square}
+              tone="danger"
+              onClick={() => void handleEnd()}
+              busy={ending}
+              disabled={outward.locked}
+              title={outward.lockedTitle}
+              anchor={tourAttr('video-activity.monitor-end')}
+            />
+          )}
           <MonitorFooterButton
             label="Question results"
             icon={BarChart3}

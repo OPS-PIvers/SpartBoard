@@ -17,13 +17,18 @@ export const MonitorClose: React.FC<
   const { rosters } = useDashboard();
   const outward = useViewAsOutward();
   const [closing, setClosing] = useState<string | null>(null);
+  const classes = Object.keys(run?.periodAccess ?? {}).length;
+  const onlyClass = classes === 1;
   const on =
     !!run &&
     !!lifecycle &&
     !outward.locked &&
     canAccessFeature('assignment-page') &&
-    Object.keys(run.periodAccess ?? {}).length > 0;
-  const value = useMemo(() => (on ? { close: setClosing } : null), [on]);
+    classes > 0;
+  const value = useMemo(
+    () => (on ? { close: setClosing, onlyClass } : null),
+    [on, onlyClass]
+  );
   return (
     <MonitorCloseContext.Provider value={value}>
       {children}
@@ -33,9 +38,7 @@ export const MonitorClose: React.FC<
           run={run}
           lifecycle={lifecycle}
           rosters={rosters}
-          classKey={
-            Object.keys(run.periodAccess ?? {}).length === 1 ? null : closing
-          }
+          classKey={onlyClass ? null : closing}
           onDone={(closed) => {
             setClosing(null);
             if (!closed) return;
