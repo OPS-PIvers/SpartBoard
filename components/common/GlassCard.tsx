@@ -6,14 +6,11 @@ import { WINDOW_RADIUS_PX } from '@/utils/windowRadius';
 interface GlassCardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   className?: string;
-  gradientOverlay?: boolean;
   transparency?: number;
   cornerRadius?: string;
   globalStyle?: GlobalStyle;
-  allowInvisible?: boolean;
   selected?: boolean;
   disableBlur?: boolean;
-  bgClass?: string;
   bgHex?: string;
 }
 
@@ -22,14 +19,11 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
     {
       children,
       className = '',
-      gradientOverlay = true,
       transparency: propTransparency,
       cornerRadius: propCornerRadius,
       globalStyle: propGlobalStyle,
       disableBlur = false,
       selected = false,
-      allowInvisible: _allowInvisible,
-      bgClass,
       bgHex,
       style,
       ...props
@@ -57,12 +51,10 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
     return (
       <div
         ref={ref}
-        className={`${finalRadiusClass} ${bgClass ?? ''} ${className}`}
+        className={`${finalRadiusClass} ${className}`}
         style={{
           ['--window-radius' as string]: radiusPx,
-          backgroundColor: bgClass
-            ? undefined
-            : hexToRgba(bgHex, backgroundAlpha),
+          backgroundColor: hexToRgba(bgHex, backgroundAlpha),
           border: `1px solid rgba(255, 255, 255, ${Math.min(1, 0.3 * factor)})`,
           boxShadow: selected
             ? `0 0 0 2px rgba(99, 102, 241, 0.5), 0 25px 50px -12px rgba(0, 0, 0, 0.25)`
@@ -76,14 +68,12 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
         {...props}
       >
         {/* Glossy gradient overlay */}
-        {gradientOverlay && (
-          <div
-            className="absolute inset-0 pointer-events-none rounded-[inherit] -z-10"
-            style={{
-              background: `linear-gradient(to bottom right, rgba(255, 255, 255, ${Math.min(1, 0.2 * factor)}), transparent)`,
-            }}
-          />
-        )}
+        <div
+          className="absolute inset-0 pointer-events-none rounded-[inherit] -z-10"
+          style={{
+            background: `linear-gradient(to bottom right, rgba(255, 255, 255, ${Math.min(1, 0.2 * factor)}), transparent)`,
+          }}
+        />
         {children}
       </div>
     );

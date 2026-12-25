@@ -133,5 +133,3 @@ export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
     </div>
   );
 };
-
-export default StudentPaperCrop;

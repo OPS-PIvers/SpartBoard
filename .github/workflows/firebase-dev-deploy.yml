@@ -17,18 +17,22 @@ on:
 
 # Hosting goes to the branch owner's own site once type-check and build pass; the shared backend
 # deploys only changed targets, after every check, and only from a branch containing dev-paul
-# (.github/scripts/plan-deploy.sh). Concurrency is per job: a newer push cancels superseded
-# checks, but a deploy that has started always finishes.
-# A job group keeps whichever job queued last, not the newest push, so plan cancels its own run when
-# the branch has already moved on. Otherwise an older run with a slower plan cancels the newer checks.
-# The deploy groups use queue: max, so an older run arriving late never evicts a newer pending deploy.
+# (.github/scripts/plan-deploy.sh).
+# One run per branch at a time: a started run finishes and the rest wait. Each waiting run cancels itself
+# in plan's first step if the branch has moved on, so only the newest is checked and deployed. queue: max
+# keeps every waiting run, because GitHub doesn't promise queue order and the default could drop the newest.
 # plan's mode (.github/scripts/check-mode.mjs): full runs every check; reuse skips the checks PR
-# Validation already passed on this exact tree; docs skips app lint, type-check, rules tests and build, and deploys nothing.
-# A deploy job whose commit a newer push to the branch already contains cancels its run, so an older run never lands last.
+# Validation already passed on this exact tree; units does the same but runs every unit test, for a PR that ran only the affected ones; docs skips app lint, type-check, rules tests and build, and deploys nothing.
+# Re-running only failed jobs skips plan, so the deploy jobs check again that the branch hasn't moved on.
 
 # Build and deploy add id-token: write for keyless Workload Identity Federation into spartboard-dev.
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
 
 env:
   VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
@@ -50,11 +54,8 @@ jobs:
   # ESLint pass and Prettier share a fourth runner.
   lint:
     needs: plan
-    if: needs.plan.outputs.mode != 'reuse'
+    if: needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'
     runs-on: ubuntu-24.04
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-lint-${{ matrix.check }}${{ matrix.shard }}
-      cancel-in-progress: true
     name: lint (${{ matrix.check }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     strategy:
       fail-fast: false
@@ -95,9 +96,6 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-24.04
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-type-check
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
@@ -112,9 +110,6 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode != 'reuse'
     runs-on: ubuntu-24.04
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-test-${{ matrix.shard }}
-      cancel-in-progress: true
     name: test (shard ${{ matrix.shard }}/6)
     strategy:
       fail-fast: false
@@ -138,9 +133,6 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode != 'reuse'
     runs-on: ubuntu-24.04
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-functions-test
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
@@ -157,11 +149,8 @@ jobs:
   # The merged-shard count guard (root, functions and, unless docs mode skipped them, rules) from scripts/checkTestCounts.mjs.
   test-counts:
     needs: [plan, test, functions-test, rules]
-    if: ${{ !cancelled() && needs.plan.outputs.mode != 'reuse' && needs.test.result == 'success' && needs.functions-test.result == 'success' && (needs.rules.result == 'success' || needs.plan.outputs.mode == 'docs') }}
+    if: ${{ !cancelled() && needs.plan.outputs.mode != 'reuse' && needs.test.result == 'success' && needs.functions-test.result == 'success' && (needs.rules.result == 'success' || needs.plan.outputs.mode == 'docs' || (needs.plan.outputs.mode == 'units' && needs.rules.result == 'skipped')) }}
     runs-on: ubuntu-24.04
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-test-counts
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
       # These scripts use only Node itself, so nothing is installed.
@@ -191,11 +180,8 @@ jobs:
   # In reuse mode the minified copy is still tested whenever rules changed; PR Validation tested the source.
   rules:
     needs: plan
-    if: needs.plan.outputs.mode == 'full' || (needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.release_rules == 'true')
+    if: needs.plan.outputs.mode == 'full' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules == 'true')
     runs-on: ubuntu-24.04
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-rules-${{ matrix.shard }}
-      cancel-in-progress: true
     name: rules (shard ${{ matrix.shard }}/4)
     strategy:
       fail-fast: false
@@ -236,9 +222,6 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode != 'docs'
     runs-on: ubuntu-24.04
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-web-config
-      cancel-in-progress: true
     permissions:
       contents: read
       id-token: write
@@ -265,9 +248,6 @@ jobs:
   build:
     needs: [plan, web-config]
     runs-on: ubuntu-24.04
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-build
-      cancel-in-progress: true
     permissions:
       contents: read
     steps:
@@ -306,6 +286,18 @@ jobs:
       base_sha: ${{ steps.base.outputs.sha }}
       mode: ${{ steps.mode.outputs.mode }}
     steps:
+      # First, so a waiting run that is no longer the newest costs seconds.
+      - name: Stop if a newer push superseded this one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$GITHUB_REF_NAME" --jq .status) || status=unknown
+          if [[ "$status" == ahead ]]; then
+            echo "::notice::$GITHUB_REF_NAME has moved past this commit; the newer run checks and deploys it."
+            gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
+            sleep 120
+            exit 1
+          fi
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
@@ -326,7 +318,7 @@ jobs:
         run: |
           # Another branch's run still in flight counts too, since its backend deploy may land after this plan.
           other=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?per_page=30" --jq '
-            [.workflow_runs[] | select(.conclusion == "success" or .status == "in_progress" or .status == "queued")] as $r
+            [.workflow_runs[] | select(.conclusion == "success" or .status == "in_progress" or .status == "queued" or .status == "pending")] as $r
             | ([$r[] | select(.head_branch == "dev-paul" and .conclusion == "success") | .updated_at] | max // "") as $mine
             | [$r[] | select(.head_branch != "dev-paul" and .updated_at > $mine)] | length') || other=0
           echo "Other-branch deploys since the last dev-paul deploy: ${other:-0}"
@@ -348,27 +340,15 @@ jobs:
           BACKEND: ${{ steps.plan.outputs.backend }}
         run: |
           mode=$(node .github/scripts/check-mode.mjs "$BASE_SHA" "$FULL" "$BACKEND")
-          [[ "$mode" =~ ^(full|reuse|docs)$ ]] || mode=full
+          [[ "$mode" =~ ^(full|reuse|units|docs)$ ]] || mode=full
           echo "Check mode: $mode" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
-      # Last step: the check jobs queue right after it, before any newer run can have finished its own plan.
-      - name: Stop if a newer push superseded this one
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$GITHUB_REF_NAME" --jq .status) || status=unknown
-          if [[ "$status" == ahead ]]; then
-            echo "::notice::$GITHUB_REF_NAME has moved past this commit; the newer run checks and deploys it."
-            gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
-            sleep 120
-            exit 1
-          fi
 
   # Fast lane: the preview updates as soon as the bundle builds and type-checks. Lint, tests and
   # rules tests still gate the PR and the backend deploy.
   deploy-hosting:
     needs: [plan, type-check, build]
-    if: ${{ !cancelled() && needs.plan.outputs.site_suffix != '' && needs.build.result == 'success' && (needs.type-check.result == 'success' || needs.plan.outputs.mode == 'reuse') }}
+    if: ${{ !cancelled() && needs.plan.outputs.site_suffix != '' && needs.build.result == 'success' && (needs.type-check.result == 'success' || needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') }}
     runs-on: ubuntu-24.04
     concurrency:
       group: dev-hosting-${{ needs.plan.outputs.site_suffix }}
@@ -381,8 +361,9 @@ jobs:
     env:
       SITE: spartboard-${{ needs.plan.outputs.site_suffix }}
     steps:
-      # Cancels the run unless its backend deploy has started; a running deploy is never stopped.
+      # Re-runs only: a first attempt has the branch to itself. Cancels the run unless its backend deploy has started; a running deploy is never stopped.
       - name: Stop if a newer push superseded this one
+        if: github.run_attempt > 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -441,8 +422,8 @@ jobs:
     # Every check this mode runs must pass; reuse skips only what PR Validation passed on this exact tree.
     if: >-
       ${{ !cancelled() && needs.plan.outputs.backend == 'true' && needs.build.result == 'success'
-      && (needs.rules.result == 'success' || (needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.release_rules != 'true'))
-      && (needs.plan.outputs.mode == 'reuse' || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success')) }}
+      && (needs.rules.result == 'success' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules != 'true'))
+      && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'units' && needs.test-counts.result == 'success') || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success')) }}
     runs-on: ubuntu-24.04
     # Never cancel a running deploy: a half-finished functions deploy leaves dev inconsistent.
     concurrency:
@@ -455,6 +436,7 @@ jobs:
       id-token: write
     steps:
       - name: Stop if a newer push superseded this one
+        if: github.run_attempt > 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -662,7 +662,24 @@ const WritingRosterList: React.FC<{
         const doorResume = pauseShown && act.action === 'let-in';
         const pausedNow = isPausedAlone(session, row.key) || doorResume;
         return (
-          <RosterRow key={row.key} name={row.name} muted={!row.response}>
+          <RosterRow
+            key={row.key}
+            name={row.name}
+            muted={!row.response}
+            onOpen={
+              canWatch
+                ? {
+                    onClick: () => onLiveView?.(row.key),
+                    title: 'Live view',
+                    anchor: tourFieldAttr(
+                      'writing-monitor.student-name',
+                      TYPE,
+                      `row-${index + 1}`
+                    ),
+                  }
+                : undefined
+            }
+          >
             {row.status === 'revising' && (
               <span className="font-sans text-brand-gray-primary" style={fact}>
                 Revising

@@ -50,6 +50,7 @@ import {
   tidyBoard,
   type EditResult,
 } from './boardWrite';
+import { finiteOrZero } from '../utils/guards';
 
 const MAX_GUIDE_WIDGETS = 8;
 
@@ -79,11 +80,9 @@ const where = (name: string) =>
 
 const str = (value: unknown): string =>
   typeof value === 'string' ? value : '';
-const num = (value: unknown): number =>
-  typeof value === 'number' && Number.isFinite(value) ? value : 0;
 
 const lastChanged = (data: Record<string, unknown>): number =>
-  num(data.updatedAt) || num(data.createdAt);
+  finiteOrZero(data.updatedAt) || finiteOrZero(data.createdAt);
 
 const BOARD_LIST_FIELDS = [
   'name',

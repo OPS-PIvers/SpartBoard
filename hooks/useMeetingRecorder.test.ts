@@ -105,6 +105,7 @@ function makeDeps(
       savedMic = id;
     },
     now: () => Date.now(),
+    currentUid: () => 'u1',
     ...over,
   };
 }
@@ -225,6 +226,30 @@ describe('useMeetingRecorder', () => {
     await settle();
     expect(hook.result.current.pendingUploads).toBe(0);
     expect(await queue.list()).toEqual([]);
+  });
+
+  it("leaves another teacher's waiting audio alone", async () => {
+    await queue.put({
+      path: path(0, 4),
+      blob: new Blob(['x']),
+      queuedAt: 1,
+      uid: 'someone-else',
+    });
+    const hook = renderHook(() => useMeetingRecorder({ deps: makeDeps() }));
+    await settle();
+    expect(backend.uploadSegment).not.toHaveBeenCalled();
+    expect(hook.result.current.pendingUploads).toBe(0);
+    expect(await queue.list()).toHaveLength(1);
+  });
+
+  it('marks waiting audio with the teacher who recorded it', async () => {
+    backend.uploadSegment.mockRejectedValue(new Error('offline'));
+    await startRecording();
+    act(() => {
+      lastRecorder().emit();
+    });
+    await settle();
+    expect(await queue.list()).toMatchObject([{ uid: 'u1' }]);
   });
 
   it('uploads segments left from an earlier session on mount', async () => {

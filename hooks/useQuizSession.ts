@@ -161,28 +161,21 @@ import {
   settleDraftsWithin,
   shouldSnapshotHistory,
   snapshotAtToMillis,
-  takeArtifacts,
+  buildTakeAnswer,
+  storedTake,
   type CommitRecordingTakeInput,
   type CommittedAnswers,
 } from '@/hooks/quizSession/draftHelpers';
 export {
-  committedFromPatch,
   HISTORY_REMOVAL_WINDOW_SKEW_MS,
-  isAnswerLocked,
   isHistoryDocInRemovalWindow,
   isUnsafeBlankDraft,
   isUnsafeStatusDowngrade,
   isWriteAtAfter,
-  quizLedgerKey,
   servedSnapshotPatch,
   settleDraftsWithin,
   shouldSnapshotHistory,
   snapshotAtToMillis,
-  takeArtifacts,
-} from '@/hooks/quizSession/draftHelpers';
-export type {
-  CommitRecordingTakeInput,
-  CommittedAnswers,
 } from '@/hooks/quizSession/draftHelpers';
 
 import {
@@ -194,7 +187,6 @@ import {
 } from '@/hooks/quizSession/responseKeys';
 export {
   AttemptLimitReachedError,
-  computeQuizResponseKey,
   computeResponseKey,
   getResponseDocKey,
   retakeKeyStrip,
@@ -214,12 +206,7 @@ import {
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
 export {
-  ARCHIVED_RESPONSES_COLLECTION,
-  QUIZ_ATTEMPT_LEDGER_COLLECTION,
-  QUIZ_LIVE_COLLECTION,
-  QUIZ_LIVE_STATE_DOC,
   QUIZ_SESSIONS_COLLECTION,
-  RESPONSE_HISTORY_COLLECTION,
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
 
@@ -232,7 +219,6 @@ export {
   hasSubmittedContent,
   isWrittenAnswerAwaitingGrade,
   isPaperWrittenSlotAwaiting,
-  hasPaperWrittenAwaiting,
   paperAnswerFor,
   gradeAnswer,
 } from '@/hooks/quizSession/grading';
@@ -2238,24 +2224,18 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           const snap = await tx.get(responseRef);
           if (!snap.exists()) return;
           const existing = snap.data() as QuizResponse;
+          const alreadyStored = storedTake(existing.answers, input);
+          if (alreadyStored) {
+            writtenTakeIndex = alreadyStored.uploadTakeIndex;
+            return;
+          }
           if (isAnswerLocked(existing)) return;
           if (isPaperAnswered(existing, input.questionId)) return;
           const existingAnswers = existing.answers ?? [];
           if (isRecordingSlotClosed(existingAnswers, input.questionId)) return;
           const takeIndex = nextTakeIndex(existingAnswers, input.questionId);
 
-          const newAnswer: QuizResponseAnswer = {
-            questionId: input.questionId,
-            answer: '',
-            answeredAt: Date.now(),
-            status: 'submitted',
-            takeIndex,
-            artifacts: takeArtifacts(input),
-          };
-          if (input.noticeAckedAt)
-            newAnswer.noticeAckedAt = input.noticeAckedAt;
-          if (input.locale) newAnswer.locale = input.locale;
-          if (input.micState) newAnswer.micState = input.micState;
+          const newAnswer = buildTakeAnswer(input, takeIndex);
 
           const updated = [...existingAnswers, newAnswer];
           const nextStatus =

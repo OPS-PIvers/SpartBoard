@@ -10,8 +10,7 @@ export const StepsArticle: React.FC<{
   pictures: StepPictures;
   labels: StepsLabels;
   renderText?: (text: string) => React.ReactNode;
-  renderMarkup?: (step: StepsViewStep) => React.ReactNode;
-}> = ({ steps, pictures, labels, renderText, renderMarkup }) => (
+}> = ({ steps, pictures, labels, renderText }) => (
   <ol data-testid="steps-article" className="flex flex-col gap-10 print:block">
     {steps.map((step, i) => {
       const title = step.title.trim();
@@ -60,7 +59,6 @@ export const StepsArticle: React.FC<{
             index={i}
             state={pictures[step.id]}
             labels={labels}
-            markup={renderMarkup?.(step)}
           />
         </li>
       );

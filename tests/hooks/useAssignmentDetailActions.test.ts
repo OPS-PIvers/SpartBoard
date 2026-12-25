@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import {
+  assignmentRowToTargetingValue,
   dueLockRowCaps,
   useAssignmentDetailActions,
 } from '@/hooks/useAssignmentDetailActions';
@@ -594,7 +595,7 @@ describe('useAssignmentDetailActions: Writing class due times', () => {
     await result.current.saveEdit(
       row,
       'teacher-1',
-      { ...result.current.toTargetingValue(row), dueAt: 2_000 },
+      { ...assignmentRowToTargetingValue(row), dueAt: 2_000 },
       undefined,
       undefined,
       undefined,

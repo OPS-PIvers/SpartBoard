@@ -8,6 +8,7 @@ import { assertViewAsAllowed } from '../viewAsGuard';
 import { isAiTeacherCaller } from '../aiCallerGate';
 import { FLASHCARDS_SPEAK_FEATURE_ID } from './lookup';
 import type { SpeakDialect } from './types';
+import { isRecord } from '../utils/guards';
 
 export const IPA_VOICES: Record<SpeakDialect, string> = {
   'es-ES': 'es-ES-Neural2-A',
@@ -44,9 +45,6 @@ export const buildIpaSsml = ({ ipa, term }: HearIpaInput): string =>
   `<speak><phoneme alphabet="ipa" ph="${escapeXml(cleanIpa(ipa))}">${escapeXml(
     term.trim() || cleanIpa(ipa)
   )}</phoneme></speak>`;
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function parseHearIpaInput(raw: unknown): HearIpaInput {
   const bad = (msg: string): never => {

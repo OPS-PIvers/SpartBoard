@@ -19,7 +19,6 @@ export const PartnerWidget: React.FC<FieldProps> = ({
   return (
     <PartnerCardFrame
       partner={field.partner}
-      name={name}
       present={present}
       addLabel={ctx.t('widgetSettings.common.partner.add', { name })}
       onAdd={() => addWidget(field.partner)}

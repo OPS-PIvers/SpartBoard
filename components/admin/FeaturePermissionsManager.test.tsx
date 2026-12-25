@@ -16,7 +16,18 @@ vi.mock('firebase/firestore', () => ({
   doc: vi.fn((_db: unknown, ...path: string[]) => ({ path: path.join('/') })),
   getDoc: vi.fn(),
   getDocs: vi.fn().mockResolvedValue({ forEach: () => undefined }),
-  setDoc: (...args: unknown[]) => setDocMock(...args) as Promise<void>,
+  runTransaction: (_db: unknown, run: (tx: unknown) => Promise<unknown>) => {
+    let write: unknown[] = [];
+    return run({
+      get: () => Promise.resolve({ data: () => undefined }),
+      set: (...args: unknown[]) => {
+        write = args;
+      },
+    }).then(async (result) => {
+      await setDocMock(...write);
+      return result;
+    });
+  },
 }));
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/hooks/useStorage', () => ({

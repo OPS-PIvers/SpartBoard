@@ -19,7 +19,6 @@ describe('FolderTree — overflow menu dismissal', () => {
   it('closes the menu on an outside click', () => {
     render(
       <FolderSidebar
-        widget="quiz"
         folders={[makeFolder('f1', 'Unit 2')]}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}

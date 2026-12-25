@@ -50,14 +50,6 @@ export interface PdfFontPage {
   commonObjs: { get: (id: string) => unknown };
 }
 
-export async function markBoldItems(
-  page: PdfFontPage,
-  items: PdfTextItem[],
-  drawing?: { ops: PdfMarkOps; pageWidth?: number }
-): Promise<PdfTextItem[]> {
-  return (await readPageText(page, items, drawing)).items;
-}
-
 export async function readPageText(
   page: PdfFontPage,
   items: PdfTextItem[],

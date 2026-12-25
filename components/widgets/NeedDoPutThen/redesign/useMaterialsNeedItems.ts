@@ -51,7 +51,6 @@ export const useMaterialsNeedItems = (
 ): {
   items: NeedDoPutThenTile[];
   offered: NeedDoPutThenTile[];
-  leaderId: string;
   toggle: (id: string) => void;
 } | null => {
   const { updateWidget } = useDashboardActions();
@@ -87,7 +86,6 @@ export const useMaterialsNeedItems = (
         const m = map.get(id);
         return m ? [toTile(m)] : [];
       }),
-      leaderId: leader.id,
       toggle: (id: string) =>
         updateWidget(leader.id, {
           config: active.includes(id)

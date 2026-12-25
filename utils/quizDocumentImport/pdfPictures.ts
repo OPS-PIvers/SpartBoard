@@ -145,14 +145,6 @@ function rectBox(
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-export function imageBoxesFromOperatorList(
-  list: PdfOperatorListLike,
-  ops: PdfPictureOps,
-  viewport: PdfViewportLike
-): PageBox[] {
-  return pageDrawings(list, ops, viewport).images;
-}
-
 export function pageDrawings(
   list: PdfOperatorListLike,
   ops: PdfPictureOps,

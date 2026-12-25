@@ -25,13 +25,6 @@ export const clampQuestionIndex = (
   return Math.min(Math.max(index as number, 0), count - 1);
 };
 
-export const getCurrentQuestion = (config: PollConfig): PollQuestion => {
-  const questions = getPollQuestions(config);
-  return questions[
-    clampQuestionIndex(config.currentQuestionIndex, questions.length)
-  ];
-};
-
 export const withPollQuestions = <T extends PollConfig>(
   config: T,
   questions: PollQuestion[]
@@ -58,15 +51,6 @@ export const withQuestionAt = <T extends PollConfig>(
     config,
     getPollQuestions(config).map((q, i) => (i === index ? question : q))
   );
-
-export const makeEmptyPollQuestion = (label = ''): PollQuestion => ({
-  id: crypto.randomUUID(),
-  question: label,
-  options: [
-    { id: crypto.randomUUID(), label: 'Option A', votes: 0 },
-    { id: crypto.randomUUID(), label: 'Option B', votes: 0 },
-  ],
-});
 
 export const withVotesReset = (config: PollConfig): PollConfig =>
   withPollQuestions(

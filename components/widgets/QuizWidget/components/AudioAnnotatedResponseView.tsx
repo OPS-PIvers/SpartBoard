@@ -322,5 +322,3 @@ export const AudioAnnotatedResponseView: React.FC<
     </div>
   );
 };
-
-export default AudioAnnotatedResponseView;

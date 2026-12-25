@@ -7,8 +7,10 @@ import {
   VIEW_AS_SESSIONS,
   readViewAsClaim,
   type ViewAsClaim,
+  sessionEnded,
 } from './viewAsGuard';
 import { safeErr } from './safeLog';
+import { verifiedCallerEmail } from './viewAsCaller';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -31,20 +33,6 @@ export interface SessionDoc {
   unlocked: boolean;
   expiresAtMs: number;
   ended: boolean;
-}
-
-function verifiedCallerEmail(request: {
-  auth?: { token?: Record<string, unknown> } | null;
-}): string {
-  if (!request.auth) {
-    throw new HttpsError('unauthenticated', 'Sign in required.');
-  }
-  const token = request.auth.token ?? {};
-  const email = typeof token.email === 'string' ? token.email : '';
-  if (!email || token.email_verified !== true) {
-    throw new HttpsError('permission-denied', 'A verified email is required.');
-  }
-  return email.toLowerCase();
 }
 
 export async function assertStrictSuperAdmin(
@@ -292,10 +280,7 @@ export const updateViewAsSessionV1 = onCall(
     }
 
     if (!claim.sid || !claim.by) {
-      throw new HttpsError(
-        'permission-denied',
-        'This View as session has ended.'
-      );
+      throw sessionEnded();
     }
     const ref = db.collection(VIEW_AS_SESSIONS).doc(claim.sid);
     const session = readSession(await ref.get());
@@ -304,19 +289,13 @@ export const updateViewAsSessionV1 = onCall(
       session.by !== claim.by ||
       session.targetUid !== request.auth.uid
     ) {
-      throw new HttpsError(
-        'permission-denied',
-        'This View as session has ended.'
-      );
+      throw sessionEnded();
     }
     if (action === 'end') return endSession(db, ref, claim.sid, session);
 
     const now = Date.now();
     if (session.ended || now >= session.expiresAtMs || now >= claim.exp) {
-      throw new HttpsError(
-        'permission-denied',
-        'This View as session has ended.'
-      );
+      throw sessionEnded();
     }
     await assertStrictSuperAdmin(db, claim.by);
 
@@ -382,10 +361,7 @@ function liveSession(
     session.targetUid !== uid ||
     Date.now() >= session.expiresAtMs
   ) {
-    throw new HttpsError(
-      'permission-denied',
-      'This View as session has ended.'
-    );
+    throw sessionEnded();
   }
   return session;
 }

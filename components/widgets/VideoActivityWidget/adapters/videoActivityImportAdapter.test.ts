@@ -182,19 +182,6 @@ describe('videoActivityImportAdapter', () => {
       expect(savedTitle).toBe('Final Title');
     });
 
-    it('exposes an AI-assist path when configured', () => {
-      const adapter = createVideoActivityImportAdapter({
-        ...baseOptions(),
-        aiAssist: {
-          promptPlaceholder: 'Describe the video…',
-          generate:
-            vi.fn<(ctx: { prompt: string }) => Promise<VideoActivityData>>(),
-        },
-      });
-      expect(adapter.aiAssist).toBeDefined();
-      expect(adapter.aiAssist?.promptPlaceholder).toContain('Describe');
-    });
-
     it('omits the template helper when createTemplateSheet is not supplied', () => {
       const adapter = createVideoActivityImportAdapter(baseOptions());
       expect(adapter.templateHelper).toBeUndefined();

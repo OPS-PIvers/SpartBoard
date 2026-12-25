@@ -318,17 +318,6 @@ export function printsBlankBubbles(question: GroupQuestion): boolean {
   return !!shape && shape.choices <= MAX_ROW_CHOICES;
 }
 
-export function isPaperStubAnalysis(
-  analysis: Pick<PaperQuizAnalysis, 'rows' | 'written'> &
-    Partial<Pick<PaperQuizAnalysis, 'groups'>>
-): boolean {
-  return (
-    analysis.rows.length === 0 &&
-    analysis.written.length === 0 &&
-    !analysis.groups?.length
-  );
-}
-
 const clampChoices = (n: number): number =>
   Math.min(Math.max(n, MIN_CHOICE_COUNT), MAX_CHOICE_COUNT);
 

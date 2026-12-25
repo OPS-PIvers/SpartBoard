@@ -13,16 +13,7 @@ import {
 
 export { EngagementFooter } from './EngagementFooter';
 export type { EngagementFooterProps } from './EngagementFooter';
-export { CommentNode } from './CommentNode';
-export type { CommentNodeProps } from './CommentNode';
-export { CommentComposer } from './CommentComposer';
-export type { CommentComposerProps } from './CommentComposer';
-export {
-  ANONYMOUS_PARTICIPANT_LABEL,
-  buildParticipantLabel,
-  labelForWall,
-} from './participantLabel';
-export { useWallEngagement, EMPTY_LIKE_INFO } from './useWallEngagement';
+export { useWallEngagement } from './useWallEngagement';
 export type {
   EngagementFlags,
   LikeInfo,

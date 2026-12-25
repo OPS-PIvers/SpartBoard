@@ -72,7 +72,6 @@ function canonicalizeBuildingKeyedRecord(record) {
   return out;
 }
 new Map(BUILDINGS.map((b) => [b.id, b]));
-new Set(BUILDINGS.filter((b) => b.supportsLunchCount).map((b) => b.id));
 var FONTS = [
   {
     id: 'global',

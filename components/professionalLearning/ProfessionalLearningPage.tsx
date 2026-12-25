@@ -188,7 +188,6 @@ const LearnerArea: React.FC<{
         facts={data.facts}
         dueAt={dueFor(data, path.id)}
         now={now}
-        onClose={() => onOpen({ moduleId: null, pathId: null })}
         onOpenModule={(moduleId) => onOpen({ moduleId, pathId: path.id })}
       />
     );

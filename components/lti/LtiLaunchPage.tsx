@@ -153,5 +153,3 @@ export const LtiLaunchPage: React.FC = () => {
     </div>
   );
 };
-
-export default LtiLaunchPage;

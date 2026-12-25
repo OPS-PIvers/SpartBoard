@@ -30,6 +30,7 @@ import {
 import { withSharedAccommodations } from '@/utils/supportStaff/sharedAccommodations';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { getLocalIsoDate } from '@/utils/localDate';
+import { stableStringify } from '@/utils/stableStringify';
 import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 import { assignPins } from '@/utils/rosterPins';
 import { viewAsAuditCreated, viewAsDirectSave } from '@/utils/viewAsAudit';
@@ -486,11 +487,6 @@ class MockRosterStore {
   private notifyListeners(): void {
     const sorted = this.getRosters();
     this.listeners.forEach((callback) => callback(sorted));
-  }
-
-  reset(): void {
-    this.rosters = [];
-    this.listeners.clear();
   }
 }
 
@@ -1069,6 +1065,13 @@ export const useRosters = (user: User | null) => {
             : {}),
         });
 
+        const contentChanged =
+          stableStringify(nextContent) !==
+          stableStringify(pruneRosterFileContent(previousContent));
+        if (contentChanged && !driveService) {
+          throw new Error('Google Drive is not connected');
+        }
+
         setCachedContent(id, nextContent);
 
         setRosters((prev) =>
@@ -1180,12 +1183,12 @@ export const useRosters = (user: User | null) => {
 
       const existingMeta = metaListRef.current.find((m) => m.id === rosterId);
       let current: RosterFileContent;
+      if (!driveService) {
+        throw new Error(
+          `Cannot save groups to roster ${rosterId}: Drive is unavailable`
+        );
+      }
       if (existingMeta?.driveFileId) {
-        if (!driveService) {
-          throw new Error(
-            `Cannot save groups to roster ${rosterId}: Drive is unavailable`
-          );
-        }
         current = await loadRosterFileFromDrive(existingMeta.driveFileId);
       } else {
         current = studentsCacheRef.current.get(rosterId) ?? {
@@ -1219,7 +1222,6 @@ export const useRosters = (user: User | null) => {
         )
       );
 
-      if (!driveService) return;
       try {
         const driveFileId = await uploadRosterFileToDrive(
           rosterId,
@@ -1351,9 +1353,17 @@ export const useRosters = (user: User | null) => {
     [rosters, sharedSets]
   );
 
+  const fileOverridesFor = useCallback(
+    (rosterId: string): Record<string, StudentOverride> | undefined =>
+      rostersRef.current.find((r) => r.id === rosterId)
+        ?.defaultOverridesByStudentId,
+    []
+  );
+
   return useMemo(
     () => ({
       rosters: visibleRosters,
+      fileOverridesFor,
       viewerRosterId,
       addRoster,
       updateRoster,
@@ -1364,6 +1374,7 @@ export const useRosters = (user: User | null) => {
     }),
     [
       visibleRosters,
+      fileOverridesFor,
       viewerRosterId,
       addRoster,
       updateRoster,

@@ -44,7 +44,6 @@ export interface SelectProps<T extends string = string> extends NativeSelect {
   scaledFontSize?: string;
   look?: SelectLook;
   anchor?: TourAnchorAttrs;
-  selectRef?: React.Ref<HTMLSelectElement>;
   onChangeEvent?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   className?: string;
   children?: React.ReactNode;
@@ -137,7 +136,6 @@ export const Select = <T extends string = string>({
   scaledFontSize = SCALED_FONT_SIZE,
   look = 'boxed',
   anchor,
-  selectRef,
   className = '',
   children,
   style,
@@ -165,7 +163,6 @@ export const Select = <T extends string = string>({
       <select // no-tour-anchor: each caller passes its own anchor
         {...rest}
         {...anchor}
-        ref={selectRef}
         id={id}
         value={value}
         aria-label={ariaLabelProp ?? (labelHidden ? label : undefined)}

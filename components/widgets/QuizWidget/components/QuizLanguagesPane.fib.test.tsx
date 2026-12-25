@@ -58,7 +58,7 @@ const api = (): UseQuizTranslations => ({
   editQuestion,
   setReviewed: vi.fn(),
   save: vi.fn(),
-  saveAll: vi.fn(() => Promise.resolve()),
+  saveAll: vi.fn(() => Promise.resolve(null)),
   hasUnsavedChanges: false,
   staleIds: () => [],
   cap: null,

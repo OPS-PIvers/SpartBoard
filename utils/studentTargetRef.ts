@@ -55,13 +55,6 @@ export function studentTargetRefKey(ref: StudentTargetRef): string {
     : `test:${ref.email.toLowerCase()}`;
 }
 
-export function studentTargetRefEquals(
-  a: StudentTargetRef,
-  b: StudentTargetRef
-): boolean {
-  return studentTargetRefKey(a) === studentTargetRefKey(b);
-}
-
 export interface ClassTargetingContext {
   rosters: ClassRoster[];
   selectedRosterIds: string[];

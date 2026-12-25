@@ -65,7 +65,7 @@ describe('CalendarConfigurationModal sync frequency', () => {
     } as unknown as DocumentSnapshot);
     vi.mocked(setDoc).mockResolvedValue(undefined);
 
-    render(<CalendarConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<CalendarConfigurationModal onClose={vi.fn()} />);
     const input = await screen.findByDisplayValue('4');
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.click(screen.getByText('Save Configuration'));
@@ -84,7 +84,7 @@ describe('CalendarConfigurationModal sync frequency', () => {
     } as unknown as DocumentSnapshot);
     vi.mocked(setDoc).mockResolvedValue(undefined);
 
-    render(<CalendarConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<CalendarConfigurationModal onClose={vi.fn()} />);
     const input = await screen.findByDisplayValue('4');
     fireEvent.change(input, { target: { value: '0' } });
     expect((input as HTMLInputElement).value).toBe('1');
@@ -106,7 +106,7 @@ describe('CalendarConfigurationModal saved record', () => {
       data: () => existing,
     } as unknown as DocumentSnapshot);
     vi.mocked(setDoc).mockResolvedValue(undefined);
-    render(<CalendarConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<CalendarConfigurationModal onClose={vi.fn()} />);
     await screen.findByDisplayValue('4');
     fireEvent.click(screen.getByText('Save Configuration'));
     await waitFor(() => expect(setDoc).toHaveBeenCalled());
@@ -145,7 +145,7 @@ describe('CalendarConfigurationModal failed load', () => {
   it('shows an error with retry instead of editable defaults when the read fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.mocked(getDoc).mockRejectedValueOnce(new Error('unavailable'));
-    render(<CalendarConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<CalendarConfigurationModal onClose={vi.fn()} />);
 
     await screen.findByRole('alert');
     const save = screen.getByText('Save Configuration').closest('button');
@@ -166,7 +166,7 @@ describe('CalendarConfigurationModal failed load', () => {
   it('ignores Save clicks while a retry read is still pending', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.mocked(getDoc).mockRejectedValueOnce(new Error('unavailable'));
-    render(<CalendarConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<CalendarConfigurationModal onClose={vi.fn()} />);
     await screen.findByRole('alert');
 
     vi.mocked(getDoc).mockReturnValue(new Promise(() => undefined));

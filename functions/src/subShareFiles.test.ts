@@ -116,6 +116,41 @@ describe('handleLoadSubShareFiles', () => {
     expect(download).toHaveBeenCalledWith('host-token', NAMES_FILE);
   });
 
+  it("drops students' standing supports and sync history from each class list", async () => {
+    const download = vi.fn((_token: string, fileId: string) =>
+      Promise.resolve(
+        fileId === NAMES_FILE
+          ? { version: 1, boards: {} }
+          : {
+              version: 2,
+              students: [{ id: 's1', firstName: 'Ada' }],
+              groups: [{ id: 'g1', name: 'Red', studentIds: ['s1'] }],
+              defaultOverridesByStudentId: {
+                s1: { readAloud: true, timeMultiplier: 1.5 },
+              },
+              lastSync: { at: 1, added: ['Ada'], removed: [] },
+            }
+      )
+    );
+    const result = await load(shareDoc(), deps({ download }));
+    expect(result).toMatchObject({
+      status: 'ok',
+      rosters: [
+        {
+          id: 'r1',
+          body: {
+            version: 2,
+            students: [{ id: 's1', firstName: 'Ada' }],
+            groups: [{ id: 'g1', name: 'Red', studentIds: ['s1'] }],
+          },
+        },
+      ],
+    });
+    const body = (result as { rosters: Array<{ body: object }> }).rosters[0]
+      .body;
+    expect(Object.keys(body).sort()).toEqual(['groups', 'students', 'version']);
+  });
+
   it('refuses a sub the share does not name, before any Drive call', async () => {
     const getHostToken = vi.fn(() => Promise.resolve('host-token'));
     await expect(

@@ -247,7 +247,7 @@ export const StarterPackConfigurationModal: React.FC<
     {}
   );
 
-  const showMessage = (type: 'success' | 'error', text: string) => {
+  const showMessage = (type: 'success' | 'error' | 'info', text: string) => {
     addToast(text, type);
   };
 
@@ -294,12 +294,13 @@ export const StarterPackConfigurationModal: React.FC<
       if (e.key !== 'Escape') return;
       if (isEscapeFromWidgetInput(e)) return;
       e.stopImmediatePropagation();
-      void handleBack();
+      if (view === 'list') onClose();
+      else void handleBack();
     };
     window.addEventListener('keydown', onEscape, { capture: true });
     return () =>
       window.removeEventListener('keydown', onEscape, { capture: true });
-  }, [handleBack, isOpen]);
+  }, [handleBack, isOpen, onClose, view]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -601,7 +602,10 @@ export const StarterPackConfigurationModal: React.FC<
                         unknown
                       >,
                     });
-                    showMessage('success', 'Dock defaults saved');
+                    showMessage(
+                      'info',
+                      'Not saved yet. Select Save on the Starter Packs row.'
+                    );
                   }}
                   className="flex items-center gap-2 px-4 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-colors shadow-xs"
                 >

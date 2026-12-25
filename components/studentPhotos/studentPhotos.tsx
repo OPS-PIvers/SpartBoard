@@ -179,65 +179,11 @@ export const DriveStudentPhotosProvider: React.FC<{
   );
 };
 
-export const MemoryStudentPhotosProvider: React.FC<{
-  initial?: Record<string, string>;
-  children: React.ReactNode;
-}> = ({ initial, children }) => {
-  const [urls, setUrls] = useState<Record<string, string>>(initial ?? {});
-  const api = useMemo<StudentPhotosApi>(
-    () => ({
-      status: 'ready',
-      urlFor: (key) => urls[key],
-      save: async (key, image) => {
-        const small = await shrinkPhoto(image);
-        const url = URL.createObjectURL(small);
-        setUrls((prev) => ({ ...prev, [key]: url }));
-      },
-      remove: (key) => {
-        setUrls((prev) => {
-          const next = { ...prev };
-          delete next[key];
-          return next;
-        });
-        return Promise.resolve();
-      },
-      dataUrlFor: async (key) => {
-        const url = urls[key];
-        if (!url) return undefined;
-        if (url.startsWith('data:')) return url;
-        const blob = await (await fetch(url)).blob();
-        return blobToDataUrl(blob);
-      },
-    }),
-    [urls]
-  );
-  return (
-    <StudentPhotosContext.Provider value={api}>
-      {children}
-    </StudentPhotosContext.Provider>
-  );
-};
-
-declare global {
-  interface Window {
-    __seatingDemoPhotos?: Record<string, string>;
-  }
-}
-
 export const StudentPhotosProvider: React.FC<{
   enabled: boolean;
   children: React.ReactNode;
-}> = ({ enabled, children }) => {
-  const demo = import.meta.env.DEV ? window.__seatingDemoPhotos : undefined;
-  if (demo && enabled)
-    return (
-      <MemoryStudentPhotosProvider initial={demo}>
-        {children}
-      </MemoryStudentPhotosProvider>
-    );
-  return (
-    <DriveStudentPhotosProvider enabled={enabled}>
-      {children}
-    </DriveStudentPhotosProvider>
-  );
-};
+}> = ({ enabled, children }) => (
+  <DriveStudentPhotosProvider enabled={enabled}>
+    {children}
+  </DriveStudentPhotosProvider>
+);

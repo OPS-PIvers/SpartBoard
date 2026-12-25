@@ -14,7 +14,6 @@ export const FIXTURE_DIR = path.join(
   ROOT,
   'tests/fixtures/pronunciation-corpus'
 );
-export const MANIFEST_PATH = path.join(FIXTURE_DIR, 'manifest.json');
 export const WORDS_PATH = path.join(SCRIPT_DIR, 'words.json');
 export const VOICE_REFS_PATH = path.join(FIXTURE_DIR, 'voice-refs.json');
 

@@ -14,6 +14,7 @@ import { readAllDocsPaged } from '@/utils/firestorePaging';
 import type { GoogleDriveService } from '@/utils/googleDriveService';
 import { SHARE_SUBCOLLECTIONS } from '@/utils/subShareContent';
 import { subShareNamesFileName } from '@/utils/subShareNames';
+import { isSubShareRosterCopyName } from '@/utils/subShareRosterCopies';
 
 const SESSION_KEY_PREFIX = 'spart_sub_reconcile_';
 
@@ -147,12 +148,33 @@ function driveAccountIsSignedInUser(
   return check.matches;
 }
 
+async function trashRosterCopies(
+  driveService: GoogleDriveService,
+  shareId: string,
+  fileIds: Iterable<string>
+): Promise<void> {
+  for (const fileId of new Set(fileIds)) {
+    try {
+      const name = await driveService.getFileNameIfExists(fileId);
+      if (isSubShareRosterCopyName(name, shareId)) {
+        await driveService.trashFile(fileId);
+      }
+    } catch (err) {
+      console.warn(
+        `[reconcileExpiredSubShares] class list copy ${fileId} not trashed:`,
+        err
+      );
+    }
+  }
+}
+
 async function revokeGrantsAndNamesFile(
   account: DriveAccountCheck,
   grants: PersistedGrant[],
   stillReferenced: Set<string>,
   namesFile: { fileId: string; shareId: string } | undefined,
-  tally: RevokeTally
+  tally: RevokeTally,
+  rosterCopies?: { shareId: string; fileIds: string[] }
 ): Promise<boolean> {
   const { driveService } = account;
   let allRevokesOk = true;
@@ -209,6 +231,15 @@ async function revokeGrantsAndNamesFile(
       );
     }
   }
+  if (allRevokesOk && rosterCopies) {
+    await trashRosterCopies(
+      driveService,
+      rosterCopies.shareId,
+      [...grants.map((g) => g.fileId), ...rosterCopies.fileIds].filter(
+        (id): id is string => typeof id === 'string' && id.length > 0
+      )
+    );
+  }
   return allRevokesOk;
 }
 
@@ -240,6 +271,7 @@ export async function reconcileExpiredSubShares(
     ref: import('firebase/firestore').DocumentReference;
     grants: PersistedGrant[];
     namesFileId?: string;
+    rosterFileIds: string[];
   }> = [];
 
   for (const docSnap of allDocs) {
@@ -247,6 +279,7 @@ export async function reconcileExpiredSubShares(
       expiresAt?: number;
       driveGrants?: PersistedGrant[];
       namesFileId?: string;
+      sharedRosters?: Array<{ driveFileId?: unknown }>;
     };
     const grants = Array.isArray(data.driveGrants) ? data.driveGrants : [];
     const isExpired = (data.expiresAt ?? 0) <= now;
@@ -261,6 +294,12 @@ export async function reconcileExpiredSubShares(
         ref: docSnap.ref,
         grants,
         ...(ownNamesFile ? { namesFileId: ownNamesFile } : {}),
+        rosterFileIds: (Array.isArray(data.sharedRosters)
+          ? data.sharedRosters
+          : []
+        ).flatMap((r) =>
+          typeof r?.driveFileId === 'string' ? [r.driveFileId] : []
+        ),
       });
     } else {
       for (const g of grants) {
@@ -276,13 +315,14 @@ export async function reconcileExpiredSubShares(
   const account: DriveAccountCheck = { driveService, signedInEmail };
   let deleteFailed = 0;
 
-  for (const { ref, grants, namesFileId } of expiredDocs) {
+  for (const { ref, grants, namesFileId, rosterFileIds } of expiredDocs) {
     const allRevokesOk = await revokeGrantsAndNamesFile(
       account,
       grants,
       stillReferenced,
       namesFileId ? { fileId: namesFileId, shareId: ref.id } : undefined,
-      tally
+      tally,
+      { shareId: ref.id, fileIds: rosterFileIds }
     );
 
     if (allRevokesOk) {
@@ -324,7 +364,8 @@ export async function reconcileExpiredSubShares(
       record.namesFileId
         ? { fileId: record.namesFileId, shareId: record.shareId }
         : undefined,
-      tally
+      tally,
+      { shareId: record.shareId, fileIds: [] }
     );
     if (!allRevokesOk) continue;
     try {

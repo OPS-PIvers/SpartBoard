@@ -204,7 +204,6 @@ const PreviewTesters: React.FC<{
           betaUsers={permission.betaUsers}
           onChange={(betaUsers) => saveNow(editor, featureId, { betaUsers })}
           showMessage={editor.showMessage}
-          variant="expanded"
         />
       )}
       {(permission.accessLevel !== 'admin' ||
@@ -216,7 +215,6 @@ const PreviewTesters: React.FC<{
             saveNow(editor, featureId, { excludedUsers })
           }
           showMessage={editor.showMessage}
-          variant="expanded"
         />
       )}
     </div>

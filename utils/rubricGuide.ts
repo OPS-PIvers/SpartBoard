@@ -3,7 +3,6 @@ import type { Rubric, RubricCriterion, RubricLevel } from '@/types';
 export {
   rubricExamplesByCriterion,
   stripRubricExamples,
-  withRubricExamples,
 } from './rubricExamples';
 
 export const GUIDE_MAX_POINTS = 5;

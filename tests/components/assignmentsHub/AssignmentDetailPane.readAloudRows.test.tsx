@@ -92,7 +92,6 @@ describe('AssignmentDetailPane read-aloud status across rows', () => {
     ).mockReturnValue({
       saveEdit: vi.fn(),
       closeNow: vi.fn(),
-      toTargetingValue: vi.fn(),
     });
   });
 

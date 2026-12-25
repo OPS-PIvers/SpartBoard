@@ -7,6 +7,8 @@ import {
   clearRecomputeFailures,
   recomputeOnePlcAssessment,
 } from './recomputePlcAssessments';
+import { asString } from './utils/guards';
+import { isDocId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -21,27 +23,12 @@ export interface LinkedSession {
   scorePublishedAt: number | null;
 }
 
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : '';
-}
-
-export function isSingleDocId(id: string): boolean {
-  return (
-    id.length > 0 &&
-    id.length <= 256 &&
-    !id.includes('/') &&
-    id !== '.' &&
-    id !== '..' &&
-    !/^__.*__$/.test(id)
-  );
-}
-
 export function parseLinkedSession(raw: unknown): LinkedSession | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
   const plcId = asString(r.plcId);
   const syncGroupId = asString(r.syncGroupId);
-  if (!isSingleDocId(plcId) || !isSingleDocId(syncGroupId)) return null;
+  if (!isDocId(plcId) || !isDocId(syncGroupId)) return null;
   return {
     kind: 'quiz',
     plcId,
@@ -74,11 +61,7 @@ export function parseLinkedFlashcardSession(
   const r = raw as Record<string, unknown>;
   const plcId = asString(r.plcId);
   const syncGroupId = asString(r.syncGroupId);
-  if (
-    !isSingleDocId(plcId) ||
-    !isSingleDocId(syncGroupId) ||
-    r.kind !== 'check'
-  )
+  if (!isDocId(plcId) || !isDocId(syncGroupId) || r.kind !== 'check')
     return null;
   return {
     kind: 'flashcard-check',

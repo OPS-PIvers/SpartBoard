@@ -2293,6 +2293,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     cancelPendingWrite();
     editSourceRef.current = 'none';
     setPointsInput('');
+    setDraftRubricScores([]);
     enqueue(
       info.writeKey,
       info.key,
@@ -3907,7 +3908,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       </div>
       {attachingRubric && onAttachRubric && question && (
         <RubricBuilderPanel
-          questionId={question.id}
           teacherUid={teacherUid}
           fitTotal={maxPoints}
           onAttach={async (rubric) => {

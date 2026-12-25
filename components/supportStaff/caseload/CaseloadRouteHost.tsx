@@ -8,8 +8,6 @@ import {
 import { SUPPORT_STAFF_RUN_FEATURE_ID } from '@/utils/supportStaff/contract';
 import { CaseloadPage } from './CaseloadPage';
 
-export const CASELOAD_PATH = '/caseload';
-
 export const CaseloadRouteHost: React.FC = () => {
   const { canAccessFeature } = useAuth();
   const close = useCallback(() => spaNavigate('/'), []);

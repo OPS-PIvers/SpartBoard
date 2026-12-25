@@ -1,3 +1,4 @@
+import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
 import { normalizeQuizCode } from '../quizCode';
 import { quizJoinCodeOwner } from '../quizJoinCodeOwner';
@@ -12,12 +13,6 @@ export const USERS_COLLECTION = 'users';
 export const QUIZ_ASSIGNMENTS_SUBCOLLECTION = 'quiz_assignments';
 export const LTI_SESSION_MEMBERSHIPS_COLLECTION = 'lti_session_memberships';
 const RESPONSES_SUBCOLLECTION = 'responses';
-
-function sessionCollectionForKind(kind: LtiSessionKind): string {
-  return kind === 'va'
-    ? VIDEO_ACTIVITY_SESSIONS_COLLECTION
-    : QUIZ_SESSIONS_COLLECTION;
-}
 
 function stringList(value: unknown): string[] {
   return Array.isArray(value)
@@ -575,4 +570,16 @@ export async function persistLtiLaunchContext(
   if (hasWrites) await batch.commit();
 
   return sessionId;
+}
+
+export function sessionCollectionForKind(kind: LtiSessionKind): string {
+  return kind === 'va'
+    ? VIDEO_ACTIVITY_SESSIONS_COLLECTION
+    : QUIZ_SESSIONS_COLLECTION;
+}
+
+export function parseKind(kind: unknown): LtiSessionKind {
+  if (kind === undefined || kind === 'quiz') return 'quiz';
+  if (kind === 'va') return 'va';
+  throw new HttpsError('invalid-argument', "kind must be 'quiz' or 'va'.");
 }

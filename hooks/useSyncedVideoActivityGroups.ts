@@ -34,8 +34,6 @@ import { syncedPlaybackFields } from '@/utils/videoActivityClip';
 const SYNCED_COLLECTION = 'synced_video_activities';
 const VERSIONS_SUBCOLLECTION = 'versions';
 
-export { VERSION_HISTORY_LIMIT };
-
 export interface PublishSyncedVideoActivityInput {
   title: string;
   youtubeUrl: string;

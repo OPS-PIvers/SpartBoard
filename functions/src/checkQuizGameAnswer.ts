@@ -14,9 +14,10 @@ import { notChosenIds, parseChooseSections } from './quizSectionsChosen';
 import { parseKeyQuestions, servedFibAnswers } from './quizScoreOnSubmit';
 import { withQuizSessionContent } from './quizSessionContent';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { objectOrEmpty, finiteOrZero } from './utils/guards';
+import { isShortId } from './utils/ids';
 
 const SESSIONS = 'quiz_sessions';
-const MAX_ID_LENGTH = 128;
 const MAX_ANSWER_LENGTH = 5000;
 export const GAME_CLOCK_GRACE_MS = 2_000;
 const MAX_SPEED_BONUS_PCT = 50;
@@ -65,28 +66,14 @@ export interface CheckQuizGameAnswerResult {
   firstTry: boolean;
 }
 
-const isId = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  value.length > 0 &&
-  value.length <= MAX_ID_LENGTH &&
-  !value.includes('/');
-
-const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-    ? (value as Record<string, unknown>)
-    : {};
-
 const asBoolMap = (value: unknown): Record<string, boolean> => {
   const out: Record<string, boolean> = {};
-  for (const [k, v] of Object.entries(asRecord(value)))
+  for (const [k, v] of Object.entries(objectOrEmpty(value)))
     if (typeof v === 'boolean') out[k] = v;
   return out;
 };
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
-
-const num = (value: unknown): number =>
-  typeof value === 'number' && Number.isFinite(value) ? value : 0;
 
 export const stampMillis = (value: unknown): number | null =>
   typeof value === 'object' &&
@@ -100,8 +87,8 @@ export const stampMillis = (value: unknown): number | null =>
 export function parseCheckQuizGameAnswerInput(
   raw: unknown
 ): CheckQuizGameAnswerInput {
-  const data = asRecord(raw);
-  if (!isId(data.sessionId) || !isId(data.questionId))
+  const data = objectOrEmpty(raw);
+  if (!isShortId(data.sessionId) || !isShortId(data.questionId))
     throw new HttpsError(
       'invalid-argument',
       'sessionId and questionId are required.'
@@ -123,13 +110,13 @@ export function parseCheckQuizGameAnswerInput(
 }
 
 export function parseGameState(raw: unknown): QuizGameState {
-  const r = asRecord(raw);
-  const last = asRecord(r.last);
+  const r = objectOrEmpty(raw);
+  const last = objectOrEmpty(r.last);
   return {
-    points: num(r.points),
-    streak: num(r.streak),
-    answered: num(r.answered),
-    correct: num(r.correct),
+    points: finiteOrZero(r.points),
+    streak: finiteOrZero(r.streak),
+    answered: finiteOrZero(r.answered),
+    correct: finiteOrZero(r.correct),
     firstTry: asBoolMap(r.firstTry),
     lastCorrect: asBoolMap(r.lastCorrect),
     last:
@@ -138,10 +125,10 @@ export function parseGameState(raw: unknown): QuizGameState {
             questionId: last.questionId,
             answer: typeof last.answer === 'string' ? last.answer : '',
             isCorrect: last.isCorrect === true,
-            points: num(last.points),
-            speedBonus: num(last.speedBonus),
+            points: finiteOrZero(last.points),
+            speedBonus: finiteOrZero(last.speedBonus),
             firstTry: last.firstTry === true,
-            at: num(last.at),
+            at: finiteOrZero(last.at),
           }
         : null,
   };
@@ -191,7 +178,7 @@ export function speedBonusPct(
 }
 
 function storedRawAnswers(answers: unknown[]): RawAnswer[] {
-  return answers.map(asRecord).flatMap((a) =>
+  return answers.map(objectOrEmpty).flatMap((a) =>
     typeof a.questionId === 'string'
       ? [
           {
@@ -226,7 +213,7 @@ export async function handleCheckQuizGameAnswer(
   if (session.sessionMode !== 'game')
     throw new HttpsError('failed-precondition', 'This quiz is not a game.');
   const teacherUid: unknown = session.teacherUid;
-  if (!isId(teacherUid))
+  if (!isShortId(teacherUid))
     throw new HttpsError('failed-precondition', 'This game has no teacher.');
   if (responseSnap.empty)
     throw new HttpsError('permission-denied', 'Join the game first.');
@@ -236,7 +223,7 @@ export async function handleCheckQuizGameAnswer(
       reason: clock,
     });
 
-  const assignmentId = isId(session.assignmentId)
+  const assignmentId = isShortId(session.assignmentId)
     ? session.assignmentId
     : input.sessionId;
   const assignmentRef = db
@@ -283,18 +270,18 @@ export async function handleCheckQuizGameAnswer(
       "This question can't be auto-scored."
     );
   const assignment = assignmentSnap.data() ?? {};
-  const override = asRecord(
-    asRecord(assignment.overridesByStudentUid)[callerUid]
+  const override = objectOrEmpty(
+    objectOrEmpty(assignment.overridesByStudentUid)[callerUid]
   );
   const publicQuestion = (
     Array.isArray(withContent.publicQuestions)
       ? (withContent.publicQuestions as unknown[])
       : []
   )
-    .map(asRecord)
+    .map(objectOrEmpty)
     .find((q) => q.id === question.id);
   const limitSec = effectiveTimeLimitSec(
-    num(publicQuestion?.timeLimit),
+    finiteOrZero(publicQuestion?.timeLimit),
     override.timeMultiplier
   );
   const fibAnswers =
@@ -335,7 +322,7 @@ export async function handleCheckQuizGameAnswer(
       ? (data.answers as unknown[])
       : [];
     const storedAnswers = storedRawAnswers(answers);
-    const servedIds = served?.filter((id): id is string => isId(id));
+    const servedIds = served?.filter((id): id is string => isShortId(id));
     const partGateClosed =
       (!partA || state.lastCorrect[partA.id] !== true) &&
       closedPartGates({

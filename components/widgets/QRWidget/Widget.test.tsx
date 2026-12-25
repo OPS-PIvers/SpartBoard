@@ -1,8 +1,9 @@
 import type { ContextType } from 'react';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach, Mock } from 'vitest';
+import { useTranslation } from 'react-i18next';
 import { QRWidget } from './Widget';
-import { QRSettingsFields as QRSettings } from './settingsFields';
+import { QRDestinationField, QRTextSyncField } from './settingsFields';
 import { WidgetData, QRConfig } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useFeaturePermissions } from '@/hooks/useFeaturePermissions';
@@ -251,6 +252,48 @@ describe('QRWidget', () => {
   });
 });
 
+const QRSettings = ({ widget }: { widget: WidgetData }) => {
+  const { updateWidget } = useDashboard();
+  const { t } = useTranslation();
+  const config = widget.config as QRConfig;
+  const updateConfig = (patch: Record<string, unknown>) =>
+    updateWidget(widget.id, { config: { ...config, ...patch } });
+  const baseCtx = {
+    config: config as Record<string, unknown>,
+    widget,
+    isAdmin: false,
+    canAccessFeature: () => false,
+    t,
+    updateConfig,
+    describedBy: undefined,
+  };
+
+  return (
+    <div className="space-y-4">
+      <label id="qr-test-url-label" className="text-xs font-semibold">
+        {t('widgetSettings.qr.destinationUrl')}
+      </label>
+      <QRDestinationField
+        ctx={{
+          ...baseCtx,
+          id: 'qr-test-url',
+          labelId: 'qr-test-url-label',
+        }}
+      />
+      <span id="qr-test-sync-label" className="sr-only">
+        {t('widgetSettings.qr.linkRepeater')}
+      </span>
+      <QRTextSyncField
+        ctx={{
+          ...baseCtx,
+          id: 'qr-test-sync',
+          labelId: 'qr-test-sync-label',
+        }}
+      />
+    </div>
+  );
+};
+
 describe('QRSettings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -293,17 +336,6 @@ describe('QRSettings', () => {
 
     expect(mockUpdateWidget).toHaveBeenCalledWith('test-widget-id', {
       config: expect.objectContaining({ syncWithTextWidget: true }) as unknown,
-    });
-  });
-
-  it('toggles show URL setting', () => {
-    const widget = createMockWidget({ showUrl: false });
-    render(<QRSettings widget={widget} />);
-
-    fireEvent.click(screen.getByRole('switch', { name: 'Show URL' }));
-
-    expect(mockUpdateWidget).toHaveBeenCalledWith('test-widget-id', {
-      config: expect.objectContaining({ showUrl: true }) as unknown,
     });
   });
 

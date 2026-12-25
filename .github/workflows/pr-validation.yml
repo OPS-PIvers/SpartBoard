@@ -43,8 +43,14 @@ jobs:
       rules: ${{ steps.rules.outputs.rules }}
       quiz_e2e: ${{ steps.quiz_e2e.outputs.quiz_e2e }}
       extension_bench: ${{ steps.extension_bench.outputs.extension_bench }}
+      unit_tests: ${{ steps.unit_tests.outputs.unit_tests }}
+      unit_shards: ${{ steps.unit_tests.outputs.unit_shards }}
+      unit_shard_count: ${{ steps.unit_tests.outputs.unit_shard_count }}
     steps:
+      # Depth 2 keeps the merge commit's first parent, the base the changed files are read against.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
       - id: classify
         uses: actions/github-script@v7
         with:
@@ -95,6 +101,16 @@ jobs:
           [[ "$rules" == false ]] || rules=true
           echo "Rules tests needed: $rules"
           echo "rules=$rules" >> "$GITHUB_OUTPUT"
+      # A PR into a dev branch runs only the unit tests its files can affect; the push after the merge runs them all
+      # before the backend deploys (check-mode.mjs). PRs into main and the queue always run every test.
+      - id: unit_tests
+        env:
+          AFFECTED_ONLY: ${{ github.event_name == 'pull_request' && startsWith(github.base_ref, 'dev-') }}
+        run: |
+          all=$'unit_tests=all\nunit_shards=[1,2,3,4,5,6]\nunit_shard_count=6'
+          picked=$all
+          [[ "$AFFECTED_ONLY" != true ]] || picked=$(node .github/scripts/affected-tests.mjs) || picked=$all
+          echo "$picked" | tee -a "$GITHUB_OUTPUT"
       # The web tour benchmark runs only when the extension, the tour components or app code the extension imports changed.
       - id: extension_bench
         run: |
@@ -263,14 +279,16 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true' && needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    name: Unit Tests (shard ${{ matrix.shard }}/6)
+    name: Unit Tests (shard ${{ matrix.shard }}/${{ needs.changes.outputs.unit_shard_count }})
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: ${{ fromJSON(needs.changes.outputs.unit_shards) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
@@ -278,7 +296,10 @@ jobs:
           model-files: 'false'
 
       - name: Run unit tests
-        run: pnpm run test:shard --shard=${{ matrix.shard }}/6 --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
+        env:
+          AFFECTED: ${{ needs.changes.outputs.unit_tests == 'affected' && '--affected' || '' }}
+          SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.unit_shard_count }}
+        run: pnpm run test:shard $AFFECTED --shard="$SHARD" --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -314,9 +335,10 @@ jobs:
 
   # The merged-shard count guard (root, functions and rules) from scripts/checkTestCounts.mjs.
   test-counts:
-    needs: [test, functions-test, rules]
+    needs: [changes, test, functions-test, rules]
+    # A run of only the affected tests has no count to compare, so the guard waits for the push to the dev branch.
     # Rules tests skip when nothing they read changed; the root and functions guards still run.
-    if: ${{ !cancelled() && needs.test.result == 'success' && needs.functions-test.result == 'success' && (needs.rules.result == 'success' || needs.rules.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.changes.outputs.unit_tests == 'all' && needs.test.result == 'success' && needs.functions-test.result == 'success' && (needs.rules.result == 'success' || needs.rules.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     name: Unit Tests (count guard)

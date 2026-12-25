@@ -73,14 +73,7 @@ import { stickersFixtures } from './stickers';
 import { talkingToolFixtures } from './talking-tool';
 
 export * from './types';
-export {
-  STRESS,
-  STRESS_ROSTER,
-  TYPICAL_ROSTER,
-  makeRoster,
-  makeStudents,
-  range,
-} from './stress';
+export { STRESS, STRESS_ROSTER } from './stress';
 
 export const WIDGET_FIXTURES: Partial<Record<WidgetType, WidgetFixtureSet>> = {
   checklist: checklistFixtures,

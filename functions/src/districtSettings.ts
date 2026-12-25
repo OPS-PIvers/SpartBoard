@@ -9,6 +9,7 @@ import {
   resolveCallerOrgId,
   type DistrictCaller,
 } from './districtScope';
+import { stringsIn } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -27,15 +28,12 @@ const NONE: DistrictOffLists = {
   featuresOff: new Set(),
 };
 
-const strings = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-
 export function offListsFromDoc(data: unknown): DistrictOffLists {
   const d = (data ?? {}) as { widgetsOff?: unknown; featuresOff?: unknown };
   return {
-    widgetsOff: new Set(strings(d.widgetsOff)),
+    widgetsOff: new Set(stringsIn(d.widgetsOff)),
     featuresOff: new Set(
-      strings(d.featuresOff).filter((id) => !LOCKED_FEATURES.includes(id))
+      stringsIn(d.featuresOff).filter((id) => !LOCKED_FEATURES.includes(id))
     ),
   };
 }

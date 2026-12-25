@@ -14,10 +14,3 @@ export function decidePlcSyncPull(
   }
   return local.dirty ? 'conflict' : 'auto-pull';
 }
-
-export function isPlcSyncPullConflict(
-  local: PlcLocalReplicaSyncState,
-  canonicalVersion: number
-): boolean {
-  return decidePlcSyncPull(local, canonicalVersion) === 'conflict';
-}

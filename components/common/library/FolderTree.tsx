@@ -768,5 +768,3 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
     </FolderDragContext.Provider>
   );
 };
-
-export default FolderTree;

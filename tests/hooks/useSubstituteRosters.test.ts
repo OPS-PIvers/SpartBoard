@@ -71,6 +71,21 @@ describe('useSubstituteRosters', () => {
     expect(openPicker).not.toHaveBeenCalled();
   });
 
+  it('keeps no student supports from a class list read from Drive', async () => {
+    const body = JSON.stringify({
+      version: 2,
+      students: [{ id: 's1', firstName: 'Ada', lastName: 'Lovelace' }],
+      defaultOverridesByStudentId: { s1: { language: 'es', readAloud: true } },
+    });
+    downloadFile.mockResolvedValue({ text: () => Promise.resolve(body) });
+    const { result } = renderHook(() => useSubstituteRosters(SHARED));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.rosters[0].students[0].firstName).toBe('Ada');
+    expect(result.current.rosters[0]).not.toHaveProperty(
+      'defaultOverridesByStudentId'
+    );
+  });
+
   it('does not re-download when a share snapshot re-creates the same rosters', async () => {
     downloadFile.mockResolvedValue(rosterBlob());
     const { result, rerender } = renderHook(
@@ -276,6 +291,36 @@ describe('useSubstituteRosters', () => {
       expect(result.current.names?.boards.b1.w1).toEqual({ firstNames: 'Ada' });
       expect(downloadFile).not.toHaveBeenCalled();
       expect(openPicker).not.toHaveBeenCalled();
+    });
+
+    it('keeps no student supports from a class list the server sends', async () => {
+      serverLoad.mockResolvedValue({
+        data: {
+          status: 'ok',
+          rosters: [
+            {
+              id: 'r1',
+              body: {
+                version: 2,
+                students,
+                defaultOverridesByStudentId: {
+                  s1: { readAloud: true, timeMultiplier: 1.5 },
+                },
+              },
+            },
+          ],
+          names: null,
+          missing: 0,
+        },
+      });
+      const { result } = renderHook(() =>
+        useSubstituteRosters(SHARED, undefined, 'share-1')
+      );
+      await waitFor(() => expect(result.current.status).toBe('ready'));
+      expect(result.current.rosters[0].students).toHaveLength(1);
+      expect(result.current.rosters[0]).not.toHaveProperty(
+        'defaultOverridesByStudentId'
+      );
     });
 
     it('falls back to the Picker flow when the teacher has to reconnect Drive', async () => {

@@ -4,20 +4,12 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { isDocumentId } from './utils/ids';
 
 export interface SubmitProjectGroupResult {
   submittedAt: number;
   late: boolean;
 }
-
-const isDocumentId = (v: unknown): v is string =>
-  typeof v === 'string' &&
-  v.length > 0 &&
-  v.length <= 1500 &&
-  !v.includes('/') &&
-  v !== '.' &&
-  v !== '..' &&
-  !/^__.*__$/.test(v);
 
 export async function handleSubmitProjectGroup(
   db: Firestore,

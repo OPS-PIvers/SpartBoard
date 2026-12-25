@@ -8,24 +8,6 @@ import { normalizeStandardCode } from '@/utils/standardsInText';
 
 const CATALOG_COLLECTION = 'standards_catalog';
 
-export interface BenchmarkFilter {
-  query: string;
-  grade?: string;
-  set?: string;
-}
-
-export function filterBenchmarks(
-  benchmarks: StandardBenchmark[],
-  filter: BenchmarkFilter
-): StandardBenchmark[] {
-  const terms = filter.query.toLowerCase().split(/\s+/).filter(Boolean);
-  return benchmarks.filter((b) => {
-    if (filter.grade && b.grade !== filter.grade) return false;
-    if (filter.set && b.set !== filter.set) return false;
-    return terms.every((term) => b.searchText.includes(term));
-  });
-}
-
 const byCode = (a: StandardBenchmark, b: StandardBenchmark) =>
   a.code.localeCompare(b.code, undefined, { numeric: true });
 

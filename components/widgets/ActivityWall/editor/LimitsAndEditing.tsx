@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { ToggleRow } from '@/components/common/ToggleRow';
 
@@ -31,7 +31,12 @@ export const LimitsAndEditing: React.FC<LimitsAndEditingProps> = ({
   onChange,
 }) => {
   const customId = useId();
-  const isPreset = PRESETS.some((p) => p.value === maxPostsPerStudent);
+  const [customOpen, setCustomOpen] = useState(
+    !PRESETS.some((p) => p.value === maxPostsPerStudent)
+  );
+  const [customText, setCustomText] = useState<string | null>(null);
+  const isCustom =
+    customOpen || !PRESETS.some((p) => p.value === maxPostsPerStudent);
 
   return (
     <div className="space-y-3">
@@ -43,15 +48,18 @@ export const LimitsAndEditing: React.FC<LimitsAndEditingProps> = ({
         </legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {PRESETS.map((preset) => {
-            const selected =
-              maxPostsPerStudent === preset.value && preset.value >= 0;
+            const selected = !isCustom && maxPostsPerStudent === preset.value;
             return (
               // no-tour-anchor: one preset per limit, the tour points at the Max posts group
               <button
                 key={preset.value}
                 type="button"
                 aria-pressed={selected}
-                onClick={() => onChange({ maxPostsPerStudent: preset.value })}
+                onClick={() => {
+                  setCustomOpen(false);
+                  setCustomText(null);
+                  onChange({ maxPostsPerStudent: preset.value });
+                }}
                 className={`rounded-xl border px-3 py-2 text-sm font-semibold transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
                   selected
                     ? 'border-brand-blue-primary bg-brand-blue-primary text-white'
@@ -64,15 +72,19 @@ export const LimitsAndEditing: React.FC<LimitsAndEditingProps> = ({
           })}
           <button
             type="button"
-            aria-pressed={!isPreset}
+            aria-pressed={isCustom}
             {...tourAttr(
               'activity-wall-editor.max-posts-custom',
               widgetId,
               widgetType
             )}
-            onClick={() => onChange({ maxPostsPerStudent: 10 })}
+            onClick={() => {
+              setCustomOpen(true);
+              setCustomText(null);
+              onChange({ maxPostsPerStudent: 10 });
+            }}
             className={`rounded-xl border px-3 py-2 text-sm font-semibold transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
-              !isPreset
+              isCustom
                 ? 'border-brand-blue-primary bg-brand-blue-primary text-white'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
@@ -80,7 +92,7 @@ export const LimitsAndEditing: React.FC<LimitsAndEditingProps> = ({
             Custom
           </button>
         </div>
-        {!isPreset && (
+        {isCustom && (
           <div className="mt-2">
             <label
               className="mb-1 block text-sm font-semibold text-slate-700"
@@ -98,15 +110,15 @@ export const LimitsAndEditing: React.FC<LimitsAndEditingProps> = ({
               type="number"
               min={1}
               max={999}
-              value={maxPostsPerStudent}
+              value={customText ?? String(maxPostsPerStudent)}
               onChange={(event) => {
+                setCustomOpen(true);
+                setCustomText(event.target.value);
                 const parsed = Number.parseInt(event.target.value, 10);
-                onChange({
-                  maxPostsPerStudent: Number.isFinite(parsed)
-                    ? Math.min(999, Math.max(1, parsed))
-                    : 1,
-                });
+                if (parsed >= 1)
+                  onChange({ maxPostsPerStudent: Math.min(999, parsed) });
               }}
+              onBlur={() => setCustomText(null)}
               className="w-32 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
             />
           </div>

@@ -66,7 +66,6 @@ export interface SaveAssignmentEditResult {
 }
 
 export interface UseAssignmentDetailActionsResult {
-  toTargetingValue: (row: UnifiedAssignmentRow) => AssignTargetingValue;
   saveEdit: (
     row: UnifiedAssignmentRow,
     userId: string,
@@ -377,10 +376,7 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
   );
 
   return {
-    toTargetingValue: assignmentRowToTargetingValue,
     saveEdit,
     closeNow,
   };
 }
-
-export { studentTargetRefKey };
