@@ -213,16 +213,17 @@ jobs:
     needs: preflight
     if: needs.preflight.result == 'success' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
-    name: Code Quality (${{ matrix.check }}${{ matrix.shard && format(' {0}/3', matrix.shard) || '' }})
+    name: Code Quality (${{ matrix.check }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     strategy:
       fail-fast: false
       matrix:
-        # The type-aware app lint is the long pole, so it runs as 3 size-balanced shards (scripts/lintApp.mjs);
+        # The type-aware app lint is the long pole, so it runs as 4 cost-balanced shards (scripts/lintApp.mjs);
         # the three short checks share one runner to save job slots (20 concurrent on the free plan).
         include:
           - { check: lint-app, shard: 1 }
           - { check: lint-app, shard: 2 }
           - { check: lint-app, shard: 3 }
+          - { check: lint-app, shard: 4 }
           - { check: type-check + format + lint-functions }
     steps:
       - name: Checkout repository
@@ -237,7 +238,7 @@ jobs:
       # program would hit an unraised limit and get OOM-killed — see
       # tests/ci.eslintConcurrencyMemory.test.ts.
       - if: matrix.check == 'lint-app'
-        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/3
+        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
       - if: matrix.check != 'lint-app'
         run: pnpm run type-check:all
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
