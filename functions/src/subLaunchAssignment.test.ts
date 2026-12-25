@@ -990,6 +990,8 @@ describe('launching a video activity', () => {
       });
       expect(session.sessionOptions).toMatchObject({ attemptLimit: 1 });
       expect(written[2].data.sessionMode).toBe('teacher');
+      expect(written[2].data.sessionSettings).toEqual(session.settings);
+      expect(written[2].data.sessionOptions).toEqual(session.sessionOptions);
     });
 
     it('refuses a live run without the launch flag', async () => {

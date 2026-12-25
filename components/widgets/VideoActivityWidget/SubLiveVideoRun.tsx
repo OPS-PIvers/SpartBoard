@@ -3,14 +3,23 @@ import { Film } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
 import { useSubLiveControls } from '@/hooks/useSubLiveControls';
+import { useVideoActivityGradedResponses } from '@/hooks/useVideoActivityGradedResponses';
 import { VideoActivityLivePlayer } from './components/VideoActivityLivePlayer';
 
 export const SubLiveVideoRun: React.FC<{
   sessionId: string;
   onBack: () => void;
 }> = ({ sessionId, onBack }) => {
-  const { liveSession, responses, subscribeToSession, unsubscribeFromSession } =
-    useVideoActivitySessionTeacher();
+  const {
+    liveSession,
+    responses: rawResponses,
+    subscribeToSession,
+    unsubscribeFromSession,
+  } = useVideoActivitySessionTeacher();
+  const responses = useVideoActivityGradedResponses(
+    liveSession?.id,
+    rawResponses
+  );
   const controls = useSubLiveControls(sessionId);
 
   useEffect(() => {

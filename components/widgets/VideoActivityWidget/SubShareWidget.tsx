@@ -3,6 +3,7 @@ import { Film, Lock } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SubLaunchPanel } from '@/components/subs/SubLaunchPanel';
 import { useShareKey } from '@/hooks/useShareContent';
+import { useSubLiveStatus } from '@/hooks/useSubLiveStatus';
 import { VideoActivityPreview } from './components/VideoActivityPreview';
 import { SubLiveVideoRun } from './SubLiveVideoRun';
 import type {
@@ -20,28 +21,37 @@ export const SubShareVideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
     'videoActivity',
     config.selectedActivityId
   );
+  const liveStatus = useSubLiveStatus(
+    config.selectedActivityId,
+    status === 'ready'
+  );
 
   if (status === 'ready' && payload) {
-    if (liveRunId) {
-      return (
-        <SubLiveVideoRun
-          sessionId={liveRunId}
-          onBack={() => setLiveRunId(null)}
-        />
-      );
-    }
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1">
-          <VideoActivityPreview activity={payload.activity} />
+          {liveRunId ? (
+            <SubLiveVideoRun
+              sessionId={liveRunId}
+              onBack={() => setLiveRunId(null)}
+            />
+          ) : (
+            <VideoActivityPreview activity={payload.activity} />
+          )}
         </div>
-        <SubLaunchPanel
-          kind="videoActivity"
-          widgetId={widget.id}
-          itemId={config.selectedActivityId}
-          label="video activity"
-          onOpenLive={setLiveRunId}
-        />
+        <div hidden={liveRunId !== null}>
+          <SubLaunchPanel
+            kind="videoActivity"
+            widgetId={widget.id}
+            itemId={config.selectedActivityId}
+            label="video activity"
+            live={{
+              allowed: liveStatus.liveLaunch,
+              openSessionId: liveStatus.openSessionId,
+              onOpen: setLiveRunId,
+            }}
+          />
+        </div>
       </div>
     );
   }

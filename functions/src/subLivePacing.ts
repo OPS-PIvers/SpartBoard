@@ -15,7 +15,6 @@ export interface LiveFieldOps {
 }
 
 const MAX_SKIPPED = 200;
-const MAX_ANSWER_CHARS = 2000;
 
 function playhead(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
@@ -55,22 +54,8 @@ export function parseLiveEvent(raw: unknown): LiveEvent {
       };
     case 'showResults':
       return { type: 'showResults', shown: flag(event.shown, 'shown') };
-    case 'reveal': {
-      const revealed = flag(event.revealed, 'revealed');
-      const answer = event.correctAnswer;
-      if (
-        answer !== undefined &&
-        answer !== null &&
-        (typeof answer !== 'string' || answer.length > MAX_ANSWER_CHARS)
-      ) {
-        bad('correctAnswer must be text.');
-      }
-      return {
-        type: 'reveal',
-        revealed,
-        correctAnswer: answer ?? null,
-      };
-    }
+    case 'reveal':
+      return { type: 'reveal', revealed: flag(event.revealed, 'revealed') };
     case 'skip': {
       if (
         !Array.isArray(event.questionIds) ||
@@ -89,6 +74,41 @@ export function parseLiveEvent(raw: unknown): LiveEvent {
     default:
       bad('That is not a live step.');
   }
+}
+
+export interface LiveKeyQuestion {
+  id?: unknown;
+  correctAnswer?: unknown;
+}
+
+export function resolveLiveEvent(
+  event: LiveEvent,
+  keyQuestions: unknown,
+  currentQuestionId: unknown
+): LiveEvent {
+  const key = Array.isArray(keyQuestions)
+    ? (keyQuestions as LiveKeyQuestion[]).filter(
+        (q) => !!q && typeof q === 'object' && typeof q.id === 'string'
+      )
+    : [];
+  const ids = new Set(key.map((q) => q.id as string));
+  if (event.type === 'open' && !ids.has(event.questionId)) {
+    bad('That question is not in this activity.');
+  }
+  if (event.type === 'skip' && event.questionIds.some((id) => !ids.has(id))) {
+    bad('That question is not in this activity.');
+  }
+  if (event.type !== 'reveal') return event;
+  const current =
+    typeof currentQuestionId === 'string'
+      ? key.find((q) => q.id === currentQuestionId)
+      : undefined;
+  const answer = current?.correctAnswer;
+  return {
+    type: 'reveal',
+    revealed: event.revealed,
+    correctAnswer: typeof answer === 'string' ? answer : null,
+  };
 }
 
 export function liveEventPatch(

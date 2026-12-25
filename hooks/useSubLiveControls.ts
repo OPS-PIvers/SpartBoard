@@ -42,8 +42,7 @@ export function useSubLiveControls(
         send({ type: 'open', questionId, playheadSeconds }),
       resume: (playheadSeconds) => send({ type: 'resume', playheadSeconds }),
       showResults: (shown) => send({ type: 'showResults', shown }),
-      revealAnswer: (revealed, correctAnswer = null) =>
-        send({ type: 'reveal', revealed, correctAnswer }),
+      revealAnswer: (revealed) => send({ type: 'reveal', revealed }),
       skip: (questionIds, playheadSeconds) =>
         send({ type: 'skip', questionIds, playheadSeconds }),
       end: (playheadSeconds) => send({ type: 'end', playheadSeconds }),

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   handleControlSubAssignment,
+  handleSubLiveStatus,
   controlPatches,
   type ControlSubAssignmentInput,
 } from './subControlAssignment';
@@ -39,6 +40,8 @@ interface StubState {
   collection?: string;
   updateTime?: unknown;
   commitError?: Error & { code?: number };
+  keyQuestions?: unknown[];
+  runs?: { id: string; data: Record<string, unknown> }[];
 }
 
 interface Written {
@@ -87,7 +90,11 @@ function stubDb(state: StubState = {}) {
     'global_permissions/substitute-sharing': subSharing,
     [`shared_collections/${SHARE}`]: share,
     [`${collection}/${SESSION}`]: session,
+    [`video_activity_sessions/${SESSION}/key/answers`]: state.keyQuestions
+      ? { questions: state.keyQuestions }
+      : null,
   };
+  const queries: unknown[][] = [];
 
   const responseDocs = Object.entries(responses).map(([id, data]) => ({
     ref: { path: `quiz_sessions/${SESSION}/responses/${id}` },
@@ -111,6 +118,24 @@ function stubDb(state: StubState = {}) {
         pagedQuery(path.endsWith('/responses') ? responseDocs : []),
       limit: (n: number) =>
         pagedQuery(path.endsWith('/responses') ? responseDocs : []).limit(n),
+      where: (...clause: unknown[]) => {
+        queries.push([path, ...clause]);
+        const q = {
+          where: (...more: unknown[]) => {
+            queries.push([path, ...more]);
+            return q;
+          },
+          limit: () => q,
+          get: () =>
+            Promise.resolve({
+              docs: (state.runs ?? []).map((r) => ({
+                id: r.id,
+                data: () => r.data,
+              })),
+            }),
+        };
+        return q;
+      },
     }),
     runTransaction: async <T>(
       fn: (tx: {
@@ -142,7 +167,7 @@ function stubDb(state: StubState = {}) {
           : Promise.resolve(),
     }),
   };
-  return { db: db as never, written };
+  return { db: db as never, written, queries };
 }
 
 const deps = { now: () => NOW };
@@ -402,9 +427,13 @@ describe('handleControlSubAssignment — the other three kinds', () => {
 describe('handleControlSubAssignment — a live video activity', () => {
   const liveSession = (over: Record<string, unknown> = {}) =>
     stamped({ sessionMode: 'teacher', status: 'waiting', ...over });
+  const KEY = [
+    { id: 'q1', correctAnswer: 'Light' },
+    { id: 'q2', correctAnswer: 'Chlorophyll' },
+  ];
   const live = (event: unknown, session = liveSession()) =>
     control(
-      { collection: 'video_activity_sessions', session },
+      { collection: 'video_activity_sessions', session, keyQuestions: KEY },
       input({ kind: 'videoActivity', action: 'live', event })
     );
 
@@ -453,6 +482,70 @@ describe('handleControlSubAssignment — a live video activity', () => {
     expect(written[1].data.status).toBe('inactive');
   });
 
+  it('reveals the key answer for the open question, not the caller one', async () => {
+    const { run, written } = live(
+      { type: 'reveal', revealed: true, correctAnswer: 'Wrong on purpose' },
+      liveSession({
+        status: 'active',
+        live: { currentQuestionId: 'q2', questionPhase: 'open' },
+      })
+    );
+
+    await run();
+
+    expect(written[0].data).toMatchObject({
+      'live.answerRevealed': true,
+      'live.revealedAnswer': 'Chlorophyll',
+    });
+  });
+
+  it('reveals no answer when no question is open', async () => {
+    const { run, written } = live(
+      { type: 'reveal', revealed: true, correctAnswer: 'Light' },
+      liveSession({ status: 'active', live: { currentQuestionId: null } })
+    );
+
+    await run();
+
+    expect(written[0].data['live.revealedAnswer']).toBeNull();
+  });
+
+  it('refuses to open or skip a question the key does not have', async () => {
+    await expect(
+      live({ type: 'open', questionId: 'nope', playheadSeconds: 1 }).run()
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    await expect(
+      live({
+        type: 'skip',
+        questionIds: ['q1', 'nope'],
+        playheadSeconds: 1,
+      }).run()
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+
+  it('ends a live run through the live end step from the plain End', async () => {
+    const { run, written } = control(
+      {
+        collection: 'video_activity_sessions',
+        session: liveSession({
+          status: 'active',
+          live: { currentQuestionId: 'q1', playheadSeconds: 33 },
+        }),
+      },
+      input({ kind: 'videoActivity', action: 'end' })
+    );
+
+    expect(await run()).toEqual({ state: 'ended' });
+    expect(written[0].data).toMatchObject({
+      status: 'ended',
+      endedAt: NOW,
+      'live.currentQuestionId': null,
+      'live.questionPhase': 'closed',
+      'live.playheadSeconds': 33,
+    });
+    expect(written[1].data.status).toBe('inactive');
+  });
+
   it('writes nothing for an empty skip', async () => {
     const { run, written } = live({
       type: 'skip',
@@ -494,6 +587,78 @@ describe('handleControlSubAssignment — a live video activity', () => {
     ).rejects.toMatchObject({ code: 'invalid-argument' });
     await expect(
       control({}, input({ action: 'live', event: { type: 'start' } })).run()
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+});
+
+describe('handleSubLiveStatus', () => {
+  const statusInput = {
+    shareId: SHARE,
+    kind: 'videoActivity',
+    action: 'live-status',
+    itemId: 'va-1',
+  };
+  const liveRun = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    data: stamped({
+      sessionMode: 'teacher',
+      status: 'active',
+      activityId: 'va-1',
+      createdAt: NOW - 1000,
+      ...over,
+    }),
+  });
+  const status = (
+    state: StubState,
+    granted: string[] = ['video-activity-live', 'video-activity-live-launch']
+  ) => {
+    const { db, queries } = stubDb(state);
+    const hostHasFeature = (_db: unknown, uid: string, featureId: string) =>
+      Promise.resolve(uid === HOST && granted.includes(featureId));
+    return {
+      queries,
+      run: () =>
+        handleSubLiveStatus(db, SUB, statusInput, {
+          now: () => NOW,
+          hostHasFeature,
+        }),
+    };
+  };
+
+  it('says live launch is on only when the host has both flags', async () => {
+    expect(await status({}).run()).toEqual({
+      liveLaunch: true,
+      openSessionId: null,
+    });
+    expect((await status({}, ['video-activity-live']).run()).liveLaunch).toBe(
+      false
+    );
+  });
+
+  it('finds the newest open live run this sub started from this share', async () => {
+    const { run, queries } = status({
+      runs: [
+        liveRun('old', { createdAt: NOW - 5000 }),
+        liveRun('new'),
+        liveRun('ended', { status: 'ended', createdAt: NOW }),
+        liveRun('self-paced', { sessionMode: 'student', createdAt: NOW }),
+        liveRun('expired', { subMonitorUntil: NOW - 1, createdAt: NOW }),
+        liveRun('other-host', { teacherUid: 'someone', createdAt: NOW }),
+      ],
+    });
+
+    expect((await run()).openSessionId).toBe('new');
+    expect(queries).toEqual([
+      ['video_activity_sessions', 'launchedBy.shareId', '==', SHARE],
+      ['video_activity_sessions', 'activityId', '==', 'va-1'],
+      ['video_activity_sessions', 'subMonitorUids', 'array-contains', SUB.uid],
+    ]);
+  });
+
+  it('refuses another kind', async () => {
+    const { db } = stubDb({});
+    await expect(
+      handleSubLiveStatus(db, SUB, { ...statusInput, kind: 'quiz' })
     ).rejects.toMatchObject({ code: 'invalid-argument' });
   });
 });

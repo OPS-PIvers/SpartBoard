@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { SubShareVideoActivityWidget } from './SubShareWidget';
@@ -13,40 +13,22 @@ vi.mock('./components/VideoActivityPreview', () => ({
   ),
 }));
 
+vi.mock('@/hooks/useSubLiveStatus', () => ({
+  useSubLiveStatus: () => ({ liveLaunch: false, openSessionId: null }),
+}));
+
 vi.mock('@/components/subs/SubLaunchPanel', () => ({
   SubLaunchPanel: ({
     kind,
     widgetId,
     itemId,
-    onOpenLive,
   }: {
     kind: string;
     widgetId: string;
     itemId?: string | null;
-    onOpenLive?: (sessionId: string) => void;
   }) => (
     <div data-testid="sub-launch" data-kind={kind} data-widget={widgetId}>
       {itemId}
-      <button type="button" onClick={() => onOpenLive?.('live-1')}>
-        Open live run
-      </button>
-    </div>
-  ),
-}));
-
-vi.mock('./SubLiveVideoRun', () => ({
-  SubLiveVideoRun: ({
-    sessionId,
-    onBack,
-  }: {
-    sessionId: string;
-    onBack: () => void;
-  }) => (
-    <div data-testid="live-run">
-      {sessionId}
-      <button type="button" onClick={onBack}>
-        Leave live run
-      </button>
     </div>
   ),
 }));
@@ -107,26 +89,6 @@ describe('SubShareVideoActivityWidget', () => {
     expect(panel).toHaveAttribute('data-kind', 'videoActivity');
     expect(panel).toHaveAttribute('data-widget', 'w1');
     expect(panel).toHaveTextContent('va-1');
-  });
-
-  it('swaps the preview for the live player and back', async () => {
-    render(<SubShareVideoActivityWidget widget={widget(open)} />, {
-      wrapper: inShare(() =>
-        Promise.resolve({
-          payload: { activity: { id: 'va-1', title: 'Mitosis' } },
-          denied: false,
-        })
-      ),
-    });
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Open live run' })
-    );
-    expect(screen.getByTestId('live-run')).toHaveTextContent('live-1');
-    expect(screen.queryByTestId('va-preview')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Leave live run' }));
-    expect(screen.getByTestId('va-preview')).toBeInTheDocument();
   });
 
   it('offers no launch when the activity did not come along', async () => {

@@ -44,6 +44,7 @@ import { quizJoinCodeOwner } from './quizJoinCodeOwner';
 import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloudFeature';
 import { CLASS_LIVE_SECRETS, classLive } from './supportStaff/classLive';
+import { hostHasLiveLaunch, liveHostHasFeature } from './subHostFeature';
 import {
   carryQuizSupports,
   savedReadAloudAll,
@@ -60,8 +61,6 @@ const LAUNCHABLE_KINDS = [
 type LaunchKind = (typeof LAUNCHABLE_KINDS)[number];
 
 const MAX_ROSTERS = 20;
-export const VA_LIVE_FEATURE = 'video-activity-live';
-export const VA_LIVE_LAUNCH_FEATURE = 'video-activity-live-launch';
 const STIMULUS_QUOTES_FEATURE = 'quiz-stimulus-quotes';
 const PASSAGE_TOOLS_FEATURE = 'quiz-passage-tools';
 const INPUT_SIGNALS_FEATURE = 'input-signals';
@@ -992,29 +991,6 @@ function randomJoinCode(): string {
     .padEnd(6, '0');
 }
 
-async function verifiedHostEmail(hostUid: string): Promise<string | null> {
-  return (
-    admin
-      .auth()
-      .getUser(hostUid)
-      // An unverified email must never match admins/{email} or a beta list.
-      .then((u) => (u.emailVerified ? (u.email ?? null) : null))
-      .catch(() => null)
-  );
-}
-
-async function liveHostHasFeature(
-  db: admin.firestore.Firestore,
-  hostUid: string,
-  featureId: string
-): Promise<boolean> {
-  const email = await verifiedHostEmail(hostUid);
-  const { isGlobalFeatureGranted } = await import('./featureGrant');
-  return isGlobalFeatureGranted(db, featureId, email, hostUid).catch(
-    () => false
-  );
-}
-
 async function liveHostOrgId(hostUid: string): Promise<string> {
   try {
     const orgId: unknown = (await admin.auth().getUser(hostUid)).customClaims
@@ -1240,13 +1216,16 @@ async function launchVideoActivity(
   if (pacing.live && !(await args.hostHasLiveLaunch())) {
     denied('Live mode is not on for this teacher.');
   }
+  const liveFields = pacing.live
+    ? liveVaSessionFields(session.sessionOptions, now)
+    : null;
 
   const batch = db.batch();
   batch.set(db.doc(`video_activity_sessions/${sessionId}`), {
     ...session,
     ...stamp,
     ...targeting,
-    ...(pacing.live ? liveVaSessionFields(session.sessionOptions, now) : {}),
+    ...(liveFields ?? {}),
     classId: targeting.classIds[0],
     rosterIds: args.pickedRosters,
     id: sessionId,
@@ -1269,7 +1248,13 @@ async function launchVideoActivity(
       ...assignment,
       ...stamp,
       ...targeting,
-      ...(pacing.live ? { sessionMode: 'teacher' } : {}),
+      ...(liveFields
+        ? {
+            sessionMode: 'teacher',
+            sessionSettings: liveFields.settings,
+            sessionOptions: liveFields.sessionOptions,
+          }
+        : {}),
       classId: targeting.classIds[0],
       rosterIds: args.pickedRosters,
       id: sessionId,
@@ -1630,9 +1615,10 @@ export async function handleLaunchSubAssignment(
       sessionId,
       now,
       stamp,
-      hostHasLiveLaunch: async () =>
-        (await deps.hostHasFeature(db, hostUid, VA_LIVE_FEATURE)) &&
-        (await deps.hostHasFeature(db, hostUid, VA_LIVE_LAUNCH_FEATURE)),
+      hostHasLiveLaunch: () =>
+        hostHasLiveLaunch((featureId) =>
+          deps.hostHasFeature(db, hostUid, featureId)
+        ),
     });
   }
 

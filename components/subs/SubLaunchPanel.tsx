@@ -1,7 +1,6 @@
 import { Button } from '@/components/common/Button';
-import React, { useContext, useState } from 'react';
+import React, { useState } from 'react';
 import { Cast, Play } from 'lucide-react';
-import { AuthContext } from '@/context/AuthContextValue';
 import { useSubLaunch } from '@/hooks/useSubLaunch';
 import { useSubControl } from '@/hooks/useSubControl';
 import { useSubLaunchAsTeacherSettings } from '@/hooks/useSubLaunchAsTeacherSettings';
@@ -15,7 +14,13 @@ interface SubLaunchPanelProps {
   widgetId: string;
   itemId: string | null | undefined;
   label: string;
-  onOpenLive?: (sessionId: string) => void;
+  live?: SubLaunchLiveOption;
+}
+
+export interface SubLaunchLiveOption {
+  allowed: boolean;
+  openSessionId: string | null;
+  onOpen: (sessionId: string) => void;
 }
 
 const PAD = 'min(8px, 2cqmin) min(12px, 3cqmin)';
@@ -147,10 +152,9 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
   widgetId,
   itemId,
   label,
-  onOpenLive,
+  live: liveOption,
 }) => {
   const rosters = useSubShareRosters();
-  const auth = useContext(AuthContext);
   const { enabled } = useSubLaunchAsTeacherSettings();
   const { status, result, live, error, launch, reset } = useSubLaunch(
     kind,
@@ -161,10 +165,7 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
 
   if (!enabled || !itemId || rosters.length === 0) return null;
 
-  const canStartLive =
-    !!onOpenLive &&
-    auth?.canAccessFeature('video-activity-live') === true &&
-    auth.canAccessFeature('video-activity-live-launch');
+  const canStartLive = liveOption?.allowed === true;
 
   const start = (rosterIds: string[], pacing: 'self-paced' | 'live') => {
     if (pacing === 'self-paced') {
@@ -172,16 +173,23 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
       return;
     }
     void launch(rosterIds, { live: true }).then((started) => {
-      if (started) onOpenLive?.(started.sessionId);
+      if (started) liveOption?.onOpen(started.sessionId);
     });
   };
 
-  if (status === 'launched' && result && live && onOpenLive) {
+  const openLiveId =
+    status === 'launched' && result && live
+      ? result.sessionId
+      : status === 'idle'
+        ? (liveOption?.openSessionId ?? null)
+        : null;
+
+  if (openLiveId && liveOption) {
     return (
       <div className="text-center" style={{ padding: PAD }}>
         <Button
           type="button"
-          onClick={() => onOpenLive(result.sessionId)}
+          onClick={() => liveOption.onOpen(openLiveId)}
           {...tourAttr('sub-launch.open-live')}
           textCase="sentence"
           size="sm"
@@ -195,7 +203,7 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
           <Cast style={{ width: ICON, height: ICON }} aria-hidden="true" />
           Open live mode
         </Button>
-        <RunControls kind={kind} sessionId={result.sessionId} label={label} />
+        <RunControls kind={kind} sessionId={openLiveId} label={label} />
       </div>
     );
   }

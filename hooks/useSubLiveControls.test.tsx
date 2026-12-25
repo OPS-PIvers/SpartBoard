@@ -49,7 +49,7 @@ describe('useSubLiveControls', () => {
       ],
       [
         expect.objectContaining({
-          event: { type: 'reveal', revealed: true, correctAnswer: 'Light' },
+          event: { type: 'reveal', revealed: true },
         }),
       ],
       [

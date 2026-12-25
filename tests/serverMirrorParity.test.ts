@@ -410,8 +410,18 @@ describe('live video pacing steps', () => {
   ];
 
   it.each(events)('match the board player for $type', (event) => {
-    expect(
-      serverLive.liveEventPatch(serverLive.parseLiveEvent(event), 1000, ops)
-    ).toEqual(clientLive.livePacingPatch(event, 1000, ops));
+    const key = [
+      { id: 'q1', correctAnswer: 'Light' },
+      { id: 'q2', correctAnswer: 'Leaf' },
+      { id: 'q3', correctAnswer: 'Root' },
+    ];
+    const resolved = serverLive.resolveLiveEvent(
+      serverLive.parseLiveEvent(event),
+      key,
+      'q1'
+    );
+    expect(serverLive.liveEventPatch(resolved, 1000, ops)).toEqual(
+      clientLive.livePacingPatch(event, 1000, ops)
+    );
   });
 });
