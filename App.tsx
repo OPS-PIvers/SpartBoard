@@ -32,14 +32,13 @@ import {
 } from './config/professionalLearning';
 import { EmbeddedContinue } from './components/professionalLearning/EmbeddedContinue';
 import { watchFrameReady } from '@/utils/learningFrameReady';
+import { preloadableLazy } from '@/utils/preloadableLazy';
 
 watchFrameReady();
 
-const loadTeacherApp = () =>
-  import('./components/layout/TeacherApp').then((module) => ({
-    default: module.TeacherApp,
-  }));
-const TeacherApp = lazy(loadTeacherApp);
+const { Component: TeacherApp, preload: loadTeacherApp } = preloadableLazy(() =>
+  import('./components/layout/TeacherApp').then((module) => module.TeacherApp)
+);
 const preloadTeacherApp = (isRemote: boolean): void => {
   loadTeacherApp().catch(() => undefined);
   (isRemote
