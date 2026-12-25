@@ -237,7 +237,7 @@ jobs:
       # program would hit an unraised limit and get OOM-killed — see
       # tests/ci.eslintConcurrencyMemory.test.ts.
       - if: matrix.check == 'lint-app'
-        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/3
+        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
       - if: matrix.check != 'lint-app'
         run: pnpm run type-check:all
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
@@ -620,8 +620,7 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     name: Chrome Extension
-    # The playback benchmark normally takes about two minutes; a hung browser shouldn't hold the run.
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -647,22 +646,38 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # Plays the benchmark tours through the built extension and fails when a step change gets slow again (extension/README.md).
-      - name: Install Chromium for the web tour benchmark
-        if: needs.changes.outputs.extension_bench == 'true'
-        run: pnpm exec playwright install --with-deps chromium
+  # Plays the benchmark tours through the built extension and fails when a step change gets slow again (extension/README.md).
+  # Each shard times its own scenarios on its own runner, so no two scenarios share a CPU.
+  extension-bench:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.extension_bench == 'true'
+    runs-on: ubuntu-24.04
+    name: Chrome Extension Benchmark (${{ matrix.shard }}/4)
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --no-shell chromium
 
       - name: Web tour playback budgets
-        if: needs.changes.outputs.extension_bench == 'true'
         working-directory: extension
-        run: node scripts/build.ts --bench && node scripts/bench/run.ts --label=ci --runs=2 --throttle=1 --budget
+        run: node scripts/build.ts --bench && node scripts/bench/run.ts --label=ci-${{ matrix.shard }} --runs=2 --throttle=1 --budget --shard=${{ matrix.shard }}/4
 
       - name: Upload web tour benchmark results
-        if: always() && needs.changes.outputs.extension_bench == 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: web-tour-bench
-          path: extension/scripts/bench/results/ci.json
+          name: web-tour-bench-${{ matrix.shard }}
+          path: extension/scripts/bench/results/ci-${{ matrix.shard }}.json
           if-no-files-found: ignore
           retention-days: 14
 
@@ -684,6 +699,7 @@ jobs:
         widget-grader-gates,
         tour-anchors,
         extension,
+        extension-bench,
       ]
     runs-on: ubuntu-24.04
     if: always()
