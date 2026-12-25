@@ -22,6 +22,7 @@ import {
   type FolderPanelMode,
 } from './LibraryFolderPanelContext';
 import { LibraryRowWidthContext } from './LibraryRowWidthContext';
+import { LibraryBulkSlotContext } from './LibraryBulkSlotContext';
 import { SegmentedTabs } from '@/components/common/sessionViews/SegmentedTabs';
 import { TOOLS } from '@/config/tools';
 import { LIBRARY_HEADER_ACCENTS } from './libraryAccents';
@@ -208,6 +209,7 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
     onTabChange(firstVisibleTab);
   }
 
+  const [bulkSlot, setBulkSlot] = useState<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLElement>(null);
   const [rootWidth, setRootWidth] = useState<number | null>(null);
   const [rootHeight, setRootHeight] = useState<number | null>(null);
@@ -320,7 +322,7 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
         primaryAction != null ||
         (secondaryActions != null && secondaryActions.length > 0)) && (
         <div
-          className={`flex items-center justify-between shrink-0 ${pageTitle ? 'bg-white' : accent ? '' : 'bg-brand-blue-primary'}`}
+          className={`relative flex items-center justify-between shrink-0 [&:has(>[data-bulk-slot]>*)>:not([data-bulk-slot])]:invisible ${pageTitle ? 'bg-white' : accent ? '' : 'bg-brand-blue-primary'}`}
           style={{
             ...(accent
               ? ({
@@ -484,6 +486,16 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                 ))}
             </div>
           )}
+          <div
+            ref={setBulkSlot}
+            data-bulk-slot
+            className="absolute inset-x-0 top-0 z-20 flex min-h-full flex-col justify-center bg-white empty:hidden"
+            style={{
+              paddingLeft: 'min(16px, 3.5cqmin)',
+              paddingRight: clearsConnectionTab ? 40 : 'min(16px, 3.5cqmin)',
+              paddingBlock: 'min(4px, 1cqmin)',
+            }}
+          />
         </div>
       )}
 
@@ -619,7 +631,9 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     includeRows={false}
                   />
                 )}
-                {children}
+                <LibraryBulkSlotContext.Provider value={bulkSlot}>
+                  {children}
+                </LibraryBulkSlotContext.Provider>
               </LibraryFolderViewContext.Provider>
             </LibraryRowWidthContext.Provider>
           </div>

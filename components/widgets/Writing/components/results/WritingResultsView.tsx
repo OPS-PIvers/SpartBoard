@@ -29,6 +29,7 @@ import {
   StudentResultsBulkBar,
   type StudentResultsBulkBarAnchors,
 } from '@/components/widgets/QuizWidget/components/results/StudentResultsBulkBar';
+import { SelectionSwapRow } from '@/components/widgets/QuizWidget/components/results/SelectionSwapRow';
 import type {
   ShowResultsDialogAnchors,
   ShowResultsLevel,
@@ -405,27 +406,30 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
               className="flex flex-col"
               style={{ gap: 'min(6px, 1.5cqmin)' }}
             >
-              {resultsActions && anySelected ? (
-                <StudentResultsBulkBar
-                  responses={bulkResponses}
-                  selection={selection}
-                  actions={resultsActions}
-                  classVisibility="none"
-                  resolveName={(resp) => {
-                    const row = rows.find(
-                      (x) => x.studentUid === resp.studentUid
-                    );
-                    return row ? shownName(row) : 'Student';
-                  }}
-                  addToast={addToast}
-                  anchors={BULK_ANCHORS}
-                  variant="inline"
-                  leading={selectAllBox(false)}
-                  levels={WRITING_RESULTS_LEVELS}
-                  allowProtection={false}
-                />
-              ) : (
-                (graded || resultsActions) && (
+              {(graded || resultsActions) && (
+                <SelectionSwapRow
+                  bar={
+                    resultsActions && anySelected ? (
+                      <StudentResultsBulkBar
+                        responses={bulkResponses}
+                        selection={selection}
+                        actions={resultsActions}
+                        classVisibility="none"
+                        resolveName={(resp) => {
+                          const row = rows.find(
+                            (x) => x.studentUid === resp.studentUid
+                          );
+                          return row ? shownName(row) : 'Student';
+                        }}
+                        addToast={addToast}
+                        anchors={BULK_ANCHORS}
+                        leading={selectAllBox(false)}
+                        levels={WRITING_RESULTS_LEVELS}
+                        allowProtection={false}
+                      />
+                    ) : null
+                  }
+                >
                   <div
                     className="flex flex-wrap items-center"
                     style={{
@@ -451,7 +455,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                       </div>
                     )}
                   </div>
-                )
+                </SelectionSwapRow>
               )}
               {studentRows.map((r, i) => {
                 const can = isGradable(r);

@@ -1086,26 +1086,28 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
             )}
           </div>
         )}
-        {header}
-        {selecting && shownSelected.length > 0 && (
-          <div className="mb-2">
-            <BulkActionBar
-              count={shownSelected.length}
-              onClear={selection.clear}
-              busy={working}
-              actions={[
-                {
-                  id: 'move',
-                  label: 'Move',
-                  icon: FolderInput,
-                  onClick: () =>
-                    setMoving({ kind: 'items', ids: shownSelected }),
-                  anchor: tourAttr('admin.district-library.bulk-move'),
-                },
-              ]}
-            />
-          </div>
-        )}
+        <div className="relative">
+          {header}
+          {selecting && shownSelected.length > 0 && (
+            <div className="absolute inset-x-0 top-0 z-10 bg-white">
+              <BulkActionBar
+                count={shownSelected.length}
+                onClear={selection.clear}
+                busy={working}
+                actions={[
+                  {
+                    id: 'move',
+                    label: 'Move',
+                    icon: FolderInput,
+                    onClick: () =>
+                      setMoving({ kind: 'items', ids: shownSelected }),
+                    anchor: tourAttr('admin.district-library.bulk-move'),
+                  },
+                ]}
+              />
+            </div>
+          )}
+        </div>
         {body}
       </div>
       {moving && (

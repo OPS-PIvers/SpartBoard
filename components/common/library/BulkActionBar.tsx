@@ -1,9 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { FolderInput, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { LibraryFolder } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { FolderPickerPopover } from './FolderPickerPopover';
+import { LibraryBulkSlotContext } from './LibraryBulkSlotContext';
 
 export interface BulkAction {
   id: string;
@@ -43,10 +45,13 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
 }) => {
   const [showFolderPicker, setShowFolderPicker] = useState(false);
   const moveButtonRef = useRef<HTMLButtonElement>(null);
+  const slot = useContext(LibraryBulkSlotContext);
 
   if (count === 0) return null;
 
-  return (
+  const collapsible = slot ? '@max-[560px]:hidden' : undefined;
+
+  const bar = (
     <div
       {...anchors?.bar}
       role="region"
@@ -56,6 +61,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
         gap: 'min(8px, 2cqmin)',
         paddingInline: 'min(12px, 3cqmin)',
         paddingBlock: 'min(8px, 2cqmin)',
+        ...(slot ? {} : { marginBottom: 'min(12px, 3cqmin)' }),
       }}
     >
       <span
@@ -83,6 +89,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                 if (!disabled) void action.onClick();
               }}
               disabled={disabled}
+              aria-label={action.label}
+              title={action.label}
               {...(action.anchor ?? tourAttr('library-shell.bulk-action'))}
               className={`inline-flex items-center rounded-lg bg-white font-bold uppercase tracking-wider shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 action.destructive
@@ -105,7 +113,9 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                   }}
                 />
               )}
-              {action.label}
+              <span className={Icon ? collapsible : undefined}>
+                {action.label}
+              </span>
             </button>
           );
         })}
@@ -128,6 +138,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                   'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
               aria-haspopup="dialog"
+              aria-label="Move"
+              title="Move"
               {...tourAttr('library-shell.bulk-move')}
               aria-expanded={showFolderPicker}
             >
@@ -137,7 +149,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                   height: 'min(14px, 3.5cqmin)',
                 }}
               />
-              Move
+              <span className={collapsible}>Move</span>
             </button>
             {showFolderPicker && (
               <FolderPickerPopover
@@ -163,6 +175,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               if (!busy) await onDelete();
             }}
             disabled={busy}
+            aria-label="Delete"
+            title="Delete"
             {...tourAttr('library-shell.bulk-delete')}
             className="inline-flex items-center rounded-lg bg-white font-bold uppercase tracking-wider text-brand-red-dark shadow-xs transition-colors hover:bg-brand-red-lighter/30 disabled:cursor-not-allowed disabled:opacity-50"
             style={{
@@ -179,7 +193,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                 height: 'min(14px, 3.5cqmin)',
               }}
             />
-            Delete
+            <span className={collapsible}>Delete</span>
           </button>
         )}
 
@@ -204,9 +218,11 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               height: 'min(14px, 3.5cqmin)',
             }}
           />
-          Clear
+          <span className={collapsible}>Clear</span>
         </button>
       </div>
     </div>
   );
+
+  return slot ? createPortal(bar, slot) : bar;
 };

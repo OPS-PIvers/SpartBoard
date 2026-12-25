@@ -484,6 +484,8 @@ import { Spinner } from '@/components/common/Spinner';
 import { staysPastClose } from '@/utils/quizTeacherSubmit';
 import { closeWithPass } from '@/utils/periodAccess';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
+import { createPortal } from 'react-dom';
+import { MathAnswerPlaceholder } from '@/components/student/keyboards/MathAnswerPlaceholder';
 
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
 const OUTBOX_RESEND_GRACE_MS = 5 * 60_000;
@@ -3042,6 +3044,10 @@ export const ActiveQuiz: React.FC<{
       ? wordLimitStatus(countWords(liveAnswer ?? ''), currentQuestion)
       : null;
   const wordLimitBlocked = writtenLimit?.blocked === true;
+  const writtenLimitEnforced =
+    writtenLimit !== null &&
+    currentQuestion?.enforceWordLimit === true &&
+    Boolean(currentQuestion.minWords ?? currentQuestion.maxWords);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   overLimitRevisitRef.current = submitted && wordLimitBlocked;
   const lastBlankRef = useRef<{ qid: string; index: number } | null>(null);
@@ -5120,7 +5126,11 @@ export const ActiveQuiz: React.FC<{
                           }}
                         />
                       ) : mathKeyboardOn ? (
-                        <React.Suspense fallback={null}>
+                        <React.Suspense
+                          fallback={
+                            <MathAnswerPlaceholder className={fibInputCls} />
+                          }
+                        >
                           <MathAnswerField
                             key={mathSeedKey}
                             value={liveAnswer ?? ''}
@@ -5497,15 +5507,11 @@ export const ActiveQuiz: React.FC<{
                                   </>
                                 )}
                               </Button>
-                              {writtenLimit?.message &&
+                              {writtenLimitEnforced &&
                                 currentIndex >= effectiveTotalQuestions - 1 && (
-                                  <p
-                                    id="word-limit-status"
-                                    role="status"
-                                    className="text-sm font-semibold text-brand-red-primary"
-                                  >
-                                    {writtenLimit.message}
-                                  </p>
+                                  <WordLimitLine
+                                    message={writtenLimit?.message}
+                                  />
                                 )}
                             </>
                           )
@@ -5539,14 +5545,8 @@ export const ActiveQuiz: React.FC<{
                                 t('quizStudent.nav.submitResponse')
                               )}
                             </Button>
-                            {writtenLimit?.message && (
-                              <p
-                                id="word-limit-status"
-                                role="status"
-                                className="text-sm font-semibold text-brand-red-primary"
-                              >
-                                {writtenLimit.message}
-                              </p>
+                            {writtenLimitEnforced && (
+                              <WordLimitLine message={writtenLimit?.message} />
                             )}
                           </>
                         ) : (
@@ -5816,14 +5816,28 @@ const StructuredQuestionInput: React.FC<{
   );
 };
 
-const SaveErrorBanner: React.FC<{ message: string }> = ({ message }) => (
-  <div
-    role="alert"
-    className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2"
+const SaveErrorBanner: React.FC<{ message: string }> = ({ message }) =>
+  createPortal(
+    <div
+      role="alert"
+      className="fixed inset-x-3 top-3 z-toast mx-auto max-w-xl p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2 shadow-lg"
+    >
+      <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+      <span>{message}</span>
+    </div>,
+    document.body
+  );
+
+const WordLimitLine: React.FC<{ message: string | null | undefined }> = ({
+  message,
+}) => (
+  <p
+    id="word-limit-status"
+    role="status"
+    className="min-h-5 text-sm font-semibold text-brand-red-primary"
   >
-    <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
-    <span>{message}</span>
-  </div>
+    {message}
+  </p>
 );
 
 const WrittenSubmittedCard: React.FC<{

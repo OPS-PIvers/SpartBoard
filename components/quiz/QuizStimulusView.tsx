@@ -307,7 +307,7 @@ const ImageStimulus: React.FC<InnerProps> = ({
         ref={scrollerRef}
         {...{ [LINE_READER_TARGET_ATTR]: '' }}
         data-testid="image-stimulus-viewport"
-        className={`overflow-auto ${fill ? 'flex flex-1 min-h-0 [scrollbar-gutter:stable]' : ''} ${capCls}`}
+        className={`overflow-auto ${fill ? 'flex flex-1 min-h-0 [scrollbar-gutter:stable]' : ''} ${!natural && !fill && !cqScaled ? 'min-h-40' : ''} ${capCls}`}
         style={{
           touchAction: 'pan-x pan-y',
           ...(cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined),
