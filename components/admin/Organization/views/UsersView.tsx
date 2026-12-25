@@ -1177,7 +1177,9 @@ const InviteModal: React.FC<{
   ) => void;
 }> = ({ isOpen, onClose, roles, buildings, onInvite }) => {
   const [raw, setRaw] = useState('');
-  const [role, setRole] = useState(roles[0]?.id ?? 'teacher');
+  const [role, setRole] = useState(
+    roles.find((r) => r.id === 'teacher')?.id ?? roles[0]?.id ?? 'teacher'
+  );
   const [bids, setBids] = useState<string[]>([]);
   const [message, setMessage] = useState('');
 

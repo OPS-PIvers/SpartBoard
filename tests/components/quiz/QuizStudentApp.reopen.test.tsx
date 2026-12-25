@@ -63,6 +63,7 @@ vi.mock('@/components/quiz/recording/activeTake', () => ({
     callOrder.push('commit');
     return Promise.resolve();
   }),
+  lastCutoffLeftTakeUnsaved: () => false,
 }));
 
 vi.mock('@/hooks/useTabAwayTracker', () => ({

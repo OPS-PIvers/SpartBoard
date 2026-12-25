@@ -59,6 +59,7 @@ interface PageEditorOverlayProps {
   title: string;
   activeNotebookId: string;
   pageUrls: string[];
+  pageKey: string;
   cachedSvg: string | null;
   currentPage: number;
   sections?: NotebookSection[];
@@ -85,6 +86,7 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
   title,
   activeNotebookId,
   pageUrls,
+  pageKey,
   cachedSvg,
   currentPage,
   sections,
@@ -124,9 +126,10 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
   const editorApiRef = useRef<PageEditorImperativeApi | null>(null);
   const zoom = useNotebookZoom(`${activeNotebookId}:${currentPage}`);
 
-  const [prevPage, setPrevPage] = useState(currentPage);
-  if (currentPage !== prevPage) {
-    setPrevPage(currentPage);
+  const editorKey = `${activeNotebookId}:${currentPage}:${pageKey}`;
+  const [prevEditorKey, setPrevEditorKey] = useState(editorKey);
+  if (editorKey !== prevEditorKey) {
+    setPrevEditorKey(editorKey);
     setFetchedSvg(null);
     setError(null);
     setJumpMenuOpen(false);
@@ -370,7 +373,10 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
         </div>
       }
       content={
-        <div className="relative flex-1 h-full w-full bg-slate-100">
+        <div
+          inert={pageOpBusy}
+          className="relative flex-1 h-full w-full bg-slate-100"
+        >
           {error ? (
             <div
               className="h-full w-full flex flex-col items-center justify-center text-center text-slate-600"
@@ -407,7 +413,7 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
           ) : (
             <>
               <PageEditor
-                key={`${activeNotebookId}:${currentPage}`}
+                key={editorKey}
                 zoom={zoom}
                 svg={svgToEdit}
                 tool={tool}

@@ -67,7 +67,8 @@ export function sessionNeedsMic(
 export function buildWhiteboardTakeArtifacts(
   take: WhiteboardTake,
   storagePathFor: (artifactId: string, mimeType: string) => string,
-  newId: () => string = () => crypto.randomUUID()
+  newId: (part: 'audio' | 'picture' | 'log') => string = (part) =>
+    take.takeId ? `${take.takeId}-${part}` : crypto.randomUUID()
 ): { artifact: ResponseArtifact; blob: Blob }[] {
   const make = (
     blob: Blob,
@@ -75,7 +76,7 @@ export function buildWhiteboardTakeArtifacts(
     durationMs: number,
     part?: 'picture' | 'log'
   ) => {
-    const id = newId();
+    const id = newId(part ?? 'audio');
     const artifact: ResponseArtifact = {
       id,
       slot: 'primary',

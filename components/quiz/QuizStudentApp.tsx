@@ -267,7 +267,10 @@ import {
   defaultTakeRecoveryStore,
   takeRecoveryKey,
 } from '@/utils/takeRecoveryStore';
-import { commitActiveTake } from './recording/activeTake';
+import {
+  commitActiveTake,
+  lastCutoffLeftTakeUnsaved,
+} from './recording/activeTake';
 import {
   selectPlaybackTake,
   selectWhiteboardTake,
@@ -1113,7 +1116,12 @@ const QuizJoinFlow: React.FC<{
       const sessionId = session?.id;
       const responseKey = myResponse?._responseKey;
       if (sessionId && responseKey) clearQuizDrafts(sessionId, responseKey);
-      if (sessionId && responseKey && session?.mediaResponseEnabled === true) {
+      if (
+        sessionId &&
+        responseKey &&
+        session?.mediaResponseEnabled === true &&
+        !lastCutoffLeftTakeUnsaved()
+      ) {
         void defaultTakeRecoveryStore()
           .removeForResponse(sessionId, responseKey)
           .catch(() => undefined);
@@ -1297,15 +1305,28 @@ const QuizJoinFlow: React.FC<{
     []
   );
 
+  const claimedUploadsRef = useRef(new Set<string>());
+  const claimFirstUpload = useCallback((artifactId: string): boolean => {
+    if (claimedUploadsRef.current.has(artifactId)) return false;
+    claimedUploadsRef.current.add(artifactId);
+    return true;
+  }, []);
+
   const handleCommitRecording = useCallback(
-    async (questionId: string, take: AudioTake, locale?: string) => {
+    async (
+      questionId: string,
+      take: AudioTake,
+      locale: string | undefined,
+      onSaved: () => void
+    ) => {
       if (isViewOnly) return;
       const sessionId = session?.id;
       const studentUid = authedUid;
       const responseKey = myResponse?._responseKey;
-      if (!sessionId || !studentUid || !responseKey) return;
+      if (!sessionId || !studentUid || !responseKey)
+        throw new Error('The quiz has not loaded yet');
 
-      const artifactId = crypto.randomUUID();
+      const artifactId = take.takeId ?? crypto.randomUUID();
       const artifact: ResponseArtifact = {
         id: artifactId,
         slot: 'primary',
@@ -1329,12 +1350,14 @@ const QuizJoinFlow: React.FC<{
         micState: take.micState,
         ...(locale ? { locale } : {}),
       });
-      if (takeIndex === null) return;
+      onSaved();
+      if (takeIndex === null || !claimFirstUpload(artifactId)) return;
 
       await runRecordingUpload(questionId, artifact, take.blob);
     },
     [
       authedUid,
+      claimFirstUpload,
       commitRecordingTake,
       isViewOnly,
       myResponse?._responseKey,
@@ -1345,12 +1368,18 @@ const QuizJoinFlow: React.FC<{
   );
 
   const handleCommitWhiteboard = useCallback(
-    async (questionId: string, take: WhiteboardTake, locale?: string) => {
+    async (
+      questionId: string,
+      take: WhiteboardTake,
+      locale: string | undefined,
+      onSaved: () => void
+    ) => {
       if (isViewOnly) return;
       const sessionId = session?.id;
       const studentUid = authedUid;
       const responseKey = myResponse?._responseKey;
-      if (!sessionId || !studentUid || !responseKey) return;
+      if (!sessionId || !studentUid || !responseKey)
+        throw new Error('The quiz has not loaded yet');
 
       const parts = buildWhiteboardTakeArtifacts(take, (artifactId, mimeType) =>
         buildQuizMediaStoragePath(sessionId, responseKey, artifactId, mimeType)
@@ -1362,7 +1391,8 @@ const QuizJoinFlow: React.FC<{
         noticeAckedAt: noticeAckedAt ?? undefined,
         ...(locale ? { locale } : {}),
       });
-      if (takeIndex === null) return;
+      onSaved();
+      if (takeIndex === null || !claimFirstUpload(parts[0].artifact.id)) return;
 
       const results = await Promise.allSettled(
         parts.map((p) => runRecordingUpload(questionId, p.artifact, p.blob))
@@ -1372,6 +1402,7 @@ const QuizJoinFlow: React.FC<{
     },
     [
       authedUid,
+      claimFirstUpload,
       commitRecordingTake,
       isViewOnly,
       myResponse?._responseKey,
@@ -1973,12 +2004,14 @@ export const ActiveQuiz: React.FC<{
   onCommitRecording: (
     questionId: string,
     take: AudioTake,
-    locale?: string
+    locale: string | undefined,
+    onSaved: () => void
   ) => Promise<void>;
   onCommitWhiteboard?: (
     questionId: string,
     take: WhiteboardTake,
-    locale?: string
+    locale: string | undefined,
+    onSaved: () => void
   ) => Promise<void>;
   onRetryRecordingUpload: (
     questionId: string,
@@ -4626,12 +4659,13 @@ export const ActiveQuiz: React.FC<{
                             noticeAckedAt={noticeAckedAt}
                             onAcknowledgeNotice={onAcknowledgeNotice}
                             noticeRequired={noticeRequired}
-                            onCommit={(take) =>
+                            onCommit={(take, onSaved) =>
                               onCommitWhiteboard
                                 ? onCommitWhiteboard(
                                     currentQuestion.id,
                                     take,
-                                    localizedStrings ? activeLocale : undefined
+                                    localizedStrings ? activeLocale : undefined,
+                                    onSaved
                                   )
                                 : Promise.resolve()
                             }
@@ -4662,11 +4696,12 @@ export const ActiveQuiz: React.FC<{
                         noticeAckedAt={noticeAckedAt}
                         onAcknowledgeNotice={onAcknowledgeNotice}
                         noticeRequired={noticeRequired}
-                        onCommit={(take) =>
+                        onCommit={(take, onSaved) =>
                           onCommitRecording(
                             currentQuestion.id,
                             take,
-                            localizedStrings ? activeLocale : undefined
+                            localizedStrings ? activeLocale : undefined,
+                            onSaved
                           )
                         }
                         onRetryUpload={
