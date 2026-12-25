@@ -1,5 +1,9 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
+import {
+  FieldValue,
+  type DocumentReference,
+  type Firestore,
+} from 'firebase-admin/firestore';
 import { rescoreWritingResponse, WRITING_RESPONSES } from './writingResponses';
 import {
   rubricExamplesByCriterion,
@@ -10,6 +14,7 @@ import type { RescoreRubric } from './rubricRescore.gen';
 type Data = Record<string, unknown>;
 
 const TEXT_MAX = 5_000;
+const LEVELS_MIN = 2;
 const LEVELS_MAX = 6;
 const POINTS_MAX = 1_000;
 const RUBRIC_MAX_BYTES = 200_000;
@@ -102,7 +107,7 @@ function editedCriterion(raw: unknown): EditedCriterion {
     typeof raw.id !== 'string' ||
     !isText(raw.name) ||
     !Array.isArray(raw.levels) ||
-    raw.levels.length === 0 ||
+    raw.levels.length < LEVELS_MIN ||
     raw.levels.length > LEVELS_MAX
   )
     return bad();
@@ -185,6 +190,34 @@ export function editedWritingRubric(
   return rubric;
 }
 
+const PENDING_FIELD = 'rubricRescorePending';
+const PENDING_MAX = 10;
+
+const pointsKey = (r: RescoreRubric): string =>
+  JSON.stringify([
+    r.totalPoints ?? null,
+    r.scale ?? null,
+    r.criteria.map((c) => [c.id, c.levels.map((l) => [l.id, l.points])]),
+  ]);
+
+export function pendingRubricsOf(raw: unknown): RescoreRubric[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map(savedRubricOf)
+    .filter((r): r is RescoreRubric => r !== null)
+    .slice(-PENDING_MAX);
+}
+
+const withRubric = (
+  list: RescoreRubric[],
+  added: RescoreRubric[]
+): RescoreRubric[] => {
+  const out: RescoreRubric[] = [];
+  for (const r of [...list, ...added])
+    if (!out.some((o) => pointsKey(o) === pointsKey(r))) out.push(r);
+  return out.slice(-PENDING_MAX);
+};
+
 export async function editWritingRubric(
   db: Firestore,
   refs: { session: DocumentReference; record: DocumentReference },
@@ -213,12 +246,18 @@ export async function editWritingRubric(
     const edited = editedWritingRubric(raw, saved, now);
     tx.update(refs.session, {
       grading: { ...grading, rubricSnapshot: stripRubricExamples(edited) },
+      rubricRefreshedAt: now,
       updatedAt: now,
     });
     const examples = rubricExamplesByCriterion(edited);
     if (recordSnap.exists && Object.keys(examples).length > 0)
       tx.update(refs.record, { rubricExamples: examples, updatedAt: now });
-    return { before: savedRubric, after: edited };
+    return {
+      before: withRubric(pendingRubricsOf(session[PENDING_FIELD]), [
+        savedRubric,
+      ]),
+      after: edited,
+    };
   });
   const responses = await refs.session.collection(WRITING_RESPONSES).get();
   let scoresFailed = 0;
@@ -238,5 +277,16 @@ export async function editWritingRubric(
     );
     scoresFailed += results.filter((r) => r.status === 'rejected').length;
   }
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(refs.session);
+    if (!snap.exists) return;
+    const pending = pendingRubricsOf(snap.data()?.[PENDING_FIELD]);
+    if (scoresFailed > 0)
+      tx.update(refs.session, {
+        [PENDING_FIELD]: withRubric(pending, before),
+      });
+    else if (pending.length > 0)
+      tx.update(refs.session, { [PENDING_FIELD]: FieldValue.delete() });
+  });
   return { updated: true, rubricSaved: true, scoresFailed };
 }

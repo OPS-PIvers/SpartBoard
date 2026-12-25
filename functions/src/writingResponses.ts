@@ -748,7 +748,7 @@ const isRescoreScore = (s: unknown): s is RescoreScore =>
 
 function rescoredGrade(
   raw: unknown,
-  before: RescoreRubric,
+  before: RescoreRubric[],
   after: RescoreRubric
 ): Data | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -777,7 +777,7 @@ export async function rescoreWritingResponse(
   db: Firestore,
   sid: string,
   studentUid: string,
-  rubrics: { before: RescoreRubric; after: RescoreRubric },
+  rubrics: { before: RescoreRubric[]; after: RescoreRubric },
   now: number
 ): Promise<boolean> {
   const ref = responseRef(db, sid, studentUid);

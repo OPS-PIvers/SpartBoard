@@ -968,7 +968,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               r.grading &&
               rescoreRubricGrades(before, rubric, r.grading).length > 0
           ).length;
-          if (!(await confirmRubricRecalculate(showConfirm, count)))
+          if (!(await confirmRubricRecalculate(showConfirm, count, 'quiz')))
             throw new RubricSaveCancelled();
         }
         await saveRubricThenRescore(

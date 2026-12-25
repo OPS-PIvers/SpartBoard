@@ -567,7 +567,12 @@ export async function handleUpdateWritingSession(
     .doc(caller.uid)
     .collection(WRITING_RECORDS)
     .doc(sid);
-  if (d.rubric !== undefined)
+  if (d.rubric !== undefined) {
+    if (Object.keys(d).some((k) => k !== 'sessionId' && k !== 'rubric'))
+      throw new HttpsError(
+        'invalid-argument',
+        'A rubric edit is sent on its own.'
+      );
     return editWritingRubric(
       db,
       { session: ref, record: recordRef },
@@ -575,6 +580,7 @@ export async function handleUpdateWritingSession(
       d.rubric,
       now
     );
+  }
   return db.runTransaction(async (tx) => {
     const [snap, recordSnap] = await Promise.all([
       tx.get(ref),

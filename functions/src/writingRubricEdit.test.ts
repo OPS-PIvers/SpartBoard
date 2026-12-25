@@ -154,4 +154,115 @@ describe('updateWritingSessionV1 rubric edit', () => {
     expect(store.get(`${RESPONSE}/drafts/2`).grade).toEqual(grade('2'));
     expect(store.get(RESPONSE).grade).toEqual(grade('2'));
   });
+
+  it('converts totals and updates the max when total points and the scale change', async () => {
+    await edit({ ...rubric(3), totalPoints: 10 });
+    expect(store.get(`${RESPONSE}/drafts/2`).grade).toMatchObject({
+      pointsAwarded: 8,
+      maxPoints: 10,
+    });
+    expect(store.get(`${RESPONSE}/drafts/2`).feedback.pointsAwarded).toBe(8);
+    expect(store.get(RESPONSE).grade).toMatchObject({
+      pointsAwarded: 8,
+      maxPoints: 10,
+    });
+  });
+
+  it('follows a percent scale', async () => {
+    await edit({ ...rubric(3), scale: [0, 20, 40, 60, 90, 100] });
+    expect(store.get(`${RESPONSE}/drafts/2`).grade).toMatchObject({
+      pointsAwarded: 4.5,
+      maxPoints: 5,
+    });
+  });
+
+  it('refreshes the grade on shown results', async () => {
+    store.set(RESPONSE, {
+      ...store.get(RESPONSE),
+      resultsOverride: {
+        mode: 'shown',
+        visibility: 'score-only',
+        grade: grade('2'),
+      },
+    });
+    await edit(rubric(4));
+    expect(store.get(RESPONSE).resultsOverride).toMatchObject({
+      mode: 'shown',
+      visibility: 'score-only',
+      grade: { pointsAwarded: 5, maxPoints: 6 },
+    });
+  });
+
+  it('marks the session for the gradebook', async () => {
+    await edit(rubric(4));
+    expect(store.get(SESSION).rubricRefreshedAt).toBe(50);
+  });
+
+  it('counts failed students and retries them from the kept rubric on the next save', async () => {
+    const SECOND = `${SESSION}/responses/u2`;
+    store.set(SECOND, { latestDraftId: '1' });
+    store.set(`${SECOND}/drafts/1`, {
+      number: 1,
+      feedback: {
+        pointsAwarded: 4,
+        rubricScores: scores,
+        gradedBy: 't1',
+        gradedAt: 9,
+      },
+      grade: grade('1'),
+    });
+    const real = db.runTransaction.bind(db);
+    const spy = vi
+      .spyOn(db, 'runTransaction')
+      .mockImplementationOnce(real)
+      .mockImplementationOnce(real)
+      .mockImplementationOnce(() => Promise.reject(new Error('busy')));
+    await expect(edit(rubric(4))).resolves.toMatchObject({ scoresFailed: 1 });
+    spy.mockRestore();
+    expect(store.get(`${SECOND}/drafts/1`).grade.pointsAwarded).toBe(4);
+    expect(store.get(SESSION).rubricRescorePending).toHaveLength(1);
+    await expect(edit(rubric(4))).resolves.toMatchObject({ scoresFailed: 0 });
+    expect(store.get(`${SECOND}/drafts/1`).grade).toMatchObject({
+      pointsAwarded: 5,
+      maxPoints: 6,
+    });
+    expect(store.get(`${RESPONSE}/drafts/2`).grade.pointsAwarded).toBe(5);
+    expect(store.get(SESSION).rubricRescorePending).toBeUndefined();
+  });
+
+  it('refuses out-of-bounds rubrics', async () => {
+    const withLevels = (levels: unknown[]): unknown => {
+      const next = rubric(3);
+      return {
+        ...next,
+        criteria: [{ ...next.criteria[0], levels }, next.criteria[1]],
+      };
+    };
+    const tooMany = Array.from({ length: 7 }, (_, i) => level(`x${i}`, i));
+    for (const bad of [
+      withLevels([level('l1', 1), level('l2', 1001)]),
+      withLevels(tooMany),
+      withLevels([level('l1', 1), level('l1', 2)]),
+      withLevels([level('l1', 1)]),
+    ])
+      await expect(edit(bad)).rejects.toThrow('rubric is invalid.');
+    const huge: any = rubric(3);
+    huge.criteria[0].guide = {
+      examples: Array.from({ length: 50 }, () => 'x'.repeat(5_000)),
+    };
+    await expect(edit(huge)).rejects.toThrow('rubric is too long.');
+    expect(store.get(SESSION).grading.rubricSnapshot).toEqual(rubric(3));
+  });
+
+  it('refuses a rubric edit sent with other changes', async () => {
+    await expect(
+      handleUpdateWritingSession(
+        db,
+        teacher,
+        { sessionId: 'S1', rubric: rubric(4), end: true },
+        50
+      )
+    ).rejects.toThrow('A rubric edit is sent on its own.');
+    expect(store.get(SESSION).status).toBe('active');
+  });
 });

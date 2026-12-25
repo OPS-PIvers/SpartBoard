@@ -170,7 +170,8 @@ export const WritingResults: React.FC<{
           rubricConversionChanged(rubricBefore, rubric) &&
           !(await confirmRubricRecalculate(
             showConfirm,
-            writingRescoreCount(rubricBefore, rubric, drafts.byStudent)
+            writingRescoreCount(rubricBefore, rubric, drafts.byStudent),
+            'writing'
           ))
         )
           throw new RubricSaveCancelled();
