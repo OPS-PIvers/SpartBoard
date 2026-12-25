@@ -758,6 +758,7 @@ Status: accepted. 833 entries.
 
 - **org-user-delete-retry**: Last: leaving it until the end keeps a retry after a partial failure able to find and authorize its target.
 - **org-user-delete-retry**: Every step above is idempotent, so the honest move is to keep the member doc — it is the retry anchor — and fail loudly. Swallowing this would report a deleted account that can still sign in, which is the bug this function exists to fix.
+- **org-user-delete-storage**: A failed Storage delete stops before the admin doc, Auth account and member doc go, so Delete can be run again. Carrying on would report files as deleted while they remain, with nothing left to retry from.
 - **org-user-delete-self**: An admin deleting themselves would strip their own super_admin mirror mid-operation and could leave the org with no one able to administer it.
 - **org-user-delete-global**: Listed first: `/users/{uid}` is global, so deleting on one org's behalf would destroy the other org's boards, quizzes and rosters too.
 - **delete-caller-authz**: Fails closed. Mirrors `isMemberSuperAdmin()` in firestore.rules: the member doc is read from the OPERATOR org by fixed path, never the target org, because a `super_admin` roleId in any other org grants nothing server-side. An `/admins/{email}` doc is deliberately not a source — `organizationMembersSync` mirrors building_admins into it too.

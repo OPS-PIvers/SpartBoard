@@ -146,6 +146,7 @@ export interface ClassRosterMeta {
   classlinkSubject?: string;
   classlinkOrgId?: string;
   classlinkSyncedAt?: number;
+  contentRev?: string;
   classlinkPeriods?: string[];
   classlinkSyncSummary?: RosterSyncCounts;
   classlinkSyncBlocked?: {
@@ -8119,10 +8120,12 @@ export type GlobalFeature =
   | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
   | 'widget-links'
+  | 'page-frame'
   | 'prompt-live-italic'
   | 'excluded-student-count'
   | 'schoology-unopened-scores'
-  | 'quiz-skip-students';
+  | 'quiz-skip-students'
+  | 'starter-board';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';

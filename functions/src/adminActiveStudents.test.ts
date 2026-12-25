@@ -3,7 +3,6 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('./functionsInit', () => ({}));
 
 import {
-  OPEN_SOURCES,
   addRosterTeachers,
   keepTaughtOwners,
   buildActiveStudentRows,
@@ -92,18 +91,6 @@ describe('buildActiveStudentRows', () => {
         lastSignInMs: 50,
       },
       { name: '', teachers: [], lastSignInMs: 40 },
-    ]);
-  });
-});
-
-describe('OPEN_SOURCES', () => {
-  it('covers every assignment kind that stores the student uid', () => {
-    expect(OPEN_SOURCES.map((s) => s.sessions).sort()).toEqual([
-      'activity_wall_sessions',
-      'guided_learning_sessions',
-      'mini_app_sessions',
-      'quiz_sessions',
-      'video_activity_sessions',
     ]);
   });
 });

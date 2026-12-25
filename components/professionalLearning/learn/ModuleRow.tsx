@@ -1,6 +1,8 @@
 import React from 'react';
 import { Route } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { PageList } from '@/components/common/PageFrame';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import {
   LEARNER_STATE_LABELS,
   hoursText,
@@ -37,6 +39,7 @@ export const ModuleRow: React.FC<Props> = ({
   meta,
   onOpen,
 }) => {
+  const framed = usePageFrame();
   const facts = path
     ? ['Path', ...(module.hours > 0 ? [hoursText(module.hours)] : [])]
     : [hoursText(module.hours)];
@@ -45,7 +48,7 @@ export const ModuleRow: React.FC<Props> = ({
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 [-webkit-tap-highlight-color:transparent]"
+        className={`flex w-full items-center gap-3 py-3 text-left [-webkit-tap-highlight-color:transparent] ${framed ? 'px-3 hover:bg-slate-100' : 'px-4 hover:bg-slate-50'}`}
         {...(path
           ? tourFieldAttr('learning.path-open', 'learning', module.id)
           : tourFieldAttr('learning.module-open', 'learning', module.id))}
@@ -63,7 +66,13 @@ export const ModuleRow: React.FC<Props> = ({
             {[...facts, ...(meta ?? [])].join(' · ')}
           </span>
         </span>
-        <StateBadge state={state} />
+        {framed && state !== 'overdue' ? (
+          <span className="shrink-0 text-sm text-slate-600">
+            {LEARNER_STATE_LABELS[state]}
+          </span>
+        ) : (
+          <StateBadge state={state} />
+        )}
       </button>
     </li>
   );
@@ -71,11 +80,14 @@ export const ModuleRow: React.FC<Props> = ({
 
 export const ModuleList: React.FC<{ children: React.ReactNode }> = ({
   children,
-}) => (
-  <ul className="flex flex-col divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
-    {children}
-  </ul>
-);
+}) =>
+  usePageFrame() ? (
+    <PageList>{children}</PageList>
+  ) : (
+    <ul className="flex flex-col divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+      {children}
+    </ul>
+  );
 
 export const EmptyState: React.FC<{ title: string; line: string }> = ({
   title,

@@ -16,10 +16,11 @@ export const ToastContainer: React.FC = () => {
     <div
       data-settings-exclude
       data-toast-stack=""
-      className="fixed z-toast flex w-[min(26rem,calc(100vw-3rem))] flex-col items-end gap-3 pointer-events-none"
+      className="fixed z-toast flex w-[min(26rem,calc(100vw-3rem-var(--toast-inset-right,0px)))] flex-col items-end gap-3 pointer-events-none"
       style={{
         top: 'calc(1.5rem + env(safe-area-inset-top, 0px))',
-        right: 'calc(1.5rem + env(safe-area-inset-right, 0px))',
+        right:
+          'calc(1.5rem + env(safe-area-inset-right, 0px) + var(--toast-inset-right, 0px))',
       }}
     >
       <div

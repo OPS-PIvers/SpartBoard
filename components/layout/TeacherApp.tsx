@@ -26,6 +26,11 @@ const FirstRunSetup = lazy(() =>
     default: module.FirstRunSetup,
   }))
 );
+const StarterBoardGate = lazy(() =>
+  import('@/components/gettingStarted/StarterBoardGate').then((module) => ({
+    default: module.StarterBoardGate,
+  }))
+);
 const MobileRemoteApp = lazy(() =>
   import('@/components/remote/MobileRemoteView').then((module) => ({
     default: module.MobileRemoteView,
@@ -83,6 +88,10 @@ const StudentSupportsRouteHost = lazy(() =>
 );
 
 const FullPageLoader = () => <PageLoader />;
+
+const OverBoardLoader = () => (
+  <PageLoader className="fixed inset-0 z-modal bg-slate-50" />
+);
 
 function subscribePathname(onChange: () => void): () => void {
   window.addEventListener('popstate', onChange);
@@ -206,42 +215,43 @@ const AppContent: React.FC = () => {
       <SchoologyLinkNudge />
       {pathname === '/' && (
         <Suspense fallback={null}>
+          <StarterBoardGate />
           <GettingStartedWelcome />
         </Suspense>
       )}
       {isPlcRoute && plcParsed && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <PlcRouteHost parsed={plcParsed} />
         </Suspense>
       )}
       {gradebookParsed && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <GradebookRouteHost parsed={gradebookParsed} />
         </Suspense>
       )}
       {pathname === '/library' && canAccessFeature('library-page') && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <LibraryRouteHost />
         </Suspense>
       )}
       {pathname === '/analysis' && canAccessFeature('analysis') && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <AnalysisRouteHost />
         </Suspense>
       )}
       {pathname === '/caseload' && canAccessFeature('support-staff') && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <CaseloadRouteHost />
         </Suspense>
       )}
       {pathname === '/student-supports' &&
         canAccessFeature('support-staff') && (
-          <Suspense fallback={<FullPageLoader />}>
+          <Suspense fallback={<OverBoardLoader />}>
             <StudentSupportsRouteHost />
           </Suspense>
         )}
       {isGettingStartedRoute(pathname) && (
-        <Suspense fallback={<FullPageLoader />}>
+        <Suspense fallback={<OverBoardLoader />}>
           <GettingStartedPage />
         </Suspense>
       )}
@@ -254,7 +264,7 @@ export const TeacherApp: React.FC<{ isRemote: boolean }> = ({ isRemote }) => (
     <SavedWidgetsProvider>
       <DashboardProvider>
         {isRemote ? (
-          <Suspense fallback={<FullPageLoader />}>
+          <Suspense fallback={<OverBoardLoader />}>
             <MobileRemoteApp />
           </Suspense>
         ) : (

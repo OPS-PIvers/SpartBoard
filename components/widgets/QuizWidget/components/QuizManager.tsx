@@ -187,15 +187,17 @@ import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { quizNeedsManualGrading } from '@/utils/quizScoreOnSubmit';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import { QuizAssignedTab } from './QuizAssignedTab';
+import { openAssignedPage } from '@/components/common/library/assigned/assignedPlace';
 import { useQuizFolderShare } from './quizFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
-import { libraryLinkText } from '@/components/common/library/assigned';
+import { homeLine } from '@/components/common/library/assigned/assignedHomeModel';
 import { quizExportAction } from '../useQuizExport';
 import {
   deriveAssignedStatus,
   quizAssignedInput,
 } from '@/utils/assignedStatus';
+import { QuizLibraryLoading } from './QuizLibraryLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 interface QuizAssignOptions {
@@ -1227,13 +1229,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       }),
       linkNow
     );
-    const allClosed = status.classes.every((c) => c.status === 'closed');
     return {
-      label: libraryLinkText(status, linkNow),
-      open: () =>
-        void (allClosed
-          ? (onArchiveResults ?? noop)(a)
-          : (onArchiveMonitor ?? noop)(a)),
+      label: homeLine(status, linkNow).text,
+      open: () => {
+        openAssignedPage('quiz', a.id);
+        onTabChange?.('active');
+      },
     };
   };
 
@@ -2624,26 +2625,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       folderView={libraryLoading ? undefined : libraryView.folderView}
       folderViewMode={libraryView.state.viewMode}
     >
-      {libraryLoading && (
-        <div
-          className="flex flex-col items-center justify-center h-full text-brand-blue-primary"
-          style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-          />
-          <span
-            className="font-medium"
-            style={{
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Loading quizzes…
-          </span>
-        </div>
-      )}
+      {libraryLoading && <QuizLibraryLoading />}
       {managerTab === 'library' && !libraryLoading && (
         <LibraryTabContent
           tourWidgetType={variant}

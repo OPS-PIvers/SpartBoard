@@ -84,6 +84,8 @@ import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { Spinner } from '@/components/common/Spinner';
 
 interface NotesBodyProps {
@@ -142,6 +144,7 @@ const NotesBodyInner: React.FC<
   actionItemsHeading = null,
   recorder,
 }) => {
+  const framed = usePageFrame();
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
@@ -676,6 +679,9 @@ const NotesBodyInner: React.FC<
       doc,
     })),
   ].sort((a, b) => b.at - a.at);
+
+  if (loading && framed)
+    return <PageSkeleton layout="list" className="h-full" />;
 
   if (loading) {
     return (

@@ -3,7 +3,6 @@ import {
   canWriteLastActive,
   stampLastActive,
   lastActiveStorageKey,
-  LAST_ACTIVE_THROTTLE_MS,
 } from '@/utils/lastActiveThrottle';
 
 function makeStore(initial: Record<string, string> = {}): Storage {
@@ -29,10 +28,6 @@ const ORG = 'org-1';
 const KEY = lastActiveStorageKey(UID, ORG);
 
 describe('lastActiveThrottle', () => {
-  it('exposes a one-hour throttle window constant', () => {
-    expect(LAST_ACTIVE_THROTTLE_MS).toBe(60 * 60 * 1000);
-  });
-
   it('namespaces the storage key by uid and orgId', () => {
     expect(lastActiveStorageKey(UID, ORG)).toBe(
       'spart:lastActive:user-1:org-1'

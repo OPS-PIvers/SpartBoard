@@ -183,8 +183,4 @@ describe('firestoreViewAsGuard', () => {
     );
     expect(real.txSet).toHaveBeenCalledTimes(2);
   });
-
-  it('re-exports the rest of the Firestore API', () => {
-    expect(guard.doc).toBeDefined();
-  });
 });

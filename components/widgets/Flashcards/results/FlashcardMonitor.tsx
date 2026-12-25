@@ -1,5 +1,6 @@
+import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
 import { isPausedAlone } from '@/hooks/useStudentPause';
-import React, { useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { BarChart3, ChevronDown, Mic, Settings, Square } from 'lucide-react';
 import type {
   FlashcardAssignment,
@@ -90,7 +91,6 @@ interface FlashcardMonitorProps {
   onEnd?: (onConfirmed: () => void) => Promise<void>;
   classControls: React.ReactNode;
   launchedBy: React.ReactNode;
-  pageViews?: React.ReactNode;
   prefs?: MonitorRosterPrefs;
   onUpdatePrefs?: (updates: Partial<MonitorRosterPrefs>) => void;
 }
@@ -177,13 +177,13 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   onPause,
   onEnd,
   classControls,
-  pageViews,
   launchedBy,
   prefs = NO_PREFS,
   onUpdatePrefs = noop,
   onEditSettings,
   notStarted = NOBODY_WAITING,
 }) => {
+  const closing = useContext(MonitorCloseContext);
   const [screen, setScreen] = useState<Screen>('home');
   const [cardIndex, setCardIndex] = useState<number | null>(null);
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
@@ -572,7 +572,6 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
         }
         backAnchor={tourTypeAttr('flashcards.results-back', 'flashcards')}
       />
-      {screen === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"
@@ -755,7 +754,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
             padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
           }}
         >
-          {onEnd && !ended && (
+          {onEnd && !ended && !(closing?.onlyClass && classControls) && (
             <button
               type="button"
               onClick={() => void handleEnd()}

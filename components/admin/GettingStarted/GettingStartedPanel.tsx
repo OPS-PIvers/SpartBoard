@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { helpAudienceOf } from '@/types/helpCenter';
 import React, { useState } from 'react';
@@ -20,7 +21,6 @@ import { useHelpResources } from '@/hooks/useHelpResources';
 import { useLiveTourSetIds } from '@/hooks/useGuidedLearning';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 const TIER_LABELS: Record<GettingStartedTier, string> = {
   essentials: 'Essentials',
@@ -218,10 +218,14 @@ export const GettingStartedPanel: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading…
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading…"
+        />
       ) : (
         <>
           {tours.length === 0 && (

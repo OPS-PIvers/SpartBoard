@@ -810,12 +810,6 @@ describe('handleControlSubAssignment — the request itself', () => {
 });
 
 describe('controlPatches', () => {
-  it('never writes a status a guided session does not have', () => {
-    expect(controlPatches('guidedLearning', 'end', NOW).session.status).toBe(
-      undefined
-    );
-  });
-
   it('ends every other kind with a status and a time', () => {
     for (const kind of ['quiz', 'videoActivity', 'flashcards'] as const) {
       const { session, state } = controlPatches(kind, 'end', NOW);

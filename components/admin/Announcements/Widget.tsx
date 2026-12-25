@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { TextField } from '@/components/common/TextField';
@@ -1002,9 +1003,14 @@ export const AnnouncementsManager: React.FC = () => {
         </div>
 
         {loading && (
-          <div className="flex items-center justify-center py-16 text-slate-400">
-            <Spinner size="ml" tone="brand" />
-          </div>
+          <PageSkeleton
+            layout="list"
+            toolbar={false}
+            padded={false}
+            plain
+            rows={3}
+            label="Loading"
+          />
         )}
 
         {!loading && announcements.length === 0 && (

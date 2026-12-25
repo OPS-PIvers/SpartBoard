@@ -31,6 +31,7 @@ import {
   assignVideoActivity,
 } from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
 import { useLibraryPageItem } from './useLibraryPageItem';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
@@ -246,9 +247,11 @@ export const VideoActivitiesSection: React.FC<{
         style={{ containerType: 'size' }}
       >
         {!source && !user ? (
-          <div className="grid h-full place-items-center">
-            <Spinner size="lg" tone="brand" label="Loading" />
-          </div>
+          <LibraryListLoading>
+            <div className="grid h-full place-items-center">
+              <Spinner size="lg" tone="brand" label="Loading" />
+            </div>
+          </LibraryListLoading>
         ) : (
           <div className="h-full">
             <VideoActivityManager

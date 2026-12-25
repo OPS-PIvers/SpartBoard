@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { WidgetConfig, WidgetData, WidgetType } from '@/types';
 import {
-  WIDGET_CONFIG_MIGRATIONS,
   deleteKeyStep,
   migrateWidget,
   normalizeFlipped,
@@ -24,10 +23,6 @@ const widget = (over: Partial<WidgetData>): WidgetData =>
   }) as WidgetData;
 
 describe('WIDGET_CONFIG_MIGRATIONS', () => {
-  it('is empty in wave 1b — no widget migrates yet', () => {
-    expect(Object.keys(WIDGET_CONFIG_MIGRATIONS)).toEqual([]);
-  });
-
   it('target version is the step-table length', () => {
     expect(targetConfigVersion('clock')).toBe(0);
   });

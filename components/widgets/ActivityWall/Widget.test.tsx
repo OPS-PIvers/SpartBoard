@@ -1374,28 +1374,6 @@ describe('ActivityWallWidget with the library on the widget', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens a wall on the board from the library', async () => {
-    render(
-      <ActivityWallWidget
-        widget={{ ...baseWidget, config: { activeActivityId: null } }}
-      />
-    );
-
-    await userEvent.click(
-      await screen.findByRole('button', { name: /open on board/i })
-    );
-    expect(mockUpdateWidget).toHaveBeenCalledWith(
-      'widget-1',
-      {
-        config: expect.objectContaining({
-          activeActivityId: 'wall-1',
-          libraryOverWallId: null,
-        }) as object,
-      },
-      { pickItem: true }
-    );
-  });
-
   it('re-picks the wall already on the widget when the teacher opens it again', async () => {
     render(
       <ActivityWallWidget

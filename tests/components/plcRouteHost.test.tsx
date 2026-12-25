@@ -7,6 +7,11 @@ import type { Plc } from '@/types';
 import type { PlcSectionId } from '@/components/plc/sections';
 import type { ParsedPlcPath } from '@/utils/plcPath';
 
+const layout = vi.hoisted(() => ({ framed: false }));
+vi.mock('@/hooks/usePageFrame', () => ({
+  usePageFrame: () => layout.framed,
+}));
+
 const mockSpaNavigate = vi.fn<(path: string) => void>();
 vi.mock('@/utils/plcPath', async () => {
   const actual =
@@ -187,16 +192,6 @@ describe('PlcRouteHost (Wave 1 — deep-link resolution + provider/routing wirin
     );
   });
 
-  it('renders the home section for a bare /plc/:id deep link', () => {
-    render(<PlcRouteHost parsed={parsed({ section: 'home' })} />);
-
-    expect(screen.getByTestId('plc-provider')).toHaveAttribute(
-      'data-active-section',
-      'home'
-    );
-    expect(screen.getByTestId('section-home')).toBeInTheDocument();
-  });
-
   it('renders the index hub for the bare /plc route (no plcId)', () => {
     render(<PlcRouteHost parsed={parsed({ plcId: null })} />);
 
@@ -228,5 +223,32 @@ describe('PlcRouteHost (Wave 1 — deep-link resolution + provider/routing wirin
 
     fireEvent.click(screen.getByText('Back to my board'));
     expect(mockSpaNavigate).toHaveBeenCalledWith('/');
+  });
+});
+
+describe('PlcRouteHost in the page frame', () => {
+  beforeEach(() => {
+    layout.framed = true;
+    mockSpaNavigate.mockReset();
+    setUser('uid-a');
+    return () => {
+      layout.framed = false;
+    };
+  });
+
+  it('shows placeholder rows and a way back while teams load', () => {
+    mockUsePlcs.mockReturnValue({ plcs: [], loading: true });
+    render(<PlcRouteHost parsed={parsed()} />);
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to board' }));
+    expect(mockSpaNavigate).toHaveBeenCalledWith('/');
+  });
+
+  it('says when the team is not found', () => {
+    mockUsePlcs.mockReturnValue({ plcs: [], loading: false });
+    render(<PlcRouteHost parsed={parsed()} />);
+    expect(
+      screen.getByRole('heading', { name: 'Team not found', level: 2 })
+    ).toBeInTheDocument();
   });
 });

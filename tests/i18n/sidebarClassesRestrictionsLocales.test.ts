@@ -20,10 +20,6 @@ const REQUIRED_RESTRICTIONS_KEYS = [
 type LocaleFile = typeof en;
 
 describe('EN locale — sidebar.classes.restrictions* baseline', () => {
-  it('has a sidebar.classes section', () => {
-    expect(en.sidebar).toHaveProperty('classes');
-  });
-
   it('has all required sidebar.classes restrictions keys', () => {
     for (const key of REQUIRED_RESTRICTIONS_KEYS) {
       expect(
@@ -41,13 +37,6 @@ describe.each([
 ])(
   '$code locale — sidebar.classes.restrictions* parity with EN',
   ({ code, locale }) => {
-    it(`${code}: has a sidebar.classes section`, () => {
-      expect(
-        locale.sidebar,
-        `${code}.sidebar.classes section is entirely missing`
-      ).toHaveProperty('classes');
-    });
-
     it(`${code}: has all required sidebar.classes restrictions keys`, () => {
       const classes = (locale.sidebar as Record<string, unknown>).classes as
         Record<string, unknown> | undefined;

@@ -46,7 +46,10 @@ vi.mock('@/hooks/useAdminBuildings', () => ({
 }));
 
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ user: { email: 'admin@example.com' } }),
+  useAuth: () => ({
+    user: { email: 'admin@example.com' },
+    canAccessFeature: () => true,
+  }),
 }));
 
 vi.mock('@/context/useDialog', () => ({

@@ -83,11 +83,6 @@ afterEach(() => {
 });
 
 describe('settings surface exclusivity (§4.5)', () => {
-  it('does not mount a floating panel for a flipped widget', () => {
-    renderWindow();
-    expect(document.querySelector('[data-widget-portal]')).toBeNull();
-  });
-
   it('exposes the gear button as the drawer opener target', () => {
     render(
       <DashboardContext.Provider

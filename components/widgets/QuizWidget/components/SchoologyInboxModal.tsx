@@ -619,7 +619,7 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
 const QuestionList: React.FC<{ questions: readonly ExtractedQuestion[] }> = ({
   questions,
 }) => (
-  <ol className="mt-2 space-y-2 border-l-2 border-slate-100 pl-3">
+  <ol className="mt-2 space-y-2 pl-3">
     {questions.map((q) => (
       <li key={q.number} className="text-xs text-slate-700">
         <p className="line-clamp-3 whitespace-pre-line">

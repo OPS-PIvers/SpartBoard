@@ -39,10 +39,6 @@ import { flashcardClassVisibility } from '@/utils/flashcardResultsVisibility';
 import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import { canTryAgain } from '@/components/flashcards/checkAttempt';
 import { FlashcardMonitor } from './FlashcardMonitor';
-import {
-  AssignmentPageViews,
-  type AssignmentPageView,
-} from '@/components/common/library/assigned/AssignmentPageViews';
 import { FlashcardResultsScreen } from './FlashcardResultsScreen';
 import { useSyncPlcFlashcardResult } from './useSyncPlcFlashcardResult';
 import { lastFirst } from '@/utils/studentName';
@@ -63,7 +59,6 @@ interface FlashcardResultsViewProps {
   onUpdateMonitorPrefs?: (updates: Partial<MonitorRosterPrefs>) => void;
   screen?: 'monitor' | 'results';
   onEditSettings?: () => void;
-  onScreen?: (screen: 'monitor' | 'results') => void;
   initialClass?: string | null;
   makeUpLifecycle?: AssignmentLifecycle;
 }
@@ -77,7 +72,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   onUpdateMonitorPrefs,
   screen = 'monitor',
   onEditSettings,
-  onScreen,
   initialClass = null,
   makeUpLifecycle,
 }) => {
@@ -410,17 +404,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
         />
       </div>
     );
-  const pageViews = (current: AssignmentPageView) =>
-    onScreen && session?.kind === 'check' ? (
-      <AssignmentPageViews
-        view={current}
-        onView={(next) => {
-          if (next === current) return;
-          onScreen(next === 'students' ? 'monitor' : 'results');
-        }}
-        tourWidgetType="flashcards"
-      />
-    ) : undefined;
   if (!error && session && session.kind === 'check' && screen === 'results') {
     const launchedBy = assignment.launchedBy ? (
       <LaunchedBySubTag
@@ -460,7 +443,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
           ) : null
         }
         launchedBy={launchedBy}
-        pageViews={pageViews('results')}
         addToast={addToast}
         studentResultsActions={studentResultsActions}
         onUnlockResults={unlockResults}
@@ -572,7 +554,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
             session.status !== 'ended' ? onEditSettings : undefined
           }
           classControls={classControls}
-          pageViews={pageViews('students')}
           launchedBy={
             assignment.launchedBy ? (
               <LaunchedBySubTag

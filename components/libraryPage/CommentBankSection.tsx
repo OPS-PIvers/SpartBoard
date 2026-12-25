@@ -34,6 +34,8 @@ import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { SearchField } from '@/components/common/SearchField';
 import { TextField } from '@/components/common/TextField';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
+import { useLibraryPageChrome } from '@/components/common/library/LibraryPageChromeContext';
 import { Spinner } from '@/components/common/Spinner';
 import {
   CommentBankItemFields,
@@ -61,6 +63,7 @@ const LIBRARY_GROUP_ANCHORS: CommentBankGroupTools['anchors'] = {
 export const CommentBankSection: React.FC<{ source?: CommentBankApi }> = ({
   source,
 }) => {
+  const framed = useLibraryPageChrome()?.framed;
   const live = useTeacherCommentBank(!!source);
   const api = source ?? live;
   const [search, setSearch] = useState('');
@@ -68,9 +71,11 @@ export const CommentBankSection: React.FC<{ source?: CommentBankApi }> = ({
 
   if (!api || api.loading)
     return (
-      <div className="grid flex-1 place-items-center">
-        <Spinner size="lg" tone="brand" label="Loading" />
-      </div>
+      <LibraryListLoading padded>
+        <div className="grid flex-1 place-items-center">
+          <Spinner size="lg" tone="brand" label="Loading" />
+        </div>
+      </LibraryListLoading>
     );
 
   const { bank, update } = api;
@@ -121,10 +126,14 @@ export const CommentBankSection: React.FC<{ source?: CommentBankApi }> = ({
   const anyMatch = bank.items.some(matches);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto pb-24">
+    <div
+      className={`min-h-0 flex-1 overflow-y-auto pb-24 ${framed ? 'bg-white' : ''}`}
+    >
       <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-auto text-xl font-bold text-slate-800">
+          <h2
+            className={`mr-auto text-xl font-bold ${framed ? 'text-slate-900' : 'text-slate-800'}`}
+          >
             Comment bank
           </h2>
           <Button

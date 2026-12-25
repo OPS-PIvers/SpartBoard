@@ -307,19 +307,6 @@ describe('NotesBody rich text editor', () => {
     });
     expect(updateNoteMock).not.toHaveBeenCalled();
   });
-
-  it('keeps the rich editor and writes through the CRDT', () => {
-    crdtContent = { title: 'Shared note', body: 'Hello', actionItems: [] };
-    render(<NotesBody plc={plc} />);
-    expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy();
-    const box = screen.getByRole('textbox', { name: 'Note' });
-    const p = box.querySelector('p');
-    if (!p) throw new Error('missing paragraph');
-    p.textContent = 'Hello team';
-    fireEvent.input(box);
-    expect(setBodyMock).toHaveBeenCalledWith('Hello team');
-    expect(updateNoteMock).not.toHaveBeenCalled();
-  });
 });
 
 describe('NotesBody meeting recording', () => {

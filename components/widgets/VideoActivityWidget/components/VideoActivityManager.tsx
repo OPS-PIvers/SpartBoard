@@ -111,6 +111,7 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { VideoActivityLifecycle } from '../videoActivityLifecycle';
 import { VideoActivityAssignedTab } from './VideoActivityAssignedTab';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface VideoActivityAssignExtras {
@@ -791,23 +792,26 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
 
   if (loading) {
     return (
-      <div
-        className="flex items-center justify-center h-full text-brand-blue-primary"
-        style={{ gap: 'min(8px, 2cqmin)' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-        />
-        <span
-          className="font-medium"
-          style={{
-            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-          }}
+      <LibraryListLoading>
+        <div
+          className="flex items-center justify-center h-full text-brand-blue-primary"
+          style={{ gap: 'min(8px, 2cqmin)' }}
         >
-          Loading activities…
-        </span>
-      </div>
+          <Spinner
+            size="ml"
+            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
+          />
+          <span
+            className="font-medium"
+            style={{
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
+            Loading activities…
+          </span>
+        </div>
+      </LibraryListLoading>
     );
   }
 
@@ -1385,7 +1389,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       {tab === 'library' && renderLibraryTab()}
       {tab === 'active' && assignedOn && classLifecycle && (
         <VideoActivityAssignedTab
-          split={pageOn}
+          page={pageOn}
           assignments={assignments}
           loading={assignmentsLoading}
           rosters={rosters}

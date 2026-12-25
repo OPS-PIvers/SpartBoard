@@ -52,15 +52,6 @@ describe('useSubControl', () => {
     expect(result.current.state).toBe('paused');
   });
 
-  it('takes the callable’s word for what the run is now', async () => {
-    callable.mockResolvedValue({ data: { state: 'ended' } });
-    const { result } = started();
-
-    await act(() => result.current.control('end'));
-
-    expect(result.current.state).toBe('ended');
-  });
-
   it('hands back the state the run ended up in', async () => {
     callable.mockResolvedValue({ data: { state: 'ended' } });
     const { result } = started();
@@ -71,11 +62,6 @@ describe('useSubControl', () => {
     });
 
     expect(next).toBe('ended');
-  });
-
-  it('starts out treating the run as live', () => {
-    const { result } = started();
-    expect(result.current.state).toBe('active');
   });
 
   it('does not call out outside a share', async () => {

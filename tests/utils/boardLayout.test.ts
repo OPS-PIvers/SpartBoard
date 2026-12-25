@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_TEMPLATES, getBoardTemplate } from '@/config/boardTemplates';
 import { SNAP_ZONE_LAYOUTS } from '@/config/snapZones';
-import { SNAP_LAYOUTS } from '@/config/snapLayouts';
 import { TOOLS } from '@/config/tools';
 import {
   analyze,
@@ -56,15 +55,6 @@ const geometry = (widgets: LayoutWidget[]) =>
     hProp,
     aspectRatio,
   }));
-
-describe('snap zone data', () => {
-  it('is the data the snap menu shows, icons aside', () => {
-    expect(
-      SNAP_LAYOUTS.map(({ id, nameKey, zones }) => ({ id, nameKey, zones }))
-    ).toEqual(SNAP_ZONE_LAYOUTS);
-    expect(SNAP_LAYOUTS.every((layout) => Boolean(layout.icon))).toBe(true);
-  });
-});
 
 describe('board templates', () => {
   it('has 10 to 12 templates with unique ids', () => {

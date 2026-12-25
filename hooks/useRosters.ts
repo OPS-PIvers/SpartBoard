@@ -542,6 +542,9 @@ const validateRosterMeta = (
   if (typeof d.classlinkSyncedAt === 'number') {
     meta.classlinkSyncedAt = d.classlinkSyncedAt;
   }
+  if (typeof d.contentRev === 'string') {
+    meta.contentRev = d.contentRev;
+  }
   if (
     Array.isArray(d.classlinkPeriods) &&
     d.classlinkPeriods.every((p) => typeof p === 'string')
@@ -622,9 +625,31 @@ export const useRosters = (user: User | null) => {
   const [viewerRosterId, setViewerRoster] = useState<string | null>(null);
 
   const studentsCacheRef = useRef<Map<string, RosterFileContent>>(new Map());
+  const cacheGenRef = useRef<Map<string, number>>(new Map());
   const metaListRef = useRef<ClassRosterMeta[]>([]);
   const prevDriveFileIdRef = useRef<Map<string, string | null>>(new Map());
   const prevSyncedAtRef = useRef<Map<string, number | undefined>>(new Map());
+  const prevContentRevRef = useRef<Map<string, string | undefined>>(new Map());
+  const ownContentRevsRef = useRef<Set<string>>(new Set());
+
+  const setCachedContent = useCallback(
+    (id: string, content: RosterFileContent) => {
+      cacheGenRef.current.set(id, (cacheGenRef.current.get(id) ?? 0) + 1);
+      studentsCacheRef.current.set(id, content);
+    },
+    []
+  );
+
+  const dropCachedContent = useCallback((id: string) => {
+    cacheGenRef.current.set(id, (cacheGenRef.current.get(id) ?? 0) + 1);
+    studentsCacheRef.current.delete(id);
+  }, []);
+
+  const nextContentRev = useCallback(() => {
+    const rev = crypto.randomUUID();
+    ownContentRevsRef.current.add(rev);
+    return rev;
+  }, []);
 
   const uploadRosterFileToDrive = useCallback(
     async (
@@ -706,8 +731,13 @@ export const useRosters = (user: User | null) => {
               content = cached;
             } else if (driveService) {
               try {
+                const gen = cacheGenRef.current.get(meta.id) ?? 0;
                 content = await loadRosterFileFromDrive(meta.driveFileId);
-                studentsCacheRef.current.set(meta.id, content);
+                if ((cacheGenRef.current.get(meta.id) ?? 0) === gen) {
+                  studentsCacheRef.current.set(meta.id, content);
+                } else {
+                  content = studentsCacheRef.current.get(meta.id) ?? content;
+                }
               } catch (err) {
                 console.error(
                   `Failed to load students for roster ${meta.id}:`,
@@ -772,7 +802,7 @@ export const useRosters = (user: User | null) => {
             studentCount: withPins.length,
             students: deleteField(), // Remove PII from Firestore
           });
-          studentsCacheRef.current.set(docSnap.id, {
+          setCachedContent(docSnap.id, {
             students: withPins,
             ...emptyRosterFileExtras(),
           });
@@ -819,7 +849,7 @@ export const useRosters = (user: User | null) => {
         localStorage.setItem(migrationKey, '1');
       }
     },
-    [driveService, user, uploadRosterFileToDrive]
+    [driveService, user, uploadRosterFileToDrive, setCachedContent]
   );
 
   const verifiedRefreshUid = user && !isAuthBypass ? user.uid : null;
@@ -858,18 +888,21 @@ export const useRosters = (user: User | null) => {
       metaListRef.current = metaList;
 
       for (const meta of metaList) {
-        const cached = studentsCacheRef.current.get(meta.id);
         const prevFileId = prevDriveFileIdRef.current.get(meta.id) ?? null;
         const prevSyncedAt = prevSyncedAtRef.current.get(meta.id);
+        const savedElsewhere =
+          meta.contentRev !== prevContentRevRef.current.get(meta.id) &&
+          !(meta.contentRev && ownContentRevsRef.current.has(meta.contentRev));
         if (
-          cached &&
-          (meta.driveFileId !== prevFileId ||
-            meta.classlinkSyncedAt !== prevSyncedAt)
+          meta.driveFileId !== prevFileId ||
+          meta.classlinkSyncedAt !== prevSyncedAt ||
+          savedElsewhere
         ) {
-          studentsCacheRef.current.delete(meta.id);
+          dropCachedContent(meta.id);
         }
         prevDriveFileIdRef.current.set(meta.id, meta.driveFileId);
         prevSyncedAtRef.current.set(meta.id, meta.classlinkSyncedAt);
+        prevContentRevRef.current.set(meta.id, meta.contentRev);
       }
 
       const runAsync = async () => {
@@ -903,7 +936,7 @@ export const useRosters = (user: User | null) => {
       unsubscribe();
       if (innerUnsubscribe) innerUnsubscribe();
     };
-  }, [user, buildRosters, runMigrationIfNeeded]);
+  }, [user, buildRosters, runMigrationIfNeeded, dropCachedContent]);
 
   const addRoster = useCallback(
     async (
@@ -921,6 +954,9 @@ export const useRosters = (user: User | null) => {
       }
 
       const withPins = assignPins(students);
+      if (withPins.length > 0 && !driveService) {
+        throw new Error('Google Drive is not connected');
+      }
       const fileContent = pruneRosterFileContent({
         students: withPins,
         ...emptyRosterFileExtras(),
@@ -940,29 +976,43 @@ export const useRosters = (user: User | null) => {
       void viewAsAuditCreated(ref);
 
       if (driveService && withPins.length > 0) {
+        const rosterRef = doc(db, 'users', user.uid, 'rosters', ref.id);
+        let uploadedFileId: string | null = null;
         try {
           const driveFileId = await uploadRosterFileToDrive(
             ref.id,
             fileContent
           );
-          const rosterRef = doc(db, 'users', user.uid, 'rosters', ref.id);
+          uploadedFileId = driveFileId;
           await viewAsDirectSave(rosterRef, ['driveFileId'], () =>
             updateDoc(rosterRef, { driveFileId })
           );
-          studentsCacheRef.current.set(ref.id, fileContent);
+          setCachedContent(ref.id, fileContent);
         } catch (err) {
           console.error('Failed to upload roster students to Drive:', err);
-          // Roster is still usable — Drive sync will retry next time
+          if (uploadedFileId) {
+            try {
+              await driveService.deleteFile(uploadedFileId);
+            } catch (cleanupErr) {
+              console.error('Failed to delete Drive roster file:', cleanupErr);
+            }
+          }
+          try {
+            await viewAsDirectSave(rosterRef, null, () => deleteDoc(rosterRef));
+          } catch (cleanupErr) {
+            console.error('Failed to delete unsaved roster:', cleanupErr);
+          }
+          throw new Error('Failed to save the new class to Drive', {
+            cause: err,
+          });
         }
-      } else if (withPins.length > 0) {
-        studentsCacheRef.current.set(ref.id, fileContent);
       }
 
       void syncRosterPinIndex(ref.id, name, withPins);
 
       return ref.id;
     },
-    [user, driveService, uploadRosterFileToDrive]
+    [user, driveService, uploadRosterFileToDrive, setCachedContent]
   );
 
   const updateRoster = useCallback(
@@ -996,7 +1046,7 @@ export const useRosters = (user: User | null) => {
             cachedContent = await loadRosterFileFromDrive(
               existingMeta.driveFileId
             );
-            studentsCacheRef.current.set(id, cachedContent);
+            setCachedContent(id, cachedContent);
           }
         }
 
@@ -1019,7 +1069,7 @@ export const useRosters = (user: User | null) => {
             : {}),
         });
 
-        studentsCacheRef.current.set(id, nextContent);
+        setCachedContent(id, nextContent);
 
         setRosters((prev) =>
           prev.map((r) =>
@@ -1048,6 +1098,7 @@ export const useRosters = (user: User | null) => {
               ...metaUpdates,
               driveFileId,
               studentCount: nextContent.students.length,
+              contentRev: nextContentRev(),
             };
             await viewAsDirectSave(rosterRef, Object.keys(rosterUpdates), () =>
               updateDoc(rosterRef, rosterUpdates)
@@ -1067,7 +1118,7 @@ export const useRosters = (user: User | null) => {
             }
           } catch (err) {
             console.error('Failed to upload updated roster to Drive:', err);
-            studentsCacheRef.current.set(id, previousContent);
+            setCachedContent(id, previousContent);
             setRosters((prev) =>
               prev.map((r) =>
                 r.id === id
@@ -1103,7 +1154,14 @@ export const useRosters = (user: User | null) => {
         );
       }
     },
-    [user, driveService, uploadRosterFileToDrive, loadRosterFileFromDrive]
+    [
+      user,
+      driveService,
+      uploadRosterFileToDrive,
+      loadRosterFileFromDrive,
+      setCachedContent,
+      nextContentRev,
+    ]
   );
 
   const appendRosterGroupsNow = useCallback(
@@ -1145,7 +1203,7 @@ export const useRosters = (user: User | null) => {
         groups: [...current.groups, ...appended],
       });
 
-      studentsCacheRef.current.set(rosterId, nextContent);
+      setCachedContent(rosterId, nextContent);
       setRosters((prev) =>
         prev.map((r) =>
           r.id === rosterId
@@ -1168,14 +1226,13 @@ export const useRosters = (user: User | null) => {
           nextContent,
           existingMeta?.driveFileId
         );
-        if (driveFileId !== existingMeta?.driveFileId) {
-          await updateDoc(doc(db, 'users', user.uid, 'rosters', rosterId), {
-            driveFileId,
-          });
-        }
+        await updateDoc(doc(db, 'users', user.uid, 'rosters', rosterId), {
+          ...(driveFileId !== existingMeta?.driveFileId ? { driveFileId } : {}),
+          contentRev: nextContentRev(),
+        });
       } catch (err) {
         console.error('Failed to append roster groups to Drive:', err);
-        studentsCacheRef.current.set(rosterId, current);
+        setCachedContent(rosterId, current);
         setRosters((prev) =>
           prev.map((r) =>
             r.id === rosterId
@@ -1193,7 +1250,14 @@ export const useRosters = (user: User | null) => {
         throw new Error('Failed to save groups to Drive', { cause: err });
       }
     },
-    [user, driveService, uploadRosterFileToDrive, loadRosterFileFromDrive]
+    [
+      user,
+      driveService,
+      uploadRosterFileToDrive,
+      loadRosterFileFromDrive,
+      setCachedContent,
+      nextContentRev,
+    ]
   );
 
   const appendChainRef = useRef(new Map<string, Promise<unknown>>());
@@ -1271,10 +1335,10 @@ export const useRosters = (user: User | null) => {
       syncGroupEmailAlerts(user.uid, id, []).catch((err) =>
         console.error('Failed to clear group email alerts:', err)
       );
-      studentsCacheRef.current.delete(id);
+      dropCachedContent(id);
       if (viewerRosterId === id) setViewerRoster(null);
     },
-    [user, viewerRosterId, setViewerRoster, driveService]
+    [user, viewerRosterId, setViewerRoster, driveService, dropCachedContent]
   );
 
   const sharedSets = useTeacherSharedAccommodations(user?.uid ?? null);

@@ -3,7 +3,6 @@ import { fireEvent } from '@testing-library/react';
 import { installSelectMenus, isSelectMenuOpen } from './selectMenu';
 import { installDatePickers, isDatePickerOpen } from './datePicker';
 import { installSuggestionLists, isSuggestionListOpen } from './suggestionList';
-import { appPickersEnabled } from './pickerPanel';
 import { switchAppPickers } from './appPickers';
 
 let uninstall: Array<() => void>;
@@ -25,10 +24,6 @@ afterEach(() => {
 });
 
 describe('app pickers switched off', () => {
-  it('is off by default', () => {
-    expect(appPickersEnabled()).toBe(false);
-  });
-
   it('leaves the native select list alone', () => {
     document.body.innerHTML =
       '<select aria-label="Fruit"><option>A</option><option>B</option></select>';

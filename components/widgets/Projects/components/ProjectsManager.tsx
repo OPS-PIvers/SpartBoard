@@ -64,6 +64,7 @@ import {
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
@@ -960,21 +961,23 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
 };
 
 const LoadingRow: React.FC<{ label: string }> = ({ label }) => (
-  <div
-    className="flex items-center justify-center text-brand-blue-primary"
-    style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
-  >
-    <Spinner
-      size="ml"
-      style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-    />
-    <span
-      className="font-medium"
-      style={{
-        fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
-      }}
+  <LibraryListLoading>
+    <div
+      className="flex items-center justify-center text-brand-blue-primary"
+      style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
     >
-      {label}
-    </span>
-  </div>
+      <Spinner
+        size="ml"
+        style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
+      />
+      <span
+        className="font-medium"
+        style={{
+          fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
+      >
+        {label}
+      </span>
+    </div>
+  </LibraryListLoading>
 );

@@ -10,7 +10,12 @@ import {
 
 import { getPlcGroupType, type Plc } from '@/types';
 import { groupTypeLabel } from './groupTypes';
-import { usePlcBuildingDirectory } from '@/hooks/usePlcBuildingDirectory';
+import {
+  usePlcBuildingDirectory,
+  type UsePlcBuildingDirectoryResult,
+} from '@/hooks/usePlcBuildingDirectory';
+import { useAuth } from '@/context/useAuth';
+import { PlcIndexFramed } from './PlcIndexFramed';
 import { getPlcMembers, getPlcRole } from '@/utils/plc';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -35,6 +40,21 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
+  const { canAccessFeature } = useAuth();
+  const directory = usePlcBuildingDirectory();
+
+  if (canAccessFeature('page-frame')) {
+    return (
+      <PlcIndexFramed
+        plcs={plcs}
+        loading={loading}
+        userUid={userUid}
+        userEmail={userEmail}
+        directory={directory}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
     <FullPageDialog
@@ -134,7 +154,10 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
         )}
 
         {/* --- Section 2: PLCs in my building --- */}
-        <PlcBuildingDirectorySection userEmail={userEmail} />
+        <PlcBuildingDirectorySection
+          userEmail={userEmail}
+          directory={directory}
+        />
       </div>
     </FullPageDialog>
   );
@@ -142,9 +165,10 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
 
 const PlcBuildingDirectorySection: React.FC<{
   userEmail: string | null;
-}> = ({ userEmail }) => {
+  directory: UsePlcBuildingDirectoryResult;
+}> = ({ userEmail, directory }) => {
   const { t } = useTranslation();
-  const { entries, loading, orgId } = usePlcBuildingDirectory();
+  const { entries, loading, orgId } = directory;
 
   return (
     <section className="mt-12">

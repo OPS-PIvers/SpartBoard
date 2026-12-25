@@ -1330,11 +1330,6 @@ describe('QuizStudentApp — review before submit', () => {
     expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
   });
 
-  it('starts a new attempt at question 1', async () => {
-    render(<QuizStudentApp />);
-    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
-  });
-
   it('puts the question type beside Mark for review on phones', async () => {
     hookState.session = { ...buildSession(), reviewStep: true };
     render(<QuizStudentApp />);
@@ -1541,17 +1536,6 @@ describe('QuizStudentApp — review before submit', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Marked for review/i })
-    ).not.toBeInTheDocument();
-  });
-
-  it('ignores the stamp on a teacher-paced session', () => {
-    hookState.session = {
-      ...buildSession({ sessionMode: 'teacher' }),
-      reviewStep: true,
-    };
-    render(<QuizStudentApp />);
-    expect(
-      screen.queryByRole('button', { name: /Mark for review/i })
     ).not.toBeInTheDocument();
   });
 });

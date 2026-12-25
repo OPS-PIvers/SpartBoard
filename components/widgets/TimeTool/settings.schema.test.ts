@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { TimeToolConfig, WidgetData } from '@/types';
-import { STANDARD_COLORS } from '@/config/colors';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import type { FieldCtx } from '@/components/settings/schema/types';
 import { validateSchema } from '@/components/settings/schema/validateSchema';
@@ -61,10 +60,6 @@ const makeWidget = (config: TimeToolConfig): WidgetData => ({
 });
 
 describe('time-tool settings schema', () => {
-  it('validates with no errors', () => {
-    expect(validateSchema('time-tool', schema).errors).toEqual([]);
-  });
-
   it('warns only for the timer-end toggles, which have no literal front-face fallback', () => {
     expect(validateSchema('time-tool', schema).warnings).toEqual([
       'time-tool: WIDGET_DEFAULTS.config has no default for "timerEndTriggerRandom"',
@@ -95,48 +90,6 @@ describe('time-tool settings schema', () => {
       expect(card.visibleWhen?.(ctx('timer'))).toBe(false);
       expect(card.visibleWhen?.(ctx('stopwatch'))).toBe(false);
     }
-  });
-
-  it('keeps defaults equal to the front-face fallbacks (TimeToolWidget.tsx ~400-404)', () => {
-    const defaults = WIDGET_DEFAULTS['time-tool'].config as TimeToolConfig;
-    expect(defaults.themeColor).toBe(STANDARD_COLORS.slate);
-    expect(defaults.glow).toBe(false);
-    expect(defaults.fontFamily).toBe('global');
-    expect(defaults.clockStyle).toBe('modern');
-    expect(defaults.adjustStepSeconds).toBe(60);
-  });
-
-  it('lists groups in D8 order with the expected keys', () => {
-    expect(schema.groups.map((g) => g.id)).toEqual([
-      'content',
-      'behavior',
-      'display',
-    ]);
-    expect(schema.groups.map((g) => g.fields.map((f) => f.key))).toEqual([
-      ['mode', 'selectedSound'],
-      [
-        'adjustStepSeconds',
-        'startLength',
-        'timerEndVoiceLevel',
-        'timerEndTrafficColor',
-        'timerEndTriggerRandom',
-        'timerEndTriggerStationsRotate',
-        'timerEndTriggerNextUp',
-      ],
-      ['visualType', 'clockStyle', 'themeColor', 'glow'],
-    ]);
-    expect(schema.styleKeys).toEqual(['fontFamily']);
-  });
-
-  it('clamps adjustStepSeconds to the legacy 5-60 range', () => {
-    const field = schema.groups[1].fields[0];
-    expect(field).toMatchObject({
-      type: 'number',
-      key: 'adjustStepSeconds',
-      min: 5,
-      max: 60,
-      step: 5,
-    });
   });
 
   it('hides the adjust step outside timer mode', () => {

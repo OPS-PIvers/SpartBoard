@@ -20,7 +20,6 @@ export interface VideoActivityLiveMonitorProps {
   ) => Promise<void>;
   onBack?: () => void;
   onEditSettings?: () => void;
-  pageViews?: React.ReactNode;
   initialClass?: string;
   makeUp?: {
     run: VideoActivityAssignment;

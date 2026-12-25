@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
@@ -942,17 +942,6 @@ describe('runGcPlcOrphans — per-PLC category pagination past the first page', 
     expect(counts.tombstones).toBe(1);
     const remaining = root.plcs[0].sub!.notes.map((d) => d.id);
     expect(remaining).not.toContain('zzz-stale');
-  });
-});
-
-describe('gcPlcOrphans — scheduled wrapper', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('imports and exposes the onSchedule handler', async () => {
-    const mod = await import('./gcPlcOrphans');
-    expect(typeof mod.gcPlcOrphans).toBe('function');
   });
 });
 

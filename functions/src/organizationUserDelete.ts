@@ -291,6 +291,10 @@ export const deleteOrganizationUser = onCall(
           '[deleteOrganizationUser] Storage delete failed',
           safeErr(err)
         );
+        throw new HttpsError(
+          'internal',
+          `Removed ${email}'s data. Their files could not be deleted. They are still on the roster. Run Delete again.`
+        );
       }
     }
 

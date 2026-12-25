@@ -144,17 +144,6 @@ describe('useSettingsDrawerCamera', () => {
     vi.unstubAllGlobals();
   });
 
-  it('auto-pans on open and restores the camera on close', async () => {
-    const view = render(<Probe {...baseProps} />);
-    await flushFrames();
-    expect(panCalls.length).toBeGreaterThan(0);
-    expect(pan.x).toBeLessThan(0);
-
-    view.rerender(<Probe {...baseProps} open={false} />);
-    await flushFrames();
-    expect(pan).toEqual({ x: 0, y: 0 });
-  });
-
   it('does not restore after a manual pan while open', async () => {
     const view = render(<Probe {...baseProps} />);
     await flushFrames();

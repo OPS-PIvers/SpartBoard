@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertFails,
   assertSucceeds,
   type RulesTestEnvironment,
@@ -18,8 +15,8 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-site-admin-student-data';
 const TEACHER_UID = 'teacher-uid';
 const SESSION_ID = 'quiz-session-1';
 const VA_SESSION_ID = 'va-session-1';
@@ -86,8 +83,6 @@ const ADMINS = {
   syncedBuilding: 'building-admin@orono.k12.mn.us',
 } as const;
 
-const RULES = fileURLToPath(new URL('../../firestore.rules', import.meta.url));
-
 let testEnv: RulesTestEnvironment;
 
 const as = (email: string) =>
@@ -106,17 +101,7 @@ const seed = async (path: string, data: Record<string, unknown>) => {
 };
 
 beforeAll(async () => {
-  const [host, port] = (
-    process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'
-  ).split(':');
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES, 'utf8'),
-      host,
-      port: Number(port),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -125,102 +110,109 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  await seed(`admins/${ADMINS.handMade}`, { email: ADMINS.handMade });
-  for (const [email, roleId] of [
-    [ADMINS.syncedSuper, 'super_admin'],
-    [ADMINS.syncedDomain, 'domain_admin'],
-    [ADMINS.syncedBuilding, 'building_admin'],
-  ]) {
-    await seed(`admins/${email}`, {
-      source: 'organizationMembersSync',
-      orgId: 'orono',
-      roleId,
-      email,
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const writes: Promise<void>[] = [];
+    const put = (path: string, data: Record<string, unknown>) =>
+      writes.push(setDoc(doc(db, path), data));
+    put(`admins/${ADMINS.handMade}`, { email: ADMINS.handMade });
+    for (const [email, roleId] of [
+      [ADMINS.syncedSuper, 'super_admin'],
+      [ADMINS.syncedDomain, 'domain_admin'],
+      [ADMINS.syncedBuilding, 'building_admin'],
+    ]) {
+      put(`admins/${email}`, {
+        source: 'organizationMembersSync',
+        orgId: 'orono',
+        roleId,
+        email,
+      });
+    }
+    put(PIN_INDEX, { pseudonym: 'pseudo-1' });
+    put(`quiz_sessions/${SESSION_ID}`, {
+      teacherUid: TEACHER_UID,
+      status: 'active',
+      code: 'ABCDEF',
+      classId: 'class-1',
+      classIds: ['class-1'],
     });
-  }
-  await seed(PIN_INDEX, { pseudonym: 'pseudo-1' });
-  await seed(`quiz_sessions/${SESSION_ID}`, {
-    teacherUid: TEACHER_UID,
-    status: 'active',
-    code: 'ABCDEF',
-    classId: 'class-1',
-    classIds: ['class-1'],
+    put(RESPONSE, {
+      studentUid: STUDENT_UID,
+      pin: '01',
+      classPeriod: 'period_1',
+      joinedAt: 1000,
+      score: null,
+      answers: [],
+      status: 'joined',
+      completedAttempts: 0,
+      preSyncVersion: 0,
+      tabSwitchWarnings: 0,
+    });
+    put(LIVE_STUDENT, { pin: '1234', status: 'active', joinedAt: 1 });
+    put(LEDGER, {
+      studentUid: STUDENT_UID,
+      teacherUid: TEACHER_UID,
+      quizId: 'quiz-1',
+      completedAttempts: 1,
+    });
+    put(`video_activity_sessions/${VA_SESSION_ID}`, {
+      teacherUid: TEACHER_UID,
+      status: 'active',
+    });
+    put(VA_RESPONSE, { studentUid: STUDENT_UID, answers: [] });
+    put('guided_learning_sessions/gl-1', { teacherUid: TEACHER_UID });
+    put(GL_RESPONSE, { studentAnonymousId: STUDENT_UID });
+    put('mini_app_sessions/ma-1', { teacherUid: TEACHER_UID });
+    put(MA_SUBMISSION, { studentUid: STUDENT_UID });
+    put(POLL_ANSWER, { questionIndex: 0, text: 'Ada', votedAt: 1 });
+    put(NEXTUP_ENTRY, { name: 'Ada', joinedAt: 1 });
+    put(HISTORY, { questionId: 'q1', answer: 'a', status: 'joined' });
+    put(ATTEMPT, { closed: true, answers: [] });
+    put(LIVE_NAMES, { names: [] });
+    put(ATTEMPT_SCORES, { scores: [] });
+    put(ARCHIVED, { studentUid: STUDENT_UID, archivedBy: TEACHER_UID });
+    put(VA_LEDGER, {
+      studentUid: STUDENT_UID,
+      teacherUid: TEACHER_UID,
+      completedAttempts: 1,
+    });
+    put(MA_ATTEMPT, { score: 1 });
+    put(HIDDEN_WORDS, { words: ['x'] });
+    put(POLL_SESSION, {
+      teacherUid: TEACHER_UID,
+      active: true,
+      optionCounts: [2],
+    });
+    put(POLL_VOTE, { questionIndex: 0, optionIndex: 1, votedAt: 1 });
+    put(NEXTUP_SESSION, { isActive: true });
+    put(LIVE_SESSION, { isActive: true, frozen: false, code: 'LIVE01' });
+    put(WALL_SHARE, {
+      id: 'share-1',
+      originalAuthor: TEACHER_UID,
+      createdAt: 1,
+      sessionId: `${TEACHER_UID}_wall-1`,
+      revoked: true,
+    });
+    put(WALL_COMMENT, { authorUid: STUDENT_UID, content: 'Ada' });
+    put(WALL_LIKE, { authorUid: STUDENT_UID, submissionId: 's1' });
+    put(`poll_sessions/uid-${ADMINS.syncedBuilding}_poll-2`, {
+      teacherUid: `uid-${ADMINS.syncedBuilding}`,
+      active: true,
+    });
+    put(`poll_sessions/uid-${ADMINS.syncedBuilding}_poll-2/votes/0_v1`, {
+      questionIndex: 0,
+    });
+    put(`sessions/uid-${ADMINS.syncedBuilding}`, { code: 'OWN001' });
+    put(`quiz_sessions/${OWN_SESSION_ID}`, {
+      teacherUid: `uid-${ADMINS.syncedBuilding}`,
+      status: 'active',
+      code: 'GHIJKL',
+      classId: 'class-1',
+      classIds: ['class-1'],
+    });
+    put(OWN_RESPONSE, { studentUid: STUDENT_UID, answers: [] });
+    await Promise.all(writes);
   });
-  await seed(RESPONSE, {
-    studentUid: STUDENT_UID,
-    pin: '01',
-    classPeriod: 'period_1',
-    joinedAt: 1000,
-    score: null,
-    answers: [],
-    status: 'joined',
-    completedAttempts: 0,
-    preSyncVersion: 0,
-    tabSwitchWarnings: 0,
-  });
-  await seed(LIVE_STUDENT, { pin: '1234', status: 'active', joinedAt: 1 });
-  await seed(LEDGER, {
-    studentUid: STUDENT_UID,
-    teacherUid: TEACHER_UID,
-    quizId: 'quiz-1',
-    completedAttempts: 1,
-  });
-  await seed(`video_activity_sessions/${VA_SESSION_ID}`, {
-    teacherUid: TEACHER_UID,
-    status: 'active',
-  });
-  await seed(VA_RESPONSE, { studentUid: STUDENT_UID, answers: [] });
-  await seed('guided_learning_sessions/gl-1', { teacherUid: TEACHER_UID });
-  await seed(GL_RESPONSE, { studentAnonymousId: STUDENT_UID });
-  await seed('mini_app_sessions/ma-1', { teacherUid: TEACHER_UID });
-  await seed(MA_SUBMISSION, { studentUid: STUDENT_UID });
-  await seed(POLL_ANSWER, { questionIndex: 0, text: 'Ada', votedAt: 1 });
-  await seed(NEXTUP_ENTRY, { name: 'Ada', joinedAt: 1 });
-  await seed(HISTORY, { questionId: 'q1', answer: 'a', status: 'joined' });
-  await seed(ATTEMPT, { closed: true, answers: [] });
-  await seed(LIVE_NAMES, { names: [] });
-  await seed(ATTEMPT_SCORES, { scores: [] });
-  await seed(ARCHIVED, { studentUid: STUDENT_UID, archivedBy: TEACHER_UID });
-  await seed(VA_LEDGER, {
-    studentUid: STUDENT_UID,
-    teacherUid: TEACHER_UID,
-    completedAttempts: 1,
-  });
-  await seed(MA_ATTEMPT, { score: 1 });
-  await seed(HIDDEN_WORDS, { words: ['x'] });
-  await seed(POLL_SESSION, {
-    teacherUid: TEACHER_UID,
-    active: true,
-    optionCounts: [2],
-  });
-  await seed(POLL_VOTE, { questionIndex: 0, optionIndex: 1, votedAt: 1 });
-  await seed(NEXTUP_SESSION, { isActive: true });
-  await seed(LIVE_SESSION, { isActive: true, frozen: false, code: 'LIVE01' });
-  await seed(WALL_SHARE, {
-    id: 'share-1',
-    originalAuthor: TEACHER_UID,
-    createdAt: 1,
-    sessionId: `${TEACHER_UID}_wall-1`,
-    revoked: true,
-  });
-  await seed(WALL_COMMENT, { authorUid: STUDENT_UID, content: 'Ada' });
-  await seed(WALL_LIKE, { authorUid: STUDENT_UID, submissionId: 's1' });
-  await seed(`poll_sessions/uid-${ADMINS.syncedBuilding}_poll-2`, {
-    teacherUid: `uid-${ADMINS.syncedBuilding}`,
-    active: true,
-  });
-  await seed(`poll_sessions/uid-${ADMINS.syncedBuilding}_poll-2/votes/0_v1`, {
-    questionIndex: 0,
-  });
-  await seed(`sessions/uid-${ADMINS.syncedBuilding}`, { code: 'OWN001' });
-  await seed(`quiz_sessions/${OWN_SESSION_ID}`, {
-    teacherUid: `uid-${ADMINS.syncedBuilding}`,
-    status: 'active',
-    code: 'GHIJKL',
-    classId: 'class-1',
-    classIds: ['class-1'],
-  });
-  await seed(OWN_RESPONSE, { studentUid: STUDENT_UID, answers: [] });
 });
 
 describe('synced building admin', () => {

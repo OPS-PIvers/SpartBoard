@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useId, useState, useEffect, useCallback, useRef } from 'react';
@@ -546,9 +547,8 @@ export const CatalystConfigurationModal: React.FC<
       {/* Body */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-slate-500">
-            <Spinner size="ml" className="mr-2" />
-            Loading…
+          <div className="p-6">
+            <PageSkeleton layout="dialog" label="Loading…" />
           </div>
         ) : view === 'sets-list' ? (
           <div className="p-6 space-y-6">

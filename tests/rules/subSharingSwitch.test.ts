@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -18,8 +15,8 @@ import {
   where,
 } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-sub-sharing-switch-test';
 const TEACHER_UID = 'teacher-uid-sw';
 const TEACHER_EMAIL = 'teacher.sw@orono.k12.mn.us';
 const SUB_UID = 'sub-uid-sw';
@@ -34,10 +31,6 @@ const FOCUS_ID = 'focus-sw';
 const LEGACY_FOCUS_ID = 'focus-legacy-sw';
 const FUTURE = 4_000_000_000_000;
 const SWITCH = 'global_permissions/substitute-sharing';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -220,16 +213,7 @@ const READS: { kind: string; read: (db: Db) => Promise<unknown> }[] = [
 ];
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await seedDistrictStaff(db, [TEACHER_EMAIL, SUB_EMAIL, ADMIN_EMAIL]);
