@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_GRADEBOOK_SETTINGS,
   DEFAULT_PROFICIENCY_SCALE,
 } from '@/utils/gradebook/gradebookCore';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { GradebookRouteHost } from './GradebookRouteHost';
 
 const roster = {
@@ -63,28 +64,57 @@ vi.mock('@/hooks/useGradebookSource', () => ({
   }),
 }));
 
-const show = () =>
+const show = (framed: boolean) =>
   render(
-    <GradebookRouteHost
-      parsed={{
-        rosterId: 'r1',
-        view: 'grid',
-        studentUid: null,
-        sessionId: null,
-      }}
-    />
+    <AuthContext.Provider
+      value={{ canAccessFeature: () => framed } as unknown as AuthContextType}
+    >
+      <GradebookRouteHost
+        parsed={{
+          rosterId: 'r1',
+          view: 'grid',
+          studentUid: null,
+          sessionId: null,
+        }}
+      />
+    </AuthContext.Provider>
   );
 
-describe('GradebookRouteHost', () => {
+describe.each([true, false])('GradebookRouteHost, page frame %s', (framed) => {
+  beforeEach(() => window.localStorage.clear());
+
   it('says so when the class list could not load', () => {
     Object.assign(load, { roster: 'error', grades: 'ready' });
-    show();
+    show(framed);
     expect(screen.getByText('Could not load this class')).toBeInTheDocument();
   });
 
   it('says so when the grades could not load', () => {
     Object.assign(load, { roster: 'ready', grades: 'error' });
-    show();
+    show(framed);
     expect(screen.getByText('Could not load grades')).toBeInTheDocument();
+  });
+
+  it('keeps one set of view tabs, the class menu and the way back', () => {
+    Object.assign(load, { roster: 'ready', grades: 'ready' });
+    show(framed);
+    expect(
+      screen.getByRole('dialog', { name: 'Gradebook' })
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('tab', { name: 'Grades' })).toHaveLength(1);
+    expect(screen.getByRole('combobox', { name: 'Class' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Analysis' }));
+    expect(window.location.pathname).toBe('/gradebook/r1/analysis');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to board' }));
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('still blurs scores with the P key', () => {
+    Object.assign(load, { roster: 'ready', grades: 'ready' });
+    show(framed);
+    const blur = screen.getByRole('button', { name: 'Privacy blur' });
+    expect(blur).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.keyDown(blur, { key: 'p' });
+    expect(blur).toHaveAttribute('aria-pressed', 'true');
   });
 });

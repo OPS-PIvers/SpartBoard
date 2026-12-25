@@ -13,6 +13,8 @@ export const PageFrame: React.FC<{
   rail?: React.ReactNode;
   narrow?: boolean;
   standalone?: boolean;
+  fill?: boolean;
+  onKeyDown?: (e: React.KeyboardEvent) => void;
   children: React.ReactNode;
 }> = ({
   title,
@@ -24,6 +26,8 @@ export const PageFrame: React.FC<{
   rail,
   narrow = false,
   standalone = false,
+  fill = false,
+  onKeyDown,
   children,
 }) => {
   const titleId = useId();
@@ -44,26 +48,36 @@ export const PageFrame: React.FC<{
             {rail}
           </div>
         )}
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-24 has-[[data-page-bleed]]:p-0 md:px-8">
-          <div
-            className={`has-[[data-page-bleed]]:flex has-[[data-page-bleed]]:min-h-full has-[[data-page-bleed]]:flex-col ${
-              narrow ? 'mx-auto w-full max-w-3xl' : 'w-full'
-            }`}
-          >
+        {fill ? (
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             {children}
-          </div>
-        </main>
+          </main>
+        ) : (
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-24 has-[[data-page-bleed]]:p-0 md:px-8">
+            <div
+              className={`has-[[data-page-bleed]]:flex has-[[data-page-bleed]]:min-h-full has-[[data-page-bleed]]:flex-col ${
+                narrow ? 'mx-auto w-full max-w-3xl' : 'w-full'
+              }`}
+            >
+              {children}
+            </div>
+          </main>
+        )}
       </div>
     </>
   );
   return standalone ? (
-    <div className="flex h-screen h-dvh flex-col overscroll-none bg-slate-50">
+    <div
+      className="flex h-screen h-dvh flex-col overscroll-none bg-slate-50"
+      onKeyDown={onKeyDown}
+    >
       {page}
     </div>
   ) : (
     <FullPageDialog
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
       aria-labelledby={titleId}
+      onKeyDown={onKeyDown}
     >
       {page}
     </FullPageDialog>
