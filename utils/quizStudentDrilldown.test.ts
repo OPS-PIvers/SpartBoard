@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import type { QuizQuestion, QuizResponse } from '@/types';
 import { NOT_CHOSEN } from '@/types';

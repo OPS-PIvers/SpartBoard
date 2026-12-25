@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { migrateWidget } from '@/utils/migration';
 import { mergeWidgetConfig } from '@/utils/widgetConfigPersistence';
