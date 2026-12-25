@@ -220,7 +220,6 @@
       "markPlcAssessmentDirtyOnFlashcardSet",
       "markPlcAssessmentDirtyOnQuizGrade",
       "markPlcAssessmentDirtyOnVideoGrade",
-      "markPlcAssessmentDirtyOnResponse",
       "markPlcAssessmentDirtyOnSession",
       "markPlcAssessmentDirtyOnVideoResponse",
       "markPlcAssessmentDirtyOnVideoSession",
