@@ -1,3 +1,4 @@
+import { quizResponseRef } from '@/hooks/quizSession/quizResponseRef';
 import {
   needsQuizPassword,
   QuizPasswordRequiredError,
@@ -161,28 +162,21 @@ import {
   settleDraftsWithin,
   shouldSnapshotHistory,
   snapshotAtToMillis,
-  takeArtifacts,
+  buildTakeAnswer,
+  storedTake,
   type CommitRecordingTakeInput,
   type CommittedAnswers,
 } from '@/hooks/quizSession/draftHelpers';
 export {
-  committedFromPatch,
   HISTORY_REMOVAL_WINDOW_SKEW_MS,
-  isAnswerLocked,
   isHistoryDocInRemovalWindow,
   isUnsafeBlankDraft,
   isUnsafeStatusDowngrade,
   isWriteAtAfter,
-  quizLedgerKey,
   servedSnapshotPatch,
   settleDraftsWithin,
   shouldSnapshotHistory,
   snapshotAtToMillis,
-  takeArtifacts,
-} from '@/hooks/quizSession/draftHelpers';
-export type {
-  CommitRecordingTakeInput,
-  CommittedAnswers,
 } from '@/hooks/quizSession/draftHelpers';
 
 import {
@@ -194,7 +188,6 @@ import {
 } from '@/hooks/quizSession/responseKeys';
 export {
   AttemptLimitReachedError,
-  computeQuizResponseKey,
   computeResponseKey,
   getResponseDocKey,
   retakeKeyStrip,
@@ -214,12 +207,7 @@ import {
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
 export {
-  ARCHIVED_RESPONSES_COLLECTION,
-  QUIZ_ATTEMPT_LEDGER_COLLECTION,
-  QUIZ_LIVE_COLLECTION,
-  QUIZ_LIVE_STATE_DOC,
   QUIZ_SESSIONS_COLLECTION,
-  RESPONSE_HISTORY_COLLECTION,
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
 
@@ -232,7 +220,6 @@ export {
   hasSubmittedContent,
   isWrittenAnswerAwaitingGrade,
   isPaperWrittenSlotAwaiting,
-  hasPaperWrittenAwaiting,
   paperAnswerFor,
   gradeAnswer,
 } from '@/hooks/quizSession/grading';
@@ -255,6 +242,13 @@ import {
   seatRef,
   sharesClass,
 } from '@/hooks/quizSession/joinHelpers';
+import {
+  keepLookup,
+  readLedgerCompleted,
+  reusableLookup,
+  startLedgerRead,
+  type LookedUpSession,
+} from '@/hooks/quizSession/signedInJoin';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 
 export interface UseQuizSessionTeacherResult {
@@ -444,13 +438,7 @@ export const useQuizSessionTeacher = (
       let target = responses.find(
         (r) => (r._responseKey ?? r.studentUid) === responseKey
       );
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       if (!target) {
         try {
           const fallbackSnap = await getDoc(responseRef);
@@ -580,13 +568,7 @@ export const useQuizSessionTeacher = (
           'Student response not found — they may have already been removed or rejoined.'
         );
       }
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       const ledgerRef = sessionId
         ? doc(
             db,
@@ -675,13 +657,7 @@ export const useQuizSessionTeacher = (
       if (!sessionId) {
         throw new Error('No active session — cannot submit.');
       }
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       const questionIds = (session?.publicQuestions ?? []).map((q) => q.id);
       const completenessModel = session?.completenessModel;
       await runTransaction(db, async (tx) => {
@@ -711,13 +687,7 @@ export const useQuizSessionTeacher = (
       if (!sessionId) {
         throw new Error('No active session — cannot unlock results.');
       }
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       const snap = await getDoc(responseRef);
       if (!snap.exists()) {
         throw new Error(
@@ -740,13 +710,7 @@ export const useQuizSessionTeacher = (
       if (!sessionId) {
         throw new Error('No active session — cannot clear hand.');
       }
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       await updateDoc(responseRef, { handRaisedAt: null });
     },
     [sessionId]
@@ -757,16 +721,10 @@ export const useQuizSessionTeacher = (
       if (!sessionId) {
         throw new Error('No active session — cannot allow any browser.');
       }
-      await updateDoc(
-        doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionId,
-          RESPONSES_COLLECTION,
-          responseKey
-        ),
-        { allowAnyBrowser: true, profileBlocked: null }
-      );
+      await updateDoc(quizResponseRef(sessionId, responseKey), {
+        allowAnyBrowser: true,
+        profileBlocked: null,
+      });
     },
     [sessionId]
   );
@@ -1101,13 +1059,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     if (!sessionIdState || !responseKeyState) return;
     committedAnswersRef.current = null;
     return onSnapshot(
-      doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionIdState,
-        RESPONSES_COLLECTION,
-        responseKeyState
-      ),
+      quizResponseRef(sessionIdState, responseKeyState),
       (snap) => {
         const committed = committedAnswersRef.current;
         if (
@@ -1305,6 +1257,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       : merged;
   }, [session, content, readAloudPaths, names, myCalcKey]);
 
+  const lookupRef = useRef<LookedUpSession | null>(null);
   const lookupSession = useCallback(
     async (
       code: string,
@@ -1317,6 +1270,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       staffAudience: boolean;
       viewOnly: boolean;
     } | null> => {
+      lookupRef.current = null;
+      const uid = auth.currentUser?.uid;
       try {
         const normCode = normalizeQuizCode(code);
         if (!normCode) return null;
@@ -1328,8 +1283,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         joinable.sort(
           (a, b) => (b.data.startedAt ?? 0) - (a.data.startedAt ?? 0)
         );
-        const sessionData = joinable[0].data;
-        const sessionId = joinable[0].id;
+        const { id: sessionId, data: sessionData } = joinable[0];
+        lookupRef.current = keepLookup(normCode, teacherUid, uid, joinable[0]);
         return {
           periodNames: resolvePeriodNames(sessionData),
           classIds: Array.isArray(sessionData.classIds)
@@ -1369,6 +1324,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       classPeriod?: string,
       teacherUid?: string
     ): Promise<string> => {
+      const lookedUp = lookupRef.current;
+      lookupRef.current = null;
       if (studentPreviewBlocksWrite()) throw new Error('View-only');
       setLoading(true);
       setError(null);
@@ -1389,16 +1346,19 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
         const sanitizedPin = (pin ?? '').trim().substring(0, 10);
 
-        const matches = await findQuizSessionsByCode(
-          normCode,
-          teacherUid
-        ).catch((err: unknown) =>
-          logQuizJoinFirestoreError('lookup-sessions', err, {
-            codeNorm: normCode,
-            studentUid,
-            isAnonymous,
-          })
-        );
+        const isLinkJoin = !sanitizedPin && !classPeriod;
+        const matches =
+          (isLinkJoin
+            ? reusableLookup(lookedUp, normCode, teacherUid, currentUser)
+            : null) ??
+          (await findQuizSessionsByCode(normCode, teacherUid).catch(
+            (err: unknown) =>
+              logQuizJoinFirestoreError('lookup-sessions', err, {
+                codeNorm: normCode,
+                studentUid,
+                isAnonymous,
+              })
+          ));
         if (matches.length === 0)
           throw new Error('No active quiz found with that code.');
 
@@ -1524,19 +1484,18 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           sanitizedPin,
           classPeriod
         );
-        const { key: responseKey, snap: existingSnap } =
-          await findExistingResponseDoc(
-            sessionDoc.id,
-            studentUid,
-            isAnonymous,
-            deterministicKey,
-            computeResponseKey(
-              studentUid,
-              isAnonymous,
-              sanitizedPin,
-              classPeriod
-            )
-          );
+        const responseRead = findExistingResponseDoc(
+          sessionDoc.id,
+          studentUid,
+          isAnonymous,
+          deterministicKey,
+          computeResponseKey(studentUid, isAnonymous, sanitizedPin, classPeriod)
+        );
+        const ledgerRead =
+          isLinkJoin && !isAnonymous
+            ? startLedgerRead(sessionDoc.id, studentUid)
+            : null;
+        const { key: responseKey, snap: existingSnap } = await responseRead;
 
         if (
           !existingSnap?.exists() &&
@@ -1559,36 +1518,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         warningCountRef.current = 0;
         setWarningCount(0);
 
-        const responseRef = doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionDoc.id,
-          RESPONSES_COLLECTION,
-          responseKey
-        );
+        const responseRef = quizResponseRef(sessionDoc.id, responseKey);
 
-        let ledgerCompleted = 0;
-        if (!isAnonymous) {
-          const ledgerRef = doc(
-            db,
-            QUIZ_ATTEMPT_LEDGER_COLLECTION,
-            quizLedgerKey(sessionDoc.id, studentUid)
-          );
-          const ledgerSnap = await getDoc(ledgerRef).catch((err: unknown) => {
-            if (getErrorCode(err) === 'permission-denied') {
-              console.warn(
-                '[useQuizSession] permission-denied reading ledger; treating as 0',
-                { quizId: sessionData.quizId, studentUid, err }
-              );
-              return null;
-            }
-            throw err;
-          });
-          if (ledgerSnap?.exists()) {
-            const ledger = ledgerSnap.data() as QuizAttemptLedger;
-            ledgerCompleted = ledger.completedAttempts ?? 0;
-          }
-        }
+        const ledgerCompleted = isAnonymous
+          ? 0
+          : await (ledgerRead ??
+              readLedgerCompleted(sessionDoc.id, studentUid));
 
         const limit = sessionData.attemptLimit ?? null;
         const hasTimeLimit =
@@ -1987,13 +1922,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       if (!sessionId || !responseKey) return;
       const isDraft = opts?.isDraft === true;
 
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
 
       const dictatedKey = `${sessionId}/${responseKey}/${questionId}`;
       if (
@@ -2225,13 +2154,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       if (!sessionId || !responseKey) return null;
       if (!mediaResponseEnabledRef.current) return null;
 
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
 
       let writtenTakeIndex: number | null = null;
       const commit: { written: CommittedAnswers | null } = { written: null };
@@ -2242,24 +2165,18 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           const snap = await tx.get(responseRef);
           if (!snap.exists()) return;
           const existing = snap.data() as QuizResponse;
+          const alreadyStored = storedTake(existing.answers, input);
+          if (alreadyStored) {
+            writtenTakeIndex = alreadyStored.uploadTakeIndex;
+            return;
+          }
           if (isAnswerLocked(existing)) return;
           if (isPaperAnswered(existing, input.questionId)) return;
           const existingAnswers = existing.answers ?? [];
           if (isRecordingSlotClosed(existingAnswers, input.questionId)) return;
           const takeIndex = nextTakeIndex(existingAnswers, input.questionId);
 
-          const newAnswer: QuizResponseAnswer = {
-            questionId: input.questionId,
-            answer: '',
-            answeredAt: Date.now(),
-            status: 'submitted',
-            takeIndex,
-            artifacts: takeArtifacts(input),
-          };
-          if (input.noticeAckedAt)
-            newAnswer.noticeAckedAt = input.noticeAckedAt;
-          if (input.locale) newAnswer.locale = input.locale;
-          if (input.micState) newAnswer.micState = input.micState;
+          const newAnswer = buildTakeAnswer(input, takeIndex);
 
           const updated = [...existingAnswers, newAnswer];
           const nextStatus =
@@ -2291,16 +2208,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const responseKey = responseKeyRef.current;
     if (!sessionId || !responseKey) return;
     if (myResponseRef.current?.recordingNoticeAckedAt) return;
-    await updateDoc(
-      doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      ),
-      { recordingNoticeAckedAt: at, lastWriteAt: serverTimestamp() }
-    );
+    await updateDoc(quizResponseRef(sessionId, responseKey), {
+      recordingNoticeAckedAt: at,
+      lastWriteAt: serverTimestamp(),
+    });
   }, []);
 
   const setArtifactUploadState = useCallback(
@@ -2312,13 +2223,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return false;
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       const commit: { written: CommittedAnswers | null } = { written: null };
       let locked = false;
       await runAnswersTx(commit, () =>
@@ -2368,13 +2273,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       )
         return;
 
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       const commit: { written: CommittedAnswers | null } = { written: null };
       await runAnswersTx(commit, () =>
         runTransaction(db, async (tx) => {
@@ -2441,13 +2340,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     await settleDraftsWithin(inFlightDraftsRef.current, DRAFT_SETTLE_MS);
     await settleDraftsWithin(inFlightTxRef.current, DRAFT_SETTLE_MS);
 
-    const responseRef = doc(
-      db,
-      QUIZ_SESSIONS_COLLECTION,
-      sessionId,
-      RESPONSES_COLLECTION,
-      responseKey
-    );
+    const responseRef = quizResponseRef(sessionId, responseKey);
 
     const studentUid = auth.currentUser?.uid ?? null;
     const isAnonymous = isAnonymousRef.current ?? true;
@@ -2520,13 +2413,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const sessionId = sessionIdRef.current;
     const responseKey = responseKeyRef.current;
     if (!sessionId || !responseKey) return;
-    const responseRef = doc(
-      db,
-      QUIZ_SESSIONS_COLLECTION,
-      sessionId,
-      RESPONSES_COLLECTION,
-      responseKey
-    );
+    const responseRef = quizResponseRef(sessionId, responseKey);
     await updateDoc(responseRef, {
       handRaisedAt: raised ? serverTimestamp() : null,
     });
@@ -2537,16 +2424,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      await updateDoc(
-        doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionId,
-          RESPONSES_COLLECTION,
-          responseKey
-        ),
-        { profileBlocked: blocked ? true : null }
-      );
+      await updateDoc(quizResponseRef(sessionId, responseKey), {
+        profileBlocked: blocked ? true : null,
+      });
     },
     []
   );
@@ -2555,16 +2435,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const sessionId = sessionIdRef.current;
     const responseKey = responseKeyRef.current;
     if (!sessionId || !responseKey) return;
-    await updateDoc(
-      doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      ),
-      { attemptStartedAt: serverTimestamp() }
-    );
+    await updateDoc(quizResponseRef(sessionId, responseKey), {
+      attemptStartedAt: serverTimestamp(),
+    });
   }, []);
 
   const writePartState = useCallback(
@@ -2572,16 +2445,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      await updateDoc(
-        doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionId,
-          RESPONSES_COLLECTION,
-          responseKey
-        ),
-        { ...patch, lastWriteAt: serverTimestamp() }
-      );
+      await updateDoc(quizResponseRef(sessionId, responseKey), {
+        ...patch,
+        lastWriteAt: serverTimestamp(),
+      });
     },
     []
   );
@@ -2600,13 +2467,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       try {
         await updateDoc(responseRef, {
           [`stimulusPlays.${playKey}`]: increment(1),
@@ -2623,13 +2484,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       try {
         await updateDoc(responseRef, {
           [`stimulusErrors.${stimulusId}`]: increment(1),
@@ -2646,13 +2501,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const responseKey = responseKeyRef.current;
     if (!sessionId || !responseKey) return 0;
 
-    const responseRef = doc(
-      db,
-      QUIZ_SESSIONS_COLLECTION,
-      sessionId,
-      RESPONSES_COLLECTION,
-      responseKey
-    );
+    const responseRef = quizResponseRef(sessionId, responseKey);
 
     const baseCount = Math.max(
       warningCountRef.current,
@@ -2687,16 +2536,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const sessionId = sessionIdRef.current;
     const responseKey = responseKeyRef.current;
     if (!sessionId || !responseKey) return;
-    await updateDoc(
-      doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      ),
-      { tabExits: exits }
-    );
+    await updateDoc(quizResponseRef(sessionId, responseKey), {
+      tabExits: exits,
+    });
   }, []);
 
   const saveInputSignals = useCallback(
@@ -2707,16 +2549,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      await updateDoc(
-        doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionId,
-          RESPONSES_COLLECTION,
-          responseKey
-        ),
-        { [`inputSignals.${attempt}`]: counts }
-      );
+      await updateDoc(quizResponseRef(sessionId, responseKey), {
+        [`inputSignals.${attempt}`]: counts,
+      });
     },
     []
   );
@@ -2777,13 +2612,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         });
         const sessionDoc = docs[0];
         const responseSnap = await getDoc(
-          doc(
-            db,
-            QUIZ_SESSIONS_COLLECTION,
-            sessionDoc.id,
-            RESPONSES_COLLECTION,
-            studentUid
-          )
+          quizResponseRef(sessionDoc.id, studentUid)
         );
         if (!responseSnap.exists()) {
           throw new Error(

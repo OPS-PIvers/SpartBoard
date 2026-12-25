@@ -1,6 +1,5 @@
 {
   "components/admin/FlashcardsSpeakWordsToCheck.tsx": 1,
-  "components/admin/Organization/OrganizationPanel.tsx": 1,
   "components/admin/PlcResourcesManager/BuildingGroupsManager.tsx": 1,
   "components/auth/SignInPage.tsx": 1,
   "components/classroomAddon/AssignToClassroomModal.tsx": 1,

@@ -78,3 +78,6 @@ export function dueInputsToEpoch(date: string, time: string): number | null {
   if (!date) return null;
   return combineDateAndTime(date, time || DEFAULT_DUE_TIME);
 }
+
+export const localDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

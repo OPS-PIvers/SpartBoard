@@ -1,6 +1,7 @@
-import type { PieceStyle, SketchPiece } from '@/types/sketch';
+import type { SketchPiece } from '@/types/sketch';
 import { frameRects } from '@/utils/sketchChanges';
 import { pieceLook } from './pieceStyle';
+import { STYLE_KEYS } from '@/utils/sketch';
 
 export interface LiveEdit {
   id?: string;
@@ -13,31 +14,6 @@ export interface LiveEdit {
 }
 
 export const MAX_LIVE_EDITS = 400;
-
-const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
-  'bg',
-  'textColor',
-  'border',
-  'radius',
-  'shadow',
-  'padding',
-  'font',
-  'textSize',
-  'weight',
-  'align',
-  'case',
-  'tracking',
-  'leading',
-  'overflow',
-  'wrap',
-  'decoration',
-  'opacity',
-  'outline',
-  'fill',
-  'stroke',
-  'backdrop',
-  'turn',
-];
 
 const wordsOnly = (path: string) => /(#\d+|~)$/.test(path);
 

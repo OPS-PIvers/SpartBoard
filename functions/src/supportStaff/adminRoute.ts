@@ -629,13 +629,10 @@ export function withMockClasses(
     familyName: '',
     grades: [],
   });
-  const safely = async <T>(fn: () => Promise<T>, fallback: T): Promise<T> => {
-    try {
-      return await fn();
-    } catch {
-      return fallback;
-    }
-  };
+  const liveMatches = (query: string): Promise<CaseloadStudent[]> =>
+    open
+      ? base.searchStudents(query).catch(() => [])
+      : base.searchStudents(query);
   return {
     ...base,
     fetchStudent: async (id) =>
@@ -649,7 +646,7 @@ export function withMockClasses(
       const mock = [...(await members()).keys()]
         .filter((k) => k.includes(q))
         .map(mockStudent);
-      return [...mock, ...(await safely(() => base.searchStudents(query), []))];
+      return [...mock, ...(await liveMatches(query))];
     },
     testClassIds: async (key) => (await members()).get(key) ?? [],
     ...(open ? {} : { mockRosterOwner: (email) => isLiveAdmin(db, email) }),

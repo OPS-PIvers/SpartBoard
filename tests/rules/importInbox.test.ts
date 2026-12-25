@@ -1,10 +1,7 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
   assertFails,
   assertSucceeds,
-  initializeTestEnvironment,
   type RulesTestEnvironment,
   type TokenOptions,
 } from '@firebase/rules-unit-testing';
@@ -18,8 +15,8 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-import-inbox';
 const OWNER_UID = 'imp-owner';
 const OTHER_UID = 'imp-other';
 const ADMIN_UID = 'imp-admin';
@@ -28,19 +25,8 @@ const INBOX = `users/${OWNER_UID}/import_inbox`;
 const ITEM = `${INBOX}/abc123`;
 const FAILURES = 'import_reader_failures';
 const FAILURE = `${FAILURES}/f1`;
-const FIRESTORE_RULES = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
-
-const hostPort = (envValue: string | undefined, fallbackPort: number) => {
-  const [host, port] = envValue ? envValue.split(':') : [];
-  return {
-    host: host || '127.0.0.1',
-    port: port ? Number(port) : fallbackPort,
-  };
-};
 
 const teacherToken = (uid: string): TokenOptions => ({
   email: `${uid}@example.com`,
@@ -63,13 +49,7 @@ const asUnverifiedAdmin = () =>
 const asUnauth = () => testEnv.unauthenticatedContext();
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(FIRESTORE_RULES, 'utf8'),
-      ...hostPort(process.env.FIRESTORE_EMULATOR_HOST, 8080),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

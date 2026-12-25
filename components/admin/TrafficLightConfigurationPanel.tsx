@@ -1,12 +1,7 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Card } from '@/components/common/Card';
 import React, { useId } from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
 import {
   TrafficLightGlobalConfig,
@@ -64,35 +59,17 @@ export const TrafficLightConfigurationPanel: React.FC<
   TrafficLightConfigurationPanelProps
 > = ({ config, onChange }) => {
   const fieldId = useId();
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingTrafficLightDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
+  const {
+    buildings: BUILDINGS,
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
     active: null,
-  };
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingTrafficLightDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  }));
 
   return (
     <div className="space-y-6">

@@ -63,5 +63,3 @@ export const NotebookZoomControls: React.FC<NotebookZoomControlsProps> = ({
     </div>
   );
 };
-
-export default NotebookZoomControls;

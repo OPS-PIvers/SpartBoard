@@ -279,7 +279,6 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
       session={sessionForView}
       title={videoAssignmentTitles(assignments).get(assignmentId)}
       responses={responses}
-      plc={assignment?.plc}
       gradeStudentUid={gradeStudentUid}
       initialClass={resultsClassName(initialClass?.key ?? null, sessionForView)}
       onBack={onClose}

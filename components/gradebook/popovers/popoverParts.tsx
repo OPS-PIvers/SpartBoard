@@ -8,9 +8,7 @@ import type {
   GradebookFlagDef,
 } from '@/utils/gradebook/gradebookCore';
 import { flagSwatch } from './popoverFormat';
-
-const FOCUS =
-  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary';
+import { FOCUS_RING } from '@/components/common/focusRing';
 
 export const INPUT_CLASS =
   'h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-[13px] text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-[3px] focus:ring-brand-blue-primary/30';
@@ -66,7 +64,7 @@ export const IconBtn: React.FC<
       danger
         ? 'hover:bg-rose-50 hover:text-brand-red-primary'
         : 'hover:bg-slate-100 hover:text-slate-800'
-    } ${FOCUS} ${className}`}
+    } ${FOCUS_RING} ${className}`}
   />
 );
 
@@ -80,7 +78,7 @@ export const LinkBtn: React.FC<
       warn
         ? 'text-amber-700'
         : 'text-brand-blue-primary hover:text-brand-blue-dark'
-    } ${FOCUS} ${className}`}
+    } ${FOCUS_RING} ${className}`}
   />
 );
 
@@ -88,10 +86,9 @@ export const Toggle: React.FC<{
   checked: boolean;
   onChange: (checked: boolean) => void;
   children: React.ReactNode;
-  disabled?: boolean;
   small?: boolean;
   anchor?: TourAnchorAttrs;
-}> = ({ checked, onChange, children, disabled, small, anchor }) => (
+}> = ({ checked, onChange, children, small, anchor }) => (
   <label
     className={`inline-flex cursor-pointer select-none items-center gap-2 text-slate-600 ${
       small ? 'text-xs' : 'text-[13px]'
@@ -100,7 +97,6 @@ export const Toggle: React.FC<{
     <SharedToggle
       checked={checked}
       onChange={onChange}
-      disabled={disabled}
       size="xs"
       showLabels={false}
       anchor={anchor}
@@ -113,11 +109,9 @@ export const FlagMenuList: React.FC<{
   flags: GradebookFlagDef[];
   active: ActiveFlag[];
   onToggle: (flagId: string) => void;
-  disabled?: boolean;
-  anchor?: TourAnchorAttrs;
   itemAnchor?: (flagId: string) => TourAnchorAttrs;
-}> = ({ flags, active, onToggle, disabled, anchor, itemAnchor }) => (
-  <div {...anchor} role="menu" className="flex flex-col">
+}> = ({ flags, active, onToggle, itemAnchor }) => (
+  <div role="menu" className="flex flex-col">
     {flags.map((f) => {
       const on = active.find((a) => a.id === f.id);
       return (
@@ -127,7 +121,6 @@ export const FlagMenuList: React.FC<{
           type="button"
           role="menuitemcheckbox"
           aria-checked={!!on}
-          disabled={disabled}
           onClick={() => onToggle(f.id)}
           className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-hidden ${
             on ? 'font-semibold text-slate-900' : 'text-slate-700'

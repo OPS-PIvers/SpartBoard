@@ -6,35 +6,26 @@ import type { WidgetType } from '@/types';
 
 export type PartnerCardFrameProps = {
   partner: WidgetType;
-  name: string;
   present: boolean;
   addLabel: string;
   onAdd: () => void;
   id?: string;
   labelId?: string;
-  showTitle?: boolean;
   children: React.ReactNode;
 };
 
 export const PartnerCardFrame: React.FC<PartnerCardFrameProps> = ({
   partner,
-  name,
   present,
   addLabel,
   onAdd,
   id,
   labelId,
-  showTitle = false,
   children,
 }) => {
   const titleId = labelId ?? (id ? `${id}-title` : undefined);
   return (
-    <div className={showTitle ? 'flex flex-col gap-1.5' : undefined}>
-      {showTitle && (
-        <span id={titleId} className="text-xs font-semibold text-slate-700">
-          {name}
-        </span>
-      )}
+    <div>
       <div
         id={id}
         role="group"

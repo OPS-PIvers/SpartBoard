@@ -310,7 +310,6 @@ export { groupReminderEmails } from './groupReminderEmails';
 
 export {
   markPlcAssessmentDirtyOnSession,
-  markPlcAssessmentDirtyOnResponse,
   markPlcAssessmentDirtyOnQuizGrade,
   markPlcAssessmentDirtyOnVideoGrade,
   markPlcAssessmentDirtyOnVideoSession,

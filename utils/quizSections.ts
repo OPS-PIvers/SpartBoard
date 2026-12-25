@@ -397,18 +397,6 @@ export function sectionScoringFor(
   };
 }
 
-export function isCountedFor(
-  response: {
-    servedQuestionIds?: readonly string[];
-    [NOT_CHOSEN]?: readonly string[];
-  },
-  questionId: string
-): boolean {
-  if (response[NOT_CHOSEN]?.includes(questionId)) return false;
-  const served = response.servedQuestionIds;
-  return !served || served.length === 0 || served.includes(questionId);
-}
-
 export function sectionAwareMaxPoints(
   questions: readonly { id: string; points?: number }[],
   sections: readonly QuizSessionSection[] | undefined

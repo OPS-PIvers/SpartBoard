@@ -7,7 +7,6 @@ import { staffNameForUid } from './staffName';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { appOriginForProject } from './googleTasksCore';
 import { isGlobalFeatureGranted } from './featureGrant';
 import { missingDocAccess } from './featureMissingDoc';
 import { isWellFormedEmail } from './mailRecipients';
@@ -28,21 +27,10 @@ import {
   type PlOpenItem,
 } from './plReminderLogic';
 import { assignedPeople } from './plReportLogic';
+import { finiteOrNull } from './utils/guards';
+import { projectOrigin } from './projectOrigin';
 
 type Db = admin.firestore.Firestore;
-
-const origin = () =>
-  appOriginForProject(
-    process.env.GCLOUD_PROJECT ||
-      (
-        JSON.parse(process.env.FIREBASE_CONFIG ?? '{}') as {
-          projectId?: string;
-        }
-      ).projectId
-  );
-
-const num = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null;
 
 function assignmentRow(
   id: string,
@@ -53,8 +41,8 @@ function assignmentRow(
   return {
     id,
     a,
-    dueAt: num(data?.dueAt),
-    createdAt: num(data?.createdAt) ?? 0,
+    dueAt: finiteOrNull(data?.dueAt),
+    createdAt: finiteOrNull(data?.createdAt) ?? 0,
   };
 }
 
@@ -235,7 +223,7 @@ export async function sendAssignedEmails(
       db,
       `pl-assigned_${assignmentId}_${mailKey(email)}`,
       email,
-      assignedMail(item.title, row.dueAt, origin())
+      assignedMail(item.title, row.dueAt, projectOrigin())
     );
     if (ok) sent++;
   }
@@ -264,7 +252,7 @@ export async function sendScheduledReminders(
         db,
         `pl-due_${item.assignmentId}_${mailKey(email)}_${dayKey(item.dueAt)}`,
         email,
-        dueSoonMail(item.title, item.dueAt, origin())
+        dueSoonMail(item.title, item.dueAt, projectOrigin())
       );
       if (ok) counts.dueSoon++;
     }
@@ -273,7 +261,7 @@ export async function sendScheduledReminders(
         db,
         `pl-digest_${mailKey(email)}_${dayKey(now)}`,
         email,
-        digestMail(items, now, origin())
+        digestMail(items, now, projectOrigin())
       );
       if (ok) counts.digests++;
     }
@@ -367,7 +355,7 @@ export const plRemindNotFinishedV1 = onCall(
         db,
         `pl-remind_${moduleId}_${mailKey(to)}_${dayKey(now)}`,
         to,
-        remindMail(item.title, item.dueAt, sender, origin())
+        remindMail(item.title, item.dueAt, sender, projectOrigin())
       );
       if (ok) sent++;
     }

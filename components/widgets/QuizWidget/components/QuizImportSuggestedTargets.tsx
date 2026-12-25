@@ -20,6 +20,7 @@ import {
   type SuggestedTarget,
 } from '@/utils/quizDocumentImport/suggestedTargets';
 import { Select } from '@/components/common/Select';
+import { hasTag } from '@/components/widgets/QuizWidget/components/hasTag';
 
 export interface SuggestedTargetsSlots {
   header: (
@@ -40,9 +41,6 @@ export interface SuggestedTargetsSlots {
 
 const describe = (s: SuggestedTarget): string =>
   s.code ? `${s.code} · ${s.label}` : s.label;
-
-const hasTag = (q: QuizQuestion, tag: QuestionTargetTag): boolean =>
-  (q.targets ?? []).some((t) => t.id === tag.id && t.kind === tag.kind);
 
 const useSuggestedTargetsSlots = (
   suggestions: ReadonlyMap<string, SuggestedTarget>

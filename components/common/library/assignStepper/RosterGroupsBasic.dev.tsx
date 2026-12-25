@@ -1,42 +1,16 @@
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
+import { DEV_STUDENT_NAMES } from '@/components/common/library/assignStepper/devPeople.dev';
 import React from 'react';
 import type { ClassRoster } from '@/types';
 import { RosterEditorModal } from '@/components/classes/RosterEditorModal';
-
-const NAMES: [string, string][] = [
-  ['Hamza', 'Abdi'],
-  ['Margaret', 'Anderson-Whitfield'],
-  ['Linh', 'Bui'],
-  ['Owen', 'Carlson'],
-  ['Sofia', 'Diaz'],
-  ['J', 'Erickson'],
-  ['Ava', 'Fischer'],
-  ['Mateo', 'Garcia'],
-  ['Noah', 'Halvorson'],
-  ['Isabella', 'Johnson'],
-  ['Liam', 'Kowalczyk'],
-  ['Emma', 'Larson'],
-  ['Ethan', 'Mohamud'],
-  ['Olivia', 'Nguyen'],
-  ['Lucas', 'Olson'],
-  ['Mia', 'Peterson'],
-  ['Henry', 'Quist'],
-  ['Harper', 'Rasmussen'],
-  ['Elijah', 'Schmidt'],
-  ['Amelia', 'Thao'],
-  ['James', 'Vang'],
-  ['Evelyn', 'Warsame'],
-  ['Benjamin', 'Xiong'],
-  ['Charlotte', 'Yang'],
-];
 
 const ROSTER: ClassRoster = {
   id: 'r1',
   name: 'Sample - Mock Period 1 (TEST)',
   driveFileId: null,
-  studentCount: NAMES.length,
+  studentCount: DEV_STUDENT_NAMES.length,
   createdAt: 0,
-  students: NAMES.map(([f, l], i) => ({
+  students: DEV_STUDENT_NAMES.map(([f, l], i) => ({
     id: `s${i}`,
     firstName: f,
     lastName: l,

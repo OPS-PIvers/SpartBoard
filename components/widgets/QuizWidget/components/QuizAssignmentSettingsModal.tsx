@@ -10,6 +10,8 @@ import {
   hasModifiedVersion,
 } from '@/utils/quizModificationLevels';
 import React, { useContext, useEffect, useEffectEvent, useState } from 'react';
+import { DashboardContext } from '@/context/DashboardContextValue';
+import { logError } from '@/utils/logError';
 import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
 import { ClipboardCheck, Pause, Save, Share2 } from 'lucide-react';
 import type {
@@ -174,6 +176,11 @@ export const QuizAssignmentSettingsModal: React.FC<
   const [behavior, setBehavior] =
     useState<QuizBehaviorSettings>(initialBehavior);
   const { t } = useTranslation();
+  const addToast = useContext(DashboardContext)?.addToast;
+  const reportUnsaved = (message: string) => (err: unknown) => {
+    logError('QuizAssignmentSettingsModal.save', err);
+    addToast?.(message, 'error');
+  };
   const auth = useContext(AuthContext);
   const user = auth?.user;
   const [targeting, setTargeting] = useState<AssignTargetingValue>(() => ({
@@ -403,10 +410,20 @@ export const QuizAssignmentSettingsModal: React.FC<
           passwordEdit.saved,
           passwordEdit.value
         );
-      if (passwordReq) await saveQuizPasswords(passwordReq);
+      if (passwordReq) {
+        await saveQuizPasswords(passwordReq).catch(
+          reportUnsaved(
+            'The quiz password was not saved. Open the quiz settings and set it again.'
+          )
+        );
+      }
       const picked = behavior.finalScore;
       if (user?.uid && picked !== undefined && picked !== savedPolicy) {
-        await saveAttemptPolicy(user.uid, assignment.id, 'quiz', picked);
+        await saveAttemptPolicy(user.uid, assignment.id, 'quiz', picked).catch(
+          reportUnsaved(
+            'The final score was not saved. Open the quiz settings and set it again.'
+          )
+        );
       }
       onClose();
     } catch (err) {

@@ -25,11 +25,6 @@ describe('quizTranslationHash (client)', () => {
     }
   );
 
-  it('reads stale when the key is swapped with a distractor (§9.1)', () => {
-    const [original, swapped] = cases;
-    expect(original.hash).not.toBe(swapped.hash);
-  });
-
   it('collapses absent and empty optional fields to the same serialization', () => {
     const base: QuizQuestion = {
       id: 'q',

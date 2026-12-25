@@ -4,17 +4,10 @@ import { Button } from '@/components/common/Button';
 import { TextLink } from '@/components/plc/redesignMockup/ui';
 import type { PlcUpdate } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { hostOf } from '@/utils/hostOf';
 
 const openExternal = (url: string) =>
   window.open(url, '_blank', 'noopener,noreferrer');
-
-const linkHost = (url: string): string => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-};
 
 export const UpdateBody: React.FC<{ update: PlcUpdate }> = ({ update }) => (
   <>
@@ -56,7 +49,7 @@ export const UpdateBody: React.FC<{ update: PlcUpdate }> = ({ update }) => (
           )}
           onClick={() => update.linkUrl && openExternal(update.linkUrl)}
         >
-          {linkHost(update.linkUrl)}
+          {hostOf(update.linkUrl)}
         </TextLink>
       </p>
     )}

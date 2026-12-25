@@ -1835,6 +1835,11 @@
     "kindBoard": "Tafel",
     "kindCollection": "Ordner · {{count}} Tafel(n)"
   },
+  "starterBoard": {
+    "title": "Mit einer Tafel beginnen",
+    "blank": "Leere Tafel",
+    "start": "Start"
+  },
   "backgrounds": {
     "presets": "Voreinstellungen",
     "colors": "Farben",
@@ -3349,7 +3354,7 @@
     "convertToLiveTour": "In Live-Tour umwandeln",
     "convertingToLiveTour": "Wird umgewandelt…",
     "convertToLiveTourFailed": "Aus dieser Aktivität konnte keine Live-Tour erstellt werden.",
-    "tourAction": "Wenn die Tour diesen Schritt erreicht",
+    "tourAction": "Aktion",
     "tourWidget": "Welches Widget",
     "tourWidgetPick": "Widget wählen",
     "tourField": "Welche Einstellung",
@@ -3374,7 +3379,7 @@
     "tourValueType": "Autopilot tippt:",
     "tourTeacherMustClick": "Lehrkraft muss selbst klicken",
     "tourSetupTitle": "Widgets, die diese Tour hinzufügt",
-    "tourSetupHint": "Werden beim Start der Tour zur Tafel der Lehrkraft hinzugefügt und am Ende zum Entfernen angeboten.",
+    "tourSetupHint": "Werden beim Start der Tour hinzugefügt. Die Lehrkraft kann sie am Ende behalten.",
     "tourSetupNone": "Keine",
     "tourSetupAdd": "Widget hinzufügen",
     "tourSetupRemove": "{{widget}} entfernen",
@@ -3501,7 +3506,7 @@
     "hubUpload": "Hochladen oder ablegen",
     "hubUploadDesc": "Bilder, GIFs oder Videos von deinem Computer",
     "hubPaste": "Einfügen",
-    "hubPasteDesc": "Ein kopierter Screenshot. Strg+V oder ⌘V geht auch.",
+    "hubPasteDesc": "Oder drücke irgendwo Strg+V oder ⌘V",
     "hubPasteStepsWaiting": "Kopierte Schritte brauchen eine Folie. Füge zuerst eine hinzu.",
     "hubPasteUnsupported": "Dieser Browser kann die Zwischenablage nicht per Schaltfläche lesen. Drücke stattdessen Strg+V oder ⌘V.",
     "hubCapture": "Bildschirm aufnehmen",
@@ -3511,7 +3516,7 @@
     "hubAi": "Entwurf mit KI",
     "hubAiDesc": "Beschreibe die Lektion und erhalte einen ersten Entwurf zum Bearbeiten",
     "hubImport": ".gl.json importieren",
-    "hubImportDesc": "Eine aus SpartBoard exportierte Aktivität öffnen",
+    "hubImportDesc": "Eine SpartBoard-Exportdatei",
     "uploadUnsupported": "„{{name}}“ wird nicht unterstützt. Verwende ein Bild, ein GIF oder ein Video (MP4, WebM, MOV).",
     "uploadTooLargeImage": "„{{name}}“ ist zu groß. Bilder dürfen bis zu {{max}} MB groß sein.",
     "uploadTooLargeVideo": "„{{name}}“ ist zu groß. Videos dürfen bis zu {{max}} MB groß sein. Kürze es oder nimm einen kürzeren Clip auf.",

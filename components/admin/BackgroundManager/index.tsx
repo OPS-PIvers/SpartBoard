@@ -1,3 +1,5 @@
+import { getAccessLevelColor } from '../accessLevelColor';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, {
   useState,
   useEffect,
@@ -53,7 +55,6 @@ import { StockPhotoPicker, type StockPhotoSelection } from './StockPhotoPicker';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { BatchResult } from '@/components/common/imagePicker/useImageSources';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 
 const DEFAULT_PRESETS = [
   {
@@ -467,16 +468,8 @@ export const BackgroundManager: React.FC = () => {
     }
   };
 
-  const getAccessLevelColor = (level: AccessLevel) => {
-    switch (level) {
-      case 'admin':
-        return 'bg-purple-100 text-purple-700 border-purple-300';
-      case 'beta':
-        return 'bg-blue-100 text-blue-700 border-blue-300';
-      case 'public':
-        return 'bg-green-100 text-green-700 border-green-300';
-    }
-  };
+  const PresetCard =
+    effectiveViewMode === 'list' ? ListPresetRow : GridPresetCard;
 
   const allCategories = useMemo(
     () =>
@@ -656,11 +649,7 @@ export const BackgroundManager: React.FC = () => {
   );
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Spinner size="lg" tone="muted" />
-      </div>
-    );
+    return <PageSkeleton layout="cards" padded={false} />;
   }
 
   return (
@@ -1034,38 +1023,16 @@ export const BackgroundManager: React.FC = () => {
               </>
             )}
           </div>
-        ) : effectiveViewMode === 'list' ? (
-          <div className="space-y-2">
-            {filteredPresets.map((preset) => (
-              <ListPresetRow
-                key={preset.id}
-                preset={preset}
-                editingId={editingId}
-                editName={editName}
-                editingCategoryPresetId={editingCategoryPresetId}
-                editingCategoryValue={editingCategoryValue}
-                allCategories={allCategories}
-                allTags={allTags}
-                setEditingId={setEditingId}
-                setEditName={setEditName}
-                setEditingCategoryPresetId={setEditingCategoryPresetId}
-                setEditingCategoryValue={setEditingCategoryValue}
-                updatePreset={updatePreset}
-                clearPresetCategory={clearPresetCategory}
-                deletePreset={deletePreset}
-                addBetaUser={addBetaUser}
-                removeBetaUser={removeBetaUser}
-                toggleBuildingId={toggleBuildingId}
-                toggleFeatured={toggleFeatured}
-                getAccessLevelIcon={getAccessLevelIcon}
-                getAccessLevelColor={getAccessLevelColor}
-              />
-            ))}
-          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4 items-start">
+          <div
+            className={
+              effectiveViewMode === 'list'
+                ? 'space-y-2'
+                : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4 items-start'
+            }
+          >
             {filteredPresets.map((preset) => (
-              <GridPresetCard
+              <PresetCard
                 key={preset.id}
                 preset={preset}
                 editingId={editingId}

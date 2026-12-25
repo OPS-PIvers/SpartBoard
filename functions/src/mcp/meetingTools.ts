@@ -20,6 +20,7 @@ import {
   type MeetingNotesSections,
   type TranscriptSegment,
 } from '../plcMeetingNotesAi';
+import { canEditPlc } from '../plcEditAccess';
 
 type Data = Record<string, unknown>;
 type Firestore = admin.firestore.Firestore;
@@ -36,13 +37,6 @@ const millis = (v: unknown): number | null => {
 
 export function canReadPlc(plc: Data | undefined, uid: string): boolean {
   return Array.isArray(plc?.memberUids) && plc.memberUids.includes(uid);
-}
-
-export function canEditPlc(plc: Data | undefined, uid: string): boolean {
-  if (!plc || !canReadPlc(plc, uid)) return false;
-  const entry = ((plc.members ?? {}) as Record<string, Data | undefined>)[uid];
-  if (entry) return entry.role !== 'viewer' && entry.status !== 'removed';
-  return true;
 }
 
 function activeMembers(plc: Data | undefined): GroupMember[] {

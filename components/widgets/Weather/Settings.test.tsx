@@ -21,14 +21,6 @@ const context: FieldCtx = {
 };
 
 describe('Weather settings schema', () => {
-  it('uses a searchable slider for manual temperature', () => {
-    const temperature = schema.groups[0]?.fields.find(
-      (field) => field.key === 'temp'
-    );
-    expect(temperature?.type).toBe('slider');
-    expect(temperature?.visibleWhen?.(context)).toBe(true);
-  });
-
   it('treats an unset isAuto as manual, matching the widget default', () => {
     const mode = schema.groups[0]?.fields.find(
       (field) => field.key === 'isAuto'

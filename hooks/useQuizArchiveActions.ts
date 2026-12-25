@@ -65,17 +65,7 @@ export const useQuizArchiveActions = ({
   deleteAssignment,
   setEditingAssignment,
 }: UseQuizArchiveActionsArgs) => {
-  const openArchiveMonitor = async (a: QuizAssignment): Promise<boolean> => {
-    const meta = quizzes.find((q) => q.id === a.quizId);
-    if (!meta) {
-      addToast(
-        'Quiz is no longer in your library — cannot open monitor.',
-        'error'
-      );
-      return false;
-    }
-    const data = await loadAnswerKeyQuiz(meta, a);
-    if (!data) return false;
+  const showMonitor = (a: QuizAssignment) => {
     updateWidget(
       widgetId,
       {
@@ -95,6 +85,39 @@ export const useQuizArchiveActions = ({
       },
       { pickItem: true }
     );
+  };
+
+  const showResults = (a: QuizAssignment) => {
+    updateWidget(
+      widgetId,
+      {
+        config: {
+          ...config,
+          view: 'results',
+          selectedQuizId: a.quizId,
+          selectedQuizTitle: a.quizTitle,
+          activeAssignmentId: a.id,
+          periodName: a.periodName ?? '',
+          periodNames: a.periodNames ?? [],
+          teacherName: a.teacherName ?? '',
+        },
+      },
+      { pickItem: true }
+    );
+  };
+
+  const openArchiveMonitor = async (a: QuizAssignment): Promise<boolean> => {
+    const meta = quizzes.find((q) => q.id === a.quizId);
+    if (!meta) {
+      addToast(
+        'Quiz is no longer in your library — cannot open monitor.',
+        'error'
+      );
+      return false;
+    }
+    const data = await loadAnswerKeyQuiz(meta, a);
+    if (!data) return false;
+    showMonitor(a);
     return true;
   };
 
@@ -109,22 +132,7 @@ export const useQuizArchiveActions = ({
     }
     const data = await loadAnswerKeyQuiz(meta, a);
     if (!data) return false;
-    updateWidget(
-      widgetId,
-      {
-        config: {
-          ...config,
-          view: 'results',
-          selectedQuizId: a.quizId,
-          selectedQuizTitle: a.quizTitle,
-          activeAssignmentId: a.id,
-          periodName: a.periodName ?? '',
-          periodNames: a.periodNames ?? [],
-          teacherName: a.teacherName ?? '',
-        },
-      },
-      { pickItem: true }
-    );
+    showResults(a);
     return true;
   };
 
@@ -136,22 +144,7 @@ export const useQuizArchiveActions = ({
     }
     const data = await loadAnswerKeyQuiz(meta, a);
     if (!data) return;
-    updateWidget(
-      widgetId,
-      {
-        config: {
-          ...config,
-          view: 'results',
-          selectedQuizId: a.quizId,
-          selectedQuizTitle: a.quizTitle,
-          activeAssignmentId: a.id,
-          periodName: a.periodName ?? '',
-          periodNames: a.periodNames ?? [],
-          teacherName: a.teacherName ?? '',
-        },
-      },
-      { pickItem: true }
-    );
+    showResults(a);
   };
 
   const startAssignment = async (a: QuizAssignment) => {
@@ -181,25 +174,7 @@ export const useQuizArchiveActions = ({
       return;
     }
     if (a.openedAt != null) addToast('Assignment resumed.', 'success');
-    updateWidget(
-      widgetId,
-      {
-        config: {
-          ...config,
-          view: 'monitor',
-          selectedQuizId: a.quizId,
-          selectedQuizTitle: a.quizTitle,
-          activeAssignmentId: a.id,
-          activeLiveSessionCode: a.code,
-          periodName: a.periodName ?? '',
-          periodNames: a.periodNames ?? [],
-          teacherName: a.teacherName ?? '',
-          plcMode: !!a.plc,
-          plcSheetUrl: a.plc?.sheetUrl ?? '',
-        },
-      },
-      { pickItem: true }
-    );
+    showMonitor(a);
   };
 
   const pauseOrResume = async (a: QuizAssignment) => {

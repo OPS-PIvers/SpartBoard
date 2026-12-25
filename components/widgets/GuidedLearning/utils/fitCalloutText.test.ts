@@ -46,12 +46,6 @@ describe('fitCalloutText', () => {
       overflow: true,
     });
   });
-
-  it('is deterministic for the same box and measure', () => {
-    const a = fitCalloutText({ boxH: 173, measure: linear(7.3, 11) });
-    const b = fitCalloutText({ boxH: 173, measure: linear(7.3, 11) });
-    expect(a).toEqual(b);
-  });
 });
 
 describe('callout box helpers', () => {

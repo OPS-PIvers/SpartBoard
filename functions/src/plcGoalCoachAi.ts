@@ -1,6 +1,7 @@
 import { Type, type Schema } from '@google/genai';
 import { parseGeminiJson } from './parseGeminiJson';
 import type { GoalCoachCriterion } from './plcGoalCoachRubric';
+import { cleanText } from './utils/cleanText';
 
 export const MAX_GOAL_TITLE_CHARS = 600;
 export const MAX_GOAL_MEASURE_CHARS = 600;
@@ -53,9 +54,6 @@ type Data = Record<string, unknown>;
 const isRecord = (v: unknown): v is Data =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 
-export const clean = (v: unknown, max: number): string =>
-  typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
-
 const count = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 
@@ -78,7 +76,7 @@ export function buildTeamContext(input: {
     .sort((a, b) => count(b.data.updatedAt) - count(a.data.updatedAt))
     .slice(0, MAX_CONTEXT_ASSESSMENTS)
     .map(({ id, data }): TeamAssessmentSummary | null => {
-      const title = clean(data.title, 120);
+      const title = cleanText(data.title, 120);
       if (!title) return null;
       const agg = input.aggregates.get(id);
       const scored = count(agg?.scoredStudentCount ?? agg?.studentCount);
@@ -103,8 +101,8 @@ export function buildTeamContext(input: {
     .filter(isRecord)
     .filter((t) => t.archived !== true)
     .map((t) => {
-      const label = clean(t.label, 160);
-      const code = clean(t.code, 40);
+      const label = cleanText(t.label, 160);
+      const code = cleanText(t.code, 40);
       return code && label ? `${code}: ${label}` : label;
     })
     .filter(Boolean)
@@ -202,7 +200,7 @@ ${targets}
 }
 
 const oneSentence = (v: unknown): string => {
-  const s = clean(v, MAX_REASON_CHARS);
+  const s = cleanText(v, MAX_REASON_CHARS);
   const end = s.search(/[.!?](\s|$)/);
   return end >= 0 ? s.slice(0, end + 1) : s;
 };
@@ -236,7 +234,7 @@ export function parseGoalCoachResponse(
     isRecord
   )) {
     const criterionId = typeof s.criterionId === 'string' ? s.criterionId : '';
-    const suggestedEdit = clean(s.suggestedEdit, MAX_EDIT_CHARS);
+    const suggestedEdit = cleanText(s.suggestedEdit, MAX_EDIT_CHARS);
     if (!unmet.has(criterionId) || !suggestedEdit) continue;
     unmet.delete(criterionId);
     suggestions.push({ criterionId, suggestedEdit });

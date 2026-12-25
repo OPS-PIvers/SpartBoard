@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
-import { hydrateBoardMiniApps, jsonByteSize } from '@/utils/hydrateMiniAppHtml';
+import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
 import {
   sanitizeBoardForRecipient,
   sanitizeBoardForSubShare,
@@ -60,6 +60,11 @@ import type {
   SubstituteShareDriveGrant,
   SubstituteShareRoster,
 } from '@/types';
+import {
+  ROSTER_SUPPORTS_KEY_ID,
+  type SubShareRosterSupportsDoc,
+} from '@/utils/subShareRosterSupports';
+import { jsonByteSize } from '@/utils/jsonByteSize';
 
 const SHARED_COLLECTIONS_SUBPATH = 'shared_collections';
 const SHARED_COLLECTION_BOARDS_SUBPATH = 'boards';
@@ -198,7 +203,17 @@ type SubstituteShareInput = ShareCollectionInput &
     driveGrants?: SubstituteShareDriveGrant[];
     onBundle?: (bundle: SubShareBundle) => void;
     names?: SubShareNamesServices;
+    rosterSupports?: SubShareRosterSupportsDoc | null;
+    rosterCopies?: SubShareRosterCopyWriter;
   };
+
+export type SubShareRosterCopyWriter = (
+  shareId: string,
+  existing: SubstituteShareRoster[] | undefined
+) => Promise<{
+  sharedRosters: SubstituteShareRoster[];
+  driveGrants: SubstituteShareDriveGrant[];
+}>;
 
 async function commitContentBatches({
   shareId,
@@ -207,6 +222,7 @@ async function commitContentBatches({
   previousIds,
   previousKeyIds,
   failedIds,
+  rosterSupports,
 }: {
   shareId: string;
   items: SubShareBundleItem[];
@@ -214,10 +230,12 @@ async function commitContentBatches({
   previousIds?: string[];
   previousKeyIds?: string[];
   failedIds?: string[];
+  rosterSupports?: SubShareRosterSupportsDoc | null;
 }): Promise<void> {
   const failed = failedIds ?? [];
   const keep = new Set([...items.map((i) => i.id), ...failed]);
   const keepKeys = new Set([...(keys ?? []).map((i) => i.id), ...failed]);
+  if (rosterSupports !== null) keepKeys.add(ROSTER_SUPPORTS_KEY_ID);
   const stale = (previousIds ?? []).filter((id) => !keep.has(id));
   const staleKeys = (previousKeyIds ?? []).filter((id) => !keepKeys.has(id));
   const writes: SizedWrite[] = [];
@@ -237,6 +255,13 @@ async function commitContentBatches({
     writes.push({
       bytes: jsonByteSize(item.doc),
       apply: (batch) => batch.set(keyRef(item.id), item.doc),
+    });
+  }
+  if (rosterSupports) {
+    writes.push({
+      bytes: jsonByteSize(rosterSupports),
+      apply: (batch) =>
+        batch.set(keyRef(ROSTER_SUPPORTS_KEY_ID), rosterSupports),
     });
   }
   for (const id of stale) {
@@ -524,8 +549,13 @@ export const useSharedCollection = () => {
       const namesWrite = subShareNamesIsEmpty(names)
         ? null
         : ((await input.names?.write(shareId, names)) ?? null);
+      const copies = input.rosterCopies
+        ? await input.rosterCopies(shareId, undefined)
+        : null;
+      const sharedRosters = copies ? copies.sharedRosters : input.sharedRosters;
       const allGrants = [
         ...(input.driveGrants ?? []),
+        ...(copies?.driveGrants ?? []),
         ...(namesWrite?.driveGrants ?? []),
       ];
 
@@ -558,7 +588,7 @@ export const useSharedCollection = () => {
           : {}),
         ...(input.calendarIds ? { calendarIds: input.calendarIds } : {}),
         ...(allGrants.length > 0 ? { driveGrants: allGrants } : {}),
-        ...(input.sharedRosters ? { sharedRosters: input.sharedRosters } : {}),
+        ...(sharedRosters ? { sharedRosters } : {}),
         ...(namesWrite ? { namesFileId: namesWrite.driveFileId } : {}),
         kind: input.kind,
         sourceId: input.sourceId,
@@ -600,6 +630,7 @@ export const useSharedCollection = () => {
         shareId,
         items: bundle.items,
         keys: bundle.keys,
+        rosterSupports: input.rosterSupports ?? null,
       });
       input.onBundle?.(bundle);
 
@@ -620,8 +651,10 @@ export const useSharedCollection = () => {
         subEmails?: string[];
         driveGrants?: SubstituteShareDriveGrant[];
         sharedRosters?: SubstituteShareRoster[];
+        rosterSupports?: SubShareRosterSupportsDoc | null;
         onBundle?: (bundle: SubShareBundle) => void;
         names?: SubShareNamesServices;
+        rosterCopies?: SubShareRosterCopyWriter;
         onMiniAppsTooLarge?: () => void;
       }
     ): Promise<void> => {
@@ -659,8 +692,14 @@ export const useSharedCollection = () => {
           ? ((await input.names?.write(shareId, names, current.namesFileId)) ??
             null)
           : null;
+      const copies =
+        input.rosterCopies && input.sharedRosters?.length
+          ? await input.rosterCopies(shareId, current.sharedRosters)
+          : null;
+      const sharedRosters = copies ? copies.sharedRosters : input.sharedRosters;
       const incomingGrants = [
         ...(input.driveGrants ?? []),
+        ...(copies?.driveGrants ?? []),
         ...(namesWrite?.driveGrants ?? []),
       ];
       const mergedGrants =
@@ -697,7 +736,7 @@ export const useSharedCollection = () => {
         ...(input.subEmails ? { subEmails: input.subEmails } : {}),
         ...(input.calendarIds ? { calendarIds: input.calendarIds } : {}),
         ...(mergedGrants ? { driveGrants: mergedGrants } : {}),
-        ...(input.sharedRosters ? { sharedRosters: input.sharedRosters } : {}),
+        ...(sharedRosters ? { sharedRosters } : {}),
         ...(namesWrite ? { namesFileId: namesWrite.driveFileId } : {}),
       });
       await parentBatch.commit();
@@ -730,6 +769,7 @@ export const useSharedCollection = () => {
         failedIds: bundle.failures.map((f) =>
           subShareContentId(f.kind, f.itemId)
         ),
+        rosterSupports: input.rosterSupports,
       });
       input.onBundle?.(bundle);
 

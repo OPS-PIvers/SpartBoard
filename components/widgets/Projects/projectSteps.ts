@@ -44,9 +44,6 @@ export function parseStepLines(
     });
 }
 
-export const stepLinesFrom = (steps: ProjectStep[]): string =>
-  steps.map((step) => step.title).join('\n');
-
 export const approvalStepIdsFrom = (steps: ProjectStep[]): string[] =>
   steps.filter((step) => step.requiresApproval).map((step) => step.id);
 
@@ -159,9 +156,6 @@ export const resolveGroupColor = (
   order: number
 ): string =>
   color && KNOWN_GROUP_COLORS.has(color) ? color : defaultGroupColor(order);
-
-export const nextGroupColor = (color: string | undefined): string =>
-  defaultGroupColor(PROJECT_GROUP_COLORS.findIndex((c) => c === color) + 1);
 
 export function classNamesForEntries(
   entries: Pick<ProjectGroupImportEntry, 'classId'>[],

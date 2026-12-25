@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -29,7 +30,6 @@ import {
   BuildingCalendarDefaults,
   CalendarEvent,
   FeaturePermission,
-  TextSizePreset,
 } from '@/types';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -50,22 +50,15 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-
-const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-  { value: 'x-large', label: 'Extra Large' },
-];
+import { TEXT_SIZE_PRESET_OPTIONS } from '@/components/admin/textSizePresetOptions';
 
 interface CalendarConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
 }
 
 export const CalendarConfigurationModal: React.FC<
   CalendarConfigurationModalProps
-> = ({ isOpen, onClose }) => {
+> = ({ onClose }) => {
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
   const { user, ensureGoogleScope } = useAuth();
@@ -108,20 +101,11 @@ export const CalendarConfigurationModal: React.FC<
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      void fetchConfig();
-    }
-  }, [isOpen, fetchConfig]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
+    void fetchConfig();
+  }, [fetchConfig]);
 
   useEffect(() => {
-    if (!isOpen) {
-      // Reset on close so a reopen never shows a stale "connected" status
-      // before the probe re-resolves (null = hidden until the probe resolves).
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      setIsCalendarConnected(null);
-      return;
-    }
     let cancelled = false;
     void (async () => {
       const token = await ensureGoogleScope('calendar.readonly');
@@ -130,7 +114,7 @@ export const CalendarConfigurationModal: React.FC<
     return () => {
       cancelled = true;
     };
-  }, [isOpen, ensureGoogleScope]);
+  }, [ensureGoogleScope]);
 
   const handleSave = async (
     updatedConfig?: CalendarGlobalConfig
@@ -143,15 +127,12 @@ export const CalendarConfigurationModal: React.FC<
       const existing = snap.exists()
         ? (snap.data() as Partial<FeaturePermission>)
         : undefined;
-      await setDoc(
-        docRef,
-        {
-          ...permissionIdentityFields('calendar', existing),
-          config: updatedConfig ?? config,
-          updatedAt: Date.now(),
-        },
-        { merge: true }
-      );
+      const next = {
+        ...permissionIdentityFields('calendar', existing),
+        config: updatedConfig ?? config,
+        updatedAt: Date.now(),
+      };
+      await setDoc(docRef, next, { mergeFields: Object.keys(next) });
       if (!updatedConfig) {
         addToast('Calendar configuration saved!', 'success');
       }
@@ -282,8 +263,6 @@ export const CalendarConfigurationModal: React.FC<
     });
   };
 
-  if (!isOpen) return null;
-
   const header = (
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
       <div className="flex items-center gap-3">
@@ -368,7 +347,7 @@ export const CalendarConfigurationModal: React.FC<
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen={true}
       onClose={onClose}
       maxWidth="max-w-4xl"
       customHeader={header}
@@ -379,12 +358,7 @@ export const CalendarConfigurationModal: React.FC<
     >
       <div className="p-6 space-y-8">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Spinner size="xl" className="text-rose-500" />
-            <SectionLabel as="p" size="sm" tone="faint" space="none">
-              Loading Configuration...
-            </SectionLabel>
-          </div>
+          <PageSkeleton layout="dialog" label="Loading Configuration..." />
         ) : loadFailed ? (
           <div
             role="alert"

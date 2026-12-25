@@ -1,9 +1,8 @@
-import { useContext, useEffect, useState } from 'react';
-import { collection, onSnapshot } from 'firebase/firestore';
-import { db, isAuthBypass } from '@/config/firebase';
+import { useOrgCollection } from '@/hooks/useOrgCollection';
+import { useContext } from 'react';
+import { isAuthBypass } from '@/config/firebase';
 import { callOrgAdmin } from '@/utils/orgAdminClient';
 import { AuthContext } from '@/context/AuthContextValue';
-import { useOrgSubscriptionReset } from '@/hooks/useOrgSubscriptionReset';
 import type { BuildingRecord, BuildingType } from '@/types/organization';
 import { slugOrFallback } from '@/utils/slug';
 
@@ -13,42 +12,18 @@ export const useOrgBuildings = (orgId: string | null) => {
 
   const reuseAuthBuildings = Boolean(orgId) && auth?.orgId === orgId;
 
-  const [ownBuildings, setOwnBuildings] = useState<BuildingRecord[]>([]);
-  const [error, setError] = useState<Error | null>(null);
-
   const shouldSubscribe =
     !isAuthBypass && Boolean(user) && Boolean(orgId) && !reuseAuthBuildings;
-  const [ownLoading, setOwnLoading] = useState<boolean>(shouldSubscribe);
-
-  useOrgSubscriptionReset(shouldSubscribe, orgId, (shouldClear) => {
-    setOwnLoading(shouldSubscribe);
-    if (shouldClear) {
-      setOwnBuildings([]);
-      setError(null);
-    }
-  });
-
-  useEffect(() => {
-    if (!shouldSubscribe || !orgId) return;
-
-    const unsub = onSnapshot(
-      collection(db, 'organizations', orgId, 'buildings'),
-      (snapshot) => {
-        const items: BuildingRecord[] = snapshot.docs.map(
-          (d) => ({ id: d.id, ...d.data() }) as BuildingRecord
-        );
-        setOwnBuildings(items);
-        setError(null);
-        setOwnLoading(false);
-      },
-      (err) => {
-        console.error(`[useOrgBuildings:${orgId}] snapshot error:`, err);
-        setError(err);
-        setOwnLoading(false);
-      }
-    );
-    return unsub;
-  }, [shouldSubscribe, orgId]);
+  const {
+    items: ownBuildings,
+    error,
+    loading: ownLoading,
+  } = useOrgCollection<BuildingRecord>(
+    orgId,
+    'buildings',
+    shouldSubscribe,
+    'useOrgBuildings'
+  );
 
   const buildings = reuseAuthBuildings
     ? (auth?.orgBuildings ?? [])

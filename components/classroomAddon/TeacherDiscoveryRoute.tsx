@@ -28,7 +28,6 @@ import type {
   QuizBehaviorSettings,
   QuizData,
   VideoActivitySessionOptions,
-  VideoActivitySessionSettings,
 } from '@/types';
 import {
   AssignTargetingSection,
@@ -84,6 +83,7 @@ import {
 } from './AddonShell';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
 import { Checkbox } from '@/components/common/Checkbox';
+import { DEFAULT_VIDEO_PLAYER_SETTINGS } from '@/components/widgets/VideoActivityWidget/defaultPlayerSettings';
 
 const ADDON_TEACHER_SCOPES = [
   'openid',
@@ -91,12 +91,6 @@ const ADDON_TEACHER_SCOPES = [
   'https://www.googleapis.com/auth/userinfo.profile',
   'https://www.googleapis.com/auth/classroom.addons.teacher',
 ].join(' ');
-
-const VA_SESSION_SETTINGS: VideoActivitySessionSettings = {
-  autoPlay: false,
-  requireCorrectAnswer: true,
-  allowSkipping: false,
-};
 
 interface CreateAttachmentResult {
   attachmentId: string;
@@ -316,7 +310,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
       : videoRulesPrefill(
           getVideoActivityBehavior(selectedActivity),
           lastVaRules.lastUsed,
-          VA_SESSION_SETTINGS
+          DEFAULT_VIDEO_PLAYER_SETTINGS
         )
     : null;
 
@@ -667,7 +661,8 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
       },
       {
         className: 'Google Classroom',
-        sessionSettings: fromRules?.sessionSettings ?? VA_SESSION_SETTINGS,
+        sessionSettings:
+          fromRules?.sessionSettings ?? DEFAULT_VIDEO_PLAYER_SETTINGS,
         sessionOptions,
         ...(effectiveTeacherName ? { teacherName: effectiveTeacherName } : {}),
         ...(plcLinkage ? { plc: plcLinkage } : {}),
@@ -1122,5 +1117,3 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     </AddonShell>
   );
 };
-
-export default ClassroomAddonTeacherSpike;

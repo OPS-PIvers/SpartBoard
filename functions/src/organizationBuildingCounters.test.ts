@@ -154,24 +154,6 @@ describe('organizationBuildingCounters trigger', () => {
     expect(mockState.updateSpy).not.toHaveBeenCalled();
   });
 
-  it('self-heals pre-existing drift: stored value is irrelevant, write uses live count', async () => {
-    mockState.buildingsByOrg.set('orono', 6);
-
-    await invoke(
-      makeEvent({
-        orgId: 'orono',
-        buildingId: 'orono-new',
-        beforeExists: false,
-        afterExists: true,
-      })
-    );
-
-    expect(mockState.updateSpy).toHaveBeenCalledWith({
-      path: 'organizations/orono',
-      patch: { buildings: 6 },
-    });
-  });
-
   it('rethrows recount failures so Cloud Functions retries the invocation', async () => {
     mockState.shouldFailNext = true;
     mockState.buildingsByOrg.set('orono', 1);

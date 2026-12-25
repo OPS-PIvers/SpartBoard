@@ -11,7 +11,6 @@ export interface SubShareActivityWall {
   active: boolean;
   entry: SubShareActivityWallView | null;
   session: ActivityWallSession | null;
-  loading: boolean;
 }
 
 export function useSubShareActivityWall(
@@ -36,6 +35,5 @@ export function useSubShareActivityWall(
     active: inShare,
     entry: payload?.entry ?? null,
     session,
-    loading: bundled.status === 'loading',
   };
 }

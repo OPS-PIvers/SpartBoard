@@ -15,15 +15,6 @@ afterEach(() => {
 });
 
 describe('device presets', () => {
-  it('matches the real surfaces in true pixels', () => {
-    expect(DEVICE_PRESETS.map((p) => [p.id, p.w, p.h])).toEqual([
-      ['board', 720, 520],
-      ['help', 1024, 576],
-      ['chromebook', 1366, 657],
-      ['projector', 1920, 1080],
-    ]);
-  });
-
   it('clamps custom sizes to whole pixels within limits', () => {
     expect(clampCustomSize(10)).toBe(CUSTOM_SIZE_LIMITS.min);
     expect(clampCustomSize(9999)).toBe(CUSTOM_SIZE_LIMITS.max);

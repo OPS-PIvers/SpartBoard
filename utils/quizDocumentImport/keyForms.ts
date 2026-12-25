@@ -5,6 +5,7 @@ import {
   withKeySections,
   type RawKeyItem,
 } from './answerKey';
+import { numberedItems } from './itemOrder';
 import { bandOf, columnBands } from './pdfLayout';
 import {
   lineSegments,
@@ -49,12 +50,8 @@ function cellIn(line: DocLine, column: Column): DocSegment | null {
 
 function answerFrom(raw: string): Pick<KeyItem, 'answer' | 'ordering'> {
   const text = tidy(raw.split(ANSWER_END)[0] ?? '');
-  const ordered = [
-    ...text.matchAll(/(?:^|\s)(\d{1,2})[.)]?\s+(.+?)(?=\s+\d{1,2}[.)]?\s+|$)/g),
-  ];
-  if (ordered.length >= 2 && ordered.every((m, i) => Number(m[1]) === i + 1)) {
-    return { answer: '', ordering: ordered.map((m) => tidy(m[2])) };
-  }
+  const ordering = numberedItems(text);
+  if (ordering) return { answer: '', ordering };
   const list = /^([a-f])(?:\s*(?:,|and|&)\s*([a-f]))+\b/i.exec(text);
   if (list) {
     const letters = text.slice(0, list[0].length).toUpperCase().match(/[A-F]/g);

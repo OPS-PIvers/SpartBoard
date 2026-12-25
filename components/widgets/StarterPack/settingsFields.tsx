@@ -9,11 +9,7 @@ import { useDashboard } from '@/context/useDashboard';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { createBoardSnapshot } from '@/utils/widgetHelpers';
 import { tourAttr } from '@/config/tourAnchors';
-
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
   ctx,
@@ -37,51 +33,32 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
     window.setTimeout(() => setSuccess(null), 3000);
   };
 
-  const handleSavePersonal = async () => {
-    if (!user || isAuthBypass) return;
+  const savePack = async (kind: 'personal' | 'global') => {
+    if (!user || isAuthBypass || (kind === 'global' && !isAdmin)) return;
     try {
       setSaving(true);
       setSuccess(null);
       await addDoc(
-        collection(db, 'artifacts', appId, 'users', user.uid, 'starterPacks'),
+        collection(
+          db,
+          'artifacts',
+          FIREBASE_APP_ID,
+          ...(kind === 'global' ? ['public', 'data'] : ['users', user.uid]),
+          'starterPacks'
+        ),
         {
           name: packName,
           description: t('capturedWorkspace'),
           icon: 'Wand2',
           color: 'indigo',
           gradeLevels: [...ALL_GRADE_LEVELS],
-          isLocked: false,
+          isLocked: kind === 'global',
           widgets: getWidgetSnapshot(),
         }
       );
-      showSuccess('personal');
+      showSuccess(kind);
     } catch (error) {
-      console.error('[StarterPack] Failed to save personal pack:', error);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSaveGlobal = async () => {
-    if (!user || !isAdmin || isAuthBypass) return;
-    try {
-      setSaving(true);
-      setSuccess(null);
-      await addDoc(
-        collection(db, 'artifacts', appId, 'public', 'data', 'starterPacks'),
-        {
-          name: packName,
-          description: t('capturedWorkspace'),
-          icon: 'Wand2',
-          color: 'indigo',
-          gradeLevels: [...ALL_GRADE_LEVELS],
-          isLocked: true,
-          widgets: getWidgetSnapshot(),
-        }
-      );
-      showSuccess('global');
-    } catch (error) {
-      console.error('[StarterPack] Failed to save global pack:', error);
+      console.error(`[StarterPack] Failed to save ${kind} pack:`, error);
     } finally {
       setSaving(false);
     }
@@ -116,7 +93,7 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
       <div className="flex flex-col gap-2 pt-1">
         <Button
           type="button"
-          onClick={() => void handleSavePersonal()}
+          onClick={() => void savePack('personal')}
           disabled={disabled}
           textCase="sentence"
           size="lg"
@@ -138,7 +115,7 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
         {isAdmin && (
           <Button
             type="button"
-            onClick={() => void handleSaveGlobal()}
+            onClick={() => void savePack('global')}
             disabled={disabled}
             variant="success"
             textCase="sentence"

@@ -5,6 +5,7 @@ import {
   isChunkLoadError,
   loadOptionalChunk,
   neverResolvingPromise,
+  notePageLeaving,
 } from './chunkLoadError';
 
 describe('chunkLoadError', () => {
@@ -146,6 +147,22 @@ describe('chunkLoadError', () => {
       expect(reloadSpy).not.toHaveBeenCalled();
       handlePreloadError(failure());
       expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets a redirect finish, and reloads only if the page is still here', () => {
+      vi.useFakeTimers();
+      try {
+        notePageLeaving();
+        const event = failure();
+        handlePreloadError(event);
+        expect(event.defaultPrevented).toBe(true);
+        vi.advanceTimersByTime(4999);
+        expect(reloadSpy).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

@@ -10,7 +10,6 @@ import mathToolSchema from './MathToolInstance/settings.schema';
 import mathToolsSchema from './MathTools/settings.schema';
 import nextUpSchema from './NextUp/settings.schema';
 import quizSchema from './QuizWidget/settings.schema';
-import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   quiz: quizSchema,
@@ -28,14 +27,6 @@ describe('wave 11 settings-drawer widget migrations', () => {
         errors: [],
         warnings: [],
       });
-    }
-  );
-
-  it.each(Object.keys(migratedSchemas))(
-    '%s is drawer-owned rather than legacy-panel-owned',
-    (type) => {
-      const widgetType = type as WidgetType;
-      expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
     }
   );
 
@@ -57,21 +48,6 @@ describe('wave 11 settings-drawer widget migrations', () => {
       mathTools: [],
       mathTool: [],
       nextUp: ['activeDriveFileId', 'styling'],
-    });
-  });
-
-  it('uses one-tap partner wiring for Next Up to Timer', () => {
-    const partnerFields = nextUpSchema.groups.flatMap((group) =>
-      (group.fields as ReadonlyArray<Field>).filter(
-        (field) => field.type === 'partnerWidget'
-      )
-    );
-
-    expect(partnerFields).toHaveLength(1);
-    expect(partnerFields[0]).toMatchObject({
-      key: 'autoStartTimer',
-      partner: 'time-tool',
-      section: 'connections',
     });
   });
 });

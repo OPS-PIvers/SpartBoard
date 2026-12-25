@@ -1,5 +1,21 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { planChecks } from './checkChanged.mjs';
+import {
+  GENERATORS,
+  installIsStale,
+  planChecks,
+  regenerate,
+} from './checkChanged.mjs';
 
 const names = (
   files: string[],
@@ -17,6 +33,7 @@ describe('planChecks', () => {
 
   it('lints, tests and guards an app change without a full type-check', () => {
     expect(names(['components/widgets/Clock/Widget.tsx'])).toEqual([
+      'generated files',
       'prettier',
       'eslint (app)',
       'unit tests (related)',
@@ -24,10 +41,18 @@ describe('planChecks', () => {
     ]);
   });
 
-  it('checks generated MCP lists and types when a widget settings schema changes', () => {
+  it('checks types when a widget settings schema changes', () => {
     expect(names(['components/widgets/Countdown/settings.schema.ts'])).toEqual(
-      expect.arrayContaining(['generated MCP lists', 'type-check (app)'])
+      expect.arrayContaining(['generated files', 'type-check (app)'])
     );
+  });
+
+  it('checks generated files when a source outside the code changes', () => {
+    expect(names(['docs/live-tours/AUTHORING.md'])).toContain(
+      'generated files'
+    );
+    expect(names(['locales/en.json'])).toContain('generated files');
+    expect(names(['tsconfig.json'])).toContain('generated files');
   });
 
   it('type-checks when shared types change', () => {
@@ -72,10 +97,99 @@ describe('planChecks', () => {
 
   it('type-checks the package of a deleted code file', () => {
     expect(names([], { deleted: ['utils/gone.ts'] })).toEqual([
+      'generated files',
       'type-check (app)',
     ]);
     expect(names([], { deleted: ['functions/src/gone.ts'] })).toEqual([
+      'generated files',
       'type-check (functions)',
     ]);
+  });
+});
+
+describe('regenerate', () => {
+  const step = { cmd: ['check'], update: { UPDATE_WIDGET_CATALOGUE: '1' } };
+  const fake = (results: boolean[]) => {
+    const updates: boolean[] = [];
+    const exec = (_cmd: string[], env?: Record<string, string>) => {
+      updates.push(!!env?.UPDATE_WIDGET_CATALOGUE);
+      return env?.UPDATE_WIDGET_CATALOGUE ? true : (results.shift() ?? false);
+    };
+    return { updates, exec };
+  };
+  const fresh = () => false;
+
+  it('writes nothing when the files are current', () => {
+    const { updates, exec } = fake([true]);
+    expect(regenerate(step, exec, fresh)).toBe(true);
+    expect(updates).toEqual([false]);
+  });
+
+  it('rewrites again when one generated file feeds another', () => {
+    const { updates, exec } = fake([false, false, true]);
+    expect(regenerate(step, exec, fresh)).toBe(true);
+    expect(updates).toEqual([false, true, false, true, false]);
+  });
+
+  it('gives up on a failure that rewriting does not fix', () => {
+    expect(regenerate(step, fake([]).exec, fresh)).toBe(false);
+  });
+
+  it('rewrites nothing when the install is behind the lockfile', () => {
+    const { updates, exec } = fake([false]);
+    expect(regenerate(step, exec, () => true)).toBe(false);
+    expect(updates).toEqual([false]);
+  });
+});
+
+describe('installIsStale', () => {
+  it('compares the installed lockfile with the committed one', () => {
+    const root = mkdtempSync(join(tmpdir(), 'check-changed-'));
+    const write = (file: string, text: string) =>
+      writeFileSync(join(root, file), text);
+    try {
+      write('pnpm-lock.yaml', 'vite: 2\n');
+      expect(installIsStale(root)).toBe(true);
+      mkdirSync(join(root, 'node_modules/.pnpm'), { recursive: true });
+      write('node_modules/.pnpm/lock.yaml', 'vite: 1\n');
+      expect(installIsStale(root)).toBe(true);
+      write('node_modules/.pnpm/lock.yaml', 'vite: 2\n');
+      expect(installIsStale(root)).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('GENERATORS', () => {
+  const headers = (dir: string) =>
+    readdirSync(resolve(process.cwd(), dir), {
+      recursive: true,
+      encoding: 'utf8',
+    })
+      .filter((f) => f.endsWith('.ts'))
+      .flatMap((f) => {
+        const head = readFileSync(join(process.cwd(), dir, f), 'utf8').slice(
+          0,
+          600
+        );
+        const found =
+          /by (tests\/\S+\.test\.ts)\b.*?rerun it with (UPDATE_\w+)=1/.exec(
+            head
+          );
+        return found ? [`${found[1]} ${found[2]}`] : [];
+      });
+
+  it('covers every generated file that names its update switch', () => {
+    const named = [...headers('functions/src'), ...headers('config')];
+    const listed = new Set(GENERATORS.map((g) => g.join(' ')));
+    expect(named.length).toBeGreaterThan(10);
+    expect(named.filter((n) => !listed.has(n))).toEqual([]);
+  });
+
+  it('lists only tests that exist and own a generated file', () => {
+    const named = new Set([...headers('functions/src'), ...headers('config')]);
+    expect(GENERATORS.filter(([test]) => !existsSync(test))).toEqual([]);
+    expect(GENERATORS.filter((g) => !named.has(g.join(' ')))).toEqual([]);
   });
 });

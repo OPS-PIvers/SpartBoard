@@ -42,7 +42,10 @@ import {
   tourTypeAttr,
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
-import { ensureTopLevelBlocks } from '@/utils/contentEditableBlocks';
+import {
+  ensureTopLevelBlocks,
+  BLOCK_LEVEL_TAGS,
+} from '@/utils/contentEditableBlocks';
 import { toggleList } from '@/utils/contentEditableLists';
 
 interface FormattingToolbarProps {
@@ -321,22 +324,6 @@ function collectTextNodesInRange(originalRange: Range): Text[] {
   }
   return nodes;
 }
-
-const BLOCK_LEVEL_TAGS = new Set([
-  'DIV',
-  'P',
-  'UL',
-  'OL',
-  'LI',
-  'BLOCKQUOTE',
-  'H1',
-  'H2',
-  'H3',
-  'H4',
-  'H5',
-  'H6',
-  'PRE',
-]);
 
 function rangeSpansMultipleBlocks(range: Range, editor: HTMLElement): boolean {
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_ELEMENT, {

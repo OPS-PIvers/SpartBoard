@@ -1,6 +1,5 @@
 import type { ImportTarget } from '@/utils/import/contract';
-
-export { MAX_AI_CONVERSIONS_PER_IMPORT } from '@/utils/import/contract';
+import { isRecord } from '@/utils/guards';
 
 export const IMPORT_CONVERSION_SETTINGS_DOC = 'import_conversion';
 
@@ -111,9 +110,6 @@ export const DEFAULT_IMPORT_CONVERSION_SETTINGS: ImportConversionSettings = {
   ai: noAi(),
 };
 
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === 'object' && !Array.isArray(v);
-
 const validLimit = (v: unknown): number | undefined =>
   typeof v === 'number' &&
   Number.isInteger(v) &&
@@ -125,13 +121,13 @@ const validLimit = (v: unknown): number | undefined =>
 export function normalizeImportConversionSettings(
   raw: unknown
 ): ImportConversionSettings {
-  if (!isObject(raw)) return DEFAULT_IMPORT_CONVERSION_SETTINGS;
-  const rawSources = isObject(raw.sources) ? raw.sources : {};
-  const rawAi = isObject(raw.ai) ? raw.ai : {};
+  if (!isRecord(raw)) return DEFAULT_IMPORT_CONVERSION_SETTINGS;
+  const rawSources = isRecord(raw.sources) ? raw.sources : {};
+  const rawAi = isRecord(raw.ai) ? raw.ai : {};
   const sources = allSources();
   for (const kind of IMPORT_SOURCE_KINDS) {
     const s = rawSources[kind];
-    if (!isObject(s)) continue;
+    if (!isRecord(s)) continue;
     sources[kind] = {
       enabled: s.enabled !== false,
       off: Array.isArray(s.off)
@@ -144,7 +140,7 @@ export function normalizeImportConversionSettings(
   const ai = noAi();
   for (const target of IMPORT_AI_TARGETS) {
     const a = rawAi[target];
-    if (!isObject(a)) continue;
+    if (!isRecord(a)) continue;
     const limit = validLimit(a.dailyLimit);
     ai[target] = {
       ...(typeof a.enabled === 'boolean' ? { enabled: a.enabled } : {}),

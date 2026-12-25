@@ -165,11 +165,6 @@ describe('ensurePollJoinCode', () => {
     expect(mockSetDoc).not.toHaveBeenCalled();
   });
 
-  it('returns only the code, never a config the caller could stale-write', async () => {
-    const code = await ensurePollJoinCode(baseConfig, 'teacher-1');
-    expect(typeof code).toBe('string');
-  });
-
   it('uses the code the server mints, without reading pointers itself', async () => {
     mockMint.mockResolvedValueOnce({ data: { code: 'FREE1' } });
     expect(await ensurePollJoinCode(baseConfig, 'teacher-1')).toBe('FREE1');

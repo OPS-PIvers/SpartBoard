@@ -68,7 +68,6 @@ describe('slide uploads go to the set’s media home', () => {
     const { result } = renderHook(() =>
       useGuidedLearningEditorState({
         existingSet: baseSet(extra),
-        existingMeta: null,
       })
     );
     await act(() => result.current.uploadFromFiles([png()]));
@@ -86,7 +85,6 @@ describe('slide uploads go to the set’s media home', () => {
     const { result } = renderHook(() =>
       useGuidedLearningEditorState({
         existingSet: baseSet({ isBuilding: true }),
-        existingMeta: null,
       })
     );
     await act(() => result.current.uploadFromFiles([png()]));
@@ -97,7 +95,6 @@ describe('slide uploads go to the set’s media home', () => {
     const { result } = renderHook(() =>
       useGuidedLearningEditorState({
         existingSet: baseSet({ isBuilding: true }),
-        existingMeta: null,
       })
     );
     const redacted = new Blob(['r'], { type: 'image/webp' });

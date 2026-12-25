@@ -1,18 +1,9 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { TextField } from '@/components/common/TextField';
 import React, { useMemo, useState } from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import {
-  MaterialDefinition,
-  MaterialsGlobalConfig,
-  BuildingMaterialsDefaults,
-} from '@/types';
+import { MaterialDefinition, MaterialsGlobalConfig } from '@/types';
 import {
   MATERIAL_COLOR_OPTIONS,
   MATERIAL_ICON_OPTIONS,
@@ -44,25 +35,23 @@ const EMPTY_DRAFT: Omit<MaterialDefinition, 'id'> = {
 export const MaterialsConfigurationPanel: React.FC<
   MaterialsConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
   const [draft, setDraft] =
     useState<Omit<MaterialDefinition, 'id'>>(EMPTY_DRAFT);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [iconQuery, setIconQuery] = useState('');
 
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
   const customMaterials = config.customMaterials ?? [];
-  const currentBuildingConfig: BuildingMaterialsDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
+  const {
+    buildings: BUILDINGS,
+    selectedBuildingId,
+    setSelectedBuildingId,
+    buildingDefaults,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
     selectedItems: [],
-  };
+  }));
 
   const selectedItems = new Set(currentBuildingConfig.selectedItems ?? []);
   const materialsCatalog = useMemo(() => getMaterialsCatalog(config), [config]);
@@ -79,21 +68,6 @@ export const MaterialsConfigurationPanel: React.FC<
       iconName.toLowerCase().includes(query)
     );
   }, [iconQuery, iconMap]);
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingMaterialsDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
 
   const updateAllBuildingAssignments = (
     nextCustomMaterials: MaterialDefinition[]

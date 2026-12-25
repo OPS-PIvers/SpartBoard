@@ -34,6 +34,7 @@ import {
   type Corner,
 } from './whiteboardStartingPageEdit';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { coarsePointer } from '@/utils/coarsePointer';
 
 type Tool = 'move' | 'pen' | 'eraser';
 const TOOLS: { id: Tool; icon: typeof Move }[] = [
@@ -53,10 +54,6 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
 };
-const coarsePointer = () =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(pointer: coarse)').matches;
 
 type Drag =
   | {

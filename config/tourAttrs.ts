@@ -21,6 +21,10 @@ export type TourAnchorAttrs = Partial<
   >
 >;
 
+export const tourAliasAttr = (id: TourAnchorId, key: string) => ({
+  'data-tour-alias': `${id}#${key}`,
+});
+
 export const tourTypeAttr = (id: TourAnchorId, widgetType: string) => ({
   'data-tour': id,
   'data-tour-widget-type': widgetType,

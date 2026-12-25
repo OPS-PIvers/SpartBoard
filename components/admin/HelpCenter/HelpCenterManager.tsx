@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import {
@@ -87,14 +88,11 @@ import {
 } from './helpCenterAdmin';
 import { SearchField } from '@/components/common/SearchField';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
+import { byOrder } from '@/components/admin/HelpCenter/byOrder';
 
 type ShowFilter = 'all' | 'hidden' | 'published' | 'attention' | 'unmapped';
 
 const UNFILED_SECTION: HelpListSection = { id: '', name: 'Unfiled' };
-
-const byOrder = (a: HelpResourceItem, b: HelpResourceItem) =>
-  a.order - b.order || a.title.localeCompare(b.title);
 
 const message = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
@@ -635,10 +633,12 @@ export const HelpCenterManager: React.FC = () => {
           <UnmappedAnchorsSection />
         </div>
       ) : loading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading help items...
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          label="Loading help items..."
+        />
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
           {/* List and detail scroll on their own; the 4px inset keeps focus rings unclipped. */}

@@ -53,11 +53,30 @@ const {
   };
 });
 
+vi.mock('@/hooks/useQuizRecordingNoticeSettings', () => ({
+  useQuizRecordingNoticeSettings: () => ({ settings: { enabled: false } }),
+}));
+
+const cutoffState = vi.hoisted(() => ({ unsaved: false }));
+const removeForResponse = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock('@/utils/takeRecoveryStore', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/utils/takeRecoveryStore')>();
+  return {
+    ...actual,
+    defaultTakeRecoveryStore: () => ({
+      ...actual.memoryTakeRecoveryStore(),
+      removeForResponse,
+    }),
+  };
+});
+
 vi.mock('@/components/quiz/recording/activeTake', () => ({
   commitActiveTake: vi.fn(() => {
     callOrder.push('commit');
     return Promise.resolve();
   }),
+  lastCutoffLeftTakeUnsaved: () => cutoffState.unsaved,
 }));
 
 vi.mock('@/hooks/useTabAwayTracker', () => ({
@@ -195,6 +214,7 @@ beforeEach(() => {
     return Promise.resolve();
   });
   callOrder.length = 0;
+  cutoffState.unsaved = false;
   trackerArgs.current = null;
   setSearch('?code=ABC123');
 });
@@ -218,6 +238,28 @@ describe('QuizStudentApp — cutoffs commit the active take first (D16)', () => 
     });
     expect(callOrder).toEqual(['commit', 'complete']);
   });
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])(
+    'keeps the only copy of a recording that never saved (unsaved %s)',
+    async (unsaved, wipes) => {
+      cutoffState.unsaved = unsaved;
+      hookState.session = buildSession({
+        timeLimitMinutes: 30,
+        mediaResponseEnabled: true,
+      });
+      hookState.myResponse = buildResponse({
+        attemptStartedAt: startedAt(31 * 60_000),
+        _responseKey: 'r1',
+      });
+      render(<QuizStudentApp />);
+      await waitFor(() => expect(mockCompleteQuiz).toHaveBeenCalled());
+      await act(() => Promise.resolve());
+      expect(removeForResponse).toHaveBeenCalledTimes(wipes);
+    }
+  );
 
   it('commits before the away-too-long submit', async () => {
     render(<QuizStudentApp />);

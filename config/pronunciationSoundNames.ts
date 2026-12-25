@@ -1160,27 +1160,6 @@ const LANGUAGE_SOUNDS: Readonly<
       de: ['i am Wortende', 'Lächle und sprich den Laut kurz.'],
       fr: ['i final', 'Souris et garde le son court.'],
     },
-    r: {
-      en: ['Rolled r', 'Let the tip of your tongue flutter.'],
-      es: ['r vibrante', 'Deja que la punta de la lengua vibre.'],
-      de: ['Gerolltes r', 'Lass die Zungenspitze flattern.'],
-      fr: ['r roulé', 'Laisse le bout de la langue vibrer.'],
-    },
-    x: {
-      en: [
-        'ch as in Bach',
-        'Raise the back of your tongue and push air through.',
-      ],
-      es: [
-        'ch como en Bach',
-        'Levanta la parte de atrás de la lengua y deja pasar el aire.',
-      ],
-      de: [
-        'ch wie in Bach',
-        'Hebe den hinteren Teil der Zunge und presse Luft hindurch.',
-      ],
-      fr: ['ch de Bach', "Lève l'arrière de la langue et fais passer l'air."],
-    },
   },
 };
 

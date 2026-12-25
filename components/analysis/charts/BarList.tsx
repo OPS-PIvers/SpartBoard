@@ -16,11 +16,9 @@ export interface BarListRow {
 interface BarListProps {
   rows: BarListRow[];
   scale?: ProficiencyScale;
-  max?: number;
   compareLabel?: string;
   onSelect?: (id: string) => void;
   empty?: string;
-  labelWidth?: string;
 }
 
 const pctText = (v: number | null) => (v === null ? '–' : `${Math.round(v)}%`);
@@ -28,27 +26,26 @@ const pctText = (v: number | null) => (v === null ? '–' : `${Math.round(v)}%`)
 export const BarList: React.FC<BarListProps> = ({
   rows,
   scale,
-  max = 100,
   compareLabel,
   onSelect,
   empty = 'No data.',
-  labelWidth = 'minmax(90px,34%)',
 }) => {
   if (rows.length === 0) {
     return <div className="text-xs text-slate-500">{empty}</div>;
   }
   const hasDetail = rows.some((r) => r.detail !== undefined);
-  const cols = hasDetail ? `${labelWidth} 1fr auto` : `${labelWidth} 1fr 52px`;
+  const cols = hasDetail
+    ? `minmax(90px,34%) 1fr auto`
+    : `minmax(90px,34%) 1fr 52px`;
   return (
     <div className="flex flex-col gap-2">
       {rows.map((r) => {
         const band = scale ? bandFor(r.value, scale) : null;
-        const width =
-          r.value === null ? 0 : Math.min(100, (r.value / max) * 100);
+        const width = r.value === null ? 0 : Math.min(100, r.value);
         const cmpWidth =
           r.compare === undefined || r.compare === null
             ? null
-            : Math.min(100, (r.compare / max) * 100);
+            : Math.min(100, r.compare);
         const tip = [
           r.title,
           band ? band.name : null,

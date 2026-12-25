@@ -6,7 +6,6 @@ import {
   checkedQuizSessionWrite,
   deriveQuizSessionPhase,
   sameQuizSessionPhase,
-  quizRunState,
   quizSessionWrite,
   reopenIndexPatch,
   reopenSessionPatch,
@@ -19,6 +18,7 @@ import {
 } from '@/utils/quizSessionPhase';
 import {
   assignmentLifecyclePatches,
+  deriveRunState,
   transition,
   type LifecycleEvent,
 } from '@/utils/sessionLifecycle';
@@ -228,20 +228,6 @@ describe('deriveQuizSessionPhase', () => {
       phaseOf(fields({ status: 'closed' as unknown as 'active' }))
     ).toBeNull();
   });
-
-  it('places every phase in the shared run state', () => {
-    expect(quizRunState(mustPhase(SESSIONS.lobby))).toEqual({
-      phase: 'waiting',
-    });
-    expect(quizRunState(mustPhase(SESSIONS.game))).toEqual({ phase: 'active' });
-    expect(quizRunState(mustPhase(SESSIONS.pausedLobby))).toEqual({
-      phase: 'paused',
-      resumeTo: 'waiting',
-    });
-    expect(quizRunState(mustPhase(SESSIONS.endedNatural))).toEqual({
-      phase: 'ended',
-    });
-  });
 });
 
 describe('quizSessionWrite transition table', () => {
@@ -275,8 +261,9 @@ describe('quizSessionWrite transition table', () => {
       for (const event of EVENTS) {
         const { write, next } = step(session, event);
         if (!write) continue;
-        const from = quizRunState(mustPhase(session));
-        const to = quizRunState(mustPhase(next));
+        const from = deriveRunState('quiz', session);
+        const to = deriveRunState('quiz', next);
+        if (!from || !to) throw new Error('unreadable status');
         if (JSON.stringify(from) === JSON.stringify(to)) continue;
         const shared =
           to.phase === 'ended'
@@ -380,21 +367,6 @@ describe('quizSessionWrite patches', () => {
 });
 
 describe('quizSessionWrite in the audit disagreement cases', () => {
-  it('two teacher tabs pressing Next on the same question write the same absolute values', () => {
-    const a = quizSessionWrite(
-      SESSIONS.teacherAnswering,
-      { type: 'advance' },
-      NOW
-    );
-    const b = quizSessionWrite(
-      SESSIONS.teacherAnswering,
-      { type: 'advance' },
-      NOW
-    );
-    expect(a).toEqual(b);
-    expect(a?.patch.currentQuestionIndex).toBe(1);
-  });
-
   it('a stale tab still showing the last question ends again rather than resurrecting the run', () => {
     const { next } = step(SESSIONS.lastQuestion, { type: 'advance' });
     expect(phaseOf(next)).toEqual(ENDED_NATURAL);

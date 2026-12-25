@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
+import { DashboardContext } from '@/context/DashboardContextValue';
 import { useAuth } from '@/context/useAuth';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import {
@@ -76,6 +77,7 @@ export const WorkspaceScreen: React.FC<
   }
 > = ({ plc, ws, data, isLead, onBack, checkIns, template, user }) => {
   const [dialog, setDialog] = useState<Dialog>(null);
+  const addToast = useContext(DashboardContext)?.addToast;
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
   const uid = data.uid ?? '';
   const canEdit = !isLead && ws.memberUids.includes(uid);
@@ -105,6 +107,7 @@ export const WorkspaceScreen: React.FC<
       await submitMentoringTask(plc.id, ws, task, user);
     } catch (err) {
       logError('WorkspacePage.submit', err, { plcId: plc.id });
+      addToast?.('The task was not submitted. Try again.', 'error');
     } finally {
       setBusyTaskId(null);
     }

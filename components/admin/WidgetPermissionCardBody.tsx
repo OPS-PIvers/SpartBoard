@@ -18,12 +18,7 @@ import {
   Chip,
 } from '@/components/admin/access/AccessFeatureRow';
 import { SectionLabel } from '@/components/common/SectionLabel';
-
-const TIER_CHIP: Record<string, string> = {
-  free: 'Free tier',
-  org: 'Org tier',
-  internal: 'Internal tier',
-};
+import { TIER_CHIP } from '@/components/admin/access/tierChip';
 
 interface WidgetPermissionCardBodyProps {
   tool: ToolMetadata;
@@ -255,7 +250,6 @@ export const WidgetPermissionCardBody: React.FC<
               betaUsers={permission.betaUsers}
               onChange={(betaUsers) => updatePermission({ betaUsers })}
               showMessage={showMessage}
-              variant="expanded"
             />
           )}
           <BetaUsersPanel
@@ -263,7 +257,6 @@ export const WidgetPermissionCardBody: React.FC<
             betaUsers={permission.excludedUsers ?? []}
             onChange={(excludedUsers) => updatePermission({ excludedUsers })}
             showMessage={showMessage}
-            variant="expanded"
           />
           {subFeatures && (
             <div>

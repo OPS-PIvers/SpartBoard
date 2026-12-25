@@ -49,7 +49,6 @@ export interface StatusBadgeProps {
   dot?: boolean;
   solid?: boolean;
   count?: boolean;
-  fixedWidth?: boolean;
   scaled?: boolean;
   className?: string;
   title?: string;
@@ -70,7 +69,6 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   dot = false,
   solid = false,
   count = false,
-  fixedWidth = false,
   scaled = false,
   className = '',
   title,
@@ -95,7 +93,6 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         className={`${base} ${round} ${caps} ${digits} ${className}`}
         style={{
           gap: 'min(4px, 1cqmin)',
-          minWidth: fixedWidth ? 'min(60px, 14cqmin)' : undefined,
           paddingInline: 'min(8px, 2cqmin)',
           paddingBlock: 'min(2px, 0.6cqmin)',
           fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
@@ -131,7 +128,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       aria-hidden={ariaHidden}
       title={title}
       role={role}
-      className={`${base} ${round} ${caps} ${digits} ${SIZE[size]} ${pad} ${fixedWidth ? 'min-w-15' : ''} ${className}`}
+      className={`${base} ${round} ${caps} ${digits} ${SIZE[size]} ${pad} ${className}`}
     >
       {dot && (
         <span

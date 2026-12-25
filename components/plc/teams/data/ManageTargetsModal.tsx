@@ -324,6 +324,12 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
               })}
             </span>
           </SectionHead>
+          <p className="mb-2 text-sm text-slate-500">
+            {t('plcDataOverview.tagInEditor', {
+              defaultValue:
+                'Add targets in the quiz editor, under Learning targets on each question.',
+            })}
+          </p>
           <ul className="divide-y divide-slate-100">
             {(showAll ? questions : questions.slice(0, COMPACT_QUESTIONS)).map(
               (q, i) => (

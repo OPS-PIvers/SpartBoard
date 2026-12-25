@@ -1,7 +1,7 @@
+import { isRecord } from '../utils/guards';
+
 type Doc = Record<string, unknown>;
 
-const isDoc = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 const strings = (v: unknown): string[] | null =>
   Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : null;
 
@@ -19,13 +19,13 @@ export function hiddenAnswerTexts(
 ): Record<string, string[]> | undefined {
   const choicesById = new Map<string, string[]>();
   for (const q of served) {
-    const choices = isDoc(q) ? strings(q.choices) : null;
-    if (isDoc(q) && typeof q.id === 'string' && choices)
+    const choices = isRecord(q) ? strings(q.choices) : null;
+    if (isRecord(q) && typeof q.id === 'string' && choices)
       choicesById.set(q.id, choices);
   }
   const out: Record<string, string[]> = {};
   for (const q of keyed) {
-    if (!isDoc(q) || q.type !== 'MC' || typeof q.id !== 'string') continue;
+    if (!isRecord(q) || q.type !== 'MC' || typeof q.id !== 'string') continue;
     const right = q.correctAnswer;
     const choices = choicesById.get(q.id);
     if (typeof right !== 'string' || !choices?.includes(right)) continue;

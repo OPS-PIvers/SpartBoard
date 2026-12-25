@@ -27,7 +27,6 @@ describe('FolderTree — overflow menu Escape does not leak to window-level hand
   it('closes the menu on Escape and stops propagation before it reaches window listeners', () => {
     render(
       <FolderSidebar
-        widget="quiz"
         folders={[makeFolder('f1', 'Unit 2')]}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}

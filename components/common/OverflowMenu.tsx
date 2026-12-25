@@ -20,14 +20,8 @@ import { Z_INDEX } from '@/config/zIndex';
 import type { TourAnchorAttrs, TourAnchorId } from '@/config/tourAnchors';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { useCloseOnHostResize } from './useCloseOnHostResize';
-import { MenuPanel, MenuRow } from './MenuPanel';
+import { MenuPanel, MenuRow, type MenuIcon } from './MenuPanel';
 import type { MenuPanelLook } from './menuPanelStyles';
-
-type MenuIcon = React.ComponentType<{
-  size?: number;
-  className?: string;
-  style?: React.CSSProperties;
-}>;
 
 export interface OverflowMenuItem {
   label: string;
@@ -59,7 +53,6 @@ export interface OverflowMenuProps {
   triggerTitle?: string;
   triggerAnchor?: TourAnchorAttrs;
   triggerTestId?: string;
-  stretch?: boolean;
   tourId?: TourAnchorId;
   tourScope?: string;
   itemAnchor?: (
@@ -149,7 +142,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   triggerTitle,
   triggerAnchor,
   triggerTestId,
-  stretch = false,
   tourId,
   tourScope,
   itemAnchor,
@@ -556,7 +548,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   }
 
   return (
-    <div ref={wrapperRef} className={stretch ? 'relative flex' : 'relative'}>
+    <div ref={wrapperRef} className="relative">
       <button
         ref={triggerRef}
         type="button"
@@ -577,8 +569,8 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
           triggerContent != null
             ? triggerStyle
             : {
-                width: stretch ? 'min(32px, 9cqmin)' : 'min(36px, 10cqmin)',
-                height: stretch ? undefined : 'min(36px, 10cqmin)',
+                width: 'min(36px, 10cqmin)',
+                height: 'min(36px, 10cqmin)',
                 ...triggerStyle,
               }
         }

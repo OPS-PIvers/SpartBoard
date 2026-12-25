@@ -36,11 +36,12 @@ import {
   parseCompletedResponse,
   parsePaperWrittenQuestionIds,
 } from './recomputePlcAssessments';
+import { asRecord } from './utils/guards';
+import { isShortId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
 
-const MAX_ID_LENGTH = 128;
 const BATCH = 20;
 
 export interface RescoreAttemptsCaller {
@@ -48,15 +49,6 @@ export interface RescoreAttemptsCaller {
   anonymous: boolean;
   studentRole: boolean;
 }
-
-const isId = (v: unknown): v is string =>
-  typeof v === 'string' &&
-  v.length > 0 &&
-  v.length <= MAX_ID_LENGTH &&
-  !v.includes('/');
-
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
 
 interface KeyedContext {
   ctx: SessionContext;
@@ -121,7 +113,9 @@ async function withDriveKey(
     .doc(teacherUid)
     .collection('quiz_assignments')
     .doc(
-      isId(ctx.session.assignmentId) ? ctx.session.assignmentId : ctx.sessionId
+      isShortId(ctx.session.assignmentId)
+        ? ctx.session.assignmentId
+        : ctx.sessionId
     );
   const [assignmentSnap, keySnap] = await Promise.all([
     assignmentRef.get(),
@@ -255,7 +249,7 @@ export async function handleRescoreQuizAttempts(
   if (caller.anonymous || caller.studentRole)
     throw new HttpsError('permission-denied', 'Teachers only.');
   const { sessionId, questionId } = asRecord(raw);
-  if (!isId(sessionId) || !isId(questionId))
+  if (!isShortId(sessionId) || !isShortId(questionId))
     throw new HttpsError(
       'invalid-argument',
       'sessionId and questionId are required.'

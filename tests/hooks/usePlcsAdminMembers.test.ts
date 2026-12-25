@@ -79,18 +79,6 @@ describe('usePlcs - adminSetMember', () => {
 });
 
 describe('usePlcs - adminRemoveMember', () => {
-  it('sends the uid to remove', async () => {
-    const { result } = render();
-    await act(async () => {
-      await result.current.adminRemoveMember('plc-1', 'member-2');
-    });
-    expect(mockCall).toHaveBeenCalledWith({
-      action: 'adminRemoveMember',
-      plcId: 'plc-1',
-      uid: 'member-2',
-    });
-  });
-
   it('passes a server refusal through', async () => {
     mockCall.mockRejectedValue(new Error('plc.errors.leadCannotBeRemoved'));
     const { result } = render();

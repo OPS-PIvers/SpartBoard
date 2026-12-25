@@ -1,0 +1,11 @@
+- **AB-829 Small quiz text, paper and translation fixes** (M). Low-severity bugs from the 2026-12-25 whole-repo audit, confirmed by reading the code only. Reproduce each with a failing test before you fix it, and drop any that doesn't reproduce. Line numbers are from commit d151aef2. A changed screen or wording needs Paul's screenshot OK before merge, so put those in their own PR.
+  - `components/quiz/OrderingListInput.tsx:81`: A student whose app is in Spanish, French or German uses a screen reader on a drag-to-order question and hears English 'position 2. Drag to reorder.'.
+  - `components/quiz/QuizStimulusView.tsx:1021`: Student opens a one-page PDF source in a quiz; the header reads 'name · 1 pages'.
+  - `components/quiz/QuizStopScreen.tsx:86`: A PIN student with a translated app stops at a quiz part break and sees 'Joined as PIN' in English.
+  - `functions/src/quizTranslation.ts:372`: A teacher who is individually excluded from AI presses Translate and reads that AI is turned off by an administrator, when it is only off for them.
+  - `mcpApps/quizPreview/QuizPreviewCard.tsx:41`: A teacher previews a quiz in Claude and a Categorize question has the pink badge used for Free Response. The word on it is right.
+  - `tests/components/common/library/AssignTargetingSection.test.tsx:184`: A teacher opens Modifications for a class where exactly one student has no school sign-in and reads '1 students have no school sign-in'.
+  - `utils/paperSheetTemplateSvg.ts:27`: A teacher types a step more than twice the number range for a number line or grid on a paper sheet, and it prints a 'NaN' label with no usable ticks.
+  - `utils/paperTestPrint.ts:278`: A teacher prints a translated test for a group that also has printed supports; the 'Supports' heading stays in English.
+  - `functions/src/paperTranscriptionSweep.ts:543`: A teacher without Google Drive connected has scanned answer images nearing the 60-day limit. If the nightly job is cut off or an email lookup fails after marking them, the warning email is never sent and the images are later removed unannounced.
+  - `functions/src/paperWrittenCallables.ts:722`: A handwriting job crashes partway. Before the half-hourly cleanup runs, the teacher clicks Use new scan or asks for a box to be transcribed. That page counts twice against the day's handwriting limit.

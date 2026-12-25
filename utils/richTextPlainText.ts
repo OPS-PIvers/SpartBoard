@@ -190,12 +190,6 @@ const DROP_CONTENT_TAGS = new Set(['head', 'script', 'style', 'title']);
 const TAG_RE =
   /<(\/?)([a-z][a-z0-9]*(?::[a-z]+)?)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^<>"'])*>/iy;
 
-export function looksLikeRichText(text: string): boolean {
-  return /<\/?[a-z][a-z0-9]*[\s/>]|&(?:[a-z][a-z0-9]*|#x?[0-9a-f]+);/i.test(
-    text
-  );
-}
-
 export function richTextToPlainText(html: string): string {
   if (!html) return '';
   let out = '';

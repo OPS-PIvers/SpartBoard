@@ -1,22 +1,13 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AtSign, Activity as ActivityIcon } from 'lucide-react';
-import type { Plc, PlcActivityEvent } from '@/types';
-import { useAuth } from '@/context/useAuth';
-import { usePlcActivity } from '@/context/usePlcContext';
-import { isForeignMentionEvent } from '@/utils/plcActivity';
+import type { PlcActivityEvent } from '@/types';
 import {
   EVENT_VISUALS,
   describeActivityEvent,
   formatActivityRelativeTime,
   isMentionOfSelf,
 } from './activityDescriptions';
-import { SectionLabel } from '@/components/common/SectionLabel';
-
-interface PlcActivityFeedProps {
-  plc: Plc;
-  limit?: number;
-}
 
 export const PlcActivityRow: React.FC<{
   event: PlcActivityEvent;
@@ -60,67 +51,5 @@ export const PlcActivityRow: React.FC<{
         </div>
       </div>
     </li>
-  );
-};
-
-export const PlcActivityFeed: React.FC<PlcActivityFeedProps> = ({
-  limit = 8,
-}) => {
-  const { t } = useTranslation();
-  const { user } = useAuth();
-  const selfUid = user?.uid ?? null;
-  const activity = usePlcActivity();
-
-  const visible = useMemo(
-    () =>
-      activity
-        .filter((event) => !isForeignMentionEvent(event, selfUid))
-        .slice(0, limit),
-    [activity, limit, selfUid]
-  );
-
-  return (
-    <div className="flex flex-col bg-white/70 backdrop-blur-xs border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
-      <div className="flex items-center gap-2.5 px-5 pt-5 pb-3">
-        <div className="w-8 h-8 rounded-xl bg-brand-blue-lighter/60 flex items-center justify-center shrink-0">
-          <ActivityIcon
-            className="w-4 h-4 text-brand-blue-primary"
-            aria-hidden="true"
-          />
-        </div>
-        <SectionLabel as="h3" size="xs" space="none" className="flex-1">
-          {t('plcDashboard.activity.feedHeading', {
-            defaultValue: 'Recent activity',
-          })}
-        </SectionLabel>
-      </div>
-
-      <div className="flex-1 px-4 pb-4">
-        {visible.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-6 text-center">
-            <ActivityIcon
-              className="w-8 h-8 text-slate-200 mb-2"
-              aria-hidden="true"
-            />
-            <p className="text-sm font-semibold text-slate-500">
-              {t('plcDashboard.activity.empty', {
-                defaultValue: 'No activity yet',
-              })}
-            </p>
-          </div>
-        ) : (
-          <ul
-            className="space-y-0.5"
-            aria-label={t('plcDashboard.activity.groupFeedAria', {
-              defaultValue: 'Recent team activity',
-            })}
-          >
-            {visible.map((event) => (
-              <PlcActivityRow key={event.id} event={event} selfUid={selfUid} />
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
   );
 };

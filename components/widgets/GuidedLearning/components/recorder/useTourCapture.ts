@@ -1,6 +1,10 @@
+import {
+  optionValueOf,
+  accessibleName,
+  roleOf,
+} from '@/components/tours/resolveTourAnchor';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { GuidedLearningTourBinding } from '@/types';
-import { accessibleName, roleOf } from '@/components/tours/resolveTourAnchor';
 import { canCaptureDisplay, grabFrame } from '../../utils/displayCapture';
 import { redactImage, type RedactRect } from '../../utils/redactImage';
 import type { UnmappedAnchorContext } from '@/components/tours/anchorQueue';
@@ -185,11 +189,6 @@ export const recordableValue = (
   (label && matcher?.test(label))
     ? ''
     : value.slice(0, MAX_TYPED_CHARS);
-
-export const optionValueOf = (option: Element): string =>
-  option.getAttribute('data-value') ??
-  option.getAttribute('value') ??
-  (option.textContent ?? '').trim();
 
 const newId = () =>
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'

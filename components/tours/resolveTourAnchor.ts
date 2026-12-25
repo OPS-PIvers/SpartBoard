@@ -275,10 +275,6 @@ const onScreen = (el: Element) => {
   );
 };
 
-export function isAnchorUsable(el: Element): boolean {
-  return isAnchorShown(el) && onScreen(el);
-}
-
 const SCROLLS = /(auto|scroll|overlay)/;
 
 function scrollers(el: Element): HTMLElement[] {
@@ -429,3 +425,8 @@ export function findTourAnchor(
     ) ?? null
   );
 }
+
+export const optionValueOf = (option: Element): string =>
+  option.getAttribute('data-value') ??
+  option.getAttribute('value') ??
+  (option.textContent ?? '').trim();

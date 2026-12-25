@@ -49,7 +49,6 @@ import {
 } from '@/components/common/library';
 import type {
   LibraryMenuAction,
-  LibrarySortOption,
   LibraryTab,
 } from '@/components/common/library/types';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -67,20 +66,8 @@ import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem'
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
-
-const formatDate = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
-const SORT_OPTIONS: LibrarySortOption[] = [
-  { key: 'manual', label: 'Manual order', defaultDir: 'asc' },
-  { key: 'title', label: 'Title', defaultDir: 'asc' },
-  { key: 'updatedAt', label: 'Last updated', defaultDir: 'desc' },
-  { key: 'createdAt', label: 'Date created', defaultDir: 'desc' },
-];
+import { formatMonthDayYear } from '@/utils/formatDates';
+import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
 
 const LIBRARY_SEARCH_FIELDS = (p: ProjectDefinition): string[] => [
   p.title,
@@ -494,7 +481,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
             {stepLabel}
             {run ? ` · ${classNamesFor(run)}` : ''}
             {' · Updated '}
-            {formatDate(project.updatedAt)}
+            {formatMonthDayYear(project.updatedAt)}
           </span>
         }
         badges={
@@ -614,8 +601,8 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
         subtitle={
           <span>
             {run
-              ? `${run.steps.length} step${run.steps.length === 1 ? '' : 's'} · ${classNamesFor(run)} · Updated ${formatDate(run.updatedAt)}`
-              : `Archived ${project ? formatDate(project.updatedAt) : ''}`}
+              ? `${run.steps.length} step${run.steps.length === 1 ? '' : 's'} · ${classNamesFor(run)} · Updated ${formatMonthDayYear(run.updatedAt)}`
+              : `Archived ${project ? formatMonthDayYear(project.updatedAt) : ''}`}
           </span>
         }
         badges={[
@@ -675,7 +662,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="projects"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}
@@ -722,7 +708,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
         tab === 'library' ? (
           <LibraryToolbar
             {...view.toolbarProps}
-            sortOptions={SORT_OPTIONS}
+            sortOptions={MANUAL_TITLE_DATE_SORT_OPTIONS}
             searchPlaceholder="Search projects…"
             widgetType="projects"
             rightSlot={
@@ -819,24 +805,22 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
               </div>
             )}
             {selectionMode && selection.count > 0 && (
-              <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-                <BulkActionBar
-                  count={selection.count}
-                  onClear={() => {
-                    selection.clear();
-                    setSelectionMode(false);
-                  }}
-                  folders={folderState.folders}
-                  onMove={handleBulkMove}
-                  onDelete={handleBulkDelete}
-                  busy={bulkBusy}
-                  anchors={{
-                    move: tourAttr('projects.bulk-move'),
-                    delete: tourAttr('projects.bulk-delete'),
-                    clear: tourAttr('projects.bulk-clear'),
-                  }}
-                />
-              </div>
+              <BulkActionBar
+                count={selection.count}
+                onClear={() => {
+                  selection.clear();
+                  setSelectionMode(false);
+                }}
+                folders={folderState.folders}
+                onMove={handleBulkMove}
+                onDelete={handleBulkDelete}
+                busy={bulkBusy}
+                anchors={{
+                  move: tourAttr('projects.bulk-move'),
+                  delete: tourAttr('projects.bulk-delete'),
+                  clear: tourAttr('projects.bulk-clear'),
+                }}
+              />
             )}
             <LibraryGrid<ProjectDefinition>
               items={reorder.orderedItems}

@@ -7,7 +7,11 @@ export default mergeConfig(
     test: {
       globals: true,
       environment: 'jsdom',
-      setupFiles: ['./tests/setTz.ts', './tests/setup.ts'],
+      setupFiles: [
+        './tests/setTz.ts',
+        './tests/setup.ts',
+        './tests/setup-dom.ts',
+      ],
       include: ['tests/importCorpus/**/*.test.ts'],
     },
   })

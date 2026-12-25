@@ -9,6 +9,7 @@ import type {
   PlcTranscriptSegment,
 } from '@/types';
 import { tsToMillis } from '@/utils/plc';
+import { isRecord } from '@/utils/guards';
 
 export const PLC_RECORDINGS_SUBCOLLECTION = 'recordings';
 export const PLC_TRANSCRIPT_SUBCOLLECTION = 'transcript';
@@ -18,11 +19,7 @@ export const PLC_RECORDING_MAX_MS = 60 * 60 * 1000;
 export const PLC_RECORDING_WARN_MS = 55 * 60 * 1000;
 export const PLC_RECORDING_TIMESLICE_MS = 30 * 1000;
 export const PLC_RECORDING_HEARTBEAT_MS = 30 * 1000;
-export const PLC_RECORDING_STALE_MS = 5 * 60 * 1000;
 export const PLC_RECORDING_PAUSE_LIMIT_MS = 30 * 60 * 1000;
-export const PLC_RECORDING_AUDIO_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-export const PLC_RECORDING_SEGMENT_MAX_BYTES = 5 * 1024 * 1024;
-export const PLC_RECORDING_MAX_PARTS = 200;
 export const PLC_RECORDING_MIME = 'audio/webm;codecs=opus';
 export const PLC_RECORDING_CONTENT_TYPE = 'audio/webm';
 export const STALE_NOTES_JOB_MS = 12 * 60 * 1000;
@@ -69,9 +66,6 @@ export const plcRecordingPartPath = (
   recordingId: string,
   partIndex: number
 ) => `${plcRecordingAudioDir(plcId, recordingId)}/${partIndex}.webm`;
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === 'object' && !Array.isArray(v);
 
 const nonNegInt = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;

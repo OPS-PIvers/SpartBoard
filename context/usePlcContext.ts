@@ -31,7 +31,7 @@ import type {
   PlcRole,
   PlcVideoActivityEntry,
 } from '@/types';
-import { getPlcMembers, getPlcRole } from '@/utils/plc';
+import { getPlcRole } from '@/utils/plc';
 import { filterWhoIsHere } from '@/hooks/usePlcPresence';
 import type { PlcSectionId } from '@/components/plc/sections';
 
@@ -65,39 +65,6 @@ export interface PlcStoreState {
 }
 
 export interface PlcActions {
-  setMemberRole: (uid: string, role: PlcRole) => Promise<void>;
-  transferLead: (toUid: string) => Promise<void>;
-  removeMember: (uid: string) => Promise<void>;
-  leavePlc: () => Promise<void>;
-  renamePlc: (name: string) => Promise<void>;
-  createNote: (input: {
-    title: string;
-    body: string;
-    kind?: 'freeform' | 'meeting';
-    meetingId?: string | null;
-    actionItems?: PlcNote['actionItems'];
-  }) => Promise<string>;
-  updateNote: (
-    noteId: string,
-    patch: {
-      title?: string;
-      body?: string;
-      kind?: 'freeform' | 'meeting';
-      meetingId?: string | null;
-      actionItems?: PlcNote['actionItems'];
-      deletedAt?: number | null;
-    },
-    options?: { expectedVersion?: number }
-  ) => Promise<void>;
-  deleteNote: (noteId: string, expectedVersion?: number) => Promise<void>;
-  restoreNote: (noteId: string, expectedVersion?: number) => Promise<void>;
-  createDoc: (input: { title: string; url: string }) => Promise<string>;
-  updateDoc: (
-    docId: string,
-    patch: { title?: string; url?: string }
-  ) => Promise<void>;
-  deleteDoc: (docId: string) => Promise<void>;
-  restoreDoc: (docId: string) => Promise<void>;
   updateAssessment: (
     assessmentId: string,
     patch: {
@@ -108,8 +75,6 @@ export interface PlcActions {
       status?: PlcCommonAssessment['status'];
     }
   ) => Promise<void>;
-  deleteAssessment: (assessmentId: string) => Promise<void>;
-  restoreAssessment: (assessmentId: string) => Promise<void>;
   archiveQuiz: (target: {
     plcQuizId: string | null;
     assessmentId: string | null;
@@ -118,38 +83,6 @@ export interface PlcActions {
     plcQuizId: string | null;
     assessmentId: string | null;
   }) => Promise<void>;
-  createMeeting: (input?: {
-    facilitatorUid?: string;
-    assessmentIds?: string[];
-    attendeeUids?: string[];
-    agenda?: string;
-  }) => Promise<string>;
-  updateMeeting: (
-    meetingId: string,
-    patch: {
-      attendeeUids?: string[];
-      assessmentIds?: string[];
-      agenda?: string;
-      decisions?: PlcMeeting['decisions'];
-      actionItems?: PlcMeeting['actionItems'];
-      notesBody?: string;
-      status?: PlcMeeting['status'];
-    }
-  ) => Promise<void>;
-  saveMeeting: (
-    meetingId: string,
-    input?: {
-      attendeeUids?: string[];
-      assessmentIds?: string[];
-      agenda?: string;
-      decisions?: PlcMeeting['decisions'];
-      actionItems?: PlcMeeting['actionItems'];
-      notesBody?: string;
-    }
-  ) => Promise<string[]>;
-  deleteMeeting: (meetingId: string) => Promise<void>;
-  restoreMeeting: (meetingId: string) => Promise<void>;
-  promoteMeetingActionItems: (meetingId: string) => Promise<string[]>;
 }
 
 export interface PlcStore {
@@ -184,12 +117,10 @@ export function createPlcStore(
 export const PlcStoreContext = createContext<PlcStore | null>(null);
 export const PlcActionsContext = createContext<PlcActions | null>(null);
 
+export const PlcStartSearchContext = createContext<() => void>(() => undefined);
+
 const noopSubscribe = (): (() => void) => () => undefined;
 const getNullSnapshot = (): null => null;
-
-export function usePlcStore(): PlcStore | null {
-  return useContext(PlcStoreContext);
-}
 
 export function usePlcSelector<T>(
   selector: (s: PlcStoreState) => T
@@ -221,10 +152,6 @@ export function usePlcSubcollection<T>(
   if (!matches) return null;
   if (!slice || !slice.enabled) return null;
   return slice;
-}
-
-export function usePlcRootDoc(): Plc | null {
-  return usePlcSelector((s) => s.root) ?? null;
 }
 
 export function usePlcMembers(): PlcMember[] {
@@ -280,10 +207,6 @@ export function usePlcAggregatesData({
   );
 }
 
-export function usePlcMeetingsData(): PlcSlice<PlcMeeting[]> {
-  return usePlcSelector((s) => s.meetings) ?? EMPTY_MEETINGS_SLICE;
-}
-
 export function usePlcPresence(): PlcPresenceEntry[] {
   return usePlcSelector((s) => s.presence) ?? EMPTY_PRESENCE;
 }
@@ -300,7 +223,8 @@ export function usePlcActivity(): PlcActivityEntry[] {
 export interface PlcSearchState {
   groups: PlcSearchGroup[];
   flat: PlcSearchResult[];
-  loadingBoards: boolean;
+  loading: boolean;
+  startSearch: () => void;
 }
 
 const EMPTY_SEARCH_GROUPS: PlcSearchGroup[] = [];
@@ -378,7 +302,13 @@ export function usePlcSearch(plcId: string, query: string): PlcSearchState {
   const docs = usePlcDocsData();
   const notes = usePlcNotesData();
 
+  const startSearch = useContext(PlcStartSearchContext);
   const { boards, loading: loadingBoards } = usePlcSharedBoards(plcId);
+  const loading =
+    loadingBoards ||
+    assessments.loading ||
+    quizzes.loading ||
+    videoActivities.loading;
 
   const boardRecords = useMemo(
     () => boards.map((b) => ({ id: b.id, name: b.name })),
@@ -415,9 +345,10 @@ export function usePlcSearch(plcId: string, query: string): PlcSearchState {
     () => ({
       groups: groups.length > 0 ? groups : EMPTY_SEARCH_GROUPS,
       flat: flat.length > 0 ? flat : EMPTY_SEARCH_FLAT,
-      loadingBoards,
+      loading,
+      startSearch,
     }),
-    [groups, flat, loadingBoards]
+    [groups, flat, loading, startSearch]
   );
 }
 
@@ -472,11 +403,3 @@ const EMPTY_AGGREGATES_SLICE: PlcSlice<PlcAssessmentAggregate[]> = {
   error: null,
   enabled: false,
 };
-const EMPTY_MEETINGS_SLICE: PlcSlice<PlcMeeting[]> = {
-  data: [],
-  loading: false,
-  error: null,
-  enabled: false,
-};
-
-export { getPlcMembers };

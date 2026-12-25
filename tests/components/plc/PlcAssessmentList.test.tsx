@@ -148,7 +148,6 @@ let mockDriveConnected = true;
 vi.mock('@/hooks/usePlcQuizActions', () => ({
   usePlcQuizActions: () => ({
     importQuiz,
-    reimportQuiz: importQuiz,
     assignQuiz,
     editQuiz,
     openVersionHistory,

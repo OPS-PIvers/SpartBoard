@@ -2,23 +2,25 @@ import {
   addDoc,
   collection,
   deleteDoc,
-  deleteField,
   doc,
   getDocs,
   onSnapshot,
   query,
-  updateDoc,
   where,
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import type { QuizLiveLogEntry, QuizLiveState, QuizNudgeNoteId } from '@/types';
-import { LIVE_VIEW_STAMP_MS } from '@/utils/quizLiveView';
-import { getServerNow } from '@/utils/serverTime';
+import type { QuizLiveLogEntry, QuizLiveState } from '@/types';
+import { liveViewStore } from '@/utils/liveViewStore';
 
-const responseRef = (sessionId: string, responseKey: string) =>
-  doc(db, 'quiz_sessions', sessionId, 'responses', responseKey);
+const {
+  responseRef,
+  stamp: stampLiveView,
+  clear: clearLiveView,
+  nudge: sendNudge,
+} = liveViewStore('quiz_sessions');
+export { stampLiveView, clearLiveView, sendNudge };
 
 const logCollection = (teacherUid: string, assignmentId: string) =>
   collection(
@@ -29,34 +31,6 @@ const logCollection = (teacherUid: string, assignmentId: string) =>
     assignmentId,
     'live_log'
   );
-
-export const stampLiveView = (
-  sessionId: string,
-  responseKey: string,
-  notify: boolean
-): Promise<void> =>
-  updateDoc(responseRef(sessionId, responseKey), {
-    'liveView.until': getServerNow() + LIVE_VIEW_STAMP_MS,
-    'liveView.notify': notify,
-  });
-
-export const clearLiveView = (
-  sessionId: string,
-  responseKey: string
-): Promise<void> =>
-  updateDoc(responseRef(sessionId, responseKey), {
-    'liveView.until': deleteField(),
-    'liveView.notify': deleteField(),
-  });
-
-export const sendNudge = (
-  sessionId: string,
-  responseKey: string,
-  noteId?: QuizNudgeNoteId
-): Promise<void> =>
-  updateDoc(responseRef(sessionId, responseKey), {
-    'liveView.nudge': { at: getServerNow(), ...(noteId ? { noteId } : {}) },
-  });
 
 export const watchLiveState = (
   sessionId: string,

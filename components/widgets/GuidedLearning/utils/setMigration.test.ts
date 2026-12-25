@@ -5,7 +5,6 @@ import {
   SlideMeasurement,
   convertLegacySpotlightRadii,
   isGuidedLearningSetV2,
-  isGuidedLearningSetV3,
   requiredSchemaVersion,
   stepUsesSpotlight,
 } from './setMigration';
@@ -93,14 +92,6 @@ describe('requiredSchemaVersion', () => {
         steps: [step({ interactionType: 'question', calloutBox })],
       })
     ).toBe(3);
-  });
-});
-
-describe('isGuidedLearningSetV3', () => {
-  it('is true only from schemaVersion 3', () => {
-    expect(isGuidedLearningSetV3({})).toBe(false);
-    expect(isGuidedLearningSetV3({ schemaVersion: 2 })).toBe(false);
-    expect(isGuidedLearningSetV3({ schemaVersion: 3 })).toBe(true);
   });
 });
 

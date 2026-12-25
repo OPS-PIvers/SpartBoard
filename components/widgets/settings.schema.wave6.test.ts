@@ -10,7 +10,6 @@ import instructionalRoutinesSchema from './InstructionalRoutines/settings.schema
 import pollSchema from './PollWidget/settings.schema';
 import qrSchema from './QRWidget/settings.schema';
 import scoreboardSchema from './Scoreboard/settings.schema';
-import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   qr: qrSchema,
@@ -28,14 +27,6 @@ describe('settings-drawer migration batch after the first 15 widgets', () => {
         errors: [],
         warnings: [],
       });
-    }
-  );
-
-  it.each(Object.keys(migratedSchemas))(
-    '%s is drawer-owned rather than legacy-panel-owned',
-    (type) => {
-      const widgetType = type as WidgetType;
-      expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
     }
   );
 

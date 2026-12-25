@@ -174,19 +174,6 @@ export type TourConditionRef = TourFact | `feature:${GlobalFeature}`;
 export const isTourDoneFact = (value: unknown): value is TourDoneFact =>
   (TOUR_DONE_FACTS as readonly unknown[]).includes(value);
 
-export const isTourConditionRef = (
-  value: unknown
-): value is TourConditionRef => {
-  if (typeof value !== 'string') return false;
-  if (value in TOUR_FACTS) return true;
-  return (
-    value.startsWith(FEATURE_PREFIX) &&
-    (ALL_GLOBAL_FEATURES as readonly string[]).includes(
-      value.slice(FEATURE_PREFIX.length)
-    )
-  );
-};
-
 const isFeatureRef = (
   ref: TourConditionRef
 ): ref is `feature:${GlobalFeature}` => ref.startsWith(FEATURE_PREFIX);

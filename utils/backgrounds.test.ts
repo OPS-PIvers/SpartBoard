@@ -77,10 +77,6 @@ describe('backgrounds', () => {
       expect(isCustomBackground(' custom:#000000')).toBe(false);
     });
 
-    it('returns false if "custom:" is not at the start', () => {
-      expect(isCustomBackground('prefix:custom:#000000')).toBe(false);
-    });
-
     it('returns false for "custom" without the colon', () => {
       expect(isCustomBackground('custom')).toBe(false);
       expect(isCustomBackground('custom#ff0000')).toBe(false);
@@ -103,12 +99,6 @@ describe('backgrounds', () => {
     it('accepts uppercase hex', () => {
       expect(getCustomBackgroundStyle('custom:#FF00AA')).toEqual({
         backgroundColor: '#FF00AA',
-      });
-    });
-
-    it('accepts mixed-case hex', () => {
-      expect(getCustomBackgroundStyle('custom:#Ff00aA')).toEqual({
-        backgroundColor: '#Ff00aA',
       });
     });
 

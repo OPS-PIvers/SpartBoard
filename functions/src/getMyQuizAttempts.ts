@@ -39,11 +39,11 @@ import { resolveFinalScore, type GradebookColumnConfig } from './gradebookCore';
 import type { IndexRow } from './gradebook/types';
 import { quizGradeRef } from './quizGradeDocs';
 import { readQuizGrade } from './readQuizGrade';
+import { asRecord, finiteOrNull, nonEmptyStringsIn } from './utils/guards';
+import { isShortId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
-
-const MAX_ID_LENGTH = 128;
 
 export interface MyAttemptAnswer {
   questionId: string;
@@ -86,27 +86,10 @@ export interface MyAttemptsDeps {
   now: () => number;
 }
 
-const isId = (v: unknown): v is string =>
-  typeof v === 'string' &&
-  v.length > 0 &&
-  v.length <= MAX_ID_LENGTH &&
-  !v.includes('/');
-
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
-
-const num = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null;
-
 const pctOf = (points: number | null, max: number | null): number | null =>
   points !== null && max !== null && max > 0
     ? Math.round((points / max) * 100)
     : null;
-
-const nonEmptyIds = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.filter((c): c is string => typeof c === 'string' && c.length > 0)
-    : [];
 
 export function passesClassGate(
   session: Doc,
@@ -115,10 +98,10 @@ export function passesClassGate(
   if (claims.studentRole !== true && claims.pinLogin !== true) return true;
   const listed = Array.isArray(session.classIds) && session.classIds.length > 0;
   const sessionClasses = listed
-    ? nonEmptyIds(session.classIds)
-    : nonEmptyIds([session.classId]);
+    ? nonEmptyStringsIn(session.classIds)
+    : nonEmptyStringsIn([session.classId]);
   if (!listed && sessionClasses.length === 0) return claims.pinLogin !== true;
-  const tokenClasses = nonEmptyIds(claims.classIds);
+  const tokenClasses = nonEmptyStringsIn(claims.classIds);
   return sessionClasses.some((c) => tokenClasses.includes(c));
 }
 
@@ -131,7 +114,7 @@ function listEntry(list: Doc | undefined, n: number): Doc | null {
 
 function listScore(list: Doc | undefined, n: number): number | null {
   const hit = listEntry(list, n);
-  return hit ? pctOf(num(hit.points), num(hit.max)) : null;
+  return hit ? pctOf(finiteOrNull(hit.points), finiteOrNull(hit.max)) : null;
 }
 
 function listPoints(
@@ -139,8 +122,8 @@ function listPoints(
   n: number
 ): { earned: number; possible: number } | null {
   const hit = listEntry(list, n);
-  const earned = num(hit?.points);
-  const possible = num(hit?.max);
+  const earned = finiteOrNull(hit?.points);
+  const possible = finiteOrNull(hit?.max);
   if (earned === null || possible === null || !(possible > 0)) return null;
   if (earned < 0 || earned > possible) return null;
   return { earned, possible };
@@ -230,7 +213,7 @@ function copyCountedChoices(
   });
   if (!bySection) return undefined;
   const raw = asRecord(c.countedChoices);
-  const revived = nonEmptyIds(raw.revived);
+  const revived = nonEmptyStringsIn(raw.revived);
   return {
     attempt: n,
     bySection,
@@ -246,7 +229,7 @@ export async function handleGetMyQuizAttempts(
 ): Promise<{ attempts: MyAttempt[]; finalScore?: MyFinalScore }> {
   if (!callerUid) throw new HttpsError('unauthenticated', 'Sign in first.');
   const data = asRecord(raw);
-  if (!isId(data.sessionId) || !isId(data.responseKey))
+  if (!isShortId(data.sessionId) || !isShortId(data.responseKey))
     throw new HttpsError('invalid-argument', 'Missing quiz or response.');
   const responseKey: string = data.responseKey;
   const sessionRef = deps.db.collection('quiz_sessions').doc(data.sessionId);
@@ -285,7 +268,7 @@ export async function handleGetMyQuizAttempts(
     deps.db.collection(GRADEBOOK_COLUMNS).doc(data.sessionId).get(),
     quizGradeRef(sessionRef, responseKey).get(),
   ]);
-  const liveAttempt = num(response.completedAttempts) ?? 0;
+  const liveAttempt = finiteOrNull(response.completedAttempts) ?? 0;
   const withGrade = (copy: Doc, n: number): Doc =>
     n === liveAttempt && gradeSnap.exists
       ? readQuizGrade(
@@ -298,7 +281,9 @@ export async function handleGetMyQuizAttempts(
     // A copy left by an earlier occupant of this key is never the caller's.
     .filter(
       (c) =>
-        c.closed === true && num(c.n) !== null && c.studentUid === callerUid
+        c.closed === true &&
+        finiteOrNull(c.n) !== null &&
+        c.studentUid === callerUid
     )
     .sort((a, b) => Number(a.n) - Number(b.n));
   const finalScore = await studentFinalScore(deps.db, {
@@ -328,8 +313,8 @@ export async function handleGetMyQuizAttempts(
     const points = listPoints(list, n);
     const base: MyAttempt = {
       n,
-      submittedAt: num(c.submittedAt),
-      score: listScore(list, n) ?? num(c.score),
+      submittedAt: finiteOrNull(c.submittedAt),
+      score: listScore(list, n) ?? finiteOrNull(c.score),
       ...(points ? { points } : {}),
     };
     if (!withResponses) return base;

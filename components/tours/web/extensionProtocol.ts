@@ -25,17 +25,11 @@ export const SUGGEST_PROTOCOL = 7;
 
 export const OPEN_PROTOCOL = 8;
 
-export const FOCUS_PROTOCOL = 9;
-
 export const FOCUS_ENFORCE_PROTOCOL = 10;
 
 export const SCHOOLOGY_CONNECT_PROTOCOL = 11;
 
 export const CONDITIONS_PROTOCOL = 12;
-
-export const MARKUP_PROTOCOL = 12;
-
-export const PACING_PROTOCOL = 12;
 
 export const INSTALL_PROTOCOL = 13;
 

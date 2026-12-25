@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from 'react';
 import {
   useGlobalStyle,
   useDashboardActions,
@@ -57,6 +63,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
   const [personalEvents, setPersonalEvents] = useState<CalendarEvent[]>([]);
   const [calendarToken, setCalendarToken] = useState<string | null>(null);
   const [calendarNeedsConnect, setCalendarNeedsConnect] = useState(false);
+  const refusedTokenRef = useRef<string | null>(null);
 
   const shared = useSubShareCalendar(widget.id);
   const inShare = shared.active;
@@ -99,7 +106,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     void (async () => {
       const token = await ensureGoogleScope('calendar.readonly');
       if (cancelled) return;
-      if (token) {
+      if (token && token !== refusedTokenRef.current) {
         setCalendarToken(token);
         setCalendarNeedsConnect(false);
       } else {
@@ -139,6 +146,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
       } catch (err) {
         const status = (err as { status?: number } | null)?.status;
         if ((status === 401 || status === 403) && !cancelled) {
+          refusedTokenRef.current = calendarToken;
           setCalendarToken(null);
           return;
         }
@@ -150,13 +158,14 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     return () => {
       cancelled = true;
     };
-  }, [calendarService, personalIds, todayMidnightMs]);
+  }, [calendarService, calendarToken, personalIds, todayMidnightMs]);
 
   const handleConnectCalendar = useCallback(async () => {
     const token = await ensureGoogleScope('calendar.readonly', {
       interactive: true,
     });
     if (token) {
+      refusedTokenRef.current = null;
       setCalendarToken(token);
       setCalendarNeedsConnect(false);
     }

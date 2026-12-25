@@ -1,7 +1,5 @@
-import React, { useId } from 'react';
-import { Palette, LucideIcon } from 'lucide-react';
+import { useId } from 'react';
 import { WidgetConfig } from '@/types';
-import { SettingsLabel } from './SettingsLabel';
 import { ColorPresetPicker } from './ColorPresetPicker';
 import { SURFACE_COLOR_PRESETS } from '@/config/widgetAppearance';
 
@@ -9,8 +7,6 @@ interface SurfaceColorSettingsProps<T extends WidgetConfig> {
   config: T;
   updateConfig: (updates: Partial<T>) => void;
   label?: string;
-  icon?: LucideIcon | React.ElementType;
-  hideLabel?: boolean;
   labelId?: string;
   describedBy?: string;
 }
@@ -21,8 +17,6 @@ export const SurfaceColorSettings = <
   config,
   updateConfig,
   label = 'Surface',
-  icon = Palette,
-  hideLabel = false,
   labelId,
   describedBy,
 }: SurfaceColorSettingsProps<T>) => {
@@ -34,11 +28,6 @@ export const SurfaceColorSettings = <
 
   return (
     <div>
-      {!hideLabel && (
-        <SettingsLabel icon={icon} as="span" id={surfaceLabelId}>
-          {label}
-        </SettingsLabel>
-      )}
       <div
         className="space-y-3 rounded-xl border border-slate-100 bg-slate-50 p-3"
         role="group"

@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, {
   useCallback,
   useEffect,
@@ -16,7 +17,6 @@ import {
   Users as UsersIcon,
   GraduationCap,
   ChevronLeft,
-  Loader2,
   FlaskConical,
   KeyRound,
   Copy,
@@ -632,7 +632,6 @@ export const OrganizationPanel: React.FC = () => {
                 <OrgLogoTile
                   shortCode={activeOrg.shortCode}
                   seedColor={activeOrg.seedColor}
-                  size="md"
                 />
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-slate-900 break-words">
@@ -661,7 +660,6 @@ export const OrganizationPanel: React.FC = () => {
                   <OrgLogoTile
                     shortCode={activeOrg.shortCode}
                     seedColor={activeOrg.seedColor}
-                    size="md"
                   />
                   <div className="min-w-0">
                     <div className="text-sm font-bold text-slate-900 break-words">
@@ -1108,10 +1106,13 @@ const ManualResetLinkModal: React.FC<{
 };
 
 const PanelLoading: React.FC = () => (
-  <div className="flex items-center justify-center h-64 text-slate-500 gap-2">
-    <Loader2 size={18} className="animate-spin" />
-    <span className="text-sm">Loading…</span>
-  </div>
+  <PageSkeleton
+    layout="list"
+    toolbar={false}
+    padded={false}
+    rows={4}
+    label="Loading…"
+  />
 );
 
 const PanelEmpty: React.FC<{ message: string }> = ({ message }) => (

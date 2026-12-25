@@ -27,11 +27,8 @@ import {
 } from '@/utils/plcWriteNotifications';
 import { useStorage, MAX_PDF_SIZE_BYTES } from '@/hooks/useStorage';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import {
-  importNotebookFile,
-  formatImportSummary,
-  isNotebookImportFile,
-} from '@/utils/notebookImport';
+import { loadOptionalChunk } from '@/utils/chunkLoadError';
+import { isNotebookImportFile } from '@/utils/notebookFileName';
 import { uploadParsedNotebook } from '@/utils/notebookUpload';
 import { getAdminBuildingConfig } from '@/utils/adminBuildingConfig';
 import { AnnotationOverlay } from './AnnotationOverlay';
@@ -46,7 +43,7 @@ import { ScheduleWarningBanner } from '@/components/connections/ScheduleWarningB
 import { ConnectModeBar } from '@/components/connections/ConnectModeBar';
 import { tourAttr } from '@/config/tourAnchors';
 import { HelpCenterModal } from '@/components/help/HelpCenterModal';
-import { LiveTourRunner } from '@/components/tours/LiveTourRunner';
+import { LiveTourHost } from '@/components/tours/LiveTourHost';
 import { TourStageTransition } from '@/components/tours/TourStageTransition';
 import { isViewAsTab } from '@/utils/viewAsTab';
 import { TourRecordingHost } from '@/components/widgets/GuidedLearning/components/recorder/TourRecordingHost';
@@ -119,6 +116,7 @@ import {
 } from '@/components/import/importHandoff';
 import { useWallBoardAccessCleanup } from '@/components/widgets/ActivityWall/hooks/useWallBoardAccessCleanup';
 import { PageLoader } from '@/components/common/PageLoader';
+import { isTypingFieldActive } from '@/utils/isTypingFieldActive';
 
 const DeepLinkShareImporter = React.lazy(() =>
   import('./DeepLinkShareImporter').then((m) => ({
@@ -158,14 +156,6 @@ const SWIPE_MIN_DISTANCE_PX = 60;
 
 const SWIPE_MINIMIZE_ENABLED = false;
 const SIDEBAR_EDGE_SWIPE_WIDTH_PX = 40;
-
-const isTypingFieldActive = (): boolean => {
-  const activeEl = document.activeElement as HTMLElement | null;
-  return (
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl?.tagName ?? '') ||
-    !!activeEl?.isContentEditable
-  );
-};
 
 const isHelpCenterFocused = (): boolean =>
   !!(document.activeElement as HTMLElement | null)?.closest?.(
@@ -208,9 +198,6 @@ export const DashboardView: React.FC = () => {
     dashboards,
     addWidget,
     updateWidget,
-    removeWidget,
-    duplicateWidget,
-    bringToFront,
     addToast,
     loadDashboard,
     minimizeAllWidgets,
@@ -1135,6 +1122,8 @@ export const DashboardView: React.FC = () => {
     addToast(t('toasts.notebookImporting'), 'info');
     void (async () => {
       try {
+        const { importNotebookFile, formatImportSummary } =
+          await loadOptionalChunk(() => import('@/utils/notebookImport'));
         const { parsed, summary } = await importNotebookFile(notebookFile);
         const notebook = await uploadParsedNotebook(user.uid, parsed, {
           uploadFile,
@@ -1574,12 +1563,6 @@ export const DashboardView: React.FC = () => {
           removeStudent={removeStudent}
           toggleFreezeStudent={toggleFreezeStudent}
           toggleGlobalFreeze={toggleGlobalFreeze}
-          updateWidget={updateWidget}
-          removeWidget={removeWidget}
-          duplicateWidget={duplicateWidget}
-          bringToFront={bringToFront}
-          addToast={addToast}
-          updateDashboardSettings={updateDashboardSettings}
         />
       </div>
 
@@ -1801,7 +1784,7 @@ export const DashboardView: React.FC = () => {
 
       <SettingsDrawerHost />
 
-      <LiveTourRunner />
+      <LiveTourHost addToast={addToast} helpOpen={helpState.open} />
       <TourStageTransition />
       {isAdmin && (
         <TourRecordingHost

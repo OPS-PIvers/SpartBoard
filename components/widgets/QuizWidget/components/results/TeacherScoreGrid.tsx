@@ -8,13 +8,8 @@ import { parsePoints } from '@/utils/gradeDraft';
 import { isPartialRubricGrade } from '@/utils/quizPublicLevel2';
 import { compareNameText } from '@/utils/studentName';
 import { hasTeacherScoredEntry } from '@/utils/quizTeacherScored';
-
-const SMALL_TEXT = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-} as const;
-const BODY_TEXT = {
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-} as const;
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { BODY_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 export interface TeacherScoreGridActions {
   teacherUid: string;

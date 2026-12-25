@@ -1,3 +1,4 @@
+import { BuildingChecklist } from '@/components/admin/Organization/components/BuildingChecklist';
 import React, { useContext, useMemo, useRef, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useLearningConfig } from '@/components/professionalLearning/useLearningConfig';
@@ -730,47 +731,17 @@ const BulkBuildingModal: React.FC<{
             Pick the building(s) to assign. This <strong>replaces</strong> each
             selected user&apos;s current building assignments.
           </p>
-          <div
-            role="group"
-            aria-label="Buildings"
-            className="max-h-56 overflow-y-auto rounded-lg border border-slate-300 bg-white divide-y divide-slate-100"
-          >
-            {buildings.length === 0 && (
-              <div className="px-3 py-4 text-sm text-slate-500">
-                No buildings available.
-              </div>
-            )}
-            {buildings.map((b) => {
-              const checked = picked.includes(b.id);
-              const inputId = `bulk-building-${b.id}`;
-              return (
-                <label
-                  key={b.id}
-                  htmlFor={inputId}
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  <Checkbox
-                    anchor={tourFieldAttr(
-                      'admin.org.bulk-building-option',
-                      'admin',
-                      b.id
-                    )}
-                    id={inputId}
-                    checked={checked}
-                    onChange={(checked) =>
-                      setPicked((prev) =>
-                        checked
-                          ? [...prev, b.id]
-                          : prev.filter((id) => id !== b.id)
-                      )
-                    }
-                  />
-                  <span className="flex-1 break-words">{b.name}</span>
-                  <Badge color="slate">{b.grades}</Badge>
-                </label>
-              );
-            })}
-          </div>
+          <BuildingChecklist
+            buildings={buildings}
+            selected={picked}
+            setSelected={setPicked}
+            idPrefix="bulk-building"
+            anchorFor={(id) =>
+              tourFieldAttr('admin.org.bulk-building-option', 'admin', id)
+            }
+            heightClassName="max-h-56"
+            emptyText="No buildings available."
+          />
         </div>
       </LocalModal>
 
@@ -1177,7 +1148,9 @@ const InviteModal: React.FC<{
   ) => void;
 }> = ({ isOpen, onClose, roles, buildings, onInvite }) => {
   const [raw, setRaw] = useState('');
-  const [role, setRole] = useState(roles[0]?.id ?? 'teacher');
+  const [role, setRole] = useState(
+    roles.find((r) => r.id === 'teacher')?.id ?? roles[0]?.id ?? 'teacher'
+  );
   const [bids, setBids] = useState<string[]>([]);
   const [message, setMessage] = useState('');
 
@@ -1279,41 +1252,17 @@ const InviteModal: React.FC<{
           >
             {/* Checkbox list avoids the ctrl/cmd-click discoverability trap
                 of a native multi-select. Scrollable if many buildings. */}
-            <div
-              role="group"
-              aria-label="Buildings"
-              className="max-h-40 overflow-y-auto rounded-lg border border-slate-300 bg-white divide-y divide-slate-100"
-            >
-              {buildings.map((b) => {
-                const checked = bids.includes(b.id);
-                const inputId = `invite-building-${b.id}`;
-                return (
-                  <label
-                    key={b.id}
-                    htmlFor={inputId}
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    <Checkbox
-                      anchor={tourFieldAttr(
-                        'admin.org.invite-building',
-                        'admin',
-                        b.id
-                      )}
-                      id={inputId}
-                      checked={checked}
-                      onChange={(checked) => {
-                        setBids((prev) =>
-                          checked
-                            ? [...prev, b.id]
-                            : prev.filter((id) => id !== b.id)
-                        );
-                      }}
-                    />
-                    <span className="flex-1 break-words">{b.name}</span>
-                    <Badge color="slate">{b.grades}</Badge>
-                  </label>
-                );
-              })}
+            <div>
+              <BuildingChecklist
+                buildings={buildings}
+                selected={bids}
+                setSelected={setBids}
+                idPrefix="invite-building"
+                anchorFor={(id) =>
+                  tourFieldAttr('admin.org.invite-building', 'admin', id)
+                }
+                heightClassName="max-h-40"
+              />
             </div>
           </Field>
         </div>
@@ -1546,6 +1495,7 @@ const EditUserModal: React.FC<{
     setBids(existing.buildingIds);
     setPositionId(existing.positionId ?? '');
   }
+  if (!existing && lastId !== null) setLastId(null);
 
   if (!existing) return null;
 
@@ -1641,41 +1591,17 @@ const EditUserModal: React.FC<{
               buildings.length === 0 ? 'No buildings available.' : undefined
             }
           >
-            <div
-              role="group"
-              aria-label="Buildings"
-              className="max-h-40 overflow-y-auto rounded-lg border border-slate-300 bg-white divide-y divide-slate-100"
-            >
-              {buildings.map((b) => {
-                const checked = bids.includes(b.id);
-                const inputId = `edit-building-${b.id}`;
-                return (
-                  <label
-                    key={b.id}
-                    htmlFor={inputId}
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    <Checkbox
-                      anchor={tourFieldAttr(
-                        'admin.org.edit-user-building',
-                        'admin',
-                        b.id
-                      )}
-                      id={inputId}
-                      checked={checked}
-                      onChange={(checked) => {
-                        setBids((prev) =>
-                          checked
-                            ? [...prev, b.id]
-                            : prev.filter((id) => id !== b.id)
-                        );
-                      }}
-                    />
-                    <span className="flex-1 break-words">{b.name}</span>
-                    <Badge color="slate">{b.grades}</Badge>
-                  </label>
-                );
-              })}
+            <div>
+              <BuildingChecklist
+                buildings={buildings}
+                selected={bids}
+                setSelected={setBids}
+                idPrefix="edit-building"
+                anchorFor={(id) =>
+                  tourFieldAttr('admin.org.edit-user-building', 'admin', id)
+                }
+                heightClassName="max-h-40"
+              />
             </div>
           </Field>
         </div>

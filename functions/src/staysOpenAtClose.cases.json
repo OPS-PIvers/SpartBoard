@@ -294,5 +294,35 @@
     },
     "blank": false,
     "expected": true
+  },
+  {
+    "name": "a reopened student whose own time was cleared is submitted",
+    "session": {
+      "reopenedFor": ["b"]
+    },
+    "response": {
+      "studentUid": "a",
+      "unlocked": false,
+      "unlockKind": "reopen",
+      "unlockedAt": 100
+    },
+    "blank": false,
+    "closeAt": 100,
+    "expected": false
+  },
+  {
+    "name": "a reopened student given a new time after a clear stays open while it runs",
+    "session": {
+      "studentAccess": {
+        "a": 2000
+      }
+    },
+    "response": {
+      "studentUid": "a",
+      "unlocked": false,
+      "unlockedAt": 100
+    },
+    "blank": false,
+    "expected": true
   }
 ]

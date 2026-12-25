@@ -17,50 +17,27 @@ import { itemMergeDroppableId } from './folderDropTargets';
 import { openOnEnter } from '@/components/common/openOnEnter';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from './libraryMenuProps';
+import { isExceptionTone } from './isExceptionTone';
 import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type {
   LibraryBadge,
-  LibraryBadgeTone,
   LibraryIconAction,
   LibraryItemCardProps,
 } from './types';
 
-const BADGE_TONE_STYLES: Record<
-  LibraryBadgeTone,
-  { bg: string; fg: string; dot: string; hoverBg: string }
-> = {
-  neutral: {
-    bg: 'bg-slate-100',
-    fg: 'text-slate-600',
-    dot: 'bg-slate-400',
-    hoverBg: 'hover:bg-slate-200',
-  },
-  info: {
-    bg: 'bg-brand-blue-lighter/40',
-    fg: 'text-brand-blue-dark',
-    dot: 'bg-brand-blue-primary',
-    hoverBg: 'hover:bg-brand-blue-lighter/60',
-  },
+const BADGE_TONE_STYLES = {
   warn: {
     bg: 'bg-amber-100',
     fg: 'text-amber-700',
-    dot: 'bg-amber-500',
     hoverBg: 'hover:bg-amber-200',
-  },
-  success: {
-    bg: 'bg-emerald-100',
-    fg: 'text-emerald-700',
-    dot: 'bg-emerald-500',
-    hoverBg: 'hover:bg-emerald-200',
   },
   danger: {
     bg: 'bg-brand-red-lighter/40',
     fg: 'text-brand-red-dark',
-    dot: 'bg-brand-red-primary',
     hoverBg: 'hover:bg-brand-red-lighter/60',
   },
-};
+} as const;
 
 const IconActionButton: React.FC<{
   action: LibraryIconAction;
@@ -100,23 +77,29 @@ const IconActionButton: React.FC<{
 };
 
 const BadgeChip: React.FC<{ badge: LibraryBadge }> = ({ badge }) => {
-  const tone = BADGE_TONE_STYLES[badge.tone];
+  const exception = isExceptionTone(badge.tone)
+    ? BADGE_TONE_STYLES[badge.tone === 'danger' ? 'danger' : 'warn']
+    : null;
   const Icon = badge.icon;
-  const baseClasses = `inline-flex items-center whitespace-nowrap rounded-full font-bold uppercase tracking-wider ${tone.bg} ${tone.fg}`;
+  const baseClasses = exception
+    ? `inline-flex items-center whitespace-nowrap rounded-full font-bold uppercase tracking-wider ${exception.bg} ${exception.fg}`
+    : 'inline-flex items-center whitespace-nowrap rounded-sm font-medium';
   const baseStyle: React.CSSProperties = {
-    fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-    paddingInline: 'min(8px, 2.5cqmin)',
+    fontSize: exception
+      ? 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))'
+      : 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
+    paddingInline: exception ? 'min(8px, 2.5cqmin)' : undefined,
     paddingBlock: 'min(2px, 0.6cqmin)',
     gap: 'min(4px, 1.2cqmin)',
   };
   const inner = (
     <>
-      {badge.dot && (
+      {badge.dot && badge.tone === 'success' && (
         <span
-          className={`shrink-0 rounded-full ${tone.dot}`}
+          className="shrink-0 rounded-full bg-emerald-500"
           style={{
-            width: 'min(6px, 1.8cqmin)',
-            height: 'min(6px, 1.8cqmin)',
+            width: 'min(8px, 2.4cqmin)',
+            height: 'min(8px, 2.4cqmin)',
           }}
           aria-hidden="true"
         />
@@ -137,9 +120,14 @@ const BadgeChip: React.FC<{ badge: LibraryBadge }> = ({ badge }) => {
   if (badge.onClick || badge.disabled) {
     const handler = badge.onClick;
     const accessibleLabel = badge.actionLabel ?? badge.label;
+    const restingColor = exception
+      ? ''
+      : badge.disabled
+        ? 'text-slate-500'
+        : 'text-brand-blue-primary';
     const interactiveClasses = badge.disabled
       ? 'cursor-default'
-      : `${tone.hoverBg} cursor-pointer transition-colors active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-1`;
+      : `${exception ? `${exception.hoverBg} active:scale-95` : 'underline-offset-2 hover:underline'} cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-1`;
     return (
       <button
         type="button"
@@ -155,7 +143,7 @@ const BadgeChip: React.FC<{ badge: LibraryBadge }> = ({ badge }) => {
         title={accessibleLabel}
         aria-label={accessibleLabel}
         {...tourAttr('library-shell.card-badge')}
-        className={`${baseClasses} ${interactiveClasses}`}
+        className={`${baseClasses} ${restingColor} ${interactiveClasses}`}
         style={baseStyle}
       >
         {inner}
@@ -164,18 +152,20 @@ const BadgeChip: React.FC<{ badge: LibraryBadge }> = ({ badge }) => {
   }
 
   return (
-    <span className={baseClasses} style={baseStyle}>
+    <span
+      className={`${baseClasses} ${exception ? '' : 'text-slate-500'}`}
+      style={baseStyle}
+    >
       {inner}
     </span>
   );
 };
 
-const FolderPathChip: React.FC<{ label: string }> = ({ label }) => (
+const FolderPathLabel: React.FC<{ label: string }> = ({ label }) => (
   <span
-    className="inline-flex items-center rounded-full bg-slate-100 font-semibold text-slate-600 wrap-break-word"
+    className="inline-flex items-center font-medium text-slate-500 wrap-break-word"
     style={{
-      fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-      paddingInline: 'min(8px, 2.5cqmin)',
+      fontSize: 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
       paddingBlock: 'min(2px, 0.6cqmin)',
       gap: 'min(4px, 1.2cqmin)',
     }}
@@ -193,6 +183,7 @@ interface CardBodyProps<TMeta> extends LibraryItemCardProps<TMeta> {
   dragHandle?: React.ReactNode;
   isDragging?: boolean;
   dropTarget?: boolean;
+  titleOpens?: boolean;
 }
 
 const cardTitle = (title: unknown): string =>
@@ -219,8 +210,10 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
     onSelectionToggle,
     tourIndex,
     tourWidgetType,
+    titleOpens,
   } = props;
   const displayTitle = cardTitle(title);
+  const openFromTitle = titleOpens && !selectionMode ? onClick : undefined;
 
   const folderPathLabel = useLibraryFolderView()?.pathByItemId.get(props.id);
   const PrimaryIcon = primaryAction?.icon;
@@ -365,7 +358,20 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
               : 'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
           }}
         >
-          {displayTitle}
+          {openFromTitle ? (
+            // no-tour-anchor: the card's library-shell.card-open anchor already points at this row
+            <button
+              type="button"
+              onClick={(e) => {
+                if (e.detail <= 1) openFromTitle();
+              }}
+              className={`max-w-full text-left font-black rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${wrapText ? 'wrap-break-word' : 'truncate'}`}
+            >
+              {displayTitle}
+            </button>
+          ) : (
+            displayTitle
+          )}
         </h3>
         {subtitle && (
           <div
@@ -380,10 +386,13 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
         )}
         {((badges?.length ?? 0) > 0 || folderPathLabel != null) && (
           <div
-            className="mt-1 flex flex-wrap items-center"
-            style={{ gap: 'min(6px, 1.5cqmin)' }}
+            className="flex flex-wrap items-center"
+            style={{
+              columnGap: 'min(10px, 2.5cqmin)',
+              rowGap: 'min(4px, 1cqmin)',
+            }}
           >
-            {folderPathLabel && <FolderPathChip label={folderPathLabel} />}
+            {folderPathLabel && <FolderPathLabel label={folderPathLabel} />}
             {badges?.map((b, i) => (
               <BadgeChip key={`${b.label}-${i}`} badge={b} />
             ))}
@@ -522,7 +531,7 @@ export function LibraryItemCard<TMeta = unknown>(
     (!selectionMode || dragEnabled);
 
   if (!canSort) {
-    return <CardBody {...props} />;
+    return <CardBody {...props} titleOpens={!isDragOverlay} />;
   }
 
   return <SortableCard {...props} lockedReason={lockState.reason} />;

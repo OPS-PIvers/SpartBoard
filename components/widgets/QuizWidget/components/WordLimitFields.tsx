@@ -158,5 +158,3 @@ export const WordLimitFields: React.FC<Props> = ({
     </div>
   );
 };
-
-export default WordLimitFields;

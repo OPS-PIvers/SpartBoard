@@ -8,23 +8,13 @@ export interface ToolVisibilityContextValue {
   hiddenTools: (WidgetType | InternalToolType)[];
   toggleToolHidden: (type: WidgetType | InternalToolType) => void;
   toggleToolVisibility: (type: WidgetType | InternalToolType) => void;
-  setAllToolsVisibility: (visible: boolean) => void;
-  reorderTools: (tools: (WidgetType | InternalToolType)[]) => void;
   reorderLibrary: (tools: (WidgetType | InternalToolType)[]) => void;
   reorderDockItems: (items: DockItem[]) => void;
   resetDockToDefaults: () => void;
   addFolder: (name: string) => void;
-  createFolderWithItems: (
-    name: string,
-    items: (WidgetType | InternalToolType)[]
-  ) => void;
   renameFolder: (id: string, name: string) => void;
   deleteFolder: (id: string) => void;
   addItemToFolder: (
-    folderId: string,
-    type: WidgetType | InternalToolType
-  ) => void;
-  removeItemFromFolder: (
     folderId: string,
     type: WidgetType | InternalToolType
   ) => void;

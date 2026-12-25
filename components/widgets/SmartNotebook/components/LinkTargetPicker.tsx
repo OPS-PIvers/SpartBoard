@@ -270,5 +270,3 @@ export const LinkTargetPicker: React.FC<LinkTargetPickerProps> = ({
     </div>
   );
 };
-
-export default LinkTargetPicker;

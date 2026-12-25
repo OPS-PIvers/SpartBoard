@@ -65,6 +65,26 @@ const response = (
 });
 
 describe('computeTargetStats', () => {
+  it('counts a question as served when a student answered it, even if listed as never shown', () => {
+    const questions = [
+      question('q1', [target]),
+      question('q2', [secondTarget]),
+    ];
+    const responses = [
+      response('a', [], [{ questionId: 'q1', answer: 'Correct' }]),
+      response('b', [], [{ questionId: 'q2', answer: 'Correct' }]),
+    ];
+    const stats = computeTargetStats(
+      questions,
+      responses,
+      CUTOFFS,
+      undefined,
+      new Set(['q2'])
+    );
+    const row = stats.targets.find((r) => r.target.id === secondTarget.id);
+    expect(row).toMatchObject({ servedCount: 1, attempted: 1 });
+  });
+
   it('uses served subsets, weighted question scores and union standard rollups', () => {
     const questions = [
       question('q1', [target, secondTarget, standard]),

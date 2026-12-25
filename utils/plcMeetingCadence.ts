@@ -5,6 +5,7 @@ import {
   zonedDateKey,
   zonedTimeToEpoch,
 } from '@/utils/plcHomeTime';
+import { WEEKDAY_NAMES } from '@/utils/weekdays';
 
 const DAY_MS = 86_400_000;
 export const MEETING_GRACE_MS = 2 * 60 * 60 * 1000;
@@ -193,54 +194,8 @@ export function cadenceForWrite(
   };
 }
 
-export function skipOccurrence(
-  cadence: PlcMeetingCadence,
-  occurrence: MeetingOccurrence
-): PlcMeetingCadence {
-  return {
-    ...cadence,
-    overrides: {
-      ...cadence.overrides,
-      [occurrence.originalDate]: { skipped: true },
-    },
-  };
-}
-
-export function moveOccurrence(
-  cadence: PlcMeetingCadence,
-  occurrence: MeetingOccurrence,
-  toDate: string
-): PlcMeetingCadence {
-  const overrides = { ...cadence.overrides };
-  if (toDate === occurrence.originalDate)
-    delete overrides[occurrence.originalDate];
-  else overrides[occurrence.originalDate] = { movedTo: toDate };
-  return { ...cadence, overrides };
-}
-
-export function isMeetingDayActive(params: {
-  occurrence: MeetingOccurrence | null;
-  completedMeetingDates: readonly string[];
-  now: number;
-}): boolean {
-  const { occurrence, completedMeetingDates, now } = params;
-  if (!occurrence) return false;
-  if (occurrence.date !== zonedDateKey(now)) return false;
-  if (now > occurrence.start + MEETING_GRACE_MS) return false;
-  return !completedMeetingDates.includes(occurrence.date);
-}
-
 type Translate = (key: string, options: Record<string, unknown>) => string;
 
-const WEEKDAY_NAMES = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
 const NTH_NAMES: Record<number, string> = {
   1: 'first',
   2: 'second',
@@ -300,13 +255,6 @@ export function describeMeetingCadence(
     time,
     defaultValue: `The ${nth} {{day}} of each month at {{time}}`,
   });
-}
-
-export function daysUntilOccurrence(
-  occurrence: MeetingOccurrence,
-  now: number
-): number {
-  return dayNumber(occurrence.date) - dayNumber(zonedDateKey(now));
 }
 
 export function formatDateKeyShort(key: string, locale?: string): string {

@@ -19,8 +19,6 @@ const LEGACY_FOLDER_NAME = 'SPART Board';
 const MIGRATION_COMPLETED_FLAG = 'true';
 const migrationKey = (uid: string) => `spart_drive_folder_migrated_v2_${uid}`;
 
-export { setDriveAuthErrorHandler } from '@/utils/driveAuthErrors';
-
 export const useGoogleDrive = () => {
   const { googleAccessToken, refreshGoogleToken, user } = useAuth();
   const compressImage = useImageCompression();

@@ -59,13 +59,6 @@ describe.each([
 ])(
   '$code locale — widgetSettings.weather parity with EN',
   ({ code, locale, cognates }) => {
-    it(`${code}: has a widgetSettings.weather section`, () => {
-      expect(
-        weatherOf(locale),
-        `${code}.widgetSettings.weather is entirely missing`
-      ).toBeDefined();
-    });
-
     for (const key of REQUIRED_KEYS) {
       it(`${code}.widgetSettings.weather.${key} is present`, () => {
         const weather = weatherOf(locale);

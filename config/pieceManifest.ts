@@ -1270,6 +1270,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   PageLoader: 'Fills the whole window while a page loads.',
   LoaderMark: 'The moving mark inside PageLoader.',
   PageSkeleton: 'Fills the page area under a header while it loads.',
+  WidgetSkeleton: 'The loading look that fills a widget face.',
   CountStepper: 'Sizes itself from the widget face it sits on.',
   AbsentButton: 'Reads the live roster and absences.',
   ShareViewCount: 'Loads the live count that ViewCountBadge draws.',
@@ -1301,7 +1302,6 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   DraggableWindow: 'The widget window; Frames show it as window chrome.',
   DriveDisconnectBanner: 'Reads the Drive connection.',
   DriveFileAttachment: 'Reads a Drive file.',
-  DriveImagePicker: 'Opens the Drive picker.',
   DriveOfflineGrantCard: 'Reads the Drive connection.',
   EditorModalShell: 'A whole dialog.',
   EditorWorkspace: 'A whole editor layout.',
@@ -1351,7 +1351,6 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   TabStrikeWarning: 'Student page warning.',
   TabWarningModal: 'A whole dialog.',
   ToastContainer: 'App-wide toast host.',
-  UniversalStyleSettings: 'A settings drawer section bound to widget config.',
   WidgetAccentScope: 'Context wrapper, renders no box.',
   WidgetAnnotateToolbar: 'Board annotation toolbar.',
   WidgetBackgroundSettings: 'A settings drawer section bound to widget config.',
@@ -1412,8 +1411,6 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   PickedStudentGroups: 'Reads the teacher rosters.',
   PublishInProgressDialog: 'A whole dialog.',
   PublishScoresModal: 'A whole dialog.',
-  QuizAssignSettingsInline:
-    'A whole Assign settings section bound to its assignment.',
   QuizBehaviorSettingsPanel:
     'A whole Assign settings section bound to its assignment.',
   QuizTimeLimitRow:
@@ -1446,7 +1443,6 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   FlashcardsStudyStep:
     'A whole Assign step bound to its draft; use Assign setting row.',
   InlineAssignStepBodies: 'Part of the Assign stepper, bound to its draft.',
-  InlineVideoRuleBodies: 'Part of the Assign stepper, bound to its draft.',
   ModificationRow: 'Needs the class modification groups.',
   ModificationGroupsStep:
     'A whole Assign step bound to its draft; use Assign setting row.',
@@ -1505,6 +1501,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AssignedHome: 'Needs live assignment data.',
   AssignedHomeRow: 'Needs live assignment data.',
   AssignedLeftOpenFlag: 'Needs live assignment data.',
+  LeftOpenHost: 'Needs live assignment data.',
   AssignedList: 'Needs live assignment data.',
   AssignedReopenDialog: 'A whole dialog.',
   AssignedRow: 'Needs live assignment data.',
@@ -1524,6 +1521,4 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   SchoologyExportGuide: 'A help page section.',
   TestAndKeyUploader: 'Calls AI import.',
   LaunchedBySubTag: 'Needs a live session.',
-  SessionRow: 'Needs a live session.',
-  SessionViewHeader: 'Needs a live session.',
 };

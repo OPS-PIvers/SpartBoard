@@ -80,10 +80,6 @@ vi.mock('@/hooks/useSyncedVideoActivityGroups', () => ({
 
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
-vi.mock('@/components/plc/resources/PlcGroupLinks', () => ({
-  PlcGroupLinks: () => <div data-testid="group-links" />,
-}));
-
 const PLC: Plc = {
   id: 'plc-test',
   name: 'Test PLC',
@@ -130,14 +126,13 @@ beforeEach(() => {
 });
 
 describe('PlcResourcesBody', () => {
-  it('shows the team links without an admin section when there are no resources', () => {
+  it('shows no admin section when there are no resources', () => {
     mockUsePlcResources.mockReturnValue({
       resources: [],
       loading: false,
       error: null,
     });
     render(<PlcResourcesBody plc={PLC} />);
-    expect(screen.getByTestId('group-links')).toBeInTheDocument();
     expect(screen.queryByText('From your admin')).not.toBeInTheDocument();
   });
 

@@ -563,7 +563,7 @@ existing session or response docs needs a migration plan Paul approves first.
   moving their own status backwards.
 - Add rules tests in `tests/rules/` for **reads and writes**: a student denied
   each teacher-only field, the teacher allowed, and a student write after the end
-  denied. Give the suite its own `PROJECT_ID`, and run
+  denied. Start the suite with `startFirestoreRulesEnv()`, and run
   `pnpm run check:rules-size` (the compiled ruleset has a size cliff).
 - Teacher writes that depend on the current state (resume, advance) check the
   expected from-state with `transition()` before writing, so a stale tab cannot

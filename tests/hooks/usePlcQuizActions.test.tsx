@@ -235,7 +235,6 @@ const Harness: React.FC = () => {
   return (
     <>
       <button onClick={() => api.importQuiz(target)}>Import</button>
-      <button onClick={() => api.reimportQuiz(target)}>Reimport</button>
       <button onClick={() => api.assignQuiz(target)}>Assign</button>
       <button onClick={() => api.editQuiz(target)}>Edit</button>
       <button onClick={() => api.openSharePicker()}>OpenShare</button>
@@ -395,7 +394,7 @@ describe('usePlcQuizActions', () => {
       await pickCopy();
       expect(screen.getByTestId('busy').textContent).toBe('true');
 
-      fireEvent.click(screen.getByText('Reimport'));
+      fireEvent.click(screen.getByText('Import'));
       await waitFor(() => expect(saveQuiz).toHaveBeenCalledTimes(1));
     });
 
@@ -410,15 +409,6 @@ describe('usePlcQuizActions', () => {
         expect.stringContaining('Connect Google Drive'),
         'error'
       );
-    });
-  });
-
-  describe('reimportQuiz', () => {
-    it('opens the same import modal as importQuiz', async () => {
-      renderSubject();
-      fireEvent.click(screen.getByText('Reimport'));
-      await pickCopy();
-      await waitFor(() => expect(saveQuiz).toHaveBeenCalledTimes(1));
     });
   });
 

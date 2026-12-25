@@ -5,7 +5,7 @@ import {
   widgetAccentVars,
 } from '@/components/common/widgetAccentContext';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
-import { RoomCanvas, type CanvasMode } from './RoomCanvas';
+import { RoomCanvas } from './RoomCanvas';
 import {
   PieceActions,
   RoomToolsPanel,
@@ -26,21 +26,11 @@ export type ShellProps = {
 const Canvas: React.FC<{
   editor: SeatingEditor;
   className?: string;
-  overlay?: React.ComponentProps<typeof RoomCanvas>['overlay'];
-  padding?: number;
-  mode?: CanvasMode;
   keepsMinHeight?: boolean;
-}> = ({
-  editor,
-  className = '',
-  overlay,
-  padding,
-  mode,
-  keepsMinHeight = false,
-}) => {
+}> = ({ editor, className = '', keepsMinHeight = false }) => {
   const onKeyDown = useRoomKeys(editor);
   const onPaste = usePhotoPaste(editor);
-  const m = mode ?? editor.mode;
+  const m = editor.mode;
   return (
     <div
       className={`relative flex-1 min-w-0 flex ${keepsMinHeight ? 'min-h-12' : 'min-h-0'}`}
@@ -68,8 +58,6 @@ const Canvas: React.FC<{
         onPickStudent={editor.setActiveStudentId}
         onPlaceStudent={editor.place}
         onPhotoDrop={(id, file) => void editor.savePhoto(id, file)}
-        overlay={overlay}
-        padding={padding}
       />
       {editor.furniture.length === 0 && m !== 'room' && (
         <div className="absolute inset-0 pointer-events-none">

@@ -3,48 +3,19 @@ import React from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from './libraryMenuProps';
-import type { AssignmentArchiveCardProps, LibraryBadgeTone } from './types';
+import type { AssignmentArchiveCardProps } from './types';
 import { StatusBadge } from '../StatusBadge';
 import { ExcludedStudentCount } from './ExcludedStudentCount';
+import { isExceptionTone } from './isExceptionTone';
 
-interface ToneStyles {
-  badgeBg: string;
-  badgeFg: string;
-  dot: string;
-  activeBorder: string;
-}
+const ROW_OPEN_STRETCH =
+  "after:absolute after:inset-0 after:rounded-lg after:content-['']";
 
-const TONE_STYLES: Record<LibraryBadgeTone, ToneStyles> = {
-  success: {
-    badgeBg: 'bg-emerald-100',
-    badgeFg: 'text-emerald-700',
-    dot: 'bg-emerald-500',
-    activeBorder: 'border-emerald-200/60 hover:shadow-md',
-  },
-  warn: {
-    badgeBg: 'bg-amber-100',
-    badgeFg: 'text-amber-700',
-    dot: 'bg-amber-500',
-    activeBorder: 'border-amber-200/60 hover:shadow-sm',
-  },
-  neutral: {
-    badgeBg: 'bg-slate-200',
-    badgeFg: 'text-slate-500',
-    dot: 'bg-slate-400',
-    activeBorder: 'border-slate-200/60 hover:shadow-sm',
-  },
-  info: {
-    badgeBg: 'bg-blue-100',
-    badgeFg: 'text-blue-700',
-    dot: 'bg-blue-500',
-    activeBorder: 'border-blue-200/60 hover:shadow-sm',
-  },
-  danger: {
-    badgeBg: 'bg-red-100',
-    badgeFg: 'text-red-700',
-    dot: 'bg-red-500',
-    activeBorder: 'border-red-200/60 hover:shadow-sm',
-  },
+const ROW_OPEN_INNER_CONTROLS =
+  '[&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10 [&_[title]]:relative [&_[title]]:z-10';
+
+const titleStyle: React.CSSProperties = {
+  fontSize: 'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
 };
 
 export function AssignmentArchiveCard<TAssignment>({
@@ -58,9 +29,11 @@ export function AssignmentArchiveCard<TAssignment>({
   subtitle,
   tourIndex,
   tourWidgetType,
+  onOpen,
 }: AssignmentArchiveCardProps<TAssignment>): React.ReactElement {
-  const tone = TONE_STYLES[status.tone];
+  const needsAttention = isExceptionTone(status.tone);
   const isArchive = mode === 'archive';
+  const showLiveDot = status.tone === 'success' && status.dot && !isArchive;
   const tourRowKey = tourIndex != null ? `row-${tourIndex + 1}` : undefined;
   const tourWidgetTypeResolved = tourWidgetType ?? 'library';
 
@@ -75,50 +48,43 @@ export function AssignmentArchiveCard<TAssignment>({
 
   return (
     <div
-      className={`group rounded-lg border-b border-slate-200/60 last:border-b-0 transition-colors ${cardClass}`}
+      className={`group ${onOpen ? 'relative cursor-pointer' : ''} rounded-lg border-b border-slate-200/60 last:border-b-0 transition-colors ${cardClass}`}
       style={{
         padding: 'min(10px, 2.2cqmin) min(12px, 2.6cqmin)',
       }}
     >
       <div className="flex items-center" style={{ gap: 'min(10px, 2.2cqmin)' }}>
-        {/* Status dot (live pulse / paused static dot). The slot is always
-            reserved so titles line up vertically across rows regardless of
-            whether a given row has a dot. */}
-        <div
-          className="flex shrink-0 items-center justify-center"
-          style={{ width: 'min(8px, 2cqmin)' }}
-          aria-hidden="true"
-        >
-          {status.dot && !isArchive && (
-            <div
-              className={`rounded-full ${tone.dot} ${
-                status.tone === 'success'
-                  ? 'animate-pulse shadow-[0_0_6px_rgba(16,185,129,0.5)]'
-                  : ''
-              }`}
-              style={{
-                width: 'min(8px, 2cqmin)',
-                height: 'min(8px, 2cqmin)',
-              }}
-            />
-          )}
-        </div>
-
         {/* Title + subtitle + meta */}
         <div className="flex-1 min-w-0">
-          <div
-            className={`font-bold truncate ${titleClass}`}
-            style={{
-              fontSize:
-                'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
-            }}
-            title={title}
-          >
-            {title}
-          </div>
+          {onOpen ? (
+            <button
+              type="button"
+              onClick={onOpen}
+              {...(tourRowKey
+                ? tourFieldAttr(
+                    'library-shell.archive-open',
+                    tourWidgetTypeResolved,
+                    tourRowKey
+                  )
+                : {})}
+              className={`block w-full max-w-full text-left font-bold rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${titleClass} ${ROW_OPEN_STRETCH}`}
+              style={titleStyle}
+              title={title}
+            >
+              <span className="relative z-20 block truncate">{title}</span>
+            </button>
+          ) : (
+            <div
+              className={`font-bold truncate ${titleClass}`}
+              style={titleStyle}
+              title={title}
+            >
+              {title}
+            </div>
+          )}
           {/* Meta items wrap to a new line instead of being clipped. */}
           <div
-            className={`flex flex-wrap items-center mt-0.5 min-w-0 whitespace-nowrap ${metaClass}`}
+            className={`flex flex-wrap items-center mt-0.5 min-w-0 whitespace-nowrap ${metaClass} ${onOpen ? ROW_OPEN_INNER_CONTROLS : ''}`}
             style={{
               columnGap: 'min(8px, 2cqmin)',
               rowGap: 'min(2px, 0.5cqmin)',
@@ -126,6 +92,25 @@ export function AssignmentArchiveCard<TAssignment>({
                 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
+            {!needsAttention && (
+              <span
+                data-testid="assignment-status-text"
+                className={`inline-flex items-center font-semibold ${isArchive ? '' : 'text-brand-blue-primary'}`}
+                style={{ gap: 'min(4px, 1cqmin)' }}
+              >
+                {showLiveDot && (
+                  <span
+                    aria-hidden="true"
+                    className="shrink-0 rounded-full bg-emerald-500"
+                    style={{
+                      width: 'min(8px, 2cqmin)',
+                      height: 'min(8px, 2cqmin)',
+                    }}
+                  />
+                )}
+                {status.label}
+              </span>
+            )}
             {subtitle !== undefined && subtitle !== null && (
               <span className="font-semibold min-w-0 whitespace-normal [overflow-wrap:anywhere]">
                 {subtitle}
@@ -138,22 +123,15 @@ export function AssignmentArchiveCard<TAssignment>({
           </div>
         </div>
 
-        {/* Status badge — fixed minimum width and centered text so the
-            badge column reads as a column even when labels differ in
-            length (Live / Paused / Shared / Ended). */}
-        <div
-          data-testid="assignment-status-badge"
-          className={`flex items-center justify-center rounded-full font-bold uppercase tracking-wide shrink-0 ${tone.badgeBg} ${tone.badgeFg}`}
-          style={{
-            gap: 'min(4px, 1cqmin)',
-            minWidth: 'min(60px, 14cqmin)',
-            paddingInline: 'min(8px, 2cqmin)',
-            paddingBlock: 'min(2px, 0.6cqmin)',
-            fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          {status.label}
-        </div>
+        {needsAttention && (
+          <StatusBadge
+            tone={status.tone === 'danger' ? 'danger' : 'warn'}
+            scaled
+            data-testid="assignment-status-badge"
+          >
+            {status.label}
+          </StatusBadge>
+        )}
 
         {/* Primary action — omitted on archived view-only cards where the
             link is dead and a Copy button would be misleading. The wrapper
@@ -161,7 +139,7 @@ export function AssignmentArchiveCard<TAssignment>({
             the top-right corner without disturbing the button's own layout. */}
         {primaryAction && (
           <div
-            className="relative shrink-0"
+            className="relative z-10 shrink-0"
             style={{ minWidth: 'min(96px, 23cqmin)' }}
           >
             <Button
@@ -236,14 +214,16 @@ export function AssignmentArchiveCard<TAssignment>({
             no kebab so the primary-action column stays vertically aligned
             with sibling rows that do. */}
         {secondaryActions && secondaryActions.length > 0 ? (
-          <OverflowMenu
-            items={secondaryActions}
-            {...libraryMenuProps({
-              rowKey: tourRowKey,
-              widgetType: tourWidgetTypeResolved,
-              archive: true,
-            })}
-          />
+          <div className="relative z-10 flex shrink-0">
+            <OverflowMenu
+              items={secondaryActions}
+              {...libraryMenuProps({
+                rowKey: tourRowKey,
+                widgetType: tourWidgetTypeResolved,
+                archive: true,
+              })}
+            />
+          </div>
         ) : (
           <div
             aria-hidden="true"

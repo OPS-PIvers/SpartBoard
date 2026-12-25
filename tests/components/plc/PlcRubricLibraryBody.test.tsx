@@ -53,7 +53,6 @@ vi.mock('@/hooks/usePlcRubrics', async () => {
       error: plcError,
       shareRubricWithPlc,
       unshareRubricFromPlc,
-      restoreRubricInPlc: vi.fn(),
     }),
   };
 });

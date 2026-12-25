@@ -369,8 +369,3 @@ function reduce(state: PlaybackState, event: PlaybackEvent): PlaybackState {
       return { ...state, status: 'exited' };
   }
 }
-
-export const missedSteps = (state: PlaybackState): string[] =>
-  Object.entries(state.matched)
-    .filter(([, how]) => how === 'picture')
-    .map(([id]) => id);

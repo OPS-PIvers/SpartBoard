@@ -3,8 +3,6 @@ import type { QuizQuestion, QuizStimulus } from '@/types';
 import {
   isPaperBlankStimulus,
   paperBlankBanks,
-  paperBlankTestStimuli,
-  publicPaperBlankBanks,
   withPaperBlankStimuli,
 } from './paperBlankChoices';
 import { paperPrintWords } from './paperPrintWords';
@@ -86,19 +84,6 @@ describe('paperBlankBanks', () => {
       )
     ).toEqual([]);
   });
-
-  it('reads a student copy of the question, which has no answer key', () => {
-    expect(
-      publicPaperBlankBanks(
-        {
-          type: 'FIB',
-          blankType: 'drag',
-          wordBank: ['b', 'a'],
-        },
-        EN
-      )
-    ).toEqual([{ title: 'Word bank', words: ['b', 'a'] }]);
-  });
 });
 
 describe('withPaperBlankStimuli', () => {
@@ -170,18 +155,5 @@ describe('withPaperBlankStimuli', () => {
       once.questions[0].stimulusIds
     );
     expect(twice.stimuli).toEqual(once.stimuli);
-  });
-
-  it('turns banks into test paper word banks', () => {
-    expect(
-      paperBlankTestStimuli([{ title: 'Word bank', words: ['a', 'b'] }])
-    ).toEqual([
-      {
-        kind: 'word-bank',
-        title: 'Word bank',
-        groups: [['a', 'b']],
-        columns: 2,
-      },
-    ]);
   });
 });

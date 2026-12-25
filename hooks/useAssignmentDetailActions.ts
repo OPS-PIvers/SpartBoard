@@ -39,6 +39,7 @@ import {
   updateWritingSession,
   type UpdateWritingSessionInput,
 } from './useWritingAssignmentSessions';
+import { SESSIONS_COLLECTION_BY_KIND } from '@/hooks/useAssignmentRosterStatus';
 
 const ASSIGNMENT_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   quiz: 'quiz_assignments',
@@ -50,23 +51,12 @@ const ASSIGNMENT_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   'activity-wall': 'activity_wall_assignments',
 };
 
-const SESSION_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
-  quiz: 'quiz_sessions',
-  'video-activity': 'video_activity_sessions',
-  'guided-learning': 'guided_learning_sessions',
-  'mini-app': 'mini_app_sessions',
-  flashcards: 'flashcard_sessions',
-  writing: 'writing_assignment_sessions',
-  'activity-wall': 'activity_wall_sessions',
-};
-
 export interface SaveAssignmentEditResult {
   skipped: { ref: StudentTargetRef; reason: SkipReason }[];
   skippedExclusions: { ref: StudentTargetRef; reason: SkipReason }[];
 }
 
 export interface UseAssignmentDetailActionsResult {
-  toTargetingValue: (row: UnifiedAssignmentRow) => AssignTargetingValue;
   saveEdit: (
     row: UnifiedAssignmentRow,
     userId: string,
@@ -270,7 +260,7 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
       );
       const sessionRef = doc(
         db,
-        SESSION_COLLECTION_BY_KIND[row.kind],
+        SESSIONS_COLLECTION_BY_KIND[row.kind],
         row.sessionId
       );
 
@@ -377,10 +367,7 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
   );
 
   return {
-    toTargetingValue: assignmentRowToTargetingValue,
     saveEdit,
     closeNow,
   };
 }
-
-export { studentTargetRefKey };

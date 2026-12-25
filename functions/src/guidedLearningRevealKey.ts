@@ -2,13 +2,11 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { safeErr } from './safeLog';
+import { isRecord } from './utils/guards';
 
 type Doc = Record<string, unknown>;
 
 const ANSWERS_LEVEL = 'score-responses-and-answers';
-
-const isRecord = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export async function applyLateRevealKey(
   db: admin.firestore.Firestore,

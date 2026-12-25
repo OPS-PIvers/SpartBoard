@@ -75,7 +75,7 @@ import {
   type TeamMyItemRow,
 } from './TeamHeaderPanels';
 import { TeamLayoutEditor } from './TeamLayoutEditor';
-import { selectMyItems } from './myItems';
+import { selectMyDoneItems } from './myItems';
 import {
   formatShortDate,
   roleLabel,
@@ -191,7 +191,7 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
   const { data: notes } = usePlcNotesData();
   const teamItems = useTeamMyItems(plc);
   const recentDone = useMemo(
-    () => selectMyItems(notes, uid, now).done,
+    () => selectMyDoneItems(notes, uid, now),
     [notes, uid, now]
   );
   const members = usePlcMembers();

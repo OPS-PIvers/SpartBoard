@@ -1,3 +1,4 @@
+import { pointInPolygon } from '@/utils/pointInPolygon';
 import {
   ArrowObject,
   DrawableObject,
@@ -398,24 +399,6 @@ export const hitTestInkObjects = (
 ): DrawableObject | null => {
   const sorted = [...objects].sort((a, b) => b.z - a.z);
   return sorted.find((obj) => hitTestInk(obj, p)) ?? null;
-};
-
-export const pointInPolygon = (
-  p: Point,
-  polygon: readonly Point[]
-): boolean => {
-  if (polygon.length < 3) return false;
-  let inside = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const xi = polygon[i].x;
-    const yi = polygon[i].y;
-    const xj = polygon[j].x;
-    const yj = polygon[j].y;
-    const intersect =
-      yi > p.y !== yj > p.y && p.x < ((xj - xi) * (p.y - yi)) / (yj - yi) + xi;
-    if (intersect) inside = !inside;
-  }
-  return inside;
 };
 
 export const isObjectEnclosedByPolygon = (

@@ -17,7 +17,10 @@ import type {
 import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
 import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDeleteConfirm';
 import { activityWallSessionId } from '@/utils/activityWallLinks';
-import { WallStillClosedError } from '@/utils/activityWallErrors';
+import {
+  ClassWallsNotClearedError,
+  WallStillClosedError,
+} from '@/utils/activityWallErrors';
 import { LAYOUT_OPTIONS } from './editor/layoutOptions';
 
 type AddToast = (message: string, tone: 'success' | 'error' | 'info') => void;
@@ -178,6 +181,14 @@ export const useWallLibraryActions = ({
         if (err instanceof WallStillClosedError) {
           setCounts((prev) => ({ ...prev, [entry.id]: 0 }));
           addToast('Posts cleared. Open the wall again for students.', 'error');
+          return;
+        }
+        if (err instanceof ClassWallsNotClearedError) {
+          setCounts((prev) => ({ ...prev, [entry.id]: 0 }));
+          addToast(
+            'Class walls could not be cleared. Try Clear posts again.',
+            'error'
+          );
           return;
         }
         console.error('[ActivityWall] Failed to clear posts:', err);

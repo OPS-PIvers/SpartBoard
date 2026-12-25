@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { commitActiveTake, registerActiveTake } from './activeTake';
+import {
+  commitActiveTake,
+  lastCutoffLeftTakeUnsaved,
+  registerActiveTake,
+} from './activeTake';
 
 let cleanup: (() => void) | null = null;
 afterEach(() => {
@@ -26,6 +30,21 @@ describe('activeTake registry', () => {
       commitNow: () => Promise.reject(new Error('offline')),
     });
     await expect(commitActiveTake()).resolves.toBeUndefined();
+  });
+
+  it('gives up after three failed saves so the cutoff still runs', async () => {
+    vi.useFakeTimers();
+    const commitNow = vi.fn().mockResolvedValue(false);
+    cleanup = registerActiveTake({ commitNow });
+    const done = commitActiveTake();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await done;
+    expect(commitNow).toHaveBeenCalledTimes(3);
+    expect(lastCutoffLeftTakeUnsaved()).toBe(true);
+
+    commitNow.mockResolvedValue(true);
+    await commitActiveTake();
+    expect(lastCutoffLeftTakeUnsaved()).toBe(false);
   });
 
   it('stops waiting at the cap', async () => {

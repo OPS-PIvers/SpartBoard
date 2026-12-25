@@ -23,8 +23,8 @@ import {
   ViewHeader,
   LocalModal,
 } from '@/components/admin/Organization/components/primitives';
-import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { StatTile } from '@/components/admin/Organization/components/StatTile';
 
 const AUTH_LABEL: Record<AuthMethod, string> = {
   google: 'Google SSO',
@@ -113,12 +113,12 @@ export const DomainsView: React.FC<Props> = ({ domains, onAdd, onRemove }) => {
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-            <Stat
+            <StatTile
               icon={<Globe size={14} />}
               label="Verified domains"
               value={`${verified.length}`}
             />
-            <Stat
+            <StatTile
               icon={<CheckCircle size={14} />}
               label="Methods in use"
               value={
@@ -131,7 +131,7 @@ export const DomainsView: React.FC<Props> = ({ domains, onAdd, onRemove }) => {
                 </span>
               }
             />
-            <Stat
+            <StatTile
               icon={<Users size={14} />}
               label="Users across domains"
               value={totalUsers.toLocaleString()}
@@ -240,27 +240,6 @@ export const DomainsView: React.FC<Props> = ({ domains, onAdd, onRemove }) => {
   );
 };
 
-const Stat: React.FC<{
-  icon: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
-}> = ({ icon, label, value }) => (
-  <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-[0_1px_2px_rgba(29,42,93,.06)]">
-    <SectionLabel
-      as="div"
-      size="mini"
-      weight="semibold"
-      tracking="wide"
-      block={false}
-      className="flex items-center gap-2"
-    >
-      <span className="text-slate-400">{icon}</span>
-      {label}
-    </SectionLabel>
-    <div className="mt-2 text-2xl font-bold text-slate-900">{value}</div>
-  </div>
-);
-
 const AddDomainModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
@@ -304,7 +283,7 @@ const AddDomainModal: React.FC<{
               });
             }}
           >
-            Send verification
+            Add domain
           </Btn>
         </>
       }
@@ -358,8 +337,7 @@ const AddDomainModal: React.FC<{
           </Field>
         )}
         <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-600">
-          After you save, we&apos;ll show a DNS TXT record to copy into your DNS
-          provider. Verification usually takes under 10 minutes.
+          The domain stays Pending until SpartBoard verifies it.
         </div>
       </div>
     </LocalModal>

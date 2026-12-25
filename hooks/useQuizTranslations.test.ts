@@ -453,3 +453,71 @@ describe('useQuizTranslations', () => {
     expect(result.current.needsLoad('es')).toBe(false);
   });
 });
+
+describe('a translation with the wrong number of blanks', () => {
+  const fibQuiz: QuizData = {
+    ...quiz,
+    questions: [
+      question,
+      {
+        id: 'q2',
+        type: 'FIB',
+        text: 'Water is ____.',
+        correctAnswer: 'wet',
+        incorrectAnswers: [],
+        timeLimit: 0,
+      },
+    ],
+  };
+  const meta = metadata();
+  const twoLanguages: QuizMetadata = {
+    ...meta,
+    translations: {
+      ...meta.translations,
+      fr: {
+        driveFileId: 'file-fr',
+        reviewedCount: 1,
+        staleCount: 0,
+        questionCount: 2,
+        sourceHashes: {},
+        updatedAt: 1,
+      },
+    },
+  };
+
+  it('saves the other languages and reports the one it held back', async () => {
+    loadTranslation.mockImplementation((id: string) =>
+      Promise.resolve(
+        translation({
+          locale: id === 'file-fr' ? 'fr' : 'es',
+          questions: {
+            q1: { text: 'x', choices: ['a', 'b'] },
+            q2: { text: 'El agua es ____.', answer: 'mojada' },
+          },
+        })
+      )
+    );
+    const { result } = renderHook(
+      () => useQuizTranslations(fibQuiz, twoLanguages),
+      { wrapper }
+    );
+    await act(async () => {
+      await result.current.load('es');
+      await result.current.load('fr');
+    });
+    act(() => {
+      result.current.editQuestion('es', 'q2', { text: 'El agua es.' });
+      result.current.editQuestion('fr', 'q1', { text: 'corrigé' });
+    });
+    let problem: unknown;
+    await act(async () => {
+      problem = await result.current.saveAll();
+    });
+    expect(problem).toBe('quizTranslation.editor.fib.blankCount');
+    const locales = saveTranslation.mock.calls.map(
+      (call) => (call as unknown as string[])[2]
+    );
+    expect(locales).toEqual(['fr']);
+    expect(result.current.hasUnsavedChanges).toBe(true);
+  });
+});

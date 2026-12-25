@@ -36,6 +36,76 @@ const GAP = 'min(16px, 4cqmin)';
 
 const CARD_STYLE: React.CSSProperties = { containerType: 'size' };
 
+const playableCards = (cards: RevealGridConfig['cards']) =>
+  cards.filter((c) => c.frontContent && c.backContent);
+
+const deckMatches = (
+  deck: MemoryCard[] | undefined,
+  cards: RevealGridConfig['cards']
+): boolean => {
+  if (!deck) return false;
+  const expected = playableCards(cards).flatMap((c) => [
+    JSON.stringify([c.id, 'term', c.frontContent, c.bgColor ?? '']),
+    JSON.stringify([c.id, 'definition', c.backContent, c.bgColor ?? '']),
+  ]);
+  const dealt = deck.map((c) =>
+    JSON.stringify([c.originalId, c.type, c.content, c.bgColor ?? ''])
+  );
+  return expected.sort().join() === dealt.sort().join();
+};
+
+const FlipFaces: React.FC<{
+  revealMode: RevealGridConfig['revealMode'];
+  revealed: boolean;
+  frontColor: string;
+  backColor: string;
+  front: React.ReactNode;
+  back: React.ReactNode;
+}> = ({ revealMode, revealed, frontColor, backColor, front, back }) => (
+  <div
+    className={`w-full h-full transition-transform duration-500 motion-reduce:transition-none ${
+      revealMode === 'flip'
+        ? `preserve-3d ${revealed ? 'rotate-y-180' : ''}`
+        : ''
+    }`}
+  >
+    <div
+      className={`absolute w-full h-full flex flex-col items-center justify-center rounded-xl border-2 shadow-xs ${
+        revealMode === 'flip'
+          ? 'backface-hidden'
+          : 'transition-opacity duration-500'
+      } ${
+        revealMode === 'fade' ? (revealed ? 'opacity-0' : 'opacity-100') : ''
+      }`}
+      style={{
+        backgroundColor: frontColor,
+        borderColor: '#bfdbfe',
+      }}
+    >
+      {front}
+    </div>
+    <div
+      className={`absolute w-full h-full flex items-center justify-center rounded-xl border-2 shadow-xs ${
+        revealMode === 'flip'
+          ? 'backface-hidden rotate-y-180'
+          : 'transition-opacity duration-500'
+      } ${
+        revealMode === 'fade'
+          ? revealed
+            ? 'opacity-100'
+            : 'opacity-0 pointer-events-none'
+          : ''
+      }`}
+      style={{
+        backgroundColor: backColor,
+        borderColor: 'rgba(0,0,0,0.1)',
+      }}
+    >
+      {back}
+    </div>
+  </div>
+);
+
 export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
@@ -88,9 +158,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   };
 
   const handleStartMemoryGame = React.useCallback(() => {
-    const validCards = cards.filter((c) => c.frontContent && c.backContent);
-
-    const shuffledValid = shuffleArray(validCards);
+    const shuffledValid = shuffleArray(playableCards(cards));
 
     const memoryDeck: MemoryCard[] = [];
     shuffledValid.forEach((card) => {
@@ -173,10 +241,10 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   const revealMode = config.revealMode ?? 'flip';
 
   useEffect(() => {
-    if (isMemoryMode && config.memoryCards === undefined) {
+    if (isMemoryMode && !deckMatches(config.memoryCards, cards)) {
       handleStartMemoryGame();
     }
-  }, [isMemoryMode, config.memoryCards, handleStartMemoryGame]);
+  }, [isMemoryMode, config.memoryCards, cards, handleStartMemoryGame]);
 
   return (
     <WidgetLayout
@@ -300,34 +368,14 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                         }
                         revealed={card.isRevealed}
                       />
-                      <div
-                        className={`w-full h-full transition-transform duration-500 motion-reduce:transition-none ${
-                          revealMode === 'flip'
-                            ? `preserve-3d ${card.isRevealed ? 'rotate-y-180' : ''}`
-                            : ''
-                        }`}
-                      >
-                        {/* FRONT OF CARD (Number) */}
-                        <div
-                          className={`absolute w-full h-full flex flex-col items-center justify-center rounded-xl border-2 shadow-xs ${
-                            revealMode === 'flip'
-                              ? 'backface-hidden'
-                              : 'transition-opacity duration-500'
-                          } ${
-                            revealMode === 'fade'
-                              ? card.isRevealed
-                                ? 'opacity-0'
-                                : 'opacity-100'
-                              : ''
-                          }`}
-                          style={{
-                            backgroundColor:
-                              card.bgColor ??
-                              config.defaultCardColor ??
-                              '#dbeafe',
-                            borderColor: '#bfdbfe',
-                          }}
-                        >
+                      <FlipFaces
+                        revealMode={revealMode}
+                        revealed={Boolean(card.isRevealed)}
+                        frontColor={
+                          card.bgColor ?? config.defaultCardColor ?? '#dbeafe'
+                        }
+                        backColor={config.defaultCardBackColor ?? '#dcfce7'}
+                        front={
                           <span
                             className="font-bold text-center text-slate-500"
                             style={{
@@ -337,27 +385,8 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                           >
                             {index + 1}
                           </span>
-                        </div>
-
-                        {/* BACK OF CARD (Content) */}
-                        <div
-                          className={`absolute w-full h-full flex items-center justify-center rounded-xl border-2 shadow-xs ${
-                            revealMode === 'flip'
-                              ? 'backface-hidden rotate-y-180'
-                              : 'transition-opacity duration-500'
-                          } ${
-                            revealMode === 'fade'
-                              ? card.isRevealed
-                                ? 'opacity-100'
-                                : 'opacity-0 pointer-events-none'
-                              : ''
-                          }`}
-                          style={{
-                            backgroundColor:
-                              config.defaultCardBackColor ?? '#dcfce7',
-                            borderColor: 'rgba(0,0,0,0.1)',
-                          }}
-                        >
+                        }
+                        back={
                           <span
                             className="text-center wrap-anywhere w-full text-slate-800 font-medium"
                             style={{
@@ -367,8 +396,8 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                           >
                             {card.content}
                           </span>
-                        </div>
-                      </div>
+                        }
+                      />
                     </div>
                   ))
                 : cards.map((card, index) => (
@@ -391,92 +420,55 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                             : undefined
                         }
                       />
-                      <div
-                        className={`w-full h-full transition-transform duration-500 motion-reduce:transition-none ${
-                          revealMode === 'flip'
-                            ? `preserve-3d ${card.isRevealed ? 'rotate-y-180' : ''}`
-                            : ''
-                        }`}
-                      >
-                        {/* FRONT OF CARD */}
-                        <div
-                          className={`absolute w-full h-full flex flex-col items-center justify-center rounded-xl border-2 shadow-xs ${
-                            revealMode === 'flip'
-                              ? 'backface-hidden'
-                              : 'transition-opacity duration-500'
-                          } ${
-                            revealMode === 'fade'
-                              ? card.isRevealed
-                                ? 'opacity-0'
-                                : 'opacity-100'
-                              : ''
-                          }`}
-                          style={{
-                            backgroundColor:
-                              card.bgColor ??
-                              config.defaultCardColor ??
-                              '#dbeafe',
-                            borderColor: '#bfdbfe',
-                          }}
-                        >
-                          <span
-                            className="font-bold text-center wrap-anywhere w-full"
-                            style={{
-                              fontSize: frontFont,
-                              padding: 'min(24px, 6cqmin)',
-                            }}
-                          >
-                            {card.frontContent}
-                          </span>
-
-                          {/* THE MAGIC: X-Ray Answer Overlay */}
-                          {isShowAnswersMode && !card.isRevealed && (
-                            <div
-                              id={`${answerIdPrefix}-${card.id}`}
-                              className="absolute bg-yellow-100/90 rounded-sm border border-yellow-300 text-yellow-800 text-center shadow-xs z-10"
+                      <FlipFaces
+                        revealMode={revealMode}
+                        revealed={Boolean(card.isRevealed)}
+                        frontColor={
+                          card.bgColor ?? config.defaultCardColor ?? '#dbeafe'
+                        }
+                        backColor={config.defaultCardBackColor ?? '#dcfce7'}
+                        front={
+                          <>
+                            <span
+                              className="font-bold text-center wrap-anywhere w-full"
                               style={{
-                                insetInline: 'min(8px, 4cqmin)',
-                                bottom: 'min(8px, 4cqmin)',
-                                padding: 'min(8px, 3cqmin)',
-                                fontSize: answerFont,
+                                fontSize: frontFont,
+                                padding: 'min(24px, 6cqmin)',
                               }}
                             >
-                              <span
-                                className="uppercase tracking-wider block opacity-75"
+                              {card.frontContent}
+                            </span>
+
+                            {/* THE MAGIC: X-Ray Answer Overlay */}
+                            {isShowAnswersMode && !card.isRevealed && (
+                              <div
+                                id={`${answerIdPrefix}-${card.id}`}
+                                className="absolute bg-yellow-100/90 rounded-sm border border-yellow-300 text-yellow-800 text-center shadow-xs z-10"
                                 style={{
-                                  fontSize:
-                                    'calc(min(12px, 7cqmin) * var(--widget-text-scale, 1))',
-                                  marginBottom: 'min(4px, 1.5cqmin)',
+                                  insetInline: 'min(8px, 4cqmin)',
+                                  bottom: 'min(8px, 4cqmin)',
+                                  padding: 'min(8px, 3cqmin)',
+                                  fontSize: answerFont,
                                 }}
                               >
-                                Answer
-                              </span>
-                              <span className="wrap-anywhere font-medium">
-                                {card.backContent}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* BACK OF CARD (The actual reveal) */}
-                        <div
-                          className={`absolute w-full h-full flex items-center justify-center rounded-xl border-2 shadow-xs ${
-                            revealMode === 'flip'
-                              ? 'backface-hidden rotate-y-180'
-                              : 'transition-opacity duration-500'
-                          } ${
-                            revealMode === 'fade'
-                              ? card.isRevealed
-                                ? 'opacity-100'
-                                : 'opacity-0 pointer-events-none'
-                              : ''
-                          }`}
-                          style={{
-                            backgroundColor:
-                              config.defaultCardBackColor ?? '#dcfce7',
-                            borderColor: 'rgba(0,0,0,0.1)',
-                          }}
-                        >
+                                <span
+                                  className="uppercase tracking-wider block opacity-75"
+                                  style={{
+                                    fontSize:
+                                      'calc(min(12px, 7cqmin) * var(--widget-text-scale, 1))',
+                                    marginBottom: 'min(4px, 1.5cqmin)',
+                                  }}
+                                >
+                                  Answer
+                                </span>
+                                <span className="wrap-anywhere font-medium">
+                                  {card.backContent}
+                                </span>
+                              </div>
+                            )}
+                          </>
+                        }
+                        back={
                           <span
                             className="text-center wrap-anywhere w-full text-slate-800 font-medium"
                             style={{
@@ -486,8 +478,8 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                           >
                             {card.backContent}
                           </span>
-                        </div>
-                      </div>
+                        }
+                      />
                     </div>
                   ))}
             </div>

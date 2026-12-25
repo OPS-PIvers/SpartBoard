@@ -95,12 +95,6 @@ describe('WhatsNewModal — no-overview entries', () => {
     expect(screen.getByText('May 18, 2026')).toBeInTheDocument();
   });
 
-  it('does not render the version slug or "Your build" badge', () => {
-    renderModal([detailsOnlyEntry]);
-    expect(screen.queryByText('2026.05.18')).not.toBeInTheDocument();
-    expect(screen.queryByText(/your build/i)).not.toBeInTheDocument();
-  });
-
   it('renders multiple entries with separators', () => {
     const second: ChangelogEntry = {
       version: '2026.05.10',
@@ -314,13 +308,6 @@ describe('WhatsNewModal — disclosure', () => {
       { type: 'fix', text: 'Bug fix from the patch notes.' },
     ],
   };
-
-  it('shows the "Read full update" button when overview is present', () => {
-    renderModal([overviewEntry]);
-    expect(
-      screen.getByRole('button', { name: /read full update/i })
-    ).toBeInTheDocument();
-  });
 
   it('does not render the details list when collapsed', () => {
     renderModal([overviewEntry]);

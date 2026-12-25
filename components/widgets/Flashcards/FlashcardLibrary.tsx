@@ -407,7 +407,6 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
 
   const folderSidebar = (
     <FolderSidebar
-      widget="flashcards"
       folders={folders.folders}
       selectedFolderId={view.selectedFolderId}
       onSelectFolder={view.onSelectFolder}
@@ -714,16 +713,14 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
       ) : (
         <>
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={() => selection.clear()}
-                folders={folders.folders}
-                onMove={handleBulkMove}
-                onDelete={onBulkDelete ? handleBulkDelete : undefined}
-                busy={bulkBusy}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={() => selection.clear()}
+              folders={folders.folders}
+              onMove={handleBulkMove}
+              onDelete={onBulkDelete ? handleBulkDelete : undefined}
+              busy={bulkBusy}
+            />
           )}
           <LibraryGrid
             items={view.visibleItems}

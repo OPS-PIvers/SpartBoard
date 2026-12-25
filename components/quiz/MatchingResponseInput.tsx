@@ -41,10 +41,7 @@ interface MatchingResponseInputProps {
 
 interface DropZoneProps {
   id: string;
-  filledLabel: string | null;
-  selectedChipId: string | null;
   onTap: (byKeyboard: boolean) => void;
-  onChipTap: () => void;
   disabled?: boolean;
   termLabel?: string;
   light?: boolean;
@@ -52,24 +49,16 @@ interface DropZoneProps {
 
 const DropZone: React.FC<DropZoneProps> = ({
   id,
-  filledLabel,
-  selectedChipId,
   onTap,
-  onChipTap,
   disabled,
   termLabel,
   light,
 }) => {
   const { t } = useTranslation();
   const { isOver, setNodeRef } = useDroppable({ id, disabled });
-  const ariaLabel = filledLabel
-    ? t('quizStudent.matchedTo', {
-        name: filledLabel,
-        term: termLabel ?? '',
-      }).trim()
-    : t('quizStudent.dropZoneFor', {
-        term: termLabel ?? t('quizStudent.thisTerm'),
-      });
+  const ariaLabel = t('quizStudent.dropZoneFor', {
+    term: termLabel ?? t('quizStudent.thisTerm'),
+  });
   return (
     <button
       {...tourAttr('student.quiz.matching-slot')}
@@ -78,11 +67,7 @@ const DropZone: React.FC<DropZoneProps> = ({
       onClick={(e) => {
         e.preventDefault();
         if (disabled) return;
-        if (filledLabel && !selectedChipId) {
-          onChipTap();
-        } else {
-          onTap(e.detail === 0);
-        }
+        onTap(e.detail === 0);
       }}
       aria-label={ariaLabel}
       className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold border-2 border-dashed transition-colors text-left ${
@@ -90,16 +75,12 @@ const DropZone: React.FC<DropZoneProps> = ({
           ? light
             ? 'border-brand-blue-light bg-brand-blue-lighter text-brand-blue-primary'
             : 'border-brand-blue-lighter bg-brand-blue-light/40 text-white'
-          : filledLabel
-            ? light
-              ? 'border-brand-blue-primary/40 bg-brand-blue-lighter text-slate-900 border-solid'
-              : 'border-brand-blue-lighter/40 bg-brand-blue-light/20 text-white border-solid'
-            : light
-              ? 'border-slate-300 bg-slate-50 text-slate-500'
-              : 'border-slate-600 bg-slate-800/40 text-slate-500'
+          : light
+            ? 'border-slate-300 bg-slate-50 text-slate-500'
+            : 'border-slate-600 bg-slate-800/40 text-slate-500'
       } ${disabled ? 'cursor-default' : 'cursor-pointer'}`}
     >
-      {filledLabel ?? t('quizStudent.dropHere')}
+      {t('quizStudent.dropHere')}
     </button>
   );
 };
@@ -463,10 +444,7 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
                   ) : (
                     <DropZone
                       id={`zone-${term}`}
-                      filledLabel={null}
-                      selectedChipId={null}
                       onTap={(byKeyboard) => handleZoneTap(term, byKeyboard)}
-                      onChipTap={() => handleZoneChipTap(term, false)}
                       disabled={disabled}
                       termLabel={termName ?? term}
                       light={light}

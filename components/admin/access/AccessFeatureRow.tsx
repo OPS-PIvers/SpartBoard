@@ -46,6 +46,7 @@ import {
 } from '@/utils/inputSignalSettings';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { TIER_CHIP } from '@/components/admin/access/tierChip';
 
 const LEVELS: { level: AccessLevel; label: string; Icon: typeof Shield }[] = [
   { level: 'admin', label: 'Admin', Icon: Shield },
@@ -57,12 +58,6 @@ const LEVEL_ACTIVE: Record<AccessLevel, string> = {
   admin: 'bg-brand-blue-lighter text-brand-blue-dark border-brand-blue-light',
   beta: 'bg-sky-50 text-sky-800 border-sky-300',
   public: 'bg-green-100 text-green-700 border-green-300',
-};
-
-const TIER_CHIP: Record<string, string> = {
-  free: 'Free tier',
-  org: 'Org tier',
-  internal: 'Internal tier',
 };
 
 export const Chip: React.FC<{
@@ -616,7 +611,6 @@ interface AccessFeatureRowProps {
   onSave: () => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
   lead?: React.ReactNode;
-  extraChips?: React.ReactNode[];
   status?: React.ReactNode;
   children?: React.ReactNode;
   displayLabel?: string;
@@ -634,7 +628,6 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
   onSave,
   showMessage,
   lead,
-  extraChips = [],
   status,
   children,
   displayLabel,
@@ -660,10 +653,7 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
         featureId={featureId}
         label={displayLabel ?? def.label}
         icon={<Icon className="w-4 h-4" aria-hidden />}
-        chips={[
-          ...permissionChips(featureId, permission, isSaved),
-          ...extraChips,
-        ]}
+        chips={permissionChips(featureId, permission, isSaved)}
         status={status ?? def.description}
         expanded={expanded}
         onToggleExpanded={() => setExpanded((v) => !v)}
@@ -757,7 +747,6 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
               betaUsers={permission.betaUsers}
               onChange={(betaUsers) => onUpdate({ betaUsers })}
               showMessage={showMessage}
-              variant="expanded"
             />
           )}
           <BetaUsersPanel
@@ -765,7 +754,6 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
             betaUsers={permission.excludedUsers ?? []}
             onChange={(excludedUsers) => onUpdate({ excludedUsers })}
             showMessage={showMessage}
-            variant="expanded"
           />
           {GEMINI_FEATURES.includes(featureId) && (
             <DailyLimitEditor

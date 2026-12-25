@@ -8,11 +8,7 @@ import {
   WidgetData,
   AddWidgetOverrides,
 } from '@/types';
-
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 export function useStarterPacks(userId?: string | null) {
   const [publicPacks, setPublicPacks] = useState<StarterPack[]>([]);
@@ -43,7 +39,7 @@ export function useStarterPacks(userId?: string | null) {
     const publicRef = collection(
       db,
       'artifacts',
-      appId,
+      FIREBASE_APP_ID,
       'public',
       'data',
       'starterPacks'
@@ -72,7 +68,7 @@ export function useStarterPacks(userId?: string | null) {
       const userRef = collection(
         db,
         'artifacts',
-        appId,
+        FIREBASE_APP_ID,
         'users',
         userId,
         'starterPacks'
