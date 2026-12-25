@@ -3,7 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { ChecklistImportActionsField } from './settingsFields';
 
-const dashboard = vi.hoisted(() => ({ activeDashboard: null }));
+const dashboard = vi.hoisted((): { activeDashboard: unknown } => ({
+  activeDashboard: null,
+}));
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
     activeDashboard: dashboard.activeDashboard,

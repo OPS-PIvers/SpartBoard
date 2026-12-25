@@ -4,7 +4,7 @@ import { QuizEditorModal } from './QuizEditorModal';
 import type { useQuizEditorState } from './useQuizEditorState';
 import type { QuizData, QuizQuestion } from '@/types';
 
-const captured = vi.hoisted(() => ({ state: null }));
+const captured = vi.hoisted((): { state: unknown } => ({ state: null }));
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
