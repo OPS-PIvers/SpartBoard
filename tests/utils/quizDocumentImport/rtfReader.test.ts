@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { parseRtf, readRtf } from '@/utils/quizDocumentImport/rtfReader';
+import {
+  parseRtfDocument,
+  readRtf,
+} from '@/utils/quizDocumentImport/rtfReader';
 import { readQuizDocument } from '@/utils/quizDocumentImport';
 
 const rtfFile = (body: string, name = 'Unit 3 Test.rtf'): File =>
@@ -7,7 +10,9 @@ const rtfFile = (body: string, name = 'Unit 3 Test.rtf'): File =>
 
 const HEADER = '{\\rtf1\\ansi\\deff0';
 
-describe('parseRtf', () => {
+const parseRtf = (rtf: string) => parseRtfDocument(rtf).lines;
+
+describe('parseRtfDocument', () => {
   it('splits paragraphs on \\par and drops empty ones', () => {
     const lines = parseRtf(
       `${HEADER}\\pard First line\\par\\par Second line\\par}`
@@ -190,5 +195,18 @@ describe('readQuizDocument — .rtf', () => {
     const quiz = await readQuizDocument(rtfFile(TEST));
     expect(quiz.images).toEqual([]);
     expect(quiz.warnings.join(' ')).not.toMatch(/picture/i);
+  });
+});
+
+describe('TextEdit paragraphs', () => {
+  it.each(['\n', '\r\n', '\r'])('ends a line at a backslash and %j', (nl) => {
+    const lines = parseRtf(
+      `${HEADER}\\pard 1. What is 2+2?\\${nl}A) 3\\${nl}B) 4}`
+    );
+    expect(lines.map((l) => l.text.trim())).toEqual([
+      '1. What is 2+2?',
+      'A) 3',
+      'B) 4',
+    ]);
   });
 });

@@ -137,5 +137,3 @@ export const TimelineLayout: React.FC<WallRenderProps> = ({
     </DndContext>
   );
 };
-
-export default TimelineLayout;

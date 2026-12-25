@@ -161,5 +161,3 @@ export const PageJumpMenu: React.FC<PageJumpMenuProps> = ({
     </div>
   );
 };
-
-export default PageJumpMenu;

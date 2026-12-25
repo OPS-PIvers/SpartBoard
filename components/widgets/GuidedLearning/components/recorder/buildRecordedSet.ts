@@ -223,6 +223,3 @@ export async function buildRecordedSet(
   };
   return { set, queue };
 }
-
-export const untaggedSteps = (recording: Pick<TourRecording, 'steps'>) =>
-  recording.steps.filter((s) => s.untagged);

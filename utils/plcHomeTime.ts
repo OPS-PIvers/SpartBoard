@@ -91,9 +91,3 @@ export function parseDateKey(
   }
   return { year, month, day };
 }
-
-export function schoolYearStart(now: number): number {
-  const p = zonedParts(now);
-  const year = p.month >= 8 ? p.year : p.year - 1;
-  return zonedTimeToEpoch(year, 8, 1);
-}

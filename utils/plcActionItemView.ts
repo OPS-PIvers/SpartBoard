@@ -23,29 +23,6 @@ export const DEFAULT_ACTION_ITEM_VIEW: ActionItemView = {
   assignee: 'all',
 };
 
-export const ACTION_ITEM_SORTS: readonly ActionItemSort[] = [
-  'manual',
-  'status',
-  'due',
-  'assignee',
-  'created',
-  'text',
-];
-
-export const ACTION_ITEM_STATUS_FILTERS: readonly ActionItemStatusFilter[] = [
-  'all',
-  'open',
-  'done',
-];
-
-export const ACTION_ITEM_DUE_FILTERS: readonly ActionItemDueFilter[] = [
-  'all',
-  'overdue',
-  'today',
-  'week',
-  'none',
-];
-
 export function isDefaultActionItemView(view: ActionItemView): boolean {
   return (
     view.sort === DEFAULT_ACTION_ITEM_VIEW.sort &&

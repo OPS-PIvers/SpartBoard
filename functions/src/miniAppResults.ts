@@ -368,6 +368,9 @@ export async function handleSubmitMiniAppResult(
         attemptCount: attemptNo,
         best,
         lastSubmittedAt: nowMs,
+        ...(summary.resultsOverride !== undefined
+          ? { resultsOverride: summary.resultsOverride }
+          : {}),
       },
       { merge: false }
     );

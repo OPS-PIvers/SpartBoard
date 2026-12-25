@@ -65,6 +65,7 @@ import {
   StudentResultsBulkBar,
   type StudentResultsBulkBarAnchors,
 } from '@/components/widgets/QuizWidget/components/results/StudentResultsBulkBar';
+import { SelectionSwapRow } from '@/components/widgets/QuizWidget/components/results/SelectionSwapRow';
 import type { ShowResultsDialogAnchors } from '@/components/widgets/QuizWidget/components/results/ShowResultsDialog';
 import {
   StudentResultsSelectionContext,
@@ -374,10 +375,14 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
             ? selection?.clearSelection()
             : selection?.addToSelection(allKeys)
         }
-        anchor={tourTypeAttr(
-          'flashcards.results-students-select-all',
-          'flashcards'
-        )}
+        anchor={
+          withLabel && anySelected
+            ? undefined
+            : tourTypeAttr(
+                'flashcards.results-students-select-all',
+                'flashcards'
+              )
+        }
         style={checkboxStyle}
       />
       {withLabel && 'Select all'}
@@ -777,20 +782,23 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
               className="flex flex-col"
               style={{ gap: 'min(6px, 1.5cqmin)' }}
             >
-              {selection && resultsActions && anySelected ? (
-                <StudentResultsBulkBar
-                  responses={responses}
-                  selection={selection}
-                  actions={resultsActions}
-                  classVisibility={classVisibility}
-                  resolveName={(r) => shownName(r.studentUid)}
-                  addToast={addToast}
-                  onPrint={(keys) => setPrintSelection(keys)}
-                  anchors={BULK_ANCHORS}
-                  variant="inline"
-                  leading={selectAllBox(false)}
-                />
-              ) : (
+              <SelectionSwapRow
+                bar={
+                  selection && resultsActions && anySelected ? (
+                    <StudentResultsBulkBar
+                      responses={responses}
+                      selection={selection}
+                      actions={resultsActions}
+                      classVisibility={classVisibility}
+                      resolveName={(r) => shownName(r.studentUid)}
+                      addToast={addToast}
+                      onPrint={(keys) => setPrintSelection(keys)}
+                      anchors={BULK_ANCHORS}
+                      leading={selectAllBox(false)}
+                    />
+                  ) : null
+                }
+              >
                 <div
                   className="flex flex-wrap items-center"
                   style={{
@@ -818,7 +826,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                     />
                   </div>
                 </div>
-              )}
+              </SelectionSwapRow>
               {studentRows.map((row, i) => renderStudent(row.studentUid, i))}
             </div>
           )}

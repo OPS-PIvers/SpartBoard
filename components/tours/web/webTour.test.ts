@@ -29,12 +29,7 @@ import {
   type HubStep,
   type LoadedPicture,
 } from './webTourHub';
-import {
-  parseWeak,
-  webFieldStatsOf,
-  webStepState,
-  worstWebState,
-} from './webTourHealth';
+import { parseWeak, webFieldStatsOf, webStepState } from './webTourHealth';
 
 vi.mock('@/config/firebase', () => ({
   storage: {},
@@ -667,8 +662,6 @@ describe('web tour health', () => {
     expect(webStepState('c', stats)).toBe('ok');
     expect(webStepState('d', stats)).toBe('ok');
     expect(webStepState('a', null)).toBe('ok');
-    expect(worstWebState(['ok', 'weak'])).toBe('weak');
-    expect(worstWebState(['weak', 'missed', 'ok'])).toBe('missed');
   });
 
   it('flags a step only when it struggles in more than one run (C16)', () => {

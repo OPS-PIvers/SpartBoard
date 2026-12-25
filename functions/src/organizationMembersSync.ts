@@ -295,7 +295,7 @@ async function mirrorAdminDoc(
       emailLower,
       error: err instanceof Error ? err.message : String(err),
     });
-    return;
+    throw err;
   }
 
   let operatorMember: MemberDocFields | null = null;
@@ -320,7 +320,7 @@ async function mirrorAdminDoc(
           error: err instanceof Error ? err.message : String(err),
         }
       );
-      return;
+      throw err;
     }
   }
 
@@ -377,5 +377,6 @@ async function mirrorAdminDoc(
       actionType: action.type,
       error: err instanceof Error ? err.message : String(err),
     });
+    throw err;
   }
 }

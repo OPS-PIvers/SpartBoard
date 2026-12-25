@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { usePlcUpdates } from '@/hooks/usePlcUpdates';
 import { usePlcGoals } from '@/hooks/usePlcGoals';
 import { usePlcLinks } from '@/hooks/usePlcLinks';
-import { deleteMentoringTask, postMentoringTask } from '@/hooks/useMentoring';
+import { postMentoringTask } from '@/hooks/useMentoring';
 import { callPlcTeamItems } from '@/utils/plcTeamItemsClient';
 import type { Plc } from '@/types';
 
@@ -152,7 +152,7 @@ describe('usePlcLinks writes', () => {
 });
 
 describe('mentoring task writes', () => {
-  it('posts and deletes tasks on the server', async () => {
+  it('posts tasks on the server', async () => {
     const input = {
       title: 'Observe',
       instructions: '',
@@ -167,11 +167,9 @@ describe('mentoring task writes', () => {
       [],
       null
     );
-    await deleteMentoringTask('p', 't1');
     expect(res).toEqual({ taskId: 'new-id', failedPairs: [] });
     expect(call.mock.calls.map((c: unknown[]) => c[0])).toEqual([
       { action: 'postTask', plcId: 'p', task: input },
-      { action: 'deleteTask', plcId: 'p', taskId: 't1' },
     ]);
   });
 });

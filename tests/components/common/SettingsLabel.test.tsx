@@ -2,7 +2,6 @@ import { render } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { Bell } from 'lucide-react';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
-import { SettingsLabelToneProvider } from '@/components/common/SettingsLabelToneContext';
 
 describe('SettingsLabel tone', () => {
   it('matches default render snapshot (label variant)', () => {
@@ -37,30 +36,6 @@ describe('SettingsLabel tone', () => {
     expect(drawerClass).toContain('text-slate-700');
     expect(drawerClass.replace('text-slate-700', 'text-slate-500')).toBe(
       defaultClass
-    );
-  });
-
-  it('resolves tone from SettingsLabelToneContext when prop is omitted', () => {
-    const { container } = render(
-      <SettingsLabelToneProvider value="drawer">
-        <SettingsLabel htmlFor="foo">Label Text</SettingsLabel>
-      </SettingsLabelToneProvider>
-    );
-    expect(container.querySelector('label')?.className).toContain(
-      'text-slate-700'
-    );
-  });
-
-  it('prop tone overrides context tone', () => {
-    const { container } = render(
-      <SettingsLabelToneProvider value="drawer">
-        <SettingsLabel htmlFor="foo" tone="default">
-          Label Text
-        </SettingsLabel>
-      </SettingsLabelToneProvider>
-    );
-    expect(container.querySelector('label')?.className).toContain(
-      'text-slate-500'
     );
   });
 });

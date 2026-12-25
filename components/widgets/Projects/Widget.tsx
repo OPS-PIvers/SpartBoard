@@ -54,7 +54,6 @@ export const ProjectsWidget: React.FC<{ widget: WidgetData }> = ({
       widget.id,
       {
         config: {
-          ...config,
           view: 'board',
           projectId,
           ...(classId ? { boardClassId: classId } : {}),
@@ -152,7 +151,9 @@ const SetupGroupsHost: React.FC<{
       classNamesForEntries(entries, rosters)
     );
     if (config.pendingImport) {
-      updateWidget(widget.id, { config: { ...config, pendingImport: null } });
+      updateWidget(widget.id, {
+        config: { pendingImport: null },
+      });
     }
     addToast(
       result.membersResolved === 0

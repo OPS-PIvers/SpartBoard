@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   putOidcState,
-  consumeOidcState,
+  consumeOidcStateRecord,
   mintLaunchCode,
   consumeLaunchCode,
   newOpaqueId,
@@ -78,14 +78,16 @@ describe('OIDC state store', () => {
   it('round-trips a nonce and is single-use', async () => {
     const { db } = makeFakeDb();
     await putOidcState(db, 'state-1', 'nonce-1');
-    expect(await consumeOidcState(db, 'state-1')).toBe('nonce-1');
-    expect(await consumeOidcState(db, 'state-1')).toBeNull();
+    expect((await consumeOidcStateRecord(db, 'state-1'))?.nonce).toBe(
+      'nonce-1'
+    );
+    expect(await consumeOidcStateRecord(db, 'state-1')).toBeNull();
   });
 
   it('returns null for an unknown state', async () => {
     const { db } = makeFakeDb();
-    expect(await consumeOidcState(db, 'missing')).toBeNull();
-    expect(await consumeOidcState(db, '')).toBeNull();
+    expect(await consumeOidcStateRecord(db, 'missing')).toBeNull();
+    expect(await consumeOidcStateRecord(db, '')).toBeNull();
   });
 
   it('rejects (and deletes) an expired state', async () => {
@@ -94,7 +96,7 @@ describe('OIDC state store', () => {
       nonce: 'nonce-old',
       expiresAtMs: Date.now() - 1000,
     });
-    expect(await consumeOidcState(db, 'old')).toBeNull();
+    expect(await consumeOidcStateRecord(db, 'old')).toBeNull();
     expect(store.has(`${LTI_STATE_COLLECTION}/old`)).toBe(false);
   });
 });

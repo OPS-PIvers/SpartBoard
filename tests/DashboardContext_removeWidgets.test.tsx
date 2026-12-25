@@ -3,6 +3,7 @@ import { render, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DashboardProvider } from '@/context/DashboardContext';
 import { useDashboard } from '@/context/useDashboard';
+import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { Dashboard, WidgetData, WidgetType } from '@/types';
 
 vi.mock('@/context/useAuth', () => ({
@@ -117,6 +118,9 @@ interface ContextSnapshot {
   activeDashboard: Dashboard | null;
   removeWidget: (id: string) => void;
   removeWidgets: (ids: string[]) => void;
+  clearAllWidgets: () => void;
+  deleteAllWidgets: () => void;
+  resetWidgetSize: (id: string) => void;
   addWidget: (type: WidgetType) => void;
   undoWidgets: () => void;
   redoWidgets: () => void;
@@ -132,6 +136,9 @@ const TestConsumer: React.FC<{
       activeDashboard: ctx.activeDashboard,
       removeWidget: ctx.removeWidget,
       removeWidgets: ctx.removeWidgets,
+      clearAllWidgets: ctx.clearAllWidgets,
+      deleteAllWidgets: ctx.deleteAllWidgets,
+      resetWidgetSize: ctx.resetWidgetSize,
       addWidget: ctx.addWidget,
       undoWidgets: ctx.undoWidgets,
       redoWidgets: ctx.redoWidgets,
@@ -226,6 +233,51 @@ describe('DashboardContext removeWidgets regression tests', () => {
     });
     window.removeEventListener('spart-widget-removed', onRemoved);
     expect(heard).toEqual(['w1', 'w2']);
+  });
+
+  it.each(['clearAllWidgets', 'deleteAllWidgets'] as const)(
+    '%s announces every widget it removes',
+    async (action) => {
+      const stateRef = setup();
+      await pushSnapshot([makeDashboard([makeWidget('w1'), makeWidget('w2')])]);
+      const heard: unknown[] = [];
+      const onRemoved = (e: Event) => heard.push((e as CustomEvent).detail);
+      window.addEventListener('spart-widget-removed', onRemoved);
+      act(() => {
+        stateRef.current?.[action]();
+      });
+      window.removeEventListener('spart-widget-removed', onRemoved);
+      expect(heard).toEqual([
+        { id: 'w1', boardId: 'dash-1' },
+        { id: 'w2', boardId: 'dash-1' },
+      ]);
+    }
+  );
+
+  it('resetting a size also resets the saved proportions', async () => {
+    const stateRef = setup();
+    await pushSnapshot([
+      makeDashboard([
+        {
+          ...makeWidget('w1'),
+          w: 900,
+          h: 700,
+          xProp: 0,
+          yProp: 0,
+          wProp: 0.9,
+          hProp: 0.9,
+        },
+      ]),
+    ]);
+    act(() => {
+      stateRef.current?.resetWidgetSize('w1');
+    });
+    await waitFor(() => {
+      const w = stateRef.current?.activeDashboard?.widgets[0];
+      expect(w?.w).toBe(WIDGET_DEFAULTS.text.w);
+      expect(w?.wProp).toBeLessThan(0.5);
+      expect(w?.hProp).toBeLessThan(0.6);
+    });
   });
 
   it('announces a widget whose add is undone, and not one an undo restores', async () => {

@@ -184,6 +184,7 @@ import {
   subShareWarner,
 } from '@/utils/subShareDriveGrants';
 import { wallPostsReader } from '@/utils/subShareWallPosts';
+import { subShareRosterSupports } from '@/utils/subShareRosterSupports';
 import {
   driveQueueReader,
   writeSubShareNamesFile,
@@ -417,6 +418,14 @@ const hydrateDashboardForViewport = (
   });
   if (!widgetsChanged) return d;
   return { ...d, widgets: hydrated };
+};
+
+const announceWidgetsRemoved = (boardId: string, ids: string[]): void => {
+  for (const id of ids) {
+    window.dispatchEvent(
+      new CustomEvent('spart-widget-removed', { detail: { id, boardId } })
+    );
+  }
 };
 
 const syncWidgetProportionsFromPixels = (
@@ -1713,6 +1722,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const {
     rosters,
+    fileOverridesFor,
     viewerRosterId,
     addRoster,
     updateRoster,
@@ -5177,6 +5187,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         hostDisplayName: user.displayName,
         driveGrants: driveGrants.length > 0 ? driveGrants : undefined,
         sharedRosters: subEmails.length > 0 ? input.sharedRosters : [],
+        rosterSupports: subShareRosterSupports(
+          rosters,
+          subEmails.length > 0 ? (input.sharedRosters ?? []) : [],
+          fileOverridesFor,
+          Date.now()
+        ),
         onMiniAppsTooLarge: warnMiniAppsTooLarge,
         names: {
           write: async (id, names) => {
@@ -5232,7 +5248,15 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       warn.flush();
       return shareId;
     },
-    [user, sharedCollectionApi, driveService, addToast, warnMiniAppsTooLarge]
+    [
+      user,
+      sharedCollectionApi,
+      driveService,
+      addToast,
+      warnMiniAppsTooLarge,
+      rosters,
+      fileOverridesFor,
+    ]
   );
 
   const updateSubstituteCollectionShare = useCallback(
@@ -5274,9 +5298,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         ...(input.subEmails !== undefined ? { subEmails } : {}),
         ...(driveGrants.length > 0 ? { driveGrants } : {}),
         ...(clearedEverySub
-          ? { sharedRosters: [] }
+          ? { sharedRosters: [], rosterSupports: null }
           : input.sharedRosters
-            ? { sharedRosters: input.sharedRosters }
+            ? {
+                sharedRosters: input.sharedRosters,
+                rosterSupports: subShareRosterSupports(
+                  rosters,
+                  input.sharedRosters,
+                  fileOverridesFor,
+                  Date.now()
+                ),
+              }
             : {}),
         onMiniAppsTooLarge: warnMiniAppsTooLarge,
         names: {
@@ -5327,7 +5359,15 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       warn.flush();
     },
-    [user, sharedCollectionApi, driveService, addToast, warnMiniAppsTooLarge]
+    [
+      user,
+      sharedCollectionApi,
+      driveService,
+      addToast,
+      warnMiniAppsTooLarge,
+      rosters,
+      fileOverridesFor,
+    ]
   );
 
   const extendSubstituteCollectionShare = useCallback(
@@ -7280,13 +7320,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       lastUpdateWasSettingsOnly.current = false;
       recordHistory();
       const idSet = new Set(ids);
-      ids.forEach((id) =>
-        window.dispatchEvent(
-          new CustomEvent('spart-widget-removed', {
-            detail: { id, boardId: activeId },
-          })
-        )
-      );
+      announceWidgetsRemoved(activeId, ids);
       setDashboards((prev) =>
         prev.map((d) => {
           if (d.id !== activeId) return d;
@@ -7364,6 +7398,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
     lastUpdateWasSettingsOnly.current = false;
     recordHistory();
+    announceWidgetsRemoved(
+      activeId,
+      dashboardsRef.current
+        .find((d) => d.id === activeId)
+        ?.widgets.map((w) => w.id) ?? []
+    );
     setDashboards((prev) =>
       prev.map((d) => (d.id === activeId ? { ...d, widgets: [] } : d))
     );
@@ -7922,6 +7962,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
     lastUpdateWasSettingsOnly.current = false;
     recordHistory();
+    announceWidgetsRemoved(
+      activeId,
+      dashboardsRef.current
+        .find((d) => d.id === activeId)
+        ?.widgets.map((w) => w.id) ?? []
+    );
     setDashboards((prev) =>
       prev.map((d) => (d.id === activeId ? { ...d, widgets: [] } : d))
     );
@@ -7940,6 +7986,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
       lastUpdateWasSettingsOnly.current = false;
       recordHistory();
+      const { vpW, vpH } = getCurrentViewport();
       setDashboards((prev) =>
         prev.map((d) => {
           if (d.id !== activeId) return d;
@@ -7948,11 +7995,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             widgets: d.widgets.map((w) => {
               if (w.id !== id) return w;
               const defaults = WIDGET_DEFAULTS[w.type] ?? {};
-              return {
-                ...w,
-                w: defaults.w ?? w.w,
-                h: defaults.h ?? w.h,
-              };
+              return syncWidgetProportionsFromPixels(
+                { ...w, w: defaults.w ?? w.w, h: defaults.h ?? w.h },
+                vpW,
+                vpH
+              );
             }),
           };
         })

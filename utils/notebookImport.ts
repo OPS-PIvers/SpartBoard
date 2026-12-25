@@ -13,8 +13,6 @@ export interface ImportedNotebook {
   summary: ImportSummary;
 }
 
-export const NOTEBOOK_IMPORT_EXTENSIONS = ['.olf', '.notebook', '.spartnb'];
-
 export const importNotebookFile = async (
   file: File
 ): Promise<ImportedNotebook> => {

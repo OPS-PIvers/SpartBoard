@@ -8,10 +8,8 @@ import {
   deleteField,
   doc,
   getDoc,
-  getDocs,
   onSnapshot,
   runTransaction,
-  setDoc,
 } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
@@ -90,12 +88,6 @@ export function useDistrictLibraryItems(enabled: boolean): {
 
 const indexRef = () =>
   doc(db, DISTRICT_LIBRARY_INDEX_COLLECTION, DISTRICT_LIBRARY_INDEX_DOC);
-
-export async function rebuildDistrictLibraryIndex(): Promise<void> {
-  const snap = await getDocs(collection(db, DISTRICT_LIBRARY_COLLECTION));
-  const items = snap.docs.map((d) => d.data() as DistrictLibraryItem);
-  await setDoc(indexRef(), buildDistrictLibraryIndex(items, Date.now()));
-}
 
 function indexPatch(
   itemId: string,

@@ -157,6 +157,7 @@ import {
   StudentResultsControl,
 } from './results/StudentResultsControl';
 import { StudentResultsBulkBar } from './results/StudentResultsBulkBar';
+import { SelectionSwapRow } from './results/SelectionSwapRow';
 import { DrilldownNameList } from './results/DrilldownNameList';
 import {
   ResultsDrillRow,
@@ -4722,6 +4723,36 @@ const StudentsScreen: React.FC<{
   const allSelected =
     allKeys.length > 0 &&
     allKeys.every((k) => selection?.selectedResponseKeys.has(k));
+  const anySelected = allKeys.some((k) =>
+    selection?.selectedResponseKeys.has(k)
+  );
+  const selectAllBox = (withLabel: boolean) => (
+    <label
+      className="flex items-center font-sans text-brand-gray-primary cursor-pointer"
+      style={{
+        gap: 'min(6px, 1.5cqmin)',
+        fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+      }}
+    >
+      <Checkbox
+        checked={allSelected}
+        indeterminate={anySelected && !allSelected}
+        ariaLabel={withLabel ? undefined : 'Select all'}
+        onChange={() =>
+          allSelected
+            ? selection?.clearSelection()
+            : selection?.addToSelection(allKeys)
+        }
+        anchor={
+          withLabel && anySelected
+            ? undefined
+            : tourTypeAttr('quiz-results.students-select-all', 'quiz')
+        }
+        style={checkboxStyle}
+      />
+      {withLabel && 'Select all'}
+    </label>
+  );
   const checkboxStyle = {
     width: 'min(14px, 4.5cqmin)',
     height: 'min(14px, 4.5cqmin)',
@@ -4794,96 +4825,78 @@ const StudentsScreen: React.FC<{
           No students in this period yet.
         </p>
       )}
-      {selection && resultsActions && responses.length > 0 && (
-        <StudentResultsBulkBar
-          responses={responses}
-          selection={selection}
-          actions={resultsActions}
-          classVisibility={classVisibility}
-          resolveName={resolveCopyName}
-          addToast={addToast}
-          onPrint={onPrintStudents}
-          onReopen={onReopenStudents}
-          reopenBlockedReason={reopenBlockedReason}
-          onSubmit={onSubmitStudents}
-        />
-      )}
       {responses.length > 0 && (
-        <div
-          className="flex flex-wrap items-center"
-          style={{
-            gap: 'min(8px, 2cqmin)',
-            paddingLeft: 'min(10px, 2.5cqmin)',
-          }}
+        <SelectionSwapRow
+          bar={
+            selection && resultsActions && anySelected ? (
+              <StudentResultsBulkBar
+                responses={responses}
+                selection={selection}
+                actions={resultsActions}
+                classVisibility={classVisibility}
+                resolveName={resolveCopyName}
+                addToast={addToast}
+                onPrint={onPrintStudents}
+                onReopen={onReopenStudents}
+                reopenBlockedReason={reopenBlockedReason}
+                onSubmit={onSubmitStudents}
+                leading={selectAllBox(false)}
+              />
+            ) : null
+          }
         >
-          {selection && resultsActions && (
-            <label
-              className="flex items-center font-sans text-brand-gray-primary cursor-pointer"
-              style={{
-                gap: 'min(6px, 1.5cqmin)',
-                fontSize:
-                  'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              }}
-            >
-              <Checkbox
-                checked={allSelected}
-                onChange={() =>
-                  allSelected
-                    ? selection.clearSelection()
-                    : selection.addToSelection(allKeys)
-                }
-                anchor={tourTypeAttr(
-                  'quiz-results.students-select-all',
-                  'quiz'
-                )}
-                style={checkboxStyle}
-              />
-              Select all
-            </label>
-          )}
           <div
-            className="ml-auto flex flex-wrap items-center justify-end"
-            style={{ gap: 'min(8px, 2cqmin)' }}
+            className="flex flex-wrap items-center"
+            style={{
+              gap: 'min(8px, 2cqmin)',
+              paddingLeft: 'min(10px, 2.5cqmin)',
+            }}
           >
-            {hasLevels && (
-              <ModToggle
-                on={view.levels}
-                onChange={(levels) => onViewChange({ ...view, levels })}
-                anchor={tourTypeAttr('quiz-results.students-levels', 'quiz')}
-              />
-            )}
-            <SegmentedToggle
-              label="Sort students"
-              value={view.sort}
-              options={[
-                ['score', 'Score'],
-                ['lastName', 'Last name'],
-              ]}
-              onChange={(sort) => onViewChange({ ...view, sort })}
-              anchor={(v) =>
-                tourFieldAttr('quiz-results.students-sort', 'quiz', v)
-              }
-            />
-            {!gamified && (
+            {selection && resultsActions && selectAllBox(true)}
+            <div
+              className="ml-auto flex flex-wrap items-center justify-end"
+              style={{ gap: 'min(8px, 2cqmin)' }}
+            >
+              {hasLevels && (
+                <ModToggle
+                  on={view.levels}
+                  onChange={(levels) => onViewChange({ ...view, levels })}
+                  anchor={tourTypeAttr('quiz-results.students-levels', 'quiz')}
+                />
+              )}
               <SegmentedToggle
-                label="Show scores as"
-                value={view.display}
+                label="Sort students"
+                value={view.sort}
                 options={[
-                  ['percent', '%'],
-                  ['points', 'Points'],
+                  ['score', 'Score'],
+                  ['lastName', 'Last name'],
                 ]}
-                onChange={(display) => onViewChange({ ...view, display })}
+                onChange={(sort) => onViewChange({ ...view, sort })}
                 anchor={(v) =>
-                  tourFieldAttr(
-                    'quiz-results.students-score-display',
-                    'quiz',
-                    v
-                  )
+                  tourFieldAttr('quiz-results.students-sort', 'quiz', v)
                 }
               />
-            )}
+              {!gamified && (
+                <SegmentedToggle
+                  label="Show scores as"
+                  value={view.display}
+                  options={[
+                    ['percent', '%'],
+                    ['points', 'Points'],
+                  ]}
+                  onChange={(display) => onViewChange({ ...view, display })}
+                  anchor={(v) =>
+                    tourFieldAttr(
+                      'quiz-results.students-score-display',
+                      'quiz',
+                      v
+                    )
+                  }
+                />
+              )}
+            </div>
           </div>
-        </div>
+        </SelectionSwapRow>
       )}
       {responses
         .map((response) => ({

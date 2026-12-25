@@ -14,8 +14,6 @@ import { SavedWidget } from '@/types';
 import { useAuth } from './useAuth';
 import { SavedWidgetsContext } from './SavedWidgetsContextValue';
 
-export { SavedWidgetsContext } from './SavedWidgetsContextValue';
-
 export const SavedWidgetsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {

@@ -13,8 +13,3 @@ export const consumeLocalSettingsOpen = (widgetId: string): boolean => {
   if (fresh) openedId = null;
   return fresh;
 };
-
-export const resetSettingsOpenSignal = (): void => {
-  openedId = null;
-  openedAt = 0;
-};

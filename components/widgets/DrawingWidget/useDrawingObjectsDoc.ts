@@ -235,7 +235,7 @@ export const useDrawingObjectsDoc = ({
     async (next: DrawableObject) => {
       const ref = buildDocRef(next.id);
       if (!ref) return;
-      await setDoc(ref, next, { merge: true });
+      await setDoc(ref, next);
     },
     [buildDocRef]
   );

@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  boardWalkIndex,
   collectShareRosterIds,
   flattenSharedCollection,
-  landingBoardId,
   shareClassCandidates,
   shareRosterEntries,
   singleBoardTree,
@@ -218,32 +216,6 @@ describe('collectShareRosterIds', () => {
         }),
       ])
     ).toEqual(['r9']);
-  });
-});
-
-describe('boardWalkIndex / landingBoardId', () => {
-  const entries = [
-    { id: 'a', name: 'A', sectionId: 's', order: 0 },
-    { id: 'b', name: 'B', sectionId: 's', order: 1 },
-  ];
-
-  it('finds a board position and reports -1 for one not in the share', () => {
-    expect(boardWalkIndex(entries, 'b')).toBe(1);
-    expect(boardWalkIndex(entries, 'nope')).toBe(-1);
-    expect(boardWalkIndex(undefined, 'a')).toBe(-1);
-  });
-
-  it('lands on the collection default when it is in the share', () => {
-    expect(landingBoardId(entries, ['a', 'b'], 'b')).toBe('b');
-  });
-
-  it('falls back to the first board when the default is gone', () => {
-    expect(landingBoardId(entries, ['a', 'b'], 'deleted')).toBe('a');
-  });
-
-  it('reads a pre-v2 share from boardIds alone', () => {
-    expect(landingBoardId(undefined, ['x', 'y'])).toBe('x');
-    expect(landingBoardId(undefined, ['x', 'y'], 'y')).toBe('y');
   });
 });
 

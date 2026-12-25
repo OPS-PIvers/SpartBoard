@@ -1,7 +1,5 @@
 import type { ImportTarget } from '@/utils/import/contract';
 
-export { MAX_AI_CONVERSIONS_PER_IMPORT } from '@/utils/import/contract';
-
 export const IMPORT_CONVERSION_SETTINGS_DOC = 'import_conversion';
 
 export const IMPORT_STRAIGHT_TO_BOARD_FEATURE = 'import-straight-to-board';

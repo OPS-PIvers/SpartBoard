@@ -108,4 +108,53 @@ describe('usePlcNoteCrdt mirror repair', () => {
 
     expect(updateDocMock).not.toHaveBeenCalled();
   });
+
+  it('writes nothing when the note is closed before it loads', async () => {
+    getDocMock.mockReturnValueOnce(new Promise(() => undefined));
+    getDocMock.mockResolvedValue(
+      noteDoc({ title: 'Plan', body: 'Body' }, stateFor('Plan', 'Body'))
+    );
+    const { unmount } = await open();
+    unmount();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(updateDocMock).not.toHaveBeenCalled();
+  });
+
+  it('never replaces a note with blanks when its saved state is missing', async () => {
+    getDocMock.mockResolvedValue(noteDoc({ title: 'Plan', body: 'Body' }, ''));
+    const { unmount } = await open();
+    unmount();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    for (const [, fields] of updateDocMock.mock.calls)
+      expect(fields).not.toHaveProperty('title');
+  });
+
+  it('writes an unsaved edit when the note is closed', async () => {
+    getDocMock.mockResolvedValue(
+      noteDoc({ title: 'Plan', body: 'Body' }, stateFor('Plan', 'Body'))
+    );
+    const { result, unmount } = await open();
+    act(() => result.current.setBody('Body two'));
+    unmount();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(updateDocMock).toHaveBeenCalledTimes(1);
+    expect(updateDocMock.mock.calls[0][1]).toMatchObject({
+      title: 'Plan',
+      body: 'Body two',
+    });
+  });
 });

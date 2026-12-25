@@ -4,10 +4,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const isDoc = (/** @type {string} */ path) =>
+export const isDoc = (/** @type {string} */ path) =>
   path.endsWith('.md') || path.startsWith('docs/');
 
-const SHARED = [
+export const SHARED = [
   /^package\.json$/,
   /^pnpm-lock\.yaml$/,
   /^pnpm-workspace\.yaml$/,
@@ -46,7 +46,7 @@ const EXTENSIONS = [
   '/index.js',
 ];
 
-function resolveSpec(repoRoot, from, spec) {
+export function resolveSpec(repoRoot, from, spec) {
   spec = spec.replace(/\?.*$/, '');
   let base;
   if (spec.startsWith('@/')) base = join(repoRoot, spec.slice(2));
@@ -63,7 +63,7 @@ function resolveSpec(repoRoot, from, spec) {
   throw new Ambiguous(`can't resolve ${spec} from ${relative(repoRoot, from)}`);
 }
 
-function specifiers(source) {
+export function specifiers(source) {
   const found = [];
   const patterns = [
     /\b(?:import|export)\s[^'"`;]*?\sfrom\s*['"]([^'"]+)['"]/g,

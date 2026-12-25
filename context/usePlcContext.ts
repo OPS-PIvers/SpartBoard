@@ -31,7 +31,7 @@ import type {
   PlcRole,
   PlcVideoActivityEntry,
 } from '@/types';
-import { getPlcMembers, getPlcRole } from '@/utils/plc';
+import { getPlcRole } from '@/utils/plc';
 import { filterWhoIsHere } from '@/hooks/usePlcPresence';
 import type { PlcSectionId } from '@/components/plc/sections';
 
@@ -184,12 +184,10 @@ export function createPlcStore(
 export const PlcStoreContext = createContext<PlcStore | null>(null);
 export const PlcActionsContext = createContext<PlcActions | null>(null);
 
+export const PlcStartSearchContext = createContext<() => void>(() => undefined);
+
 const noopSubscribe = (): (() => void) => () => undefined;
 const getNullSnapshot = (): null => null;
-
-export function usePlcStore(): PlcStore | null {
-  return useContext(PlcStoreContext);
-}
 
 export function usePlcSelector<T>(
   selector: (s: PlcStoreState) => T
@@ -221,10 +219,6 @@ export function usePlcSubcollection<T>(
   if (!matches) return null;
   if (!slice || !slice.enabled) return null;
   return slice;
-}
-
-export function usePlcRootDoc(): Plc | null {
-  return usePlcSelector((s) => s.root) ?? null;
 }
 
 export function usePlcMembers(): PlcMember[] {
@@ -280,10 +274,6 @@ export function usePlcAggregatesData({
   );
 }
 
-export function usePlcMeetingsData(): PlcSlice<PlcMeeting[]> {
-  return usePlcSelector((s) => s.meetings) ?? EMPTY_MEETINGS_SLICE;
-}
-
 export function usePlcPresence(): PlcPresenceEntry[] {
   return usePlcSelector((s) => s.presence) ?? EMPTY_PRESENCE;
 }
@@ -300,7 +290,8 @@ export function usePlcActivity(): PlcActivityEntry[] {
 export interface PlcSearchState {
   groups: PlcSearchGroup[];
   flat: PlcSearchResult[];
-  loadingBoards: boolean;
+  loading: boolean;
+  startSearch: () => void;
 }
 
 const EMPTY_SEARCH_GROUPS: PlcSearchGroup[] = [];
@@ -378,7 +369,13 @@ export function usePlcSearch(plcId: string, query: string): PlcSearchState {
   const docs = usePlcDocsData();
   const notes = usePlcNotesData();
 
+  const startSearch = useContext(PlcStartSearchContext);
   const { boards, loading: loadingBoards } = usePlcSharedBoards(plcId);
+  const loading =
+    loadingBoards ||
+    assessments.loading ||
+    quizzes.loading ||
+    videoActivities.loading;
 
   const boardRecords = useMemo(
     () => boards.map((b) => ({ id: b.id, name: b.name })),
@@ -415,9 +412,10 @@ export function usePlcSearch(plcId: string, query: string): PlcSearchState {
     () => ({
       groups: groups.length > 0 ? groups : EMPTY_SEARCH_GROUPS,
       flat: flat.length > 0 ? flat : EMPTY_SEARCH_FLAT,
-      loadingBoards,
+      loading,
+      startSearch,
     }),
-    [groups, flat, loadingBoards]
+    [groups, flat, loading, startSearch]
   );
 }
 
@@ -472,11 +470,3 @@ const EMPTY_AGGREGATES_SLICE: PlcSlice<PlcAssessmentAggregate[]> = {
   error: null,
   enabled: false,
 };
-const EMPTY_MEETINGS_SLICE: PlcSlice<PlcMeeting[]> = {
-  data: [],
-  loading: false,
-  error: null,
-  enabled: false,
-};
-
-export { getPlcMembers };

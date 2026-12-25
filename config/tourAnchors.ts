@@ -2514,10 +2514,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'assign-settings.disclosure': {
-    label: 'Edit settings button in the Assign window',
-    panel: true,
-  },
   'assign-quiz-behavior.gamification': {
     label: 'Gamification section header in the Quiz assign settings',
     panel: true,
@@ -18520,35 +18516,6 @@ export const TOUR_ANCHORS = {
   'classes-widget.manage': {
     label: 'Open sidebar button on a retired Classes widget',
     perWidget: true,
-  },
-  'classes-widget.editor-back': {
-    label: 'Back button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-name': {
-    label: 'Class name box in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-save': {
-    label: 'Save button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-add-last-name': {
-    label: 'Add Last Name column button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-add-pin': {
-    label: 'Add Quiz PIN column button in the Classes roster editor',
-    perWidgetType: true,
-  },
-  'classes-widget.editor-remove-last-name': {
-    label: 'Remove Last Name column button in the Classes roster editor',
-    perWidgetType: true,
-    destructive: true,
-  },
-  'classes-widget.editor-hide-pin': {
-    label: 'Hide Quiz PIN column button in the Classes roster editor',
-    perWidgetType: true,
   },
   'url.open-link': {
     label: 'Link button in Links',

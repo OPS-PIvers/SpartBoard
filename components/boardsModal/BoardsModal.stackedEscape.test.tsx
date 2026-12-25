@@ -27,14 +27,16 @@ const dashboards = [
     createdAt: 1,
     order: 0,
     collectionId: 'c1',
+    isPinned: true,
   },
 ] as Dashboard[];
 
+const loadDashboard = vi.hoisted(() => vi.fn());
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
     dashboards,
     activeDashboard: null,
-    loadDashboard: vi.fn(),
+    loadDashboard,
     createNewDashboard: vi.fn(),
     deleteDashboard: vi.fn(),
     moveBoardToCollection: vi.fn(),
@@ -140,6 +142,20 @@ describe('BoardsModal Escape with a stacked Modal', () => {
     );
     rerender(<BoardsModal onClose={onClose} />);
     fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BoardsModal pinned boards', () => {
+  it('closes after opening a pinned board', () => {
+    const onClose = vi.fn();
+    render(<BoardsModal onClose={onClose} />);
+    const pinned = document.querySelector(
+      '[data-tour="boards-modal.pinned-open"]'
+    );
+    if (!pinned) throw new Error('no pinned board');
+    fireEvent.click(pinned);
+    expect(loadDashboard).toHaveBeenCalledWith('b1');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

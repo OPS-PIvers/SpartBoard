@@ -528,32 +528,27 @@ export const classroomAddonNet = {
     }
   },
 
-  async patchCourseWorkMaterials(
+  async deleteCourseWork(
     accessToken: string,
     courseId: string,
-    courseWorkId: string,
-    materials: CourseWorkLinkMaterial[]
+    courseWorkId: string
   ): Promise<{ ok: boolean; status: number }> {
     const url =
       `${CLASSROOM_API}/courses/${encodeURIComponent(courseId)}` +
-      `/courseWork/${encodeURIComponent(courseWorkId)}?updateMask=materials`;
+      `/courseWork/${encodeURIComponent(courseWorkId)}`;
     try {
       const res = await fetch(url, {
-        method: 'PATCH',
-        headers: { ...bearer(accessToken), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ materials }),
+        method: 'DELETE',
+        headers: bearer(accessToken),
         signal: AbortSignal.timeout(API_TIMEOUT_MS),
       });
       if (!res.ok) {
-        console.warn(
-          `[assignToClassroom] courseWork.patch materials ${res.status}`
-        );
-        return { ok: false, status: res.status };
+        console.warn(`[assignToClassroom] courseWork.delete ${res.status}`);
       }
-      return { ok: true, status: res.status };
+      return { ok: res.ok, status: res.status };
     } catch (err) {
       console.warn(
-        '[assignToClassroom] courseWork.patch materials failed:',
+        '[assignToClassroom] courseWork.delete failed:',
         safeErr(err)
       );
       return { ok: false, status: 0 };
@@ -1337,9 +1332,10 @@ export const assignToClassroomV1 = onCall(
       courseWorkBody.dueDate = due.dueDate;
       courseWorkBody.dueTime = due.dueTime;
     }
-    if (!eligible) {
-      courseWorkBody.materials = [{ link: { url: studentLinkUrl, title } }];
-    }
+    const linkMaterials: CourseWorkLinkMaterial[] = [
+      { link: { url: studentLinkUrl, title } },
+    ];
+    if (!eligible) courseWorkBody.materials = linkMaterials;
 
     const cwResult = await classroomAddonNet.createCourseWork(
       accessToken,
@@ -1356,7 +1352,7 @@ export const assignToClassroomV1 = onCall(
         'Failed to create the Google Classroom assignment.'
       );
     }
-    const courseWorkId = cwResult.id;
+    let courseWorkId = cwResult.id;
 
     let attachmentId: string | null = null;
     let mode: 'addon' | 'link' = eligible ? 'addon' : 'link';
@@ -1384,12 +1380,27 @@ export const assignToClassroomV1 = onCall(
           '[assignToClassroom] add-on attachment failed; falling back to Link Material. status:',
           attach.status
         );
-        await classroomAddonNet.patchCourseWorkMaterials(
+        const linked = await classroomAddonNet.createCourseWork(
           accessToken,
           courseId,
-          courseWorkId,
-          [{ link: { url: studentLinkUrl, title } }]
+          { ...courseWorkBody, materials: linkMaterials }
         );
+        await classroomAddonNet.deleteCourseWork(
+          accessToken,
+          courseId,
+          courseWorkId
+        );
+        if (!linked.ok || !linked.id) {
+          console.error(
+            '[assignToClassroom] link assignment create failed, status:',
+            linked.status
+          );
+          throw new HttpsError(
+            'internal',
+            'Failed to create the Google Classroom assignment.'
+          );
+        }
+        courseWorkId = linked.id;
         mode = 'link';
       }
     }

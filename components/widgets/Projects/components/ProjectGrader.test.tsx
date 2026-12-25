@@ -119,4 +119,47 @@ describe('ProjectGrader — individual score overrides', () => {
     ];
     expect(grade.overridesByUid?.['student-1'].points).toBe(0);
   });
+
+  const second: ProjectGroup = {
+    ...group,
+    id: 'g2',
+    name: 'Group 2',
+    order: 1,
+  };
+
+  it('saves an unsaved score when another group is selected', async () => {
+    render(
+      <ProjectGrader
+        run={run}
+        groups={[group, second]}
+        orgId="org-1"
+        onClose={vi.fn()}
+      />
+    );
+    setOverridePoints('7');
+    fireEvent.click(screen.getByRole('button', { name: /^Group 2/ }));
+    await screen.findByRole('heading', { name: 'Group 2' });
+    expect(saveGrade).toHaveBeenCalledWith(
+      expect.objectContaining({ groupId: 'g1' })
+    );
+  });
+
+  it('saves an unsaved score before closing, and stays open once if that fails', async () => {
+    const onClose = vi.fn();
+    render(
+      <ProjectGrader
+        run={run}
+        groups={[group]}
+        orgId="org-1"
+        onClose={onClose}
+      />
+    );
+    setOverridePoints('7');
+    saveGrade.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.click(screen.getAllByRole('button', { name: /close/i })[0]);
+    await screen.findByText('That score could not be saved.');
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', { name: /close/i })[0]);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
 });

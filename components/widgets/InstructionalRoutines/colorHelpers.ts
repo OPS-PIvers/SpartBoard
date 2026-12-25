@@ -27,31 +27,3 @@ export const getRoutineColorClasses = (
 
   return colorMap[color] ?? colorMap.blue;
 };
-
-export const getRoutineStepBorderClass = (color: string): string => {
-  const borderMap: Record<string, string> = {
-    blue: 'border-blue-100',
-    indigo: 'border-indigo-100',
-    violet: 'border-violet-100',
-    purple: 'border-purple-100',
-    fuchsia: 'border-fuchsia-100',
-    pink: 'border-pink-100',
-    rose: 'border-rose-100',
-    red: 'border-red-100',
-    orange: 'border-orange-100',
-    amber: 'border-amber-100',
-    yellow: 'border-yellow-100',
-    lime: 'border-lime-100',
-    green: 'border-green-100',
-    emerald: 'border-emerald-100',
-    teal: 'border-teal-100',
-    cyan: 'border-cyan-100',
-    sky: 'border-sky-100',
-    slate: 'border-slate-100',
-    zinc: 'border-zinc-100',
-    stone: 'border-stone-100',
-    neutral: 'border-neutral-100',
-  };
-
-  return borderMap[color] ?? borderMap.blue;
-};

@@ -185,7 +185,6 @@ export const MaterialsCatalogField: React.FC<{
     ...catalogOptions,
     allowedIds: buildingAssignedIds,
   });
-  const snapshotCatalog = getMaterialsCatalog(materialsConfig, catalogOptions);
   const hiddenMaterialIds = materialsPreferences.hiddenMaterialIds ?? [];
   const hiddenSet = new Set(hiddenMaterialIds);
   const visibleCatalog = materialsCatalog.filter(
@@ -202,11 +201,17 @@ export const MaterialsCatalogField: React.FC<{
     materialsConfig?.allowTeacherMaterials !== false;
   const atMaterialCap = customMaterials.length >= MAX_TEACHER_MATERIALS;
 
-  const withSnapshots = (next: MaterialsConfig): MaterialsConfig => ({
+  const withSnapshots = (
+    next: MaterialsConfig,
+    teacherMaterials: MaterialDefinition[]
+  ): MaterialsConfig => ({
     ...next,
     customMaterialSnapshots: buildMaterialSnapshots(
       [...next.selectedItems, ...next.activeItems],
-      snapshotCatalog
+      getMaterialsCatalog(materialsConfig, {
+        ...catalogOptions,
+        teacherMaterials,
+      })
     ),
   });
 
@@ -228,14 +233,18 @@ export const MaterialsCatalogField: React.FC<{
   const applySelection = (
     nextSelected: string[],
     nextActive: string[],
-    nextHiddenIds?: string[]
+    nextHiddenIds?: string[],
+    teacherMaterials: MaterialDefinition[] = customMaterials
   ) => {
     commitConfig(
-      withSnapshots({
-        ...config,
-        selectedItems: nextSelected,
-        activeItems: nextActive,
-      }),
+      withSnapshots(
+        {
+          ...config,
+          selectedItems: nextSelected,
+          activeItems: nextActive,
+        },
+        teacherMaterials
+      ),
       nextHiddenIds
     );
   };
@@ -295,8 +304,14 @@ export const MaterialsCatalogField: React.FC<{
       ...draft,
       id: createTeacherMaterialId(),
     };
-    void saveCustomMaterials([...customMaterials, created]);
-    applySelection([...selectedItems, created.id], activeItems);
+    const nextMaterials = [...customMaterials, created];
+    void saveCustomMaterials(nextMaterials);
+    applySelection(
+      [...selectedItems, created.id],
+      activeItems,
+      undefined,
+      nextMaterials
+    );
     setForm({ mode: 'closed' });
   };
 

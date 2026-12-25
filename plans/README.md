@@ -30,7 +30,7 @@ Each was checked in the code. None was selected this round.
 - **The board loads importers, Help and tour code up front** (`components/layout/DashboardView.tsx:30`, `:48`, `:106`).
 - **SMART Notebook autosaves can overlap** and write back an older page link (`components/widgets/SmartNotebook/Widget.tsx:548`). Whether the page then fails to load is unproven.
 - **`docs/ADMIN_SETUP.md`**: its rules deploy goes to production by default (`:23`), its `useAuth` import path is wrong (`:85`), and its login alert filters on the wrong log type (`:181`).
-- **16 modules nothing in the app imports**, about 1,970 lines, including `components/plc/teams/notes/NotesDocsPage.tsx` and `components/admin/StarterPackConfigModal.tsx`.
+- **16 modules nothing in the app imports**, about 1,970 lines, including `components/plc/teams/notes/NotesDocsPage.tsx`. `components/admin/StarterPackConfigModal.tsx` was deleted 2026-12-25.
 - **Analytics rescans all boards and all `ai_usage` rows for each district** (`functions/src/adminAnalyticsCompute.ts:308`, `:542`). Cheap with one district.
 
 ## Feature options raised
