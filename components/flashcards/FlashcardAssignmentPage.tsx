@@ -1,6 +1,7 @@
 import React, {
   useEffect,
   useEffectEvent,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -619,6 +620,16 @@ const resolveClassId = (
   session.classId ??
   '';
 
+const useCardSubset = (
+  cards: FlashcardSession['cards'] | undefined,
+  checkMode: FlashcardSession['checkMode'],
+  questionIds: StudentOverride['questionIds']
+): FlashcardSession['cards'] | undefined =>
+  useMemo(
+    () => cards && withCardSubset({ cards, checkMode }, { questionIds }).cards,
+    [cards, checkMode, questionIds]
+  );
+
 export const FlashcardAssignmentPage: React.FC<{
   staff?: StaffIdentity;
 }> = ({ staff }) => {
@@ -775,6 +786,15 @@ export const FlashcardAssignmentPage: React.FC<{
     return () => window.clearTimeout(timer);
   }, [boundary, boundaryTick]);
 
+  const viewSession = 'session' in view ? view.session : null;
+  const override = viewSession
+    ? checkOverrideOf(viewSession, pointer?.override)
+    : undefined;
+  const sourceCards = viewSession?.cards;
+  const checkMode = viewSession?.checkMode;
+  const questionIds = override?.questionIds;
+  const subsetCards = useCardSubset(sourceCards, checkMode, questionIds);
+
   if (view.kind === 'unavailable' || !pseudonymUid) {
     return (
       <div className="h-screen h-dvh">
@@ -814,8 +834,10 @@ export const FlashcardAssignmentPage: React.FC<{
 
   if (view.kind === 'excluded') return <AssignmentExcludedNotice />;
 
-  const override = checkOverrideOf(view.session, pointer?.override);
-  const session = withCardSubset(view.session, override);
+  const session =
+    subsetCards && subsetCards !== view.session.cards
+      ? { ...view.session, cards: subsetCards }
+      : view.session;
   const { progress } = view;
   const isCheck = session.kind === 'check';
 

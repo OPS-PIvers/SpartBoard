@@ -169,6 +169,16 @@ const sessionOptionsOf = (
   return isRecord(rules.sessionOptions) ? rules.sessionOptions : {};
 };
 
+const checkOverrideOf = (
+  session: Record<string, unknown>,
+  pointer: Record<string, unknown>
+): Record<string, unknown> | null =>
+  isRecord(session.rules) &&
+  isRecord(session.rules.sessionOptions) &&
+  isRecord(pointer.override)
+    ? pointer.override
+    : null;
+
 export function forcedSubmitAllowed(
   session: Record<string, unknown>,
   forced: ForcedSubmit,
@@ -177,10 +187,7 @@ export function forcedSubmitAllowed(
   const o = sessionOptionsOf(session);
   if (forced === 'time')
     return isFiniteNumber(o.timeLimitMinutes) && o.timeLimitMinutes > 0;
-  const ov =
-    isRecord(session.rules) && isRecord(pointer.override)
-      ? pointer.override
-      : {};
+  const ov = checkOverrideOf(session, pointer) ?? {};
   return (
     o.tabAwayAutoSubmit === true ||
     (o.tabWarningsEnabled === true && o.tabWarningThreshold !== 'off') ||
@@ -427,8 +434,7 @@ function studentCards(
   cards: FlashcardCard[],
   { session, pointer }: CheckAccess
 ): FlashcardCard[] {
-  if (!isRecord(session.rules) || !isRecord(pointer.override)) return cards;
-  const ids = pointer.override.questionIds;
+  const ids = checkOverrideOf(session, pointer)?.questionIds;
   if (!Array.isArray(ids)) return cards;
   const subset = cards.filter((card) => ids.includes(card.id));
   const usable =
