@@ -15,7 +15,14 @@ vi.mock('@/utils/reportSheet', () => ({ createReportSheet: mocks.sheet }));
 
 const render = (ui: ReactElement) =>
   rtlRender(
-    <AuthContext.Provider value={{ ensureGoogleScope: mocks.scope } as never}>
+    <AuthContext.Provider
+      value={
+        {
+          ensureGoogleScope: mocks.scope,
+          canAccessFeature: () => false,
+        } as never
+      }
+    >
       {ui}
     </AuthContext.Provider>
   );

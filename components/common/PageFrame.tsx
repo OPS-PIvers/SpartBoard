@@ -38,10 +38,18 @@ export const PageFrame: React.FC<{
         titleId={titleId}
         actions={headerActions}
       />
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {rail}
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-24 md:px-8">
-          <div className={narrow ? 'mx-auto w-full max-w-3xl' : 'w-full'}>
+      <div className="group/frame flex min-h-0 flex-1 flex-col md:flex-row">
+        {rail && (
+          <div className="contents group-has-[[data-page-bleed=rail]]/frame:hidden">
+            {rail}
+          </div>
+        )}
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-24 has-[[data-page-bleed]]:p-0 md:px-8">
+          <div
+            className={`has-[[data-page-bleed]]:flex has-[[data-page-bleed]]:min-h-full has-[[data-page-bleed]]:flex-col ${
+              narrow ? 'mx-auto w-full max-w-3xl' : 'w-full'
+            }`}
+          >
             {children}
           </div>
         </main>
