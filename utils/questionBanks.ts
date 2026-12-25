@@ -181,16 +181,6 @@ export function quizOrder(
   return out;
 }
 
-export function quizMaxPointsWithSlots(
-  quiz: Pick<QuizData, 'questions' | 'bankSlots'>
-): number {
-  let total = 0;
-  for (const q of quiz.questions) total += q.points ?? 1;
-  for (const s of randomBankSlots(quiz))
-    total += (s.count ?? 0) * (s.points ?? 1);
-  return total;
-}
-
 export interface BankSlotProblem {
   slotId: string;
   bankTitle: string;

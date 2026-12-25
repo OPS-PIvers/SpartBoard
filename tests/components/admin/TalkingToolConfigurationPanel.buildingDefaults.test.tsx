@@ -140,3 +140,20 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
 vi.mock('@/hooks/useStorage', () => ({
   useStorage: () => ({ uploadAdminWorkSymbol: vi.fn() }),
 }));
+
+describe('TalkingToolConfigurationPanel: settings it does not show', () => {
+  it('keeps the Dock defaults when a stem is removed', () => {
+    const onChange = makeOnChange();
+    const config = {
+      ...CONFIG_WITH_BUILDING_DEFAULTS,
+      dockDefaults: { high: true },
+    };
+    render(
+      <TalkingToolConfigurationPanel config={config} onChange={onChange} />
+    );
+    fireEvent.click(screen.getByLabelText('Remove stem'));
+    expect(onChange.mock.calls[0][0]).toMatchObject({
+      dockDefaults: { high: true },
+    });
+  });
+});

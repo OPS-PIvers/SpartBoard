@@ -484,6 +484,9 @@ export const syncGoogleTasksOnDocWrite = onDocumentWritten(
 
 async function backfill(session: Session): Promise<void> {
   const origin = projectOrigin();
+  const mapped = new Set(
+    (await mapCol(session.uid).get()).docs.map((d) => d.id)
+  );
   const plcs = await db()
     .collection('plcs')
     .where('memberUids', 'array-contains', session.uid)
@@ -498,7 +501,10 @@ async function backfill(session: Session): Promise<void> {
       for (const parent of parents.docs) {
         const data = parent.data();
         const mine = liveItems(data).filter(
-          (i) => i.assigneeUid === session.uid && !i.done
+          (i) =>
+            i.assigneeUid === session.uid &&
+            (!i.done ||
+              mapped.has(mapDocId(plcDoc.id, source, parent.id, i.id)))
         );
         for (const item of mine) {
           await pushUpsert(
@@ -548,7 +554,6 @@ export const setGoogleTasksSyncV1 = onCall(
         { enabled: false, updatedAt: Date.now() },
         { merge: true }
       );
-      await db().recursiveDelete(mapCol(uid));
       return { enabled: false, syncedCount: 0 };
     }
 

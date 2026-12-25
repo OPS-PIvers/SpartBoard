@@ -4,7 +4,6 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import {
   ACTIVITY_WALL_ARCHIVE_SECRETS,
   CLEANUP_QUEUE_COLLECTION,
-  MAX_ARCHIVE_ATTEMPTS,
   STREAM_DOWNLOAD_THRESHOLD_BYTES,
   buildArchiveFileName,
   buildDefaultWallArchiveDeps,
@@ -373,5 +372,3 @@ export const archiveProjectUploadOnCreate = onDocumentCreated(
     );
   }
 );
-
-export { MAX_ARCHIVE_ATTEMPTS };

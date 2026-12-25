@@ -222,21 +222,6 @@ export async function exchangeSpotifyCode(args: {
   }
 }
 
-/**
- * @deprecated Prefer {@link runSpotifyAuthPopup} + {@link exchangeSpotifyCode}
- * with a uid-stability check between them. Kept only for callers that don't
- * need uid-switch protection.
- */
-export async function connectSpotify(): Promise<ConnectOutcome> {
-  const popup = await runSpotifyAuthPopup();
-  if (popup.kind !== 'success') return popup;
-  return exchangeSpotifyCode({
-    code: popup.code,
-    codeVerifier: popup.codeVerifier,
-    redirectUri: popup.redirectUri,
-  });
-}
-
 interface CachedToken {
   token: string;
   expiresAt: number;
@@ -827,8 +812,4 @@ export async function setShuffle(
   if (!res.ok && res.status !== 204) {
     throw new Error(`Spotify shuffle returned ${res.status}`);
   }
-}
-
-export function spotifyUriFromInput(input: string): string | null {
-  return parseSpotifyResource(input)?.uri ?? null;
 }

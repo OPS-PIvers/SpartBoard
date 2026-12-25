@@ -887,16 +887,14 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         )}
 
         {selectionMode && selection.count > 0 && (
-          <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-            <BulkActionBar
-              count={selection.count}
-              onClear={() => selection.clear()}
-              folders={folderState.folders}
-              onMove={handleBulkMove}
-              onDelete={handleBulkDelete}
-              busy={bulkBusy}
-            />
-          </div>
+          <BulkActionBar
+            count={selection.count}
+            onClear={() => selection.clear()}
+            folders={folderState.folders}
+            onMove={handleBulkMove}
+            onDelete={handleBulkDelete}
+            busy={bulkBusy}
+          />
         )}
 
         <LibraryGrid<VideoActivityMetadata>

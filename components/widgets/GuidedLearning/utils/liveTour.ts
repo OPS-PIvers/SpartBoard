@@ -11,11 +11,6 @@ export const isWebTourSet = (
   set: Pick<GuidedLearningSet, 'surface'> | null | undefined
 ): boolean => set?.surface === 'web';
 
-export const webTourStepsOf = (
-  set: Pick<GuidedLearningSet, 'surface' | 'steps'>
-): WebTourStep[] =>
-  isWebTourSet(set) ? set.steps.filter((s): s is WebTourStep => !!s.web) : [];
-
 export const isLiveTourSet = (set: Pick<GuidedLearningSet, 'mode'>): boolean =>
   set.mode === 'tour';
 

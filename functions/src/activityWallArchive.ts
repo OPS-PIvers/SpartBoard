@@ -490,12 +490,6 @@ export function isNeedsConsentError(error: unknown): boolean {
   return message.includes('needs-consent');
 }
 
-export function isLostArchiveError(error: unknown): boolean {
-  const details = (error as { details?: { submissionLost?: unknown } })
-    ?.details;
-  return details?.submissionLost === true;
-}
-
 export type ArchiveClaim =
   | { kind: 'claimed' }
   | { kind: 'archived'; driveFileId?: string }

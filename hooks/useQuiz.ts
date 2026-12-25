@@ -376,6 +376,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         ...(quizMeta.folderId !== undefined
           ? { folderId: quizMeta.folderId }
           : {}),
+        ...(quizMeta.order !== undefined ? { order: quizMeta.order } : {}),
         sync: {
           groupId: quizMeta.sync.groupId,
           lastSyncedVersion: canonical.version,
@@ -457,31 +458,8 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         throw new Error(DISTRICT_READ_ONLY_MESSAGE);
       }
       await callLeaveSyncedQuizGroup(quizMeta.sync.groupId);
-      const metadata: QuizMetadata = {
-        id: quizMeta.id,
-        title: quizMeta.title,
-        driveFileId: quizMeta.driveFileId,
-        questionCount: quizMeta.questionCount,
-        ...(quizMeta.searchText !== undefined
-          ? { searchText: quizMeta.searchText }
-          : {}),
-        ...(quizMeta.needsKeyCount !== undefined
-          ? { needsKeyCount: quizMeta.needsKeyCount }
-          : {}),
-        createdAt: quizMeta.createdAt,
-        updatedAt: Date.now(),
-        ...(quizMeta.folderId !== undefined
-          ? { folderId: quizMeta.folderId }
-          : {}),
-        ...(quizMeta.translations
-          ? { translations: quizMeta.translations }
-          : {}),
-        ...(quizMeta.language ? { language: quizMeta.language } : {}),
-        ...(quizMeta.sourceKey ? { sourceKey: quizMeta.sourceKey } : {}),
-        ...districtMetaFields({}, quizMeta),
-        // Intentionally omit `sync` so the metadata reverts to the
-        // unsynced shape.
-      };
+      const { sync: _sync, ...unlinked } = quizMeta;
+      const metadata: QuizMetadata = { ...unlinked, updatedAt: Date.now() };
       await setDoc(
         doc(db, 'users', userId, QUIZZES_COLLECTION, quizMeta.id),
         metadata

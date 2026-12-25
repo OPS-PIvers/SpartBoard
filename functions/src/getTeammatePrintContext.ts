@@ -30,8 +30,6 @@ const OFFLINE_GRANT_SECRETS = [
   GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
 ];
 
-export { PAPER_SETTINGS_PATH };
-
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const DRIVE_TIMEOUT_MS = 20000;
 

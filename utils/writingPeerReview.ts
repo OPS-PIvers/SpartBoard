@@ -1,4 +1,3 @@
-import type { WritingPeerAccess } from '@/types';
 import { lastFirst } from '@/utils/studentName';
 
 export type PeerGroup = string[];
@@ -9,12 +8,6 @@ export interface PeerEdge {
 }
 
 export const PEER_GROUP_MAX = 3;
-
-export const PEER_ACCESS_LEVELS: readonly WritingPeerAccess[] = [
-  'view',
-  'comment',
-  'edit',
-];
 
 export function peerEdges(groups: readonly PeerGroup[]): PeerEdge[] {
   const edges: PeerEdge[] = [];

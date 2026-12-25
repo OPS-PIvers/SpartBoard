@@ -41,8 +41,6 @@ import {
 const OPTION = /^\s*(\*\s*)?\(?([A-Fa-f])[.)]\s*(.*)$/;
 const OPTION_PAREN = /^\s*(\*\s*)?\(([A-Fa-f])\)\s*(.*)$/;
 
-const TRUE_FALSE = /^(true|false|t|f)$/i;
-
 const PART = /^\s*part\s+([a-d])\b\s*[:.)\-–—]?\s*(.*)$/i;
 
 const NUMBERED_SECTION =
@@ -2763,6 +2761,3 @@ export function parseQuestionLines(
 ): ExtractedQuestion[] {
   return parseDocument(lines, options).questions;
 }
-
-export const isTrueFalse = (q: ExtractedQuestion): boolean =>
-  q.options.length === 2 && q.options.every((o) => TRUE_FALSE.test(o.text));

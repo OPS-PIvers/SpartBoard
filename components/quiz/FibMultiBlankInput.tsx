@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { MathText } from '@/components/common/MathText';
+import { MathAnswerPlaceholder } from '@/components/student/keyboards/MathAnswerPlaceholder';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import type { EditorDictation } from '@/utils/speechToText/types';
 import { useDictation } from '@/hooks/useDictation';
@@ -124,7 +125,13 @@ export const FibMultiBlankInput: React.FC<{
             <BlankBadge n={i + 1} light={light} />
           </span>
           {math ? (
-            <React.Suspense fallback={null}>
+            <React.Suspense
+              fallback={
+                <MathAnswerPlaceholder
+                  className={`flex-1 min-w-0 ${inputClassName}`}
+                />
+              }
+            >
               <MathAnswerField
                 value={parts[i] ?? ''}
                 onChange={(plain) => update(i, plain)}

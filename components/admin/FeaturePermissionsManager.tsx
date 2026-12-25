@@ -6,7 +6,14 @@ import React, {
   useRef,
 } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { collection, doc, setDoc, getDocs, getDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDocs,
+  getDoc,
+  runTransaction,
+} from 'firebase/firestore';
+import { mergeConfigEdits } from '@/utils/mergeConfigEdits';
 import { db, isAuthBypass } from '@/config/firebase';
 import {
   FeaturePermission,
@@ -97,6 +104,9 @@ export const FeaturePermissionsManager: React.FC = () => {
   const [unsavedChanges, setUnsavedChanges] = useState<
     Set<WidgetType | InternalToolType>
   >(new Set());
+  const savedPermissionsRef = useRef<
+    Map<WidgetType | InternalToolType, FeaturePermission>
+  >(new Map());
   const editVersionsRef = useRef<Map<WidgetType | InternalToolType, number>>(
     new Map()
   );
@@ -195,6 +205,7 @@ export const FeaturePermissionsManager: React.FC = () => {
         permMap.set(data.widgetType, data);
       });
 
+      savedPermissionsRef.current = new Map(permMap);
       setPermissions(permMap);
     } catch (error) {
       console.error('Error loading permissions:', error);
@@ -256,16 +267,39 @@ export const FeaturePermissionsManager: React.FC = () => {
       }
 
       const { minTier, ...withoutMinTier } = permission;
-      await setDoc(
-        doc(db, 'feature_permissions', widgetType),
-        minTier === undefined ? withoutMinTier : permission
-      );
+      const toSave = minTier === undefined ? withoutMinTier : permission;
+      const ref = doc(db, 'feature_permissions', widgetType);
+      const saved = await runTransaction(db, async (tx) => {
+        const stored = (await tx.get(ref)).data() as
+          FeaturePermission | undefined;
+        const config = mergeConfigEdits(
+          stored?.config,
+          savedPermissionsRef.current.get(widgetType)?.config,
+          permission.config
+        );
+        const next = config ? { ...toSave, config } : toSave;
+        tx.set(ref, next);
+        return next;
+      });
+      savedPermissionsRef.current.set(widgetType, saved);
 
       if ((editVersionsRef.current.get(widgetType) ?? 0) === versionAtSave) {
+        setPermissions((prev) => new Map(prev).set(widgetType, saved));
         setUnsavedChanges((prev) => {
           const next = new Set(prev);
           next.delete(widgetType);
           return next;
+        });
+      } else {
+        setPermissions((prev) => {
+          const current = prev.get(widgetType);
+          if (!current) return prev;
+          const config = mergeConfigEdits(
+            saved.config,
+            permission.config,
+            current.config
+          );
+          return new Map(prev).set(widgetType, { ...current, config });
         });
       }
 
@@ -766,6 +800,7 @@ export const FeaturePermissionsManager: React.FC = () => {
                     enabled: true,
                   };
                 }
+                savedPermissionsRef.current.set(toolType, data);
                 setPermissions((prev) => new Map(prev).set(toolType, data));
               } catch (err) {
                 console.error('Failed to revert permission', err);

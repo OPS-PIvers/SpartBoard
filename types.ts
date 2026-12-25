@@ -521,37 +521,6 @@ export function getPlcFeatures(plc: Plc): PlcFeatureSettings {
   };
 }
 
-export interface PlcContributionQuestion {
-  id: string;
-  text: string;
-  points: number;
-}
-
-export interface PlcContributionResponse {
-  studentDisplayName: string;
-  pin: string | null;
-  classPeriod: string;
-  status: 'completed' | 'in-progress';
-  scorePercent: number | null;
-  pointsEarned: number;
-  maxPoints: number;
-  tabSwitchWarnings: number;
-  submittedAt: number | null;
-  pointsByQuestionId: Record<string, number>;
-}
-
-export interface PlcContribution {
-  id: string;
-  schemaVersion: 1;
-  quizId: string;
-  syncGroupId: string | null;
-  teacherUid: string;
-  teacherName: string;
-  questionsSnapshot: PlcContributionQuestion[];
-  responses: PlcContributionResponse[];
-  updatedAt: number;
-}
-
 export interface PlcAssignmentIndexEntry {
   id: string;
   kind: 'quiz' | 'video-activity';
@@ -830,10 +799,6 @@ export interface PlcComment {
   createdAt: number;
   editedAt?: number | null;
   deletedAt?: number | null;
-}
-
-export interface PlcUnreadState {
-  lastSeenAt: number;
 }
 
 export type PlcAssessmentKind = 'quiz' | 'video-activity' | 'flashcard-check';
@@ -1673,12 +1638,6 @@ export interface SavedPollPreset {
   createdAt: number;
 }
 
-export interface PollVoteDoc {
-  questionIndex: number;
-  optionIndex: number;
-  votedAt: number;
-}
-
 export interface PollSessionQuestion {
   id: string;
   question: string;
@@ -2288,11 +2247,6 @@ export interface GlobalWeatherData {
   details?: WeatherDetails;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface WebcamGlobalConfig {
-  // Config properties will go here if added in the future
-}
-
 export interface BuildingScheduleDefaults {
   buildingId: string;
   items: ScheduleItem[];
@@ -2539,12 +2493,6 @@ export interface MaterialsGlobalConfig {
   allowTeacherMaterials?: boolean;
 }
 
-export interface CalendarGlobalEvent {
-  id: string;
-  date: string;
-  title: string;
-}
-
 export interface BuildingCalendarDefaults {
   buildingId: string;
   events: CalendarEvent[];
@@ -2574,6 +2522,7 @@ export interface ScheduleConfig {
   isBuildingSyncEnabled?: boolean;
   lastSyncedBuildingId?: string;
   warningsFired?: Record<string, string>;
+  autoLaunched?: Record<string, string>;
   warningAlert?: ScheduleWarningAlert;
   fontFamily?: string;
   fontColor?: string;
@@ -2787,13 +2736,6 @@ export interface MiniAppAnswerKeyEntry {
 
 export interface MiniAppAnswerKey {
   questions: Record<string, MiniAppAnswerKeyEntry>;
-}
-
-export interface MiniAppResult {
-  items?: { id: string; answer: unknown; correct?: boolean; points?: number }[];
-  score?: number;
-  maxScore?: number;
-  data?: Record<string, unknown>;
 }
 
 export interface MiniAppBestAttempt {
@@ -4262,23 +4204,6 @@ export interface PaperPrivateAnswer {
 
 export type WrittenReturnMode = 'handwriting' | 'typed' | 'both';
 
-export type PaperTranscriptionJobStatus =
-  'queued' | 'running' | 'done' | 'failed' | 'over-quota' | 'superseded';
-
-export interface PaperTranscriptionJob {
-  sessionId: string;
-  responseKey: string;
-  scanId: string;
-  page: number;
-  boxes: { questionId: string; storagePath: string }[];
-  status: PaperTranscriptionJobStatus;
-  attempt: number;
-  leaseUntil?: number;
-  charged: boolean;
-  createdAt: number;
-  updatedAt: number;
-}
-
 export function isAnswerSubmitted(a: QuizResponseAnswer): boolean {
   return a.status !== 'draft';
 }
@@ -4881,14 +4806,6 @@ export interface PlcRubricEntry extends Rubric {
   sharedByName: string;
   sharedAt: number;
   deletedAt?: number | null;
-}
-
-export interface RosterPinIndexEntry {
-  pseudonym: string;
-  classId: string;
-  orgId: string;
-  period: string;
-  updatedAt: number;
 }
 
 export interface QuizAttemptLedger {
@@ -5554,9 +5471,6 @@ export interface StarterPack {
   isLocked: boolean;
   widgets: Omit<WidgetData, 'id'>[];
 }
-
-export type BuildingStarterPack = StarterPack;
-export type UserStarterPack = StarterPack;
 
 export interface StarterPackGlobalConfig {
   dockDefaults?: Record<string, boolean>;
@@ -6486,11 +6400,6 @@ export interface GuidedLearningResponse extends StaffResponseFields {
 
 export type TourAutopilotPolicy = 'tour-safe' | 'destructive-only' | 'confirm';
 
-export interface GuidedLearningGlobalConfig {
-  dockDefaults?: Record<string, boolean>;
-  tourAutopilotPolicy?: TourAutopilotPolicy;
-}
-
 export interface GuidedLearningConfig {
   view: 'library' | 'editor' | 'player' | 'results';
   playerSetId?: string | null;
@@ -7111,10 +7020,6 @@ export interface ProjectsPendingImport {
   groups: { name: string; studentIds: string[]; color?: string }[];
 }
 
-export interface ProjectsGlobalConfig {
-  dockDefaults?: Record<string, boolean>;
-}
-
 export interface ProjectsConfig {
   view?: 'manager' | 'board';
   managerTab?: 'library' | 'active' | 'archive';
@@ -7310,12 +7215,6 @@ export interface WritingResponse {
   logPurgedAt?: number;
   liveView?: QuizLiveViewStamp | null;
   supportAction?: SupportRunMark;
-  updatedAt: number;
-}
-
-export interface WritingLogChunk {
-  log: string;
-  closed: boolean;
   updatedAt: number;
 }
 
@@ -7597,8 +7496,6 @@ export interface WidgetLayout {
 
   padding?: string;
 }
-
-export type WidgetOutput = WidgetLayout | React.ReactNode;
 
 export interface WidgetData {
   id: string;
@@ -8456,28 +8353,6 @@ export type CustomBlockType =
   | 'score'
   | 'checklist';
 
-export type BlockEvent =
-  | 'on-click'
-  | `on-spot-clicked-${number}`
-  | 'on-correct'
-  | 'on-incorrect'
-  | 'on-all-matched'
-  | 'on-item-sorted'
-  | 'on-all-sorted'
-  | 'on-timer-end'
-  | 'on-timer-start'
-  | 'on-timer-stop'
-  | `on-counter-reach-${number}`
-  | `on-score-reach-${number}`
-  | `on-value-reach-${number}`
-  | 'on-toggle-on'
-  | 'on-toggle-off'
-  | `on-vote-option-${number}`
-  | `on-star-rated-${number}`
-  | 'on-item-checked'
-  | 'on-all-checked'
-  | 'on-input-submit';
-
 export type BlockAction =
   | 'show'
   | 'hide'
@@ -8728,10 +8603,6 @@ export interface SavedWidget {
   pinnedToDock: boolean;
   createdAt: number;
   updatedAt: number;
-}
-
-export interface RemoteGlobalConfig {
-  dockDefaults?: Record<string, boolean>;
 }
 
 export type VideoActivityAssignmentStatus = 'active' | 'paused' | 'inactive';
@@ -9187,18 +9058,3 @@ export interface ShortLink {
   lastClickedAt: number | null;
   label?: string;
 }
-
-export type {
-  ClassPageCopy,
-  Course,
-  CourseAgenda,
-  CourseDeckCheck,
-  CourseDeckSharing,
-  CourseFamilyLink,
-  CourseInput,
-  CoursePageLink,
-  CoursePinnedLink,
-  FamilyPage,
-  SaveCourseReply,
-  SaveCourseRequest,
-} from './utils/course/contract';

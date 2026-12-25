@@ -656,5 +656,3 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
     </section>
   );
 };
-
-export default PaperCropPanel;

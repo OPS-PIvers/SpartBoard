@@ -7,7 +7,10 @@ export const NEXTUP_FOLDER_NAME = 'NextUp';
 
 type FolderCheck = Pick<GoogleDriveService, 'isInAppFolder'>;
 
-let verdictsByDrive = new WeakMap<FolderCheck, Map<string, Promise<boolean>>>();
+const verdictsByDrive = new WeakMap<
+  FolderCheck,
+  Map<string, Promise<boolean>>
+>();
 
 export const nextUpSessionId = (uid: string, widgetId: string): string =>
   `${uid}_${widgetId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -81,7 +84,3 @@ export async function assertNextUpQueueFile(
   if (!(await isNextUpQueueFile(drive, fileId, sessionId, board)))
     throw new Error('Queue file is not bound to this Next Up session');
 }
-
-export const resetNextUpQueueFileCache = (): void => {
-  verdictsByDrive = new WeakMap();
-};

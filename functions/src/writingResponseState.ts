@@ -33,10 +33,6 @@ export function deriveWritingStatus(doc: unknown): WritingResponseStatus {
     : 'draft';
 }
 
-export function isWritingTurnedIn(status: WritingResponseStatus): boolean {
-  return status === 'turned-in' || status === 'returned';
-}
-
 export interface WritingTakeBackFacts {
   now: number;
   dueAt: number | null;
@@ -99,13 +95,6 @@ export function turnInBlock(
       return 'too-long';
   }
   return null;
-}
-
-export function canTurnIn(
-  status: WritingResponseStatus,
-  facts: WritingTurnInFacts
-): boolean {
-  return turnInBlock(status, facts) === null;
 }
 
 export function canSaveFeedback(

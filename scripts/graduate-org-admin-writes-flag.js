@@ -12,11 +12,8 @@
  *     { accessLevel: 'admin', betaUsers: [], ... }
  *   so every admin-role user (super_admin / domain_admin) gets real writes.
  *
- *   We do NOT run `scripts/init-global-perms.js` for this — it has drifted
- *   from prod (stale daily limits, wrong access levels on unrelated flags)
- *   and uses unconditional `set()` rather than merge. See decisions log
- *   2026-04-19 for the full story. This script is a targeted, merge-based
- *   update that touches only the one doc.
+ *   This script is a targeted, merge-based update that touches only the one
+ *   doc.
  *
  *   Safe to re-run (idempotent by merge). If the doc is already at
  *   accessLevel 'admin' with empty betaUsers, the second write is a no-op.

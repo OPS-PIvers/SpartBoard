@@ -49,13 +49,3 @@ export function matchesUrlPattern(pattern: string, url: string): boolean {
   if (p.hash !== null && !globToRegExp(p.hash, '').test(u.hash)) return false;
   return true;
 }
-
-export function startUrlFromPattern(pattern: string): string | null {
-  if (pattern.includes('*')) return null;
-  try {
-    const u = new URL(pattern);
-    return u.protocol === 'https:' ? u.href : null;
-  } catch {
-    return null;
-  }
-}

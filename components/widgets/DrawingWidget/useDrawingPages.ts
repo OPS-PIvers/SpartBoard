@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { DrawableObject, DrawingConfig, DrawingPage } from '@/types';
+import { DrawingConfig, DrawingPage } from '@/types';
 import {
   clampPageIndex,
   deletePage,
@@ -125,5 +125,3 @@ export const useDrawingPages = ({
     renamePage,
   };
 };
-
-export type { DrawableObject };

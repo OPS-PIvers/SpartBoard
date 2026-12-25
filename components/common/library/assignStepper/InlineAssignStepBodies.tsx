@@ -104,21 +104,3 @@ export const InlineAssignStepBodies: React.FC<InlineAssignStepBodiesProps> = ({
     </fieldset>
   );
 };
-
-export const InlineVideoRuleBodies: React.FC<{
-  value: VideoAssignRules;
-  onChange: (next: VideoAssignRules) => void;
-  disabled?: boolean;
-}> = ({ value, onChange, disabled = false }) => (
-  <fieldset
-    disabled={disabled}
-    data-testid="inline-video-rule-bodies"
-    className="min-w-0 divide-y divide-slate-200"
-  >
-    {videoRuleStepDefs({ value, onChange }).map((step) => (
-      <Section key={step.id} title={step.title}>
-        {step.body}
-      </Section>
-    ))}
-  </fieldset>
-);

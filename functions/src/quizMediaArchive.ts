@@ -6,14 +6,7 @@ import * as os from 'os';
 import * as path from 'path';
 import ffmpegStatic from 'ffmpeg-static';
 import ffmpeg from 'fluent-ffmpeg';
-import {
-  deriveTeacherTier,
-  isBetaTeacher,
-  isGlobalFeatureGranted,
-  loadTeacherBuildings,
-  meetsMinTierServer,
-  permissionAudienceAllows,
-} from './featureGrant';
+import { isGlobalFeatureGranted } from './featureGrant';
 import { isNeedsConsentError } from './needsConsent';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import {
@@ -45,7 +38,6 @@ import {
 import './functionsInit';
 import { withQuizSessionContent } from './quizSessionContent';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { canonicalizeBuildingIdsServer } from './buildingIds';
 import { safeErr } from './safeLog';
 import { isSafeArtifactMapKey } from './pendingTakes';
 
@@ -648,16 +640,7 @@ export async function transcodeBufferToM4a(
   }
 }
 
-export {
-  canonicalizeBuildingIdsServer,
-  isNeedsConsentError,
-  deriveTeacherTier,
-  isBetaTeacher,
-  isGlobalFeatureGranted,
-  loadTeacherBuildings,
-  meetsMinTierServer,
-  permissionAudienceAllows,
-};
+export { isNeedsConsentError, isGlobalFeatureGranted };
 
 export async function isQuizMediaResponseGranted(
   db: Firestore,

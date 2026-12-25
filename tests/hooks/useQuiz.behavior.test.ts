@@ -438,3 +438,31 @@ describe('saveDriveSnapshot — rewriting a frozen file', () => {
     expect(driveSnapshotRevision(fileId)).toBeGreaterThan(before);
   });
 });
+
+describe('a synced quiz keeps its place and settings', () => {
+  const arranged: QuizMetadata = {
+    ...SYNCED_QUIZ_META,
+    order: 7,
+    behavior: OTHER_BEHAVIOR,
+  };
+
+  it("keeps the teacher's order when a teammate's change is pulled", async () => {
+    const payloads = captureSetDocPayloads();
+    const { result } = renderHook(() => useQuiz(UID));
+    await act(async () => {
+      await result.current.pullSyncedQuiz(arranged);
+    });
+    expect(payloads.at(-1)).toMatchObject({ order: 7 });
+  });
+
+  it('only drops the link when syncing stops', async () => {
+    const payloads = captureSetDocPayloads();
+    const { result } = renderHook(() => useQuiz(UID));
+    await act(async () => {
+      await result.current.detachSyncedQuiz(arranged);
+    });
+    const { sync: _sync, updatedAt: _at, ...kept } = arranged;
+    expect(payloads.at(-1)).toMatchObject(kept);
+    expect(payloads.at(-1)).not.toHaveProperty('sync');
+  });
+});

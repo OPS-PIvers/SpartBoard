@@ -404,13 +404,6 @@ export async function postMentoringTask(
   return { taskId, failedPairs };
 }
 
-export async function deleteMentoringTask(
-  plcId: string,
-  taskId: string
-): Promise<void> {
-  await callPlcTeamItems({ action: 'deleteTask', plcId, taskId });
-}
-
 export async function submitMentoringTask(
   plcId: string,
   workspace: MentoringWorkspace,

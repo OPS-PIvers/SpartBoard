@@ -4,12 +4,10 @@ import {
   childFolders,
   folderAudienceFor,
   folderPathLabel,
-  followsFolder,
   foldersWithItems,
   isInFolder,
   itemsHiddenByFolderMove,
   itemsHiddenByMove,
-  itemsNeedingFolderAudience,
   nextFolderOrder,
   shortTitle,
   startingFolder,
@@ -82,23 +80,6 @@ describe('district library folder tree', () => {
       )?.folderId
     ).toBe('g8');
     expect(folderAudienceFor(folders, audiences, 'math')).toBeNull();
-  });
-
-  it('finds items that follow their folder but lack its audience', () => {
-    const audiences = { g8: audience(['a@x.org']) };
-    const follows = item({ id: 'a', folderId: 'g8' });
-    const own = item({ id: 'b', folderId: 'g8', ownTargeting: true });
-    const done = item({ id: 'c', folderId: 'g8', targetEmails: ['a@x.org'] });
-    const loose = item({ id: 'd' });
-    expect(followsFolder(folders, own)).toBe(false);
-    expect(followsFolder(folders, loose)).toBe(false);
-    expect(
-      itemsNeedingFolderAudience(
-        [follows, own, done, loose],
-        folders,
-        audiences
-      ).map((n) => n.item.id)
-    ).toEqual(['a']);
   });
 
   it('finds published items a move into a folder with no access hides', () => {

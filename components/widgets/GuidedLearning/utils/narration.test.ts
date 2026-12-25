@@ -15,7 +15,6 @@ vi.mock('@/config/firebase', () => ({ functions: {}, storage: {} }));
 import { httpsCallable } from 'firebase/functions';
 import {
   generateNarration,
-  isNarrationStale,
   narrationDeletionRef,
   narrationSourceText,
   narrationTextHash,
@@ -42,18 +41,6 @@ describe('narrationTextHash', () => {
     expect(await narrationTextHash('abc')).toBe(
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
     );
-  });
-});
-
-describe('isNarrationStale', () => {
-  it('flags a label or text change and ignores narration without a hash', async () => {
-    const step = { label: 'Save', text: 'Click it.' };
-    const textHash = await narrationTextHash(narrationSourceText(step));
-    expect(await isNarrationStale({ textHash }, step)).toBe(false);
-    expect(
-      await isNarrationStale({ textHash }, { ...step, text: 'Click here.' })
-    ).toBe(true);
-    expect(await isNarrationStale({}, step)).toBe(false);
   });
 });
 

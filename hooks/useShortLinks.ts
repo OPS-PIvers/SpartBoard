@@ -26,8 +26,6 @@ import {
   validateSlug,
 } from '@/utils/shortLinkValidation';
 
-export { resolveShortLink, recordShortLinkClick } from '@/utils/shortLinksApi';
-
 const COLLECTION = SHORT_LINKS_COLLECTION;
 export const MAX_CODE_GENERATION_RETRIES = 5;
 export const ADMIN_LIST_LIMIT = 100;

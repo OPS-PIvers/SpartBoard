@@ -166,5 +166,3 @@ export const WaveformScrubber: React.FC<WaveformScrubberProps> = ({
     </div>
   );
 };
-
-export default WaveformScrubber;

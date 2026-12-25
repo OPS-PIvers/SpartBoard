@@ -60,6 +60,10 @@ import type {
   SubstituteShareDriveGrant,
   SubstituteShareRoster,
 } from '@/types';
+import {
+  ROSTER_SUPPORTS_KEY_ID,
+  type SubShareRosterSupportsDoc,
+} from '@/utils/subShareRosterSupports';
 
 const SHARED_COLLECTIONS_SUBPATH = 'shared_collections';
 const SHARED_COLLECTION_BOARDS_SUBPATH = 'boards';
@@ -198,6 +202,7 @@ type SubstituteShareInput = ShareCollectionInput &
     driveGrants?: SubstituteShareDriveGrant[];
     onBundle?: (bundle: SubShareBundle) => void;
     names?: SubShareNamesServices;
+    rosterSupports?: SubShareRosterSupportsDoc | null;
   };
 
 async function commitContentBatches({
@@ -207,6 +212,7 @@ async function commitContentBatches({
   previousIds,
   previousKeyIds,
   failedIds,
+  rosterSupports,
 }: {
   shareId: string;
   items: SubShareBundleItem[];
@@ -214,10 +220,12 @@ async function commitContentBatches({
   previousIds?: string[];
   previousKeyIds?: string[];
   failedIds?: string[];
+  rosterSupports?: SubShareRosterSupportsDoc | null;
 }): Promise<void> {
   const failed = failedIds ?? [];
   const keep = new Set([...items.map((i) => i.id), ...failed]);
   const keepKeys = new Set([...(keys ?? []).map((i) => i.id), ...failed]);
+  if (rosterSupports !== null) keepKeys.add(ROSTER_SUPPORTS_KEY_ID);
   const stale = (previousIds ?? []).filter((id) => !keep.has(id));
   const staleKeys = (previousKeyIds ?? []).filter((id) => !keepKeys.has(id));
   const writes: SizedWrite[] = [];
@@ -237,6 +245,13 @@ async function commitContentBatches({
     writes.push({
       bytes: jsonByteSize(item.doc),
       apply: (batch) => batch.set(keyRef(item.id), item.doc),
+    });
+  }
+  if (rosterSupports) {
+    writes.push({
+      bytes: jsonByteSize(rosterSupports),
+      apply: (batch) =>
+        batch.set(keyRef(ROSTER_SUPPORTS_KEY_ID), rosterSupports),
     });
   }
   for (const id of stale) {
@@ -600,6 +615,7 @@ export const useSharedCollection = () => {
         shareId,
         items: bundle.items,
         keys: bundle.keys,
+        rosterSupports: input.rosterSupports ?? null,
       });
       input.onBundle?.(bundle);
 
@@ -620,6 +636,7 @@ export const useSharedCollection = () => {
         subEmails?: string[];
         driveGrants?: SubstituteShareDriveGrant[];
         sharedRosters?: SubstituteShareRoster[];
+        rosterSupports?: SubShareRosterSupportsDoc | null;
         onBundle?: (bundle: SubShareBundle) => void;
         names?: SubShareNamesServices;
         onMiniAppsTooLarge?: () => void;
@@ -730,6 +747,7 @@ export const useSharedCollection = () => {
         failedIds: bundle.failures.map((f) =>
           subShareContentId(f.kind, f.itemId)
         ),
+        rosterSupports: input.rosterSupports,
       });
       input.onBundle?.(bundle);
 

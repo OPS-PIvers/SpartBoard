@@ -250,12 +250,8 @@ export {
   rescoreReveals,
   selectQuestionTranslations,
   verdictsPatch,
-  withholdsPublishedResults,
 } from './quizAssignments/publishGrading';
-export {
-  countPendingPaperTranscripts,
-  hasPaperWrittenAnswer,
-} from './quizAssignments/sessionPatch';
+export { countPendingPaperTranscripts } from './quizAssignments/sessionPatch';
 import type {
   SharedAssignmentImportMode,
   UseQuizAssignmentsResult,
@@ -263,16 +259,10 @@ import type {
 
 export type {
   AssignmentQuizRef,
-  CreateAssignmentOptions,
   QuizAssignmentSettingsPatch,
   SharedAssignmentImportMode,
   UseQuizAssignmentsResult,
 } from './quizAssignments/types';
-export type {
-  PublishGrade,
-  QuizTranslationsByLocale,
-  ResponseGradingContext,
-} from './quizAssignments/publishGrading';
 import { librarySharePath } from '@/utils/shareRoutes';
 
 const SHARED_ASSIGNMENTS_COLLECTION = 'shared_assignments';

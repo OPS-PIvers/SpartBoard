@@ -10,7 +10,6 @@ import type {
   FlashcardSpeakSettings,
   FlashcardsSpeakAdminConfig,
   SpeakDialect,
-  SpeakGroupSetting,
   SpeakLanguage,
   SpeakPreset,
 } from '@/types';
@@ -74,19 +73,6 @@ export function applySpeakPreset(
   if (preset === 'custom') return { ...settings, preset };
   return { ...settings, preset, ...speakPresetSettings(language, preset) };
 }
-
-export const setSpeakGroup = (
-  settings: FlashcardSpeakSettings,
-  groupId: string,
-  value: SpeakGroupSetting
-): FlashcardSpeakSettings =>
-  settings.groups[groupId] === value
-    ? settings
-    : {
-        ...settings,
-        preset: 'custom',
-        groups: { ...settings.groups, [groupId]: value },
-      };
 
 export const setSpeakStrict = (
   settings: FlashcardSpeakSettings,

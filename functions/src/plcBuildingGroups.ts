@@ -21,8 +21,6 @@ if (!admin.apps.length) {
 type Firestore = admin.firestore.Firestore;
 type Data = Record<string, unknown>;
 
-export type PlcAddedBy = 'admin' | 'autoRoster' | 'invite';
-
 export interface AccountInfo {
   uid: string;
   email: string;
