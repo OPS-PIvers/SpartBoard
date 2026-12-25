@@ -79,7 +79,7 @@ describe('CalendarConfigurationModal number fields', () => {
         },
       }),
     });
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
     await waitFor(() =>
       expect(document.querySelector('#cal-font-b1')).not.toBeNull()
     );
