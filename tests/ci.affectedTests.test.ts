@@ -82,6 +82,14 @@ describe('affectedTests', () => {
     expect(() => broken('utils/deleted.ts')).toThrow(/can't resolve/);
   });
 
+  it('runs everything on the full split rather than hand Vitest an empty list', () => {
+    const untested = repo({
+      'utils/a.ts': 'export const a = 1;',
+      'utils/b.test.ts': "import { b } from 'vitest';",
+    });
+    expect(untested('utils/a.ts')).toBeNull();
+  });
+
   it('counts vi.importActual as an import and import type as none', () => {
     expect(
       runtimeSpecifiers(

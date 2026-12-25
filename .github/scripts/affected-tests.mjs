@@ -114,7 +114,8 @@ export function affectedTests(changed, repoRoot, tracked) {
     reached.add(path);
     queue.push(...(importers.get(path) ?? []));
   }
-  return tests.filter((path) => reached.has(path));
+  const picked = tests.filter((path) => reached.has(path));
+  return picked.length > 0 ? picked : null;
 }
 
 /** @param {string[] | null} tests */
