@@ -136,7 +136,7 @@ export const CatalystConfigurationModal: React.FC<
   }, [iconSearch, lucideIconNames]);
 
   const showMessage = useCallback(
-    (type: 'success' | 'error', text: string) => {
+    (type: 'success' | 'error' | 'info', text: string) => {
       addToast(text, type);
     },
     [addToast]
@@ -1019,7 +1019,10 @@ export const CatalystConfigurationModal: React.FC<
               onSave({
                 config: globalConfig as unknown as Record<string, unknown>,
               });
-              showMessage('success', 'Defaults saved');
+              showMessage(
+                'info',
+                'Not saved yet. Select Save on the Catalyst row.'
+              );
             }}
             className="flex items-center gap-2 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-colors"
           >

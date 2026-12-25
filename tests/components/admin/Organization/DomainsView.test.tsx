@@ -1,7 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { DomainsView } from '@/components/admin/Organization/views/DomainsView';
 import type { DomainRecord } from '@/components/admin/Organization/types';
+
+const submitButton = () =>
+  within(screen.getByRole('dialog')).getByRole('button', {
+    name: /add domain/i,
+  });
 
 describe('DomainsView — Add sign-in domain', () => {
   it('lowercases the domain before handing it to onAdd', () => {
@@ -13,7 +18,7 @@ describe('DomainsView — Add sign-in domain', () => {
     const input = screen.getByPlaceholderText('orono.k12.mn.us');
     fireEvent.change(input, { target: { value: 'Orono.K12.MN.US' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /send verification/i }));
+    fireEvent.click(submitButton());
 
     expect(onAdd).toHaveBeenCalledTimes(1);
     const record = onAdd.mock.calls[0][0] as Partial<DomainRecord>;
@@ -33,7 +38,7 @@ describe('DomainsView — Add sign-in domain', () => {
         target: { value: typed },
       });
 
-      const submit = screen.getByRole('button', { name: /send verification/i });
+      const submit = submitButton();
       expect(submit).toBeDisabled();
       expect(screen.getByText(/use a full domain with a dot/i)).toBeTruthy();
 
@@ -49,9 +54,7 @@ describe('DomainsView — Add sign-in domain', () => {
 
     expect(screen.queryByText(/use a full domain with a dot/i)).toBeNull();
     expect(screen.getByText(/example: orono\.k12\.mn\.us/i)).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: /send verification/i })
-    ).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
   });
 
   it('accepts a domain the rule allows, with or without the @ typed', () => {
@@ -64,7 +67,7 @@ describe('DomainsView — Add sign-in domain', () => {
     });
 
     expect(screen.queryByText(/use a full domain with a dot/i)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /send verification/i }));
+    fireEvent.click(submitButton());
 
     const record = onAdd.mock.calls[0][0] as Partial<DomainRecord>;
     expect(record.domain).toBe('@orono.k12.mn.us');
