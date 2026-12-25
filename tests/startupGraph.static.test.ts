@@ -110,6 +110,16 @@ describe('code every student and staff page downloads first', () => {
     expect(chainTo(file)).toBeNull();
   });
 
+  it.each([
+    'components/quiz/QuizStudentApp.tsx',
+    'components/student/MyAssignmentsPage.tsx',
+    'components/student/StudentLoginPage.tsx',
+    'components/student/writing/WritingAssignmentPage.tsx',
+  ])('leaves out the student page %s, which loads by path', (file) => {
+    expect(existsSync(join(root, file))).toBe(true);
+    expect(chainTo(file)).toBeNull();
+  });
+
   it('leaves out the live tour registry (use config/tourAttrs)', () => {
     expect(chainTo('config/tourAnchors.ts')).toBeNull();
   });
