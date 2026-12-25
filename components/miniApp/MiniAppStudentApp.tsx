@@ -419,6 +419,7 @@ export const AppViewer: React.FC<{
   const active = view.kind === 'excluded' ? view.behind : view;
   const status: SubmissionStatus = active.kind === 'open' ? active.save : IDLE;
   const hasSubmitted = active.kind === 'open' ? active.submitted : true;
+  const doneFailed = active.kind === 'open' && !!active.doneFailed;
   const isViewOnly = session.mode === 'view-only';
   const submissionsEnabled = !isViewOnly && session.submissionsEnabled === true;
   const isV2 =
@@ -759,24 +760,28 @@ export const AppViewer: React.FC<{
   }, [paused, submitV2]);
 
   const markDone = useCallback(async () => {
-    if (hasSubmitted || paused || savingRef.current) return;
+    if ((hasSubmitted && !doneFailed) || paused || savingRef.current) return;
     const currentUser = auth.currentUser;
     if (!currentUser) {
       console.warn('[MiniAppStudentApp] No auth user; skipping mark-done.');
       return;
     }
     savingRef.current = true;
-    dispatch({ type: 'saveStarted' });
+    dispatch({ type: 'doneStarted' });
     try {
       if (isV2) {
         await submitMiniAppResult(session.id, 'done', null);
       } else {
         await writeDoneMarker(session, currentUser);
       }
-      dispatch({ type: 'saveSucceeded', at: Date.now() });
+      dispatch({ type: 'doneSucceeded', at: Date.now() });
     } catch (err) {
       console.error('[MiniAppStudentApp] Mark-done write failed:', err);
-      dispatch({ type: 'saveCleared' });
+      dispatch(
+        submitErrorCode(err) === 'attempts-exhausted'
+          ? { type: 'attemptsExhausted' }
+          : { type: 'doneFailed' }
+      );
     } finally {
       savingRef.current = false;
     }
@@ -787,7 +792,7 @@ export const AppViewer: React.FC<{
         ? submitV2(queued.payload, { kind: 'legacy' })
         : submit(queued.payload));
     }
-  }, [session, hasSubmitted, paused, isV2, submit, submitV2]);
+  }, [session, hasSubmitted, doneFailed, paused, isV2, submit, submitV2]);
 
   const handleMessage = useCallback(
     (event: MessageEvent) => {
@@ -880,6 +885,8 @@ export const AppViewer: React.FC<{
       )}
       <SubmissionStatusOverlay
         status={status}
+        doneFailed={doneFailed}
+        onRetryDone={() => void markDone()}
         onRetry={(payload) =>
           status.kind === 'error' && status.request
             ? void submitV2(payload, { kind: status.request.kind })
@@ -928,9 +935,13 @@ export const AppViewer: React.FC<{
 
 const SubmissionStatusOverlay: React.FC<{
   status: SubmissionStatus;
+  doneFailed: boolean;
   onRetry: (payload: unknown) => void;
-}> = ({ status, onRetry }) => {
-  if (status.kind === 'idle') return null;
+  onRetryDone: () => void;
+}> = ({ status, doneFailed, onRetry, onRetryDone }) => {
+  const showDoneFailure =
+    doneFailed && (status.kind === 'idle' || status.kind === 'saved');
+  if (status.kind === 'idle' && !showDoneFailure) return null;
 
   const base =
     'fixed bottom-4 left-1/2 -translate-x-1/2 z-20 rounded-xl px-4 py-3 shadow-lg flex items-center gap-2 text-sm font-medium';
@@ -947,7 +958,7 @@ const SubmissionStatusOverlay: React.FC<{
     );
   }
 
-  if (status.kind === 'saved') {
+  if (status.kind === 'saved' && !showDoneFailure) {
     return (
       <div
         className={`${base} bg-emerald-700 text-white`}
@@ -967,9 +978,15 @@ const SubmissionStatusOverlay: React.FC<{
       aria-live="assertive"
     >
       <AlertCircle className="w-4 h-4" />
-      <span>Couldn&apos;t save your answer.</span>
+      <span>
+        {status.kind === 'error'
+          ? "Couldn't save your answer."
+          : 'Your work could not be submitted.'}
+      </span>
       <button
-        onClick={() => onRetry(status.payload)}
+        onClick={() =>
+          status.kind === 'error' ? onRetry(status.payload) : onRetryDone()
+        }
         className="inline-flex items-center gap-1 rounded-lg bg-white/20 hover:bg-white/30 px-2 py-1 text-xs font-bold"
       >
         <RefreshCw className="w-3 h-3" />
