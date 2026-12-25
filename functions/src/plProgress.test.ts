@@ -526,6 +526,26 @@ describe('a module with a minimum time', () => {
     });
   });
 
+  it('drops the hold on open when the author adds a Part', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    await recordPart(db, who, 'm1', 'read', '');
+    await recordPart(db, who, 'm1', 'quiz', '');
+    expect(docs[progressPath].completesAt).toBeDefined();
+    const parts = docs['pl_modules/m1'].parts as unknown[];
+    docs['pl_modules/m1'].parts = [
+      ...parts,
+      { id: 'think', kind: 'reflection', requirement: { kind: 'submit' } },
+    ];
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      state: 'in-progress',
+    });
+    expect(docs[progressPath].completesAt).toBeUndefined();
+    expect(docs[progressPath].state).toBe('in-progress');
+    expect(records(docs)).toEqual([]);
+  });
+
   it('measures from the first Part when the module was never opened', async () => {
     const { db, docs } = setup();
     await recordPart(db, who, 'm1', 'read', '');
