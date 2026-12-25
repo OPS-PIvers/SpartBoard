@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { detectWidgetType } from './smartPaste';
 import { EmbedConfig, ChecklistConfig, StickerConfig } from '@/types';

@@ -1,20 +1,17 @@
 import { defineConfig, mergeConfig, configDefaults } from 'vitest/config';
 import viteConfig from './vite.config';
+import { domTestFiles } from './scripts/domTestFiles.ts';
 
 process.env.TZ = 'UTC';
+
+const domTests = domTestFiles(import.meta.dirname);
 
 export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
       globals: true,
-      environment: 'jsdom',
       pool: 'threads',
-      setupFiles: [
-        './tests/setTz.ts',
-        './tests/setup.ts',
-        './tests/setup-axe.ts',
-      ],
       exclude: [
         ...configDefaults.exclude,
         'tests/e2e/**',
@@ -25,6 +22,32 @@ export default mergeConfig(
         'functions/**',
         '.claude/worktrees/**',
         '.pnpm-store/**',
+      ],
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'node',
+            environment: 'node',
+            setupFiles: ['./tests/setTz.ts', './tests/setup.ts'],
+            include: ['**/*.test.ts'],
+            exclude: domTests,
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'dom',
+            environment: 'jsdom',
+            setupFiles: [
+              './tests/setTz.ts',
+              './tests/setup.ts',
+              './tests/setup-dom.ts',
+              './tests/setup-axe.ts',
+            ],
+            include: ['**/*.{test,spec}.{tsx,js,jsx,mjs}', ...domTests],
+          },
+        },
       ],
       coverage: {
         exclude: ['locales/**'],
