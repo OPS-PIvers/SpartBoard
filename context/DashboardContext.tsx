@@ -850,6 +850,17 @@ async function readPiiSupplement(
     : {};
 }
 
+const readStoredJson = <T,>(key: string, failure: string): T | null => {
+  const saved = localStorage.getItem(key);
+  if (!saved) return null;
+  try {
+    return JSON.parse(saved) as T;
+  } catch (e) {
+    console.error(failure, e);
+    return null;
+  }
+};
+
 export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -1132,57 +1143,45 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     (WidgetType | InternalToolType)[]
   >(() => {
     if (!dockCacheMatchesUser) return [];
-    const saved = localStorage.getItem('classroom_visible_tools');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as (WidgetType | InternalToolType)[];
-      } catch (e) {
-        console.error('Failed to parse saved tools', e);
-      }
-    }
-    return [];
+    return (
+      readStoredJson<(WidgetType | InternalToolType)[]>(
+        'classroom_visible_tools',
+        'Failed to parse saved tools'
+      ) ?? []
+    );
   });
 
   const [libraryOrder, setLibraryOrder] = useState<
     (WidgetType | InternalToolType)[]
   >(() => {
     if (!dockCacheMatchesUser) return TOOLS.map((t) => t.type);
-    const saved = localStorage.getItem('spartboard_library_order');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as (WidgetType | InternalToolType)[];
-      } catch (e) {
-        console.error('Failed to parse library order', e);
-      }
-    }
-    return TOOLS.map((t) => t.type);
+    return (
+      readStoredJson<(WidgetType | InternalToolType)[]>(
+        'spartboard_library_order',
+        'Failed to parse library order'
+      ) ?? TOOLS.map((t) => t.type)
+    );
   });
 
   const [hiddenTools, setHiddenTools] = useState<
     (WidgetType | InternalToolType)[]
   >(() => {
     if (!dockCacheMatchesUser) return [];
-    const saved = localStorage.getItem('spartboard_hidden_tools');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as (WidgetType | InternalToolType)[];
-      } catch (e) {
-        console.error('Failed to parse hidden tools', e);
-      }
-    }
-    return [];
+    return (
+      readStoredJson<(WidgetType | InternalToolType)[]>(
+        'spartboard_hidden_tools',
+        'Failed to parse hidden tools'
+      ) ?? []
+    );
   });
 
   const [dockItems, setDockItems] = useState<DockItem[]>(() => {
     if (!dockCacheMatchesUser) return [];
-    const saved = localStorage.getItem('classroom_dock_items');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as DockItem[];
-      } catch (e) {
-        console.error('Failed to parse saved dock items', e);
-      }
-    }
+    const saved = readStoredJson<DockItem[]>(
+      'classroom_dock_items',
+      'Failed to parse saved dock items'
+    );
+    if (saved) return saved;
     const savedTools = localStorage.getItem('classroom_visible_tools');
     if (savedTools) {
       try {

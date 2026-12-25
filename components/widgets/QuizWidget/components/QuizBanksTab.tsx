@@ -1,3 +1,4 @@
+import { SORT_COMPARATORS } from './quizLibrarySort';
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -111,32 +112,6 @@ const INITIAL_SORT = { key: 'updated', dir: 'desc' as const };
 const GET_ID = (b: QuestionBankMetadata): string => b.id;
 const NO_DISTRICT_BANKS: BankSource[] = [];
 const BANK_NOUN = ['question bank', 'question banks'] as const;
-
-const SORT_COMPARATORS: Record<
-  string,
-  (
-    a: QuestionBankMetadata,
-    b: QuestionBankMetadata,
-    dir: 'asc' | 'desc'
-  ) => number
-> = {
-  manual: (a, b) => (a.order ?? 0) - (b.order ?? 0),
-  updated: (a, b, dir) => {
-    const av = a.updatedAt || a.createdAt;
-    const bv = b.updatedAt || b.createdAt;
-    return dir === 'asc' ? av - bv : bv - av;
-  },
-  created: (a, b, dir) =>
-    dir === 'asc' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt,
-  title: (a, b, dir) => {
-    const cmp = a.title.localeCompare(b.title);
-    return dir === 'asc' ? cmp : -cmp;
-  },
-  questions: (a, b, dir) =>
-    dir === 'asc'
-      ? a.questionCount - b.questionCount
-      : b.questionCount - a.questionCount,
-};
 
 const plural = (n: number, word: string): string =>
   `${n} ${word}${n === 1 ? '' : 's'}`;

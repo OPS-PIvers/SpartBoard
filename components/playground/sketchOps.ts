@@ -25,6 +25,7 @@ import {
   frameRects,
   piecesFingerprint,
   unpackBase,
+  borderPx,
 } from '@/utils/sketchChanges';
 import {
   LARGE_SIZE,
@@ -1110,25 +1111,6 @@ export function absoluteRect(s: Sketch, id: string): Rect | null {
     x: parent.x + b.left + local.x,
     y: parent.y + b.top + local.y,
   };
-}
-
-export function borderPx(cls: string | undefined): {
-  left: number;
-  top: number;
-} {
-  if (!cls) return { left: 0, top: 0 };
-  let left = 0;
-  let top = 0;
-  let widthOnly = true;
-  for (const c of cls.split(' ')) {
-    const m = c.match(/^border(?:-([xytrbl]))?(?:-(\d+)|-\[([\d.]+)px\])?$/);
-    if (!m) continue;
-    widthOnly = false;
-    const w = m[2] ? Number(m[2]) : m[3] ? Number(m[3]) : 1;
-    if (!m[1] || m[1] === 'x' || m[1] === 'l') left = w;
-    if (!m[1] || m[1] === 'y' || m[1] === 't') top = w;
-  }
-  return widthOnly ? { left: 1, top: 1 } : { left, top };
 }
 
 export function layoutRect(s: Sketch, p: SketchPiece): Rect {

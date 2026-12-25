@@ -419,6 +419,17 @@ const waitToRetry = (attempt: number) =>
     window.addEventListener('online', done);
   });
 
+const withoutLinkFields = ({
+  id: _id,
+  linkedShareId: _ls,
+  linkedShareRole: _lsr,
+  linkedShareHostName: _lsh,
+  linkedShareHostUid: _lshu,
+  linkedShareHostDashboardId: _lshd,
+  linkedShareEnded: _lse,
+  ...data
+}: Dashboard) => data;
+
 export const useFirestore = (
   userId: string | null,
   legacyPickFallback = true
@@ -748,16 +759,9 @@ export const useFirestore = (
       }
 
       const shareRef = collection(db, 'shared_boards');
-      const {
-        id: _id,
-        linkedShareId: _ls,
-        linkedShareRole: _lsr,
-        linkedShareHostName: _lsh,
-        linkedShareHostUid: _lshu,
-        linkedShareHostDashboardId: _lshd,
-        linkedShareEnded: _lse,
-        ...data
-      } = await hydrateBoardMiniApps(dashboard, userId ?? undefined);
+      const data = withoutLinkFields(
+        await hydrateBoardMiniApps(dashboard, userId ?? undefined)
+      );
 
       const payload = {
         ...data,
@@ -868,19 +872,12 @@ export const useFirestore = (
       }
 
       const shareRef = collection(db, 'shared_boards');
-      const {
-        id: _id,
-        linkedShareId: _ls,
-        linkedShareRole: _lsr,
-        linkedShareHostName: _lsh,
-        linkedShareHostUid: _lshu,
-        linkedShareHostDashboardId: _lshd,
-        linkedShareEnded: _lse,
-        ...data
-      } = await hydrateBoardMiniApps(
-        dashboard,
-        userId ?? undefined,
-        MAX_HYDRATED_BOARD_BYTES / 2
+      const data = withoutLinkFields(
+        await hydrateBoardMiniApps(
+          dashboard,
+          userId ?? undefined,
+          MAX_HYDRATED_BOARD_BYTES / 2
+        )
       );
 
       const initialState = JSON.parse(
@@ -933,17 +930,7 @@ export const useFirestore = (
           : dashboard;
       if (isAuthBypass) {
         const written = withServer(mockSharedStore.get(shareId));
-        const {
-          id: _id,
-          linkedShareId: _ls,
-          linkedShareRole: _lsr,
-          linkedShareHostName: _lsh,
-          linkedShareHostUid: _lshu,
-          linkedShareHostDashboardId: _lshd,
-          linkedShareEnded: _lse,
-          triggerClaims: _tc,
-          ...patch
-        } = written;
+        const { triggerClaims: _tc, ...patch } = withoutLinkFields(written);
         mockSharedStore.update(shareId, {
           ...patch,
           ...shareConnectionFields(patch),
@@ -965,17 +952,7 @@ export const useFirestore = (
           raw.linkedShareRole === 'owner'
             ? cacheFilled
             : fillBoardMiniAppsFromWidgets(cacheFilled, serverWidgets);
-        const {
-          id: _id,
-          linkedShareId: _ls,
-          linkedShareRole: _lsr,
-          linkedShareHostName: _lsh,
-          linkedShareHostUid: _lshu,
-          linkedShareHostDashboardId: _lshd,
-          linkedShareEnded: _lse,
-          triggerClaims: _tc,
-          ...patch
-        } = board;
+        const { triggerClaims: _tc, ...patch } = withoutLinkFields(board);
         return {
           ...patch,
           ...shareConnectionFields(board),
