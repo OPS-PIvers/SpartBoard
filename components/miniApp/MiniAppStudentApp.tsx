@@ -1018,7 +1018,7 @@ const SubmissionStatusOverlay: React.FC<{
       <span>
         {status.kind === 'error'
           ? "Couldn't save your answer."
-          : "Couldn't mark you done."}
+          : 'Your work could not be submitted.'}
       </span>
       <button
         onClick={() =>

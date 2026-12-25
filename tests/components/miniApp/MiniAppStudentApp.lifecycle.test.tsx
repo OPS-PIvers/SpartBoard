@@ -339,7 +339,7 @@ describe('saves', () => {
     });
     await settle();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      "Couldn't mark you done."
+      'Your work could not be submitted.'
     );
     expect(
       screen.getByLabelText('Mark this assignment as done')
@@ -368,7 +368,7 @@ describe('saves', () => {
     await waitFor(() => expect(h.setDoc).toHaveBeenCalledTimes(2));
     await settle();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      "Couldn't mark you done."
+      'Your work could not be submitted.'
     );
     expect(screen.queryByText('Saved')).toBeNull();
     act(() => {
