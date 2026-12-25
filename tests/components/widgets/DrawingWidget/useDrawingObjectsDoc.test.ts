@@ -231,7 +231,7 @@ describe('useDrawingObjectsDoc', () => {
     ]);
   });
 
-  it('updateObject calls setDoc with merge:true', async () => {
+  it('updateObject replaces the object so a removed field goes away', async () => {
     const { result } = renderHook(() =>
       useDrawingObjectsDoc({
         dashboardId: 'd1',
@@ -248,7 +248,8 @@ describe('useDrawingObjectsDoc', () => {
       await result.current.updateObject(pathObj({ id: 'x', color: '#fff' }));
     });
     const lastCall = setDocMock.mock.calls.at(-1);
-    expect(lastCall?.[2]).toEqual({ merge: true });
+    expect(lastCall?.[1]).toEqual(pathObj({ id: 'x', color: '#fff' }));
+    expect(lastCall?.[2]).toBeUndefined();
   });
 
   it('removeObject calls deleteDoc on the right path', async () => {

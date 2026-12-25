@@ -223,7 +223,10 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
         rubricSnapshotKey(qb.rubricSnapshot) ||
       rubricSnapshotKey(qa.modifiedRubricSnapshot) !==
         rubricSnapshotKey(qb.modifiedRubricSnapshot) ||
-      level2Key(qa.modifiedLevel2) !== level2Key(qb.modifiedLevel2)
+      level2Key(qa.modifiedLevel2) !== level2Key(qb.modifiedLevel2) ||
+      (qa.modifiedRubricId ?? '') !== (qb.modifiedRubricId ?? '') ||
+      (qa.extraPickScoring === true) !== (qb.extraPickScoring === true) ||
+      JSON.stringify(qa.calc ?? null) !== JSON.stringify(qb.calc ?? null)
     ) {
       return false;
     }
@@ -259,6 +262,7 @@ const bankSlotsEqual = (a: QuizBankSlot[], b: QuizBankSlot[]): boolean => {
       sa.bankId !== sb.bankId ||
       (sa.syncGroupId ?? '') !== (sb.syncGroupId ?? '') ||
       sa.mode !== sb.mode ||
+      (sa.dealing ?? 'random') !== (sb.dealing ?? 'random') ||
       (sa.count ?? 0) !== (sb.count ?? 0) ||
       (sa.points ?? 1) !== (sb.points ?? 1) ||
       (sa.targetFilter ?? []).join('|') !== (sb.targetFilter ?? []).join('|') ||
@@ -434,6 +438,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
       order,
       sections,
       bankTargetsDirty,
+      translations.byLocale,
       translations.hasUnsavedChanges,
     ],
     [
@@ -445,6 +450,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
       order,
       sections,
       bankTargetsDirty,
+      translations.byLocale,
       translations.hasUnsavedChanges,
     ]
   );
@@ -458,7 +464,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
     setSaving(true);
     setError(null);
     try {
-      await translations.saveAll();
+      const heldBack = await translations.saveAll();
       const cleanQuestions = sanitizeStimulusPointers(
         questions.map(withoutBlankOptionKeys),
         stimuli
@@ -493,6 +499,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
       };
       promptAudioSaving(saved);
       await onSave(saved, isBank ? DEFAULT_QUIZ_BEHAVIOR : behavior);
+      if (heldBack) throw new Error(t(heldBack));
       if (!autosave) onClose();
     } finally {
       setSaving(false);
@@ -516,6 +523,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
     setSaving,
     setError,
     promptAudioSaving,
+    t,
   ]);
 
   const oversized = isBank && questions.length > QUESTION_BANK_SIZE_WARN;
