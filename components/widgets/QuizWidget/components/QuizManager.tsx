@@ -197,6 +197,7 @@ import {
   deriveAssignedStatus,
   quizAssignedInput,
 } from '@/utils/assignedStatus';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 
 interface QuizAssignOptions {
@@ -2625,24 +2626,32 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       folderViewMode={libraryView.state.viewMode}
     >
       {libraryLoading && (
-        <div
-          className="flex flex-col items-center justify-center h-full text-brand-blue-primary"
-          style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-          />
-          <span
-            className="font-medium"
+        <LibraryListLoading>
+          <div
+            className="flex flex-col items-center justify-center h-full text-brand-blue-primary"
             style={{
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+              gap: 'min(12px, 3cqmin)',
+              padding: 'min(40px, 10cqmin) 0',
             }}
           >
-            Loading quizzes…
-          </span>
-        </div>
+            <Spinner
+              size="ml"
+              style={{
+                width: 'min(32px, 8cqmin)',
+                height: 'min(32px, 8cqmin)',
+              }}
+            />
+            <span
+              className="font-medium"
+              style={{
+                fontSize:
+                  'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
+              Loading quizzes…
+            </span>
+          </div>
+        </LibraryListLoading>
       )}
       {managerTab === 'library' && !libraryLoading && (
         <LibraryTabContent

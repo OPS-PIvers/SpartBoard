@@ -2126,7 +2126,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Page layout',
     icon: LayoutDashboard,
     description:
-      'Teacher pages share one header and layout. Getting Started, My Teams, Web tours, Student Supports, Professional Learning, Gradebook, Analysis and Teams have it so far.',
+      'Teacher pages share one header and layout. Getting Started, My Teams, Web tours, Student Supports, Professional Learning, Gradebook, Analysis, Teams and Library have it.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

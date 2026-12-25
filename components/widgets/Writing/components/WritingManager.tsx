@@ -72,6 +72,7 @@ import { WritingAssignmentRow } from './WritingAssignmentRow';
 import { WritingAssignedTab } from './WritingAssignedTab';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
@@ -798,14 +799,16 @@ export const WritingManager: React.FC<
 };
 
 const LoadingRow: React.FC = () => (
-  <div
-    className="flex items-center justify-center text-brand-blue-primary"
-    style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
-  >
-    <Spinner
-      size="ml"
-      label="Loading"
-      style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-    />
-  </div>
+  <LibraryListLoading>
+    <div
+      className="flex items-center justify-center text-brand-blue-primary"
+      style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
+    >
+      <Spinner
+        size="ml"
+        label="Loading"
+        style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
+      />
+    </div>
+  </LibraryListLoading>
 );

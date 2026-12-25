@@ -335,7 +335,9 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
           }}
         >
           {pageTitle ? (
-            <h2 className="min-w-0 wrap-break-word text-lg font-bold text-slate-800">
+            <h2
+              className={`min-w-0 wrap-break-word font-bold ${pageChrome?.framed ? 'text-xl text-slate-900' : 'text-lg text-slate-800'}`}
+            >
               {pageTitle}
             </h2>
           ) : tabs.length > 0 ? (
