@@ -43,9 +43,8 @@ export const PathReport: React.FC<{
   path: Pick<LearningPath, 'id' | 'title' | 'nodes'>;
   modules: readonly LearningModule[];
   config: LearningConfig;
-  onClose: () => void;
   load?: (pathId: string) => Promise<Report>;
-}> = ({ path, modules, config, onClose, load = loadPathReport }) => {
+}> = ({ path, modules, config, load = loadPathReport }) => {
   const { report, error } = useReport(
     load,
     path.id,
@@ -90,7 +89,6 @@ export const PathReport: React.FC<{
 
   return (
     <ReportFrame
-      back={{ label: 'Paths', onClose }}
       title={title}
       loaded={report !== null}
       loadError={error}

@@ -34,17 +34,3 @@ export const deletePage = (
   const next = pages.filter((_, i) => i !== index);
   return { pages: next, removedObjects };
 };
-
-export const movePage = (
-  pages: readonly DrawingPage[],
-  from: number,
-  to: number
-): DrawingPage[] => {
-  if (from < 0 || from >= pages.length) return [...pages];
-  if (to < 0 || to >= pages.length) return [...pages];
-  if (from === to) return [...pages];
-  const next: DrawingPage[] = [...pages];
-  const [moved] = next.splice(from, 1);
-  next.splice(to, 0, moved);
-  return next;
-};

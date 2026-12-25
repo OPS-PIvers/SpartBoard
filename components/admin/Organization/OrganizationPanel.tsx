@@ -632,7 +632,6 @@ export const OrganizationPanel: React.FC = () => {
                 <OrgLogoTile
                   shortCode={activeOrg.shortCode}
                   seedColor={activeOrg.seedColor}
-                  size="md"
                 />
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-slate-900 break-words">
@@ -661,7 +660,6 @@ export const OrganizationPanel: React.FC = () => {
                   <OrgLogoTile
                     shortCode={activeOrg.shortCode}
                     seedColor={activeOrg.seedColor}
-                    size="md"
                   />
                   <div className="min-w-0">
                     <div className="text-sm font-bold text-slate-900 break-words">

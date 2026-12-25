@@ -10,6 +10,8 @@ import {
 } from './webmDuration';
 import { refundAiUsage } from './aiGeneration';
 import { isLiveCaller } from './authz';
+import { toMillis } from './utils/guards';
+import { canEditPlc } from './plcEditAccess';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -231,19 +233,6 @@ export function mergeParts(
   return { parts, durationMs: parts.reduce((s, p) => s + p.durationMs, 0) };
 }
 
-export function toMillis(value: unknown): number {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (
-    value !== null &&
-    typeof value === 'object' &&
-    typeof (value as { toMillis?: unknown }).toMillis === 'function'
-  ) {
-    const ms = (value as { toMillis: () => unknown }).toMillis();
-    return typeof ms === 'number' && Number.isFinite(ms) ? ms : 0;
-  }
-  return 0;
-}
-
 function num(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0
     ? value
@@ -311,16 +300,6 @@ export function parseRecordingRequest(data: unknown): {
     throw new HttpsError('invalid-argument', 'Missing recording.');
   }
   return { plcId: d.plcId, recordingId: d.recordingId };
-}
-
-export function canEditPlc(plc: Data | undefined, uid: string): boolean {
-  if (!plc) return false;
-  const memberUids = Array.isArray(plc.memberUids) ? plc.memberUids : [];
-  if (!memberUids.includes(uid)) return false;
-  const members = (plc.members ?? {}) as Record<string, Data>;
-  const entry = members[uid];
-  if (entry) return entry.role !== 'viewer' && entry.status !== 'removed';
-  return true;
 }
 
 export function isPlcMember(plc: Data | undefined, uid: string): boolean {

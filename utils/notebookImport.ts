@@ -13,9 +13,6 @@ export interface ImportedNotebook {
   summary: ImportSummary;
 }
 
-export const isNotebookImportFile = (name: string): boolean =>
-  /\.(olf|notebook|spartnb)$/i.test(name.trim());
-
 export const importNotebookFile = async (
   file: File
 ): Promise<ImportedNotebook> => {

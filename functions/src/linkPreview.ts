@@ -10,14 +10,13 @@ import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { decodeHtmlEntities } from './htmlEntities';
 import { safeErr } from './safeLog';
+import { createCallRateLimiter } from './utils/callRateLimiter';
 
 const MAX_REDIRECTS = 2;
 const MAX_RESPONSE_BYTES = 1_048_576;
 const FETCH_TIMEOUT_MS = 5_000;
 const RATE_LIMIT_MAX_CALLS = 30;
 const RATE_LIMIT_ANON_MAX_CALLS = 10;
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX_ENTRIES = 5_000;
 const GLOBAL_RATE_LIMIT_MAX_CALLS = 300;
 
 export interface LinkPreviewResult {
@@ -28,45 +27,7 @@ export interface LinkPreviewResult {
   videoId?: string;
 }
 
-const callCounts = new Map<string, number[]>();
-let globalCallTimes: number[] = [];
-
-function isRateLimited(
-  uid: string,
-  now: number,
-  isAnonymous: boolean
-): boolean {
-  globalCallTimes = globalCallTimes.filter(
-    (t) => now - t < RATE_LIMIT_WINDOW_MS
-  );
-  if (globalCallTimes.length >= GLOBAL_RATE_LIMIT_MAX_CALLS) {
-    return true;
-  }
-
-  const calls = (callCounts.get(uid) ?? []).filter(
-    (t) => now - t < RATE_LIMIT_WINDOW_MS
-  );
-  callCounts.set(uid, calls);
-  for (const [key, times] of callCounts) {
-    if (key !== uid && times.every((t) => now - t >= RATE_LIMIT_WINDOW_MS)) {
-      callCounts.delete(key);
-    }
-  }
-  while (callCounts.size > RATE_LIMIT_MAX_ENTRIES) {
-    const oldestKey = callCounts.keys().next().value;
-    if (oldestKey === undefined) break;
-    callCounts.delete(oldestKey);
-  }
-  const maxCalls = isAnonymous
-    ? RATE_LIMIT_ANON_MAX_CALLS
-    : RATE_LIMIT_MAX_CALLS;
-  if (calls.length >= maxCalls) {
-    return true;
-  }
-  globalCallTimes.push(now);
-  calls.push(now);
-  return false;
-}
+const isRateLimited = createCallRateLimiter(GLOBAL_RATE_LIMIT_MAX_CALLS);
 
 function youtubeVideoId(parsedUrl: URL): string | null {
   const host = parsedUrl.hostname.toLowerCase().replace(/^www\./, '');
@@ -181,7 +142,13 @@ export const fetchLinkPreview = onCall(
     }
     const isAnonymous =
       request.auth.token?.firebase?.sign_in_provider === 'anonymous';
-    if (isRateLimited(request.auth.uid, Date.now(), isAnonymous)) {
+    if (
+      isRateLimited(
+        request.auth.uid,
+        Date.now(),
+        isAnonymous ? RATE_LIMIT_ANON_MAX_CALLS : RATE_LIMIT_MAX_CALLS
+      )
+    ) {
       throw new HttpsError(
         'resource-exhausted',
         'Too many link preview requests. Try again in a few minutes.'

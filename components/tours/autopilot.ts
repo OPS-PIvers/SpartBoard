@@ -6,6 +6,7 @@ import {
   stepDurationMs,
   type StepDurationInput,
 } from '@/components/widgets/GuidedLearning/utils/motion';
+import { optionValueOf } from '@/components/tours/resolveTourAnchor';
 
 export const AUTO_LEAD_MIN_MS = 800;
 const AUTO_GLIDE_BUDGET_MS = 1500;
@@ -126,11 +127,6 @@ const selectIn = (el: HTMLElement) => {
   return s instanceof HTMLSelectElement ? s : null;
 };
 
-const optionValue = (option: Element): string =>
-  option.getAttribute('data-value') ??
-  option.getAttribute('value') ??
-  (option.textContent ?? '').trim();
-
 const setNativeValue = (
   el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   value: string
@@ -206,7 +202,7 @@ async function chooseOption(
   signal: AbortSignal
 ): Promise<boolean> {
   const matches = (o: Element) =>
-    optionValue(o) === value || (o.textContent ?? '').trim() === value;
+    optionValueOf(o) === value || (o.textContent ?? '').trim() === value;
   if (el.matches('[role="option"]')) {
     dispatchAutoClick(el);
     return true;

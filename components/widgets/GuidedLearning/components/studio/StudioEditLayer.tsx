@@ -50,6 +50,7 @@ import { useDeviceFrame } from './deviceFrameContext';
 import { CalloutToolbar } from './CalloutToolbar';
 import { isDoubleTap, type Tap } from './touchGestures';
 import { tourAttr } from '@/config/tourAnchors';
+import { coarsePointer } from '@/utils/coarsePointer';
 
 export type DrawShape = GuidedLearningRegion['shape'];
 
@@ -1152,11 +1153,6 @@ const clampPct = (p: PctPoint): PctPoint => ({
   xPct: Math.min(Math.max(p.xPct, 0), 100),
   yPct: Math.min(Math.max(p.yPct, 0), 100),
 });
-
-const coarsePointer = () =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(pointer: coarse)').matches;
 
 const dist = (a: Client, b: Client) => Math.hypot(a.x - b.x, a.y - b.y);
 

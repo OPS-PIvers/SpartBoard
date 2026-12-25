@@ -17,8 +17,6 @@ const INITIAL: AdminSwitchState = {
 
 export interface AdminSwitchStore {
   useWatched: () => AdminSwitchState;
-  useObserved: () => AdminSwitchState;
-  isWatched: () => boolean;
 }
 
 export function createAdminSwitchStore(
@@ -79,8 +77,5 @@ export function createAdminSwitchStore(
   return {
     useWatched: () =>
       useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot),
-    useObserved: () =>
-      useSyncExternalStore(observe, getSnapshot, getServerSnapshot),
-    isWatched: () => started,
   };
 }

@@ -142,44 +142,8 @@ export class GoogleDriveService {
     return this.session.findFolder(folderName, parentId);
   }
 
-  async createSpreadsheet(name: string, folderId?: string): Promise<DriveFile> {
-    const metadata: { name: string; mimeType: string; parents?: string[] } = {
-      name,
-      mimeType: 'application/vnd.google-apps.spreadsheet',
-    };
-    if (folderId) {
-      metadata.parents = [folderId];
-    }
-
-    const response = await this.fetchWithRetry(`${DRIVE_API_URL}/files`, {
-      method: 'POST',
-      headers: this.headers,
-      body: JSON.stringify(metadata),
-    });
-
-    if (!response.ok) {
-      const errorBody = await response.text();
-      console.error(
-        '[GoogleDriveService.createSpreadsheet] Drive API error',
-        errorBody
-      );
-      throw new Error(`Failed to create spreadsheet: ${response.statusText}`);
-    }
-
-    const data = (await response.json()) as DriveFileCreateResponse;
-    return {
-      id: data.id,
-      name: data.name,
-      mimeType: 'application/vnd.google-apps.spreadsheet',
-    };
-  }
-
   getOrCreateFolder(folderName: string, parentId?: string): Promise<string> {
     return this.session.getOrCreateFolder(folderName, parentId);
-  }
-
-  async getAppFolder(): Promise<string> {
-    return this.getOrCreateFolder(DRIVE_APP_FOLDER);
   }
 
   async hasExistingAppFolder(): Promise<boolean> {
@@ -249,16 +213,9 @@ export class GoogleDriveService {
     if (dashboard.driveFileId) {
       try {
         await this.keepBackupPrivate(dashboard.driveFileId);
-        const uploadResponse = await this.fetchWithRetry(
-          `${UPLOAD_API_URL}/files/${dashboard.driveFileId}?uploadType=media`,
-          {
-            method: 'PATCH',
-            headers: {
-              ...this.headers,
-              'Content-Type': 'application/json',
-            },
-            body: fileContent,
-          }
+        const uploadResponse = await this.putJsonContent(
+          dashboard.driveFileId,
+          fileContent
         );
 
         if (uploadResponse.ok) {
@@ -292,17 +249,7 @@ export class GoogleDriveService {
         body: JSON.stringify({ name: fileName }),
       });
 
-      const uploadResponse = await this.fetchWithRetry(
-        `${UPLOAD_API_URL}/files/${fileId}?uploadType=media`,
-        {
-          method: 'PATCH',
-          headers: {
-            ...this.headers,
-            'Content-Type': 'application/json',
-          },
-          body: fileContent,
-        }
-      );
+      const uploadResponse = await this.putJsonContent(fileId, fileContent);
 
       if (!uploadResponse.ok) {
         const errorBody = await uploadResponse.text();
@@ -327,17 +274,7 @@ export class GoogleDriveService {
       }
       const file = (await createResponse.json()) as DriveFileCreateResponse;
 
-      const uploadResponse = await this.fetchWithRetry(
-        `${UPLOAD_API_URL}/files/${file.id}?uploadType=media`,
-        {
-          method: 'PATCH',
-          headers: {
-            ...this.headers,
-            'Content-Type': 'application/json',
-          },
-          body: fileContent,
-        }
-      );
+      const uploadResponse = await this.putJsonContent(file.id, fileContent);
 
       if (!uploadResponse.ok) {
         const errorBody = await uploadResponse.text();
@@ -346,6 +283,17 @@ export class GoogleDriveService {
       }
       return file.id;
     }
+  }
+
+  private putJsonContent(fileId: string, content: string): Promise<Response> {
+    return this.fetchWithRetry(
+      `${UPLOAD_API_URL}/files/${fileId}?uploadType=media`,
+      {
+        method: 'PATCH',
+        headers: { ...this.headers, 'Content-Type': 'application/json' },
+        body: content,
+      }
+    );
   }
 
   async createGoogleDocFromHtml(
@@ -888,10 +836,6 @@ export class GoogleDriveService {
       })[];
     };
     return data.files ?? [];
-  }
-
-  async getBackgroundImages(): Promise<DriveFile[]> {
-    return this.listFiles("mimeType contains 'image/' and trashed = false");
   }
 
   async addEditorPermission(

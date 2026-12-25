@@ -1273,7 +1273,6 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
     <div className="w-full md:w-56 md:shrink-0 flex flex-col gap-3">
       {rail}
       <FolderSidebar
-        widget="quiz"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}

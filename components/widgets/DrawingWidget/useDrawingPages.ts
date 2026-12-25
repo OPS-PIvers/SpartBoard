@@ -1,11 +1,6 @@
 import { useCallback } from 'react';
 import { DrawingConfig, DrawingPage } from '@/types';
-import {
-  clampPageIndex,
-  deletePage,
-  insertBlankPage,
-  movePage,
-} from './pageHelpers';
+import { clampPageIndex, deletePage, insertBlankPage } from './pageHelpers';
 
 interface UseDrawingPagesOptions {
   config: DrawingConfig & { pages: DrawingPage[]; currentPage: number };
@@ -19,8 +14,6 @@ interface UseDrawingPagesResult {
   goToPage: (index: number) => void;
   addPage: () => void;
   removePage: (index: number) => void;
-  movePageLeft: (index: number) => void;
-  movePageRight: (index: number) => void;
   renamePage: (index: number, title: string) => void;
 }
 
@@ -62,36 +55,6 @@ export const useDrawingPages = ({
     [pages, currentPage, updateConfig, onPageRemoved]
   );
 
-  const movePageLeft = useCallback(
-    (index: number) => {
-      if (index <= 0 || index >= pages.length) return;
-      const nextPages = movePage(pages, index, index - 1);
-      const nextCurrent =
-        currentPage === index
-          ? index - 1
-          : currentPage === index - 1
-            ? index
-            : currentPage;
-      updateConfig({ pages: nextPages, currentPage: nextCurrent });
-    },
-    [pages, currentPage, updateConfig]
-  );
-
-  const movePageRight = useCallback(
-    (index: number) => {
-      if (index < 0 || index >= pages.length - 1) return;
-      const nextPages = movePage(pages, index, index + 1);
-      const nextCurrent =
-        currentPage === index
-          ? index + 1
-          : currentPage === index + 1
-            ? index
-            : currentPage;
-      updateConfig({ pages: nextPages, currentPage: nextCurrent });
-    },
-    [pages, currentPage, updateConfig]
-  );
-
   const renamePage = useCallback(
     (index: number, title: string) => {
       if (index < 0 || index >= pages.length) return;
@@ -120,8 +83,6 @@ export const useDrawingPages = ({
     goToPage,
     addPage,
     removePage,
-    movePageLeft,
-    movePageRight,
     renamePage,
   };
 };

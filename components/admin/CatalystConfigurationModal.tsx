@@ -1,3 +1,7 @@
+import {
+  emptyCatalystSets,
+  loadInitialCatalystSets,
+} from '@/utils/initialCatalystSets';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextAreaField, TextField } from '@/components/common/TextField';
@@ -14,14 +18,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { getLucideIconNames, useLucideIconMap } from '@/utils/lucideIconMap';
-import {
-  collection,
-  onSnapshot,
-  query,
-  setDoc,
-  doc,
-  getDocs,
-} from 'firebase/firestore';
+import { collection, onSnapshot, query, setDoc, doc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import {
   CatalystGlobalConfig,
@@ -43,25 +40,20 @@ import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 interface CatalystConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
   permission?: FeaturePermission;
   onSave?: (updates: Partial<FeaturePermission>) => void;
 }
 
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
-
 const COLLECTION_PATH = [
   'artifacts',
-  appId,
+  FIREBASE_APP_ID,
   'public',
   'data',
   'catalystSets',
@@ -107,7 +99,7 @@ const EMPTY_ROUTINE_EDITOR: RoutineEditorState = {
 
 export const CatalystConfigurationModal: React.FC<
   CatalystConfigurationModalProps
-> = ({ isOpen, onClose, permission, onSave }) => {
+> = ({ onClose, permission, onSave }) => {
   const fieldId = useId();
   const { activeDashboard, addToast } = useDashboard();
   const { uploadCatalystImage, uploading } = useStorage();
@@ -143,22 +135,16 @@ export const CatalystConfigurationModal: React.FC<
   );
 
   useEffect(() => {
-    if (isOpen && permission?.config) {
+    if (permission?.config) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
       setGlobalConfig(permission.config);
     }
-  }, [isOpen, permission?.config]);
+  }, [permission?.config]);
 
   useEffect(() => {
-    if (!isOpen) return;
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      setSets([
-        { id: 'set-1', title: 'Set 1', routines: [], createdAt: Date.now() },
-        { id: 'set-2', title: 'Set 2', routines: [], createdAt: Date.now() },
-        { id: 'set-3', title: 'Set 3', routines: [], createdAt: Date.now() },
-        { id: 'set-4', title: 'Set 4', routines: [], createdAt: Date.now() },
-      ]);
+      setSets(emptyCatalystSets());
       setLoading(false);
       return;
     }
@@ -177,65 +163,14 @@ export const CatalystConfigurationModal: React.FC<
           setSets(items);
           setLoading(false);
         } else {
-          const initialSets: CatalystSet[] = [
-            {
-              id: 'set-1',
-              title: 'Set 1',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-2',
-              title: 'Set 2',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-3',
-              title: 'Set 3',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-4',
-              title: 'Set 4',
-              routines: [],
-              createdAt: Date.now(),
-            },
-          ];
-
-          try {
-            const oldRef = collection(
-              db,
-              'artifacts',
-              appId,
-              'public',
-              'data',
-              'catalystRoutines'
-            );
-            const oldSnap = await getDocs(oldRef);
-            const oldRoutines: CatalystRoutine[] = [];
-            oldSnap.forEach((d) =>
-              oldRoutines.push({ ...d.data(), id: d.id } as CatalystRoutine)
-            );
-            oldRoutines.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
-
-            if (oldRoutines.length > 0) {
-              initialSets[0].title = 'Legacy Routines';
-              initialSets[0].routines = oldRoutines;
-            }
-          } catch (err) {
-            console.error('Migration fetch failed', err);
-          } finally {
-            setSets(initialSets);
-            setLoading(false);
-          }
+          setSets(await loadInitialCatalystSets());
+          setLoading(false);
         }
       },
       () => setLoading(false)
     );
     return () => unsub();
-  }, [isOpen]);
+  }, []);
 
   const revokePreview = () => {
     if (imagePreviewUrlRef.current) {
@@ -243,16 +178,6 @@ export const CatalystConfigurationModal: React.FC<
       imagePreviewUrlRef.current = null;
     }
   };
-
-  useEffect(() => {
-    if (!isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      setView('sets-list');
-      setSetEditor(null);
-      setRoutineEditor(EMPTY_ROUTINE_EDITOR);
-      revokePreview();
-    }
-  }, [isOpen]);
 
   const handleImageChange = (file: File, isRoutine: boolean) => {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -326,6 +251,7 @@ export const CatalystConfigurationModal: React.FC<
         imageUrl: finalImageUrl.length > 0 ? finalImageUrl : undefined,
         routines: setEditor.routines,
         createdAt:
+          // eslint-disable-next-line react-hooks/purity -- runs when the teacher saves, not during render
           sets.find((s) => s.id === setEditor.id)?.createdAt ?? Date.now(),
       };
       await setDoc(doc(db, ...COLLECTION_PATH, setEditor.id), dataToSave, {
@@ -473,8 +399,6 @@ export const CatalystConfigurationModal: React.FC<
     setIconSearch('');
     setView('routine-editor');
   };
-
-  if (!isOpen) return null;
 
   return (
     <Modal

@@ -44,7 +44,6 @@ export interface VideoActivityEditorController {
   clip: VideoActivityClip | undefined;
   setClip: (next: VideoActivityClip | undefined) => void;
   notes: VideoActivityNote[];
-  setNotes: (next: VideoActivityNote[]) => void;
   questions: VideoActivityQuestion[];
   totalPoints: number;
   selectedId: string | null;
@@ -55,8 +54,6 @@ export interface VideoActivityEditorController {
   timestampInputs: Record<string, string>;
   setTimestampInput: (id: string, raw: string) => void;
   updateQuestion: (id: string, updates: Partial<VideoActivityQuestion>) => void;
-  updateIncorrect: (id: string, index: number, value: string) => void;
-  addQuestion: () => void;
   addQuestionAtTime: (seconds: number) => void;
   deleteQuestion: (id: string) => void;
   duplicateQuestion: (id: string) => void;
@@ -73,7 +70,6 @@ export interface VideoActivityEditorController {
   aiTypeCounts: Record<VideoQuestionGenType, number>;
   setAiTypeCount: (type: VideoQuestionGenType, count: number) => void;
   aiTotalCount: number;
-  videoDurationSeconds: number;
   setVideoDurationSeconds: (seconds: number) => void;
   aiGenerating: boolean;
   aiError: string | null;
@@ -210,27 +206,6 @@ export function useVideoActivityEditorState({
     },
     []
   );
-
-  const updateIncorrect = useCallback(
-    (id: string, index: number, value: string) => {
-      setQuestions((prev) =>
-        prev.map((q) => {
-          if (q.id !== id) return q;
-          const incorrect = [...q.incorrectAnswers];
-          incorrect[index] = value;
-          return { ...q, incorrectAnswers: incorrect };
-        })
-      );
-    },
-    []
-  );
-
-  const addQuestion = useCallback(() => {
-    const q = blankQuestion();
-    setQuestions((prev) => [...prev, q]);
-    setTimestampInputs((prev) => ({ ...prev, [q.id]: secondsToMmSs(0) }));
-    setSelectedId(q.id);
-  }, []);
 
   const addQuestionAtTime = useCallback((seconds: number) => {
     setQuestions((prev) => {
@@ -462,7 +437,6 @@ export function useVideoActivityEditorState({
     clip,
     setClip,
     notes,
-    setNotes,
     questions,
     totalPoints,
     selectedId,
@@ -473,8 +447,6 @@ export function useVideoActivityEditorState({
     timestampInputs,
     setTimestampInput,
     updateQuestion,
-    updateIncorrect,
-    addQuestion,
     addQuestionAtTime,
     deleteQuestion,
     duplicateQuestion,
@@ -487,7 +459,6 @@ export function useVideoActivityEditorState({
     aiTypeCounts,
     setAiTypeCount,
     aiTotalCount,
-    videoDurationSeconds,
     setVideoDurationSeconds,
     aiGenerating,
     aiError,

@@ -4,7 +4,6 @@ export interface UseMultiSelectResult {
   selectedIds: ReadonlySet<string>;
   isSelectMode: boolean;
   toggle: (id: string) => void;
-  selectOnly: (id: string) => void;
   clearSelection: () => void;
 }
 
@@ -20,10 +19,6 @@ export const useMultiSelect = (): UseMultiSelectResult => {
     });
   }, []);
 
-  const selectOnly = useCallback((id: string) => {
-    setSelectedIds(new Set([id]));
-  }, []);
-
   const clearSelection = useCallback(() => {
     setSelectedIds(new Set());
   }, []);
@@ -33,9 +28,8 @@ export const useMultiSelect = (): UseMultiSelectResult => {
       selectedIds,
       isSelectMode: selectedIds.size > 0,
       toggle,
-      selectOnly,
       clearSelection,
     }),
-    [selectedIds, toggle, selectOnly, clearSelection]
+    [selectedIds, toggle, clearSelection]
   );
 };

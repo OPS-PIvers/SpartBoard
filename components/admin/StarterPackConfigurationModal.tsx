@@ -54,6 +54,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 interface StarterPackConfigurationModalProps {
   isOpen: boolean;
@@ -61,11 +62,6 @@ interface StarterPackConfigurationModalProps {
   permission?: FeaturePermission;
   onSave?: (updates: Partial<FeaturePermission>) => void;
 }
-
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
 
 const COLOR_MAP: Record<string, string> = {
   slate: '#64748b',
@@ -312,7 +308,7 @@ export const StarterPackConfigurationModal: React.FC<
     const publicRef = collection(
       db,
       'artifacts',
-      appId,
+      FIREBASE_APP_ID,
       'public',
       'data',
       'starterPacks'
@@ -438,7 +434,7 @@ export const StarterPackConfigurationModal: React.FC<
         const docRef = doc(
           db,
           'artifacts',
-          appId,
+          FIREBASE_APP_ID,
           'public',
           'data',
           'starterPacks',
@@ -450,7 +446,7 @@ export const StarterPackConfigurationModal: React.FC<
         const publicRef = collection(
           db,
           'artifacts',
-          appId,
+          FIREBASE_APP_ID,
           'public',
           'data',
           'starterPacks'
@@ -481,7 +477,15 @@ export const StarterPackConfigurationModal: React.FC<
     if (!confirmed) return;
     try {
       await deleteDoc(
-        doc(db, 'artifacts', appId, 'public', 'data', 'starterPacks', id)
+        doc(
+          db,
+          'artifacts',
+          FIREBASE_APP_ID,
+          'public',
+          'data',
+          'starterPacks',
+          id
+        )
       );
     } catch (err) {
       console.error('Error deleting pack:', err);

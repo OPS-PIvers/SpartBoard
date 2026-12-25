@@ -20,6 +20,11 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isLiveCaller } from './authz';
 import { isGroupLinkedToPlc, type LinkSnap } from './plcSyncJoinGuards';
+import { isRecord } from './utils/guards';
+import { invalid, parseId } from './utils/invalid';
+import { mapLimited } from './utils/mapLimited';
+import { studentsFromRosterFile } from './rosterFile';
+import { isActivePlcMember } from './googleTasksCore';
 
 export const PLC_CREATORS = 'plcCreators';
 export const PLC_CREATORS_BACKFILL_PATH = 'plcCreatorsMeta/backfill';
@@ -33,7 +38,6 @@ const OFFLINE_GRANT_SECRETS = [
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const DRIVE_TIMEOUT_MS = 20000;
 
-const MAX_ID_LENGTH = 128;
 const MAX_ROSTERS = 40;
 const MAX_STUDENTS_PER_ROSTER = 300;
 const MAX_QUESTIONS = 500;
@@ -104,21 +108,6 @@ export interface TeammatePrintDeps {
   readDriveJson: (accessToken: string, fileId: string) => Promise<unknown>;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-function invalid(message: string): never {
-  throw new HttpsError('invalid-argument', message);
-}
-
-const parseId = (value: unknown, label: string): string =>
-  typeof value === 'string' &&
-  value.length > 0 &&
-  value.length <= MAX_ID_LENGTH &&
-  !value.includes('/')
-    ? value
-    : invalid(`${label} is required.`);
-
 export function parseGetTeammatePrintContextInput(
   raw: unknown
 ): GetTeammatePrintContextInput {
@@ -151,15 +140,6 @@ const legacyMemberUids = (plcData: Record<string, unknown>): string[] =>
   Array.isArray(plcData.memberUids)
     ? plcData.memberUids.filter((u): u is string => typeof u === 'string')
     : [];
-
-export function isCurrentPlcMember(
-  plcData: Record<string, unknown>,
-  uid: string
-): boolean {
-  if (!legacyMemberUids(plcData).includes(uid)) return false;
-  const entry = memberRecord(plcData, uid);
-  return !entry || entry.status !== 'removed';
-}
 
 export function canEditPlcContent(
   plcData: Record<string, unknown>,
@@ -338,7 +318,7 @@ export async function authorizeDelegatedPrint(
       'You are not an editing member of this PLC.'
     );
 
-  if (!isCurrentPlcMember(plcData, input.targetUid))
+  if (!isActivePlcMember(plcData, input.targetUid))
     throw new HttpsError(
       'not-found',
       'That teacher is not a member of this PLC.'
@@ -383,18 +363,6 @@ export async function authorizeDelegatedPrint(
   };
 }
 
-async function mapLimited<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
-  const out: R[] = [];
-  for (let i = 0; i < items.length; i += limit) {
-    out.push(...(await Promise.all(items.slice(i, i + limit).map(fn))));
-  }
-  return out;
-}
-
 function toPrintStudent(raw: unknown): TeammatePrintStudent | null {
   if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
   return {
@@ -402,13 +370,6 @@ function toPrintStudent(raw: unknown): TeammatePrintStudent | null {
     firstName: typeof raw.firstName === 'string' ? raw.firstName : '',
     lastName: typeof raw.lastName === 'string' ? raw.lastName : '',
   };
-}
-
-function studentsFromRosterFile(parsed: unknown): unknown[] {
-  if (Array.isArray(parsed)) return parsed;
-  if (isRecord(parsed) && Array.isArray(parsed.students))
-    return parsed.students;
-  throw new Error('Roster Drive file is not a recognized roster payload');
 }
 
 function quizFromContent(

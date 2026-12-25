@@ -17,6 +17,7 @@ import { logError } from '@/utils/logError';
 import { GoogleTasksSettings } from './GoogleTasksSettings';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayTime } from '@/utils/formatDates';
 
 interface GrantRow {
   id: string;
@@ -53,14 +54,6 @@ const ITEM_LABELS: Record<string, string> = {
   learning_module: 'learning module',
   learning_path: 'learning path',
 };
-
-const formatDate = (ms: number): string =>
-  new Date(ms).toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
 
 export const ConnectedAppsSection: React.FC = () => {
   const { t } = useTranslation();
@@ -195,12 +188,12 @@ export const ConnectedAppsSection: React.FC = () => {
                     <p className="text-xs text-slate-500">
                       {t('settings.connectedApps.connectedOn', {
                         defaultValue: 'Connected {{date}}',
-                        date: formatDate(grant.createdAt),
+                        date: formatMonthDayTime(grant.createdAt),
                       })}
                       {' · '}
                       {t('settings.connectedApps.lastActive', {
                         defaultValue: 'Active {{date}}',
-                        date: formatDate(grant.lastRefreshedAt),
+                        date: formatMonthDayTime(grant.lastRefreshedAt),
                       })}
                     </p>
                   </div>
@@ -246,7 +239,7 @@ export const ConnectedAppsSection: React.FC = () => {
                 {activity.map((row) => (
                   <li key={row.id} className="flex gap-2 text-slate-600">
                     <span className="text-slate-500 shrink-0 w-28">
-                      {formatDate(row.at)}
+                      {formatMonthDayTime(row.at)}
                     </span>
                     <span className="min-w-0 truncate">
                       {ACTION_LABELS[row.action] ?? row.action}{' '}

@@ -1,5 +1,7 @@
 import { Type, type Schema } from '@google/genai';
 import { parseGeminiJson } from './parseGeminiJson';
+import { isRecord } from './utils/guards';
+import { cleanText } from './utils/cleanText';
 
 export interface TranscriptSegment {
   speaker: number;
@@ -87,12 +89,6 @@ export const SUMMARIZE_SCHEMA: Schema = {
   required: ['agenda', 'discussion', 'decisions', 'actionItems'],
 };
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === 'object' && !Array.isArray(v);
-
-const clean = (v: unknown, max: number): string =>
-  typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
-
 export function parseTranscriptResponse(text: string): TranscriptSegment[] {
   const parsed = parseGeminiJson<{ segments?: unknown }>(text);
   const raw =
@@ -100,7 +96,7 @@ export function parseTranscriptResponse(text: string): TranscriptSegment[] {
   const segments: TranscriptSegment[] = [];
   for (const item of raw.slice(0, MAX_SEGMENTS)) {
     if (!isRecord(item)) continue;
-    const body = clean(item.text, MAX_SEGMENT_CHARS);
+    const body = cleanText(item.text, MAX_SEGMENT_CHARS);
     if (!body) continue;
     const speaker =
       typeof item.speaker === 'number' && item.speaker >= 1
@@ -143,7 +139,7 @@ export function buildSummarizePrompt(segments: TranscriptSegment[]): string {
 const list = (v: unknown): string[] =>
   (Array.isArray(v) ? v : [])
     .map((x) =>
-      clean(x, MAX_NOTE_ITEM_CHARS).replace(/^([-*•]|\d+[.)])\s+/, '')
+      cleanText(x, MAX_NOTE_ITEM_CHARS).replace(/^([-*•]|\d+[.)])\s+/, '')
     )
     .filter(Boolean)
     .slice(0, MAX_NOTE_ITEMS);
@@ -154,8 +150,8 @@ export function parseSummaryResponse(text: string): MeetingNotesSections {
   const items = (Array.isArray(d.actionItems) ? d.actionItems : [])
     .filter(isRecord)
     .map((i) => ({
-      text: clean(i.text, MAX_NOTE_ITEM_CHARS),
-      owner: clean(i.owner, 120) || null,
+      text: cleanText(i.text, MAX_NOTE_ITEM_CHARS),
+      owner: cleanText(i.owner, 120) || null,
     }))
     .filter((i) => i.text)
     .slice(0, MAX_NOTE_ITEMS);

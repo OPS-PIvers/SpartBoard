@@ -1,4 +1,4 @@
-import { Button } from '@/components/common/Button';
+import { CardCtl } from './CardCtl';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -375,25 +375,4 @@ const Kpi: React.FC<{ value: string; label: string }> = ({ value, label }) => (
     </b>
     <span className="text-xs text-slate-500">{label}</span>
   </div>
-);
-
-const CardCtl: React.FC<{
-  label?: string;
-  disabled?: boolean;
-  anchor?: ReturnType<typeof tourFieldAttr>;
-  onClick: () => void;
-  children: React.ReactNode;
-}> = ({ label, disabled, anchor, onClick, children }) => (
-  <Button
-    {...anchor}
-    type="button"
-    aria-label={label}
-    disabled={disabled}
-    onClick={onClick}
-    variant="outline"
-    textCase="sentence"
-    size="xs"
-  >
-    {children}
-  </Button>
 );

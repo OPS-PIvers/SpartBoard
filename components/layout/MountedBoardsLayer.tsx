@@ -18,12 +18,6 @@ export interface MountedBoardsLayerProps {
   removeStudent: BoardCanvasProps['removeStudent'];
   toggleFreezeStudent: BoardCanvasProps['toggleFreezeStudent'];
   toggleGlobalFreeze: BoardCanvasProps['toggleGlobalFreeze'];
-  updateWidget: BoardCanvasProps['updateWidget'];
-  removeWidget: BoardCanvasProps['removeWidget'];
-  duplicateWidget: BoardCanvasProps['duplicateWidget'];
-  bringToFront: BoardCanvasProps['bringToFront'];
-  addToast: BoardCanvasProps['addToast'];
-  updateDashboardSettings: BoardCanvasProps['updateDashboardSettings'];
 }
 
 export const MountedBoardsLayer: FC<MountedBoardsLayerProps> = ({
@@ -41,12 +35,6 @@ export const MountedBoardsLayer: FC<MountedBoardsLayerProps> = ({
   removeStudent,
   toggleFreezeStudent,
   toggleGlobalFreeze,
-  updateWidget,
-  removeWidget,
-  duplicateWidget,
-  bringToFront,
-  addToast,
-  updateDashboardSettings,
 }) => {
   const pinnedIds = useMemo(() => {
     const s = new Set<string>();
@@ -82,12 +70,6 @@ export const MountedBoardsLayer: FC<MountedBoardsLayerProps> = ({
           removeStudent={removeStudent}
           toggleFreezeStudent={toggleFreezeStudent}
           toggleGlobalFreeze={toggleGlobalFreeze}
-          updateWidget={updateWidget}
-          removeWidget={removeWidget}
-          duplicateWidget={duplicateWidget}
-          bringToFront={bringToFront}
-          addToast={addToast}
-          updateDashboardSettings={updateDashboardSettings}
         />
       ))}
     </div>

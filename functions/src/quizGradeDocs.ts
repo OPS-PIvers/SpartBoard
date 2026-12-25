@@ -1,5 +1,6 @@
 import type * as admin from './firebaseAdmin';
 import { quizGradeStamp, readQuizGrade } from './readQuizGrade';
+import { isRecord } from './utils/guards';
 
 type Doc = Record<string, unknown>;
 type DocRef = admin.firestore.DocumentReference;
@@ -14,9 +15,6 @@ export interface QuizGradeDoc {
   attempt: number;
   updatedAt: number;
 }
-
-const isRecord = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const showsResponses = (visibility: unknown): boolean =>
   visibility === 'score-and-responses' ||

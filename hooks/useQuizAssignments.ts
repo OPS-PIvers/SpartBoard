@@ -1677,6 +1677,34 @@ export const useQuizAssignments = (
       let assignmentSyncedFrom: QuizAssignmentSyncLinkage | undefined =
         undefined;
       let joinedGroupId: string | null = null;
+      const rollback = async (phase: 'sync-join' | 'assignment-create') => {
+        if (joinedGroupId) {
+          try {
+            await callLeaveSyncedQuizGroup(joinedGroupId);
+          } catch (leaveErr) {
+            logError(
+              'useQuizAssignments.importSharedAssignment.rollbackLeave',
+              leaveErr,
+              { phase, groupId: joinedGroupId, shareId }
+            );
+          }
+        }
+        if (rollbackQuiz) {
+          try {
+            await rollbackQuiz(savedMeta);
+          } catch (rollbackErr) {
+            logError(
+              'useQuizAssignments.importSharedAssignment.rollbackQuiz',
+              rollbackErr,
+              {
+                phase,
+                quizId: savedMeta.id,
+                driveFileId: savedMeta.driveFileId,
+              }
+            );
+          }
+        }
+      };
       if (effectiveMode === 'sync' && shared.syncGroupId) {
         try {
           const joinResult = await callJoinSyncedQuizGroup(shareId);
@@ -1696,32 +1724,7 @@ export const useQuizAssignments = (
             syncedVersion: liveVersion,
           };
         } catch (err) {
-          if (joinedGroupId) {
-            try {
-              await callLeaveSyncedQuizGroup(joinedGroupId);
-            } catch (leaveErr) {
-              logError(
-                'useQuizAssignments.importSharedAssignment.rollbackLeave',
-                leaveErr,
-                { phase: 'sync-join', groupId: joinedGroupId, shareId }
-              );
-            }
-          }
-          if (rollbackQuiz) {
-            try {
-              await rollbackQuiz(savedMeta);
-            } catch (rollbackErr) {
-              logError(
-                'useQuizAssignments.importSharedAssignment.rollbackQuiz',
-                rollbackErr,
-                {
-                  phase: 'sync-join',
-                  quizId: savedMeta.id,
-                  driveFileId: savedMeta.driveFileId,
-                }
-              );
-            }
-          }
+          await rollback('sync-join');
           throw err;
         }
       }
@@ -1812,36 +1815,7 @@ export const useQuizAssignments = (
           })
         );
       } catch (err) {
-        if (joinedGroupId) {
-          try {
-            await callLeaveSyncedQuizGroup(joinedGroupId);
-          } catch (leaveErr) {
-            logError(
-              'useQuizAssignments.importSharedAssignment.rollbackLeave',
-              leaveErr,
-              {
-                phase: 'assignment-create',
-                groupId: joinedGroupId,
-                shareId,
-              }
-            );
-          }
-        }
-        if (rollbackQuiz) {
-          try {
-            await rollbackQuiz(savedMeta);
-          } catch (rollbackErr) {
-            logError(
-              'useQuizAssignments.importSharedAssignment.rollbackQuiz',
-              rollbackErr,
-              {
-                phase: 'assignment-create',
-                quizId: savedMeta.id,
-                driveFileId: savedMeta.driveFileId,
-              }
-            );
-          }
-        }
+        await rollback('assignment-create');
         throw err;
       }
       return created.id;

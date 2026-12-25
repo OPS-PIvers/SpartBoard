@@ -79,7 +79,6 @@ import type {
   LibraryBadge,
   LibraryFilter,
   LibraryMenuAction,
-  LibrarySortOption,
   LibraryTab,
 } from '@/components/common/library/types';
 import { buildDuplicateAction } from '@/components/common/library/libraryDuplicate';
@@ -93,6 +92,8 @@ import { ExcludedStudentCount } from '@/components/common/library/ExcludedStuden
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayYear } from '@/utils/formatDates';
+import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
 
 interface LibraryEntry {
   id: string;
@@ -232,13 +233,6 @@ const readClockEnded = (
     ? { ...a, status: 'archived' }
     : a;
 
-const SORT_OPTIONS: LibrarySortOption[] = [
-  { key: 'manual', label: 'Manual order', defaultDir: 'asc' },
-  { key: 'title', label: 'Title', defaultDir: 'asc' },
-  { key: 'updatedAt', label: 'Last updated', defaultDir: 'desc' },
-  { key: 'createdAt', label: 'Date created', defaultDir: 'desc' },
-];
-
 const MODE_LABELS: Record<GuidedLearningSet['mode'], string> = {
   structured: 'Structured',
   guided: 'Guided',
@@ -332,13 +326,6 @@ const buildLibraryEntries = (
 
   return [...personal, ...building];
 };
-
-const formatDate = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 
 export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   userId,
@@ -912,7 +899,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       <span>
         {entry.stepCount} step{entry.stepCount === 1 ? '' : 's'}
         {' · Updated '}
-        {formatDate(entry.updatedAt)}
+        {formatMonthDayYear(entry.updatedAt)}
       </span>
     );
 
@@ -1114,7 +1101,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       <span className="inline-flex items-center gap-2">
         <span>
           {mode === 'active' ? 'Assigned ' : 'Archived '}
-          {formatDate(
+          {formatMonthDayYear(
             mode === 'active' ? a.createdAt : (a.archivedAt ?? a.updatedAt)
           )}
         </span>
@@ -1401,7 +1388,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="guided_learning"
         folders={sourceFolders.folders}
         loading={folderState.loading}
         error={folderState.error}
@@ -1448,7 +1434,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       <span>
         {entry.stepCount} step{entry.stepCount === 1 ? '' : 's'}
         {' · Updated '}
-        {formatDate(entry.updatedAt)}
+        {formatMonthDayYear(entry.updatedAt)}
       </span>
     );
     return (
@@ -1494,7 +1480,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         tab === 'library' ? (
           <LibraryToolbar
             {...view.toolbarProps}
-            sortOptions={SORT_OPTIONS}
+            sortOptions={MANUAL_TITLE_DATE_SORT_OPTIONS}
             filters={[sourceFilter, typeFilter]}
             searchPlaceholder="Search sets…"
             widgetType="guided-learning"

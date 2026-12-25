@@ -11,6 +11,7 @@ import {
 } from '@/utils/periodAccess';
 import { Spinner } from '@/components/common/Spinner';
 import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
+import { formatClockTime } from '@/utils/formatDates';
 
 const STATE_LABEL: Record<EffectivePeriodState, string> = {
   open: 'Live',
@@ -27,12 +28,6 @@ const START_LABEL: Record<EffectivePeriodState, string> = {
   scheduled: 'Open',
   ended: 'Reopen',
 };
-
-const formatClock = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
 
 const iconStyle = {
   width: 'min(14px, 4.5cqmin)',
@@ -84,10 +79,10 @@ const statusText = (
   const pin = access.verified ? '' : ' · PIN';
   const live = late ? 'Late' : 'Live';
   if (state === 'open' && access.closeAt != null)
-    return `${live} until ${formatClock(access.closeAt)}${pin}`;
+    return `${live} until ${formatClockTime(access.closeAt)}${pin}`;
   if (state === 'open' && late) return `Late${pin}`;
   if (state === 'scheduled' && access.openAt != null)
-    return `Opens ${formatClock(access.openAt)}${pin}`;
+    return `Opens ${formatClockTime(access.openAt)}${pin}`;
   return `${STATE_LABEL[state]}${pin}`;
 };
 

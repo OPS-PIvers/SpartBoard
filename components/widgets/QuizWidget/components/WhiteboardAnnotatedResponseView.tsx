@@ -24,6 +24,7 @@ import { parseWhiteboardLog } from '@/components/quiz/whiteboard/whiteboardLog';
 import { WhiteboardReplayView } from '@/components/quiz/whiteboard/WhiteboardReplayView';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { TimedNotesList } from './TimedNotesList';
+import { makeAnnotationId } from '@/components/widgets/QuizWidget/components/annotationId';
 
 export interface WhiteboardAnnotatedResponseViewProps {
   take: MediaTake;
@@ -50,9 +51,6 @@ const EMPTY: LoadedFiles = { pictureUrl: null, audioUrl: null, log: null };
 
 const driveIdOf = (file: TakeFile | undefined): string | undefined =>
   file?.playable ? file.archive?.driveFileId : undefined;
-
-const makeId = (): string =>
-  `ann_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
 export const WhiteboardAnnotatedResponseView: React.FC<
   WhiteboardAnnotatedResponseViewProps
@@ -155,7 +153,7 @@ export const WhiteboardAnnotatedResponseView: React.FC<
   const addAtCursor = () => {
     const at = Math.round(playheadMs);
     const next: WrittenAnswerAnnotation = {
-      id: makeId(),
+      id: makeAnnotationId(),
       from: at,
       to: at,
       highlightColor: 'yellow',

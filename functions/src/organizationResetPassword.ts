@@ -5,14 +5,14 @@ import {
   ADMIN_ROLE_IDS,
   type MemberRecord,
   type MailDoc,
-  type InviteEmailConfig,
-  escapeHtml,
 } from './organizationInvites';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isRevokedMemberStatus, isStrictSuperAdmin } from './authz';
-import { normalizeEmailDomain } from './classlinkShared';
 import { isDomainVerifiedOnlyFor } from './orgDomainOwnership';
 import { safeErr } from './safeLog';
+import { loadInviteEmailConfig } from './inviteEmailConfig';
+import { escapeHtml } from './utils/escapeHtml';
+import { normalizeEmailDomain } from './classlinkShared';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -116,22 +116,6 @@ async function assertTargetOnOrgDomain(
   );
 }
 
-async function loadEmailConfig(
-  db: admin.firestore.Firestore
-): Promise<InviteEmailConfig> {
-  const snap = await db
-    .collection('global_permissions')
-    .doc('invite-emails')
-    .get();
-  if (!snap.exists) return { enabled: false };
-  const data = snap.data() ?? {};
-  return {
-    enabled: data.enabled === true,
-    from: typeof data.from === 'string' ? data.from : undefined,
-    replyTo: typeof data.replyTo === 'string' ? data.replyTo : undefined,
-  };
-}
-
 function buildResetEmail(opts: { resetUrl: string; targetEmail: string }): {
   subject: string;
   text: string;
@@ -230,7 +214,7 @@ export const resetOrganizationUserPassword = onCall(
       throw new HttpsError('internal', 'Failed to mint password-reset link.');
     }
 
-    const emailConfig = await loadEmailConfig(db);
+    const emailConfig = await loadInviteEmailConfig(db);
     if (emailConfig.enabled) {
       const mailId = crypto.randomBytes(16).toString('hex');
       const mailRef = db.collection('mail').doc(`pwreset-${mailId}`);

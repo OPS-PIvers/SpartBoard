@@ -13,6 +13,7 @@ import { tsToMillis } from '@/utils/plc';
 import { usePlcSubcollection } from '@/context/usePlcContext';
 import { usePlcShownKinds } from '@/hooks/usePlcShownKinds';
 import { withShownPlcKinds } from '@/utils/plcVideoResults';
+import { sortAggregates } from '@/utils/sortAggregates';
 
 const PLCS_COLLECTION = 'plcs';
 const AGGREGATES_SUBCOLLECTION = 'aggregates';
@@ -229,12 +230,6 @@ export function parsePlcAggregate(
       ? { alignmentWarning: data.alignmentWarning }
       : {}),
   };
-}
-
-function sortAggregates(
-  list: PlcAssessmentAggregate[]
-): PlcAssessmentAggregate[] {
-  return [...list].sort((a, b) => a.assessmentId.localeCompare(b.assessmentId));
 }
 
 function indexAggregates(

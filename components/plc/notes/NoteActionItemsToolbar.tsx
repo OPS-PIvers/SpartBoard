@@ -13,15 +13,11 @@ import {
   type ActionItemView,
 } from '@/utils/plcActionItemView';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { Select } from '@/components/common/Select';
 
 interface NoteActionItemsToolbarProps {
   view: ActionItemView;
   onChange: (next: ActionItemView) => void;
   members: PlcMember[];
-  visibleCount: number;
-  totalCount: number;
-  quiet?: boolean;
   trailing?: React.ReactNode;
 }
 
@@ -101,9 +97,6 @@ export const NoteActionItemsToolbar: React.FC<NoteActionItemsToolbarProps> = ({
   view,
   onChange,
   members,
-  visibleCount,
-  totalCount,
-  quiet = false,
   trailing,
 }) => {
   const { t } = useTranslation();
@@ -202,8 +195,6 @@ export const NoteActionItemsToolbar: React.FC<NoteActionItemsToolbarProps> = ({
     },
   ];
 
-  const filtered = visibleCount !== totalCount;
-
   const resetButton = !isDefaultActionItemView(view) && (
     <button
       {...tourAttr('plc-notes.toolbar-reset')}
@@ -218,177 +209,81 @@ export const NoteActionItemsToolbar: React.FC<NoteActionItemsToolbarProps> = ({
     </button>
   );
 
-  if (quiet) {
-    const assigneeOptions = [
-      {
-        value: 'all',
-        label: t('plcDashboard.notes.actionItems.view.assigneeAll', {
-          defaultValue: 'Anyone',
-        }),
-      },
-      {
-        value: 'unassigned',
-        label: t('plcDashboard.notes.actionItems.unassigned', {
-          defaultValue: 'Unassigned',
-        }),
-      },
-      ...members.map((m) => ({ value: m.uid, label: m.displayName })),
-    ];
-    const activeFilters =
-      (view.status !== 'all' ? 1 : 0) +
-      (view.due !== 'all' ? 1 : 0) +
-      (view.assignee !== 'all' ? 1 : 0);
-    const filterWord = t('plcDashboard.notes.actionItems.view.filter', {
-      defaultValue: 'Filter',
-    });
-    return (
-      <div className="relative shrink-0 flex items-center gap-1 -mx-1.5 mb-1 pb-2 border-b border-slate-100">
-        <ToolbarMenu
-          icon={ArrowUpDown}
-          label={sortOptions.find((o) => o.value === view.sort)?.label ?? ''}
-          ariaLabel={t('plcDashboard.notes.actionItems.view.sortLabel', {
-            defaultValue: 'Sort action items',
-          })}
-          sections={[
-            {
-              options: sortOptions,
-              value: view.sort,
-              onSelect: (v) => onChange({ ...view, sort: v as ActionItemSort }),
-            },
-          ]}
-        />
-        <ToolbarMenu
-          icon={ListFilter}
-          label={activeFilters ? `${filterWord} ${activeFilters}` : filterWord}
-          ariaLabel={filterWord}
-          sections={[
-            {
-              heading: t('plcDashboard.notes.actionItems.view.statusHeading', {
-                defaultValue: 'Status',
-              }),
-              options: statusOptions,
-              value: view.status,
-              onSelect: (v) =>
-                onChange({ ...view, status: v as ActionItemStatusFilter }),
-            },
-            {
-              heading: t('plcDashboard.notes.actionItems.dueDate', {
-                defaultValue: 'Due date',
-              }),
-              options: dueOptions,
-              value: view.due,
-              onSelect: (v) =>
-                onChange({ ...view, due: v as ActionItemDueFilter }),
-            },
-            {
-              heading: t('plcDashboard.notes.actionItems.assignee', {
-                defaultValue: 'Assignee',
-              }),
-              options: assigneeOptions,
-              value: view.assignee,
-              onSelect: (v) => onChange({ ...view, assignee: v }),
-            },
-          ]}
-        />
-        <div className="ml-auto flex items-center gap-1">
-          {resetButton}
-          {trailing}
-        </div>
-      </div>
-    );
-  }
-
+  const assigneeOptions = [
+    {
+      value: 'all',
+      label: t('plcDashboard.notes.actionItems.view.assigneeAll', {
+        defaultValue: 'Anyone',
+      }),
+    },
+    {
+      value: 'unassigned',
+      label: t('plcDashboard.notes.actionItems.unassigned', {
+        defaultValue: 'Unassigned',
+      }),
+    },
+    ...members.map((m) => ({ value: m.uid, label: m.displayName })),
+  ];
+  const activeFilters =
+    (view.status !== 'all' ? 1 : 0) +
+    (view.due !== 'all' ? 1 : 0) +
+    (view.assignee !== 'all' ? 1 : 0);
+  const filterWord = t('plcDashboard.notes.actionItems.view.filter', {
+    defaultValue: 'Filter',
+  });
   return (
-    <div className="shrink-0 flex items-center flex-wrap gap-1.5 mb-2">
-      <Select
-        anchor={tourFieldAttr('plc-notes.toolbar-select', 'plc', 'sort')}
-        value={view.sort}
-        onChange={(value) => onChange({ ...view, sort: value })}
-        aria-label={t('plcDashboard.notes.actionItems.view.sortLabel', {
+    <div className="relative shrink-0 flex items-center gap-1 -mx-1.5 mb-1 pb-2 border-b border-slate-100">
+      <ToolbarMenu
+        icon={ArrowUpDown}
+        label={sortOptions.find((o) => o.value === view.sort)?.label ?? ''}
+        ariaLabel={t('plcDashboard.notes.actionItems.view.sortLabel', {
           defaultValue: 'Sort action items',
         })}
-        size="xs"
-        className="w-auto shrink-0"
-      >
-        {sortOptions.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </Select>
-      <Select
-        anchor={tourFieldAttr('plc-notes.toolbar-select', 'plc', 'status')}
-        value={view.status}
-        onChange={(value) =>
-          onChange({
-            ...view,
-            status: value,
-          })
-        }
-        aria-label={t('plcDashboard.notes.actionItems.view.statusLabel', {
-          defaultValue: 'Filter by status',
-        })}
-        size="xs"
-        className="w-auto shrink-0"
-      >
-        {statusOptions.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </Select>
-      <Select
-        anchor={tourFieldAttr('plc-notes.toolbar-select', 'plc', 'due')}
-        value={view.due}
-        onChange={(value) => onChange({ ...view, due: value })}
-        aria-label={t('plcDashboard.notes.actionItems.view.dueLabel', {
-          defaultValue: 'Filter by due date',
-        })}
-        size="xs"
-        className="w-auto shrink-0"
-      >
-        {dueOptions.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </Select>
-      <Select
-        anchor={tourFieldAttr('plc-notes.toolbar-select', 'plc', 'assignee')}
-        value={view.assignee}
-        onChange={(value) => onChange({ ...view, assignee: value })}
-        aria-label={t('plcDashboard.notes.actionItems.view.assigneeLabel', {
-          defaultValue: 'Filter by assignee',
-        })}
-        size="xs"
-        className="w-auto shrink-0"
-      >
-        <option value="all">
-          {t('plcDashboard.notes.actionItems.view.assigneeAll', {
-            defaultValue: 'Anyone',
-          })}
-        </option>
-        <option value="unassigned">
-          {t('plcDashboard.notes.actionItems.unassigned', {
-            defaultValue: 'Unassigned',
-          })}
-        </option>
-        {members.map((m) => (
-          <option key={m.uid} value={m.uid}>
-            {m.displayName}
-          </option>
-        ))}
-      </Select>
-      {filtered && (
-        <span className="text-xxs text-slate-500">
-          {t('plcDashboard.notes.actionItems.view.showing', {
-            defaultValue: 'Showing {{visible}} of {{total}}',
-            visible: visibleCount,
-            total: totalCount,
-          })}
-        </span>
-      )}
-      {resetButton}
+        sections={[
+          {
+            options: sortOptions,
+            value: view.sort,
+            onSelect: (v) => onChange({ ...view, sort: v as ActionItemSort }),
+          },
+        ]}
+      />
+      <ToolbarMenu
+        icon={ListFilter}
+        label={activeFilters ? `${filterWord} ${activeFilters}` : filterWord}
+        ariaLabel={filterWord}
+        sections={[
+          {
+            heading: t('plcDashboard.notes.actionItems.view.statusHeading', {
+              defaultValue: 'Status',
+            }),
+            options: statusOptions,
+            value: view.status,
+            onSelect: (v) =>
+              onChange({ ...view, status: v as ActionItemStatusFilter }),
+          },
+          {
+            heading: t('plcDashboard.notes.actionItems.dueDate', {
+              defaultValue: 'Due date',
+            }),
+            options: dueOptions,
+            value: view.due,
+            onSelect: (v) =>
+              onChange({ ...view, due: v as ActionItemDueFilter }),
+          },
+          {
+            heading: t('plcDashboard.notes.actionItems.assignee', {
+              defaultValue: 'Assignee',
+            }),
+            options: assigneeOptions,
+            value: view.assignee,
+            onSelect: (v) => onChange({ ...view, assignee: v }),
+          },
+        ]}
+      />
+      <div className="ml-auto flex items-center gap-1">
+        {resetButton}
+        {trailing}
+      </div>
     </div>
   );
 };

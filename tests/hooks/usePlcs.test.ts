@@ -11,7 +11,6 @@ import { act, renderHook } from '@testing-library/react';
 import {
   collection,
   doc,
-  getDoc,
   limit,
   onSnapshot,
   orderBy,
@@ -84,7 +83,6 @@ const mockQuery = query as Mock;
 const mockWhere = where as Mock;
 const mockOrderBy = orderBy as Mock;
 const mockLimit = limit as Mock;
-const mockGetDoc = getDoc as Mock;
 const mockDoc = doc as Mock;
 const mockRunTransaction = runTransaction as Mock;
 const mockWriteActivity = writePlcActivityEvent as Mock;
@@ -335,83 +333,6 @@ describe('usePlcs - admin mode for an org-scoped (non-super) admin', () => {
     renderHook(() => usePlcs({ asAdmin: true }));
 
     expect(mockOnSnapshot).not.toHaveBeenCalled();
-  });
-});
-
-describe('usePlcs - getPlcSharedSheetUrl caching (F10)', () => {
-  function renderWithPlc(sharedSheetUrl: string | null) {
-    let cb: (snap: unknown) => void = () => {
-      throw new Error('snapshot callback not captured');
-    };
-    mockOnSnapshot.mockImplementation((_q, onNext) => {
-      cb = onNext;
-      return () => undefined;
-    });
-
-    const rendered = renderHook(() => usePlcs());
-
-    act(() => {
-      cb({
-        forEach: (fn: (d: { id: string; data: () => unknown }) => void) => {
-          fn({
-            id: 'plc-1',
-            data: () => ({
-              name: 'Algebra PLC',
-              leadUid: 'lead-1',
-              memberUids: ['lead-1', USER_UID],
-              memberEmails: { 'lead-1': 'lead@x.com' },
-              ...(sharedSheetUrl != null ? { sharedSheetUrl } : {}),
-              createdAt: 1,
-              updatedAt: 2,
-            }),
-          });
-        },
-      });
-    });
-
-    return rendered;
-  }
-
-  it('reads sharedSheetUrl from live snapshot state WITHOUT a redundant getDoc', async () => {
-    const { result } = renderWithPlc('https://sheet/abc');
-
-    let url: string | null = null;
-    await act(async () => {
-      url = await result.current.getPlcSharedSheetUrl('plc-1');
-    });
-
-    expect(url).toBe('https://sheet/abc');
-    expect(mockGetDoc).not.toHaveBeenCalled();
-  });
-
-  it('returns null (no getDoc) when the cached PLC has no sharedSheetUrl', async () => {
-    const { result } = renderWithPlc(null);
-
-    let url: string | null = 'unset';
-    await act(async () => {
-      url = await result.current.getPlcSharedSheetUrl('plc-1');
-    });
-
-    expect(url).toBeNull();
-    expect(mockGetDoc).not.toHaveBeenCalled();
-  });
-
-  it('falls back to a one-off getDoc when the PLC is not in local state', async () => {
-    mockGetDoc.mockResolvedValue({
-      exists: () => true,
-      data: () => ({ sharedSheetUrl: 'https://sheet/fallback' }),
-    });
-
-    const { result } = renderWithPlc('https://sheet/abc');
-
-    let url: string | null = null;
-    await act(async () => {
-      url = await result.current.getPlcSharedSheetUrl('plc-other');
-    });
-
-    expect(url).toBe('https://sheet/fallback');
-    expect(mockGetDoc).toHaveBeenCalledTimes(1);
-    expect(mockDoc).toHaveBeenCalledWith({ __mock: 'db' }, 'plcs', 'plc-other');
   });
 });
 

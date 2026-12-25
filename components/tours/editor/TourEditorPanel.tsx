@@ -68,7 +68,6 @@ import {
   TOUR_EDITOR_COLLAPSED_KEY,
   TOUR_EDITOR_SIDE_KEY,
   panelSide,
-  readStored,
   writeStored,
   type Side,
 } from './panelPlacement';
@@ -112,6 +111,7 @@ import type {
 import { Checkbox } from '@/components/common/Checkbox';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
+import { readStored } from '@/utils/safeStorage';
 
 interface TourEditorPanelProps {
   session: TourEditorSession;

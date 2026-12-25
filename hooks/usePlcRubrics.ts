@@ -35,7 +35,6 @@ interface UsePlcRubricsResult {
     input: ShareRubricWithPlcInput
   ) => Promise<ShareRubricOutcome>;
   unshareRubricFromPlc: (rubricId: string) => Promise<void>;
-  restoreRubricInPlc: (rubricId: string) => Promise<void>;
 }
 
 export function parsePlcRubricEntry(
@@ -105,8 +104,10 @@ const RUBRIC_LIBRARY: PlcLibrarySpec<
 };
 
 export const usePlcRubrics = (plcId: string | null): UsePlcRubricsResult => {
-  const { entries, loading, error, share, unshare, restore } =
-    usePlcLibraryEntries(plcId, RUBRIC_LIBRARY);
+  const { entries, loading, error, share, unshare } = usePlcLibraryEntries(
+    plcId,
+    RUBRIC_LIBRARY
+  );
   return useMemo(
     () => ({
       rubrics: entries,
@@ -114,9 +115,8 @@ export const usePlcRubrics = (plcId: string | null): UsePlcRubricsResult => {
       error,
       shareRubricWithPlc: share,
       unshareRubricFromPlc: unshare,
-      restoreRubricInPlc: restore,
     }),
-    [entries, loading, error, share, unshare, restore]
+    [entries, loading, error, share, unshare]
   );
 };
 

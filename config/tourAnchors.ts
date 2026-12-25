@@ -7041,11 +7041,6 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
-  'widget-settings.scoreboard.layout': {
-    label: 'Layout choice in Scoreboard settings',
-    perWidget: true,
-    panel: true,
-  },
   'widget-settings.scoreboard.import-random-groups': {
     label: 'Import random groups button in Scoreboard settings',
     perWidget: true,
@@ -9436,13 +9431,6 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'plc-notes-action-rows',
   },
-  'plc-notes.action-due': {
-    label: 'Action due field in the PLC notes tab',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'plc-notes-action-rows',
-  },
   'plc-notes.action-remove': {
     label: 'Action remove button in the PLC notes tab',
     perField: true,
@@ -9463,10 +9451,6 @@ export const TOUR_ANCHORS = {
     label: 'Toolbar reset button in the PLC notes tab',
     persists: true,
     destructive: true,
-  },
-  'plc-notes.toolbar-select': {
-    label: 'Toolbar select select in the PLC notes tab',
-    perField: true,
   },
   'plc-notes.panel-open': {
     label: 'Panel open button in the PLC notes tab',
@@ -10217,9 +10201,6 @@ export const TOUR_ANCHORS = {
     label: 'Save button in the team layout editor',
     panel: true,
     persists: true,
-  },
-  'teams.meeting.join': {
-    label: 'Join button in the live meeting banner',
   },
   'teams.members.manage': {
     label:
@@ -19531,10 +19512,6 @@ export const TOUR_ANCHORS = {
   },
   'music.spotify-result': {
     label: 'Track, album or playlist row in the Music Spotify player',
-    perWidgetType: true,
-  },
-  'music.spotify-refresh': {
-    label: 'Refresh library button in the Music Spotify player',
     perWidgetType: true,
   },
   'music.spotify-open-library': {

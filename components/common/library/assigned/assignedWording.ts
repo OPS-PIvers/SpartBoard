@@ -7,6 +7,7 @@ import type {
 import type { PeriodAccess, PeriodAccessSessionFields } from '@/types';
 import { dueLockAt } from '@/utils/periodAccess';
 import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
+import { formatClockTime } from '@/utils/formatDates';
 
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
@@ -21,18 +22,12 @@ export function formatOpensAt(ms: number, nowMs: number): string {
   return `${at.toLocaleDateString(undefined, { weekday: 'short' })} ${time}`;
 }
 
-const clock = (ms: number) =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 export function classBellText(
   run: Pick<PeriodAccessSessionFields, 'accessMode'>,
   bell: EpochWindow | null | undefined
 ): string | null {
   if (!bell || run.accessMode === 'assessment') return null;
-  return `${clock(bell.openAt)} to ${clock(bell.closeAt - BELL_CLOSE_CUSHION_MS)}`;
+  return `${formatClockTime(bell.openAt)} to ${formatClockTime(bell.closeAt - BELL_CLOSE_CUSHION_MS)}`;
 }
 
 export function closeText(

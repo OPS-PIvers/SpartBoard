@@ -30,7 +30,6 @@ interface UsePlcInvitationsResult {
   pendingInvites: PlcInvitation[];
   sentInvites: PlcInvitation[];
   loading: boolean;
-  inviteCount: number;
   sendInvite: (args: SendInviteArgs) => Promise<void>;
   acceptInvite: (invite: PlcInvitation) => Promise<void>;
   declineInvite: (invite: PlcInvitation) => Promise<void>;
@@ -228,7 +227,6 @@ export const usePlcInvitations = (
       pendingInvites,
       sentInvites,
       loading: !pendingLoaded || !sentLoaded,
-      inviteCount: pendingInvites.length,
       sendInvite,
       acceptInvite,
       declineInvite,

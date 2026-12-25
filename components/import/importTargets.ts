@@ -9,9 +9,9 @@ import {
   conversionInputFromSource,
   type ConversionInput,
 } from '@/utils/import/aiConversion';
-import { pageSourceKind } from '@/utils/import/pageImages';
+import { pageSourceKind } from '@/utils/import/pageSourceKind';
 import { extractYouTubeId } from '@/utils/youtube';
-import { rubricFileType } from '@/utils/import/rubricRead';
+import { rubricFileType } from '@/utils/import/rubricFileType';
 import type { ImportSourceKind } from '@/config/importConversion';
 import type { PendingSource } from './importHandoff';
 

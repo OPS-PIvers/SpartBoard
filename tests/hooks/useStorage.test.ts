@@ -405,20 +405,6 @@ describe('useStorage', () => {
       expect(url).toBe('https://firebase.storage/url');
     });
 
-    it('screenshots also need Drive', async () => {
-      const { result } = renderHook(() => useStorage());
-      let caught: unknown;
-      await act(async () => {
-        await result.current
-          .uploadScreenshot('u', new Blob(['x'], { type: 'image/jpeg' }))
-          .catch((e) => {
-            caught = e;
-          });
-      });
-      expect(isDriveAuthError(caught)).toBe(true);
-      expect(mockUploadBytes).not.toHaveBeenCalled();
-    });
-
     it('admin uploads still save to Storage', async () => {
       const { result } = renderHook(() => useStorage());
       await act(async () => {

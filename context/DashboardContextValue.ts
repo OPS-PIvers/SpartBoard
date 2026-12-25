@@ -107,7 +107,6 @@ export interface DashboardContextValue {
       keepId?: boolean;
     }
   ) => Promise<string | undefined>;
-  saveCurrentDashboard: () => Promise<void>;
   deleteDashboard: (id: string) => Promise<void>;
   duplicateDashboard: (id: string) => Promise<void>;
   duplicateCollection: (id: string) => Promise<void>;
@@ -238,8 +237,6 @@ export interface DashboardContextValue {
     input: SubstituteShareInput
   ) => Promise<SubstituteShareResult>;
   loadSharedDashboard: (shareId: string) => Promise<Dashboard | null>;
-  pendingShareId: string | null;
-  clearPendingShare: () => void;
   pendingShareImport: PendingShareImport | null;
   cancelPendingShareImport: () => void;
   importSharedBoard: (mode: SharedBoardImportMode) => Promise<void>;
@@ -253,7 +250,6 @@ export interface DashboardContextValue {
   setPendingAssignmentSetup: (assignmentId: string | null) => void;
   clearPendingAssignmentSetup: () => void;
   pendingAssignmentEditId: string | null;
-  setPendingAssignmentEdit: (assignmentId: string | null) => void;
   clearPendingAssignmentEdit: () => void;
   pendingQuizReveal: PendingQuizReveal | null;
   setPendingQuizReveal: (reveal: PendingQuizReveal | null) => void;
@@ -321,7 +317,6 @@ export interface DashboardContextValue {
     shareId: string
   ) => Promise<{ collectionId: string; firstBoardId: string | null } | null>;
   pendingSharedCollectionId: string | null;
-  setPendingSharedCollectionId: (id: string | null) => void;
   clearPendingSharedCollection: () => void;
 
   rosters: ClassRoster[];

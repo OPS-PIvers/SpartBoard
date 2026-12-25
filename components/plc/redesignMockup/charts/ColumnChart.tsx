@@ -31,7 +31,6 @@ export const ColumnChart: React.FC<{
   yUnit?: string;
   ariaLabel: string;
   xTitle?: string;
-  yTitle?: string;
   maxBarWidth?: number;
 }> = ({
   columns,
@@ -40,7 +39,6 @@ export const ColumnChart: React.FC<{
   yUnit = '',
   ariaLabel,
   xTitle,
-  yTitle,
   maxBarWidth = 40,
 }) => {
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -76,11 +74,7 @@ export const ColumnChart: React.FC<{
               </text>
             </g>
           ))}
-          {yTitle && (
-            <text x={0} y={10} className={AXIS_TEXT}>
-              {yTitle}
-            </text>
-          )}
+
           {columns.map((c, i) => {
             const cx = M.l + band * i + band / 2;
             return (

@@ -9,7 +9,7 @@ import { usePageFrame } from '@/hooks/usePageFrame';
 import { copyText } from '@/utils/copyText';
 import { logError } from '@/utils/logError';
 import { printHtmlDocument } from '@/utils/printHtmlDocument';
-import { dateText, hoursText } from '@/config/professionalLearningDelivery';
+import { hoursText } from '@/config/professionalLearningDelivery';
 import {
   certificateDocument,
   keepCertifiedText,
@@ -18,6 +18,7 @@ import {
 import type { LearnerData } from '../useLearnerData';
 import { EmptyState, ModuleList } from './ModuleRow';
 import { LicensureCard } from './LicensureCard';
+import { formatMonthDayYear as dateText } from '@/utils/formatDates';
 
 interface Props {
   data: LearnerData;

@@ -117,7 +117,6 @@ const revertMark = (
 
 interface UndoStep {
   at: number;
-  label: string;
   field: GradebookHistoryField | null;
   before: GradebookMark[];
   after: GradebookMark[];
@@ -539,7 +538,6 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
       }
       const step: UndoStep = {
         at: Date.now(),
-        label: label ?? 'Change',
         field,
         before: pairs.map((p) => p.before),
         after: pairs.map((p) => p.after),

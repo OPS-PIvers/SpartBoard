@@ -380,5 +380,3 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     </DndContext>
   );
 };
-
-export default LibraryDndContext;

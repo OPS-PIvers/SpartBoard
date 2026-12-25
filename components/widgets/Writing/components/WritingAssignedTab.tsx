@@ -1,5 +1,12 @@
+import { LeftOpenHost } from '@/components/common/library/assigned/LeftOpenHost';
 import { useWritingLifecycle } from '../utils/useWritingLifecycle';
-import { heldOf } from '@/utils/assignedStatus';
+import {
+  heldOf,
+  deriveAssignedStatus,
+  type AssignedClass,
+  type AssignedResponse,
+  type AssignedStatus,
+} from '@/utils/assignedStatus';
 import React, {
   Suspense,
   lazy,
@@ -29,7 +36,6 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import type { ClassRoster, WritingAssignmentRecord } from '@/types';
 import {
-  AssignedLeftOpenFlag,
   AssignedList,
   AssignedReopenDialog,
   AssignedRow,
@@ -51,12 +57,6 @@ import {
 } from '@/hooks/useAssignmentClassActions';
 import { WRITING_CLASS_COLLECTIONS } from '../utils/writingClassLifecycle';
 import { writingAssignedInput } from '@/utils/assignedAdapters';
-import {
-  deriveAssignedStatus,
-  type AssignedClass,
-  type AssignedResponse,
-  type AssignedStatus,
-} from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import {
@@ -69,6 +69,7 @@ import {
   AssignedCountsRequest,
   useAskedCounts,
 } from '@/components/common/library/assigned/assignedCounts';
+import { useNow } from '@/hooks/useNow';
 
 const WritingAssignmentSettings = lazy(() =>
   import('./WritingAssignmentSettings').then((m) => ({
@@ -91,7 +92,6 @@ interface WritingAssignedTabProps extends WritingAssignedHandlers {
   page?: boolean;
 }
 
-const TICK_MS = 30_000;
 const COUNT_MS = 60_000;
 const PIN_MS = 15 * 60_000;
 
@@ -172,15 +172,6 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fixture, visible, records, tick, fetched]);
   return fixture?.counts ?? byId;
-}
-
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(t);
-  }, []);
-  return now;
 }
 
 interface RowModel {
@@ -396,31 +387,20 @@ const WritingLeftOpenHost: React.FC<{
   rosters: ClassRoster[];
   onLeaveOpen: () => void;
 }> = ({ row, cls, index, rosters, onLeaveOpen }) => {
-  const r = row.record;
   const { lifecycle } = useWritingLifecycle();
-  const actions = useAssignmentClassActions(
-    r,
-    WRITING_CLASS_COLLECTIONS,
-    lifecycle,
-    rosters
-  );
-  const run = usePeriodRunner('WritingAssignedTab.leftOpen');
-  const [busy, setBusy] = useState(false);
-  const single = row.status.singleLine;
   return (
-    <AssignedLeftOpenFlag
-      title={r.title || 'Untitled writing assignment'}
-      classLabel={single ? null : cls.label}
-      busy={busy}
-      onClose={() => {
-        setBusy(true);
-        void run(() => actions.closeClass(single ? null : cls.key)).finally(
-          () => setBusy(false)
-        );
-      }}
-      onLeaveOpen={onLeaveOpen}
-      tourIndex={index}
+    <LeftOpenHost
+      assignment={row.record}
+      collections={WRITING_CLASS_COLLECTIONS}
+      lifecycle={lifecycle}
+      rosters={rosters}
+      singleLine={row.status.singleLine}
+      cls={cls}
+      index={index}
+      title={row.record.title || 'Untitled writing assignment'}
       tourWidgetType="writing"
+      logContext="WritingAssignedTab.leftOpen"
+      onLeaveOpen={onLeaveOpen}
     />
   );
 };

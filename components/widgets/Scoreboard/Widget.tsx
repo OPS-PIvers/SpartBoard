@@ -42,18 +42,26 @@ import {
   scoreboardQuickAmounts,
   scoreboardRank,
 } from './points';
-
-const isTypingFieldActive = (): boolean => {
-  const activeEl = document.activeElement as HTMLElement | null;
-  return (
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl?.tagName ?? '') ||
-    !!activeEl?.isContentEditable
-  );
-};
+import { isTypingFieldActive } from '@/utils/isTypingFieldActive';
 
 const DEFAULT_TEAMS: ScoreboardTeam[] = [
   { id: 'team-a', name: 'Team A', score: 0, color: 'bg-blue-500' },
   { id: 'team-b', name: 'Team B', score: 0, color: 'bg-red-500' },
+];
+
+const legacyTeams = (config: ScoreboardConfig): ScoreboardTeam[] => [
+  {
+    id: 'team-a',
+    name: config.teamA ?? 'Team A',
+    score: config.scoreA ?? 0,
+    color: 'bg-blue-500',
+  },
+  {
+    id: 'team-b',
+    name: config.teamB ?? 'Team B',
+    score: config.scoreB ?? 0,
+    color: 'bg-red-500',
+  },
 ];
 
 export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
@@ -73,20 +81,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
 
   useEffect(() => {
     if (!Array.isArray(config.teams)) {
-      const newTeams: ScoreboardTeam[] = [
-        {
-          id: 'team-a',
-          name: config.teamA ?? 'Team A',
-          score: config.scoreA ?? 0,
-          color: 'bg-blue-500',
-        },
-        {
-          id: 'team-b',
-          name: config.teamB ?? 'Team B',
-          score: config.scoreB ?? 0,
-          color: 'bg-red-500',
-        },
-      ];
+      const newTeams: ScoreboardTeam[] = legacyTeams(config);
       updateWidget(widget.id, {
         config: { ...config, teams: newTeams },
       });
@@ -189,20 +184,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
         'scoreA' in currentConfig ||
         'scoreB' in currentConfig
       ) {
-        currentTeams = [
-          {
-            id: 'team-a',
-            name: currentConfig.teamA ?? 'Team A',
-            score: currentConfig.scoreA ?? 0,
-            color: 'bg-blue-500',
-          },
-          {
-            id: 'team-b',
-            name: currentConfig.teamB ?? 'Team B',
-            score: currentConfig.scoreB ?? 0,
-            color: 'bg-red-500',
-          },
-        ];
+        currentTeams = legacyTeams(currentConfig);
       } else {
         currentTeams = DEFAULT_TEAMS;
       }

@@ -12,14 +12,12 @@ import { makeWorkLink } from '@/components/widgets/Projects/projectSteps';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { stepTitle } from '@/components/widgets/Projects/boardHelpers';
 
 const formatSize = (bytes: number): string =>
   bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-
-const stepLabel = (steps: ProjectStep[], stepId?: string): string | null =>
-  stepId ? (steps.find((s) => s.id === stepId)?.title ?? null) : null;
 
 interface StepPickerProps {
   steps: ProjectStep[];
@@ -146,7 +144,7 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
         ) : (
           <ul className="mt-2 space-y-1.5">
             {workLinks.map((link) => {
-              const forStep = stepLabel(steps, link.stepId);
+              const forStep = stepTitle(steps, link.stepId);
               const linkText = link.label?.trim() ? link.label : link.url;
               return (
                 <li
@@ -249,7 +247,7 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
         ) : (
           <ul className="mt-2 space-y-1.5">
             {sortUploads(uploads).map((upload) => {
-              const forStep = stepLabel(steps, upload.stepId);
+              const forStep = stepTitle(steps, upload.stepId);
               return (
                 <li
                   key={upload.id}

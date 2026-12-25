@@ -23,6 +23,8 @@ import {
   fibLenientAccepts,
   type FibExtras,
 } from './quizFibMatch';
+import { isRecord, asString } from './utils/guards';
+import { normalizeAnswerText } from './utils/normalizeAnswerText';
 
 export const AGGREGATE_SCHEMA_VERSION = 11;
 
@@ -288,10 +290,6 @@ export interface AggregatePayload {
 export const ALIGNMENT_WARNING =
   'Some linked sessions had a different question count and were matched by position; per-question counts may be incomplete.';
 
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : '';
-}
-
 function asFiniteNumber(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
@@ -460,9 +458,6 @@ export function parseSyncedQuestion(raw: unknown): GroupQuestion | null {
       : {}),
   };
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function syncedCalc(calc: CalcSpec, r: Record<string, unknown>): CalcSpec {
   if (calc.level2Answer) return calc;
@@ -681,24 +676,13 @@ export function alignSessionQuestions(
 export function selectRepresentativeAnswers(
   answers: RawAnswer[]
 ): Map<string, RawAnswer> {
-  const eligible = answers.filter(
-    (a) =>
-      typeof a.questionId === 'string' &&
-      a.questionId.length > 0 &&
-      a.status !== 'draft' &&
-      (a.unresponded === undefined || a.unresponded === null)
+  return latestEntries(
+    answers.filter(
+      (a) =>
+        a.status !== 'draft' &&
+        (a.unresponded === undefined || a.unresponded === null)
+    )
   );
-  const sorted = [...eligible].sort((a, b) => {
-    const ai = a.takeIndex ?? 0;
-    const bi = b.takeIndex ?? 0;
-    if (ai !== bi) return bi - ai;
-    return (a.answeredAt ?? 0) - (b.answeredAt ?? 0);
-  });
-  const byQuestion = new Map<string, RawAnswer>();
-  for (const a of sorted) {
-    if (!byQuestion.has(a.questionId)) byQuestion.set(a.questionId, a);
-  }
-  return byQuestion;
 }
 
 function latestEntries(answers: readonly RawAnswer[]): Map<string, RawAnswer> {
@@ -761,9 +745,6 @@ export interface LocalGrade {
   state: LocalGradeState;
 }
 
-const normalizeAnswer = (s: string): string =>
-  s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');
-
 function multiAnswerParts(value: string): string[] {
   return (value ?? '').split('|').filter((s) => s.trim().length > 0);
 }
@@ -774,17 +755,19 @@ export function scoreMultiAnswerServer(
   studentAnswer: string,
   extraPicks = false
 ): { fraction: number; exact: boolean } {
-  const right = new Set(multiAnswerParts(correctAnswer).map(normalizeAnswer));
+  const right = new Set(
+    multiAnswerParts(correctAnswer).map(normalizeAnswerText)
+  );
   const wrongTotal = new Set(
     incorrectAnswers
-      .map(normalizeAnswer)
+      .map(normalizeAnswerText)
       .filter((s) => s.length > 0 && !right.has(s))
   ).size;
   const given = new Set(
     (studentAnswer ?? '')
       .split('|')
       .filter((s) => s.length > 0)
-      .map(normalizeAnswer)
+      .map(normalizeAnswerText)
   );
   given.delete('');
   let rightPicked = 0;
@@ -863,7 +846,7 @@ export function scoreFibBlanksServer(
   let correct = 0;
   mains.forEach((main, i) => {
     const raw = typed[i] ?? '';
-    const t = normalizeAnswer(raw);
+    const t = normalizeAnswerText(raw);
     if (t === '') return;
     const keys = [main, ...(question.blankAlternates?.[i]?.answers ?? [])];
     const translated = blank(parts.answers, i);
@@ -873,10 +856,10 @@ export function scoreFibBlanksServer(
           raw,
           keys,
           { ...parts, answers: translated, exact },
-          normalizeAnswer
+          normalizeAnswerText
         )
       : [...keys, ...translated, ...exact].some(
-          (a) => a.trim() !== '' && normalizeAnswer(a) === t
+          (a) => a.trim() !== '' && normalizeAnswerText(a) === t
         );
     if (ok) correct++;
   });
@@ -887,11 +870,11 @@ function longestOrderedSubsequenceLength(
   correct: string[],
   given: string[]
 ): number {
-  const correctNorm = correct.map(normalizeAnswer);
+  const correctNorm = correct.map(normalizeAnswerText);
   const used = new Array<boolean>(correct.length).fill(false);
   const seq: number[] = [];
   for (const g of given) {
-    const target = normalizeAnswer(g);
+    const target = normalizeAnswerText(g);
     let chosen = -1;
     for (let i = 0; i < correctNorm.length; i++) {
       if (!used[i] && correctNorm[i] === target) {
@@ -1048,8 +1031,8 @@ function gradeOwnAnswer(
       state,
     };
   }
-  const correct = normalizeAnswer(question.correctAnswer);
-  const given = normalizeAnswer(studentAnswer);
+  const correct = normalizeAnswerText(question.correctAnswer);
+  const given = normalizeAnswerText(studentAnswer);
   const partial = question.allowPartialCredit;
   if (
     question.type === 'FIB' &&
@@ -1073,11 +1056,11 @@ function gradeOwnAnswer(
   }
   if (question.type === 'MA') {
     const right = new Set(
-      multiAnswerParts(question.correctAnswer).map(normalizeAnswer)
+      multiAnswerParts(question.correctAnswer).map(normalizeAnswerText)
     );
     const score = scoreMultiAnswerServer(
       question.correctAnswer,
-      question.choices.filter((c) => !right.has(normalizeAnswer(c))),
+      question.choices.filter((c) => !right.has(normalizeAnswerText(c))),
       studentAnswer,
       question.extraPickScoring === true
     );
@@ -1093,7 +1076,7 @@ function gradeOwnAnswer(
     const score = scoreCategorize(
       question.correctAnswer,
       studentAnswer,
-      normalizeAnswer
+      normalizeAnswerText
     );
     return {
       isCorrect: score.exact,
@@ -1108,13 +1091,13 @@ function gradeOwnAnswer(
       return sep < 0 ? [p, ''] : [p.slice(0, sep), p.slice(sep + 1)];
     };
     const correctMap = new Map<string, string>();
-    for (const p of correct.split('|').map(normalizeAnswer)) {
+    for (const p of correct.split('|').map(normalizeAnswerText)) {
       const [left, right] = splitPair(p);
       correctMap.set(left, right);
     }
     const seenLefts = new Set<string>();
     let matched = 0;
-    for (const p of given.split('|').map(normalizeAnswer)) {
+    for (const p of given.split('|').map(normalizeAnswerText)) {
       const [left, right] = splitPair(p);
       if (seenLefts.has(left)) continue;
       seenLefts.add(left);
@@ -1144,7 +1127,7 @@ function gradeOwnAnswer(
       ? correctItems.filter(
           (item, i) =>
             i < givenItems.length &&
-            normalizeAnswer(item) === normalizeAnswer(givenItems[i])
+            normalizeAnswerText(item) === normalizeAnswerText(givenItems[i])
         ).length
       : longestOrderedSubsequenceLength(correctItems, givenItems);
     return {
@@ -1165,13 +1148,13 @@ function gradeOwnAnswer(
             studentAnswer,
             [question.correctAnswer, ...(question.alternateAnswers ?? [])],
             extras,
-            normalizeAnswer
+            normalizeAnswerText
           )
         : [
             ...(question.alternateAnswers ?? []),
             ...extras.answers,
             ...extras.exact,
-          ].some((a) => normalizeAnswer(a) === given)));
+          ].some((a) => normalizeAnswerText(a) === given)));
   return {
     isCorrect,
     pointsEarned: isCorrect ? max : 0,

@@ -4,7 +4,6 @@ import {
   GridPosition,
   WidgetPlacement,
   PollOption,
-  MiniAppConfig,
   EmbedConfig,
   TextConfig,
   PollConfig,
@@ -170,16 +169,6 @@ export const sanitizeAIConfig = (
         (config as Record<string, unknown>)[key]
       );
     }
-  }
-
-  if (type === 'miniApp') {
-    const c = sanitized as unknown as Partial<MiniAppConfig>;
-    delete c.activeApp;
-  }
-
-  if (type === 'miniApp' || type === 'embed') {
-    const c = sanitized;
-    delete c.html;
   }
 
   if (type === 'embed' || type === 'qr') {

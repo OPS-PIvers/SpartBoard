@@ -425,3 +425,8 @@ export function findTourAnchor(
     ) ?? null
   );
 }
+
+export const optionValueOf = (option: Element): string =>
+  option.getAttribute('data-value') ??
+  option.getAttribute('value') ??
+  (option.textContent ?? '').trim();

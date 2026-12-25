@@ -1,3 +1,4 @@
+import { sanitizeDriveNameSegment } from './utils/driveNames';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -66,7 +67,6 @@ import {
   maxBytesForType,
   resolveArchivableType,
   resolveFailedArchiveStatus,
-  sanitizeDriveNameSegment,
   shouldArchiveSubmission,
   teacherUidFromSessionId,
   wallPostSharingAction,

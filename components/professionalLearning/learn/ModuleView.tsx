@@ -23,7 +23,6 @@ import {
 import {
   MAX_REFLECTION,
   attemptStatus,
-  dateText,
   FRESH_PART_KINDS,
   hoursText,
   learnerState,
@@ -49,6 +48,8 @@ import {
   watchPartSessions,
 } from '../data/learningDelivery';
 import { StateBadge } from './ModuleRow';
+import { formatMonthDayYear as dateText } from '@/utils/formatDates';
+import { formatClockTime } from '@/utils/formatDates';
 
 const railRequirement = (
   part: ModulePart,
@@ -89,12 +90,6 @@ const returnedPartFromUrl = (): string =>
 
 const codeFromUrl = (): string =>
   new URLSearchParams(window.location.search).get('code') ?? '';
-
-const timeText = (ms: number) =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
 
 const whenText = (ms: number) =>
   new Date(ms).toLocaleString(undefined, {
@@ -448,7 +443,7 @@ const PartPanel: React.FC<PartProps> = ({
           >
             <p className="text-sm text-slate-600">
               {checkedInAt
-                ? `Checked in at ${timeText(checkedInAt)}. Enter the check-out code at the end.`
+                ? `Checked in at ${formatClockTime(checkedInAt)}. Enter the check-out code at the end.`
                 : 'Enter the check-in code the presenter shows.'}
             </p>
             <div className="flex items-end gap-2">

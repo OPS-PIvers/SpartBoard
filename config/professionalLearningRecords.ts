@@ -3,12 +3,13 @@ import {
   MANDATORY_TOPICS,
   PELSB_CATEGORIES,
 } from '@/config/professionalLearningModules';
-import { dateText } from '@/config/professionalLearningDelivery';
+
 import {
   CERTIFICATE_CHECK_PATH,
   certificateCheckUrl,
   qrImageUrl,
 } from '@/config/professionalLearning';
+import { formatMonthDayYear as dateText } from '@/utils/formatDates';
 
 export const PL_RECORDS_COLLECTION = 'pl_records';
 

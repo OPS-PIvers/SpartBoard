@@ -13,6 +13,7 @@ import {
   type ExtractedQuiz,
 } from '@/utils/quizDocumentImport/types';
 import type { ChoiceBlankFields } from '@/utils/quizDocumentImport/choiceBlanks';
+import { countOf } from '@/utils/countOf';
 
 export const SCHOOLOGY_INBOX_COLLECTION = 'schoology_import_inbox';
 
@@ -252,15 +253,12 @@ export function planInboxRows(
     });
 }
 
-const plural = (n: number, one: string, many = `${one}s`): string =>
-  `${n} ${n === 1 ? one : many}`;
-
 export function settingsSummary(settings: SchoologyInboxSettings): string[] {
   return [
     ...(settings.timeLimitMinutes
-      ? [`${plural(settings.timeLimitMinutes, 'minute')} time limit`]
+      ? [`${countOf(settings.timeLimitMinutes, 'minute')} time limit`]
       : []),
-    ...(settings.attempts ? [plural(settings.attempts, 'attempt')] : []),
+    ...(settings.attempts ? [countOf(settings.attempts, 'attempt')] : []),
     ...(settings.shuffleQuestions ? ['Shuffled questions'] : []),
   ];
 }

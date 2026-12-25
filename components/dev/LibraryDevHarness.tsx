@@ -140,7 +140,6 @@ const Panel: React.FC<{
           filterSidebarSlot={
             tab === 'library' ? (
               <FolderSidebar
-                widget="quiz"
                 folders={folders}
                 selectedFolderId={selectedFolderId}
                 onSelectFolder={setSelectedFolderId}

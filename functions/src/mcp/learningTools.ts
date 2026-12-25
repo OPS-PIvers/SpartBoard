@@ -26,10 +26,8 @@ import {
   PL_MAX_BRANCHES,
   PL_MAX_HOURS,
   PL_MAX_PARTS,
-  PL_MAX_ATTEMPTS,
   PL_MAX_TEXT,
   PL_MAX_TITLE,
-  PL_MAX_WAIT_HOURS,
   PL_PART_KINDS,
   PL_TOPICS,
   buildDetails,
@@ -47,6 +45,8 @@ import {
   type StepModule,
   type StoredPart,
 } from '../plAuthoring';
+import { stringsIn } from '../utils/guards';
+import { MAX_ATTEMPTS, MAX_WAIT_HOURS } from '../plProgressLogic';
 
 export const LEARNING_TOOLS = [
   'list_learning_modules',
@@ -168,20 +168,17 @@ function partView(p: StoredPart) {
   };
 }
 
-const list = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-
 function detailsView(data: Record<string, unknown>) {
   return {
     title: str(data.title),
     status: data.status === 'published' ? 'published' : 'draft',
     objective: str(data.objective),
     category: str(data.category),
-    topics: list(data.topics),
+    topics: stringsIn(data.topics),
     format: str(data.format) || 'online',
-    position_ids: list(data.positionIds),
-    building_levels: list(data.buildingLevels),
-    tags: list(data.tags),
+    position_ids: stringsIn(data.positionIds),
+    building_levels: stringsIn(data.buildingLevels),
+    tags: stringsIn(data.tags),
     catalog: data.catalog === true,
     owner_name: str(data.ownerName),
     owner_email: str(data.ownerEmail),
@@ -224,7 +221,7 @@ function summary(id: string, data: Record<string, unknown>) {
     title: str(data.title),
     status: data.status === 'published' ? 'published' : 'draft',
     ...(isPath
-      ? { module_count: list(data.moduleIds).length }
+      ? { module_count: stringsIn(data.moduleIds).length }
       : {
           hours: typeof data.hours === 'number' ? data.hours : 0,
           part_count: readStoredParts(data).length,
@@ -444,7 +441,7 @@ async function titlesOf(
   ctx: ToolContext,
   data: Record<string, unknown>
 ): Promise<Map<string, string>> {
-  const ids = list(data.moduleIds).filter((id) => id && !id.includes('/'));
+  const ids = stringsIn(data.moduleIds).filter((id) => id && !id.includes('/'));
   const snaps = await Promise.all(
     ids.map((id) => ctx.db.doc(`${COLLECTION}/${id}`).get())
   );
@@ -556,8 +553,8 @@ const partSchema = z.object({
     .object({
       kind: z.enum(['none', 'view', 'submit', 'score']),
       min_percent: z.number().int().min(1).max(100).optional(),
-      max_attempts: z.number().int().min(0).max(PL_MAX_ATTEMPTS).optional(),
-      wait_hours: z.number().int().min(0).max(PL_MAX_WAIT_HOURS).optional(),
+      max_attempts: z.number().int().min(0).max(MAX_ATTEMPTS).optional(),
+      wait_hours: z.number().int().min(0).max(MAX_WAIT_HOURS).optional(),
     })
     .optional()
     .describe(
@@ -783,7 +780,7 @@ export function registerLearningTools(
         await reserveWrite(ctx);
         const id = randomUUID();
         await saveItem(ctx, id, doc, 'learning_path', null, 'create');
-        await curatePath(ctx.db, ctx.email, id, list(doc.moduleIds));
+        await curatePath(ctx.db, ctx.email, id, stringsIn(doc.moduleIds));
         return {
           ...pathView(id, doc, titles),
           where_to_find_it: WHERE,
@@ -824,7 +821,7 @@ export function registerLearningTools(
           item.data,
           'update'
         );
-        await curatePath(ctx.db, ctx.email, item.id, list(doc.moduleIds));
+        await curatePath(ctx.db, ctx.email, item.id, stringsIn(doc.moduleIds));
         return {
           ...pathView(item.id, doc, titles),
           previous_version_revision_id: revisionId,

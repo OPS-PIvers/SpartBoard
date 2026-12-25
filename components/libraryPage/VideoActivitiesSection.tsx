@@ -23,7 +23,6 @@ import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidg
 import { Creator } from '@/components/widgets/VideoActivityWidget/components/Creator';
 import { useVideoActivityDelete } from '@/components/widgets/VideoActivityWidget/useVideoActivityDelete';
 import {
-  DEFAULT_VIDEO_PLAYER_SETTINGS,
   announceVideoAssignment,
   assignVideoActivity,
 } from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
@@ -31,6 +30,7 @@ import { useLibraryPageItem } from './useLibraryPageItem';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { DEFAULT_VIDEO_PLAYER_SETTINGS } from '@/components/widgets/VideoActivityWidget/defaultPlayerSettings';
 
 const BACK_LABEL = 'Back to Video Activities';
 
@@ -113,10 +113,6 @@ export const VideoActivitiesSection: React.FC<{
           onBack={() => setOpen(null)}
           backLabel={BACK_LABEL}
           aiEnabled={canUseAi}
-          audioTranscriptionEnabled={
-            auth.isAdmin === true &&
-            canAccessFeature('video-activity-audio-transcription')
-          }
           createTemplateSheet={library.createTemplateSheet}
           onSave={async (activity) => {
             try {

@@ -674,7 +674,6 @@ export const WritingGraderDevHarness: React.FC<{
           )}
           {view === 'builder' && (
             <RubricBuilderPanel
-              questionId="q1"
               existingSnapshot={BUILDER_RUBRICS[params.get('rubric') ?? '']}
               onAttach={noop}
               onDetach={noop}

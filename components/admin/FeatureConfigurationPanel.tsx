@@ -15,7 +15,7 @@ import {
   TalkingToolGlobalConfig,
   ToolMetadata,
 } from '@/types';
-import { Trash2, AppWindow } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { ExpectationsConfigurationPanel } from './ExpectationsConfigurationPanel';
 import { ScheduleConfigurationPanel } from './ScheduleConfigurationPanel';
 import { ClockConfigurationPanel } from './ClockConfigurationPanel';
@@ -549,51 +549,38 @@ export const FeatureConfigurationPanel: React.FC<
                             </>
                           )}
 
-                          {range.type === 'above' && (
-                            <div className="flex items-center gap-2 flex-1">
-                              <span className="text-xxs font-bold text-slate-500 uppercase">
-                                Above
-                              </span>
-                              <DraftNumberField
-                                placeholder="Temp"
-                                value={range.min}
-                                {...tourFieldAttr(
-                                  'admin.widget-config.field',
-                                  'weather',
-                                  `rangeAbove-${range.id}`
-                                )}
-                                onCommit={(val) =>
-                                  updateWeatherRange(tool.type, range.id, {
-                                    min: val,
-                                  })
-                                }
-                                className="w-14 px-1.5 py-1 text-xs border border-slate-200 rounded-sm text-center"
-                              />
-                            </div>
-                          )}
-
-                          {range.type === 'below' && (
-                            <div className="flex items-center gap-2 flex-1">
-                              <span className="text-xxs font-bold text-slate-500 uppercase">
-                                Below
-                              </span>
-                              <DraftNumberField
-                                placeholder="Temp"
-                                value={range.max}
-                                {...tourFieldAttr(
-                                  'admin.widget-config.field',
-                                  'weather',
-                                  `rangeBelow-${range.id}`
-                                )}
-                                onCommit={(val) =>
-                                  updateWeatherRange(tool.type, range.id, {
-                                    max: val,
-                                  })
-                                }
-                                className="w-14 px-1.5 py-1 text-xs border border-slate-200 rounded-sm text-center"
-                              />
-                            </div>
-                          )}
+                          {(
+                            [
+                              ['above', 'Above', 'min', 'rangeAbove'],
+                              ['below', 'Below', 'max', 'rangeBelow'],
+                            ] as const
+                          )
+                            .filter(([type]) => range.type === type)
+                            .map(([type, label, bound, field]) => (
+                              <div
+                                key={type}
+                                className="flex items-center gap-2 flex-1"
+                              >
+                                <span className="text-xxs font-bold text-slate-500 uppercase">
+                                  {label}
+                                </span>
+                                <DraftNumberField
+                                  placeholder="Temp"
+                                  value={range[bound]}
+                                  {...tourFieldAttr(
+                                    'admin.widget-config.field',
+                                    'weather',
+                                    `${field}-${range.id}`
+                                  )}
+                                  onCommit={(val) =>
+                                    updateWeatherRange(tool.type, range.id, {
+                                      [bound]: val,
+                                    })
+                                  }
+                                  className="w-14 px-1.5 py-1 text-xs border border-slate-200 rounded-sm text-center"
+                                />
+                              </div>
+                            ))}
 
                           <div className="flex-1" />
                           <button
@@ -677,18 +664,6 @@ export const FeatureConfigurationPanel: React.FC<
               })
             }
           />
-        </div>
-      )}
-
-      {tool.type === 'miniApp' && (
-        <div className="text-center py-8 bg-slate-50 rounded-2xl border border-slate-200">
-          <AppWindow className="w-10 h-10 text-violet-400 mx-auto mb-3 opacity-50" />
-          <p className="text-sm font-bold text-slate-600 mb-1">
-            Global Mini App Library
-          </p>
-          <p className="text-xxs text-slate-500 max-w-[200px] mx-auto">
-            Managed in the Library.
-          </p>
         </div>
       )}
 

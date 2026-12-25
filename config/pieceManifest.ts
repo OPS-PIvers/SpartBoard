@@ -1501,6 +1501,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AssignedHome: 'Needs live assignment data.',
   AssignedHomeRow: 'Needs live assignment data.',
   AssignedLeftOpenFlag: 'Needs live assignment data.',
+  LeftOpenHost: 'Needs live assignment data.',
   AssignedList: 'Needs live assignment data.',
   AssignedReopenDialog: 'A whole dialog.',
   AssignedRow: 'Needs live assignment data.',
@@ -1520,6 +1521,4 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   SchoologyExportGuide: 'A help page section.',
   TestAndKeyUploader: 'Calls AI import.',
   LaunchedBySubTag: 'Needs a live session.',
-  SessionRow: 'Needs a live session.',
-  SessionViewHeader: 'Needs a live session.',
 };

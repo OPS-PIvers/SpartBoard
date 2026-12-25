@@ -87,6 +87,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { usePageFrame } from '@/hooks/usePageFrame';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayTimeOrBlank } from '@/utils/formatDates';
 
 interface NotesBodyProps {
   plc: Plc;
@@ -114,20 +115,6 @@ function actionItemsSignature(items: PlcActionItem[]): string {
       ].join(':')
     )
     .join('|');
-}
-
-function formatDate(ms: number): string {
-  if (!ms) return '';
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-  } catch {
-    return '';
-  }
 }
 
 export const NotesBody: React.FC<NotesBodyProps> = (props) => {
@@ -830,7 +817,6 @@ const NotesBodyInner: React.FC<
       members={members}
       canEdit={!editorReadOnly}
       currentUid={currentUid}
-      panel
       onChange={(next) => {
         if (collab) {
           crdt.setActionItems(next);
@@ -857,7 +843,6 @@ const NotesBodyInner: React.FC<
       members={members}
       canEdit={canEdit}
       currentUid={currentUid}
-      panel
       onChange={(next) => handleDocActionItems(selectedDoc.id, next)}
     />
   ) : selectedNote ? (
@@ -993,7 +978,7 @@ const NotesBodyInner: React.FC<
                         })}
                       </div>
                       <div className="text-xxs text-slate-500 mt-1">
-                        {formatDate(doc.updatedAt)}
+                        {formatMonthDayTimeOrBlank(doc.updatedAt)}
                       </div>
                     </button>
                   </li>
@@ -1048,7 +1033,7 @@ const NotesBodyInner: React.FC<
                           })}
                     </div>
                     <div className="text-xxs text-slate-500 mt-1">
-                      {formatDate(note.lastEditedAt)}
+                      {formatMonthDayTimeOrBlank(note.lastEditedAt)}
                     </div>
                   </button>
                 </li>
@@ -1228,7 +1213,7 @@ const NotesBodyInner: React.FC<
           <div className="shrink-0 px-4 py-2 border-t border-slate-100 text-xxs text-slate-500">
             {t('plcDashboard.notes.lastEdited', {
               defaultValue: 'Last edited {{when}}',
-              when: formatDate(selectedNote.lastEditedAt),
+              when: formatMonthDayTimeOrBlank(selectedNote.lastEditedAt),
             })}
           </div>
         </>

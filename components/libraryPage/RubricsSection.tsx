@@ -44,21 +44,16 @@ import {
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { formatMonthDay } from '@/utils/formatDates';
 
 const plural = (n: number, one: string, other: string) =>
   `${n} ${n === 1 ? one : other}`;
-
-const fmtDate = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
 
 const rubricSubtitle = (r: Rubric) =>
   [
     plural(r.criteria.length, 'category', 'categories'),
     plural(rubricTotalPoints(r), 'point', 'points'),
-    `Updated ${fmtDate(r.updatedAt)}`,
+    `Updated ${formatMonthDay(r.updatedAt)}`,
   ].join(' · ');
 
 type OpenRubric =

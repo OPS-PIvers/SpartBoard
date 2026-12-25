@@ -1,7 +1,7 @@
 import { tourAttr } from '@/config/tourAnchors';
 import { TextField } from '@/components/common/TextField';
 import React from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   ArrowRight,
@@ -201,11 +201,10 @@ export const StartScreen: React.FC<{
 
 export const CompletionScreen: React.FC<{
   session: GuidedLearningSession;
-  score: number | null;
   isViewOnly: boolean;
   visibility: NonNullable<GuidedLearningSession['scoreVisibility']>;
   onReplay: () => void;
-}> = ({ session, score, isViewOnly, visibility, onReplay }) => {
+}> = ({ session, isViewOnly, visibility, onReplay }) => {
   const { t } = useTranslation();
   if (isViewOnly) {
     return (
@@ -263,15 +262,7 @@ export const CompletionScreen: React.FC<{
       <p className="mt-3 text-lg font-semibold text-emerald-700">
         {t('glStudent.complete.complete')}
       </p>
-      {score !== null && (
-        <p className="mt-1 text-sm text-slate-600">
-          <Trans
-            i18nKey="glStudent.complete.scored"
-            values={{ score }}
-            components={{ b: <span className="font-bold text-slate-900" /> }}
-          />
-        </p>
-      )}
+
       <p className="mt-3 text-sm text-slate-500">
         {t('glStudent.complete.submitted')}
       </p>

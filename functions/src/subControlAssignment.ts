@@ -3,7 +3,6 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import {
-  bad,
   denied,
   requireSubLaunchEnabled,
   shortId,
@@ -22,6 +21,8 @@ import {
   type ControlKind,
   type ControlState,
 } from './subControlPatches';
+import { invalid as bad } from './utils/invalid';
+import { subShareCallerOf } from './callableCaller';
 
 export { controlPatches };
 
@@ -229,16 +230,7 @@ export const controlSubAssignmentV1 = onCall(
     await assertViewAsAllowed(request, { outward: true });
     return handleControlSubAssignment(
       admin.firestore(),
-      request.auth
-        ? {
-            uid: request.auth.uid,
-            email: request.auth.token.email ?? null,
-            emailVerified: request.auth.token.email_verified === true,
-            anonymous:
-              request.auth.token.firebase?.sign_in_provider === 'anonymous',
-            studentRole: request.auth.token.studentRole === true,
-          }
-        : null,
+      subShareCallerOf(request),
       request.data
     );
   }

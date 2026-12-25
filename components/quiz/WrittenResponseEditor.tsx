@@ -955,5 +955,3 @@ export const WrittenResponseEditor: React.FC<WrittenResponseEditorProps> = (
 ) => {
   return <WrittenResponseEditorInner key={props.questionKey} {...props} />;
 };
-
-export default WrittenResponseEditor;

@@ -40,7 +40,6 @@ export const CoordinatePlaneTool: React.FC = () => {
     null
   );
   const svgRef = useRef<SVGSVGElement>(null);
-  const colorIdx = useRef(0);
 
   const getSvgCoords = useCallback(
     (e: React.MouseEvent): { x: number; y: number } | null => {
@@ -81,7 +80,6 @@ export const CoordinatePlaneTool: React.FC = () => {
       const id = crypto.randomUUID();
       const label = String.fromCharCode(65 + (points.length % 26));
       setPoints((prev) => [...prev, { id, x: ux, y: uy, label }]);
-      colorIdx.current = (colorIdx.current + 1) % POINT_COLORS.length;
     },
     [getSvgCoords, points]
   );
@@ -93,7 +91,6 @@ export const CoordinatePlaneTool: React.FC = () => {
 
   const clearAll = () => {
     setPoints([]);
-    colorIdx.current = 0;
   };
 
   const svgW = CANVAS_PX;

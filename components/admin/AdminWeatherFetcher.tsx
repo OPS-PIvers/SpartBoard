@@ -7,6 +7,8 @@ import { WeatherDetails, WeatherGlobalConfig } from '@/types';
 import {
   STATION_CONFIG,
   type EarthNetworksResponse,
+  EARTH_NETWORKS_API,
+  EARTH_NETWORKS_ICONS,
 } from '@/components/widgets/Weather/constants';
 import {
   fetchUvHours,
@@ -19,23 +21,6 @@ import {
   isWeatherUnchanged,
 } from './adminWeatherFreshness';
 import { fetchOpenWeatherCurrent } from '@/components/widgets/Weather/openWeather';
-
-const EARTH_NETWORKS_API = {
-  BASE_URL: 'https://owc.enterprise.earthnetworks.com/Data/GetData.ashx',
-  PARAMS: {
-    dt: 'o',
-    pi: '3',
-    units: 'english',
-    verbose: 'false',
-  },
-};
-
-const EARTH_NETWORKS_ICONS = {
-  SNOW: [140, 186, 210, 102],
-  CLOUDY: [1, 13, 24, 70, 71, 73, 79],
-  SUNNY: [0, 2, 3, 4, 7],
-  RAIN: [10, 11, 12, 14, 15, 16, 17, 18, 19],
-};
 
 export const AdminWeatherFetcher: React.FC = () => {
   const { featurePermissions } = useAuth();

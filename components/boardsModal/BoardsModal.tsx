@@ -366,18 +366,29 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     reportBulkResult,
   ]);
 
+  const settleSelectedBoards = useCallback(
+    async (
+      action: (id: string, options: { silent: true }) => Promise<unknown>
+    ) => {
+      const ids = Array.from(multi.selectedIds).filter((id) =>
+        dashboards.some((d) => d.id === id)
+      );
+      if (ids.length === 0) {
+        toastNoBoardsInSelection();
+        return null;
+      }
+      const results = await Promise.allSettled(
+        ids.map((id) => action(id, { silent: true }))
+      );
+      multi.clearSelection();
+      return results;
+    },
+    [multi, dashboards, toastNoBoardsInSelection]
+  );
+
   const handleBulkPin = useCallback(async () => {
-    const ids = Array.from(multi.selectedIds).filter((id) =>
-      dashboards.some((d) => d.id === id)
-    );
-    if (ids.length === 0) {
-      toastNoBoardsInSelection();
-      return;
-    }
-    const results = await Promise.allSettled(
-      ids.map((id) => pinBoard(id, { silent: true }))
-    );
-    multi.clearSelection();
+    const results = await settleSelectedBoards(pinBoard);
+    if (!results) return;
     reportBulkResult(
       results,
       'boardsModal.bulkPinSuccess',
@@ -387,20 +398,11 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       'boardsModal.bulkAllFailed',
       'No boards could be pinned — please retry'
     );
-  }, [multi, dashboards, pinBoard, reportBulkResult, toastNoBoardsInSelection]);
+  }, [settleSelectedBoards, pinBoard, reportBulkResult]);
 
   const handleBulkUnpin = useCallback(async () => {
-    const ids = Array.from(multi.selectedIds).filter((id) =>
-      dashboards.some((d) => d.id === id)
-    );
-    if (ids.length === 0) {
-      toastNoBoardsInSelection();
-      return;
-    }
-    const results = await Promise.allSettled(
-      ids.map((id) => unpinBoard(id, { silent: true }))
-    );
-    multi.clearSelection();
+    const results = await settleSelectedBoards(unpinBoard);
+    if (!results) return;
     reportBulkResult(
       results,
       'boardsModal.bulkUnpinSuccess',
@@ -410,13 +412,7 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       'boardsModal.bulkAllFailed',
       'No boards could be unpinned — please retry'
     );
-  }, [
-    multi,
-    dashboards,
-    unpinBoard,
-    reportBulkResult,
-    toastNoBoardsInSelection,
-  ]);
+  }, [settleSelectedBoards, unpinBoard, reportBulkResult]);
 
   const handleBulkMove = useCallback(() => {
     setSingleMoveTargetId(null);

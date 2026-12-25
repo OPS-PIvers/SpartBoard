@@ -436,7 +436,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                     anchor={tourAttr('stations.absent', widget.id, widget.type)}
                   />
                   <ActiveClassChip
-                    compact
                     className="min-w-0"
                     rosterId={widgetRoster.rosterId}
                     onSelectRoster={(id: string) =>

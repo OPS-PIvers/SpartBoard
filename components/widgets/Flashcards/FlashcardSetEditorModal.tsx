@@ -255,17 +255,8 @@ export const FlashcardSetEditorModal: React.FC<
       termLanguage,
       definitionLanguage,
       cards,
-      state.speakEdit,
     ],
-    [
-      title,
-      description,
-      targets,
-      termLanguage,
-      definitionLanguage,
-      cards,
-      state.speakEdit,
-    ]
+    [title, description, targets, termLanguage, definitionLanguage, cards]
   );
 
   const incompleteNotice = flashcardSetIncompleteReason(
