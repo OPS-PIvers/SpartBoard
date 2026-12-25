@@ -46,6 +46,8 @@ import { useAnalysisKinds } from './analysisKinds';
 import { DevSampleDataButton } from '@/components/layout/sidebar/DevSampleDataButton';
 import { isDevProject } from '@/components/layout/sidebar/DevSyncFromProdButton';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { PageFrame } from '@/components/common/PageFrame';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const ALL = 'all';
@@ -53,37 +55,49 @@ const ALL = 'all';
 export const AnalysisShell: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
-}> = ({ onClose, children }) => (
-  <FullPageDialog
-    className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50 print:static print:block print:bg-white"
-    data-print-flow
-    aria-labelledby="analysis-title"
-  >
-    <header className="flex h-14 shrink-0 items-center gap-3 bg-brand-blue-primary px-4 text-white shadow-xs md:h-16 print:h-auto print:bg-white print:px-0 print:pb-2 print:text-slate-900 print:shadow-none">
-      <button
-        type="button"
-        onClick={onClose}
-        {...tourAttr('analysis.close')}
-        className="relative touch-target-expand -ml-1.5 rounded-lg p-1.5 hover:bg-white/20 print:hidden"
-        aria-label="Back to board"
-        title="Back to board"
-      >
-        <ArrowLeft className="h-5 w-5" aria-hidden />
-      </button>
-      <ChartColumn
-        className="hidden h-5 w-5 text-white/70 md:block print:hidden"
-        aria-hidden
-      />
-      <h1 id="analysis-title" className="text-base font-bold md:text-lg">
-        Analysis
-      </h1>
-      <span className="ml-auto hidden text-sm text-slate-600 print:inline">
-        {new Date().toLocaleDateString(undefined, { dateStyle: 'long' })}
-      </span>
-    </header>
-    {children}
-  </FullPageDialog>
-);
+}> = ({ onClose, children }) =>
+  usePageFrame() ? (
+    <PageFrame
+      title="Analysis"
+      icon={ChartColumn}
+      onBack={onClose}
+      backAnchor={tourAttr('analysis.close')}
+      backLabel="Back to board"
+      printable
+    >
+      {children}
+    </PageFrame>
+  ) : (
+    <FullPageDialog
+      className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50 print:static print:block print:bg-white"
+      data-print-flow
+      aria-labelledby="analysis-title"
+    >
+      <header className="flex h-14 shrink-0 items-center gap-3 bg-brand-blue-primary px-4 text-white shadow-xs md:h-16 print:h-auto print:bg-white print:px-0 print:pb-2 print:text-slate-900 print:shadow-none">
+        <button
+          type="button"
+          onClick={onClose}
+          {...tourAttr('analysis.close')}
+          className="relative touch-target-expand -ml-1.5 rounded-lg p-1.5 hover:bg-white/20 print:hidden"
+          aria-label="Back to board"
+          title="Back to board"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden />
+        </button>
+        <ChartColumn
+          className="hidden h-5 w-5 text-white/70 md:block print:hidden"
+          aria-hidden
+        />
+        <h1 id="analysis-title" className="text-base font-bold md:text-lg">
+          Analysis
+        </h1>
+        <span className="ml-auto hidden text-sm text-slate-600 print:inline">
+          {new Date().toLocaleDateString(undefined, { dateStyle: 'long' })}
+        </span>
+      </header>
+      {children}
+    </FullPageDialog>
+  );
 
 const Empty: React.FC<{
   title: string;
@@ -182,6 +196,7 @@ export const AnalysisPage: React.FC<{
   now,
   sampleData,
 }) => {
+  const framed = usePageFrame();
   const kinds = useAnalysisKinds();
   const lookup = useTargetLookup();
   const close = useCallback(() => spaNavigate('/'), []);
@@ -327,10 +342,16 @@ export const AnalysisPage: React.FC<{
       />
     );
   } else if (loading) {
-    body = <PageSkeleton layout="cards" />;
+    body = <PageSkeleton layout="cards" padded={!framed} />;
   } else {
     body = (
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-4 md:px-6 md:pt-6 print:overflow-visible print:p-0">
+      <div
+        className={
+          framed
+            ? undefined
+            : 'min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-4 md:px-6 md:pt-6 print:overflow-visible print:p-0'
+        }
+      >
         <AnalysisView
           key={selected?.id ?? ALL}
           data={build.data}
