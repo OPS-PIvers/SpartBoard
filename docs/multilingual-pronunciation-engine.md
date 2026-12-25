@@ -495,7 +495,7 @@ export function getRecognizer(): Recognizer; // singleton per page
 // auth: signed-in teacher; server-side gate via isGlobalFeatureGranted (functions/src/quizMediaArchive.ts:598); students rejected.
 ```
 
-**i18n key list:** S0 commits the full `flashcards.speak.*` key list with draft English into `locales/en.json`. S5 fills `es`, `de` and `fr` and finalises the English. No other session edits locale files; a missing key is reported to the orchestrator. `tests/i18n/flashcardsLocales.test.ts` requires parity across all four locales.
+**i18n key list:** S0 commits the full `flashcards.speak.*` key list with draft English into `locales/en.json`. S5 fills `es`, `de` and `fr` and finalises the English. No other session edits locale files; a missing key is reported to the orchestrator. `tests/i18n/localeParity.test.ts` requires parity across all four locales.
 
 ---
 
