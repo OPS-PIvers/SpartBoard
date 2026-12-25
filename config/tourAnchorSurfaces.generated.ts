@@ -68,6 +68,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'sidebar.whats-new': ['board'],
     'sidebar.getting-started': ['board'],
     'getting-started.close': ['board.getting-started'],
+    'getting-started.more': ['board.getting-started'],
     'getting-started.resume': ['board.getting-started'],
     'getting-started.start-tour': ['board.getting-started'],
     'getting-started.copy-page-link': ['board.getting-started'],

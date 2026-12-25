@@ -14,7 +14,11 @@ Audited 2026-12-24 at `dev-paul` `4b1314f` against ten recommendations Paul chos
 - **U6. One page frame** for teacher pages: Library, Gradebook, Analysis, Student Supports, Professional Learning, Teams, My Teams, Getting Started and Web tours. Admin Settings keeps its own side menu.
 - **U7. Release.** Tag cleanup, clickable rows and layout shift fixes ship directly. The page frame, and results or the class editor as a page, ship behind a preview flag.
 - **U8. Guards.** Tests block new nested dialogs, left borders and hand-made badges. Existing cases go in a baseline that only shrinks.
-- **U9. Mockups first** for the page frame and the dialog replacements (PT-603).
+- **U9. Mockups first** for the page frame and the dialog replacements. Paul approved both on 2026-12-24 (PT-603): https://claude.ai/artifact/CXrr4ef1wmFw7s95gYrCGj
+- **U10. Teams keeps two things the mockup dropped.** The "Newer results" line with Show latest stays. Members moves to the side menu and still shows who is online, which the green rings show today.
+- **U11. Library folders** sit under their type in the side menu, in a list that collapses or stops at a limit. A long list never pushes the other types off the screen.
+- **U12. The rubric panel** lists levels under each category. A button opens the full table, and the panel remembers which view was used last.
+- **U13. Saving.** Targets, and the questions step in Assign, save as they change. Assign's Cancel still drops everything. A rubric saves only when it is complete, and the panel says what is missing until then.
 
 ## Order
 
@@ -25,8 +29,8 @@ Audited 2026-12-24 at `dev-paul` `4b1314f` against ten recommendations Paul chos
 | 3    | Badges                                                                                                                                                   | AB-787                      |
 | 4    | Rows                                                                                                                                                     | AB-788                      |
 | 5    | Layout shift                                                                                                                                             | AB-789                      |
-| 6    | Page frame and loading                                                                                                                                   | AB-790, blocked on PT-603   |
-| 7    | Dialogs                                                                                                                                                  | AB-791, blocked on PT-603   |
+| 6    | Page frame and loading: `PageFrame` and Getting Started are built behind `page-frame`, eight pages to go                                                 | AB-790                      |
+| 7    | Dialogs                                                                                                                                                  | AB-791                      |
 | 8    | Deletion pass                                                                                                                                            | AB-792, after steps 3 and 6 |
 
 ## Findings: badges
@@ -69,7 +73,7 @@ Copy `plc/assessments/PlcAssessmentList.tsx`: a real button with `after:absolute
 ## Findings: page frame and loading
 
 - `PageHeader`, `PageNavRail` and `FullPageDialog` are shared, and `SupportPageShell` is the closest whole frame. Library, Gradebook and Analysis copy the header by hand. Teams has its own gradient header, Web tours its own dark bar with no way back, and My Teams and Getting Started have no bar.
-- **Target:** `FullPageDialog` on slate-50, `PageHeader`, optional `PageNavRail`, a scrolling `main` with `px-4 py-5 md:px-8 pb-24`, a title row (h2 `text-xl`, search, primary button on the right), tabs under it, one empty state, and a `PageSkeleton` that matches the rail.
+- **Target,** built as `components/common/PageFrame.tsx`: `FullPageDialog` on slate-50, `PageHeader`, optional `PageNavRail`, a scrolling `main` with `px-4 py-5 md:px-8 pb-24`, a title row (h2 `text-xl`, search, primary button on the right), tabs under it, one empty state, and a `PageSkeleton` that matches the rail.
 - About 188 page, dialog, list and widget bodies draw their own spinner. `PageSkeleton` needs a dark tone, an unpadded dialog layout and a container-scaled widget version before it can replace them.
 - Worst sequences: Teams (three spinners), Library Quizzes (placeholder, spinner, text), the substitute portal, the student class page (placeholder in a different layout), Admin Settings tabs.
 

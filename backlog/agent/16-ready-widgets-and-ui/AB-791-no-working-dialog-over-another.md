@@ -1,0 +1,1 @@
+- **AB-791 No working dialog over another** (L). `docs/plans/UI_CONSISTENCY.md` U5, U7, U12 and U13, step 7. Pickers become steps, editor tools share one side panel, results and the class editor become pages. Steps ship directly, pages behind a preview flag. Start with the questions picker in Assign. Do AB-307 on any dialog this touches.

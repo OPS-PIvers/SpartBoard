@@ -1552,6 +1552,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "getting-started.more",
+    "label": "More options button on the Getting Started page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.getting-started",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.getting-started"
+        ]
+      }
+    ]
+  },
+  {
     "id": "getting-started.resume",
     "label": "Start or Resume button on the Getting Started page",
     "scope": "board",
