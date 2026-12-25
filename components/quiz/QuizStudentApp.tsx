@@ -1296,7 +1296,12 @@ const QuizJoinFlow: React.FC<{
   );
 
   const handleCommitRecording = useCallback(
-    async (questionId: string, take: AudioTake, locale?: string) => {
+    async (
+      questionId: string,
+      take: AudioTake,
+      locale: string | undefined,
+      onSaved: () => void
+    ) => {
       if (isViewOnly) return;
       const sessionId = session?.id;
       const studentUid = authedUid;
@@ -1327,6 +1332,7 @@ const QuizJoinFlow: React.FC<{
         micState: take.micState,
         ...(locale ? { locale } : {}),
       });
+      onSaved();
       if (takeIndex === null) return;
 
       await runRecordingUpload(questionId, artifact, take.blob);
@@ -1343,7 +1349,12 @@ const QuizJoinFlow: React.FC<{
   );
 
   const handleCommitWhiteboard = useCallback(
-    async (questionId: string, take: WhiteboardTake, locale?: string) => {
+    async (
+      questionId: string,
+      take: WhiteboardTake,
+      locale: string | undefined,
+      onSaved: () => void
+    ) => {
       if (isViewOnly) return;
       const sessionId = session?.id;
       const studentUid = authedUid;
@@ -1360,6 +1371,7 @@ const QuizJoinFlow: React.FC<{
         noticeAckedAt: noticeAckedAt ?? undefined,
         ...(locale ? { locale } : {}),
       });
+      onSaved();
       if (takeIndex === null) return;
 
       const results = await Promise.allSettled(
@@ -1971,12 +1983,14 @@ export const ActiveQuiz: React.FC<{
   onCommitRecording: (
     questionId: string,
     take: AudioTake,
-    locale?: string
+    locale: string | undefined,
+    onSaved: () => void
   ) => Promise<void>;
   onCommitWhiteboard?: (
     questionId: string,
     take: WhiteboardTake,
-    locale?: string
+    locale: string | undefined,
+    onSaved: () => void
   ) => Promise<void>;
   onRetryRecordingUpload: (
     questionId: string,
@@ -4623,12 +4637,13 @@ export const ActiveQuiz: React.FC<{
                             noticeAckedAt={noticeAckedAt}
                             onAcknowledgeNotice={onAcknowledgeNotice}
                             noticeRequired={noticeRequired}
-                            onCommit={(take) =>
+                            onCommit={(take, onSaved) =>
                               onCommitWhiteboard
                                 ? onCommitWhiteboard(
                                     currentQuestion.id,
                                     take,
-                                    localizedStrings ? activeLocale : undefined
+                                    localizedStrings ? activeLocale : undefined,
+                                    onSaved
                                   )
                                 : Promise.resolve()
                             }
@@ -4659,11 +4674,12 @@ export const ActiveQuiz: React.FC<{
                         noticeAckedAt={noticeAckedAt}
                         onAcknowledgeNotice={onAcknowledgeNotice}
                         noticeRequired={noticeRequired}
-                        onCommit={(take) =>
+                        onCommit={(take, onSaved) =>
                           onCommitRecording(
                             currentQuestion.id,
                             take,
-                            localizedStrings ? activeLocale : undefined
+                            localizedStrings ? activeLocale : undefined,
+                            onSaved
                           )
                         }
                         onRetryUpload={

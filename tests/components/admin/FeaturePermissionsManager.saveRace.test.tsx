@@ -5,18 +5,40 @@ import {
   cleanup,
   fireEvent,
   act,
+  waitFor,
 } from '@testing-library/react';
 
 const setDocMock = vi.hoisted(() => vi.fn());
 const addToast = vi.hoisted(() => vi.fn());
+const stored = vi.hoisted(() => ({
+  doc: undefined as Record<string, unknown> | undefined,
+}));
 
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(() => 'col'),
   doc: vi.fn(() => ({})),
-  setDoc: setDocMock,
-  getDocs: vi.fn().mockResolvedValue({ forEach: vi.fn() }),
+  runTransaction: (_db: unknown, run: (tx: unknown) => Promise<unknown>) => {
+    let write: unknown[] = [];
+    return run({
+      get: () => Promise.resolve({ data: () => stored.doc }),
+      set: (...args: unknown[]) => {
+        write = args;
+      },
+    }).then(async (result) => {
+      await setDocMock(...write);
+      return result;
+    });
+  },
+  getDocs: () => {
+    const loaded = stored.doc;
+    return Promise.resolve({
+      forEach: (cb: (d: unknown) => void) => {
+        if (loaded) cb({ data: () => ({ ...loaded }) });
+      },
+    });
+  },
   getDoc: vi.fn().mockResolvedValue({ exists: () => false }),
   addDoc: vi.fn(),
   serverTimestamp: vi.fn(),
@@ -71,6 +93,39 @@ describe('FeaturePermissionsManager — edit during an in-flight save', () => {
       });
 
       expect(screen.getByRole('button', { name: 'Save Clock' })).toBeEnabled();
+    }
+  );
+});
+
+describe('FeaturePermissionsManager — settings saved elsewhere', () => {
+  it(
+    "keeps a widget's own settings that were saved after the page loaded",
+    { timeout: 30000 },
+    async () => {
+      setDocMock.mockReset();
+      setDocMock.mockResolvedValue(undefined);
+      const clock = {
+        widgetType: 'clock',
+        accessLevel: 'public',
+        betaUsers: [],
+        enabled: true,
+        config: { blockedDates: [] },
+      };
+      stored.doc = clock;
+      render(<FeaturePermissionsManager />);
+      const toggle = await screen.findByRole('switch', {
+        name: 'Clock enabled',
+      });
+      stored.doc = { ...clock, config: { blockedDates: ['2026-12-25'] } };
+
+      fireEvent.click(toggle);
+      fireEvent.click(screen.getByRole('button', { name: 'Save Clock' }));
+      await waitFor(() => expect(setDocMock).toHaveBeenCalledTimes(1));
+
+      expect(setDocMock.mock.calls[0][1]).toMatchObject({
+        enabled: false,
+        config: { blockedDates: ['2026-12-25'] },
+      });
     }
   );
 });

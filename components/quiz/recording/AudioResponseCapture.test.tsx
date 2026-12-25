@@ -418,7 +418,8 @@ describe('AudioResponseCapture — review setting', () => {
 
     await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1));
     expect(onCommit).toHaveBeenCalledWith(
-      expect.objectContaining({ durationMs: 12_000 })
+      expect.objectContaining({ durationMs: 12_000 }),
+      expect.any(Function)
     );
     expect(screen.queryByRole('button', { name: /^Submit$/i })).toBeNull();
     expect(screen.queryByRole('progressbar')).toBeNull();
@@ -491,6 +492,11 @@ describe('AudioResponseCapture — review setting', () => {
       cutoffDone = true;
     });
     await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /Stop and submit/i })
+      ).toBeNull()
+    );
     expect(cutoffDone).toBe(false);
     await act(async () => {
       finish();
@@ -498,6 +504,77 @@ describe('AudioResponseCapture — review setting', () => {
     });
     expect(cutoffDone).toBe(true);
     expect(onCommit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AudioResponseCapture — the answer could not be saved', () => {
+  const key = 's1/r1/q1';
+
+  it.each([{ review: true }, { review: false }])(
+    'keeps the recording and sends it on Try again ($review)',
+    async ({ review }) => {
+      const clock = { now: Date.now() };
+      const store = memoryTakeRecoveryStore();
+      const onCommit = vi
+        .fn<(take: { blob: Blob }, onSaved: () => void) => Promise<void>>()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue(undefined);
+      renderCapture({
+        config: { ...config, review },
+        recorderDeps: liveDeps(clock),
+        latestArtifact: undefined,
+        takesCommitted: 0,
+        onCommit,
+        recovery: { store, key },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: RECORD }));
+      fireEvent.click(await screen.findByRole('button', { name: /^Stop/i }));
+      if (review)
+        fireEvent.click(
+          await screen.findByRole('button', { name: /^Submit$/i })
+        );
+
+      const retry = await screen.findByRole('button', { name: /Try again/i });
+      expect(screen.queryByRole('button', { name: /^Record$/i })).toBeNull();
+      expect(await store.load(key, clock.now)).not.toBeNull();
+
+      fireEvent.click(retry);
+      await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(2));
+      expect(onCommit.mock.calls[1][0].blob).toBe(
+        onCommit.mock.calls[0][0].blob
+      );
+      await waitFor(async () =>
+        expect(await store.load(key, clock.now)).toBeNull()
+      );
+      expect(screen.queryByRole('button', { name: /Try again/i })).toBeNull();
+    }
+  );
+
+  it('does not send the take again when only its upload failed', async () => {
+    const clock = { now: Date.now() };
+    const store = memoryTakeRecoveryStore();
+    const onCommit = vi.fn((_take: unknown, onSaved: () => void) => {
+      onSaved();
+      return Promise.reject(new Error('upload failed'));
+    });
+    const onRetryUpload = vi.fn(() => Promise.resolve());
+    renderCapture({
+      recorderDeps: liveDeps(clock),
+      latestArtifact: undefined,
+      onCommit,
+      onRetryUpload,
+      recovery: { store, key },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: RECORD }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Stop/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Submit$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Try again/i }));
+
+    await waitFor(() => expect(onRetryUpload).toHaveBeenCalledTimes(1));
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(await store.load(key, clock.now)).toBeNull();
   });
 });
 

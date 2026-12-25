@@ -39,6 +39,7 @@ export interface UseAudioRecordingOptions {
   onPrepExpired?: (expiry: RecordingConfig['prepExpiry']) => void;
   onCaptureUnavailable?: () => void;
   onTakeReady?: (take: AudioTake) => void;
+  holdTake?: boolean;
   deps?: AudioRecordingDeps;
   recovery?: { store: TakeRecoveryStore; key: string };
   audioBitsPerSecond?: number;
@@ -168,8 +169,10 @@ export function useAudioRecording(
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in timers/handlers
   onCaptureUnavailableRef.current = options.onCaptureUnavailable;
   const onTakeReadyRef = useRef(options.onTakeReady);
+  const holdTakeRef = useRef(options.holdTake === true);
   useLayoutEffect(() => {
     onTakeReadyRef.current = options.onTakeReady;
+    holdTakeRef.current = options.holdTake === true;
   });
 
   const clearPrepTimer = () => {
@@ -242,23 +245,24 @@ export function useAudioRecording(
         recorderRef.current = null;
         clearRecordTimer();
         setRecordSecondsLeft(null);
+        const captured: AudioTake = {
+          blob,
+          mimeType: effectiveMime,
+          durationMs,
+          micState: 'on',
+        };
         const onTakeReady = onTakeReadyRef.current;
-        if (onTakeReady) {
+        if (onTakeReady && !holdTakeRef.current) {
           setPhase('armed');
-          queueRecoveryWrite((store, key) => store.remove(key));
-          onTakeReady({
-            blob,
-            mimeType: effectiveMime,
-            durationMs,
-            micState: 'on',
-          });
+          onTakeReady(captured);
           return;
         }
-        setTake({ blob, mimeType: effectiveMime, durationMs, micState: 'on' });
+        setTake(captured);
         const url = URL.createObjectURL(blob);
         takeUrlRef.current = url;
         setTakeUrl(url);
         setPhase('reviewing');
+        onTakeReady?.(captured);
       };
 
       recorderRef.current = recorder;
