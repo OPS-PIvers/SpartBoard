@@ -66,6 +66,10 @@
     "preset500": "500%"
   },
   "sidebar": {
+    "groups": {
+      "leaveFailed": "Das Team konnte nicht verlassen werden. Versuche es erneut.",
+      "deleteFailed": "Das Team konnte nicht gelöscht werden. Versuche es erneut."
+    },
     "header": {
       "classroomManager": "SpartBoard",
       "syncing": "Synchronisierung",
@@ -1835,6 +1839,7 @@
     "loadError": "Vorlagen konnten nicht geladen werden. Lade die Seite neu.",
     "empty": "Noch keine Vorlagen verfügbar.",
     "folderFailed": "Der Ordner konnte nicht erstellt werden. Versuche es erneut.",
+    "boardFailed": "Die Tafel konnte nicht erstellt werden. Versuche es erneut.",
     "kindBoard": "Tafel",
     "kindCollection": "Ordner · {{count}} Tafel(n)"
   },
@@ -3838,6 +3843,12 @@
     "csvUnknownSubjects": "Unbekannte Fächer werden übersprungen: {{subjects}}"
   },
   "settings": {
+    "connectedApps": {
+      "checkFailed": "Die Verbindung zu Claude konnte nicht geprüft werden. Lade die Seite neu.",
+      "googleTasks": {
+        "statusFailed": "Die Google-Tasks-Synchronisierung konnte nicht geprüft werden. Lade die Seite neu."
+      }
+    },
     "profileAndSettings": "Profil & Einstellungen",
     "profile": {
       "title": "Profil",

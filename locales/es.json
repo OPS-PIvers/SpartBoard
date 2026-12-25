@@ -66,6 +66,10 @@
     "preset500": "500%"
   },
   "sidebar": {
+    "groups": {
+      "leaveFailed": "No se pudo salir del equipo. Inténtalo de nuevo.",
+      "deleteFailed": "No se pudo eliminar el equipo. Inténtalo de nuevo."
+    },
     "header": {
       "classroomManager": "SpartBoard",
       "syncing": "Sincronizando",
@@ -1837,6 +1841,7 @@
     "loadError": "No se pudieron cargar las plantillas. Actualiza para intentarlo de nuevo.",
     "empty": "Aún no hay plantillas disponibles.",
     "folderFailed": "No se pudo crear la carpeta. Inténtalo de nuevo.",
+    "boardFailed": "No se pudo crear el tablero. Inténtalo de nuevo.",
     "kindBoard": "Tablero",
     "kindCollection": "Carpeta · {{count}} tablero(s)"
   },
@@ -3840,6 +3845,12 @@
     "csvUnknownSubjects": "Las materias desconocidas se omitirán: {{subjects}}"
   },
   "settings": {
+    "connectedApps": {
+      "checkFailed": "No se pudo comprobar si Claude está conectado. Actualiza para intentarlo de nuevo.",
+      "googleTasks": {
+        "statusFailed": "No se pudo comprobar la sincronización con Google Tasks. Actualiza para intentarlo de nuevo."
+      }
+    },
     "profileAndSettings": "Perfil y ajustes",
     "profile": {
       "title": "Perfil",

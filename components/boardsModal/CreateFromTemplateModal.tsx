@@ -103,11 +103,17 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
         logError('CreateFromTemplateModal.pickBoard', err, {
           templateId: tpl.id,
         });
+        addToast(
+          t('templatePicker.boardFailed', {
+            defaultValue: "Couldn't create the board. Try again.",
+          }),
+          'error'
+        );
       } finally {
         setBusyTemplateId(null);
       }
     },
-    [baseOrder, createNewDashboard, onClose]
+    [t, addToast, baseOrder, createNewDashboard, onClose]
   );
 
   const pickCollectionTemplate = useCallback(

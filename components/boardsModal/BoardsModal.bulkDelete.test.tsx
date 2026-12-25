@@ -52,6 +52,7 @@ const dashboards = [
 
 const addToast = vi.fn();
 const deleteDashboard = vi.fn();
+const deleteCollection = vi.fn();
 
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
@@ -73,7 +74,7 @@ vi.mock('@/context/useDashboard', () => ({
     collectionsApi: {
       collections,
       createCollection: vi.fn(),
-      deleteCollection: vi.fn(),
+      deleteCollection,
       renameCollection: vi.fn(),
       setCollectionMetadata: vi.fn(),
       moveCollection: vi.fn(),
@@ -124,6 +125,18 @@ describe('BoardsModal bulk delete', () => {
     await waitFor(() =>
       expect(addToast).toHaveBeenCalledWith(
         'Deleted 2 item(s). 1 failed.',
+        'error'
+      )
+    );
+  });
+
+  it('says nothing could be deleted when every delete fails', async () => {
+    deleteDashboard.mockRejectedValue(new Error('offline'));
+    deleteCollection.mockRejectedValue(new Error('offline'));
+    deleteAll();
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        'No items could be deleted. Try again.',
         'error'
       )
     );

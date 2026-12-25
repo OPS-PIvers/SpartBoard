@@ -66,6 +66,10 @@
     "preset500": "500%"
   },
   "sidebar": {
+    "groups": {
+      "leaveFailed": "Impossible de quitter l'équipe. Réessayez.",
+      "deleteFailed": "Impossible de supprimer l'équipe. Réessayez."
+    },
     "header": {
       "classroomManager": "SpartBoard",
       "syncing": "Synchro",
@@ -1835,6 +1839,7 @@
     "loadError": "Impossible de charger les modèles. Actualisez pour réessayer.",
     "empty": "Aucun modèle disponible pour l'instant.",
     "folderFailed": "Impossible de créer le dossier. Réessayez.",
+    "boardFailed": "Impossible de créer le tableau. Réessayez.",
     "kindBoard": "Tableau",
     "kindCollection": "Dossier · {{count}} tableau(x)"
   },
@@ -3838,6 +3843,12 @@
     "csvUnknownSubjects": "Les matières inconnues seront ignorées : {{subjects}}"
   },
   "settings": {
+    "connectedApps": {
+      "checkFailed": "Impossible de vérifier si Claude est connecté. Actualisez pour réessayer.",
+      "googleTasks": {
+        "statusFailed": "Impossible de vérifier la synchronisation Google Tasks. Actualisez pour réessayer."
+      }
+    },
     "profileAndSettings": "Profil et paramètres",
     "profile": {
       "title": "Profil",

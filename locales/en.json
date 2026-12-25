@@ -66,6 +66,10 @@
     "preset500": "500%"
   },
   "sidebar": {
+    "groups": {
+      "leaveFailed": "Couldn't leave the team. Try again.",
+      "deleteFailed": "Couldn't delete the team. Try again."
+    },
     "header": {
       "classroomManager": "SpartBoard",
       "syncing": "Syncing",
@@ -3191,6 +3195,7 @@
     "loadError": "Couldn't load templates. Refresh to try again.",
     "empty": "No templates available yet.",
     "folderFailed": "Couldn't create the folder. Try again.",
+    "boardFailed": "Couldn't create the board. Try again.",
     "kindBoard": "Board",
     "kindCollection": "Folder · {{count}} board(s)"
   },
@@ -5230,6 +5235,12 @@
     "csvUnknownSubjects": "Unknown subjects will be skipped: {{subjects}}"
   },
   "settings": {
+    "connectedApps": {
+      "checkFailed": "Couldn't check whether Claude is connected. Refresh to try again.",
+      "googleTasks": {
+        "statusFailed": "Couldn't check Google Tasks sync. Refresh to try again."
+      }
+    },
     "profileAndSettings": "Profile & Settings",
     "profile": {
       "title": "Profile",

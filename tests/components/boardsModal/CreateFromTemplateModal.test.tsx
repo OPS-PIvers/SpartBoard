@@ -214,4 +214,45 @@ describe('CreateFromTemplateModal', () => {
       )
     );
   });
+
+  it('closes the window when only the default board cannot be set', async () => {
+    setCollectionDefaultBoard.mockRejectedValueOnce(new Error('offline'));
+    const onClose = vi.fn();
+    render(<CreateFromTemplateModal isOpen onClose={onClose} />);
+    onSnapshotCallback({
+      docs: [
+        {
+          id: 'ct1',
+          data: () => ({
+            ...collectionTemplate,
+            collectionSnapshot: {
+              name: 'Collection T',
+              defaultBoardSnapshotId: 'orig',
+            },
+          }),
+        },
+      ],
+    });
+    await waitFor(() => screen.getByText('Collection T'));
+    fireEvent.click(screen.getByText('Collection T'));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(setCollectionDefaultBoard).toHaveBeenCalled();
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
+  it('toasts an error when a board template cannot be saved', async () => {
+    createNewDashboard.mockRejectedValueOnce(new Error('offline'));
+    render(<CreateFromTemplateModal isOpen onClose={() => undefined} />);
+    onSnapshotCallback({
+      docs: [{ id: 'bt1', data: () => boardTemplate }],
+    });
+    await waitFor(() => screen.getByText('Board T'));
+    fireEvent.click(screen.getByText('Board T'));
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        "Couldn't create the board. Try again.",
+        'error'
+      )
+    );
+  });
 });

@@ -187,18 +187,24 @@ beforeEach(() => {
 
 describe('AuthContext on a shared computer', () => {
   it("drops the last teacher's preferences for a teacher with no profile", async () => {
+    const teacherA = {
+      materialsPreferences: { customTitle: 'Teacher A' },
+      quizMonitorColorsEnabled: false,
+      quizMonitorScoreDisplay: 'hidden',
+      quizGraderMode: 'student',
+      quizGraderAutoAdvance: false,
+      rubricLevelOrder: 'low-first',
+      rubricAutoAdvance: true,
+      rubricOpenNext: false,
+      spartyEnabled: false,
+      alignmentGuidesEnabled: true,
+    };
     await mountWithFakes({
-      profile: {
-        materialsPreferences: { customTitle: 'Teacher A' },
-        quizMonitorColorsEnabled: false,
-        rubricAutoAdvance: true,
-      },
+      profile: teacherA,
       rootUser: null,
       hasDashboard: false,
     });
-    expect(getCtx().materialsPreferences).toEqual({
-      customTitle: 'Teacher A',
-    });
+    expect(getCtx()).toMatchObject(teacherA);
 
     installFirestoreFakes({
       profile: null,
@@ -215,8 +221,40 @@ describe('AuthContext on a shared computer', () => {
     });
     await waitFor(() => expect(getCtx().profileLoaded).toBe(true));
 
-    expect(getCtx().materialsPreferences).toEqual({});
-    expect(getCtx().quizMonitorColorsEnabled).toBe(true);
-    expect(getCtx().rubricAutoAdvance).toBe(false);
+    const {
+      materialsPreferences,
+      quizMonitorColorsEnabled,
+      quizMonitorScoreDisplay,
+      quizGraderMode,
+      quizGraderAutoAdvance,
+      rubricLevelOrder,
+      rubricAutoAdvance,
+      rubricOpenNext,
+      spartyEnabled,
+      alignmentGuidesEnabled,
+    } = getCtx();
+    expect({
+      materialsPreferences,
+      quizMonitorColorsEnabled,
+      quizMonitorScoreDisplay,
+      quizGraderMode,
+      quizGraderAutoAdvance,
+      rubricLevelOrder,
+      rubricAutoAdvance,
+      rubricOpenNext,
+      spartyEnabled,
+      alignmentGuidesEnabled,
+    }).toStrictEqual({
+      materialsPreferences: {},
+      quizMonitorColorsEnabled: true,
+      quizMonitorScoreDisplay: 'percent',
+      quizGraderMode: 'question',
+      quizGraderAutoAdvance: true,
+      rubricLevelOrder: 'high-first',
+      rubricAutoAdvance: false,
+      rubricOpenNext: true,
+      spartyEnabled: true,
+      alignmentGuidesEnabled: false,
+    });
   });
 });
