@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   CircleCheck,
+  Clock,
   ExternalLink,
   Flag,
   Info,
@@ -24,6 +25,7 @@ import {
   MAX_REFLECTION,
   attemptStatus,
   dateText,
+  durationText,
   FRESH_PART_KINDS,
   hoursText,
   learnerState,
@@ -525,14 +527,26 @@ export const ModuleView: React.FC<Props> = (props) => {
   );
   const opens =
     module.status === 'published' && props.progress?.state !== 'completed';
+  const completesAt = props.progress?.completesAt ?? null;
   useEffect(() => {
     if (!opens) return;
-    openModule(module.id).catch((err: unknown) => {
-      logError('ProfessionalLearning open module', err, {
-        moduleId: module.id,
+    const open = () => {
+      openModule(module.id).catch((err: unknown) => {
+        logError('ProfessionalLearning open module', err, {
+          moduleId: module.id,
+        });
       });
-    });
-  }, [module.id, opens]);
+    };
+    if (completesAt === null) {
+      open();
+      return;
+    }
+    const timer = window.setTimeout(
+      open,
+      Math.max(0, completesAt - Date.now()) + 1000
+    );
+    return () => window.clearTimeout(timer);
+  }, [module.id, opens, completesAt]);
   useEffect(() => {
     if (!hasActivity) return;
     return watchPartSessions(module.id, setSessions, (err) => {
@@ -570,14 +584,16 @@ export const ModuleParts: React.FC<
   const [returnedPart] = useState(returnedPartFromUrl);
   const started = Object.keys(progress?.parts ?? {}).length > 0;
   const firstOpen = module.parts.find((_, i) => states[i] === 'open');
+  const allDone = module.parts.length > 0 && states.every((s) => s === 'done');
   const [selected, setSelected] = useState<string>(() =>
     module.parts.some((p) => p.id === returnedPart)
       ? returnedPart
-      : started
-        ? (firstOpen?.id ?? OVERVIEW)
-        : OVERVIEW
+      : allDone && progress?.state !== 'completed'
+        ? FINISH
+        : started
+          ? (firstOpen?.id ?? OVERVIEW)
+          : OVERVIEW
   );
-  const allDone = module.parts.length > 0 && states.every((s) => s === 'done');
   const [wasAllDone, setWasAllDone] = useState(allDone);
   if (allDone !== wasAllDone) {
     setWasAllDone(allDone);
@@ -754,6 +770,39 @@ export const ModuleParts: React.FC<
     </div>
   );
 
+  const waitMinutes =
+    progress?.state !== 'completed' && progress?.completesAt
+      ? (progress.completesAt - now) / 60_000
+      : null;
+  const waiting =
+    waitMinutes !== null && waitMinutes > 0 ? (
+      <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+        <Clock className="h-12 w-12 text-slate-500" aria-hidden />
+        <h2 className="max-w-3xl text-2xl font-bold text-slate-900">
+          Your work is saved
+        </h2>
+        <p className="max-w-xl text-sm text-slate-700">
+          {`This module has a minimum time of ${durationText(module.minMinutes)}. Open this module again in ${durationText(waitMinutes)} to finish.`}
+        </p>
+        <Button
+          textCase="sentence"
+          onClick={onClose}
+          {...tourAttr('learning.module-finish-continue')}
+        >
+          Continue
+          <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+        </Button>
+      </div>
+    ) : (
+      <div
+        role="status"
+        aria-label="Loading"
+        className="flex min-h-[28rem] flex-1 items-center justify-center"
+      >
+        <LoaderMark />
+      </div>
+    );
+
   const panel = part ? (
     <PartPanel
       key={part.id}
@@ -779,7 +828,11 @@ export const ModuleParts: React.FC<
       onNext={nextOf(index)}
     />
   ) : selected === FINISH && allDone ? (
-    finished
+    progress?.state === 'completed' ? (
+      finished
+    ) : (
+      waiting
+    )
   ) : (
     overview
   );

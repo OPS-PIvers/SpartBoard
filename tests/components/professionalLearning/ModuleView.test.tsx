@@ -82,6 +82,30 @@ const pick = (name: RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
 
 describe('ModuleView', () => {
+  it('says the work is saved while the minimum time holds the module', () => {
+    render(
+      <ModuleView
+        module={{ ...module, minMinutes: 30 }}
+        progress={parseProgress('m1', {
+          parts: { read: { at: 5 }, think: { at: 6 } },
+          completesAt: 12 * 60_000,
+        })}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Your work is saved' })
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'This module has a minimum time of 30 minutes. Open this module again in 12 minutes to finish.'
+      )
+    ).toBeTruthy();
+    expect(screen.queryByText('You finished this module')).toBeNull();
+  });
+
   it('tells the server the module opened so its time on task starts', () => {
     openModule.mockClear();
     const { unmount } = render(

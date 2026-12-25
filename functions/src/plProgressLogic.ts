@@ -1,3 +1,5 @@
+import { PL_MAX_HOURS } from './plAuthoring';
+
 export interface PlPart {
   id: string;
   kind: string;
@@ -129,6 +131,8 @@ export interface PlProgress {
   checkedIn?: Record<string, number>;
   attempts?: Record<string, PlAttempts>;
   cycleFrom?: number;
+  openedAt?: number;
+  completesAt?: number;
   startedAt: number;
   updatedAt: number;
   completedAt: number | null;
@@ -193,7 +197,7 @@ export const MAX_REFLECTION = 5000;
 
 export const MAX_ATTEMPTS = 10;
 export const MAX_WAIT_HOURS = 168;
-export const MAX_MIN_MINUTES = 100 * 60;
+export const MAX_MIN_MINUTES = PL_MAX_HOURS * 60;
 const wholeIn = (v: unknown, max: number): number =>
   typeof v === 'number' && Number.isFinite(v)
     ? Math.min(max, Math.max(0, Math.round(v)))
@@ -281,18 +285,48 @@ export type CompleteError =
   | 'score-low'
   | 'not-checked-in'
   | 'stuck'
-  | 'too-soon'
-  | 'too-early';
+  | 'too-soon';
 
-export const minimumTimeLeft = (
+export const completesAtOf = (
   module: PlModule,
   prior: PlProgress | null,
   now: number
 ): number =>
-  Math.max(
-    0,
-    (prior?.startedAt ?? now) + (module.minMinutes ?? 0) * 60_000 - now
-  );
+  (prior?.openedAt ?? (prior?.startedAt || now)) +
+  (module.minMinutes ?? 0) * 60_000;
+
+const kept = (prior: PlProgress | null) => ({
+  ...(prior?.checkedIn ? { checkedIn: prior.checkedIn } : {}),
+  ...(prior?.cycleFrom !== undefined ? { cycleFrom: prior.cycleFrom } : {}),
+  ...(prior?.openedAt !== undefined ? { openedAt: prior.openedAt } : {}),
+});
+
+export function dueCompletion(
+  module: PlModule,
+  prior: PlProgress | null,
+  now: number
+): PlProgress | null {
+  if (
+    module.status !== 'published' ||
+    !prior ||
+    prior.state !== 'in-progress' ||
+    module.parts.length === 0 ||
+    !module.parts.every((p) => prior.parts[p.id]) ||
+    completesAtOf(module, prior, now) > now
+  ) {
+    return null;
+  }
+  const rest: PlProgress = { ...prior };
+  delete rest.completesAt;
+  return {
+    ...rest,
+    moduleVersion: module.version,
+    state: 'completed',
+    startedAt: prior.startedAt || now,
+    updatedAt: now,
+    completedAt: now,
+  };
+}
 
 export function openedCycle(
   module: PlModule,
@@ -304,14 +338,21 @@ export function openedCycle(
   if (module.status !== 'published') return null;
   const prior = readProgress(stored);
   if (currentCycle(prior, repeats, now)) return null;
-  if (prior) return cycleSeed(prior, now, input.assignmentId);
+  if (prior) {
+    return {
+      ...cycleSeed(prior, now, input.assignmentId),
+      openedAt: now,
+      startedAt: 0,
+    };
+  }
   return {
     moduleId: input.moduleId,
     moduleVersion: module.version,
     assignmentId: input.assignmentId,
     state: 'in-progress',
     parts: {},
-    startedAt: now,
+    openedAt: now,
+    startedAt: 0,
     updatedAt: now,
     completedAt: null,
   };
@@ -391,18 +432,20 @@ export function completePart(
           ),
         }
       : prior?.attempts;
-  const finished = module.parts.every((p) => parts[p.id]);
-  if (finished && minimumTimeLeft(module, prior, now) > 0) return 'too-early';
+  const allDone = module.parts.every((p) => parts[p.id]);
+  const completesAt = completesAtOf(module, prior, now);
+  const waiting = allDone && completesAt > now;
+  const finished = allDone && !waiting;
   return {
     moduleId: input.moduleId,
     moduleVersion: module.version,
     assignmentId: prior?.assignmentId ?? input.assignmentId,
     state: finished ? 'completed' : 'in-progress',
     parts,
-    ...(prior?.checkedIn ? { checkedIn: prior.checkedIn } : {}),
+    ...kept(prior),
     ...(attempts ? { attempts } : {}),
-    ...(prior?.cycleFrom !== undefined ? { cycleFrom: prior.cycleFrom } : {}),
-    startedAt: prior?.startedAt ?? now,
+    ...(waiting ? { completesAt } : {}),
+    startedAt: prior?.startedAt || now,
     updatedAt: now,
     completedAt: finished ? now : null,
   };
@@ -488,7 +531,10 @@ export function failedAttempt(
     assignmentId: prior?.assignmentId ?? input.assignmentId,
     state: 'in-progress',
     parts: prior?.parts ?? {},
-    ...(prior?.checkedIn ? { checkedIn: prior.checkedIn } : {}),
+    ...kept(prior),
+    ...(prior?.completesAt !== undefined
+      ? { completesAt: prior.completesAt }
+      : {}),
     attempts: {
       ...prior?.attempts,
       [input.partId]: attemptEntry(
@@ -498,8 +544,7 @@ export function failedAttempt(
         result.submittedAt ?? now
       ),
     },
-    ...(prior?.cycleFrom !== undefined ? { cycleFrom: prior.cycleFrom } : {}),
-    startedAt: prior?.startedAt ?? now,
+    startedAt: prior?.startedAt || now,
     updatedAt: now,
     completedAt: null,
   };
@@ -551,10 +596,10 @@ export function checkInEvent(
     assignmentId: prior?.assignmentId ?? input.assignmentId,
     state: 'in-progress',
     parts: prior?.parts ?? {},
+    ...kept(prior),
     ...(prior?.attempts ? { attempts: prior.attempts } : {}),
     checkedIn: { ...prior?.checkedIn, [part.id]: now },
-    ...(prior?.cycleFrom !== undefined ? { cycleFrom: prior.cycleFrom } : {}),
-    startedAt: prior?.startedAt ?? now,
+    startedAt: prior?.startedAt || now,
     updatedAt: now,
     completedAt: null,
   };
@@ -637,6 +682,10 @@ export function readProgress(data: unknown): PlProgress | null {
     ...(Object.keys(checkedIn).length ? { checkedIn } : {}),
     ...(Object.keys(attempts).length ? { attempts } : {}),
     ...(typeof d.cycleFrom === 'number' ? { cycleFrom: d.cycleFrom } : {}),
+    ...(typeof d.openedAt === 'number' ? { openedAt: d.openedAt } : {}),
+    ...(typeof d.completesAt === 'number'
+      ? { completesAt: d.completesAt }
+      : {}),
     startedAt: num(d.startedAt, 0),
     updatedAt: num(d.updatedAt, 0),
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,

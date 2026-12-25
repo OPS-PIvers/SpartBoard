@@ -10,6 +10,17 @@ vi.mock('firebase-functions/v2/https', () => ({
   onCall: (_opts: unknown, handler: unknown) => handler,
   HttpsError: class HttpsError extends Error {},
 }));
+vi.mock('firebase-functions/v2/firestore', () => ({
+  onDocumentCreated: (_opts: unknown, handler: unknown) => handler,
+  onDocumentWritten: (_opts: unknown, handler: unknown) => handler,
+}));
+vi.mock('./districtStaff', () => ({
+  isDistrictStaffEmail: () => Promise.resolve(true),
+  isDistrictStaffToken: () => Promise.resolve(true),
+}));
+vi.mock('./featureGrant', () => ({
+  isGlobalFeatureGranted: () => Promise.resolve(true),
+}));
 
 const scored = vi.hoisted((): { row: { state: string; rawPct?: number } } => ({
   row: { state: 'scored', rawPct: 33 },
@@ -25,6 +36,7 @@ vi.mock('./gradebook/gradeReaders', () => ({
 
 import type * as admin from './firebaseAdmin';
 import { freshPart, openModule, recordPart } from './plProgress';
+import { recordStaffResponse } from './plStaffFold';
 
 type Docs = Record<string, Record<string, unknown>>;
 interface FakeRef {
@@ -349,6 +361,7 @@ describe('a quiz Part with a passing score', () => {
 
 describe('a module with a minimum time', () => {
   const progressPath = `pl_progress/${who.email}/items/m1`;
+  const MIN = 60_000;
   const setup = (minMinutes = 30) =>
     fakeDb({
       [`${ORG}/members/${who.email}`]: { positionId: '', buildingIds: [] },
@@ -360,7 +373,12 @@ describe('a module with a minimum time', () => {
         minMinutes,
         parts: [
           { id: 'read', kind: 'link', requirement: { kind: 'view' } },
-          { id: 'think', kind: 'reflection', requirement: { kind: 'submit' } },
+          {
+            id: 'quiz',
+            kind: 'quiz',
+            itemId: 'q1',
+            requirement: { kind: 'score', minPercent: 80, maxAttempts: 2 },
+          },
         ],
         ownerEmail: 'ann@orono.k12.mn.us',
       },
@@ -370,72 +388,152 @@ describe('a module with a minimum time', () => {
         positionIds: [],
         buildingIds: [],
       },
+      'pl_sessions/m1': {
+        parts: {
+          quiz: { kind: 'quiz', itemId: 'q1', sessionId: 's1', variant: '' },
+        },
+      },
+      'quiz_sessions/s1': { plModuleId: 'm1', plPartId: 'quiz' },
+      'quiz_sessions/s1/responses/u1': {
+        staffEmail: who.email,
+        status: 'completed',
+      },
     });
+  const records = (docs: Docs) =>
+    Object.keys(docs).filter((p) => p.startsWith('pl_records/'));
+  const rewind = (docs: Docs, minutes: number) => {
+    const p = docs[progressPath];
+    docs[progressPath] = {
+      ...p,
+      openedAt: Number(p.openedAt) - minutes * MIN,
+      completesAt: Number(p.completesAt) - minutes * MIN,
+    };
+  };
 
-  it('can’t finish before the minimum, even with every Part done', async () => {
+  it('saves a passing last quiz early, holds completion, and completes on open after the time', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
     const { db, docs } = setup();
-    expect(await openModule(db, who, 'm1')).toEqual({ ok: true, opened: true });
-    expect(await recordPart(db, who, 'm1', 'read', '')).toEqual({
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      ok: true,
+      opened: true,
+    });
+    expect(docs[progressPath].startedAt).toBe(0);
+    await recordPart(db, who, 'm1', 'read', '');
+    expect(await recordPart(db, who, 'm1', 'quiz', '')).toEqual({
       ok: true,
       state: 'in-progress',
     });
-    expect(await recordPart(db, who, 'm1', 'think', 'Notes')).toMatchObject({
-      ok: false,
-      code: 'failed-precondition',
-      message:
-        'This module has a minimum time of 30 minutes. Try again in 30 minutes.',
+    const held = docs[progressPath];
+    expect(held).toMatchObject({
+      state: 'in-progress',
+      parts: { quiz: { score: 90 } },
+      completedAt: null,
     });
-    expect(docs[progressPath]).toMatchObject({ state: 'in-progress' });
-    expect(Object.keys(docs).some((p) => p.startsWith('pl_records/'))).toBe(
-      false
-    );
-  });
+    expect(Number(held.completesAt)).toBe(Number(held.openedAt) + 30 * MIN);
+    expect(Number(held.startedAt)).toBeGreaterThan(0);
+    expect(records(docs)).toEqual([]);
 
-  it('finishes once the minimum has passed since the module opened', async () => {
-    const { db, docs } = setup();
-    await openModule(db, who, 'm1');
-    await recordPart(db, who, 'm1', 'read', '');
-    docs[progressPath] = {
-      ...docs[progressPath],
-      startedAt: Date.now() - 31 * 60_000,
-    };
-    expect(await recordPart(db, who, 'm1', 'think', 'Notes')).toEqual({
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      ok: true,
+      state: 'in-progress',
+    });
+    expect(records(docs)).toEqual([]);
+
+    rewind(docs, 31);
+    expect(await openModule(db, who, 'm1')).toMatchObject({
       ok: true,
       state: 'completed',
     });
+    expect(docs[progressPath]).toMatchObject({ state: 'completed' });
+    expect(docs[progressPath].completesAt).toBeUndefined();
+    expect(records(docs)).toHaveLength(1);
+    expect(docs[records(docs)[0]]).toMatchObject({
+      startedAt: held.startedAt,
+    });
+  });
+
+  it('holds completion the same way when the quiz trigger records the last Part', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    await recordPart(db, who, 'm1', 'read', '');
+    expect(
+      await recordStaffResponse(
+        db,
+        'quiz',
+        's1',
+        'u1',
+        docs['quiz_sessions/s1/responses/u1'],
+        () => Promise.resolve({ email: 'ann@orono.k12.mn.us', name: 'Ann' }),
+        () => Promise.resolve({ email: who.email, name: who.name })
+      )
+    ).toBe('in-progress');
+    expect(docs[progressPath]).toMatchObject({
+      state: 'in-progress',
+      parts: { quiz: { score: 90 } },
+    });
+    expect(records(docs)).toEqual([]);
+    rewind(docs, 31);
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      state: 'completed',
+    });
+    expect(records(docs)).toHaveLength(1);
+  });
+
+  it('measures from the first Part when the module was never opened', async () => {
+    const { db, docs } = setup();
+    await recordPart(db, who, 'm1', 'read', '');
+    scored.row = { state: 'scored', rawPct: 90 };
+    await recordPart(db, who, 'm1', 'quiz', '');
+    const p = docs[progressPath];
+    expect(p.openedAt).toBeUndefined();
+    expect(Number(p.completesAt)).toBe(Number(p.startedAt) + 30 * MIN);
   });
 
   it('keeps the first open time when the module opens again', async () => {
     const { db, docs } = setup();
     await openModule(db, who, 'm1');
-    const startedAt = Date.now() - 10 * 60_000;
-    docs[progressPath] = { ...docs[progressPath], startedAt };
-    expect(await openModule(db, who, 'm1')).toEqual({
+    const openedAt = Date.now() - 10 * MIN;
+    docs[progressPath] = { ...docs[progressPath], openedAt };
+    expect(await openModule(db, who, 'm1')).toMatchObject({
       ok: true,
       opened: false,
     });
-    expect(docs[progressPath]).toMatchObject({ startedAt });
+    expect(docs[progressPath]).toMatchObject({ openedAt });
   });
 
-  it('starts the clock on a first try that skipped opening the module', async () => {
+  it('seeds a new open time and cycle when a renewed module opens', async () => {
     const { db, docs } = setup();
-    docs['pl_modules/m1'].parts = [
-      { id: 'think', kind: 'reflection', requirement: { kind: 'submit' } },
-    ];
-    expect(await recordPart(db, who, 'm1', 'think', 'Notes')).toMatchObject({
-      ok: false,
-    });
-    expect(docs[progressPath]).toMatchObject({
+    const finishedAt = Date.now() - 400 * DAY;
+    docs['pl_assignments/a1'].repeat = { kind: 'after', months: 12 };
+    docs[progressPath] = {
+      moduleId: 'm1',
+      moduleVersion: 1,
+      assignmentId: 'a1',
+      state: 'completed',
+      parts: { read: { at: finishedAt }, quiz: { at: finishedAt } },
+      openedAt: finishedAt - DAY,
+      startedAt: finishedAt - DAY,
+      updatedAt: finishedAt,
+      completedAt: finishedAt,
+    };
+    expect(await openModule(db, who, 'm1')).toMatchObject({ opened: true });
+    const p = docs[progressPath];
+    expect(p).toMatchObject({
       state: 'in-progress',
       parts: {},
+      cycleFrom: finishedAt,
+      startedAt: 0,
     });
-    expect(typeof docs[progressPath].startedAt).toBe('number');
+    expect(Number(p.openedAt)).toBeGreaterThan(finishedAt);
   });
 
   it('finishes at once when the module has no minimum', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
     const { db } = setup(0);
+    await openModule(db, who, 'm1');
     await recordPart(db, who, 'm1', 'read', '');
-    expect(await recordPart(db, who, 'm1', 'think', 'Notes')).toEqual({
+    expect(await recordPart(db, who, 'm1', 'quiz', '')).toEqual({
       ok: true,
       state: 'completed',
     });

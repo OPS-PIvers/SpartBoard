@@ -559,6 +559,10 @@ export const LearningModuleDevHarness: React.FC = () => {
   const checkedIn = params.get('checked-in')
     ? { workshop: NOW - 3600_000 }
     : {};
+  const held = params.get('held') ? { completesAt: NOW + 12 * 60_000 } : {};
+  const done = params.get('done')
+    ? { state: 'completed', completedAt: NOW - 60_000 }
+    : {};
   const used = Number(params.get('attempts'));
   const attempts = used
     ? { quiz: { used, failedAt: NOW - 2 * 3600_000, extra: 0 } }
@@ -567,10 +571,16 @@ export const LearningModuleDevHarness: React.FC = () => {
     <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
       <main className="mx-auto max-w-3xl px-4 py-8">
         <ModuleParts
-          module={module}
+          module={params.get('held') ? { ...module, minMinutes: 30 } : module}
           progress={
             step
-              ? parseProgress(module.id, { parts, checkedIn, attempts })
+              ? parseProgress(module.id, {
+                  parts,
+                  checkedIn,
+                  attempts,
+                  ...held,
+                  ...done,
+                })
               : undefined
           }
           dueAt={null}

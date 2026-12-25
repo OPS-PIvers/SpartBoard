@@ -20,8 +20,10 @@ import {
   checkInEvent,
   cycleOf,
   failedAttempt,
-  minimumTimeLeft,
+  currentCycle,
+  dueCompletion,
   openedCycle,
+  readProgress,
   completionDocs,
   eventStage,
   readEventCodes,
@@ -158,14 +160,7 @@ const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
     'failed-precondition',
     'This attempt came before the wait was over. Take it again after the wait.',
   ],
-  'too-early': [
-    'failed-precondition',
-    'This module has a minimum time. Try again later.',
-  ],
 };
-
-const minutesText = (minutes: number) =>
-  `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 
 const str = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.slice(0, max) : '';
@@ -287,33 +282,71 @@ export async function freshPart(
   return { ok: true, reset };
 }
 
+function writeProgress(
+  db: admin.firestore.Firestore,
+  tx: admin.firestore.Transaction,
+  ref: admin.firestore.DocumentReference,
+  moduleData: unknown,
+  next: PlProgress,
+  who: PlLearner
+): void {
+  const code = certificateCode(
+    Uint8Array.from({ length: CODE_LENGTH }, () =>
+      randomInt(CODE_ALPHABET_SIZE)
+    )
+  );
+  const done = completionDocs(readModuleInfo(moduleData), next, who, code);
+  if (!done) {
+    tx.set(ref, next);
+    return;
+  }
+  const recordRef = db.collection('pl_records').doc();
+  tx.create(recordRef, done.record);
+  tx.create(db.doc(`pl_certificates/${code}`), done.certificate);
+  tx.set(ref, { ...next, recordId: recordRef.id });
+}
+
 export async function openModule(
   db: admin.firestore.Firestore,
-  who: Pick<PlLearner, 'email'>,
+  who: PlLearner,
   moduleId: string
-): Promise<{ ok: true; opened: boolean } | Failure> {
+): Promise<
+  { ok: true; opened: boolean; state: PlProgress['state'] | null } | Failure
+> {
   const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
-  if (isPathData(moduleData)) return { ok: true, opened: false };
+  if (isPathData(moduleData)) return { ok: true, opened: false, state: null };
   const module = readModule(moduleData);
   if (!module) return fail('not-found', 'This module is not available.');
-  if (module.status !== 'published') return { ok: true, opened: false };
+  if (module.status !== 'published') {
+    return { ok: true, opened: false, state: null };
+  }
   const scope = await learnerScope(db, who.email, moduleId, module);
   if (!scope) {
     return fail('permission-denied', 'This module is not assigned to you.');
   }
   const ref = db.doc(`pl_progress/${who.email}/items/${moduleId}`);
-  const opened = await db.runTransaction(async (tx) => {
-    const next = openedCycle(
-      module,
-      (await tx.get(ref)).data(),
-      scope.repeats,
-      Date.now(),
-      { moduleId, assignmentId: scope.assignmentId }
-    );
+  const outcome = await db.runTransaction(async (tx) => {
+    const stored = (await tx.get(ref)).data();
+    const now = Date.now();
+    const current = currentCycle(readProgress(stored), scope.repeats, now);
+    const due = dueCompletion(module, current, now);
+    if (due) {
+      writeProgress(db, tx, ref, moduleData, due, who);
+      return { opened: false, finished: true, state: due.state };
+    }
+    const next = openedCycle(module, stored, scope.repeats, now, {
+      moduleId,
+      assignmentId: scope.assignmentId,
+    });
     if (next) tx.set(ref, next);
-    return next !== null;
+    return {
+      opened: next !== null,
+      finished: false,
+      state: (next ?? current)?.state ?? null,
+    };
   });
-  return { ok: true, opened };
+  if (outcome.finished) await completePathsWith(db, who, moduleId);
+  return { ok: true, opened: outcome.opened, state: outcome.state };
 }
 
 export async function recordPart(
@@ -382,7 +415,6 @@ export async function recordPart(
     return fail('failed-precondition', 'This activity isn’t ready yet.');
   }
 
-  let timeLeft = 0;
   const outcome = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const prior = cycle(snap.data());
@@ -394,15 +426,6 @@ export async function recordPart(
       now,
       result
     );
-    if (next === 'too-early') {
-      const opened = openedCycle(module, snap.data(), repeats, now, {
-        moduleId,
-        assignmentId,
-      });
-      if (opened) tx.set(ref, opened);
-      timeLeft = minimumTimeLeft(module, opened ?? prior, now);
-      return next;
-    }
     if (typeof next === 'string') {
       if ((next === 'score-low' || next === 'stuck') && part && result) {
         const capped =
@@ -423,20 +446,7 @@ export async function recordPart(
       }
       return next;
     }
-    const code = certificateCode(
-      Uint8Array.from({ length: CODE_LENGTH }, () =>
-        randomInt(CODE_ALPHABET_SIZE)
-      )
-    );
-    const done = completionDocs(readModuleInfo(moduleData), next, who, code);
-    if (!done) {
-      tx.set(ref, next);
-      return next;
-    }
-    const recordRef = db.collection('pl_records').doc();
-    tx.create(recordRef, done.record);
-    tx.create(db.doc(`pl_certificates/${code}`), done.certificate);
-    tx.set(ref, { ...next, recordId: recordRef.id });
+    writeProgress(db, tx, ref, moduleData, next, who);
     return next;
   });
   if (outcome === 'score-low' && part && result?.pct != null) {
@@ -452,12 +462,6 @@ export async function recordPart(
     return fail(
       'failed-precondition',
       `This attempt came before the wait was over. Wait ${part.requirement.waitHours ?? 0} hours after a missed score, then take it again.`
-    );
-  }
-  if (outcome === 'too-early' && timeLeft > 0) {
-    return fail(
-      'failed-precondition',
-      `This module has a minimum time of ${minutesText(module.minMinutes ?? 0)}. Try again in ${minutesText(Math.ceil(timeLeft / 60_000))}.`
     );
   }
   if (typeof outcome === 'string') {
@@ -534,9 +538,17 @@ export const plProgressV1 = onCall(
     const moduleId = str(data.moduleId, 200);
     const partId = str(data.partId, 40);
     if (moduleId && data.open === true) {
-      const opened = await openModule(db, { email }, moduleId);
+      const opened = await openModule(
+        db,
+        {
+          email,
+          uid: auth.uid,
+          name: await staffNameForUid(db, admin.auth(), auth.uid),
+        },
+        moduleId
+      );
       if (!opened.ok) throw new HttpsError(opened.code, opened.message);
-      return { opened: opened.opened };
+      return { opened: opened.opened, state: opened.state };
     }
     if (!moduleId || !partId) {
       throw new HttpsError('invalid-argument', 'Module and Part required.');

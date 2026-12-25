@@ -10,6 +10,7 @@ import {
   assignmentCycle,
   assignmentReaches,
   attemptStatus,
+  durationText,
   learnerCycle,
   parseRepeat,
   renewsAt,
@@ -576,5 +577,24 @@ describe('repeat cycle fresh start', () => {
     expect(repeatCycleOpen(done, done)).toBe(false);
     expect(repeatCycleOpen(first, first)).toBe(false);
     expect(repeatCycleOpen(undefined, undefined)).toBe(false);
+  });
+});
+
+describe('durationText', () => {
+  it('says minutes up to an hour, then hours and minutes', () => {
+    expect(durationText(1)).toBe('1 minute');
+    expect(durationText(0.2)).toBe('1 minute');
+    expect(durationText(12)).toBe('12 minutes');
+    expect(durationText(60)).toBe('60 minutes');
+    expect(durationText(61)).toBe('1 hour 1 minute');
+    expect(durationText(90)).toBe('1 hour 30 minutes');
+    expect(durationText(120)).toBe('2 hours');
+  });
+});
+
+describe('parseProgress completesAt', () => {
+  it('reads when a held module may complete', () => {
+    expect(parseProgress('m1', { completesAt: 5 }).completesAt).toBe(5);
+    expect(parseProgress('m1', {}).completesAt).toBeUndefined();
   });
 });
