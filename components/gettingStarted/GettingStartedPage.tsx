@@ -34,7 +34,11 @@ import { spaNavigate } from '@/utils/plcPath';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
-import { PageFrame, PageTitleRow } from '@/components/common/PageFrame';
+import {
+  PageFrame,
+  PageList,
+  PageTitleRow,
+} from '@/components/common/PageFrame';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const useCopyPageLink = () => {
@@ -257,7 +261,7 @@ export const GettingStartedPage: React.FC = () => {
     });
     const leadsWithEssentials = loading || total > 0;
     const tourList = (tours: GettingStartedTour[]) => (
-      <ul className="divide-y divide-slate-200 border-y border-slate-200">
+      <PageList>
         {tours.map((tour) => (
           <TourRow
             key={tour.itemId}
@@ -267,7 +271,7 @@ export const GettingStartedPage: React.FC = () => {
             framed
           />
         ))}
-      </ul>
+      </PageList>
     );
     return (
       <PageFrame
