@@ -8,7 +8,7 @@ import {
 } from '@/components/common/PageNavRail';
 import { initials } from '@/components/plc/home/avatarInitials';
 import type { HomeAvatarPerson } from '@/components/plc/home/HomeAvatarCluster';
-import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { tourAliasAttr, tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { TeamShellViewProps } from './TeamShellView';
 
 const HereNow: React.FC<{ people: HomeAvatarPerson[] }> = ({ people }) => {
@@ -80,7 +80,11 @@ export const TeamFrameRail: React.FC<
             count={memberCount}
             selected={membersActive}
             onClick={onMembers}
-            anchor={tourAttr('teams.menu.members')}
+            anchor={{
+              ...tourAttr('teams.menu.members'),
+              ...tourAliasAttr('plc-home.members-avatars', 'side-menu'),
+            }}
+            overlayAnchor={tourAliasAttr('teams.members.manage', 'side-menu')}
             status={
               here.length > 0
                 ? {
