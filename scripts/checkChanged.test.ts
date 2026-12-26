@@ -19,7 +19,7 @@ import {
 
 const names = (
   files: string[],
-  opts?: { lint?: boolean; deleted?: string[] }
+  opts?: { lint?: boolean; cloud?: boolean; deleted?: string[] }
 ) => planChecks(files, opts).map((s: { name: string }) => s.name);
 
 describe('planChecks', () => {
@@ -39,6 +39,33 @@ describe('planChecks', () => {
       'unit tests (related)',
       'guard tests',
     ]);
+  });
+
+  it('type-checks any app change in a cloud session', () => {
+    expect(
+      names(['components/widgets/Clock/Widget.tsx'], { cloud: true })
+    ).toContain('type-check (app)');
+    expect(names(['docs/ONBOARDING.md'], { cloud: true })).toEqual([
+      'prettier',
+    ]);
+  });
+
+  it('names only guard tests that exist', () => {
+    const steps = planChecks(['utils/time.ts', 'functions/src/aiRouter.ts']);
+    const files = (name: string) =>
+      steps
+        .filter((s: { name: string }) => s.name === name)
+        .flatMap((s: { cmd: string[] }) => s.cmd)
+        .filter((arg: string) => arg.endsWith('.test.ts'));
+    const root = files('guard tests');
+    const functions = files('functions guard tests').map(
+      (file: string) => `functions/${file}`
+    );
+    expect(root.length).toBeGreaterThan(5);
+    expect(functions.length).toBeGreaterThan(0);
+    expect(
+      [...root, ...functions].filter((file: string) => !existsSync(file))
+    ).toEqual([]);
   });
 
   it('checks types when a widget settings schema changes', () => {
@@ -79,6 +106,7 @@ describe('planChecks', () => {
         'eslint (extension)',
         'guard tests',
         'functions tests (related)',
+        'functions guard tests',
         'type-check (functions)',
         'type-check (extension)',
       ])
