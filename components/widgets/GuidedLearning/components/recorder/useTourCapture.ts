@@ -236,47 +236,72 @@ export function useTourCapture({
     setStatus('idle');
   };
 
-  const start = async () => {
+  const sharing = useRef(false);
+  const share = async (): Promise<boolean> => {
+    const { gen } = seq.current;
     setError(null);
     if (!canCaptureDisplay()) {
       setError('unsupported');
-      return;
+      return false;
     }
     if (!isChromium()) {
       setError('not-chrome');
-      return;
+      return false;
     }
-    setStatus('starting');
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getDisplayMedia(CAPTURE_OPTIONS);
     } catch {
-      setStatus('idle');
       setError('cancelled');
-      return;
+      return false;
     }
     const [track] = stream.getVideoTracks();
     const surface = (track?.getSettings() as { displaySurface?: string })
       .displaySurface;
     if (!track || surface !== 'browser') {
       stream.getTracks().forEach((t) => t.stop());
-      setStatus('idle');
       setError('not-this-tab');
-      return;
+      return false;
     }
     const video = document.createElement('video');
     video.muted = true;
     video.srcObject = stream;
     await video.play().catch(() => undefined);
+    if (seq.current.gen !== gen) {
+      stream.getTracks().forEach((t) => t.stop());
+      return false;
+    }
     streamRef.current = stream;
     videoRef.current = video;
-    recording.current = emptyRecording();
-    setStepCount(0);
     track.onended = () => {
       stopStream();
       setStatus((s) => (s === 'idle' ? s : 'paused'));
     };
+    return true;
+  };
+
+  const start = async () => {
+    setStatus('starting');
+    if (!(await share())) {
+      setStatus('idle');
+      return;
+    }
+    recording.current = emptyRecording();
+    setStepCount(0);
     setStatus('recording');
+  };
+
+  const resume = async () => {
+    if (sharing.current) return;
+    if (!streamRef.current) {
+      sharing.current = true;
+      try {
+        if (!(await share())) return;
+      } finally {
+        sharing.current = false;
+      }
+    }
+    setStatus((s) => (s === 'paused' ? 'recording' : s));
   };
 
   const hideChrome = () => {
@@ -527,7 +552,11 @@ export function useTourCapture({
 
   useEffect(() => {
     const stream = streamRef;
-    return () => stream.current?.getTracks().forEach((t) => t.stop());
+    const sequence = seq;
+    return () => {
+      sequence.current.gen++;
+      stream.current?.getTracks().forEach((t) => t.stop());
+    };
   }, []);
 
   return {
@@ -536,8 +565,7 @@ export function useTourCapture({
     stepCount,
     start,
     pause: () => setStatus((s) => (s === 'recording' ? 'paused' : s)),
-    resume: () =>
-      setStatus((s) => (s === 'paused' && streamRef.current ? 'recording' : s)),
+    resume: () => void resume(),
     markStep,
     finish,
     discard: reset,

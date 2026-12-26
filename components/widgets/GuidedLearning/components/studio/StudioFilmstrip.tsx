@@ -430,6 +430,7 @@ const FilmstripBody = React.memo(function FilmstripBody({
   if (collapsed) {
     return (
       <nav
+        ref={navRef}
         aria-label={t('glStudio.slides')}
         data-testid="gl-studio-filmstrip"
         data-collapsed="true"
