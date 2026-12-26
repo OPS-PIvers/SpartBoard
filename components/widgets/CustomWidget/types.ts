@@ -18,6 +18,7 @@ export interface BlockState {
   initialDuration: number;
   initialValue: number;
   selectedOption: number;
+  reached?: { value: number }[];
 }
 
 export const DEFAULT_BLOCK_STATE: BlockState = {

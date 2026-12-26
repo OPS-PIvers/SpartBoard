@@ -153,13 +153,18 @@ export const ScoreboardSettings: React.FC<{
 
   const resyncMembers = () => {
     if (!activeRoster) return;
-    const onRoster = new Set(activeRoster.students.map((st) => st.id));
+    const sources = [activeRoster, ...rosters];
     let refreshed = 0;
     let unlinked = 0;
     const nextTeams = teams.map((team) => {
       if (!team.linkedRosterGroupId) return team;
-      const group = rosterGroups.find((g) => g.id === team.linkedRosterGroupId);
-      if (!group) {
+      const source = sources.find((r) =>
+        groupMakerGroups(r).some((g) => g.id === team.linkedRosterGroupId)
+      );
+      const group = groupMakerGroups(source).find(
+        (g) => g.id === team.linkedRosterGroupId
+      );
+      if (!source || !group) {
         unlinked++;
         const stripped: ScoreboardTeam = {
           id: team.id,
@@ -171,6 +176,7 @@ export const ScoreboardSettings: React.FC<{
         return stripped;
       }
       refreshed++;
+      const onRoster = new Set(source.students.map((st) => st.id));
       return {
         ...team,
         memberStudentIds: group.studentIds.filter((id) => onRoster.has(id)),

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useEffectEvent, useRef } from 'react';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
@@ -26,7 +26,7 @@ interface ColumnMenuProps {
   anchor: DOMRect;
   sectionId: NeedDoPutThenSectionId;
   style: ResolvedSectionStyle;
-  onTitle: (title: string) => void;
+  onTitle: (title: string | undefined) => void;
   onShowTitle: (show: boolean) => void;
   onColor: (hex: string | undefined) => void;
   onClose: () => void;
@@ -45,12 +45,19 @@ export const ColumnMenu: React.FC<ColumnMenuProps> = ({
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const close = useEffectEvent(() => {
+    if (style.rawTitle !== undefined && !style.rawTitle.trim()) {
+      onTitle(undefined);
+    }
+    onClose();
+  });
+
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) onClose();
+      if (!menuRef.current?.contains(e.target as Node)) close();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close();
     };
     window.addEventListener('pointerdown', onDown, true);
     window.addEventListener('keydown', onKey);
@@ -58,7 +65,7 @@ export const ColumnMenu: React.FC<ColumnMenuProps> = ({
       window.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('keydown', onKey);
     };
-  }, [onClose]);
+  }, []);
 
   const left = Math.max(
     8,
@@ -101,7 +108,7 @@ export const ColumnMenu: React.FC<ColumnMenuProps> = ({
           value={style.rawTitle ?? style.title}
           onChange={(e) => onTitle(e.target.value)}
           onBlur={(e) => {
-            if (!e.target.value.trim()) onTitle('');
+            if (!e.target.value.trim()) onTitle(undefined);
           }}
           placeholder={DEFAULT_SECTION_TITLES[sectionId]}
           maxLength={MAX_TITLE_LENGTH}

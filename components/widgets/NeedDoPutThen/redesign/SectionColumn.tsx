@@ -43,7 +43,7 @@ interface ColumnShellProps {
   editing: boolean;
   canClose: boolean;
   onClose: () => void;
-  onTitleChange: (title: string) => void;
+  onTitleChange: (title: string | undefined) => void;
   onShowTitle: (show: boolean) => void;
   onColor: (hex: string | undefined) => void;
   note?: string;
@@ -110,7 +110,7 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
                 value={style.rawTitle ?? style.title}
                 onChange={(e) => onTitleChange(e.target.value)}
                 onBlur={(e) => {
-                  if (!e.target.value.trim()) onTitleChange('');
+                  if (!e.target.value.trim()) onTitleChange(undefined);
                 }}
                 placeholder={DEFAULT_SECTION_TITLES[sectionId]}
                 maxLength={MAX_TITLE_LENGTH}

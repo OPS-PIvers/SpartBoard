@@ -219,7 +219,8 @@ export const SpecialistScheduleCycleDaysField: React.FC<{
         ? { ...(existing ?? { dayNumber, items: [] }), items: nextItems }
         : (existing ?? { dayNumber, items: [] });
     });
-    ctx.updateConfig({ cycleDays: nextCycleDays });
+    const laterDays = cycleDays.filter((day) => day.dayNumber > cycleLength);
+    ctx.updateConfig({ cycleDays: [...nextCycleDays, ...laterDays] });
   };
 
   const startAdd = () => {

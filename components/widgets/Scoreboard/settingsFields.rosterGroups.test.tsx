@@ -95,6 +95,43 @@ describe('Scoreboard — import class groups', () => {
   });
 });
 
+describe('Scoreboard — re-sync after picking another class', () => {
+  it('keeps the links to the class the teams came from', () => {
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      updateWidget,
+      addToast,
+      updateDashboard: vi.fn(),
+      activeDashboard: { widgets: [] },
+      rosters: [
+        roster,
+        { id: 'roster-2', name: 'Period 4', students: [], groups: [] },
+      ],
+    });
+    render(
+      <ScoreboardSettings
+        widget={widgetWith({
+          teams: [
+            {
+              id: 't1',
+              name: 'Team 1',
+              score: 7,
+              linkedRosterGroupId: 'g1',
+              memberStudentIds: ['s1'],
+            },
+          ],
+        })}
+      />
+    );
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: 'roster-2' },
+    });
+    fireEvent.click(screen.getByText('Re-sync members from class'));
+
+    expect(lastTeams()[0].linkedRosterGroupId).toBe('g1');
+    expect(lastTeams()[0].memberStudentIds).toEqual(['s1', 's2']);
+  });
+});
+
 describe('Scoreboard — re-sync members', () => {
   const seeded: ScoreboardTeam[] = [
     {
