@@ -148,6 +148,9 @@ type Token = TagToken | { kind: 'text'; text: string };
 
 const TAG_NAME = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)/y;
 
+const isSelfClosedSvg = (t: TagToken): boolean =>
+  t.name === 'svg' && t.raw.endsWith('/>');
+
 function tokenize(html: string): Token[] {
   const tokens: Token[] = [];
   const len = html.length;
@@ -313,7 +316,7 @@ function readTokens(tokens: Token[], base: URL, inContent: boolean): Read {
         !t.closing &&
         (t.name === 'body' || BLOCK_TAGS.has(t.name));
       if (!headEnds) {
-        if (t.kind === 'tag' && t.name === skip) {
+        if (t.kind === 'tag' && t.name === skip && !isSelfClosedSvg(t)) {
           skipDepth += t.closing ? -1 : 1;
           if (skipDepth === 0) skip = null;
         }
@@ -329,7 +332,7 @@ function readTokens(tokens: Token[], base: URL, inContent: boolean): Read {
       DROP_WITH_CONTENT.has(t.name) &&
       !(inContent && PAGE_CHROME.has(t.name))
     ) {
-      if (!t.closing) {
+      if (!t.closing && !isSelfClosedSvg(t)) {
         flush();
         skip = t.name;
         skipDepth = 1;

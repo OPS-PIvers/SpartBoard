@@ -211,4 +211,49 @@ describe('intake', () => {
     await intake.retry();
     expect(tabs.create).toHaveBeenCalledTimes(1);
   });
+
+  it('appends to the same draft when a later batch arrives after the job finished', async () => {
+    const intake = createIntake([ORIGIN], () => undefined);
+    const jobId = (await intake.save({ kind: 'new', title: 'T' }, 'T', [
+      step('a'),
+    ])) as string;
+    const p = fakePort();
+    intake.handlePort(p.port);
+    await p.reply({ type: 'intake/ready', drafts: [] });
+    await p.reply({ type: 'intake/created', jobId, setId: 'd9' });
+    await p.reply({ type: 'intake/ack', jobId, stepId: 'a' });
+    p.posted.length = 0;
+    const again = await intake.save(
+      { kind: 'new', title: 'T' },
+      'T',
+      [step('b')],
+      jobId
+    );
+    expect(again).toBe(jobId);
+    expect(p.posted.at(-1)).toMatchObject({
+      jobId,
+      target: { kind: 'append', setId: 'd9' },
+    });
+  });
+
+  it('remembers only the last 20 finished jobs', async () => {
+    const intake = createIntake([ORIGIN], () => undefined);
+    const p = fakePort();
+    intake.handlePort(p.port);
+    await p.reply({ type: 'intake/ready', drafts: [] });
+    const jobIds: string[] = [];
+    for (let i = 0; i < 21; i++) {
+      const jobId = (await intake.save({ kind: 'append', setId: `d${i}` }, '', [
+        step('a'),
+      ])) as string;
+      jobIds.push(jobId);
+      await p.reply({ type: 'intake/ack', jobId, stepId: 'a' });
+    }
+    expect(Object.keys(store['recorder.done'] as object)).toEqual(
+      jobIds.slice(1)
+    );
+    expect(
+      await intake.save({ kind: 'new', title: '' }, '', [step('b')], jobIds[0])
+    ).toBe('');
+  });
 });

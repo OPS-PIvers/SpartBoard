@@ -115,6 +115,11 @@ const isOn = (el: Element): boolean =>
 const own = <T extends Element>(el: HTMLElement, selector: string): T | null =>
   (el.matches(selector) ? el : el.querySelector(selector)) as T | null;
 
+export const clickTargetOf = (el: HTMLElement): HTMLElement =>
+  el.getAttribute('data-tour-press') === 'inner'
+    ? (el.querySelector<HTMLElement>('button, a[href], [role="button"]') ?? el)
+    : el;
+
 const toggleIn = (el: HTMLElement) => own<HTMLElement>(el, TOGGLE);
 const fieldIn = (el: HTMLElement) => {
   const f = own<HTMLInputElement | HTMLTextAreaElement>(el, FIELD);
@@ -260,7 +265,7 @@ export async function performStep(
       await typeInto(field, String(value ?? ''), opts.instant, opts.signal);
     return true;
   }
-  dispatchAutoClick(el);
+  dispatchAutoClick(clickTargetOf(el));
   return true;
 }
 
