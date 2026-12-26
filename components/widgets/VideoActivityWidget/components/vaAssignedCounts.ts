@@ -106,7 +106,11 @@ function useResponsesById(ids: readonly string[]) {
             logError('VideoActivityAssignedTab.responses', err, {
               assignmentId: id,
             });
-            setById((prev) => ({ ...prev, [id]: [] }));
+            setById((prev) =>
+              Object.fromEntries(
+                Object.entries(prev).filter(([key]) => key !== id)
+              )
+            );
           }
         )
       );

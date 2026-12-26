@@ -157,7 +157,11 @@ function useResponsesByPath(paths: readonly string[]) {
             })),
           (err) => {
             logError('HubAssignedList.responses', err, { path: p });
-            setByPath((prev) => ({ ...prev, [p]: [] }));
+            setByPath((prev) =>
+              Object.fromEntries(
+                Object.entries(prev).filter(([path]) => path !== p)
+              )
+            );
           }
         )
       );

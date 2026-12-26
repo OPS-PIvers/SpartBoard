@@ -248,9 +248,10 @@ export const TestMode: React.FC<TestModeProps> = ({
         retakeIds ? 'all' : testCount,
         isCheck ? seed : `${seed}:${round}:${cycle}`,
         check?.answerChoices,
-        choiceCards ?? pool
+        choiceCards ?? cards
       ),
     [
+      cards,
       choiceCards,
       check?.answerChoices,
       isCheck,

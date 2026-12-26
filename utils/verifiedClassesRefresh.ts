@@ -5,7 +5,7 @@ import { isPermissionDenied } from '@/utils/firestoreErrors';
 const REFRESH_EVERY_MS = 20 * 60 * 60 * 1000;
 const RETRY_MS = 60 * 60 * 1000;
 const storageKey = (uid: string) => `spart.verifiedClassesAt.${uid}`;
-const inFlight = new Set<string>();
+const inFlight = new Map<string, Promise<void>>();
 
 function readStamp(uid: string): number {
   try {
@@ -23,12 +23,7 @@ function writeStamp(uid: string, at: number): void {
   }
 }
 
-export async function refreshVerifiedClassesIfStale(
-  uid: string,
-  now: number = Date.now()
-): Promise<void> {
-  if (inFlight.has(uid) || now - readStamp(uid) < REFRESH_EVERY_MS) return;
-  inFlight.add(uid);
+async function refresh(uid: string, now: number): Promise<void> {
   try {
     const { data } = await httpsCallable<
       Record<string, never>,
@@ -43,9 +38,19 @@ export async function refreshVerifiedClassesIfStale(
     );
   } catch (err) {
     console.warn('[verifiedClasses] refresh failed:', err);
-  } finally {
-    inFlight.delete(uid);
   }
+}
+
+export function refreshVerifiedClassesIfStale(
+  uid: string,
+  now: number = Date.now()
+): Promise<void> {
+  const running = inFlight.get(uid);
+  if (running) return running;
+  if (now - readStamp(uid) < REFRESH_EVERY_MS) return Promise.resolve();
+  const next = refresh(uid, now).finally(() => inFlight.delete(uid));
+  inFlight.set(uid, next);
+  return next;
 }
 
 export const CLASS_NOT_TAUGHT_MESSAGE =

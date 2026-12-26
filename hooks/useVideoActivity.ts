@@ -266,6 +266,9 @@ export const useVideoActivity = (
         ...(activityMeta.folderId !== undefined
           ? { folderId: activityMeta.folderId }
           : {}),
+        ...(activityMeta.order !== undefined
+          ? { order: activityMeta.order }
+          : {}),
         sync: {
           groupId: activityMeta.sync.groupId,
           lastSyncedVersion: canonical.version,
