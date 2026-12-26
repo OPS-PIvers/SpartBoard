@@ -97,22 +97,36 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
           }),
           ...importedConnections(tpl.connections),
         } as Dashboard;
-        await createNewDashboard(tpl.name, dashboard);
+        const createdId = await createNewDashboard(tpl.name, dashboard);
+        if (createdId === undefined) return;
         onClose();
       } catch (err) {
         logError('CreateFromTemplateModal.pickBoard', err, {
           templateId: tpl.id,
         });
+        addToast(
+          t('templatePicker.boardFailed', {
+            defaultValue: "Couldn't create the board. Try again.",
+          }),
+          'error'
+        );
       } finally {
         setBusyTemplateId(null);
       }
     },
-    [baseOrder, createNewDashboard, onClose]
+    [t, addToast, baseOrder, createNewDashboard, onClose]
   );
 
   const pickCollectionTemplate = useCallback(
     async (tpl: Extract<AnyTemplate, { type: 'collection' }>) => {
       setBusyTemplateId(tpl.id);
+      const toastFolderFailed = () =>
+        addToast(
+          t('templatePicker.folderFailed', {
+            defaultValue: "Couldn't create the folder. Try again.",
+          }),
+          'error'
+        );
       try {
         const { collectionInput, boardInputs, defaultBoardId } =
           hydrateCollectionTemplate(tpl, { existingMaxOrder: baseOrder });
@@ -149,6 +163,7 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
               newCollectionId,
             });
           }
+          toastFolderFailed();
           return;
         }
 
@@ -162,18 +177,26 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
         }
 
         if (defaultBoardId !== null) {
-          await setCollectionDefaultBoard(newCollectionId, defaultBoardId);
+          try {
+            await setCollectionDefaultBoard(newCollectionId, defaultBoardId);
+          } catch (defaultErr) {
+            logError('CreateFromTemplateModal.defaultBoard', defaultErr, {
+              newCollectionId,
+            });
+          }
         }
         onClose();
       } catch (err) {
         logError('CreateFromTemplateModal.pickCollection', err, {
           templateId: tpl.id,
         });
+        toastFolderFailed();
       } finally {
         setBusyTemplateId(null);
       }
     },
     [
+      t,
       addToast,
       baseOrder,
       createCollection,

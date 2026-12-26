@@ -107,4 +107,13 @@ describe('GoogleTasksSettings', () => {
       "Couldn't connect to Google Tasks. Try again."
     );
   });
+
+  it('says so when the status check fails instead of showing Off', async () => {
+    callables.getGoogleTasksSyncStatusV1.mockRejectedValue(new Error('down'));
+    render(<GoogleTasksSettings />);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "Couldn't check Google Tasks sync. Refresh to try again."
+    );
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
 });

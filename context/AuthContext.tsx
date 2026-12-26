@@ -1581,7 +1581,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setSavedWidgetConfigs({});
       setSavedWidgetPresets({});
       setCustomMaterials([]);
+      setMaterialsPreferences({});
       setPenColors(null);
+      setQuizMonitorColorsEnabledState(true);
+      setQuizMonitorScoreDisplayState('percent');
+      setQuizGraderModeState('question');
+      setQuizGraderAutoAdvanceState(true);
+      setRubricLevelOrderState('high-first');
+      setRubricAutoAdvanceState(false);
+      setRubricOpenNextState(true);
+      setSpartyEnabledState(true);
+      setAlignmentGuidesEnabledState(false);
       setDisableCloseConfirmationState(false);
       setRemoteControlEnabledState(true);
       setSpellCheckEnabledState(true);

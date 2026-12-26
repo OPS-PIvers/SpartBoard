@@ -13,6 +13,8 @@ import {
 
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
+import { useDashboard } from '@/context/useDashboard';
+import { logError } from '@/utils/logError';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { usePlcUnread } from '@/hooks/usePlcUnread';
 import {
@@ -177,16 +179,18 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
   const { t } = useTranslation();
   const { user } = useAuth();
   const { showConfirm } = useDialog();
+  const { addToast } = useDashboard();
   const loading = plcsLoading;
 
   const [editingPlcId, setEditingPlcId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [showInvites, setShowInvites] = useState(false);
 
-  const isModalOpen = isCreating || editingPlcId !== null;
   const editingPlc: Plc | null = editingPlcId
     ? (plcs.find((p) => p.id === editingPlcId) ?? null)
     : null;
+  if (editingPlcId !== null && !loading && !editingPlc) setEditingPlcId(null);
+  const isModalOpen = isCreating || editingPlc !== null;
   const closeEditModal = () => {
     setEditingPlcId(null);
     setIsCreating(false);
@@ -212,8 +216,17 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
         confirmLabel: t('sidebar.plcs.leave', { defaultValue: 'Leave' }),
       }
     );
-    if (confirmed) {
+    if (!confirmed) return;
+    try {
       await leavePlc(plc.id);
+    } catch (err) {
+      logError('SidebarPlcs.leave', err, { plcId: plc.id });
+      addToast(
+        t('sidebar.groups.leaveFailed', {
+          defaultValue: "Couldn't leave the team. Try again.",
+        }),
+        'error'
+      );
     }
   };
 
@@ -231,8 +244,17 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
         confirmLabel: t('common.delete', { defaultValue: 'Delete' }),
       }
     );
-    if (confirmed) {
+    if (!confirmed) return;
+    try {
       await deletePlc(plc.id);
+    } catch (err) {
+      logError('SidebarPlcs.delete', err, { plcId: plc.id });
+      addToast(
+        t('sidebar.groups.deleteFailed', {
+          defaultValue: "Couldn't delete the team. Try again.",
+        }),
+        'error'
+      );
     }
   };
 
