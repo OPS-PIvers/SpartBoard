@@ -24,6 +24,9 @@ vi.mock('@/components/common/library/assigned/MakeUpDialog', () => ({
     onCancel: () => void;
   }) => (
     <div>
+      <button onClick={() => void p.onSchedule({ s2: { until: 2 } })}>
+        schedule other
+      </button>
       <button onClick={() => void p.onSchedule({ s1: {} })}>schedule</button>
       <button onClick={p.onCancel}>cancel</button>
     </div>
@@ -85,5 +88,36 @@ describe('AssignmentMakeUp partial failures', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(false));
     expect(undo).toHaveBeenCalledTimes(1);
     expect(order.slice(0, 2)).toEqual(['undo', 'restore']);
+  });
+
+  it('saves the new pick when Schedule is pressed again after a failed close', async () => {
+    heldMocks.readPasses.mockImplementation((_docs: unknown, uids: string[]) =>
+      Promise.resolve(Object.fromEntries(uids.map((u) => [u, null])))
+    );
+    setup(() => Promise.resolve());
+    fireEvent.click(screen.getByText('schedule'));
+    await waitFor(() =>
+      expect(heldMocks.scheduleStudents).toHaveBeenCalledTimes(1)
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    fireEvent.click(screen.getByText('schedule other'));
+    await waitFor(() =>
+      expect(heldMocks.scheduleStudents).toHaveBeenLastCalledWith(
+        {},
+        { s2: { until: 2 } },
+        undefined
+      )
+    );
+    await waitFor(() =>
+      expect(heldMocks.restorePasses).toHaveBeenCalledWith({}, { s1: null })
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    fireEvent.click(screen.getByText('cancel'));
+    await waitFor(() =>
+      expect(heldMocks.restorePasses).toHaveBeenLastCalledWith(
+        {},
+        { s1: null, s2: null }
+      )
+    );
   });
 });

@@ -68,6 +68,23 @@ describe('withVerifiedClassesRetry', () => {
     expect(call).toHaveBeenCalledTimes(2);
   });
 
+  it('waits for a refresh already under way before retrying', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    call.mockReturnValue(new Promise((r) => (answer = r)));
+    const running = refreshVerifiedClassesIfStale('busy', T);
+    let listed = false;
+    const write = vi.fn(() =>
+      listed ? Promise.resolve('ok') : Promise.reject(denied)
+    );
+    const result = withVerifiedClassesRetry('busy', true, write, T + 1);
+    await new Promise((r) => setTimeout(r, 0));
+    listed = true;
+    answer({ data: { count: 2, classlinkAt: 1 } });
+    await expect(result).resolves.toBe('ok');
+    await running;
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+
   it('explains a second refusal', async () => {
     call.mockResolvedValue({ data: { count: 0, classlinkAt: 1 } });
     const write = vi.fn<() => Promise<void>>().mockRejectedValue(denied);

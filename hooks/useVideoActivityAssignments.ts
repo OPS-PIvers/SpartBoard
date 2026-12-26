@@ -917,9 +917,11 @@ export const useVideoActivityAssignments = (
         questions: typeof sharedDoc.questions;
         playback: ReturnType<typeof syncedPlayback>;
       } | null = null;
+      let joinedGroupId: string | undefined;
       if (options.mode === 'sync' && sharedDoc.syncGroupId) {
         try {
           const joinResult = await callJoinSyncedVideoActivityGroup(shareId);
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           const canonical = await pullSyncedVideoActivityContent(
             joinResult.groupId
           );
@@ -934,15 +936,14 @@ export const useVideoActivityAssignments = (
             syncedVersion: canonical.version,
           };
         } catch (err) {
-          if (sharedDoc.syncGroupId) {
-            await callLeaveSyncedVideoActivityGroup(
-              sharedDoc.syncGroupId
-            ).catch((leaveErr) =>
-              logError(
-                'useVideoActivityAssignments.importSharedAssignment.rollbackJoin',
-                leaveErr,
-                { shareId }
-              )
+          if (joinedGroupId) {
+            await callLeaveSyncedVideoActivityGroup(joinedGroupId).catch(
+              (leaveErr) =>
+                logError(
+                  'useVideoActivityAssignments.importSharedAssignment.rollbackJoin',
+                  leaveErr,
+                  { shareId }
+                )
             );
           }
           throw err;
@@ -960,10 +961,10 @@ export const useVideoActivityAssignments = (
       };
 
       const rollbackLeave = async (rollbackErrCtx: string): Promise<void> => {
-        if (!syncedFromLinkage) return;
-        await callLeaveSyncedVideoActivityGroup(
-          syncedFromLinkage.groupId
-        ).catch((leaveErr) => logError(rollbackErrCtx, leaveErr, { shareId }));
+        if (!joinedGroupId) return;
+        await callLeaveSyncedVideoActivityGroup(joinedGroupId).catch(
+          (leaveErr) => logError(rollbackErrCtx, leaveErr, { shareId })
+        );
       };
 
       try {

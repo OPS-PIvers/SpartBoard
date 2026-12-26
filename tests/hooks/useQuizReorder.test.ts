@@ -119,7 +119,9 @@ describe('useQuizReorder', () => {
     expect(addToast).toHaveBeenCalledTimes(1);
     expect(addToast).toHaveBeenCalledWith(
       'Could not save the new order. Please try again.',
-      'error'
+      'error',
+      undefined,
+      { replaceKey: 'library-reorder' }
     );
   });
 

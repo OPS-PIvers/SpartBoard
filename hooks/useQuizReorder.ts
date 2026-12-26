@@ -2,6 +2,10 @@ import { useCallback } from 'react';
 import { doc, writeBatch } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { isTourSandboxActive } from '@/utils/tourSandbox';
+import {
+  REORDER_FAILED_MESSAGE,
+  REORDER_FAILED_TOAST,
+} from '@/utils/reorderFailedToast';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 
 const QUIZZES_COLLECTION = 'quizzes';
@@ -24,7 +28,12 @@ export const useQuizReorder = (
         await batch.commit();
       } catch (err) {
         console.error('[QuizWidget] Failed to persist reorder:', err);
-        addToast('Could not save the new order. Please try again.', 'error');
+        addToast(
+          REORDER_FAILED_MESSAGE,
+          'error',
+          undefined,
+          REORDER_FAILED_TOAST
+        );
         throw err;
       }
     },

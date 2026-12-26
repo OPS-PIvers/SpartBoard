@@ -200,10 +200,7 @@ function subscribeResponses(
           _responseKey: d.id,
         }))
       ),
-    (err) => {
-      logError('QuizAssignedTab.responses', err, { assignmentId: id });
-      onResponses([]);
-    }
+    (err) => logError('QuizAssignedTab.responses', err, { assignmentId: id })
   );
 }
 
