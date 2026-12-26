@@ -195,7 +195,7 @@ export const TextPopoverInteraction: React.FC<Props> = ({
                     : 'calc(min(24px, 6cqmin) * var(--gl-callout-scale))',
                   fontSize: explicitBox
                     ? `${CALLOUT_TITLE_RATIO}em`
-                    : 'calc(calc(var(--gl-text-title, calc(min(16px, 4.5cqmin) * var(--widget-text-scale, 1))) * var(--gl-callout-scale)) * var(--widget-text-scale, 1))',
+                    : 'calc(var(--gl-text-title, calc(min(16px, 4.5cqmin) * var(--widget-text-scale, 1))) * var(--gl-callout-scale))',
                 }}
               >
                 {renderStepText(step.label)}
@@ -206,7 +206,7 @@ export const TextPopoverInteraction: React.FC<Props> = ({
               style={{
                 fontSize: explicitBox
                   ? '1em'
-                  : 'calc(calc(var(--gl-text-body, calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))) * var(--gl-callout-scale)) * var(--widget-text-scale, 1))',
+                  : 'calc(var(--gl-text-body, calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))) * var(--gl-callout-scale))',
               }}
             >
               {renderStepText(step.text ?? '')}

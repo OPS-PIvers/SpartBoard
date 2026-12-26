@@ -366,3 +366,22 @@ describe('calloutArrowPaths', () => {
     expect(calloutArrowPaths({ x: 0, y: 0 }, { x: 1, y: 1 })).toBeNull();
   });
 });
+
+describe('TooltipInteraction widget text size', () => {
+  it('applies the widget text scale once', () => {
+    render(
+      <TooltipInteraction
+        step={baseStep}
+        containerWidth={800}
+        containerHeight={400}
+      />
+    );
+    const sizes = [
+      card().style.fontSize,
+      screen.getByText('Open the menu').style.fontSize,
+    ];
+    for (const size of sizes) {
+      expect(size.match(/--widget-text-scale/g)).toHaveLength(1);
+    }
+  });
+});

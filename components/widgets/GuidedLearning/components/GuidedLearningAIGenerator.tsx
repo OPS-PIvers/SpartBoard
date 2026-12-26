@@ -200,6 +200,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
   const [fileContext, setFileContext] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const uploadingCountRef = useRef(0);
   useEffect(() => {
     overlayRef.current?.focus();
   }, []);
@@ -223,7 +224,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         return;
       }
 
-      const remaining = MAX_IMAGES - images.length;
+      const remaining = MAX_IMAGES - images.length - uploadingCountRef.current;
       if (remaining <= 0) {
         setError(
           `You can attach at most ${MAX_IMAGES} images. Remove one before adding more.`
@@ -240,6 +241,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         setError('');
       }
 
+      uploadingCountRef.current += accepted.length;
       setUploadingImages(true);
       try {
         const uploads = await Promise.all(
@@ -274,7 +276,8 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
             : 'Image upload failed. Please check your connection and try again.';
         setError(msg);
       } finally {
-        setUploadingImages(false);
+        uploadingCountRef.current -= accepted.length;
+        setUploadingImages(uploadingCountRef.current > 0);
       }
     },
     [user, uploadGuidedLearningImage, images.length, mediaHome]

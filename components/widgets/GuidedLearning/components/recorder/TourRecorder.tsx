@@ -142,7 +142,11 @@ export const TourRecorder: React.FC<TourRecorderProps> = ({
           </>
         )}
         {status === 'paused' && (
-          <button type="button" className={btn} onClick={capture.resume}>
+          <button
+            type="button"
+            className={btn}
+            onClick={() => void capture.resume()}
+          >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
             {t('glRecorder.resume')}
           </button>

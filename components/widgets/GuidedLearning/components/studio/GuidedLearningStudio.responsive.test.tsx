@@ -279,3 +279,24 @@ describe('Whole-canvas drop after touch gestures', () => {
     );
   });
 });
+
+describe('Pasting with the slide strip hidden', () => {
+  it('adds the pasted screenshot as a slide', async () => {
+    screenMatches([COMPACT_HEADER_QUERY, SMALL_SCREEN_QUERY]);
+    uploadImage.mockResolvedValue({
+      url: 'https://example.com/third.png',
+      storagePath: 's',
+    });
+    renderStudio();
+    const paste = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', {
+      value: { files: [new File(['x'], 'shot.png', { type: 'image/png' })] },
+    });
+    await act(async () => {
+      screen.getByRole('button', { name: 'Show slides' }).dispatchEvent(paste);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(uploadImage).toHaveBeenCalled());
+    expect(paste.defaultPrevented).toBe(true);
+  });
+});

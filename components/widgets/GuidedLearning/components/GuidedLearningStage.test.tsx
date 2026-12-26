@@ -579,3 +579,40 @@ describe('GuidedLearningStage back-to-back spotlights', () => {
     expect(screen.queryByTestId('gl-spotlight-dim')).toBeNull();
   });
 });
+
+describe('GuidedLearningStage question steps in the editor', () => {
+  it('shows each sorting step its own items', () => {
+    const steps: GuidedLearningPublicStep[] = ['first', 'second'].map((id) => ({
+      id,
+      xPct: 50,
+      yPct: 50,
+      imageIndex: 0,
+      interactionType: 'question',
+      question: {
+        type: 'sorting',
+        text: `${id} question`,
+        sortingItems: [`${id} apple`, `${id} pear`],
+      },
+    }));
+    const stage = (activeStepId: string) => (
+      <GuidedLearningStage
+        set={{ ...SET, steps: steps as GuidedLearningSet['steps'] }}
+        steps={steps}
+        imageIndex={0}
+        activeStepId={activeStepId}
+        authorMode="structured"
+        answeredStepIds={new Set()}
+        teacherMode
+        zoomScale={1}
+        onPinClick={vi.fn()}
+        onAdvance={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+    const { rerender } = render(stage('first'));
+    expect(screen.getByText('first apple')).toBeInTheDocument();
+    rerender(stage('second'));
+    expect(screen.getByText('second apple')).toBeInTheDocument();
+    expect(screen.queryByText('first apple')).not.toBeInTheDocument();
+  });
+});

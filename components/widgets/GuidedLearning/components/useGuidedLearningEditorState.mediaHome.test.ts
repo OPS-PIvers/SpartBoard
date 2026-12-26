@@ -113,3 +113,25 @@ describe('slide uploads go to the set’s media home', () => {
     expect(result.current.imageUrls).toEqual([SLIDE]);
   });
 });
+
+describe('captured media result', () => {
+  it.each([
+    ['adds a slide', true],
+    ['fails to upload', false],
+  ])('reports whether a snap that %s was added', async (_label, ok) => {
+    if (!ok)
+      storage.uploadGuidedLearningImage.mockRejectedValue(new Error('nope'));
+    const { result } = renderHook(() =>
+      useGuidedLearningEditorState({ existingSet: baseSet({}) })
+    );
+    let added: boolean | undefined;
+    await act(async () => {
+      added = await result.current.addCapturedMedia(
+        new Blob(['x'], { type: 'image/png' }),
+        'image',
+        'snap'
+      );
+    });
+    expect(added).toBe(ok);
+  });
+});
