@@ -577,7 +577,6 @@
   "functions/src/plcWeeklyDigest.test.ts": 1,
   "functions/src/pollCodeResolve.ts": 1,
   "functions/src/studentIdentity.test.ts": 1,
-  "functions/src/subLaunchAssignment.ts": 1,
   "functions/src/supportStaff/caseloadCallables.ts": 1,
   "functions/src/webmDuration.ts": 1,
   "hooks/gradebook/gradebookListeners.ts": 1,

@@ -52,6 +52,18 @@ describe('useSubControl', () => {
     expect(result.current.state).toBe('paused');
   });
 
+  it('hands back the state the run ended up in', async () => {
+    callable.mockResolvedValue({ data: { state: 'ended' } });
+    const { result } = started();
+
+    let next: unknown;
+    await act(async () => {
+      next = await result.current.control('end');
+    });
+
+    expect(next).toBe('ended');
+  });
+
   it('does not call out outside a share', async () => {
     const { result } = renderHook(() => useSubControl('quiz', 'session-1'));
     await act(() => result.current.control('end'));

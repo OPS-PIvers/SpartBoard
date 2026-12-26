@@ -21,6 +21,13 @@ import {
   type ControlKind,
   type ControlState,
 } from './subControlPatches';
+import {
+  liveEventPatch,
+  parseLiveEvent,
+  resolveLiveEvent,
+  type LiveEvent,
+} from './subLivePacing';
+import { hostHasLiveLaunch, liveHostHasFeature } from './subHostFeature';
 import { invalid as bad } from './utils/invalid';
 import { subShareCallerOf } from './callableCaller';
 
@@ -56,7 +63,8 @@ export interface ControlSubAssignmentInput {
   shareId: string;
   sessionId: string;
   kind: ControlKind;
-  action: ControlAction;
+  action: ControlAction | 'live';
+  event?: unknown;
 }
 
 export interface ControlSubAssignmentResult {
@@ -65,11 +73,85 @@ export interface ControlSubAssignmentResult {
 
 export interface SubControlDeps {
   now: () => number;
+  hostHasFeature?: (
+    db: admin.firestore.Firestore,
+    hostUid: string,
+    featureId: string
+  ) => Promise<boolean>;
 }
 
 export const liveSubControlDeps: SubControlDeps = {
   now: () => Date.now(),
+  hostHasFeature: liveHostHasFeature,
 };
+
+export interface SubLiveStatusInput {
+  shareId: string;
+  kind: 'videoActivity';
+  action: 'live-status';
+  itemId: string;
+}
+
+export interface SubLiveStatusResult {
+  liveLaunch: boolean;
+  openSessionId: string | null;
+}
+
+const LIVE_STATUS_SCAN = 20;
+
+export async function handleSubLiveStatus(
+  db: admin.firestore.Firestore,
+  caller: SubShareCaller | null,
+  data: unknown,
+  deps: SubControlDeps = liveSubControlDeps
+): Promise<SubLiveStatusResult> {
+  const { caller: sub, email } = verifySubCaller(caller ?? null);
+  const input = (data ?? {}) as Partial<SubLiveStatusInput>;
+  const shareId = shortId(input.shareId, 'shareId');
+  const itemId = shortId(input.itemId, 'itemId');
+  if (input.kind !== 'videoActivity') {
+    bad('Only a video activity runs live.');
+  }
+  await requireSubLaunchEnabled(
+    db,
+    'Starting an activity from a share is turned off.'
+  );
+  const now = deps.now();
+  const { hostUid } = await verifySubShare(
+    db,
+    shareId,
+    { email, uid: sub.uid },
+    now
+  );
+  const hasFeature = deps.hostHasFeature;
+  const liveLaunch = hasFeature
+    ? await hostHasLiveLaunch((featureId) => hasFeature(db, hostUid, featureId))
+    : false;
+  if (!liveLaunch) return { liveLaunch, openSessionId: null };
+  const runs = await db
+    .collection(SESSIONS.videoActivity)
+    .where('launchedBy.shareId', '==', shareId)
+    .where('activityId', '==', itemId)
+    .where('subMonitorUids', 'array-contains', sub.uid)
+    .limit(LIVE_STATUS_SCAN)
+    .get();
+  const open = runs.docs
+    .map((doc) => ({ id: doc.id, data: doc.data() }))
+    .filter(
+      ({ data: run }) =>
+        run.teacherUid === hostUid &&
+        run.sessionMode === 'teacher' &&
+        run.status !== 'ended' &&
+        typeof run.subMonitorUntil === 'number' &&
+        run.subMonitorUntil > now
+    )
+    .sort(
+      (a, b) =>
+        (typeof b.data.createdAt === 'number' ? b.data.createdAt : 0) -
+        (typeof a.data.createdAt === 'number' ? a.data.createdAt : 0)
+    );
+  return { liveLaunch, openSessionId: open[0]?.id ?? null };
+}
 
 async function listAllResponses(
   db: admin.firestore.Firestore,
@@ -112,6 +194,31 @@ async function refreshIdleResponses(
   }
 }
 
+async function applyLiveEvent(
+  db: admin.firestore.Firestore,
+  hostUid: string,
+  sessionId: string,
+  event: LiveEvent,
+  now: number
+): Promise<ControlSubAssignmentResult> {
+  const patch = liveEventPatch(event, now, {
+    arrayUnion: (...values) => admin.firestore.FieldValue.arrayUnion(...values),
+    arrayRemove: (...values) =>
+      admin.firestore.FieldValue.arrayRemove(...values),
+  });
+  if (!patch) return { state: 'active' };
+  const batch = db.batch();
+  batch.update(db.doc(`${SESSIONS.videoActivity}/${sessionId}`), patch);
+  if (event.type === 'end') {
+    batch.update(
+      db.doc(`users/${hostUid}/${ASSIGNMENTS.videoActivity}/${sessionId}`),
+      controlPatches('videoActivity', 'end', now).assignment
+    );
+  }
+  await batch.commit();
+  return { state: event.type === 'end' ? 'ended' : 'active' };
+}
+
 export async function handleControlSubAssignment(
   db: admin.firestore.Firestore,
   caller: SubShareCaller | null,
@@ -127,7 +234,12 @@ export async function handleControlSubAssignment(
   if (!CONTROLLABLE_KINDS.includes(kind)) {
     bad('That activity cannot be controlled from a share.');
   }
-  const action = input.action as ControlAction;
+  let liveEvent: LiveEvent | null = null;
+  if (input.action === 'live') {
+    if (kind !== 'videoActivity') bad('Only a video activity runs live.');
+    liveEvent = parseLiveEvent(input.event);
+  }
+  const action = (liveEvent ? 'end' : input.action) as ControlAction;
   if (!ACTIONS.includes(action)) bad('action must be pause, resume or end.');
   if (action !== 'end' && kind !== 'quiz') {
     bad('Only a quiz can be paused and resumed.');
@@ -171,6 +283,40 @@ export async function handleControlSubAssignment(
     (kind === 'guidedLearning' &&
       typeof session.closeAt === 'number' &&
       session.closeAt <= now);
+  const liveRun = kind === 'videoActivity' && session.sessionMode === 'teacher';
+  if (liveEvent && !liveRun) denied('That run is not live.');
+  if (liveRun && !liveEvent && action === 'end') {
+    const live = session.live as { playheadSeconds?: unknown } | undefined;
+    liveEvent = {
+      type: 'end',
+      playheadSeconds:
+        typeof live?.playheadSeconds === 'number' ? live.playheadSeconds : 0,
+    };
+  }
+  if (liveEvent) {
+    if (over && liveEvent.type !== 'end') {
+      denied('That run has already ended.');
+    }
+    if (over) return { state: 'ended' };
+    const needsKey =
+      liveEvent.type === 'open' ||
+      liveEvent.type === 'skip' ||
+      liveEvent.type === 'reveal';
+    const keyQuestions: unknown = needsKey
+      ? (
+          await db
+            .doc(`${SESSIONS.videoActivity}/${sessionId}/key/answers`)
+            .get()
+        ).data()?.questions
+      : [];
+    const resolved = resolveLiveEvent(
+      liveEvent,
+      keyQuestions,
+      (session.live as { currentQuestionId?: unknown } | undefined)
+        ?.currentQuestionId
+    );
+    return applyLiveEvent(db, hostUid, sessionId, resolved, now);
+  }
   if (over && action !== 'end') denied('That run has already ended.');
   if (over) return { state: 'ended' };
   const patches = controlPatches(kind, action, now);
@@ -228,10 +374,11 @@ export const controlSubAssignmentV1 = onCall(
   },
   async (request) => {
     await assertViewAsAllowed(request, { outward: true });
-    return handleControlSubAssignment(
-      admin.firestore(),
-      subShareCallerOf(request),
-      request.data
-    );
+    const statusOnly =
+      (request.data as { action?: unknown } | null)?.action === 'live-status';
+    const handle = statusOnly
+      ? handleSubLiveStatus
+      : handleControlSubAssignment;
+    return handle(admin.firestore(), subShareCallerOf(request), request.data);
   }
 );

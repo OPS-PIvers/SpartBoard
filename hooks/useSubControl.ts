@@ -23,7 +23,7 @@ export interface SubControlState {
   state: SubRunState;
   busy: boolean;
   error: string | null;
-  control: (action: SubRunAction) => Promise<void>;
+  control: (action: SubRunAction) => Promise<SubRunState | null>;
 }
 
 function messageFor(err: unknown): string {
@@ -48,9 +48,9 @@ export function useSubControl(
   const inFlight = useRef(false);
 
   const control = useCallback(
-    async (action: SubRunAction) => {
-      if (!shareId || !sessionId) return;
-      if (inFlight.current) return;
+    async (action: SubRunAction): Promise<SubRunState | null> => {
+      if (!shareId || !sessionId) return null;
+      if (inFlight.current) return null;
       inFlight.current = true;
       setBusy(true);
       setError(null);
@@ -61,6 +61,7 @@ export function useSubControl(
         );
         const res = await callable({ shareId, sessionId, kind, action });
         setState(res.data.state);
+        return res.data.state;
       } catch (err: unknown) {
         if (
           (err as FunctionsError | undefined)?.code !==
@@ -69,6 +70,7 @@ export function useSubControl(
           logError('useSubControl.control', err, { shareId, kind, action });
         }
         setError(messageFor(err));
+        return null;
       } finally {
         inFlight.current = false;
         setBusy(false);

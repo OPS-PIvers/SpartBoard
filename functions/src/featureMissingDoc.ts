@@ -32,6 +32,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'freshservice-sync',
   'live-tour-freshservice',
   'video-activity-live',
+  'video-activity-live-launch',
   'quiz-student-view',
   'class-student-page',
   'quiz-live-view',

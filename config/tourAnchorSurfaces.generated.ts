@@ -5463,6 +5463,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'assignments-hub.save': ['board.assignment-detail'],
     'assignments-hub.add-students': ['board.assignment-detail'],
     'sub-launch.start': ['board.sub-launch'],
+    'sub-launch.start-live': ['board.sub-launch'],
+    'sub-launch.open-live': ['board.sub-launch'],
     'sub-launch.class': ['board.sub-launch'],
     'sub-launch.cancel': ['board.sub-launch'],
     'sub-launch.error-back': ['board.sub-launch'],

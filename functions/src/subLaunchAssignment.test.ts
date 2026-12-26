@@ -932,6 +932,111 @@ describe('launching a video activity', () => {
     });
     expect(written[2].data.className).toBe('Period 3');
   });
+
+  describe('live', () => {
+    const liveOver = {
+      session: vaSession({ sessionMode: 'teacher' }),
+      assignment: vaAssignment({ sessionMode: 'teacher' }),
+    };
+    const liveDeps = (granted: string[]) => ({
+      ...deps,
+      hostHasFeature: vi.fn((_db: unknown, _uid: string, featureId: string) =>
+        Promise.resolve(granted.includes(featureId))
+      ),
+    });
+
+    it('starts a waiting live run when the host has both flags', async () => {
+      const runDeps = liveDeps([
+        'video-activity-live',
+        'video-activity-live-launch',
+      ]);
+      const { run, written } = launch({}, SUB, vaInput(liveOver), runDeps);
+
+      await run();
+
+      expect(runDeps.hostHasFeature).toHaveBeenCalledWith(
+        expect.anything(),
+        HOST,
+        'video-activity-live-launch'
+      );
+      const session = written[0].data;
+      expect(session.sessionMode).toBe('teacher');
+      expect(session.status).toBe('waiting');
+      expect(session.settings).toEqual({
+        autoPlay: false,
+        requireCorrectAnswer: false,
+        allowSkipping: true,
+      });
+      expect(session.live).toEqual({
+        currentQuestionId: null,
+        questionPhase: 'closed',
+        resultsShown: false,
+        answerRevealed: false,
+        askedQuestionIds: [],
+        skippedQuestionIds: [],
+        playheadSeconds: 0,
+        updatedAt: NOW,
+      });
+      expect(session.sessionOptions).toMatchObject({ attemptLimit: 1 });
+      expect(written[2].data.sessionMode).toBe('teacher');
+      expect(written[2].data.sessionSettings).toEqual(session.settings);
+      expect(written[2].data.sessionOptions).toEqual(session.sessionOptions);
+    });
+
+    it('refuses a live run without the launch flag', async () => {
+      const { run, written } = launch(
+        {},
+        SUB,
+        vaInput(liveOver),
+        liveDeps(['video-activity-live'])
+      );
+
+      await expect(run()).rejects.toMatchObject({ code: 'permission-denied' });
+      expect(written).toEqual([]);
+    });
+
+    it('refuses a live run without the live flag', async () => {
+      const { run } = launch(
+        {},
+        SUB,
+        vaInput(liveOver),
+        liveDeps(['video-activity-live-launch'])
+      );
+
+      await expect(run()).rejects.toMatchObject({ code: 'permission-denied' });
+    });
+
+    it('refuses a pacing it does not know or that does not match', async () => {
+      await expect(
+        launchVa({}, { session: vaSession({ sessionMode: 'class' }) }).run()
+      ).rejects.toMatchObject({ code: 'invalid-argument' });
+      await expect(
+        launchVa(
+          {},
+          {
+            session: vaSession({ sessionMode: 'student' }),
+            assignment: vaAssignment({ sessionMode: 'teacher' }),
+          }
+        ).run()
+      ).rejects.toMatchObject({ code: 'invalid-argument' });
+    });
+
+    it('keeps a self-paced run self-paced without asking for the flags', async () => {
+      const runDeps = liveDeps([]);
+      const { run, written } = launch({}, SUB, vaInput(), runDeps);
+
+      await run();
+
+      expect(written[0].data.sessionMode).toBeUndefined();
+      expect(written[0].data.live).toBeUndefined();
+      expect(written[0].data.status).toBe('active');
+      expect(runDeps.hostHasFeature).not.toHaveBeenCalledWith(
+        expect.anything(),
+        HOST,
+        'video-activity-live-launch'
+      );
+    });
+  });
 });
 
 describe('the content the session carries', () => {

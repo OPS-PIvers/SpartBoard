@@ -22,13 +22,21 @@ export interface SubLaunchResult {
   code?: string;
 }
 
+export interface SubLaunchOptions {
+  live?: boolean;
+}
+
 export type SubLaunchStatus = 'idle' | 'launching' | 'launched' | 'error';
 
 export interface SubLaunchState {
   status: SubLaunchStatus;
   result: SubLaunchResult | null;
+  live: boolean;
   error: string | null;
-  launch: (rosterIds: string[]) => Promise<void>;
+  launch: (
+    rosterIds: string[],
+    options?: SubLaunchOptions
+  ) => Promise<SubLaunchResult | null>;
   reset: () => void;
 }
 
@@ -52,6 +60,7 @@ export function useSubLaunch(
   const share = useContext(SubShareContentContext);
   const [status, setStatus] = useState<SubLaunchStatus>('idle');
   const [result, setResult] = useState<SubLaunchResult | null>(null);
+  const [live, setLive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
 
@@ -60,9 +69,13 @@ export function useSubLaunch(
   const rosters = share?.rosters;
 
   const launch = useCallback(
-    async (rosterIds: string[]) => {
-      if (!shareId || !boardId || !itemId || rosterIds.length === 0) return;
-      if (inFlight.current) return;
+    async (
+      rosterIds: string[],
+      options: SubLaunchOptions = {}
+    ): Promise<SubLaunchResult | null> => {
+      if (!shareId || !boardId || !itemId || rosterIds.length === 0)
+        return null;
+      if (inFlight.current) return null;
       inFlight.current = true;
       setStatus('launching');
       setError(null);
@@ -74,7 +87,8 @@ export function useSubLaunch(
         const { session, assignment } = subLaunchRunSettings(
           kind,
           className,
-          Date.now()
+          Date.now(),
+          { live: options.live === true }
         );
         const callable = httpsCallable<SubLaunchRequest, SubLaunchResult>(
           functions,
@@ -91,7 +105,9 @@ export function useSubLaunch(
           assignment,
         });
         setResult(res.data);
+        setLive(options.live === true);
         setStatus('launched');
+        return res.data;
       } catch (err: unknown) {
         if (
           (err as FunctionsError | undefined)?.code !==
@@ -101,6 +117,7 @@ export function useSubLaunch(
         }
         setError(messageFor(err));
         setStatus('error');
+        return null;
       } finally {
         inFlight.current = false;
       }
@@ -112,8 +129,9 @@ export function useSubLaunch(
     inFlight.current = false;
     setStatus('idle');
     setResult(null);
+    setLive(false);
     setError(null);
   }, []);
 
-  return { status, result, error, launch, reset };
+  return { status, result, live, error, launch, reset };
 }
