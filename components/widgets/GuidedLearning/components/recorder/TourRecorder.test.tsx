@@ -702,3 +702,22 @@ describe('TourRecorder after tab sharing is stopped', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('TourRecorder closed while the share picker is open', () => {
+  it('stops the stream that arrives afterwards', async () => {
+    let pick: (stream: MediaStream) => void = () => undefined;
+    getDisplayMedia.mockReturnValue(
+      new Promise<MediaStream>((resolve) => {
+        pick = resolve;
+      })
+    );
+    const { unmount } = render(
+      <TourRecorder matcher={null} onFinish={vi.fn()} onDiscard={vi.fn()} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }));
+    unmount();
+    pick(mockStream('browser'));
+    await settle();
+    expect(stopTrack).toHaveBeenCalled();
+  });
+});

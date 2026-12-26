@@ -295,9 +295,11 @@ export function useTourCapture({
     if (sharing.current) return;
     if (!streamRef.current) {
       sharing.current = true;
-      const shared = await share();
-      sharing.current = false;
-      if (!shared) return;
+      try {
+        if (!(await share())) return;
+      } finally {
+        sharing.current = false;
+      }
     }
     setStatus((s) => (s === 'paused' ? 'recording' : s));
   };
@@ -550,7 +552,11 @@ export function useTourCapture({
 
   useEffect(() => {
     const stream = streamRef;
-    return () => stream.current?.getTracks().forEach((t) => t.stop());
+    const sequence = seq;
+    return () => {
+      sequence.current.gen++;
+      stream.current?.getTracks().forEach((t) => t.stop());
+    };
   }, []);
 
   return {

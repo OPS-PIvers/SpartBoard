@@ -240,3 +240,51 @@ describe('GuidedLearningAIGenerator — overlapping adds', () => {
     expect(screen.queryByText('Uploading images…')).not.toBeInTheDocument();
   });
 });
+
+describe('GuidedLearningAIGenerator — freed image slots', () => {
+  const files = (count: number) =>
+    Array.from(
+      { length: count },
+      (_, i) => new File(['x'], `p${i}.png`, { type: 'image/png' })
+    );
+  const drop = async (count: number) => {
+    await act(async () => {
+      fireEvent.drop(screen.getByRole('dialog', { name: 'Draft with AI' }), {
+        dataTransfer: { files: files(count) },
+      });
+    });
+  };
+  const renderGenerator = () => {
+    vi.clearAllMocks();
+    storageUpload.mockImplementation(() =>
+      Promise.resolve({ url: `https://example/${Math.random()}` })
+    );
+    render(
+      <GuidedLearningAIGenerator
+        mediaHome="drive"
+        onClose={vi.fn()}
+        onGenerated={vi.fn()}
+      />
+    );
+  };
+
+  it('takes a new picture after one is removed', async () => {
+    renderGenerator();
+    await drop(10);
+    await act(async () => {
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Remove image' })[0]
+      );
+    });
+    await drop(1);
+    expect(screen.getByText('10 images')).toBeInTheDocument();
+  });
+
+  it('frees the slots of a batch that failed to upload', async () => {
+    renderGenerator();
+    storageUpload.mockRejectedValueOnce(new Error('offline'));
+    await drop(10);
+    await drop(10);
+    expect(screen.getByText('10 images')).toBeInTheDocument();
+  });
+});

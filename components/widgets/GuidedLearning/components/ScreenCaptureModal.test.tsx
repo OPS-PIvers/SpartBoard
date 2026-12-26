@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ScreenCaptureModal } from './ScreenCaptureModal';
 
@@ -38,6 +38,52 @@ describe('ScreenCaptureModal slide count', () => {
 
   it('does not count a frame whose upload failed', async () => {
     await addFrame(false);
+    expect(screen.queryByText(/slide added/)).not.toBeInTheDocument();
+  });
+});
+
+const snap = async (added: boolean) => {
+  const track = { stop: vi.fn(), onended: null };
+  vi.stubGlobal('navigator', {
+    ...navigator,
+    mediaDevices: {
+      getDisplayMedia: () =>
+        Promise.resolve({
+          getTracks: () => [track],
+          getVideoTracks: () => [track],
+        }),
+    },
+  });
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  render(
+    <ScreenCaptureModal
+      mode="snap"
+      onAddMedia={() => Promise.resolve(added)}
+      onClose={vi.fn()}
+    />
+  );
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Share your screen' }));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Snap frame' }));
+    await Promise.resolve();
+  });
+};
+
+describe('ScreenCaptureModal snap count', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('counts a snap that was added', async () => {
+    await snap(true);
+    expect(screen.getByText('1 slide added')).toBeInTheDocument();
+  });
+
+  it('does not count a snap whose upload failed', async () => {
+    await snap(false);
     expect(screen.queryByText(/slide added/)).not.toBeInTheDocument();
   });
 });
