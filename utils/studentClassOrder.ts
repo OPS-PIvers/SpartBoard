@@ -5,6 +5,7 @@ import {
   periodFamily,
   resolveBellWindow,
 } from '@/utils/bellSchedule';
+import { NAME_COLLATOR } from '@/utils/collators';
 
 export type ScheduleLookup = (
   buildingId: string
@@ -17,11 +18,6 @@ interface BellClass {
 }
 
 export const IN_SESSION_LEAD_MS = 5 * 60 * 1000;
-
-const collator = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: 'base',
-});
 
 function periodRank(
   bell: RosterBellPeriod,
@@ -60,8 +56,8 @@ export function sortClassesByBell<T extends BellClass>(
       (a, b) =>
         a.tier - b.tier ||
         (a.rank ?? 0) - (b.rank ?? 0) ||
-        collator.compare(a.periodId, b.periodId) ||
-        collator.compare(a.c.name, b.c.name) ||
+        NAME_COLLATOR.compare(a.periodId, b.periodId) ||
+        NAME_COLLATOR.compare(a.c.name, b.c.name) ||
         a.c.classId.localeCompare(b.c.classId)
     )
     .map((k) => k.c);

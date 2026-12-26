@@ -1,10 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
-import {
-  QuizManager,
-  SORT_COMPARATORS,
-} from '@/components/widgets/QuizWidget/components/QuizManager';
+import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
+import { SORT_COMPARATORS } from '@/components/widgets/QuizWidget/components/quizLibrarySort';
 import type { QuizConfig, QuizMetadata } from '@/types';
 import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
@@ -137,42 +135,6 @@ describe('QuizManager reorder — manual comparator', () => {
 describe('QuizManager reorder — onReorderQuizzes callback', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it('passes onReorderQuizzes down so useSortableReorder can call it on commit', async () => {
-    const onReorderQuizzes = vi.fn().mockResolvedValue(undefined);
-
-    const quizzes: QuizMetadata[] = [
-      makeQuizMeta({ id: 'q1', title: 'Quiz One' }),
-      makeQuizMeta({ id: 'q2', title: 'Quiz Two' }),
-    ];
-
-    render(
-      <QuizManager
-        {...groupQuizManagerProps({
-          quizzes,
-          loading: false,
-          error: null,
-          onNew: vi.fn(),
-          onImport: vi.fn(),
-          onEdit: vi.fn(),
-          onPreview: vi.fn(),
-          onAssign: vi.fn(),
-          onResults: vi.fn(),
-          onDelete: vi.fn(),
-          onShare: vi.fn(),
-          rosters: [],
-          config: BASE_CONFIG,
-          managerTab: 'library',
-          onReorderQuizzes,
-        })}
-      />
-    );
-
-    await screen.findByText('Quiz One');
-    await screen.findByText('Quiz Two');
-
-    expect(onReorderQuizzes).not.toHaveBeenCalled();
   });
 
   it('does not call onReorderQuizzes on mount — no writes for existing users', async () => {

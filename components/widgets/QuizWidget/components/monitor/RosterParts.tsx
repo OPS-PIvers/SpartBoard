@@ -27,7 +27,9 @@ import {
   rosterFieldStyle,
   rosterIconSize,
   type MonitorRosterPrefs,
+  rosterRowStyle,
 } from './rosterStyles';
+import { MONTH_DAY_TIME_FORMAT } from '@/utils/formatDates';
 
 export interface RosterToolbarAnchors {
   scores?: TourAnchorAttrs;
@@ -218,11 +220,6 @@ export const RosterRowMenu: React.FC<{
   />
 );
 
-const rowPadding = {
-  padding: 'min(7px, 1.8cqmin) min(10px, 2.5cqmin)',
-  gap: 'min(8px, 2cqmin)',
-};
-
 export const RosterRow: React.FC<{
   name: string;
   tint?: string;
@@ -234,6 +231,7 @@ export const RosterRow: React.FC<{
   muted?: boolean;
   wrapName?: boolean;
   expand?: { open: boolean; onToggle: () => void; anchor?: TourAnchorAttrs };
+  onOpen?: { onClick: () => void; title: string; anchor: TourAnchorAttrs };
 }> = ({
   name,
   tint = 'bg-white',
@@ -245,6 +243,7 @@ export const RosterRow: React.FC<{
   muted = false,
   wrapName = false,
   expand,
+  onOpen,
 }) => {
   const nameText = (
     <p
@@ -261,7 +260,17 @@ export const RosterRow: React.FC<{
       className="flex items-center min-w-0"
       style={{ gap: 'min(6px, 1.5cqmin)' }}
     >
-      {expand ? (
+      {onOpen && !expand ? (
+        <button
+          type="button"
+          onClick={onOpen.onClick}
+          title={onOpen.title}
+          {...onOpen.anchor}
+          className="min-w-0 text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary hover:underline"
+        >
+          {nameText}
+        </button>
+      ) : expand ? (
         <button
           type="button"
           onClick={expand.onToggle}
@@ -306,7 +315,7 @@ export const RosterRow: React.FC<{
       <div
         {...rowAttrs}
         className={`flex items-center justify-between rounded-lg border ${expand?.open ? 'border-brand-blue-light' : 'border-brand-gray-lightest'} ${tint}`}
-        style={rowPadding}
+        style={rosterRowStyle}
       >
         {line}
       </div>
@@ -318,7 +327,7 @@ export const RosterRow: React.FC<{
       <div
         {...rowAttrs}
         className="flex items-center justify-between"
-        style={rowPadding}
+        style={rosterRowStyle}
       >
         {line}
       </div>
@@ -428,10 +437,8 @@ export const RosterScorePill: React.FC<{
 }> = ({ score, suffix, awaitingGrade = false, points }) =>
   score != null ? (
     <span
-      className={`rounded-full font-sans font-semibold tabular-nums ${
-        awaitingGrade
-          ? 'bg-amber-100 text-amber-800'
-          : 'bg-brand-blue-lighter text-brand-blue-dark'
+      className={`font-sans font-bold tabular-nums ${
+        awaitingGrade ? 'text-amber-700' : 'text-brand-gray-darkest'
       }`}
       title={
         awaitingGrade
@@ -439,8 +446,7 @@ export const RosterScorePill: React.FC<{
           : undefined
       }
       style={{
-        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-        padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+        fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {points &&
@@ -528,13 +534,6 @@ const SUPPORT_ACTION_WORDS: Record<SupportRunMark['action'], string> = {
   start: 'Started',
 };
 
-const SUPPORT_MARK_WHEN = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
 const supportName = ({ byName = '' }: SupportRunMark): string =>
   byName === '' ? 'Support staff' : byName;
 
@@ -543,7 +542,7 @@ const RosterSupportNote: React.FC<{ mark: SupportRunMark }> = ({ mark }) => (
     <p className="font-medium text-slate-700">
       {SUPPORT_ACTION_WORDS[mark.action]} by {supportName(mark)}
     </p>
-    <p className="text-slate-500">{SUPPORT_MARK_WHEN.format(mark.at)}</p>
+    <p className="text-slate-500">{MONTH_DAY_TIME_FORMAT.format(mark.at)}</p>
   </div>
 );
 
@@ -555,7 +554,7 @@ export const RosterSupportChip: React.FC<{
   return (
     <span
       className="inline-flex items-center font-sans text-brand-blue-dark"
-      title={SUPPORT_MARK_WHEN.format(mark.at)}
+      title={MONTH_DAY_TIME_FORMAT.format(mark.at)}
       style={{
         gap: 'min(2px, 0.5cqmin)',
         fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',

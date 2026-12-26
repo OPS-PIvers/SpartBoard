@@ -5,9 +5,6 @@ import { useScreenshot } from './useScreenshot';
 
 vi.mock('html-to-image', () => ({ toPng: vi.fn() }));
 vi.mock('@/context/useAuth', () => ({ useAuth: () => ({ user: null }) }));
-vi.mock('./useStorage', () => ({
-  useStorage: () => ({ uploadScreenshot: vi.fn() }),
-}));
 vi.mock('@/components/tours/snapshotFonts', () => ({
   snapshotFontEmbedCss: () => Promise.resolve(''),
 }));

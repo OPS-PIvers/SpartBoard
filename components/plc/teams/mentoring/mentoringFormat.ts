@@ -1,27 +1,25 @@
 import type { MentoringSubmitter } from '@/types';
 import type { MentoringPairStatus } from '@/utils/mentoring';
 import type { StatusTone } from '@/components/plc/redesignMockup/ui';
+import { MONTH_DAY_FORMAT_EN } from '@/utils/formatDates';
 
 const fromKey = (dateKey: string): Date => {
   const [y, m, d] = dateKey.split('-').map(Number);
   return new Date(y, (m ?? 1) - 1, d ?? 1);
 };
 
-const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-});
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 
 export const shortDate = (dateKey: string): string =>
-  MONTH_DAY.format(fromKey(dateKey));
+  MONTH_DAY_FORMAT_EN.format(fromKey(dateKey));
 
 export const dayAndDate = (dateKey: string): string => {
   const d = fromKey(dateKey);
-  return `${WEEKDAY.format(d)}, ${MONTH_DAY.format(d)}`;
+  return `${WEEKDAY.format(d)}, ${MONTH_DAY_FORMAT_EN.format(d)}`;
 };
 
-export const msDate = (ms: number): string => MONTH_DAY.format(new Date(ms));
+export const msDate = (ms: number): string =>
+  MONTH_DAY_FORMAT_EN.format(new Date(ms));
 
 export const SUBMITTER_LABEL: Record<MentoringSubmitter, string> = {
   mentee: 'Mentee',

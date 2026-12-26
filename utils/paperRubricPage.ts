@@ -374,24 +374,6 @@ export function readRubricCriterion(
   return { levelId: criterion.levels[read.choice].levelId };
 }
 
-export function isPrintedRubricLevel(
-  map: PaperPageMap | undefined,
-  questionId: string,
-  criterionId: string,
-  levelId: string
-): boolean {
-  if (!map) return false;
-  return rubricItemsOf(map).some(
-    (item) =>
-      item.questionId === questionId &&
-      item.criteria.some(
-        (c) =>
-          c.criterionId === criterionId &&
-          c.levels.some((l) => l.levelId === levelId)
-      )
-  );
-}
-
 export function rubricsForPageMaps(
   pageMaps: readonly PaperPageMap[] | undefined,
   rubricOf: (questionId: string) => Rubric | undefined

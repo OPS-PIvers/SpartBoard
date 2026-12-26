@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   WidgetData,
   WidgetType,
@@ -6,24 +5,11 @@ import {
   CatalystInstructionConfig,
   CatalystVisualConfig,
   QuizConfig,
-  WidgetOutput,
-  WidgetLayout,
   FeaturePermission,
 } from '@/types';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { findToolForMinimized } from '@/config/tools';
 import { scrubWidgetsPII } from '@/utils/dashboardPII';
-
-export const isWidgetLayout = (
-  output: WidgetOutput
-): output is WidgetLayout => {
-  return (
-    typeof output === 'object' &&
-    output !== null &&
-    'content' in output &&
-    !React.isValidElement(output)
-  );
-};
 
 const wordsFromId = (id: string): string =>
   id

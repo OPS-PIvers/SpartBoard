@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   resolveStudentTargetRef,
   studentTargetRefKey,
-  studentTargetRefEquals,
   buildSetAssignmentTargetsPayload,
   classStudentRows,
   expandClassTargeting,
@@ -58,26 +57,6 @@ describe('studentTargetRefKey', () => {
     expect(
       studentTargetRefKey({ kind: 'test', email: 'Kid@Example.COM' })
     ).toBe('test:kid@example.com');
-  });
-});
-
-describe('studentTargetRefEquals', () => {
-  it('treats differently-cased test emails as equal', () => {
-    expect(
-      studentTargetRefEquals(
-        { kind: 'test', email: 'Kid@Example.com' },
-        { kind: 'test', email: 'kid@example.com' }
-      )
-    ).toBe(true);
-  });
-
-  it('treats different sourcedIds as unequal', () => {
-    expect(
-      studentTargetRefEquals(
-        { kind: 'classlink', sourcedId: 'A' },
-        { kind: 'classlink', sourcedId: 'B' }
-      )
-    ).toBe(false);
   });
 });
 

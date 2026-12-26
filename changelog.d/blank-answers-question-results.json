@@ -1,0 +1,27 @@
+{
+  "entries": [
+    {
+      "version": "2026.12.26.1",
+      "date": "2026-12-26",
+      "title": "Blank answers in question results",
+      "overview": [
+        {
+          "type": "improvement",
+          "subtitle": "Quizzes",
+          "items": [
+            {
+              "text": "Blank answers on a submitted quiz now count as wrong in question results. Some percents on past quizzes are lower now."
+            },
+            {
+              "text": "PLC question percents count blank answers the same way."
+            },
+            {
+              "text": "Student scores did not change."
+            }
+          ]
+        }
+      ],
+      "details": []
+    }
+  ]
+}

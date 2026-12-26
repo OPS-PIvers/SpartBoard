@@ -31,110 +31,115 @@ function ensureResumed(): AudioContext | null {
   return ctx;
 }
 
-export function playCorrectChime() {
+interface Tone {
+  type: OscillatorType;
+  pitch: (frequency: AudioParam, start: number) => void;
+  volume: number;
+  fade: number;
+  length: number;
+}
+
+function playTone(
+  ctx: AudioContext,
+  start: number,
+  { type, pitch, volume, fade, length }: Tone
+) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  pitch(osc.frequency, start);
+  gain.gain.setValueAtTime(volume, start);
+  gain.gain.exponentialRampToValueAtTime(0.01, start + fade);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + length);
+}
+
+function playSound(tone: Tone) {
+  const ctx = ensureResumed();
+  if (ctx) playTone(ctx, ctx.currentTime, tone);
+}
+
+function playMelody(
+  notes: readonly number[],
+  gap: number,
+  tone: Omit<Tone, 'pitch'>
+) {
   const ctx = ensureResumed();
   if (!ctx) return;
   const now = ctx.currentTime;
+  notes.forEach((note, i) =>
+    playTone(ctx, now + i * gap, {
+      ...tone,
+      pitch: (frequency, start) => frequency.setValueAtTime(note, start),
+    })
+  );
+}
 
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(523.25, now);
-  osc.frequency.setValueAtTime(659.25, now + 0.1);
-  osc.frequency.setValueAtTime(783.99, now + 0.2);
-  gain.gain.setValueAtTime(0.3, now);
-  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.4);
+export function playCorrectChime() {
+  playSound({
+    type: 'sine',
+    pitch: (frequency, start) => {
+      frequency.setValueAtTime(523.25, start);
+      frequency.setValueAtTime(659.25, start + 0.1);
+      frequency.setValueAtTime(783.99, start + 0.2);
+    },
+    volume: 0.3,
+    fade: 0.4,
+    length: 0.4,
+  });
 }
 
 export function playIncorrectBuzz() {
-  const ctx = ensureResumed();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(300, now);
-  osc.frequency.exponentialRampToValueAtTime(150, now + 0.25);
-  gain.gain.setValueAtTime(0.15, now);
-  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.3);
+  playSound({
+    type: 'sawtooth',
+    pitch: (frequency, start) => {
+      frequency.setValueAtTime(300, start);
+      frequency.exponentialRampToValueAtTime(150, start + 0.25);
+    },
+    volume: 0.15,
+    fade: 0.3,
+    length: 0.3,
+  });
 }
 
 export function playCountdownTick() {
-  const ctx = ensureResumed();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(880, now);
-  gain.gain.setValueAtTime(0.15, now);
-  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.1);
+  playSound({
+    type: 'sine',
+    pitch: (frequency, start) => frequency.setValueAtTime(880, start),
+    volume: 0.15,
+    fade: 0.08,
+    length: 0.1,
+  });
 }
 
 export function playPodiumFanfare() {
-  const ctx = ensureResumed();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-
-  const notes = [523.25, 659.25, 783.99, 1046.5];
-  notes.forEach((freq, i) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    const start = now + i * 0.15;
-    osc.frequency.setValueAtTime(freq, start);
-    gain.gain.setValueAtTime(0.25, start);
-    gain.gain.exponentialRampToValueAtTime(0.01, start + 0.3);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + 0.35);
+  playMelody([523.25, 659.25, 783.99, 1046.5], 0.15, {
+    type: 'triangle',
+    volume: 0.25,
+    fade: 0.3,
+    length: 0.35,
   });
 }
 
 export function playQuizCompleteCelebration() {
-  const ctx = ensureResumed();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-
-  const melody = [523.25, 587.33, 659.25, 783.99, 1046.5];
-  melody.forEach((freq, i) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    const start = now + i * 0.12;
-    osc.frequency.setValueAtTime(freq, start);
-    gain.gain.setValueAtTime(0.2, start);
-    gain.gain.exponentialRampToValueAtTime(0.01, start + 0.5);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + 0.55);
+  playMelody([523.25, 587.33, 659.25, 783.99, 1046.5], 0.12, {
+    type: 'sine',
+    volume: 0.2,
+    fade: 0.5,
+    length: 0.55,
   });
 }
 
 export function playStreakSound() {
-  const ctx = ensureResumed();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(400, now);
-  osc.frequency.exponentialRampToValueAtTime(1200, now + 0.2);
-  gain.gain.setValueAtTime(0.2, now);
-  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.3);
+  playSound({
+    type: 'sine',
+    pitch: (frequency, start) => {
+      frequency.setValueAtTime(400, start);
+      frequency.exponentialRampToValueAtTime(1200, start + 0.2);
+    },
+    volume: 0.2,
+    fade: 0.3,
+    length: 0.3,
+  });
 }

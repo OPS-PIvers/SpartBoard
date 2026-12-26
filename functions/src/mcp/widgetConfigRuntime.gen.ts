@@ -72,7 +72,6 @@ function canonicalizeBuildingKeyedRecord(record) {
   return out;
 }
 new Map(BUILDINGS.map((b) => [b.id, b]));
-new Set(BUILDINGS.filter((b) => b.supportsLunchCount).map((b) => b.id));
 var FONTS = [
   {
     id: 'global',
@@ -1324,19 +1323,6 @@ var getAdminBuildingConfig = (type, featurePermissions, selectedBuildings) => {
     }
     case 'reveal-grid': {
       const validRevealModes = ['flip', 'fade'];
-      const validRevealFonts = [
-        'sans',
-        'serif',
-        'mono',
-        'handwritten',
-        'rounded',
-        'fun',
-        'comic',
-        'slab',
-        'retro',
-        'marker',
-        'cursive',
-      ];
       if (typeof raw.columns === 'number' && [2, 3, 4, 5].includes(raw.columns))
         out.columns = raw.columns;
       if (
@@ -1346,11 +1332,7 @@ var getAdminBuildingConfig = (type, featurePermissions, selectedBuildings) => {
         out.revealMode = raw.revealMode;
       if (typeof raw.isMemoryMode === 'boolean')
         out.isMemoryMode = raw.isMemoryMode;
-      if (
-        typeof raw.fontFamily === 'string' &&
-        validRevealFonts.includes(raw.fontFamily)
-      )
-        out.fontFamily = raw.fontFamily;
+      if (isGlobalFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (
         typeof raw.defaultCardColor === 'string' &&
         raw.defaultCardColor.trim() !== ''

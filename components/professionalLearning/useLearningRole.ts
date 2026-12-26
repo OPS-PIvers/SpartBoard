@@ -6,7 +6,6 @@ import { OPERATOR_ORG_ID } from '@/config/organization';
 import { readOwnLearningRole } from './data/learningRoles';
 
 export interface LearningRoleState {
-  ready: boolean;
   role: LearningRole | null;
   buildingAdmin: boolean;
 }
@@ -41,9 +40,9 @@ export function useLearningRole(): LearningRoleState {
   }, [email, admin]);
 
   if (!auth || auth.loading || admin === null)
-    return { ready: false, role: null, buildingAdmin: false };
-  if (admin) return { ready: true, role: 'manager', buildingAdmin };
-  if (!email) return { ready: true, role: null, buildingAdmin };
+    return { role: null, buildingAdmin: false };
+  if (admin) return { role: 'manager', buildingAdmin };
+  if (!email) return { role: null, buildingAdmin };
   const known = listed?.email === email ? listed : null;
-  return { ready: known !== null, role: known?.role ?? null, buildingAdmin };
+  return { role: known?.role ?? null, buildingAdmin };
 }

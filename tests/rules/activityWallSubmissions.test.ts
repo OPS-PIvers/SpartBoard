@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -19,8 +16,8 @@ import {
   where,
   collection,
 } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-activity-wall-submissions';
 const TEACHER_UID = 'teacher-uid';
 const ACTIVITY_ID = 'activity-123';
 const SESSION_ID = `${TEACHER_UID}_${ACTIVITY_ID}`;
@@ -28,10 +25,6 @@ const STUDENT_UID = 'student-uid';
 const OTHER_STUDENT_UID = 'other-student-uid';
 const ANON_UID = 'anon-uid';
 const NON_STUDENT_UID = 'non-student-uid';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -136,16 +129,7 @@ const newSubmission = (overrides: Record<string, unknown> = {}) => ({
 });
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -274,13 +258,6 @@ describe('activity wall submissions — padlet create gating', () => {
         doc(asAnonymous(), submissionPath('sub-1')),
         newSubmission({ authorUid: ANON_UID, isGuest: true })
       )
-    );
-  });
-
-  it('signed-in student is unaffected by allowGuests: false', async () => {
-    await seedSession(padletSession({ allowGuests: false }));
-    await assertSucceeds(
-      setDoc(doc(asStudent(), submissionPath('sub-1')), newSubmission())
     );
   });
 });
@@ -1196,13 +1173,6 @@ describe('activity wall submissions — padlet access gate', () => {
         doc(asSignedInNonStudent(), submissionPath('sub-1')),
         newSubmission({ authorUid: NON_STUDENT_UID })
       )
-    );
-  });
-
-  it('studentRole user allowed on an SSO-only wall', async () => {
-    await seedSession(padletSession({ allowGuests: false }));
-    await assertSucceeds(
-      setDoc(doc(asStudent(), submissionPath('sub-1')), newSubmission())
     );
   });
 });

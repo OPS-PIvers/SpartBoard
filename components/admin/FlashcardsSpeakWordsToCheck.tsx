@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, {
   Suspense,
@@ -40,7 +41,6 @@ import {
   subscribeVoices,
 } from '@/utils/pronunciation/hearIt';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 
 export interface SpeakWordToCheck {
   key: string;
@@ -238,10 +238,14 @@ export const FlashcardsSpeakWordsToCheck: React.FC<{
       )}
 
       {loading && !result ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          {t('common.loading')}
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label={t('common.loading')}
+        />
       ) : failed && !result ? (
         <p className="text-sm font-medium text-brand-red-primary">
           {t('flashcards.speak.admin.wordsToCheck.failed')}

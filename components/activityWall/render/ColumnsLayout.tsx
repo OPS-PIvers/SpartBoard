@@ -119,5 +119,3 @@ export const ColumnsLayout: React.FC<WallRenderProps> = ({
     </DndContext>
   );
 };
-
-export default ColumnsLayout;

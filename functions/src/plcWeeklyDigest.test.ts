@@ -23,7 +23,6 @@ vi.mock('firebase-functions/logger', () => ({
 }));
 
 import {
-  escapeHtml,
   isDigestOptIn,
   isWithinDigestWindow,
   collectRecipientUids,
@@ -37,6 +36,7 @@ import {
   MAX_DIGEST_LINES,
   type DigestActivityEvent,
 } from './plcWeeklyDigest';
+import { escapeHtml } from './utils/escapeHtml';
 
 const NOW = 1_700_000_000_000;
 

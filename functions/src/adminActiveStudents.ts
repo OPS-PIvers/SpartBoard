@@ -126,6 +126,12 @@ export const OPEN_SOURCES: readonly OpenSource[] = [
     timeField: 'startedAt',
   },
   {
+    group: 'responses',
+    sessions: 'writing_assignment_sessions',
+    studentField: 'studentUid',
+    timeField: 'startedAt',
+  },
+  {
     group: 'submissions',
     sessions: 'mini_app_sessions',
     studentField: 'studentUid',

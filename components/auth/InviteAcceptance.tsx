@@ -1,6 +1,7 @@
+import { InviteSignInCard } from './InviteSignInCard';
 import { Button } from '@/components/common/Button';
 import React from 'react';
-import { LogIn, CheckCircle2, AlertCircle, MailQuestion } from 'lucide-react';
+import { CheckCircle2, MailQuestion } from 'lucide-react';
 import { httpsCallable } from 'firebase/functions';
 import { APP_NAME } from '@/config/constants';
 import { OPERATOR_ORG_ID } from '@/config/organization';
@@ -8,6 +9,7 @@ import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { Spinner } from '@/components/common/Spinner';
 import { PageLoader } from '@/components/common/PageLoader';
+import { AuthShell, ErrorCard } from '@/components/auth/InviteShell';
 
 const resolveInviteOrgId = async (): Promise<string> => {
   try {
@@ -52,44 +54,6 @@ type ClaimStatus =
 
 const FullPageSpinner: React.FC = () => <PageLoader className="bg-slate-50" />;
 
-const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="relative h-screen w-screen flex items-center justify-center bg-slate-50 overflow-hidden font-sans">
-    <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] bg-size-[16px_16px] opacity-50" />
-    <div className="absolute top-1/4 -left-1/4 w-[500px] h-[500px] rounded-full blur-[100px] bg-brand-blue-primary/20" />
-    <div className="absolute -bottom-1/4 -right-1/4 w-[500px] h-[500px] bg-brand-red-primary/10 rounded-full blur-[100px]" />
-    <div className="relative z-10 bg-white/90 backdrop-blur-xl p-8 sm:p-10 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100/60 ring-1 ring-slate-900/5 max-w-md w-full mx-4">
-      {children}
-    </div>
-  </div>
-);
-
-const ErrorCard: React.FC<{
-  title: string;
-  message: string;
-  action?: React.ReactNode;
-}> = ({ title, message, action }) => (
-  <AuthShell>
-    <div className="flex flex-col items-center text-center">
-      <div className="w-14 h-14 rounded-2xl bg-brand-red-primary/10 flex items-center justify-center mb-5">
-        <AlertCircle className="w-7 h-7 text-brand-red-primary" />
-      </div>
-      <h1 className="text-2xl font-bold text-slate-800 tracking-tight mb-3">
-        {title}
-      </h1>
-      <p className="text-slate-600 mb-6 text-sm sm:text-base leading-relaxed">
-        {message}
-      </p>
-      {action}
-      <a
-        href="/"
-        className="mt-4 text-sm text-brand-blue-primary hover:text-brand-blue-dark font-medium"
-      >
-        Return to {APP_NAME}
-      </a>
-    </div>
-  </AuthShell>
-);
-
 const MissingTokenView: React.FC = () => (
   <ErrorCard
     title="Invalid invite link"
@@ -129,56 +93,6 @@ const ClaimingCard: React.FC = () => (
     </div>
   </AuthShell>
 );
-
-const SignInPromptCard: React.FC = () => {
-  const { signInWithGoogle } = useAuth();
-  const [signingIn, setSigningIn] = React.useState(false);
-
-  const handleSignIn = async () => {
-    setSigningIn(true);
-    try {
-      await signInWithGoogle();
-    } catch (error) {
-      console.error('Invite sign-in failed:', error);
-      setSigningIn(false);
-    }
-  };
-
-  return (
-    <AuthShell>
-      <div className="flex flex-col items-center text-center">
-        <div className="w-14 h-14 rounded-2xl bg-brand-blue-primary/10 flex items-center justify-center mb-5">
-          <MailQuestion className="w-7 h-7 text-brand-blue-primary" />
-        </div>
-        <h1 className="text-2xl font-bold text-slate-800 tracking-tight mb-3">
-          You&rsquo;re invited to {APP_NAME}
-        </h1>
-        <p className="text-slate-600 mb-7 text-sm sm:text-base leading-relaxed">
-          Sign in to accept your invitation to {APP_NAME}.
-        </p>
-        <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
-          onClick={handleSignIn}
-          disabled={signingIn}
-          type="button"
-          textCase="sentence"
-          size="lg"
-          shape="xl"
-          fullWidth
-          className="group relative overflow-hidden"
-        >
-          {signingIn ? (
-            <Spinner size="md" className="relative z-10" />
-          ) : (
-            <span className="flex items-center gap-3 relative z-10">
-              <LogIn className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
-              Sign in with Google
-            </span>
-          )}
-        </Button>
-      </div>
-    </AuthShell>
-  );
-};
 
 const getErrorContent = (
   code: string
@@ -300,7 +214,14 @@ export const InviteAcceptance: React.FC = () => {
   }
 
   if (!user) {
-    return <SignInPromptCard />;
+    return (
+      <InviteSignInCard
+        Icon={MailQuestion}
+        title={<>You&rsquo;re invited to {APP_NAME}</>}
+        message={`Sign in to accept your invitation to ${APP_NAME}.`}
+        logLabel="Invite sign-in failed:"
+      />
+    );
   }
 
   if (status.kind === 'claiming' || status.kind === 'idle') {

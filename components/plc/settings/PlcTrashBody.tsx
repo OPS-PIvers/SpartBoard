@@ -20,6 +20,7 @@ import {
 import { logError } from '@/utils/logError';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayTimeOrBlank } from '@/utils/formatDates';
 
 interface PlcTrashBodyProps {
   plc: Plc;
@@ -60,20 +61,6 @@ const TYPE_META: Record<
     labelDefault: 'Rubric',
   },
 };
-
-function formatDate(ms: number): string {
-  if (!ms) return '';
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-  } catch {
-    return '';
-  }
-}
 
 export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
   const { t } = useTranslation();
@@ -176,7 +163,7 @@ export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
                         {' · '}
                         {t('plcDashboard.trash.deletedWhen', {
                           defaultValue: 'Deleted {{when}}',
-                          when: formatDate(item.deletedAt),
+                          when: formatMonthDayTimeOrBlank(item.deletedAt),
                         })}
                       </>
                     )}

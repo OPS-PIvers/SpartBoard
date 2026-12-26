@@ -18,20 +18,12 @@ import {
   restoreDefaultCategories,
 } from '@/utils/gradebook/settingsConfig';
 import type { GradebookScaleOption } from '@/hooks/useGradebookSettings';
-import {
-  CommitInput,
-  FIELD,
-  ICON_BTN,
-  LINK_BTN,
-  PctInput,
-} from './settingsFields';
+import { CommitInput, ICON_BTN, LINK_BTN, PctInput } from './settingsFields';
 import { ProficiencyFields, type ProficiencyValue } from './ProficiencyFields';
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Select } from '@/components/common/Select';
 import { Tooltip } from '@/components/common/Tooltip';
-
-export { FIELD };
 
 export type SettingsChange = (
   next: GradebookSettingsBody,

@@ -101,5 +101,3 @@ export const NotebookEditorDevHarness: React.FC = () => {
     </div>
   );
 };
-
-export default NotebookEditorDevHarness;

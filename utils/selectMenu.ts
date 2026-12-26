@@ -1,4 +1,4 @@
-import { appPickersEnabled } from './pickerPanel';
+import { appPickersEnabled, PANEL_EVENTS, touchOnly } from './pickerPanel';
 
 const MENU_ID = 'spart-select-menu';
 const LIST_CLASS =
@@ -19,17 +19,6 @@ const MAX_HEIGHT_PX = 320;
 const MAX_WIDTH_PX = 384;
 const TYPEAHEAD_RESET_MS = 700;
 const CLOSED_TYPEAHEAD_MS = 1000;
-const LIST_EVENTS = [
-  'pointerdown',
-  'pointerup',
-  'mousedown',
-  'mouseup',
-  'click',
-  'dblclick',
-  'touchstart',
-  'touchend',
-  'contextmenu',
-] as const;
 
 interface Row {
   option: HTMLOptionElement;
@@ -60,11 +49,6 @@ let closedTyped: { select: HTMLSelectElement; at: number } | null = null;
 const isMac = () =>
   typeof navigator !== 'undefined' &&
   /Mac|iP(hone|od|ad)/.test(navigator.platform);
-
-const touchOnly = () =>
-  typeof navigator !== 'undefined' &&
-  (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 const isMenuSelect = (el: unknown): el is HTMLSelectElement =>
   appPickersEnabled() &&
@@ -532,7 +516,7 @@ export const installSelectMenus = (): (() => void) => {
 
   const onResize = () => closeSelectMenu();
 
-  for (const type of LIST_EVENTS)
+  for (const type of PANEL_EVENTS)
     window.addEventListener(type, onListEvent, true);
   window.addEventListener('mousedown', onMouseDown, true);
   window.addEventListener('keydown', onKeyDown, true);
@@ -543,7 +527,7 @@ export const installSelectMenus = (): (() => void) => {
     closeSelectMenu();
     installed = false;
     closedTyped = null;
-    for (const type of LIST_EVENTS)
+    for (const type of PANEL_EVENTS)
       window.removeEventListener(type, onListEvent, true);
     window.removeEventListener('mousedown', onMouseDown, true);
     window.removeEventListener('keydown', onKeyDown, true);

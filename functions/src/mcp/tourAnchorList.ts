@@ -10574,19 +10574,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "assign-settings.disclosure",
-    "label": "Edit settings button in the Assign window",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "library.assign-behavior",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "assign-quiz-behavior.gamification",
     "label": "Gamification section header in the Quiz assign settings",
     "scope": "board",
@@ -26298,6 +26285,29 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-monitor.student-name",
+    "label": "Student name in the Quiz monitor roster, which opens Live view",
+    "scope": "field",
+    "persists": true,
+    "row_wildcard": true,
+    "row_list": "quiz-monitor-roster",
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-live-view.previous",
     "label": "Previous student button in Quiz Live view",
     "scope": "widget type",
@@ -29112,25 +29122,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "widget-settings.scoreboard.reset-scores"
         ],
         "reveal": "widget-settings.scoreboard.reset-scores",
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "widget-settings.scoreboard.layout",
-    "label": "Layout choice in Scoreboard settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "widgets.scoreboard.settings",
-        "kind": "settings-drawer",
-        "widget_type": "scoreboard",
-        "path": [
-          "widget.settings-opener"
-        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -32810,6 +32801,20 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       },
       {
         "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.archive-open",
+    "label": "Assignment name on an assignment row (In Progress or Archive tab)",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "assignment-rows",
+    "routes": [
+      {
+        "surface": "library.assignments",
         "kind": "shared",
         "path": []
       }
@@ -38274,9 +38279,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "plc-home.members-avatars",
-    "label": "Members avatars button in the PLC home",
+    "label": "Members avatars button in the PLC home (or Members in the side menu)",
     "scope": "board",
     "routes": [
+      {
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*"
+        ],
+        "needs": [
+          "plc"
+        ]
+      },
       {
         "surface": "plc.teams.shell",
         "kind": "page",
@@ -38538,29 +38556,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "plc-notes.action-due",
-    "label": "Action due field in the PLC notes tab",
-    "scope": "field",
-    "panel": true,
-    "row_wildcard": true,
-    "row_list": "plc-notes-action-rows",
-    "routes": [
-      {
-        "surface": "plc.notes",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs#row-*",
-          "plc-dashboard.section-tab:plc#docs"
-        ],
-        "needs": [
-          "plc"
-        ]
-      }
-    ]
-  },
-  {
     "id": "plc-notes.action-remove",
     "label": "Action remove button in the PLC notes tab",
     "scope": "field",
@@ -38630,32 +38625,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "destructive": true,
     "persists": true,
-    "routes": [
-      {
-        "surface": "plc.notes",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs#row-*",
-          "plc-dashboard.section-tab:plc#docs"
-        ],
-        "needs": [
-          "plc"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "plc-notes.toolbar-select",
-    "label": "Toolbar select select in the PLC notes tab",
-    "scope": "field",
-    "keys": [
-      "plc#assignee",
-      "plc#due",
-      "plc#sort",
-      "plc#status"
-    ],
     "routes": [
       {
         "surface": "plc.notes",
@@ -42412,31 +42381,24 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "teams.meeting.join",
-    "label": "Join button in the live meeting banner",
+    "id": "teams.members.manage",
+    "label": "Manage button in the team members popover (or Members in the side menu)",
     "scope": "board",
+    "panel": true,
     "routes": [
       {
-        "surface": "plc.teams.header-panels",
-        "kind": "menu",
+        "surface": "plc.dashboard",
+        "kind": "page",
+        "url": "/plc/<plcId>",
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs#row-*",
-          "teams.shell.team-menu"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
         ]
-      }
-    ]
-  },
-  {
-    "id": "teams.members.manage",
-    "label": "Manage button in the team members popover",
-    "scope": "board",
-    "panel": true,
-    "routes": [
+      },
       {
         "surface": "plc.teams.header-panels",
         "kind": "menu",
@@ -47519,10 +47481,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       },
       {
-        "surface": "admin.widgets.config.starter-pack-unused",
-        "kind": "modal"
-      },
-      {
         "surface": "admin.widgets.config.stations",
         "kind": "modal",
         "path": [
@@ -47761,10 +47719,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       },
       {
-        "surface": "admin.widgets.config.starter-pack-unused",
-        "kind": "modal"
-      },
-      {
         "surface": "admin.widgets.config.weather",
         "kind": "modal",
         "path": [
@@ -47903,10 +47857,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "admin"
         ]
-      },
-      {
-        "surface": "admin.widgets.config.starter-pack-unused",
-        "kind": "modal"
       },
       {
         "surface": "admin.widgets.config.video-activity",
@@ -58764,6 +58714,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.templates.starter-preview",
+    "label": "Preview starter board button in Dashboard templates",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.templates",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.templates.save",
     "label": "Save button in a template row",
     "scope": "field",
@@ -59241,7 +59210,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "admin.org.add-domain-submit",
-    "label": "Send verification button in Organization add domain dialog",
+    "label": "Add domain button in Organization add domain dialog",
     "scope": "board",
     "panel": true,
     "persists": true,
@@ -74551,6 +74520,46 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "starter-board.option",
+    "label": "Board option in the starter board dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.starter-board",
+        "kind": "modal",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates",
+          "admin.templates.starter-preview"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "starter-board.start",
+    "label": "Start button in the starter board dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.starter-board",
+        "kind": "modal",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#templates",
+          "admin.templates.starter-preview"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "boards-modal.move-to-root",
     "label": "Root option in the move to collection dialog",
     "scope": "board",
@@ -78337,140 +78346,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "classes-widget.editor-back",
-    "label": "Back button in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-name",
-    "label": "Class name box in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-save",
-    "label": "Save button in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-add-last-name",
-    "label": "Add Last Name column button in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-add-pin",
-    "label": "Add Quiz PIN column button in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-remove-last-name",
-    "label": "Remove Last Name column button in the Classes roster editor",
-    "scope": "widget type",
-    "destructive": true,
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.editor-hide-pin",
-    "label": "Hide Quiz PIN column button in the Classes roster editor",
-    "scope": "widget type",
-    "keys": [
-      "classes"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "url.open-link",
     "label": "Link button in Links",
     "scope": "field",
@@ -82171,25 +82046,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "music.spotify-result",
     "label": "Track, album or playlist row in the Music Spotify player",
-    "scope": "widget type",
-    "keys": [
-      "music"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.music.face",
-        "kind": "widget",
-        "widget_type": "music",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "music.spotify-refresh",
-    "label": "Refresh library button in the Music Spotify player",
     "scope": "widget type",
     "keys": [
       "music"
@@ -93367,6 +93223,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "writing-monitor.live-view",
     "label": "Live view button on a student in the Writing monitor",
+    "scope": "field",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "widgets.writing.monitor",
+        "kind": "panel",
+        "widget_type": "writing",
+        "path": [
+          "library-shell.archive-primary-action:writing#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "writing-monitor.student-name",
+    "label": "Student name in the Writing monitor, which opens Live view",
     "scope": "field",
     "persists": true,
     "routes": [

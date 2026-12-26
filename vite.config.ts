@@ -144,6 +144,12 @@ export default defineConfig({
               test: /[\\/]node_modules[\\/]@dnd-kit[\\/]/,
               priority: 20,
             },
+            {
+              name: 'tourAnchors',
+              test: /[\\/]config[\\/]tourAnchors\.ts$/,
+              priority: 5,
+              includeDependenciesRecursively: false,
+            },
             { name: 'startup', tags: ['$initial'], priority: 10 },
           ],
         },

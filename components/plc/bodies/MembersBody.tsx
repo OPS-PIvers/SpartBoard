@@ -26,7 +26,6 @@ import { Select } from '@/components/common/Select';
 
 interface MembersBodyProps {
   plc: Plc;
-  compact?: boolean;
 }
 
 function initialsFromEmail(email: string): string {
@@ -49,19 +48,16 @@ const ASSIGNABLE_ROLES: readonly Exclude<PlcRole, 'lead'>[] = [
   'viewer',
 ];
 
-export const MembersBody: React.FC<MembersBodyProps> = ({
-  plc,
-  compact = false,
-}) => {
+export const MembersBody: React.FC<MembersBodyProps> = ({ plc }) => {
   const { t } = useTranslation();
   const { user, orgId } = useAuth();
   const suggestOrgId = plc.orgId ?? orgId;
   const { showConfirm } = useDialog();
   const { removeMember, setMemberRole, transferLead, leavePlc } = usePlcs({
-    enabled: !compact,
+    enabled: true,
   });
   const { sentInvites, sendInvite, revokeInvite } = usePlcInvitations({
-    enabled: !compact,
+    enabled: true,
   });
 
   const [inviteEmail, setInviteEmail] = useState('');
@@ -102,11 +98,10 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
   );
 
   const pendingInvitesForThisPlc = useMemo(() => {
-    if (compact) return [];
     return sentInvites.filter(
       (inv) => inv.plcId === plc.id && inv.status === 'pending'
     );
-  }, [sentInvites, plc.id, compact]);
+  }, [sentInvites, plc.id]);
 
   const suggestExclude = useMemo(
     () =>
@@ -325,54 +320,6 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
     }
   };
 
-  if (compact) {
-    return (
-      <div className="h-full flex flex-col">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="w-7 h-7 rounded-lg bg-brand-blue-lighter flex items-center justify-center">
-            <Users2 className="w-3.5 h-3.5 text-brand-blue-primary" />
-          </div>
-          <SectionLabel as="h4" space="none">
-            {t('plcDashboard.overview.tiles.members.heading', {
-              defaultValue: 'Members',
-              count: members.length,
-            })}
-          </SectionLabel>
-          <span className="ml-auto text-xs font-bold text-slate-700">
-            {members.length}
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-1.5 overflow-y-auto custom-scrollbar -m-0.5 p-0.5">
-          {members.map((m) => {
-            const isYou = m.uid === myUid;
-            const ariaLabel = `${m.email || m.uid}, ${roleLabel(m.role)}${isYou ? `, ${t('plcDashboard.members.you', { defaultValue: 'You' })}` : ''}`;
-            return (
-              <div
-                key={m.uid}
-                role="img"
-                aria-label={ariaLabel}
-                className={`relative flex items-center justify-center w-9 h-9 rounded-full text-xxs font-bold shadow-xs border ${
-                  isYou
-                    ? 'bg-brand-blue-primary text-white border-brand-blue-dark'
-                    : 'bg-white text-slate-600 border-slate-200'
-                }`}
-                title={`${m.email} (${roleLabel(m.role)})${isYou ? ` · ${t('plcDashboard.members.you', { defaultValue: 'You' })}` : ''}`}
-              >
-                <span aria-hidden="true">{initialsFromEmail(m.email)}</span>
-                {m.role === 'lead' && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-brand-red-primary border border-white"
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <section>
@@ -420,9 +367,7 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                           ? 'text-brand-red-primary'
                           : m.role === 'coLead'
                             ? 'text-brand-blue-primary'
-                            : m.role === 'viewer'
-                              ? 'text-slate-500'
-                              : 'text-slate-500'
+                            : 'text-slate-500'
                       }`}
                     >
                       {isMemberLead && (

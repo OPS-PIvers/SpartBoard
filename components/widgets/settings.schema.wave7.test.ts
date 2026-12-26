@@ -10,7 +10,6 @@ import numberLineSchema from './NumberLine/settings.schema';
 import revealGridSchema from './RevealGrid/settings.schema';
 import specialistScheduleSchema from './SpecialistSchedule/settings.schema';
 import syntaxFramerSchema from './SyntaxFramer/settings.schema';
-import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   'specialist-schedule': specialistScheduleSchema,
@@ -28,14 +27,6 @@ describe('next settings-drawer widget migration batch', () => {
         errors: [],
         warnings: [],
       });
-    }
-  );
-
-  it.each(Object.keys(migratedSchemas))(
-    '%s is drawer-owned rather than legacy-panel-owned',
-    (type) => {
-      const widgetType = type as WidgetType;
-      expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
     }
   );
 

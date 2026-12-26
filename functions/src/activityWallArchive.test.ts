@@ -1,3 +1,4 @@
+import { sanitizeDriveNameSegment } from './utils/driveNames';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -66,7 +67,6 @@ import {
   maxBytesForType,
   resolveArchivableType,
   resolveFailedArchiveStatus,
-  sanitizeDriveNameSegment,
   shouldArchiveSubmission,
   teacherUidFromSessionId,
   wallPostSharingAction,
@@ -1955,5 +1955,92 @@ describe('removeSharedDrivePermissions', () => {
     await expect(
       removeSharedDrivePermissions('tok', 'gone')
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('buildDefaultWallArchiveDeps Drive folders', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  type Folder = { id: string; name: string; parent?: string };
+
+  const stubDrive = (folders: Folder[], racers: number) => {
+    const fileParents: string[] = [];
+    const deletes: string[] = [];
+    let waiting = racers;
+    let release: () => void = () => undefined;
+    const allLooked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const reply = (body: unknown) => new Response(JSON.stringify(body));
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      const url = new URL(input);
+      const method = init?.method ?? 'GET';
+      if (method === 'GET') {
+        const q = url.searchParams.get('q') ?? '';
+        const name = /^name = '(.*?)' and/.exec(q)?.[1];
+        const parent = /'([^']+)' in parents/.exec(q)?.[1];
+        const found = folders.filter(
+          (f) => (!name || f.name === name) && (!parent || f.parent === parent)
+        );
+        if (name === 'SpartBoard' && waiting > 0) {
+          if (--waiting === 0) release();
+          await allLooked;
+        }
+        return reply({ files: found });
+      }
+      if (method === 'DELETE') {
+        deletes.push(url.pathname);
+        return reply({});
+      }
+      if (method === 'PATCH') return reply({});
+      const body = JSON.parse(init?.body as string) as {
+        name: string;
+        parents?: string[];
+        mimeType?: string;
+      };
+      if (!body.mimeType) {
+        fileParents.push(body.parents?.[0] ?? '');
+        return reply({ id: `file-${fileParents.length}` });
+      }
+      const id = `folder-${folders.length + 1}-${body.name}`;
+      folders.push({ id, name: body.name, parent: body.parents?.[0] });
+      return reply({ id });
+    });
+    return { fileParents, deletes };
+  };
+
+  const upload = (file: string) =>
+    buildDefaultWallArchiveDeps().uploadToDrive(
+      'token',
+      Buffer.from('x'),
+      'image/jpeg',
+      file,
+      'Activity Walls/Trip'
+    );
+
+  it('gives concurrent uploads the same folders and deletes nothing', async () => {
+    const drive = stubDrive([], 2);
+    await Promise.all([upload('a.jpg'), upload('b.jpg')]);
+
+    expect(drive.fileParents[0]).toBe(drive.fileParents[1]);
+    expect(drive.deletes).toEqual([]);
+  });
+
+  it('uses the oldest folder and keeps a newer duplicate that has a file', async () => {
+    const folders: Folder[] = [
+      { id: 'old', name: 'SpartBoard' },
+      { id: 'new', name: 'SpartBoard' },
+      { id: 'kept', name: 'photo.jpg', parent: 'new' },
+    ];
+    const drive = stubDrive(folders, 0);
+    await upload('a.jpg');
+
+    expect(folders.find((f) => f.name === 'Activity Walls')?.parent).toBe(
+      'old'
+    );
+    expect(folders.map((f) => f.id)).toEqual(
+      expect.arrayContaining(['old', 'new', 'kept'])
+    );
+    expect(drive.deletes).toEqual([]);
   });
 });

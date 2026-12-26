@@ -22,18 +22,9 @@ import {
   withItemIds,
   type ResolvedSchedule,
 } from './utils';
+import { WEEKDAY_KEYS } from '@/utils/weekdays';
 
 type EditableItem = ScheduleItem & { id: string };
-
-const WEEKDAYS = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-] as const;
 
 const LEGACY_ID = 'default';
 
@@ -186,7 +177,7 @@ export const useScheduleFaceEdit = (
     schedules.length > 1 && schedule && schedule.days.length > 0
       ? [...schedule.days]
           .sort((a, b) => a - b)
-          .map((day) => t(`widgetSettings.schedule.${WEEKDAYS[day]}`))
+          .map((day) => t(`widgetSettings.schedule.${WEEKDAY_KEYS[day]}`))
           .join(', ')
       : t('widgetSettings.specialist-schedule.everyDay');
 

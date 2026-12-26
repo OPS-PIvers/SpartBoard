@@ -6,7 +6,14 @@ import React, {
   useRef,
 } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { collection, doc, setDoc, getDocs, getDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDocs,
+  getDoc,
+  runTransaction,
+} from 'firebase/firestore';
+import { mergeConfigEdits } from '@/utils/mergeConfigEdits';
 import { db, isAuthBypass } from '@/config/firebase';
 import {
   FeaturePermission,
@@ -16,10 +23,15 @@ import {
   InternalToolType,
   GlobalSticker,
   ToolMetadata,
+  StickerGlobalConfig,
+  type GlobalFeature,
 } from '@/types';
 import { useStorage } from '@/hooks/useStorage';
 import { TOOLS } from '@/config/tools';
-import { getWidgetDefaultAccessLevel } from '@/config/featureDefaults';
+import {
+  getWidgetDefaultAccessLevel,
+  FEATURE_DEFAULTS,
+} from '@/config/featureDefaults';
 import {
   getWidgetGradeLevels,
   ALL_GRADE_LEVELS,
@@ -44,7 +56,6 @@ import { VideoActivityConfigurationModal } from '@/components/admin/VideoActivit
 import { WorkSymbolsConfigurationModal } from '@/components/admin/WorkSymbolsConfigurationModal';
 import { BloomsTaxonomyConfigurationModal } from '@/components/admin/BloomsTaxonomyConfigurationModal';
 import { QuizConfigurationModal } from '@/components/admin/QuizConfigurationModal';
-import { StickerGlobalConfig } from '@/types';
 import { useDialog } from '@/context/useDialog';
 import { useAccessSearch } from '@/components/admin/access/accessSearchContext';
 import {
@@ -59,8 +70,6 @@ import {
 import { AccessFeatureRow } from '@/components/admin/access/AccessFeatureRow';
 import { useGlobalPermissionsEditor } from '@/components/admin/access/useGlobalPermissionsEditor';
 import { WidgetFeatureSwitches } from '@/components/admin/access/WidgetFeatureSwitches';
-import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
-import type { GlobalFeature } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 const CUSTOM_MODAL_TYPES: readonly string[] = [
@@ -83,6 +92,15 @@ const CUSTOM_MODAL_TYPES: readonly string[] = [
 const hostsFeatureSwitches = (type: string): boolean =>
   type === 'quiz' || !CUSTOM_MODAL_TYPES.includes(type);
 
+const defaultPermission = (
+  widgetType: WidgetType | InternalToolType
+): FeaturePermission => ({
+  widgetType,
+  accessLevel: getWidgetDefaultAccessLevel(widgetType),
+  betaUsers: [],
+  enabled: true,
+});
+
 export const FeaturePermissionsManager: React.FC = () => {
   const { showConfirm } = useDialog();
   const buildings = useAdminBuildings();
@@ -97,6 +115,9 @@ export const FeaturePermissionsManager: React.FC = () => {
   const [unsavedChanges, setUnsavedChanges] = useState<
     Set<WidgetType | InternalToolType>
   >(new Set());
+  const savedPermissionsRef = useRef<
+    Map<WidgetType | InternalToolType, FeaturePermission>
+  >(new Map());
   const editVersionsRef = useRef<Map<WidgetType | InternalToolType, number>>(
     new Map()
   );
@@ -195,6 +216,7 @@ export const FeaturePermissionsManager: React.FC = () => {
         permMap.set(data.widgetType, data);
       });
 
+      savedPermissionsRef.current = new Map(permMap);
       setPermissions(permMap);
     } catch (error) {
       console.error('Error loading permissions:', error);
@@ -212,14 +234,7 @@ export const FeaturePermissionsManager: React.FC = () => {
   const getPermission = (
     widgetType: WidgetType | InternalToolType
   ): FeaturePermission => {
-    return (
-      permissions.get(widgetType) ?? {
-        widgetType,
-        accessLevel: getWidgetDefaultAccessLevel(widgetType),
-        betaUsers: [],
-        enabled: true,
-      }
-    );
+    return permissions.get(widgetType) ?? defaultPermission(widgetType);
   };
 
   const updatePermission = (
@@ -231,12 +246,7 @@ export const FeaturePermissionsManager: React.FC = () => {
       (editVersionsRef.current.get(widgetType) ?? 0) + 1
     );
     setPermissions((prev) => {
-      const current = prev.get(widgetType) ?? {
-        widgetType,
-        accessLevel: getWidgetDefaultAccessLevel(widgetType),
-        betaUsers: [],
-        enabled: true,
-      };
+      const current = prev.get(widgetType) ?? defaultPermission(widgetType);
       return new Map(prev).set(widgetType, { ...current, ...updates });
     });
     setUnsavedChanges((prev) => new Set(prev).add(widgetType));
@@ -256,16 +266,39 @@ export const FeaturePermissionsManager: React.FC = () => {
       }
 
       const { minTier, ...withoutMinTier } = permission;
-      await setDoc(
-        doc(db, 'feature_permissions', widgetType),
-        minTier === undefined ? withoutMinTier : permission
-      );
+      const toSave = minTier === undefined ? withoutMinTier : permission;
+      const ref = doc(db, 'feature_permissions', widgetType);
+      const saved = await runTransaction(db, async (tx) => {
+        const stored = (await tx.get(ref)).data() as
+          FeaturePermission | undefined;
+        const config = mergeConfigEdits(
+          stored?.config,
+          savedPermissionsRef.current.get(widgetType)?.config,
+          permission.config
+        );
+        const next = config ? { ...toSave, config } : toSave;
+        tx.set(ref, next);
+        return next;
+      });
+      savedPermissionsRef.current.set(widgetType, saved);
 
       if ((editVersionsRef.current.get(widgetType) ?? 0) === versionAtSave) {
+        setPermissions((prev) => new Map(prev).set(widgetType, saved));
         setUnsavedChanges((prev) => {
           const next = new Set(prev);
           next.delete(widgetType);
           return next;
+        });
+      } else {
+        setPermissions((prev) => {
+          const current = prev.get(widgetType);
+          if (!current) return prev;
+          const config = mergeConfigEdits(
+            saved.config,
+            permission.config,
+            current.config
+          );
+          return new Map(prev).set(widgetType, { ...current, config });
         });
       }
 
@@ -327,12 +360,7 @@ export const FeaturePermissionsManager: React.FC = () => {
   const filteredTools = useMemo(() => {
     const sorted = [...TOOLS].sort((a, b) => a.label.localeCompare(b.label));
     return sorted.filter((tool) => {
-      const perm = permissions.get(tool.type) ?? {
-        widgetType: tool.type,
-        accessLevel: getWidgetDefaultAccessLevel(tool.type),
-        betaUsers: [] as string[],
-        enabled: true,
-      };
+      const perm = permissions.get(tool.type) ?? defaultPermission(tool.type);
       if (filterEnabled === 'on' && !perm.enabled) return false;
       if (filterEnabled === 'off' && perm.enabled) return false;
       if (
@@ -610,10 +638,7 @@ export const FeaturePermissionsManager: React.FC = () => {
       )}
 
       {activeModalTool?.type === 'calendar' && (
-        <CalendarConfigurationModal
-          isOpen={true}
-          onClose={() => setActiveModalTool(null)}
-        />
+        <CalendarConfigurationModal onClose={() => setActiveModalTool(null)} />
       )}
 
       {activeModalTool?.type === 'specialist-schedule' && (
@@ -651,7 +676,6 @@ export const FeaturePermissionsManager: React.FC = () => {
 
       {activeModalTool?.type === 'catalyst' && (
         <CatalystConfigurationModal
-          isOpen={true}
           onClose={() => setActiveModalTool(null)}
           permission={getPermission('catalyst')}
           onSave={(updates) => updatePermission('catalyst', updates)}
@@ -759,13 +783,9 @@ export const FeaturePermissionsManager: React.FC = () => {
                     data.gradeLevels = ALL_GRADE_LEVELS;
                   }
                 } else {
-                  data = {
-                    widgetType: toolType,
-                    accessLevel: getWidgetDefaultAccessLevel(toolType),
-                    betaUsers: [],
-                    enabled: true,
-                  };
+                  data = defaultPermission(toolType);
                 }
+                savedPermissionsRef.current.set(toolType, data);
                 setPermissions((prev) => new Map(prev).set(toolType, data));
               } catch (err) {
                 console.error('Failed to revert permission', err);

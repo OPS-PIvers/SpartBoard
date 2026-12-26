@@ -230,7 +230,7 @@ function setupMocks() {
     duration: 0,
     startRecording: vi.fn(),
     stopRecording: vi.fn(),
-  } as unknown as ReturnType<typeof useScreenRecord>);
+  });
 
   vi.mocked(useGoogleDrive).mockReturnValue({
     driveService: null,

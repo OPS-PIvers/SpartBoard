@@ -1,3 +1,5 @@
+import { FieldValue } from 'firebase-admin/firestore';
+import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
 import { normalizeQuizCode } from '../quizCode';
 import { quizJoinCodeOwner } from '../quizJoinCodeOwner';
@@ -12,12 +14,6 @@ export const USERS_COLLECTION = 'users';
 export const QUIZ_ASSIGNMENTS_SUBCOLLECTION = 'quiz_assignments';
 export const LTI_SESSION_MEMBERSHIPS_COLLECTION = 'lti_session_memberships';
 const RESPONSES_SUBCOLLECTION = 'responses';
-
-function sessionCollectionForKind(kind: LtiSessionKind): string {
-  return kind === 'va'
-    ? VIDEO_ACTIVITY_SESSIONS_COLLECTION
-    : QUIZ_SESSIONS_COLLECTION;
-}
 
 function stringList(value: unknown): string[] {
   return Array.isArray(value)
@@ -442,7 +438,7 @@ export async function persistLtiLaunchContext(
   }
 
   const update: Record<string, unknown> = {};
-  let nextPeriodNames: string[] | null = null;
+  const archive: Record<string, unknown> = {};
 
   const classId = `schoology:${contextId}`;
   const currentClassIds = Array.isArray(sessionData.classIds)
@@ -453,7 +449,8 @@ export async function persistLtiLaunchContext(
   const admittedByBridge =
     !!args.bridgedClassId && currentClassIds.includes(args.bridgedClassId);
   if (!currentClassIds.includes(classId) && !admittedByBridge) {
-    update.classIds = [...currentClassIds, classId];
+    update.classIds = FieldValue.arrayUnion(classId);
+    archive.classIds = FieldValue.arrayUnion(...currentClassIds, classId);
   }
 
   if (args.contextTitle) {
@@ -468,7 +465,7 @@ export async function persistLtiLaunchContext(
       link.rosterId
     );
     if (paired) {
-      nextPeriodNames = await dedupeLinkedSectionPeriod(db, {
+      const deduped = await dedupeLinkedSectionPeriod(db, {
         kind,
         sessionId,
         sessionData,
@@ -476,12 +473,18 @@ export async function persistLtiLaunchContext(
         classlinkClassId: pairedClassId,
         rosterId: link.rosterId,
       });
-      if (nextPeriodNames) update.periodNames = nextPeriodNames;
+      if (deduped) {
+        update.periodNames = FieldValue.arrayRemove(args.contextTitle);
+        archive.periodNames = FieldValue.arrayRemove(args.contextTitle);
+      }
     } else {
       const currentPeriods = stringList(sessionData.periodNames);
       if (!currentPeriods.includes(args.contextTitle)) {
-        nextPeriodNames = [...currentPeriods, args.contextTitle];
-        update.periodNames = nextPeriodNames;
+        update.periodNames = FieldValue.arrayUnion(args.contextTitle);
+        archive.periodNames = FieldValue.arrayUnion(
+          ...currentPeriods,
+          args.contextTitle
+        );
       }
     }
 
@@ -490,7 +493,8 @@ export async function persistLtiLaunchContext(
       (paired && pairedPeriodLabel(sessionData, pairedClassId)) ||
       args.contextTitle;
     if (currentMap[classId] !== periodLabel) {
-      update.classPeriodByClassId = {
+      update.classPeriodByClassId = { [classId]: periodLabel };
+      archive.classPeriodByClassId = {
         ...currentMap,
         [classId]: periodLabel,
       };
@@ -515,12 +519,6 @@ export async function persistLtiLaunchContext(
     hasWrites = true;
   }
 
-  const archive: Record<string, unknown> = {};
-  if (nextPeriodNames) archive.periodNames = nextPeriodNames;
-  if (update.classIds) archive.classIds = update.classIds;
-  if (update.classPeriodByClassId) {
-    archive.classPeriodByClassId = update.classPeriodByClassId;
-  }
   if (kind === 'quiz' && Object.keys(archive).length > 0) {
     const teacherUid =
       typeof sessionData.teacherUid === 'string' ? sessionData.teacherUid : '';
@@ -575,4 +573,16 @@ export async function persistLtiLaunchContext(
   if (hasWrites) await batch.commit();
 
   return sessionId;
+}
+
+export function sessionCollectionForKind(kind: LtiSessionKind): string {
+  return kind === 'va'
+    ? VIDEO_ACTIVITY_SESSIONS_COLLECTION
+    : QUIZ_SESSIONS_COLLECTION;
+}
+
+export function parseKind(kind: unknown): LtiSessionKind {
+  if (kind === undefined || kind === 'quiz') return 'quiz';
+  if (kind === 'va') return 'va';
+  throw new HttpsError('invalid-argument', "kind must be 'quiz' or 'va'.");
 }

@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect } from 'react';
@@ -53,6 +54,12 @@ interface SaveAsTemplateModalProps {
 }
 
 const TEMPLATES_COLLECTION = 'dashboard_templates';
+
+const snapshotOf = ({ name, color, icon }: CollectionType) => ({
+  name,
+  ...(color !== undefined && { color }),
+  ...(icon !== undefined && { icon }),
+});
 
 const hydrateTarget = async (
   target: SaveTemplateTarget,
@@ -246,15 +253,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           } else {
             mockTemplateStore.save({
               ...existing,
-              collectionSnapshot: {
-                name: source.collection.name,
-                ...(source.collection.color !== undefined && {
-                  color: source.collection.color,
-                }),
-                ...(source.collection.icon !== undefined && {
-                  icon: source.collection.icon,
-                }),
-              },
+              collectionSnapshot: snapshotOf(source.collection),
               boardSnapshots: source.boards.map(
                 captureBoardForCollectionTemplate
               ),
@@ -275,15 +274,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
         await setDoc(
           doc(db, TEMPLATES_COLLECTION, selectedTemplateId),
           {
-            collectionSnapshot: {
-              name: source.collection.name,
-              ...(source.collection.color !== undefined && {
-                color: source.collection.color,
-              }),
-              ...(source.collection.icon !== undefined && {
-                icon: source.collection.icon,
-              }),
-            },
+            collectionSnapshot: snapshotOf(source.collection),
             boardSnapshots: source.boards.map(
               captureBoardForCollectionTemplate
             ),
@@ -334,15 +325,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           type: 'collection',
           name: newName.trim(),
           description: '',
-          collectionSnapshot: {
-            name: source.collection.name,
-            ...(source.collection.color !== undefined && {
-              color: source.collection.color,
-            }),
-            ...(source.collection.icon !== undefined && {
-              icon: source.collection.icon,
-            }),
-          },
+          collectionSnapshot: snapshotOf(source.collection),
           boardSnapshots: source.boards.map(captureBoardForCollectionTemplate),
           tags: [],
           targetGradeLevels: [],
@@ -422,10 +405,14 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             Its name, access settings, and buildings are preserved.
           </p>
           {loadingTemplates ? (
-            <div className="flex items-center gap-2 text-slate-500 text-sm">
-              <Spinner size="sm" />
-              Loading templates…
-            </div>
+            <PageSkeleton
+              layout="list"
+              toolbar={false}
+              padded={false}
+              plain
+              rows={3}
+              label="Loading templates…"
+            />
           ) : loadError ? (
             <p className="text-sm text-rose-500 italic">
               Couldn&apos;t load existing templates. Check your connection.

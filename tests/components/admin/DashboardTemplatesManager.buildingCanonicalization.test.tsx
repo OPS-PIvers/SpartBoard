@@ -10,7 +10,7 @@ const mockBuildings = [
 ];
 
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ user: mockUser }),
+  useAuth: () => ({ user: mockUser, canAccessFeature: () => true }),
 }));
 
 vi.mock('@/context/useDialog', () => ({

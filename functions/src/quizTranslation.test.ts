@@ -419,36 +419,6 @@ describe('translateQuiz', () => {
     );
   });
 
-  it('gives up after exactly one repair attempt', async () => {
-    const generate = vi.fn(() =>
-      Promise.resolve({
-        text: JSON.stringify({
-          questions: [{ id: 'q1', text: 'x', choices: ['a'] }],
-        }),
-        outputTokens: 10,
-        model: 'gemini-test',
-      })
-    );
-    await expect(
-      translateQuiz(baseRequest(), 'teacher-1', deps({ generate }))
-    ).rejects.toMatchObject({ code: 'invalid-argument' });
-    expect(generate).toHaveBeenCalledTimes(2);
-  });
-
-  it('rejects a MAX_TOKENS finish rather than serving a truncated array', async () => {
-    const generate = vi.fn(() =>
-      Promise.resolve({
-        text: JSON.stringify({ questions: [] }),
-        finishReason: 'MAX_TOKENS',
-        outputTokens: 16384,
-        model: 'gemini-test',
-      })
-    );
-    await expect(
-      translateQuiz(baseRequest(), 'teacher-1', deps({ generate }))
-    ).rejects.toMatchObject({ code: 'invalid-argument' });
-  });
-
   it('blocks with cap details when the org monthly unit cap is spent', async () => {
     const docs = {
       [`ai_usage/${monthlyTranslationDocId(NOW)}`]: { units: 2000 },

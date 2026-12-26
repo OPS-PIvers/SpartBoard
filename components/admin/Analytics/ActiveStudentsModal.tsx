@@ -1,7 +1,9 @@
+import { SortIcon } from './SortIcon';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useEffect, useMemo, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { httpsCallable } from 'firebase/functions';
-import { AlertTriangle, ArrowDown, ArrowDownUp, ArrowUp } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { functions } from '@/config/firebase';
 import { Modal } from '@/components/common/Modal';
 import { logError } from '@/utils/logError';
@@ -12,7 +14,6 @@ import {
   type StudentKpiCategory,
 } from './activeStudents';
 import { SearchField } from '@/components/common/SearchField';
-import { Spinner } from '@/components/common/Spinner';
 
 const TITLES: Record<StudentKpiCategory, string> = {
   monthlyStudents: 'Monthly Active Students',
@@ -105,16 +106,6 @@ export const ActiveStudentsModal: React.FC<{
     }
   };
 
-  const renderSortIcon = (column: SortKey) => {
-    if (sortKey !== column)
-      return <ArrowDownUp className="w-3.5 h-3.5 text-slate-400" />;
-    return sortDir === 'asc' ? (
-      <ArrowUp className="w-3.5 h-3.5 text-slate-700" />
-    ) : (
-      <ArrowDown className="w-3.5 h-3.5 text-slate-700" />
-    );
-  };
-
   const headerClass =
     'text-left px-4 py-2.5 font-semibold text-slate-600 cursor-pointer select-none hover:bg-slate-100 transition-colors';
 
@@ -132,10 +123,14 @@ export const ActiveStudentsModal: React.FC<{
             {error}
           </p>
         ) : !result ? (
-          <p className="flex items-center gap-2 text-sm text-slate-500 py-8 justify-center">
-            <Spinner size="sm" />
-            Loading students…
-          </p>
+          <PageSkeleton
+            layout="list"
+            toolbar={false}
+            padded={false}
+            plain
+            rows={5}
+            label="Loading students…"
+          />
         ) : (
           <>
             <SearchField
@@ -160,7 +155,8 @@ export const ActiveStudentsModal: React.FC<{
                       onClick={() => handleSort('name')}
                     >
                       <span className="inline-flex items-center gap-1">
-                        Student {renderSortIcon('name')}
+                        Student{' '}
+                        <SortIcon active={sortKey === 'name'} dir={sortDir} />
                       </span>
                     </th>
                     <th
@@ -168,7 +164,11 @@ export const ActiveStudentsModal: React.FC<{
                       onClick={() => handleSort('teachers')}
                     >
                       <span className="inline-flex items-center gap-1">
-                        Teachers {renderSortIcon('teachers')}
+                        Teachers{' '}
+                        <SortIcon
+                          active={sortKey === 'teachers'}
+                          dir={sortDir}
+                        />
                       </span>
                     </th>
                     <th
@@ -176,7 +176,11 @@ export const ActiveStudentsModal: React.FC<{
                       onClick={() => handleSort('lastActive')}
                     >
                       <span className="inline-flex items-center gap-1">
-                        Last Active {renderSortIcon('lastActive')}
+                        Last Active{' '}
+                        <SortIcon
+                          active={sortKey === 'lastActive'}
+                          dir={sortDir}
+                        />
                       </span>
                     </th>
                   </tr>

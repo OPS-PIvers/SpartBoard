@@ -435,6 +435,25 @@ describe('submitPost helpers', () => {
     expect(mockUpdateDoc.mock.calls[0][1]).not.toHaveProperty('status');
   });
 
+  it('updatePost leaves an untitled post approved when nothing changed', async () => {
+    await updatePost(
+      session({ moderationEnabled: true, layout: 'timeline' }),
+      'u__0',
+      { ...EMPTY_DRAFT, body: 'c' },
+      {},
+      {
+        requeueForModeration: true,
+        currentContent: 'c',
+        currentTitle: undefined,
+        currentLabel: undefined,
+      }
+    );
+    expect(mockUpdateDoc.mock.calls[0][1]).toEqual({
+      editedAt: expect.any(Number) as number,
+      content: 'c',
+    });
+  });
+
   it('updatePost requeues a title-only or label-only edit on a moderated wall', async () => {
     await updatePost(
       session({ moderationEnabled: true }),

@@ -4,6 +4,7 @@ import {
   resolveStudentTargetRef,
   studentTargetRefKey,
 } from '@/utils/studentTargetRef';
+import { sessionClassIds } from '@/utils/assignedStudents';
 
 export interface AssignedTargets extends PickedTargetFields {
   periodAccess?: Record<string, { rosterId?: string }>;
@@ -25,11 +26,6 @@ const nameForms = (s: Student): string[] => {
   const last = fold(s.lastName ?? '');
   return [`${first} ${last}`, `${last}, ${first}`, `${last} ${first}`];
 };
-
-const sessionClassIds = (r: ClassRoster): string[] =>
-  [r.classlinkClassId, r.testClassId]
-    .map((id) => id?.trim() ?? '')
-    .filter((id) => id.length > 0);
 
 const runRosterIds = (a: AssignedTargets): string[] => [
   ...new Set([

@@ -571,15 +571,10 @@ export const AssignmentDetailPane: React.FC<{
     return c;
   }, [rosterRows]);
 
-  if (loading || pseudonyms.loading) {
-    return (
-      <div className="w-full h-full p-4 space-y-2" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-10 rounded-lg bg-slate-100 animate-pulse" />
-        ))}
-      </div>
-    );
-  }
+  const rosterLoading = loading || pseudonyms.loading;
+  const rosterPlaceholder = [0, 1, 2, 3].map((i) => (
+    <div key={i} className="h-10 rounded-lg bg-slate-100 animate-pulse" />
+  ));
 
   const editor = row.kind !== 'activity-wall' && (
     <>
@@ -681,9 +676,16 @@ export const AssignmentDetailPane: React.FC<{
       </div>
     </>
   );
-  if (onEditDone) return <div className="space-y-3">{editor}</div>;
+  if (onEditDone)
+    return rosterLoading ? (
+      <div className="w-full space-y-2" aria-busy="true">
+        {rosterPlaceholder}
+      </div>
+    ) : (
+      <div className="space-y-3">{editor}</div>
+    );
 
-  const isEmptyRoster = rosterRows.length === 0;
+  const isEmptyRoster = !rosterLoading && rosterRows.length === 0;
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
@@ -827,8 +829,9 @@ export const AssignmentDetailPane: React.FC<{
             </button>
           </p>
         )}
-        {!isEmptyRoster && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        {rosterLoading && <div className="mt-1.5 h-5" />}
+        {!rosterLoading && !isEmptyRoster && (
+          <div className="mt-1.5 flex min-h-5 flex-wrap items-center gap-1.5">
             {STATUS_ORDER.map((status) => (
               <span
                 key={status}
@@ -854,38 +857,42 @@ export const AssignmentDetailPane: React.FC<{
           </div>
         )}
       </div>
-      <div className="flex-1 overflow-y-auto p-2">
-        {isEmptyRoster
-          ? !editing && (
-              <div className="flex h-full flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
-                  <Users
-                    className="h-6 w-6 text-slate-400"
-                    aria-hidden="true"
-                  />
-                </div>
-                <p className="max-w-xs text-sm text-slate-600">
-                  {t('assignmentsHub.detail.emptyRoster', {
-                    defaultValue:
-                      'No students are targeted by this assignment yet.',
-                  })}
-                </p>
-                <Button
-                  type="button"
-                  onClick={openEditor}
-                  {...tourAttr('assignments-hub.add-students')}
-                  textCase="sentence"
-                  size="sm"
-                >
-                  {t('assignmentsHub.detail.emptyRosterAddStudents', {
-                    defaultValue: 'Add students',
-                  })}
-                </Button>
+      <div
+        className="flex-1 overflow-y-auto p-2"
+        aria-busy={rosterLoading || undefined}
+      >
+        {rosterLoading ? (
+          <div className="space-y-2">{rosterPlaceholder}</div>
+        ) : isEmptyRoster ? (
+          !editing && (
+            <div className="flex h-full flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
+                <Users className="h-6 w-6 text-slate-400" aria-hidden="true" />
               </div>
-            )
-          : rosterRows.map((r) => (
-              <RosterRow key={r.key} row={r} progress={glProgress} />
-            ))}
+              <p className="max-w-xs text-sm text-slate-600">
+                {t('assignmentsHub.detail.emptyRoster', {
+                  defaultValue:
+                    'No students are targeted by this assignment yet.',
+                })}
+              </p>
+              <Button
+                type="button"
+                onClick={openEditor}
+                {...tourAttr('assignments-hub.add-students')}
+                textCase="sentence"
+                size="sm"
+              >
+                {t('assignmentsHub.detail.emptyRosterAddStudents', {
+                  defaultValue: 'Add students',
+                })}
+              </Button>
+            </div>
+          )
+        ) : (
+          rosterRows.map((r) => (
+            <RosterRow key={r.key} row={r} progress={glProgress} />
+          ))
+        )}
       </div>
     </div>
   );

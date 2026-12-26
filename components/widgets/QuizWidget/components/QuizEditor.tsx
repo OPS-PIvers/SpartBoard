@@ -1730,7 +1730,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       {rubricBuilder && isFreeResponseType(q.type) && (
         <RubricBuilderPanel
           key={`${q.id}:${rubricBuilder}`}
-          questionId={q.id}
           existingSnapshot={
             rubricBuilder === 'modified'
               ? q.modifiedRubricSnapshot

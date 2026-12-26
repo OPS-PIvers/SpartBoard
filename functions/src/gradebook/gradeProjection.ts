@@ -32,6 +32,7 @@ import { GRADE_INDEX, stableStringify } from './gradeIndex';
 import type { IndexRow } from './types';
 import type { ClassStudents } from './projectMemberAuthority';
 import { RosterUnavailableError } from './rosterUnavailable';
+import { asRecord, finiteOrNull, nonEmptyStringsIn } from '../utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -40,22 +41,14 @@ export const STUDENT_GRADES = GRADEBOOK_COLLECTIONS.studentGrades;
 export const GRADEBOOK_MARKS = GRADEBOOK_COLLECTIONS.marks;
 export const GRADEBOOK_COLUMNS = GRADEBOOK_COLLECTIONS.columns;
 
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
-const asStrings = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.filter((x): x is string => typeof x === 'string' && x.length > 0)
-    : [];
-const finite = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null;
 
 export function parseMark(raw: unknown): GradebookMark | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = asRecord(raw);
   const override = asRecord(r.override);
   const comment = asRecord(r.comment);
-  const points = finite(override.points);
+  const points = finiteOrNull(override.points);
   const text = asString(comment.text);
   const publish = r.publishOverride;
   return {
@@ -63,17 +56,22 @@ export function parseMark(raw: unknown): GradebookMark | null {
     sessionId: asString(r.sessionId),
     studentUid: asString(r.studentUid),
     ownerUid: asString(r.ownerUid),
-    editorUids: asStrings(r.editorUids),
-    rosterIds: asStrings(r.rosterIds),
-    override: points !== null ? { points, at: finite(override.at) ?? 0 } : null,
+    editorUids: nonEmptyStringsIn(r.editorUids),
+    rosterIds: nonEmptyStringsIn(r.rosterIds),
+    override:
+      points !== null ? { points, at: finiteOrNull(override.at) ?? 0 } : null,
     comment: text
-      ? { text, shared: comment.shared === true, at: finite(comment.at) ?? 0 }
+      ? {
+          text,
+          shared: comment.shared === true,
+          at: finiteOrNull(comment.at) ?? 0,
+        }
       : null,
-    flags: asStrings(r.flags),
-    suppressedAuto: asStrings(r.suppressedAuto),
+    flags: nonEmptyStringsIn(r.flags),
+    suppressedAuto: nonEmptyStringsIn(r.suppressedAuto),
     publishOverride:
       publish === 'published' || publish === 'unpublished' ? publish : null,
-    updatedAt: finite(r.updatedAt) ?? 0,
+    updatedAt: finiteOrNull(r.updatedAt) ?? 0,
   };
 }
 
@@ -83,12 +81,12 @@ export function parseColumn(raw: unknown): GradebookColumnConfig | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = asRecord(raw);
   const policy = asString(r.attemptPolicy) as AttemptPolicy;
-  const max = finite(r.maxPointsOverride);
+  const max = finiteOrNull(r.maxPointsOverride);
   return {
     kind: r.kind as GradebookColumnConfig['kind'],
     sessionId: asString(r.sessionId),
     ownerUid: asString(r.ownerUid),
-    editorUids: asStrings(r.editorUids),
+    editorUids: nonEmptyStringsIn(r.editorUids),
     category: asString(r.category) || null,
     countsTowardOverall: r.countsTowardOverall !== false,
     maxPointsOverride: max !== null && max > 0 ? max : null,
@@ -96,8 +94,8 @@ export function parseColumn(raw: unknown): GradebookColumnConfig | null {
     targets: Array.isArray(r.targets)
       ? (r.targets as GradebookColumnConfig['targets'])
       : [],
-    hiddenInRosterIds: asStrings(r.hiddenInRosterIds),
-    updatedAt: finite(r.updatedAt) ?? 0,
+    hiddenInRosterIds: nonEmptyStringsIn(r.hiddenInRosterIds),
+    updatedAt: finiteOrNull(r.updatedAt) ?? 0,
   };
 }
 
@@ -179,8 +177,8 @@ export async function loadClassSettings(
       .doc(`plcs/${settings.scale.plcId}/meta/learningTargets`)
       .get();
     const c = asRecord(lt.data()?.masteryCutoffs);
-    const proficient = finite(c.proficient);
-    const approaching = finite(c.approaching);
+    const proficient = finiteOrNull(c.proficient);
+    const approaching = finiteOrNull(c.approaching);
     if (proficient !== null && approaching !== null)
       plcCutoffs = { proficient, approaching };
   }

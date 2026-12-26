@@ -50,10 +50,10 @@ vi.mock('./firebaseAdmin', () => {
 
 import {
   buildRolloutRequestEmail,
-  escapeHtml,
   ROLLOUT_NOTIFY_TO,
   type RolloutRequestDoc,
 } from './rolloutRequestEmail';
+import { escapeHtml } from './utils/escapeHtml';
 
 const sampleDoc: RolloutRequestDoc = {
   kind: 'district',

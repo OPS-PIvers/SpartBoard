@@ -15,7 +15,6 @@ import {
   type FlashcardAssignForm,
 } from '@/components/widgets/Flashcards/utils/flashcardAssign';
 import {
-  resetLastAssignSettingsCache,
   useLastAssignSettings,
   type LastAssignSettings,
   type LastAssignSettingsSpec,
@@ -146,10 +145,6 @@ const FLASHCARD_SPEC: LastAssignSettingsSpec<FlashcardAssignRules> = {
   parse: parseLastFlashcardAssignSettings,
   logTag: 'useLastFlashcardAssignSettings',
 };
-
-export function resetLastFlashcardAssignSettingsCache(): void {
-  resetLastAssignSettingsCache(LAST_FLASHCARD_ASSIGN_SETTINGS_FIELD);
-}
 
 export function useLastFlashcardAssignSettings(
   uid: string | null | undefined,

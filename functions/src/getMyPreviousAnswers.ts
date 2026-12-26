@@ -18,11 +18,10 @@ import {
 } from './quizSectionsChosen';
 import { closedPartGates } from './quizResponseTotal';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { asRecord, finiteOrNull } from './utils/guards';
+import { isShortId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
-type Doc = Record<string, unknown>;
-
-const MAX_ID_LENGTH = 128;
 
 export interface PreviousAnswer extends AnswerVerdictFields {
   questionId: string;
@@ -34,18 +33,6 @@ export interface PreviousAnswersResult {
   answers: PreviousAnswer[];
 }
 
-const isId = (v: unknown): v is string =>
-  typeof v === 'string' &&
-  v.length > 0 &&
-  v.length <= MAX_ID_LENGTH &&
-  !v.includes('/');
-
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
-
-const num = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null;
-
 export async function handleGetMyPreviousAnswers(
   deps: { db: Firestore },
   callerUid: string | null,
@@ -54,7 +41,7 @@ export async function handleGetMyPreviousAnswers(
 ): Promise<PreviousAnswersResult> {
   if (!callerUid) throw new HttpsError('unauthenticated', 'Sign in first.');
   const data = asRecord(raw);
-  if (!isId(data.sessionId) || !isId(data.responseKey))
+  if (!isShortId(data.sessionId) || !isShortId(data.responseKey))
     throw new HttpsError('invalid-argument', 'Missing quiz or response.');
   const responseKey: string = data.responseKey;
   const sessionRef = deps.db.collection('quiz_sessions').doc(data.sessionId);
@@ -79,7 +66,7 @@ export async function handleGetMyPreviousAnswers(
     return none;
   if (
     response.status === 'completed' ||
-    (num(response.completedAttempts) ?? 0) < 1
+    (finiteOrNull(response.completedAttempts) ?? 0) < 1
   )
     return none;
 
@@ -90,7 +77,9 @@ export async function handleGetMyPreviousAnswers(
     .map((d) => asRecord(d.data()))
     .filter(
       (c) =>
-        c.closed === true && num(c.n) !== null && c.studentUid === callerUid
+        c.closed === true &&
+        finiteOrNull(c.n) !== null &&
+        c.studentUid === callerUid
     )
     .sort((a, b) => Number(b.n) - Number(a.n))[0];
   if (!last) return none;

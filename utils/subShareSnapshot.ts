@@ -129,27 +129,3 @@ export function shareRosterEntries(
       driveFileId: r.driveFileId as string,
     }));
 }
-
-export function boardWalkIndex(
-  boards: SharedCollectionBoardEntry[] | undefined,
-  boardId: string
-): number {
-  return (boards ?? []).findIndex((b) => b.id === boardId);
-}
-
-export function landingBoardId(
-  boards: SharedCollectionBoardEntry[] | undefined,
-  boardIds: string[],
-  defaultBoardId?: string
-): string | undefined {
-  const ordered = boards ?? [];
-  if (defaultBoardId && ordered.some((b) => b.id === defaultBoardId))
-    return defaultBoardId;
-  if (
-    defaultBoardId &&
-    ordered.length === 0 &&
-    boardIds.includes(defaultBoardId)
-  )
-    return defaultBoardId;
-  return ordered[0]?.id ?? boardIds[0];
-}

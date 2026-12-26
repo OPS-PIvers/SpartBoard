@@ -1,25 +1,20 @@
-import { sessionDistrictStamp } from '@/utils/sessionDistrict';
-import { useEffect, useState } from 'react';
+import { useSyncedGroupsByIds } from '@/hooks/useSyncedGroupsByIds';
 import {
-  collection,
-  deleteDoc,
+  VERSIONS_SUBCOLLECTION,
+  listSyncedGroupVersions,
+  writeSyncedGroupVersion,
+} from '@/utils/syncedGroupVersions';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import {
   deleteField,
   doc,
   getDoc,
-  getDocs,
-  onSnapshot,
-  orderBy,
-  query,
   runTransaction,
   setDoc,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
-import { logError } from '@/utils/logError';
-import {
-  SyncedGroupNotParticipantError,
-  VERSION_HISTORY_LIMIT,
-} from '@/hooks/useSyncedQuizGroups';
+import { SyncedGroupNotParticipantError } from '@/hooks/useSyncedQuizGroups';
 import type {
   PlcVideoActivityVersionContent,
   SyncedVideoActivityGroup,
@@ -32,9 +27,6 @@ import type {
 import { syncedPlaybackFields } from '@/utils/videoActivityClip';
 
 const SYNCED_COLLECTION = 'synced_video_activities';
-const VERSIONS_SUBCOLLECTION = 'versions';
-
-export { VERSION_HISTORY_LIMIT };
 
 export interface PublishSyncedVideoActivityInput {
   title: string;
@@ -65,89 +57,14 @@ export class SyncedVideoActivityVersionConflictError extends Error {
   }
 }
 
-export function useSyncedVideoActivityGroupsByIds(
+export const useSyncedVideoActivityGroupsByIds = (
   syncGroupIds: readonly string[] | undefined
-): {
-  groups: Map<string, SyncedVideoActivityGroup>;
-  loading: boolean;
-} {
-  const [groups, setGroups] = useState<Map<string, SyncedVideoActivityGroup>>(
-    () => new Map()
+) =>
+  useSyncedGroupsByIds<SyncedVideoActivityGroup>(
+    SYNCED_COLLECTION,
+    syncGroupIds,
+    'useSyncedVideoActivityGroups'
   );
-  const [loading, setLoading] = useState<boolean>(
-    () => (syncGroupIds?.length ?? 0) > 0
-  );
-
-  const idsKey = Array.from(new Set(syncGroupIds ?? []))
-    .sort()
-    .join(',');
-
-  const [prevIdsKey, setPrevIdsKey] = useState(idsKey);
-  if (prevIdsKey !== idsKey) {
-    setPrevIdsKey(idsKey);
-    if (idsKey === '') {
-      setGroups((prev) => (prev.size === 0 ? prev : new Map()));
-      setLoading(false);
-    } else {
-      const liveIds = new Set(idsKey.split(','));
-      setGroups((prev) => {
-        let mutated = false;
-        const next = new Map<string, SyncedVideoActivityGroup>();
-        for (const [groupId, group] of prev) {
-          if (liveIds.has(groupId)) {
-            next.set(groupId, group);
-          } else {
-            mutated = true;
-          }
-        }
-        if (!mutated && next.size === prev.size) return prev;
-        return next;
-      });
-      setLoading(true);
-    }
-  }
-
-  useEffect(() => {
-    if (idsKey === '') return;
-    const ids = idsKey.split(',');
-    const resolved = new Set<string>();
-    const total = ids.length;
-    const markResolved = (groupId: string) => {
-      if (resolved.has(groupId)) return;
-      resolved.add(groupId);
-      if (resolved.size === total) setLoading(false);
-    };
-    const unsubs: Array<() => void> = ids.map((groupId) =>
-      onSnapshot(
-        doc(db, SYNCED_COLLECTION, groupId),
-        (snap) => {
-          setGroups((prev) => {
-            const next = new Map(prev);
-            if (snap.exists()) {
-              next.set(groupId, {
-                id: groupId,
-                ...(snap.data() as Omit<SyncedVideoActivityGroup, 'id'>),
-              });
-            } else {
-              next.delete(groupId);
-            }
-            return next;
-          });
-          markResolved(groupId);
-        },
-        (err) => {
-          logError('useSyncedVideoActivityGroups.subscribe', err, { groupId });
-          markResolved(groupId);
-        }
-      )
-    );
-    return () => {
-      unsubs.forEach((u) => u());
-    };
-  }, [idsKey]);
-
-  return { groups, loading };
-}
 
 export async function pullSyncedVideoActivityContent(groupId: string): Promise<{
   title: string;
@@ -278,12 +195,17 @@ export async function publishSyncedVideoActivity(
     };
   });
 
-  void writeVideoActivityVersionSnapshot(groupId, {
-    version: result.preEditVersion,
-    content: result.preEditContent,
-    savedBy: input.uid,
-    savedAt: Date.now(),
-  });
+  void writeSyncedGroupVersion(
+    SYNCED_COLLECTION,
+    'useSyncedVideoActivityGroups',
+    groupId,
+    {
+      version: result.preEditVersion,
+      content: result.preEditContent,
+      savedBy: input.uid,
+      savedAt: Date.now(),
+    }
+  );
 
   return { version: result.version };
 }
@@ -308,54 +230,11 @@ export function buildVideoActivityVersionContent(
   };
 }
 
-async function writeVideoActivityVersionSnapshot(
-  groupId: string,
-  snapshot: SyncedVideoActivityVersionSnapshot
-): Promise<void> {
-  try {
-    await setDoc(
-      doc(
-        db,
-        SYNCED_COLLECTION,
-        groupId,
-        VERSIONS_SUBCOLLECTION,
-        String(snapshot.version)
-      ),
-      snapshot
-    );
-    await pruneVideoActivityVersions(groupId);
-  } catch (err) {
-    logError('useSyncedVideoActivityGroups.writeVersionSnapshot', err, {
-      groupId,
-    });
-  }
-}
-
-async function pruneVideoActivityVersions(groupId: string): Promise<void> {
-  const versionsRef = collection(
-    db,
+export const listSyncedVideoActivityVersions = (groupId: string) =>
+  listSyncedGroupVersions<SyncedVideoActivityVersionSnapshot>(
     SYNCED_COLLECTION,
-    groupId,
-    VERSIONS_SUBCOLLECTION
+    groupId
   );
-  const snap = await getDocs(query(versionsRef, orderBy('version', 'asc')));
-  const overflow = snap.docs.length - VERSION_HISTORY_LIMIT;
-  if (overflow <= 0) return;
-  await Promise.all(snap.docs.slice(0, overflow).map((d) => deleteDoc(d.ref)));
-}
-
-export async function listSyncedVideoActivityVersions(
-  groupId: string
-): Promise<SyncedVideoActivityVersionSnapshot[]> {
-  const versionsRef = collection(
-    db,
-    SYNCED_COLLECTION,
-    groupId,
-    VERSIONS_SUBCOLLECTION
-  );
-  const snap = await getDocs(query(versionsRef, orderBy('version', 'desc')));
-  return snap.docs.map((d) => d.data() as SyncedVideoActivityVersionSnapshot);
-}
 
 export async function restoreSyncedVideoActivityVersion(
   groupId: string,

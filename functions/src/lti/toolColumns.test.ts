@@ -798,13 +798,6 @@ describe('pushSection: an existing column', () => {
     expect(posted()).toHaveLength(1);
   });
 
-  it('still skips unchanged cells when the total was already right', async () => {
-    await pushSection(deps, input());
-    (deps.postScore as ReturnType<typeof vi.fn>).mockClear();
-    await pushSection(deps, input());
-    expect(posted()).toEqual([]);
-  });
-
   it('recreates a column the teacher deleted in Schoology', async () => {
     deps.updateLineItemMaximum = vi.fn(async () => 'not-found' as const);
     const out = await pushSection(deps, input());

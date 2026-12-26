@@ -89,6 +89,7 @@ import {
   namedSupportMark,
   type SupportActors,
 } from '@/utils/supportStaff/contract';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 const WatchPanel = lazy(() =>
   import('./WritingLiveViewPanel').then((m) => ({
@@ -109,9 +110,6 @@ const setPeerReview = httpsCallable<Record<string, unknown>, unknown>(
 );
 const BUCKET_LABELS: Partial<Record<BucketKey, string>> = {
   done: 'Submitted',
-};
-const fact = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
 };
 
 export type WritingPeriodBar = Pick<
@@ -662,14 +660,37 @@ const WritingRosterList: React.FC<{
         const doorResume = pauseShown && act.action === 'let-in';
         const pausedNow = isPausedAlone(session, row.key) || doorResume;
         return (
-          <RosterRow key={row.key} name={row.name} muted={!row.response}>
+          <RosterRow
+            key={row.key}
+            name={row.name}
+            muted={!row.response}
+            onOpen={
+              canWatch
+                ? {
+                    onClick: () => onLiveView?.(row.key),
+                    title: 'Live view',
+                    anchor: tourFieldAttr(
+                      'writing-monitor.student-name',
+                      TYPE,
+                      `row-${index + 1}`
+                    ),
+                  }
+                : undefined
+            }
+          >
             {row.status === 'revising' && (
-              <span className="font-sans text-brand-gray-primary" style={fact}>
+              <span
+                className="font-sans text-brand-gray-primary"
+                style={SMALL_TEXT}
+              >
                 Revising
               </span>
             )}
             {row.status === 'returned' && (
-              <span className="font-sans text-brand-gray-primary" style={fact}>
+              <span
+                className="font-sans text-brand-gray-primary"
+                style={SMALL_TEXT}
+              >
                 Returned
               </span>
             )}
@@ -680,7 +701,7 @@ const WritingRosterList: React.FC<{
               <span
                 className="font-sans tabular-nums text-amber-700"
                 title={`Left the page ${row.awayCount} time${row.awayCount === 1 ? '' : 's'}`}
-                style={fact}
+                style={SMALL_TEXT}
               >
                 Away {formatAwayDuration(row.awayMs)}
               </span>
@@ -688,7 +709,7 @@ const WritingRosterList: React.FC<{
             {showWordCounts && row.bucket !== 'notStarted' && (
               <span
                 className="font-sans tabular-nums text-brand-gray-primary"
-                style={fact}
+                style={SMALL_TEXT}
               >
                 {row.wordCount} {row.wordCount === 1 ? 'word' : 'words'}
               </span>

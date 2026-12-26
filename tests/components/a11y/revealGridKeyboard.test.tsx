@@ -67,6 +67,14 @@ describe('reveal grid keyboard', () => {
               isRevealed: false,
               isMatched: false,
             },
+            {
+              id: 'm2',
+              originalId: 'c1',
+              content: 'Charged atom',
+              type: 'definition',
+              isRevealed: false,
+              isMatched: false,
+            },
           ],
         })}
       />

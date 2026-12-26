@@ -1,4 +1,5 @@
 import type { FlashcardCardSpeak, SpeakLanguage } from './types';
+import { isRecord } from '../utils/guards';
 
 export const SPEAK_WORDS_TO_CHECK_MIN_STUDENTS = 5;
 export const SPEAK_WORDS_TO_CHECK_FAIL_SHARE = 0.6;
@@ -42,9 +43,6 @@ export interface SpeakWordsToCheckResult {
   truncated: boolean;
   words: SpeakWordToCheck[];
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const count = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0

@@ -42,7 +42,6 @@ const setup = (overrides: Partial<FolderDeleteConfig> = {}) => {
   const onSetFolderColor = vi.fn().mockResolvedValue(undefined);
   render(
     <FolderSidebar
-      widget="quiz"
       folders={FOLDERS}
       selectedFolderId={null}
       onSelectFolder={vi.fn()}
@@ -179,7 +178,6 @@ describe('FolderSidebar folder-view delete dialog', () => {
   it('offers no actions on a source folder', () => {
     render(
       <FolderSidebar
-        widget="guided_learning"
         folders={[sourceFolder('building'), ...FOLDERS]}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}

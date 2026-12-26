@@ -37,11 +37,11 @@ import {
   type ReaderOptions,
   type SuggestedTarget,
 } from './types';
+import { joinSegments } from '@/utils/quizDocumentImport/joinSegments';
+import { pictureKind } from '@/utils/quizDocumentImport/pictureKind';
 
 const OPTION = /^\s*(\*\s*)?\(?([A-Fa-f])[.)]\s*(.*)$/;
 const OPTION_PAREN = /^\s*(\*\s*)?\(([A-Fa-f])\)\s*(.*)$/;
-
-const TRUE_FALSE = /^(true|false|t|f)$/i;
 
 const PART = /^\s*part\s+([a-d])\b\s*[:.)\-–—]?\s*(.*)$/i;
 
@@ -152,9 +152,6 @@ const REFERS_BACK = new RegExp(
   `\\b(?:above|passage|data|information|fig\\.|(?:${PICTURE_WORDS})s?)\\b`,
   'i'
 );
-
-const pictureKind = (word: string): string =>
-  /^fig/i.test(word) ? 'figure' : word.toLowerCase().replace(/s$/, '');
 
 function figureRefs(text: string): Set<string> {
   const found = new Set<string>();
@@ -416,7 +413,7 @@ function normalizeLines(lines: readonly DocLine[]): DocLine[] {
         !SCORE_BLANK.test(s.text.trim()) && !isMarginBlank(s, all[i - 1])
     );
     if (kept && line.segments && kept.length < line.segments.length) {
-      line = { ...line, segments: kept, text: joinSegmentText(kept) };
+      line = { ...line, segments: kept, text: joinSegments(kept) };
     }
     if (!line.text.trim()) return line;
     if (TICK_BOX.test(line.text) && ticks < 8) {
@@ -440,15 +437,12 @@ function normalizeLines(lines: readonly DocLine[]): DocLine[] {
     return {
       ...line,
       text: segments
-        ? joinSegmentText(segments)
+        ? joinSegments(segments)
         : line.text.replace(LOOSE_MARKER, '$1)'),
       ...(segments ? { segments } : {}),
     };
   });
 }
-
-const joinSegmentText = (segments: readonly DocSegment[]): string =>
-  segments.map((s) => s.text).join(' ');
 
 function markersToNextSegment(segments: DocSegment[]): DocSegment[] {
   return segments.map((segment, i) => {
@@ -2763,6 +2757,3 @@ export function parseQuestionLines(
 ): ExtractedQuestion[] {
   return parseDocument(lines, options).questions;
 }
-
-export const isTrueFalse = (q: ExtractedQuestion): boolean =>
-  q.options.length === 2 && q.options.every((o) => TRUE_FALSE.test(o.text));

@@ -24,6 +24,7 @@ import {
   writeEntries,
   type FaceEntry,
 } from './faceEntries';
+import { WEEKDAY_KEYS } from '@/utils/weekdays';
 
 interface ShownDay {
   dayNumber: number | null;
@@ -32,16 +33,6 @@ interface ShownDay {
   nameDay: (dayNumber: number) => string;
   activities: string[];
 }
-
-const WEEKDAYS = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-] as const;
 
 const read = (config: WidgetConfig) =>
   readEntries(config as SpecialistScheduleConfig);
@@ -68,7 +59,7 @@ export const useSpecialistFaceEdit = (widget: WidgetData, day: ShownDay) => {
 
   const everyWeekday = (dayOfWeek: number) =>
     t('widgets.specialistSchedule.everyWeekday', {
-      day: t(`widgetSettings.specialist-schedule.${WEEKDAYS[dayOfWeek]}`),
+      day: t(`widgetSettings.specialist-schedule.${WEEKDAY_KEYS[dayOfWeek]}`),
     });
   const everyDay = t('widgetSettings.specialist-schedule.everyDay');
   const shownOn = (e: FaceEntry) =>

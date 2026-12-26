@@ -5,6 +5,13 @@ import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+/** Linting a byte of a test takes about a quarter of the time a byte of app code does. */
+const TEST_COST = 0.25;
+
+/** @param {string} file @param {number} size */
+export const lintCost = (file, size) =>
+  /\.test\.[jt]sx?$/.test(file) ? size * TEST_COST : size;
+
 /** Splits sorted paths into `count` contiguous slices of roughly equal total size. */
 export function partition(files, count, sizeOf) {
   const sorted = [...files].sort();
@@ -56,9 +63,9 @@ async function main() {
   let targets = ['.'];
   if (shard) {
     const files = await lintableFiles();
-    targets = partition(files, shard.count, (f) => statSync(f).size)[
-      shard.index - 1
-    ];
+    targets = partition(files, shard.count, (f) =>
+      lintCost(f, statSync(f).size)
+    )[shard.index - 1];
     console.log(
       `Shard ${shard.index}/${shard.count}: ${targets.length} of ${files.length} files`
     );

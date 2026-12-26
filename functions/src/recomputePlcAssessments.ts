@@ -16,6 +16,7 @@ import {
   type QuestionTargetSnapshot,
   type RawAnswer,
   type SessionInput,
+  unshownQuizQuestionIds,
 } from './plcAssessmentMath';
 import { withQuizSessionContent } from './quizSessionContent';
 import {
@@ -31,14 +32,12 @@ import { sessionClassPredicate } from './sessionClassFilter';
 import { calcAttemptKey } from './quizCalculated';
 import { quizGradesOf, readQuizGradeSnaps } from './quizGradeDocs';
 import { readVideoGradeSnaps } from './readVideoActivityGrade';
+import { asString } from './utils/guards';
+import { isDocumentId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
 
 export const RECOMPUTE_BATCH_LIMIT = 50;
-
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : '';
-}
 
 function parseAnswer(raw: unknown): RawAnswer | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -314,17 +313,6 @@ export function parseServedLanguageMap(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-export function isSingleDocId(id: string): boolean {
-  return (
-    id.length > 0 &&
-    id.length <= 1500 &&
-    !id.includes('/') &&
-    id !== '.' &&
-    id !== '..' &&
-    !/^__.*__$/.test(id)
-  );
-}
-
 async function claimDirtyMark(
   db: Firestore,
   ref: admin.firestore.DocumentReference
@@ -382,7 +370,7 @@ async function flashcardAggregateFor(
     const key = `${teacherUid}/${setId}`;
     let pending = setTargets.get(key);
     if (!pending) {
-      pending = isSingleDocId(setId)
+      pending = isDocumentId(setId)
         ? db
             .doc(`users/${teacherUid}/flashcard_sets/${setId}`)
             .get()
@@ -485,7 +473,7 @@ export async function recomputeOnePlcAssessment(
     const s = await withQuizSessionContent(sessionDoc.ref, sessionDoc.data());
     const teacherUid = asString(s.teacherUid);
     const assignmentId = asString(s.assignmentId) || sessionDoc.id;
-    const assignmentOk = !!teacherUid && isSingleDocId(assignmentId);
+    const assignmentOk = !!teacherUid && isDocumentId(assignmentId);
     const completedResponses = sessionDoc.ref.collection('responses');
     const [responsesSnap, grades, assignmentSnap, keySnap] = await Promise.all([
       isVideo
@@ -574,6 +562,7 @@ export async function recomputeOnePlcAssessment(
         s.paperWrittenQuestionIds
       ),
       extraPickScoring: s.extraPickScoring === true,
+      ...(isVideo ? {} : { unshownQuestionIds: unshownQuizQuestionIds(s) }),
     });
   }
 

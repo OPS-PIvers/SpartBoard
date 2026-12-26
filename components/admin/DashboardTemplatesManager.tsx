@@ -1,3 +1,5 @@
+import { getAccessLevelColor } from './accessLevelColor';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -27,6 +29,7 @@ import { logError } from '@/utils/logError';
 import { Toggle } from '@/components/common/Toggle';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { canonicalizeBuildingIds } from '@/config/buildings';
+import { requestStarterBoardPreview } from '@/utils/starterBoard';
 import {
   Plus,
   Trash2,
@@ -35,6 +38,7 @@ import {
   Shield,
   Globe,
   Users,
+  Eye,
 } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
@@ -43,17 +47,6 @@ import { Spinner } from '@/components/common/Spinner';
 type AccessLevel = 'admin' | 'beta' | 'public';
 
 const TEMPLATES_COLLECTION = 'dashboard_templates';
-
-const getAccessLevelColor = (level: AccessLevel) => {
-  switch (level) {
-    case 'admin':
-      return 'bg-purple-100 text-purple-700 border-purple-300';
-    case 'beta':
-      return 'bg-blue-100 text-blue-700 border-blue-300';
-    case 'public':
-      return 'bg-green-100 text-green-700 border-green-300';
-  }
-};
 
 const getAccessLevelIcon = (level: AccessLevel) => {
   switch (level) {
@@ -74,7 +67,7 @@ interface NewTemplateFormState {
 const DEFAULT_FORM: NewTemplateFormState = { name: '', description: '' };
 
 export const DashboardTemplatesManager: React.FC = () => {
-  const { user } = useAuth();
+  const { user, canAccessFeature } = useAuth();
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
@@ -276,17 +269,33 @@ export const DashboardTemplatesManager: React.FC = () => {
         <h2 className="text-lg font-bold text-slate-800">
           Dashboard Templates
         </h2>
-        <Button
-          {...tourAttr('admin.templates.new-template')}
-          onClick={() => setShowForm((v) => !v)}
-          type="button"
-          textCase="sentence"
-          shape="xl"
-          className="shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          New Template
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          {canAccessFeature('starter-board') && (
+            <Button
+              {...tourAttr('admin.templates.starter-preview')}
+              onClick={requestStarterBoardPreview}
+              type="button"
+              variant="secondary"
+              textCase="sentence"
+              shape="xl"
+              className="shrink-0"
+            >
+              <Eye className="w-4 h-4" />
+              Preview starter board
+            </Button>
+          )}
+          <Button
+            {...tourAttr('admin.templates.new-template')}
+            onClick={() => setShowForm((v) => !v)}
+            type="button"
+            textCase="sentence"
+            shape="xl"
+            className="shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            New Template
+          </Button>
+        </div>
       </div>
 
       {/* Create Form (blank template shell) */}
@@ -346,10 +355,14 @@ export const DashboardTemplatesManager: React.FC = () => {
 
       {/* Template Rows */}
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-slate-500">
-          <Spinner size="md" className="mr-2" />
-          <span className="text-sm">Loading templates…</span>
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading templates…"
+        />
       ) : errored ? (
         <p className="text-sm text-rose-300/80 italic mb-3">
           Couldn&apos;t load templates. Refresh to try again.

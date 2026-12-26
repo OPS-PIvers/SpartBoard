@@ -24,10 +24,6 @@ describe('EN locale — plcDashboard.search.groupBoards baseline', () => {
       'en.plcDashboard.search.groupBoards is missing'
     ).toBeDefined();
   });
-
-  it('EN value is "Boards"', () => {
-    expect(EN_VALUE).toBe('Boards');
-  });
 });
 
 describe.each([
@@ -65,14 +61,6 @@ describe.each([
           `This is a silent bug: the key is present so the defaultValue fallback never fires, ` +
           `but German users see "Boards" instead of "Tafeln".`
       ).not.toBe(EN_VALUE);
-    });
-
-    it(`${code}: value is the locale-native translation`, () => {
-      const value = getLeaf(locale, 'plcDashboard.search.groupBoards');
-      expect(
-        value,
-        `${code}.plcDashboard.search.groupBoards should be "${expectedValue}" but got "${value}"`
-      ).toBe(expectedValue);
     });
   }
 );

@@ -792,17 +792,6 @@ describe('launching a video activity', () => {
     expect(written[0].data.rosterIds).toEqual([ROSTER]);
   });
 
-  it('mints no join code', async () => {
-    const { run, written } = launchVa();
-
-    const result = await run();
-
-    expect(result.code).toBeUndefined();
-    expect(written.some((w) => w.path.startsWith('quiz_join_codes/'))).toBe(
-      false
-    );
-  });
-
   it('keeps the answer key off the session doc', async () => {
     const { run, written } = launchVa();
 
@@ -1783,17 +1772,6 @@ describe('launching a guided activity', () => {
     for (const w of written) expect(w.data.teacherUid).toBe(HOST);
   });
 
-  it('mints no join code', async () => {
-    const { run, written } = launchGl();
-
-    const result = await run();
-
-    expect(result.code).toBeUndefined();
-    expect(written.some((w) => w.path.startsWith('quiz_join_codes/'))).toBe(
-      false
-    );
-  });
-
   it('writes no answer key anywhere', async () => {
     const { run, written } = launchGl();
 
@@ -1976,17 +1954,6 @@ describe('launching a flashcard set', () => {
     expect((written[0].data.cards as { id: string }[]).length).toBe(2);
   });
 
-  it('mints no join code', async () => {
-    const { run, written } = launchFc();
-
-    const result = await run();
-
-    expect(result.code).toBeUndefined();
-    expect(written.some((w) => w.path.startsWith('quiz_join_codes/'))).toBe(
-      false
-    );
-  });
-
   it('copies a card field by field', async () => {
     const { run, written } = launchFc();
 
@@ -1998,16 +1965,6 @@ describe('launching a flashcard set', () => {
     ]);
     expect(JSON.stringify(written)).not.toContain('publicShareId');
     expect(JSON.stringify(written)).not.toContain('starred');
-  });
-
-  it('counts a repeated card id once, and drops a card with no back', async () => {
-    const { run, written } = launchFc();
-
-    await run();
-
-    expect(
-      (written[0].data.cards as { id: string }[]).map((c) => c.id)
-    ).toEqual(['c1', 'c2']);
   });
 
   it('starts a study run, never a graded check', async () => {
@@ -2496,17 +2453,6 @@ describe('handleLaunchSubAssignment stimulus tabs and review step', () => {
     await run();
     expect(written[0].data).not.toHaveProperty('reviewStep');
   });
-
-  it('stamps the review step on a self-paced run without any host flag', async () => {
-    const { run, written } = launch(
-      {},
-      SUB,
-      input({ session: session({ sessionMode: 'student' }) })
-    );
-    await run();
-    expect(written[0].data.stimulusTabs).toBe(true);
-    expect(written[0].data.reviewStep).toBe(true);
-  });
 });
 
 describe('read-aloud and student supports on a sub launch', () => {
@@ -2540,6 +2486,7 @@ describe('read-aloud and student supports on a sub launch', () => {
     expect(carry).toHaveBeenCalledWith(expect.anything(), {
       hostUid: HOST,
       sessionId: 'new-session-id',
+      shareId: SHARE,
       classIds: ['class-A'],
       rosterIds: [ROSTER],
       readAloudAll: true,

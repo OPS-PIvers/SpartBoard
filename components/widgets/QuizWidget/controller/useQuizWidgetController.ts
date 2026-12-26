@@ -877,7 +877,6 @@ export const useQuizWidgetController = ({
     isReview,
     updateWidget,
     addToast,
-    showConfirm,
     setView,
     user,
     isAdmin,

@@ -455,7 +455,6 @@ export const LearningModuleDevHarness: React.FC = () => {
             }}
             dueAt={NOW + 9 * DAY}
             now={NOW}
-            onClose={() => undefined}
             onOpenModule={() => undefined}
           />
         </main>
@@ -468,7 +467,6 @@ export const LearningModuleDevHarness: React.FC = () => {
         <main className="mx-auto max-w-5xl px-4 py-8">
           <ModuleReport
             module={module}
-            onClose={() => undefined}
             load={loadSampleModuleReport}
             grant={() => Promise.resolve(1)}
           />
@@ -480,11 +478,7 @@ export const LearningModuleDevHarness: React.FC = () => {
     return (
       <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
         <main className="mx-auto max-w-5xl px-4 py-8">
-          <EventCodes
-            module={module}
-            onClose={() => undefined}
-            load={loadSampleEventCodes}
-          />
+          <EventCodes module={module} load={loadSampleEventCodes} />
         </main>
       </div>
     );
@@ -509,7 +503,6 @@ export const LearningModuleDevHarness: React.FC = () => {
             path={samplePath}
             modules={pathModules}
             config={{ positions: [], tags: [] }}
-            onClose={() => undefined}
             load={loadSamplePathReport}
           />
         </main>

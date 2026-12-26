@@ -1029,6 +1029,10 @@ export const SmartNotebookWidget: React.FC<{
         title={activeNotebook.title}
         activeNotebookId={activeNotebook.id}
         pageUrls={activeNotebook.pageUrls}
+        pageKey={
+          activeNotebook.pagePaths?.[currentPage] ??
+          activeNotebook.pageUrls[currentPage]
+        }
         /* eslint-disable react-hooks/refs -- existing render-time read of edited page SVGs */
         cachedSvg={
           editedSvgsRef.current.get(currentPage) ??

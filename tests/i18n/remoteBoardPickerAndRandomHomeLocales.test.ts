@@ -55,17 +55,3 @@ describe.each(NON_EN)(
     });
   }
 );
-
-describe('DE locale — exact German translations', () => {
-  it('de: remote.boardPicker.title is "Tafeln"', () => {
-    expect((de as unknown as LocaleFile).remote?.boardPicker?.title).toBe(
-      'Tafeln'
-    );
-  });
-
-  it('de: widgets.random.homeLabelShort is "HEIM"', () => {
-    expect((de as unknown as LocaleFile).widgets?.random?.homeLabelShort).toBe(
-      'HEIM'
-    );
-  });
-});

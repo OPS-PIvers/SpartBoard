@@ -2,7 +2,6 @@ import { useContext, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import {
   useLastAssignSettings,
-  resetLastAssignSettingsCache,
   type LastAssignSettingsSpec,
 } from '@/hooks/useLastAssignSettings';
 import type { AssignWhenValue } from '@/components/common/library/assignStepper/assignWhenValue';
@@ -68,12 +67,6 @@ const WHEN_SPECS = Object.fromEntries(
     },
   ])
 ) as Record<AssignActivity, LastAssignSettingsSpec<LastAssignWhen>>;
-
-export function resetLastAssignWhenCache(): void {
-  ACTIVITIES.forEach((a) =>
-    resetLastAssignSettingsCache(lastAssignWhenField(a))
-  );
-}
 
 export function nextDue(time: string, now: Date): ManualDue {
   const today = getLocalIsoDate(now);

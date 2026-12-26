@@ -1,3 +1,4 @@
+import { CardCtl } from '@/components/gradebook/student/CardCtl';
 import React, { useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
@@ -861,25 +862,4 @@ const FieldLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   >
     {children}
   </SectionLabel>
-);
-
-const CardCtl: React.FC<{
-  label?: string;
-  disabled?: boolean;
-  anchor: ReturnType<typeof tourFieldAttr>;
-  onClick: () => void;
-  children: React.ReactNode;
-}> = ({ label, disabled, anchor, onClick, children }) => (
-  <Button
-    {...anchor}
-    type="button"
-    aria-label={label}
-    disabled={disabled}
-    onClick={onClick}
-    variant="outline"
-    textCase="sentence"
-    size="xs"
-  >
-    {children}
-  </Button>
 );

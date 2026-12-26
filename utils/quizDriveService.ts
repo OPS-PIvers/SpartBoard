@@ -115,6 +115,50 @@ export interface PlcSheetRow {
   questionAnswers: string[];
 }
 
+const SHEET_QUESTION_TYPES: Record<string, QuizQuestionType> = {
+  MC: 'MC',
+  FIB: 'FIB',
+  MATCHING: 'Matching',
+  ORDERING: 'Ordering',
+  MA: 'MA',
+};
+
+function questionsFromRows(rows: string[][]): QuizQuestion[] {
+  const questions: QuizQuestion[] = [];
+  for (const row of rows) {
+    if (!row || row.length < 3) continue;
+
+    const timeLimitRaw = (row[COL_TIME_LIMIT] ?? '').trim();
+    const questionText = (row[COL_QUESTION_TEXT] ?? '').trim();
+    const typeRaw = (row[COL_QUESTION_TYPE] ?? '').toUpperCase().trim();
+    const correctAnswer = (row[COL_CORRECT_ANSWER] ?? '').trim();
+
+    if (!questionText || !typeRaw) continue;
+
+    const questionType: QuizQuestionType =
+      SHEET_QUESTION_TYPES[typeRaw] ?? 'MC';
+
+    const incorrectAnswers: string[] = [];
+    for (let c = COL_INCORRECT_1; c <= COL_INCORRECT_4; c++) {
+      const val = (row[c] ?? '').trim();
+      if (val) incorrectAnswers.push(val);
+    }
+
+    questions.push({
+      id: crypto.randomUUID(),
+      timeLimit: timeLimitRaw ? parseInt(timeLimitRaw, 10) || 0 : 0,
+      text: questionText,
+      type: questionType,
+      correctAnswer:
+        questionType === 'FIB'
+          ? fibKeyFromSheetCell(questionText, correctAnswer)
+          : correctAnswer,
+      incorrectAnswers,
+    });
+  }
+  return questions;
+}
+
 export class PlcSheetMissingError extends Error {
   constructor(
     message: string,
@@ -124,6 +168,19 @@ export class PlcSheetMissingError extends Error {
     this.name = 'PlcSheetMissingError';
   }
 }
+
+const PLC_SHEET_FIXED_COLUMNS = 11;
+
+const withoutTrailingBlanks = (
+  cells: readonly (string | null | undefined)[]
+): string[] => {
+  const kept = cells.map((c) => c ?? '');
+  while (kept.length > 0 && kept[kept.length - 1] === '') kept.pop();
+  return kept;
+};
+
+const sameCells = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((cell, i) => cell === b[i]);
 
 export class PlcSheetSchemaMismatchError extends Error {
   constructor(
@@ -392,6 +449,25 @@ export class QuizDriveService {
     }
   }
 
+  private async firstSheetTitle(spreadsheetId: string): Promise<string> {
+    try {
+      const metaRes = await this.session.request(
+        `${SHEETS_API_URL}/${spreadsheetId}?fields=sheets.properties.title`,
+        { headers: this.authHeaders }
+      );
+      if (metaRes.ok) {
+        const meta = (await metaRes.json()) as {
+          sheets?: { properties?: { title?: string } }[];
+        };
+        const firstTitle = meta.sheets?.[0]?.properties?.title;
+        if (firstTitle) return firstTitle;
+      }
+    } catch {
+      return 'Sheet1';
+    }
+    return 'Sheet1';
+  }
+
   static extractSheetId(url: string): string | null {
     return extractGoogleSheetId(url);
   }
@@ -419,44 +495,7 @@ export class QuizDriveService {
     const data = (await res.json()) as SheetsValueRange;
     const rows = data.values ?? [];
 
-    const questions: QuizQuestion[] = [];
-    for (const row of withoutHeaderRow(rows, isQuestionRow)) {
-      if (!row || row.length < 3) continue;
-
-      const timeLimitRaw = (row[COL_TIME_LIMIT] ?? '').trim();
-      const questionText = (row[COL_QUESTION_TEXT] ?? '').trim();
-      const typeRaw = (row[COL_QUESTION_TYPE] ?? '').toUpperCase().trim();
-      const correctAnswer = (row[COL_CORRECT_ANSWER] ?? '').trim();
-
-      if (!questionText || !typeRaw) continue;
-
-      const typeMap: Record<string, QuizQuestionType> = {
-        MC: 'MC',
-        FIB: 'FIB',
-        MATCHING: 'Matching',
-        ORDERING: 'Ordering',
-        MA: 'MA',
-      };
-      const questionType: QuizQuestionType = typeMap[typeRaw] ?? 'MC';
-
-      const incorrectAnswers: string[] = [];
-      for (let c = COL_INCORRECT_1; c <= COL_INCORRECT_4; c++) {
-        const val = (row[c] ?? '').trim();
-        if (val) incorrectAnswers.push(val);
-      }
-
-      questions.push({
-        id: crypto.randomUUID(),
-        timeLimit: timeLimitRaw ? parseInt(timeLimitRaw, 10) || 0 : 0,
-        text: questionText,
-        type: questionType,
-        correctAnswer:
-          questionType === 'FIB'
-            ? fibKeyFromSheetCell(questionText, correctAnswer)
-            : correctAnswer,
-        incorrectAnswers,
-      });
-    }
+    const questions = questionsFromRows(withoutHeaderRow(rows, isQuestionRow));
 
     if (questions.length === 0) {
       throw new Error(
@@ -470,45 +509,7 @@ export class QuizDriveService {
   static parseCSVQuestions(csvContent: string): QuizQuestion[] {
     const rows = csvDataRows(csvContent, isQuestionRow).map((r) => r.cells);
 
-    const questions: QuizQuestion[] = [];
-    const questionTypeMap: Record<string, QuizQuestionType> = {
-      MC: 'MC',
-      FIB: 'FIB',
-      MATCHING: 'Matching',
-      ORDERING: 'Ordering',
-      MA: 'MA',
-    };
-
-    for (const row of rows) {
-      if (!row || row.length < 3) continue;
-
-      const timeLimitRaw = (row[COL_TIME_LIMIT] ?? '').trim();
-      const questionText = (row[COL_QUESTION_TEXT] ?? '').trim();
-      const typeRaw = (row[COL_QUESTION_TYPE] ?? '').toUpperCase().trim();
-      const correctAnswer = (row[COL_CORRECT_ANSWER] ?? '').trim();
-
-      if (!questionText || !typeRaw) continue;
-
-      const questionType: QuizQuestionType = questionTypeMap[typeRaw] ?? 'MC';
-
-      const incorrectAnswers: string[] = [];
-      for (let c = COL_INCORRECT_1; c <= COL_INCORRECT_4; c++) {
-        const val = (row[c] ?? '').trim();
-        if (val) incorrectAnswers.push(val);
-      }
-
-      questions.push({
-        id: crypto.randomUUID(),
-        timeLimit: timeLimitRaw ? parseInt(timeLimitRaw, 10) || 0 : 0,
-        text: questionText,
-        type: questionType,
-        correctAnswer:
-          questionType === 'FIB'
-            ? fibKeyFromSheetCell(questionText, correctAnswer)
-            : correctAnswer,
-        incorrectAnswers,
-      });
-    }
+    const questions = questionsFromRows(rows);
 
     if (questions.length === 0) {
       throw new Error(
@@ -589,11 +590,28 @@ export class QuizDriveService {
       includeAnswerText
     );
 
+    const sheetHeaders = withoutTrailingBlanks(existingHeaders);
+    if (preservedPeerRows.length > 0 && !sameCells(sheetHeaders, headers)) {
+      throw new PlcSheetSchemaMismatchError(
+        "This PLC sheet has different columns than this quiz, so rebuilding it would put teammates' scores under the wrong headings.",
+        sheetHeaders,
+        headers
+      );
+    }
+
     const allRows = [...preservedPeerRows, ...dataRows].sort(
       compareExportRowsByStudent
     );
 
-    return this.clearAndRewritePlcSheet(sheetUrl, headers, allRows);
+    return this.overwritePlcSheet(sheetUrl, [headers, ...allRows], {
+      rows: existingRows.length + 1,
+      columns: Math.max(
+        existingHeaders.length,
+        ...existingRows.map(
+          (r) => PLC_SHEET_FIXED_COLUMNS + r.questionAnswers.length
+        )
+      ),
+    });
   }
 
   async exportResultsToSheet(
@@ -613,6 +631,7 @@ export class QuizDriveService {
       ) => import('@/types').GradeResult;
       fibGrading?: FibGradingContext | null;
       countBlanks?: boolean;
+      unshownQuestionIds?: ReadonlySet<string>;
       timeAway?: boolean;
       sections?: readonly QuizSessionSection[];
       notAskedQuestionIds?: string[];
@@ -694,7 +713,8 @@ export class QuizDriveService {
       dedupedQuestions,
       responses,
       (q, answer, r) => gradeFn(q, answer, r),
-      countBlanks ? 'zero' : 'skip'
+      countBlanks ? 'zero' : 'skip',
+      options?.unshownQuestionIds
     );
 
     const notScored = new Set(
@@ -815,23 +835,7 @@ export class QuizDriveService {
     const spreadsheetId = QuizDriveService.extractSheetId(sheetUrl);
     if (!spreadsheetId) throw new Error('Invalid Google Sheets URL');
 
-    let sheetTitle = 'Sheet1';
-    try {
-      const metaRes = await this.session.request(
-        `${SHEETS_API_URL}/${spreadsheetId}?fields=sheets.properties.title`,
-        { headers: this.authHeaders }
-      );
-      if (metaRes.ok) {
-        const meta = (await metaRes.json()) as {
-          sheets?: { properties?: { title?: string } }[];
-        };
-        const firstTitle = meta.sheets?.[0]?.properties?.title;
-        if (firstTitle) sheetTitle = firstTitle;
-      }
-    } catch {
-      // Fall back to 'Sheet1' if metadata lookup fails — the read below
-      // will surface a clearer error if even that range is unreachable.
-    }
+    const sheetTitle = await this.firstSheetTitle(spreadsheetId);
 
     const encodedTitle = encodeURIComponent(sheetTitle);
     const res = await this.session.request(
@@ -873,59 +877,30 @@ export class QuizDriveService {
         maxPoints: r[8] ?? '',
         warnings: r[9] ?? '',
         submittedAt: r[10] ?? '',
-        questionAnswers: r.slice(11).map((c) => c ?? ''),
+        questionAnswers: r.slice(PLC_SHEET_FIXED_COLUMNS).map((c) => c ?? ''),
       });
     }
 
     return { headers, rows: dataRows };
   }
 
-  async clearAndRewritePlcSheet(
+  private async overwritePlcSheet(
     sheetUrl: string,
-    headers: string[],
-    dataRows: string[][]
+    rows: string[][],
+    previous: { rows: number; columns: number }
   ): Promise<string> {
     const spreadsheetId = QuizDriveService.extractSheetId(sheetUrl);
     if (!spreadsheetId) throw new Error('Invalid Google Sheets URL');
 
-    let sheetTitle = 'Sheet1';
-    try {
-      const metaRes = await this.session.request(
-        `${SHEETS_API_URL}/${spreadsheetId}?fields=sheets.properties.title`,
-        { headers: this.authHeaders }
-      );
-      if (metaRes.ok) {
-        const meta = (await metaRes.json()) as {
-          sheets?: { properties?: { title?: string } }[];
-        };
-        const firstTitle = meta.sheets?.[0]?.properties?.title;
-        if (firstTitle) sheetTitle = firstTitle;
-      }
-    } catch {
-      // Fall back to 'Sheet1' if metadata lookup fails.
-    }
+    const sheetTitle = await this.firstSheetTitle(spreadsheetId);
 
     const encodedTitle = encodeURIComponent(sheetTitle);
 
-    const clearRes = await this.session.request(
-      `${SHEETS_API_URL}/${spreadsheetId}/values/${encodedTitle}:clear`,
-      { method: 'POST', headers: this.authHeaders }
+    const width = Math.max(previous.columns, ...rows.map((r) => r.length));
+    const height = Math.max(previous.rows, rows.length);
+    const allRows = Array.from({ length: height }, (_, row) =>
+      Array.from({ length: width }, (_, column) => rows[row]?.[column] ?? '')
     );
-    if (!clearRes.ok) {
-      if (clearRes.status === 404 || clearRes.status === 403) {
-        throw new PlcSheetMissingError(
-          'Shared PLC sheet is missing or inaccessible.',
-          clearRes.status
-        );
-      }
-      const err = await clearRes.text();
-      console.error('PLC sheet clear error:', err);
-      throw new Error(
-        'Failed to clear the shared PLC sheet for re-export. The sheet may be locked or you may not have edit access.'
-      );
-    }
-
-    const allRows = [headers, ...dataRows];
     const writeRes = await this.session.request(
       `${SHEETS_API_URL}/${spreadsheetId}/values/${encodedTitle}!A1?valueInputOption=RAW`,
       {
@@ -957,22 +932,7 @@ export class QuizDriveService {
     const spreadsheetId = QuizDriveService.extractSheetId(sheetUrl);
     if (!spreadsheetId) throw new Error('Invalid Google Sheets URL');
 
-    let sheetTitle = 'Sheet1';
-    try {
-      const metaRes = await this.session.request(
-        `${SHEETS_API_URL}/${spreadsheetId}?fields=sheets.properties.title`,
-        { headers: this.authHeaders }
-      );
-      if (metaRes.ok) {
-        const meta = (await metaRes.json()) as {
-          sheets?: { properties?: { title?: string } }[];
-        };
-        const firstTitle = meta.sheets?.[0]?.properties?.title;
-        if (firstTitle) sheetTitle = firstTitle;
-      }
-    } catch {
-      // Fall back to 'Sheet1' if metadata lookup fails
-    }
+    const sheetTitle = await this.firstSheetTitle(spreadsheetId);
 
     const encodedTitle = encodeURIComponent(sheetTitle);
 
@@ -1000,19 +960,12 @@ export class QuizDriveService {
     };
     const existingHeaderRow = checkData.values?.[0] ?? [];
 
-    const trimmed: string[] = existingHeaderRow.map((c) => c ?? '');
-    while (trimmed.length > 0 && trimmed[trimmed.length - 1] === '') {
-      trimmed.pop();
-    }
+    const trimmed = withoutTrailingBlanks(existingHeaderRow);
     const sheetIsEmpty = trimmed.length === 0;
 
     let layout = layouts[0];
     if (!sheetIsEmpty) {
-      const match = layouts.find(
-        (l) =>
-          trimmed.length === l.headers.length &&
-          trimmed.every((cell, i) => cell === l.headers[i])
-      );
+      const match = layouts.find((l) => sameCells(trimmed, l.headers));
       if (match) layout = match;
       else {
         throw new PlcSheetSchemaMismatchError(

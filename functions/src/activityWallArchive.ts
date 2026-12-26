@@ -1,3 +1,4 @@
+import { cleanDriveName, sanitizeDriveNameSegment } from './utils/driveNames';
 import { HttpsError } from 'firebase-functions/v2/https';
 import * as fs from 'fs/promises';
 import { createReadStream } from 'fs';
@@ -19,6 +20,7 @@ import {
 import { GOOGLE_OAUTH_CLIENT_ID } from './secrets';
 import './functionsInit';
 import { DRIVE_APP_FOLDER } from './devDriveWriteGuard';
+import { safeErr } from './safeLog';
 
 const GOOGLE_OAUTH_CLIENT_SECRET = defineSecret('GOOGLE_OAUTH_CLIENT_SECRET');
 const GOOGLE_OAUTH_REFRESH_TOKEN_KEY = defineSecret(
@@ -227,33 +229,6 @@ export function teacherUidFromSessionId(sessionId: string): string {
 export function activityIdFromSessionId(sessionId: string): string {
   const index = sessionId.indexOf('_');
   return index >= 0 ? sessionId.slice(index + 1) : sessionId;
-}
-
-const FORBIDDEN_DRIVE_NAME_CHARS = new Set([
-  '\\',
-  '/',
-  ':',
-  '*',
-  '?',
-  '"',
-  '<',
-  '>',
-  '|',
-]);
-
-function cleanDriveName(raw: string): string {
-  return Array.from(raw)
-    .filter(
-      (ch) => ch.charCodeAt(0) >= 0x20 && !FORBIDDEN_DRIVE_NAME_CHARS.has(ch)
-    )
-    .join('')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^\.+/, '');
-}
-
-export function sanitizeDriveNameSegment(raw: string): string {
-  return cleanDriveName(raw).slice(0, 60);
 }
 
 const capCodePoints = (s: string, max: number): string =>
@@ -490,12 +465,6 @@ export function isNeedsConsentError(error: unknown): boolean {
   return message.includes('needs-consent');
 }
 
-export function isLostArchiveError(error: unknown): boolean {
-  const details = (error as { details?: { submissionLost?: unknown } })
-    ?.details;
-  return details?.submissionLost === true;
-}
-
 export type ArchiveClaim =
   | { kind: 'claimed' }
   | { kind: 'archived'; driveFileId?: string }
@@ -579,6 +548,7 @@ const listDriveFiles = async (
 ): Promise<Array<{ id: string; name: string }>> => {
   const url = new URL(`${DRIVE_API_URL}/files`);
   url.searchParams.set('q', query);
+  url.searchParams.set('orderBy', 'createdTime');
   url.searchParams.set('fields', 'files(id,name)');
   const response = await fetch(url.toString(), {
     headers: getDriveHeaders(accessToken),
@@ -615,7 +585,20 @@ const getOrCreateDriveFolder = async (
     throw new Error(`Failed to create Drive folder ${folderName}`);
   }
   const folder = (await response.json()) as { id: string };
-  return folder.id;
+  return settleOnOldestFolder(accessToken, query, folder.id);
+};
+
+const settleOnOldestFolder = async (
+  accessToken: string,
+  query: string,
+  createdId: string
+): Promise<string> => {
+  try {
+    return (await listDriveFiles(accessToken, query))[0]?.id ?? createdId;
+  } catch (error) {
+    console.warn('[activityWallArchive] folder dedupe failed', safeErr(error));
+    return createdId;
+  }
 };
 
 const getDriveFolderPath = async (

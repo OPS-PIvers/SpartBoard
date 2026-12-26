@@ -1,0 +1,12 @@
+- **AB-821 Small admin library and content fixes** (M). Low-severity bugs from the 2026-12-25 whole-repo audit, confirmed by reading the code only. Reproduce each with a failing test before you fix it, and drop any that doesn't reproduce. Line numbers are from commit d151aef2. A changed screen or wording needs Paul's screenshot OK before merge, so put those in their own PR.
+  - `components/admin/BackgroundManager/index.tsx:167`: An admin adds a background and sees it twice in the list until the page or list refreshes.
+  - `components/admin/BackgroundManager/index.tsx:222`: The Restore Defaults message says 6 images will be added, but up to 11 are.
+  - `components/admin/CalendarConfigurationModal.tsx:220`: An admin presses Sync All, one school's calendar fails, and the message still says all calendars synced.
+  - `components/admin/CatalystConfigurationModal.tsx:246`: Catalyst image preview URL is not revoked when the modal is closed.
+  - `components/admin/DashboardTemplatesManager.tsx:123`: Two admins have Templates open. One renames a template; the other never sees it, and when they save that row the first admin's change is overwritten.
+  - `components/admin/MusicManager.tsx:191`: An admin saves a music station while the write fails (for example, no permission). The editor closes and the station looks saved, with no message.
+  - `components/admin/PdfLibraryModal.tsx:221`: An admin replaces a library PDF and the database save fails: the old file is already deleted, so teachers opening that library PDF get a broken file until an admin saves again.
+  - `components/admin/QRConfigurationPanel.tsx:129`: An admin types 'red' or '#f00' as a QR colour; the preview shows it but teachers' QR codes come out black and white.
+  - `components/admin/StarterPackConfigurationModal.tsx:266`: An admin opens an existing starter pack, changes nothing, presses Back and is asked to discard unsaved changes.
+  - `components/admin/First5ConfigurationPanel.tsx:33`: An admin sets the First 5 day number before 6 AM on a weekday and sees one less than they typed, until 6 AM.
+  - `components/admin/VideoActivityConfigurationModal.tsx:192`: An admin builds a live tour step on the Video Activity admin window's tabs, building chips or Delete button using the listed anchor, and the tour cannot find the control.

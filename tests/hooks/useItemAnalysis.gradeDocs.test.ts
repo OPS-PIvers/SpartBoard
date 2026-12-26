@@ -196,3 +196,59 @@ describe('useItemAnalysis with video grade docs', () => {
     expect(failed).toEqual([expect.objectContaining({ pct: null })]);
   });
 });
+
+describe('useItemAnalysis with a paced quiz that ended early', () => {
+  it('reads the order from the content doc and leaves the unshown question out', async () => {
+    const mc = (id: string): QuizQuestion => ({
+      id,
+      text: `Pick ${id}`,
+      timeLimit: 0,
+      type: 'MC',
+      correctAnswer: 'a',
+      incorrectAnswers: ['b'],
+      points: 1,
+    });
+    keyQuiz.questions = [mc('m1'), mc('m2')];
+    const docs: Record<string, object> = {
+      'users/teacher/quiz_assignments/s1': {
+        quizDriveFileId: 'file-1',
+        sessionMode: 'teacher',
+      },
+      'quiz_sessions/s1': {
+        status: 'ended',
+        sessionMode: 'teacher',
+        currentQuestionIndex: 0,
+        questionsInContent: true,
+        publicQuestions: [],
+      },
+      'quiz_sessions/s1/content/questions': {
+        publicQuestions: [{ id: 'm1' }, { id: 'm2' }],
+      },
+    };
+    vi.mocked(getDoc).mockImplementation(((path: string) =>
+      Promise.resolve({
+        data: () => docs[path],
+      })) as unknown as typeof getDoc);
+    vi.mocked(getDocs).mockImplementation(((path: string) =>
+      path.endsWith('/grades')
+        ? Promise.resolve({ docs: [] })
+        : Promise.resolve(
+            docsOf({
+              ...response,
+              answers: [
+                { questionId: 'm1', answer: 'a', answeredAt: 1 },
+                {
+                  questionId: 'm2',
+                  answer: '',
+                  answeredAt: 1,
+                  unresponded: 'abandoned',
+                },
+              ],
+            })
+          )) as unknown as typeof getDocs);
+    expect(await rows()).toEqual([
+      expect.objectContaining({ id: 'm1', pct: 100 }),
+      expect.objectContaining({ id: 'm2', pct: null }),
+    ]);
+  });
+});

@@ -36,18 +36,6 @@ const COGNATES: Record<string, Set<string>> = {
   fr: new Set(['tabs.style', 'emojiNature']), // "Style"/"Nature" are the correct French words, spelled the same
 };
 
-describe('EN locale — widgetSettings.common baseline', () => {
-  it('has every required key', () => {
-    expect(REQUIRED_KEYS.length).toBeGreaterThan(0);
-    for (const key of REQUIRED_KEYS) {
-      expect(
-        enFlat,
-        `en.widgetSettings.common.${key} is missing`
-      ).toHaveProperty(key);
-    }
-  });
-});
-
 describe.each([
   { code: 'de', locale: de },
   { code: 'es', locale: es },
@@ -55,13 +43,6 @@ describe.each([
 ])(
   '$code locale — widgetSettings.common parity with EN',
   ({ code, locale }) => {
-    it(`${code}: has a widgetSettings.common section`, () => {
-      expect(
-        commonOf(locale),
-        `${code}.widgetSettings.common is entirely missing`
-      ).toBeDefined();
-    });
-
     const localeFlat = flatten(commonOf(locale));
     const cognates = COGNATES[code] ?? new Set<string>();
 

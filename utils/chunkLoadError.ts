@@ -64,8 +64,21 @@ export async function loadOptionalChunk<T>(load: () => Promise<T>): Promise<T> {
   }
 }
 
+const LEAVING_WINDOW_MS = 5 * 1000;
+let leavingSince: number | null = null;
+
+export function notePageLeaving(): void {
+  leavingSince = Date.now();
+}
+
 export function handlePreloadError(event: Event): void {
   if (isLoadingOptionalChunk()) return;
   event.preventDefault();
-  attemptChunkReload();
+  const leavingFor =
+    leavingSince === null ? LEAVING_WINDOW_MS : Date.now() - leavingSince;
+  if (leavingFor >= LEAVING_WINDOW_MS) {
+    attemptChunkReload();
+    return;
+  }
+  window.setTimeout(attemptChunkReload, LEAVING_WINDOW_MS - leavingFor);
 }

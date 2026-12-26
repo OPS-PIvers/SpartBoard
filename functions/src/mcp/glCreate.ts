@@ -13,7 +13,7 @@ import {
   copyPictureToSlide,
   createGuidedLearningJson,
   driveTokenFor,
-  slideImageFolder,
+  assetFolder,
   trashDriveFile,
   uploadSlideImage,
 } from './drive';
@@ -216,7 +216,7 @@ export async function uploadSlides(
   );
   const stamp = Date.now();
   if (driveToken) {
-    const folderId = await slideImageFolder(driveToken);
+    const folderId = await assetFolder(driveToken, 'HotspotImages');
     const results = await Promise.allSettled(
       sources.map(({ picture, contentType, body }, i) => {
         const name = `hotspot-${stamp}-claude-${i + 1}.${EXTENSIONS[contentType]}`;

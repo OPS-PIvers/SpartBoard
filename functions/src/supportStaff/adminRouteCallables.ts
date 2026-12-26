@@ -54,7 +54,7 @@ import {
   type SupportStaffCaseloadRow,
   type SupportStaffCaseloadClass,
 } from './shared.gen';
-import { staffNameForUid } from '../staffName';
+import { authTeacherName } from './authTeacherName';
 
 const SECRETS = [
   CLASSLINK_CLIENT_ID,
@@ -79,13 +79,7 @@ const SYNC_RUNS_COLLECTION = 'support_staff_sync_runs';
 const SYNC_CURSOR_DOC = 'caseload';
 const ORPHAN_CURSOR_DOC = 'caseload-orphans';
 
-let depsOverride: AdminRouteDeps | null = null;
-export function __setAdminRouteDeps(d: AdminRouteDeps | null): void {
-  depsOverride = d;
-}
-
 function deps(): AdminRouteDeps {
-  if (depsOverride) return depsOverride;
   const live = liveAdminRouteDeps(
     {
       classlinkClientId: CLASSLINK_CLIENT_ID.value(),
@@ -357,10 +351,6 @@ export async function caseloadClassInfo(
     out.set(id, info);
   }
   return out;
-}
-
-async function authTeacherName(uid: string): Promise<string> {
-  return staffNameForUid(admin.firestore(), admin.auth(), uid);
 }
 
 export function caseloadCursorKey(secret: string): Buffer {

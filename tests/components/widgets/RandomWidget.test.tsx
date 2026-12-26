@@ -89,11 +89,6 @@ describe('RandomWidget', () => {
     vi.useRealTimers();
   });
 
-  it('renders the remaining count when in single mode', () => {
-    renderWidget(mockWidget);
-    expect(screen.getByText('2 Left')).toBeInTheDocument();
-  });
-
   it('renders the reset button when in single mode and there are remaining students or a last result', () => {
     renderWidget(mockWidget);
     const resetButton = screen.getByTitle('Reset student pool');

@@ -1,4 +1,3 @@
-import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 
@@ -117,20 +116,3 @@ export async function runExpireActivityWallShares(
 
   return { lapsedShares: lapsedById.size, sessionsRelocked: relocked };
 }
-
-export const expireActivityWallShares = onSchedule(
-  {
-    schedule: 'every 60 minutes',
-    timeZone: 'America/Chicago',
-    memory: '256MiB',
-    timeoutSeconds: 120,
-  },
-  async () => {
-    const db = admin.firestore();
-    const { lapsedShares, sessionsRelocked } =
-      await runExpireActivityWallShares(db);
-    console.log(
-      `[expireActivityWallShares] found ${lapsedShares} lapsed share(s); relocked ${sessionsRelocked} session(s)`
-    );
-  }
-);

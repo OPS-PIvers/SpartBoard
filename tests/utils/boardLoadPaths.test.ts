@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import type { WidgetData } from '@/types';
 import { migrateBoardWidgets, migrateWidget } from '@/utils/migration';

@@ -52,8 +52,9 @@ export interface UseQuizTranslations {
   ): void;
   setReviewed(locale: string, questionId: string, reviewed: boolean): void;
   save(locale: string): Promise<void>;
-  saveAll(): Promise<void>;
+  saveAll(): Promise<string | null>;
   hasUnsavedChanges: boolean;
+  editCount: number;
   staleIds(locale: string): string[];
   cap: { remaining: number; total: number } | null;
   error: string | null;
@@ -89,6 +90,7 @@ export function useQuizTranslations(
   const [error, setError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState<Record<string, boolean>>({});
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
+  const [editCount, setEditCount] = useState(0);
   const byLocaleRef = useRef(byLocale);
   const fileIdRef = useRef<Record<string, string>>({});
   const saveChainRef = useRef<Record<string, Promise<void>>>({});
@@ -318,6 +320,7 @@ export function useQuizTranslations(
         updatedAt: Date.now(),
       });
       setDirty((d) => ({ ...d, [locale]: true }));
+      setEditCount((n) => n + 1);
     },
     [commit]
   );
@@ -379,11 +382,12 @@ export function useQuizTranslations(
 
   const saveAll = useCallback(async () => {
     const locales = Object.keys(dirty).filter((locale) => dirty[locale]);
-    if (locales.some(fibBlankMismatch)) {
-      setError('quizTranslation.editor.fib.blankCount');
-      return;
-    }
-    await Promise.all(locales.map((locale) => enqueueSave(locale)));
+    const ready = locales.filter((locale) => !fibBlankMismatch(locale));
+    await Promise.all(ready.map((locale) => enqueueSave(locale)));
+    if (ready.length === locales.length) return null;
+    const problem = 'quizTranslation.editor.fib.blankCount';
+    setError(problem);
+    return problem;
   }, [dirty, enqueueSave, fibBlankMismatch]);
 
   const hasUnsavedChanges = Object.values(dirty).some(Boolean);
@@ -421,6 +425,7 @@ export function useQuizTranslations(
     save,
     saveAll,
     hasUnsavedChanges,
+    editCount,
     staleIds,
     cap,
     error,

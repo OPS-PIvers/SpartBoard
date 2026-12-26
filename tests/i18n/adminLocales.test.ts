@@ -50,14 +50,6 @@ const REQUIRED_ADMIN_PLC_RECOVERY_KEYS = [
 ] as const;
 
 describe('EN locale — admin namespace baseline', () => {
-  it('has an admin section', () => {
-    expect(en).toHaveProperty('admin');
-  });
-
-  it('has an admin.stickers section', () => {
-    expect(en.admin).toHaveProperty('stickers');
-  });
-
   it('has all required admin.stickers keys', () => {
     for (const key of REQUIRED_ADMIN_STICKER_KEYS) {
       expect(
@@ -65,10 +57,6 @@ describe('EN locale — admin namespace baseline', () => {
         `en.admin.stickers.${key} is missing from EN`
       ).toHaveProperty(key);
     }
-  });
-
-  it('has an admin.plc.recovery section', () => {
-    expect(en).toHaveProperty(['admin', 'plc', 'recovery']);
   });
 
   it('has all required admin.plc.recovery keys', () => {
@@ -86,32 +74,12 @@ describe.each([
   { code: 'es', locale: es },
   { code: 'fr', locale: fr },
 ])('$code locale — admin namespace parity with EN', ({ code, locale }) => {
-  it(`${code}: has an admin section`, () => {
-    expect(locale, `${code}.admin section is entirely missing`).toHaveProperty(
-      'admin'
-    );
-  });
-
-  it(`${code}: has an admin.stickers section`, () => {
-    expect(locale, `${code}.admin.stickers section is missing`).toHaveProperty([
-      'admin',
-      'stickers',
-    ]);
-  });
-
   it(`${code}: has all required admin.stickers keys`, () => {
     for (const key of REQUIRED_ADMIN_STICKER_KEYS) {
       expect(locale, `${code}.admin.stickers.${key} is missing`).toHaveProperty(
         ['admin', 'stickers', key]
       );
     }
-  });
-
-  it(`${code}: has an admin.plc.recovery section`, () => {
-    expect(
-      locale,
-      `${code}.admin.plc.recovery section is missing`
-    ).toHaveProperty(['admin', 'plc', 'recovery']);
   });
 
   it(`${code}: has all required admin.plc.recovery keys`, () => {

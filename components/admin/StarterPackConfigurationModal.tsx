@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useId, useState, useEffect, useCallback } from 'react';
@@ -53,6 +54,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 interface StarterPackConfigurationModalProps {
   isOpen: boolean;
@@ -60,11 +62,6 @@ interface StarterPackConfigurationModalProps {
   permission?: FeaturePermission;
   onSave?: (updates: Partial<FeaturePermission>) => void;
 }
-
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
 
 const COLOR_MAP: Record<string, string> = {
   slate: '#64748b',
@@ -246,7 +243,7 @@ export const StarterPackConfigurationModal: React.FC<
     {}
   );
 
-  const showMessage = (type: 'success' | 'error', text: string) => {
+  const showMessage = (type: 'success' | 'error' | 'info', text: string) => {
     addToast(text, type);
   };
 
@@ -293,12 +290,13 @@ export const StarterPackConfigurationModal: React.FC<
       if (e.key !== 'Escape') return;
       if (isEscapeFromWidgetInput(e)) return;
       e.stopImmediatePropagation();
-      void handleBack();
+      if (view === 'list') onClose();
+      else void handleBack();
     };
     window.addEventListener('keydown', onEscape, { capture: true });
     return () =>
       window.removeEventListener('keydown', onEscape, { capture: true });
-  }, [handleBack, isOpen]);
+  }, [handleBack, isOpen, onClose, view]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -310,7 +308,7 @@ export const StarterPackConfigurationModal: React.FC<
     const publicRef = collection(
       db,
       'artifacts',
-      appId,
+      FIREBASE_APP_ID,
       'public',
       'data',
       'starterPacks'
@@ -436,7 +434,7 @@ export const StarterPackConfigurationModal: React.FC<
         const docRef = doc(
           db,
           'artifacts',
-          appId,
+          FIREBASE_APP_ID,
           'public',
           'data',
           'starterPacks',
@@ -448,7 +446,7 @@ export const StarterPackConfigurationModal: React.FC<
         const publicRef = collection(
           db,
           'artifacts',
-          appId,
+          FIREBASE_APP_ID,
           'public',
           'data',
           'starterPacks'
@@ -479,7 +477,15 @@ export const StarterPackConfigurationModal: React.FC<
     if (!confirmed) return;
     try {
       await deleteDoc(
-        doc(db, 'artifacts', appId, 'public', 'data', 'starterPacks', id)
+        doc(
+          db,
+          'artifacts',
+          FIREBASE_APP_ID,
+          'public',
+          'data',
+          'starterPacks',
+          id
+        )
       );
     } catch (err) {
       console.error('Error deleting pack:', err);
@@ -600,7 +606,10 @@ export const StarterPackConfigurationModal: React.FC<
                         unknown
                       >,
                     });
-                    showMessage('success', 'Dock defaults saved');
+                    showMessage(
+                      'info',
+                      'Not saved yet. Select Save on the Starter Packs row.'
+                    );
                   }}
                   className="flex items-center gap-2 px-4 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-colors shadow-xs"
                 >
@@ -628,10 +637,14 @@ export const StarterPackConfigurationModal: React.FC<
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center py-12 text-slate-500">
-              <Spinner size="ml" className="mr-2" />
-              Loading packs...
-            </div>
+            <PageSkeleton
+              layout="list"
+              toolbar={false}
+              padded={false}
+              plain
+              rows={3}
+              label="Loading packs..."
+            />
           ) : packs.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-slate-500 text-center gap-3">
               <Wand2 className="w-10 h-10 opacity-40" />

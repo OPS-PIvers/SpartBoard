@@ -230,8 +230,6 @@ export {
   isVerifiedBetaMember as __isVerifiedBetaMember,
 };
 
-export { vertexClientOptions, getGeminiModelConfig };
-
 export function specificFeatureIdFor(
   genType: string,
   source: unknown
@@ -1551,6 +1549,28 @@ function buildQuizResponseSchema(includeMultiAnswer = false): Schema {
   };
 }
 
+function parseAnswers(q: Record<string, unknown>, type: QuizGenType) {
+  const correctAnswer =
+    typeof q.correctAnswer === 'string' ? q.correctAnswer.trim() : '';
+  if (!correctAnswer) return null;
+  const incorrectAnswers = Array.isArray(q.incorrectAnswers)
+    ? q.incorrectAnswers.filter(
+        (a): a is string => typeof a === 'string' && a.trim().length > 0
+      )
+    : [];
+  if (type === 'MC' && incorrectAnswers.length < 3) return null;
+  if (type === 'MA' && !isValidOrderingList(correctAnswer, 2)) return null;
+  if (type === 'MA' && incorrectAnswers.some((a) => a.includes('|'))) {
+    return null;
+  }
+  if (type === 'MA' && incorrectAnswers.length < 2) return null;
+  const timeLimitRaw =
+    typeof q.timeLimit === 'number' ? Math.floor(q.timeLimit) : 30;
+  const timeLimit =
+    Number.isFinite(timeLimitRaw) && timeLimitRaw > 0 ? timeLimitRaw : 30;
+  return { correctAnswer, incorrectAnswers, timeLimit };
+}
+
 export function validateAndBucketVideoQuestions(
   raw: unknown,
   counts: Record<VideoQuestionType, number>,
@@ -1582,24 +1602,9 @@ export function validateAndBucketVideoQuestions(
     if (!Number.isFinite(timestamp) || timestamp < 0 || timestamp > maxTs) {
       continue;
     }
-    const correctAnswer =
-      typeof q.correctAnswer === 'string' ? q.correctAnswer.trim() : '';
-    if (!correctAnswer) continue;
-    const incorrectAnswers = Array.isArray(q.incorrectAnswers)
-      ? q.incorrectAnswers.filter(
-          (a): a is string => typeof a === 'string' && a.trim().length > 0
-        )
-      : [];
-    if (type === 'MC' && incorrectAnswers.length < 3) continue;
-    if (type === 'MA' && !isValidOrderingList(correctAnswer, 2)) continue;
-    if (type === 'MA' && incorrectAnswers.some((a) => a.includes('|'))) {
-      continue;
-    }
-    if (type === 'MA' && incorrectAnswers.length < 2) continue;
-    const timeLimitRaw =
-      typeof q.timeLimit === 'number' ? Math.floor(q.timeLimit) : 30;
-    const timeLimit =
-      Number.isFinite(timeLimitRaw) && timeLimitRaw > 0 ? timeLimitRaw : 30;
+    const answers = parseAnswers(q, type);
+    if (!answers) continue;
+    const { correctAnswer, incorrectAnswers, timeLimit } = answers;
     const acceptableVariants =
       type === 'FIB' && Array.isArray(q.acceptableVariants)
         ? q.acceptableVariants.filter(
@@ -1684,30 +1689,15 @@ export function validateAndBucketQuizQuestions(
     if (filled[type] >= (counts[type] ?? 0)) continue;
     const text = typeof q.text === 'string' ? q.text.trim() : '';
     if (!text) continue;
-    const correctAnswer =
-      typeof q.correctAnswer === 'string' ? q.correctAnswer.trim() : '';
-    if (!correctAnswer) continue;
-    const incorrectAnswers = Array.isArray(q.incorrectAnswers)
-      ? q.incorrectAnswers.filter(
-          (a): a is string => typeof a === 'string' && a.trim().length > 0
-        )
-      : [];
-    if (type === 'MC' && incorrectAnswers.length < 3) continue;
+    const answers = parseAnswers(q, type);
+    if (!answers) continue;
+    const { correctAnswer, incorrectAnswers, timeLimit } = answers;
     if (type === 'Matching' && !isValidMatchingList(correctAnswer, 3)) {
       continue;
     }
     if (type === 'Ordering' && !isValidOrderingList(correctAnswer, 3)) {
       continue;
     }
-    if (type === 'MA' && !isValidOrderingList(correctAnswer, 2)) continue;
-    if (type === 'MA' && incorrectAnswers.some((a) => a.includes('|'))) {
-      continue;
-    }
-    if (type === 'MA' && incorrectAnswers.length < 2) continue;
-    const timeLimitRaw =
-      typeof q.timeLimit === 'number' ? Math.floor(q.timeLimit) : 30;
-    const timeLimit =
-      Number.isFinite(timeLimitRaw) && timeLimitRaw > 0 ? timeLimitRaw : 30;
 
     accepted.push({
       text,
@@ -1730,6 +1720,38 @@ export function extractYouTubeVideoId(url: unknown): string | undefined {
   if (typeof url !== 'string' || url.length > MAX_YOUTUBE_URL_LENGTH)
     return undefined;
   return YOUTUBE_ID_RE.exec(url)?.[1];
+}
+
+function parseVideoQuestions(
+  text: string | undefined,
+  counts: Record<VideoQuestionType, number>,
+  durationSeconds: number | undefined
+): { title: string; questions: GeneratedVideoQuestion[] } {
+  if (!text) throw new Error('Empty response from AI');
+
+  const parsed = parseGeminiJson<{
+    title?: unknown;
+    questions?: unknown;
+  }>(text);
+
+  if (!parsed.title || typeof parsed.title !== 'string') {
+    throw new Error('Invalid response structure from AI (missing title).');
+  }
+
+  const validatedQuestions = validateAndBucketVideoQuestions(
+    parsed.questions,
+    counts,
+    durationSeconds
+  );
+
+  if (validatedQuestions.length === 0) {
+    throw new HttpsError(
+      'internal',
+      "AI couldn't make questions from this video. Try again or use a different video."
+    );
+  }
+
+  return { title: parsed.title, questions: validatedQuestions };
 }
 
 export const generateVideoActivity = onCall(
@@ -1857,34 +1879,8 @@ export const generateVideoActivity = onCall(
         responseSchema: buildVideoActivityResponseSchema(),
       });
 
-      const text = result.text;
-      if (!text) throw new Error('Empty response from AI');
-
-      const parsed = parseGeminiJson<{
-        title?: unknown;
-        questions?: unknown;
-      }>(text);
-
-      if (!parsed.title || typeof parsed.title !== 'string') {
-        throw new Error('Invalid response structure from AI (missing title).');
-      }
-
-      const validatedQuestions = validateAndBucketVideoQuestions(
-        parsed.questions,
-        counts,
-        cleanDuration
-      );
-
-      if (validatedQuestions.length === 0) {
-        throw new HttpsError(
-          'internal',
-          "AI couldn't make questions from this video. Try again or use a different video."
-        );
-      }
-
       return {
-        title: parsed.title,
-        questions: validatedQuestions,
+        ...parseVideoQuestions(result.text, counts, cleanDuration),
         _modelConfigUsedFallback: result.usedFallbackConfig,
       };
     } catch (error: unknown) {
@@ -1898,28 +1894,6 @@ export const generateVideoActivity = onCall(
   })
 );
 
-interface AudioTranscriptionRequestData {
-  url: string;
-  typeCounts?: Partial<Record<VideoQuestionType, number>>;
-  questionCount?: number;
-  durationSeconds?: number;
-}
-
-interface AudioTranscriptionPermConfig {
-  dailyLimit?: number;
-  dailyLimitEnabled?: boolean;
-  model?: string;
-}
-
-interface AudioTranscriptionPerm {
-  enabled: boolean;
-  accessLevel: 'admin' | 'beta' | 'public';
-  betaUsers?: string[];
-  minTier?: unknown;
-  buildings?: unknown;
-  config?: AudioTranscriptionPermConfig;
-}
-
 export const transcribeVideoWithGemini = onCall(
   {
     memory: '1GiB',
@@ -1928,7 +1902,7 @@ export const transcribeVideoWithGemini = onCall(
   },
   withDistrictCaller(async (request): Promise<GeneratedVideoActivity> => {
     await assertViewAsAllowed(request, { outward: true });
-    const data = request.data as AudioTranscriptionRequestData;
+    const data = request.data as VideoActivityRequestData;
     if (!request.auth) {
       throw new HttpsError(
         'unauthenticated',
@@ -1961,7 +1935,9 @@ export const transcribeVideoWithGemini = onCall(
       );
     }
 
-    const perm = permDoc.data() as AudioTranscriptionPerm;
+    const perm = permDoc.data() as GlobalPermission & {
+      config?: { model?: string };
+    };
 
     if (!perm.enabled) {
       throw new HttpsError(
@@ -2150,34 +2126,8 @@ export const transcribeVideoWithGemini = onCall(
         responseSchema: buildVideoActivityResponseSchema(),
       });
 
-      const text = result.text;
-      if (!text) throw new Error('Empty response from AI');
-
-      const parsed = parseGeminiJson<{
-        title?: unknown;
-        questions?: unknown;
-      }>(text);
-
-      if (!parsed.title || typeof parsed.title !== 'string') {
-        throw new Error('Invalid response structure from AI (missing title).');
-      }
-
-      const validatedQuestions = validateAndBucketVideoQuestions(
-        parsed.questions,
-        counts,
-        cleanDuration
-      );
-
-      if (validatedQuestions.length === 0) {
-        throw new HttpsError(
-          'internal',
-          "AI couldn't make questions from this video. Try again or use a different video."
-        );
-      }
-
       return {
-        title: parsed.title,
-        questions: validatedQuestions,
+        ...parseVideoQuestions(result.text, counts, cleanDuration),
       };
     } catch (error: unknown) {
       console.error(

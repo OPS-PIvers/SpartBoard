@@ -3,7 +3,6 @@ import { WritingRecorder } from '@/utils/writingRecorder';
 import { parseWritingLog, textAfter } from '@/utils/writingLog';
 import {
   draftMarkAt,
-  isKeptAfterPurge,
   joinWritingLog,
   purgedInserts,
   readWritingRecord,
@@ -179,9 +178,5 @@ describe('dictated passages (Speech to text)', () => {
     expect(ins.dictated).toEqual([{ at: 2, text: ' spoken words' }]);
     expect(ins.untyped.map((p) => p.text)).toEqual([' tool']);
     expect(ins.pastes.map((p) => p.text)).toEqual([' pasted']);
-  });
-
-  it('does not keep dictated text past the yearly purge', () => {
-    expect(isKeptAfterPurge('D5,,, spoken words')).toBe(false);
   });
 });

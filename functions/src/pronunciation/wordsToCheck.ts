@@ -13,11 +13,9 @@ import {
   type SpeakCheckSession,
   type SpeakWordsToCheckResult,
 } from './wordsToCheckPool';
+import { isRecord } from '../utils/guards';
 
 export * from './wordsToCheckPool';
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const timestamp = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;

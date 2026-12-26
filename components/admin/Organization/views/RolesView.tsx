@@ -77,7 +77,6 @@ export const RolesView: React.FC<Props> = ({
   const [creating, setCreating] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const cloneCounter = useRef(1);
   const createCounter = useRef(1);
 
   if (roles !== lastSyncedRoles) {
@@ -104,7 +103,10 @@ export const RolesView: React.FC<Props> = ({
   const cloneRole = (roleId: RoleId) => {
     const src = working.find((r) => r.id === roleId);
     if (!src) return;
-    const newId = `${src.id}_copy_${cloneCounter.current++}`;
+    let copyNumber = 1;
+    while (working.some((r) => r.id === `${src.id}_copy_${copyNumber}`))
+      copyNumber += 1;
+    const newId = `${src.id}_copy_${copyNumber}`;
     const clone: RoleRecord = {
       ...src,
       id: newId,

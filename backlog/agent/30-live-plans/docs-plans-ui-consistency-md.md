@@ -1,1 +1,1 @@
-| `docs/plans/UI_CONSISTENCY.md` | Quick fixes built; page frame started; guards next | AB-786 to AB-792, PT-611 |
+| `docs/plans/UI_CONSISTENCY.md` | Quick fixes and guards built; page frame started | AB-787 to AB-792, PT-611 |

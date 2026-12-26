@@ -191,4 +191,26 @@ describe('PersonalSpotifyAdaptiveLayout', () => {
     fireEvent.click(screen.getByRole('button', { name: /Reconnect/i }));
     expect(onReconnect).toHaveBeenCalledOnce();
   });
+
+  it.each(VARIANTS)(
+    'keeps the same %s player when the widget is selected and deselected',
+    (variant) => {
+      const layout = (isActive: boolean) => (
+        <PersonalSpotifyAdaptiveLayout
+          variant={variant}
+          isActive={isActive}
+          currentUri="spotify:track:t1"
+          onPlay={vi.fn()}
+          onReconnect={vi.fn()}
+          playbackProps={playbackProps}
+        />
+      );
+      const { rerender } = render(layout(true));
+      const player = screen.getByText(PLAYER_MARKER[variant]);
+      rerender(layout(false));
+      expect(screen.getByText(PLAYER_MARKER[variant])).toBe(player);
+      rerender(layout(true));
+      expect(screen.getByText(PLAYER_MARKER[variant])).toBe(player);
+    }
+  );
 });

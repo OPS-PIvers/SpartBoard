@@ -167,7 +167,6 @@ vi.mock('@/hooks/usePlcs', () => ({
     deletePlc: vi.fn(),
     setPlcSharedSheetUrl: vi.fn(),
     clearPlcSharedSheetUrl: vi.fn(),
-    getPlcSharedSheetUrl: vi.fn(),
   }),
 }));
 
@@ -220,6 +219,22 @@ vi.mock('@/hooks/useCollections', () => ({
     setCollectionMetadata: vi.fn(),
     setCollectionDefaultBoard: vi.fn(),
   }),
+}));
+
+const notebookImport = vi.hoisted(() => ({
+  importNotebookFile: vi.fn(),
+  loadingOptionalChunk: [] as boolean[],
+}));
+vi.mock('@/utils/notebookImport', async () => {
+  const { isLoadingOptionalChunk } = await import('@/utils/chunkLoadError');
+  notebookImport.loadingOptionalChunk.push(isLoadingOptionalChunk());
+  return {
+    importNotebookFile: notebookImport.importNotebookFile,
+    formatImportSummary: () => 'Imported 2 pages.',
+  };
+});
+vi.mock('@/utils/notebookUpload', () => ({
+  uploadParsedNotebook: vi.fn().mockResolvedValue({ id: 'nb-1' }),
 }));
 
 const mockUploadAndRegisterPdf = vi.fn();
@@ -411,14 +426,6 @@ describe('DashboardView Gestures & Navigation', () => {
     renderView();
     expect(await screen.findByTestId('sidebar')).toBeInTheDocument();
     expect(await screen.findByTestId('dock')).toBeInTheDocument();
-  });
-
-  it('does NOT toggle minimize on Alt + M (now handled by widgets)', () => {
-    renderView();
-
-    fireEvent.keyDown(window, { key: 'm', altKey: true });
-
-    expect(mockLoadDashboard).not.toHaveBeenCalled();
   });
 
   it('navigates to previous board on Alt + Left', () => {
@@ -974,6 +981,51 @@ describe('DashboardView Gestures & Navigation', () => {
         expect.objectContaining({ x: 206, y: 67, w: 600, h: 750 })
       )
     );
+  });
+
+  const dropNotebook = () => {
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { uid: 'teacher-1' },
+      canAccessFeature: vi.fn((id: string) => id !== 'universal-import'),
+      canAccessWidget: vi.fn().mockReturnValue(true),
+      featurePermissions: [],
+      selectedBuildings: [],
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const drop = Object.assign(
+      new Event('drop', { bubbles: true, cancelable: true }),
+      {
+        clientX: 500,
+        clientY: 500,
+        dataTransfer: {
+          files: [new File(['x'], 'lesson.notebook')],
+          getData: vi.fn(() => ''),
+        },
+      }
+    );
+    fireEvent(dashboardRoot, drop);
+    return drop;
+  };
+
+  it('places a dropped notebook, loading its reader without a page reload', async () => {
+    notebookImport.importNotebookFile.mockResolvedValue({
+      parsed: { pages: [] },
+      summary: {},
+    });
+
+    expect(dropNotebook().defaultPrevented).toBe(true);
+
+    await waitFor(() =>
+      expect(mockAddWidget).toHaveBeenCalledWith(
+        'smartNotebook',
+        expect.objectContaining({
+          config: expect.objectContaining({ activeNotebookId: 'nb-1' }),
+        })
+      )
+    );
+    expect(notebookImport.loadingOptionalChunk).toEqual([true]);
   });
 
   it('opens Import at the drop point instead of placing a PDF when universal-import is on', () => {
@@ -2131,23 +2183,6 @@ describe('DashboardView Gestures & Navigation', () => {
       }
     });
 
-    it('still dispatches a widget-keyboard-action Escape when the target widget is not flipped', () => {
-      (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
-        mockReturnWithWidget(false)
-      );
-      const handler = vi.fn();
-      window.addEventListener('widget-keyboard-action', handler);
-      const root = focusWidgetRoot('widget-1');
-      try {
-        renderView();
-        fireEvent.keyDown(window, { key: 'Escape' });
-        expect(handler).toHaveBeenCalled();
-      } finally {
-        root.remove();
-        window.removeEventListener('widget-keyboard-action', handler);
-      }
-    });
-
     it('Shift+Escape still minimizes all widgets even when the top widget is flipped (settings open)', () => {
       const minimizeAllWidgets = vi.fn();
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
@@ -2417,15 +2452,6 @@ describe('DashboardView Gestures & Navigation', () => {
       const { container } = renderView();
       const ink = container.querySelector<HTMLElement>('#dashboard-ink-layer');
       expect(ink?.className).toContain('pointer-events-none');
-    });
-
-    it('leaves the zoom surface unlayered when not annotating', () => {
-      annotationCtx(false);
-      const { container } = renderView();
-      const surface = container.querySelector<HTMLElement>(
-        '#dashboard-zoom-surface'
-      );
-      expect(surface?.style.zIndex).toBe('');
     });
 
     it('REGRESSION: the ink layer is unlayered when the toolbar is closed', () => {

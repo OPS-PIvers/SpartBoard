@@ -323,3 +323,43 @@ describe('assignPins', () => {
     expect(out[0].pin).toBe('03');
   });
 });
+
+describe('two students with the same name', () => {
+  it('leaves the first student linked when the newcomer is listed first', () => {
+    const out = reconcileClassLinkStudents(
+      [
+        local('Sam', 'Lee', {
+          pin: '482913',
+          classLinkSourcedId: 's1',
+          email: 's1@x.org',
+        }),
+      ],
+      [
+        upstream('s2', 'Sam', 'Lee', 's2@x.org'),
+        upstream('s1', 'Sam', 'Lee', 's1@x.org'),
+      ]
+    );
+
+    expect(out.students).toHaveLength(2);
+    expect(out.students[0]).toMatchObject({
+      id: 'local-Sam',
+      pin: '482913',
+      classLinkSourcedId: 's1',
+      email: 's1@x.org',
+    });
+    expect(out.students[1]).toMatchObject({
+      classLinkSourcedId: 's2',
+      email: 's2@x.org',
+    });
+  });
+
+  it('still relinks a student whose ClassLink id changed', () => {
+    const out = reconcileClassLinkStudents(
+      [local('Sam', 'Lee', { pin: '482913', classLinkSourcedId: 'old' })],
+      [upstream('new', 'Sam', 'Lee')]
+    );
+    expect(out.students).toMatchObject([
+      { id: 'local-Sam', pin: '482913', classLinkSourcedId: 'new' },
+    ]);
+  });
+});

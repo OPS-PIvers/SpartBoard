@@ -126,7 +126,6 @@ function openEditor(set: GuidedLearningSet) {
   const { result } = renderHook(() => {
     const state = useGuidedLearningEditorState({
       existingSet: set,
-      existingMeta: null,
     });
     const persistence = useSetDraftPersistence({
       isOpen: true,

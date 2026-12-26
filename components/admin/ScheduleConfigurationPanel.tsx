@@ -13,7 +13,6 @@ import {
   BuildingScheduleDefaults,
   ScheduleItem,
   DailySchedule,
-  TextSizePreset,
 } from '@/types';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
@@ -55,17 +54,12 @@ import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
+import { TEXT_SIZE_PRESET_OPTIONS } from '@/components/admin/textSizePresetOptions';
+import { sortByTime } from '@/components/widgets/Schedule/sortByTime';
 interface ScheduleConfigurationPanelProps {
   config: ScheduleGlobalConfig;
   onChange: (newConfig: ScheduleGlobalConfig) => void;
 }
-
-const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-  { value: 'x-large', label: 'Extra Large' },
-];
 
 const DAYS = [
   { id: 0, label: 'Su', fullName: 'Sunday' },
@@ -76,20 +70,6 @@ const DAYS = [
   { id: 5, label: 'F', fullName: 'Friday' },
   { id: 6, label: 'Sa', fullName: 'Saturday' },
 ];
-
-const parseTimeForSort = (t: string | undefined): number => {
-  if (!t || !t.includes(':')) return Infinity;
-  const [h, m] = t.split(':').map(Number);
-  if (isNaN(h) || isNaN(m)) return Infinity;
-  return h * 60 + m;
-};
-
-const sortByTime = (items: ScheduleItem[]): ScheduleItem[] =>
-  [...items].sort(
-    (a, b) =>
-      parseTimeForSort(a.startTime ?? a.time) -
-      parseTimeForSort(b.startTime ?? b.time)
-  );
 
 interface SortableItemProps {
   item: ScheduleItem;

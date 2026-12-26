@@ -12,10 +12,8 @@ import {
   GuidedLearningNarration,
   GuidedLearningRegion,
   GuidedLearningStep,
-  GuidedLearningSetMetadata,
   GuidedLearningVideoTrim,
   GuidedLearningWatchPace,
-  LibraryFolder,
   TourWidgetLayout,
   WidgetType,
 } from '@/types';
@@ -94,10 +92,6 @@ export interface GuidedLearningCanvasMeasurements {
 
 interface UseGuidedLearningEditorStateProps {
   existingSet: GuidedLearningSet | null;
-  existingMeta: GuidedLearningSetMetadata | null;
-  folders?: LibraryFolder[];
-  folderId?: string | null;
-  onFolderChange?: (folderId: string | null) => void;
   setWideTimeline?: boolean;
   onUploadIssues?: (issues: SlideUploadIssue[]) => void;
 }
@@ -184,9 +178,6 @@ export interface GuidedLearningEditorController extends EditorHistoryApi {
     stepId: string,
     next: GuidedLearningNarration | undefined
   ) => void;
-  folders?: LibraryFolder[];
-  folderId?: string | null;
-  onFolderChange?: (folderId: string | null) => void;
   selectedStep: GuidedLearningStep | null;
   canvasMeasurementsRef: React.MutableRefObject<GuidedLearningCanvasMeasurements | null>;
   canvasMeasuredTick: number;
@@ -204,9 +195,6 @@ const startsOnV2Radii = (set: GuidedLearningSet | null) =>
 
 export function useGuidedLearningEditorState({
   existingSet,
-  folders,
-  folderId,
-  onFolderChange,
   setWideTimeline = false,
   onUploadIssues,
 }: UseGuidedLearningEditorStateProps): GuidedLearningEditorController {
@@ -1264,9 +1252,6 @@ export function useGuidedLearningEditorState({
     clipboardStepCount,
     uploadNarrationTake,
     setStepNarration,
-    folders,
-    folderId,
-    onFolderChange,
     selectedStep,
     canvasMeasurementsRef,
     canvasMeasuredTick,

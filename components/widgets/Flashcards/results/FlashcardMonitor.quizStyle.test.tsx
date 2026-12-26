@@ -209,16 +209,6 @@ describe('FlashcardMonitor quiz style', () => {
     expect(unlock).toHaveBeenCalled();
   });
 
-  it('drops Publish scores from the footer', () => {
-    show();
-    expect(
-      screen.queryByRole('button', { name: /Publish scores/ })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Close all/ })
-    ).toBeInTheDocument();
-  });
-
   it('lists cards in order and opens what students answered', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: /Card results/ }));

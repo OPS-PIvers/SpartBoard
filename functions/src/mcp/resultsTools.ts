@@ -129,12 +129,14 @@ export async function quizSessionSummary(
     { parseChooseSections },
     { sessionClassPredicate },
     gradeDocs,
+    { unshownQuizQuestionIds },
   ] = await Promise.all([
     import('../quizSessionContent'),
     import('../recomputePlcAssessments'),
     import('../quizSectionsChosen'),
     import('../sessionClassFilter'),
     import('../quizGradeDocs'),
+    import('../plcAssessmentMath'),
   ]);
   const sessionData: Data = sessionDoc.data() ?? {};
   const s = await withQuizSessionContent(sessionDoc.ref, sessionData);
@@ -201,6 +203,7 @@ export async function quizSessionSummary(
           s.paperWrittenQuestionIds
         ),
         extraPickScoring: s.extraPickScoring === true,
+        unshownQuestionIds: unshownQuizQuestionIds(s),
       }
     )),
   };
@@ -484,11 +487,16 @@ export function registerResultsTools(
             .collection('quiz_sessions')
             .where('teacherUid', '==', ctx.uid)
             .where('quizId', '==', quiz_id)
-            .limit(50)
+            .select('endedAt', 'startedAt', 'createdAt')
             .get();
-          sessions = snap.docs
+          const newest = snap.docs
             .sort((a, b) => sessionTime(b) - sessionTime(a))
-            .slice(0, MAX_SESSIONS);
+            .slice(0, MAX_SESSIONS)
+            .map((d) => d.ref);
+          sessions =
+            newest.length > 0
+              ? (await ctx.db.getAll(...newest)).filter((d) => d.exists)
+              : [];
         }
         const keyCache = new Map<string, unknown[]>();
         const assignments = [];

@@ -7,7 +7,6 @@ import {
   keepSpeakConfirmation,
   noteServedG2pVersion,
   resetServedG2pVersion,
-  setSpeakGroup,
   setSpeakStrict,
 } from './speakEditorState';
 import { SPEAK_DIALECTS, SPEAK_LANGUAGES } from '@/config/pronunciationGroups';
@@ -48,8 +47,7 @@ describe('speakEditorState', () => {
     expect(applySpeakPreset(base, 'es', 'advanced').strict).toBe(true);
   });
 
-  it('moves to custom on a group change or a Strict the preset lacks', () => {
-    expect(setSpeakGroup(base, 'es-tap', 'require').preset).toBe('custom');
+  it('moves to custom on a Strict the preset lacks', () => {
     expect(setSpeakStrict(base, true).preset).toBe('custom');
     expect(setSpeakStrict(base, false).preset).toBe('beginner');
     const advanced = applySpeakPreset(base, 'es', 'advanced');

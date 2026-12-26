@@ -5,6 +5,7 @@ import {
 import { matchQuestionOpening } from '@/utils/questionNumbering';
 import { MAX_SECTION_AWARD } from '@/utils/quizSectionScoring';
 import { isHeading, type KeySource } from '../answerKey';
+import { matchItemOrder, numberedItems } from '../itemOrder';
 import { readKeyItems } from '../keyForms';
 import { mergeAnswerKey } from '../mergeKey';
 import { linkParts } from './apply';
@@ -372,12 +373,22 @@ function orderFrom(q: ExtractedQuestion, text: string): string | null {
       .map((e) => e.item)
       .join('|');
   }
-  const words = ` ${comparable(text)} `;
-  const found = items.map((item) => ({
-    item,
-    at: words.indexOf(` ${comparable(item)} `),
-  }));
-  return found.length > 0 && found.every((f) => f.at !== -1)
+  if (items.some((item) => !comparable(item))) return null;
+  const numbered = numberedItems(tidy(text));
+  const ordered = numbered && matchItemOrder(items, numbered);
+  if (ordered) return ordered.join('|');
+  let words = ` ${comparable(text)} `;
+  const found: { item: string; at: number }[] = [];
+  const longestFirst = items
+    .map((item) => ({ item, want: ` ${comparable(item)} ` }))
+    .sort((a, b) => b.want.length - a.want.length);
+  for (const { item, want } of longestFirst) {
+    const at = words.indexOf(want);
+    if (at === -1) return null;
+    found.push({ item, at });
+    words = words.replace(want, ` ${'_'.repeat(want.length - 2)} `);
+  }
+  return found.length > 0
     ? found
         .sort((a, b) => a.at - b.at)
         .map((f) => f.item)

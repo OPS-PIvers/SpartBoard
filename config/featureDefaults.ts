@@ -80,6 +80,7 @@ import {
   Columns3,
   BookOpenText,
   FileInput,
+  LayoutTemplate,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -2104,6 +2105,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'A word typed between asterisks turns italic right away in question and writing prompts.',
     previewWidgets: ['quiz', 'video-activity', 'writing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'starter-board': {
+    label: 'Starter board',
+    icon: LayoutTemplate,
+    description:
+      "A new teacher's first sign-in offers the board templates for their building and grade.",
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

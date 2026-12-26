@@ -7,8 +7,7 @@ export const EditPencil: React.FC<{
   label: string;
   onEdit: (button: HTMLElement) => void;
   anchor: TourAnchorAttrs;
-  className?: string;
-}> = ({ label, onEdit, anchor, className = '' }) => (
+}> = ({ label, onEdit, anchor }) => (
   <IconButton
     {...anchor}
     icon={<Pencil aria-hidden="true" className="h-3 w-3" />}
@@ -20,6 +19,6 @@ export const EditPencil: React.FC<{
       e.stopPropagation();
       onEdit(e.currentTarget);
     }}
-    className={`z-20 bg-white shadow-md ${className}`}
+    className="z-20 bg-white shadow-md "
   />
 );

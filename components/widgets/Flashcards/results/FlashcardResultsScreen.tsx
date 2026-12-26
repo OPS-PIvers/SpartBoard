@@ -65,6 +65,7 @@ import {
   StudentResultsBulkBar,
   type StudentResultsBulkBarAnchors,
 } from '@/components/widgets/QuizWidget/components/results/StudentResultsBulkBar';
+import { SelectionSwapRow } from '@/components/widgets/QuizWidget/components/results/SelectionSwapRow';
 import type { ShowResultsDialogAnchors } from '@/components/widgets/QuizWidget/components/results/ShowResultsDialog';
 import {
   StudentResultsSelectionContext,
@@ -75,6 +76,14 @@ import {
 import { cardLabel } from './flashcardRoster';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Spinner } from '@/components/common/Spinner';
+import { NAME_COLLATOR } from '@/utils/collators';
+import {
+  monitorFooterButtonStyle,
+  monitorFooterIcon,
+} from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { SMALL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { CONTROL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 type Screen = 'home' | 'cards' | 'students' | 'speaking';
 type StudentSort = 'score' | 'lastName';
@@ -134,33 +143,9 @@ const BULK_ANCHORS: StudentResultsBulkBarAnchors = {
   clear: tourTypeAttr('flashcards.results-bulk-clear', 'flashcards'),
   dialog: SHOW_DIALOG_ANCHORS,
 };
-const collator = new Intl.Collator(undefined, {
-  sensitivity: 'base',
-  numeric: true,
-});
 const headerIcon = { width: 'min(16px, 5cqmin)', height: 'min(16px, 5cqmin)' };
-const footerIcon = {
-  width: 'min(14px, 4.5cqmin)',
-  height: 'min(14px, 4.5cqmin)',
-};
-const checkboxStyle = {
-  width: 'min(14px, 4.5cqmin)',
-  height: 'min(14px, 4.5cqmin)',
-} as const;
-const smallText = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-} as const;
-const smallIcon = {
-  width: 'min(12px, 3.8cqmin)',
-  height: 'min(12px, 3.8cqmin)',
-} as const;
 const footerButtonClass =
   'inline-flex items-center bg-white border border-brand-gray-lighter hover:border-brand-blue-light text-brand-blue-primary font-sans font-semibold rounded-md transition-colors disabled:opacity-60';
-const footerButtonStyle = {
-  gap: 'min(6px, 1.5cqmin)',
-  padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-};
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const FlashcardResultsScreen: React.FC<FlashcardResultsScreenProps> = (
@@ -272,7 +257,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
   const maskedNames = useMemo(() => {
     const ordered = results
       .map((r) => r.studentUid)
-      .sort((a, b) => collator.compare(nameFor(a), nameFor(b)));
+      .sort((a, b) => NAME_COLLATOR.compare(nameFor(a), nameFor(b)));
     return new Map(ordered.map((uid, i) => [uid, `Student ${i + 1}`]));
   }, [nameFor, results]);
   const shownName = (uid: string): string =>
@@ -282,7 +267,10 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
     const key = (uid: string): string =>
       hideNames ? (maskedNames.get(uid) ?? '') : sortNameFor(uid);
     return rows.slice().sort((a, b) => {
-      const byName = collator.compare(key(a.studentUid), key(b.studentUid));
+      const byName = NAME_COLLATOR.compare(
+        key(a.studentUid),
+        key(b.studentUid)
+      );
       const scoreA = a.percent ?? -1;
       const scoreB = b.percent ?? -1;
       return sort === 'lastName'
@@ -297,7 +285,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
         ...new Set(
           responses.flatMap((r) => (r.classPeriod ? [r.classPeriod] : []))
         ),
-      ].sort((a, b) => collator.compare(a, b)),
+      ].sort((a, b) => NAME_COLLATOR.compare(a, b)),
     [responses]
   );
 
@@ -374,11 +362,15 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
             ? selection?.clearSelection()
             : selection?.addToSelection(allKeys)
         }
-        anchor={tourTypeAttr(
-          'flashcards.results-students-select-all',
-          'flashcards'
-        )}
-        style={checkboxStyle}
+        anchor={
+          withLabel && anySelected
+            ? undefined
+            : tourTypeAttr(
+                'flashcards.results-students-select-all',
+                'flashcards'
+              )
+        }
+        style={CONTROL_ICON}
       />
       {withLabel && 'Select all'}
     </label>
@@ -428,7 +420,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                   'flashcards',
                   `row-${rowIndex + 1}`
                 )}
-                style={checkboxStyle}
+                style={CONTROL_ICON}
               />
             )}
             <button
@@ -449,7 +441,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
               <ChevronRight
                 aria-hidden
                 className={`shrink-0 text-brand-gray-primary transition-transform ${open ? 'rotate-90' : ''}`}
-                style={smallIcon}
+                style={SMALL_ICON}
               />
               <span
                 className="font-sans font-medium text-brand-gray-dark truncate"
@@ -559,7 +551,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
             {drilldown.lines.length === 0 ? (
               <p
                 className="font-sans text-brand-gray-primary"
-                style={smallText}
+                style={SMALL_TEXT}
               >
                 No answers yet.
               </p>
@@ -586,12 +578,12 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                 )}
                 className="inline-flex items-center rounded-md border border-brand-gray-lighter bg-white font-sans font-semibold text-brand-blue-primary hover:border-brand-blue-light transition-colors"
                 style={{
-                  ...smallText,
+                  ...SMALL_TEXT,
                   gap: 'min(4px, 1cqmin)',
                   padding: 'min(4px, 1cqmin) min(10px, 2.5cqmin)',
                 }}
               >
-                <Printer aria-hidden style={smallIcon} />
+                <Printer aria-hidden style={SMALL_ICON} />
                 Print report
               </button>
             </div>
@@ -777,20 +769,23 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
               className="flex flex-col"
               style={{ gap: 'min(6px, 1.5cqmin)' }}
             >
-              {selection && resultsActions && anySelected ? (
-                <StudentResultsBulkBar
-                  responses={responses}
-                  selection={selection}
-                  actions={resultsActions}
-                  classVisibility={classVisibility}
-                  resolveName={(r) => shownName(r.studentUid)}
-                  addToast={addToast}
-                  onPrint={(keys) => setPrintSelection(keys)}
-                  anchors={BULK_ANCHORS}
-                  variant="inline"
-                  leading={selectAllBox(false)}
-                />
-              ) : (
+              <SelectionSwapRow
+                bar={
+                  selection && resultsActions && anySelected ? (
+                    <StudentResultsBulkBar
+                      responses={responses}
+                      selection={selection}
+                      actions={resultsActions}
+                      classVisibility={classVisibility}
+                      resolveName={(r) => shownName(r.studentUid)}
+                      addToast={addToast}
+                      onPrint={(keys) => setPrintSelection(keys)}
+                      anchors={BULK_ANCHORS}
+                      leading={selectAllBox(false)}
+                    />
+                  ) : null
+                }
+              >
                 <div
                   className="flex flex-wrap items-center"
                   style={{
@@ -818,7 +813,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                     />
                   </div>
                 </div>
-              )}
+              </SelectionSwapRow>
               {studentRows.map((row, i) => renderStudent(row.studentUid, i))}
             </div>
           )}
@@ -861,9 +856,9 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                 style={{ padding: 'min(8px, 2cqmin)' }}
               >
                 {exporting ? (
-                  <Spinner size="ml" style={footerIcon} />
+                  <Spinner size="ml" style={monitorFooterIcon} />
                 ) : (
-                  <RefreshCw aria-hidden style={footerIcon} />
+                  <RefreshCw aria-hidden style={monitorFooterIcon} />
                 )}
               </button>
             )}
@@ -874,9 +869,9 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                 rel="noopener noreferrer"
                 {...tourTypeAttr('flashcards.results-open-sheet', 'flashcards')}
                 className={footerButtonClass}
-                style={footerButtonStyle}
+                style={monitorFooterButtonStyle}
               >
-                <ExternalLink aria-hidden style={footerIcon} />
+                <ExternalLink aria-hidden style={monitorFooterIcon} />
                 Open Sheet
               </a>
             ) : (
@@ -887,12 +882,12 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                 title={outward.lockedTitle}
                 {...tourTypeAttr('flashcards.results-export', 'flashcards')}
                 className={footerButtonClass}
-                style={footerButtonStyle}
+                style={monitorFooterButtonStyle}
               >
                 {exporting ? (
-                  <Spinner size="ml" style={footerIcon} />
+                  <Spinner size="ml" style={monitorFooterIcon} />
                 ) : (
-                  <FileSpreadsheet aria-hidden style={footerIcon} />
+                  <FileSpreadsheet aria-hidden style={monitorFooterIcon} />
                 )}
                 Export to Sheets
               </button>

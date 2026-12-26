@@ -16,13 +16,12 @@ vi.mock('firebase/firestore', () => ({
 
 import {
   buildClassroomAttachmentLink,
-  persistClassroomAttachmentLink,
   persistClassroomAttachmentLinks,
   type AssignToClassroomResult,
 } from '@/utils/assignToClassroom';
 
 const fakeDb = {} as unknown as Parameters<
-  typeof persistClassroomAttachmentLink
+  typeof persistClassroomAttachmentLinks
 >[0];
 
 beforeEach(() => {
@@ -79,7 +78,7 @@ describe('buildClassroomAttachmentLink', () => {
   });
 });
 
-describe('persistClassroomAttachmentLink', () => {
+describe('persistClassroomAttachmentLinks (one course)', () => {
   const link = {
     attachmentId: 'ATT1',
     courseId: 'C1',
@@ -89,13 +88,9 @@ describe('persistClassroomAttachmentLink', () => {
   };
 
   it('writes the quiz session doc FIRST, then the assignment archive', async () => {
-    await persistClassroomAttachmentLink(
-      fakeDb,
-      'quiz',
-      'S1',
-      'teacher-1',
-      link
-    );
+    await persistClassroomAttachmentLinks(fakeDb, 'quiz', 'S1', 'teacher-1', [
+      link,
+    ]);
     expect(updateCalls.map((c) => c.path)).toEqual([
       'quiz_sessions/S1',
       'users/teacher-1/quiz_assignments/S1',
@@ -111,13 +106,9 @@ describe('persistClassroomAttachmentLink', () => {
   });
 
   it('targets the video-activity collections for kind=va', async () => {
-    await persistClassroomAttachmentLink(
-      fakeDb,
-      'va',
-      'VA1',
-      'teacher-1',
-      link
-    );
+    await persistClassroomAttachmentLinks(fakeDb, 'va', 'VA1', 'teacher-1', [
+      link,
+    ]);
     expect(updateCalls.map((c) => c.path)).toEqual([
       'video_activity_sessions/VA1',
       'users/teacher-1/video_activity_assignments/VA1',

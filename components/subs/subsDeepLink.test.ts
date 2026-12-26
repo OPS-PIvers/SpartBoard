@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseSubsDeepLink, subsDeepLinkPath } from './subsDeepLink';
+import { parseSubsDeepLink } from './subsDeepLink';
 
 describe('parseSubsDeepLink', () => {
   it('reads a share link', () => {
@@ -48,26 +48,4 @@ describe('parseSubsDeepLink', () => {
       expect(parseSubsDeepLink(path)).toBeNull();
     }
   );
-});
-
-describe('subsDeepLinkPath', () => {
-  it('builds a share link and a board link', () => {
-    expect(subsDeepLinkPath('share-1')).toBe('/subs/s/share-1');
-    expect(subsDeepLinkPath('share-1', 'board-9')).toBe(
-      '/subs/s/share-1/board-9'
-    );
-  });
-
-  it('round-trips an id needing escaping', () => {
-    const path = subsDeepLinkPath('share one', 'board two');
-    expect(path).toBe('/subs/s/share%20one/board%20two');
-    expect(parseSubsDeepLink(path)).toEqual({
-      shareId: 'share one',
-      boardId: 'board two',
-    });
-  });
-
-  it('does not round-trip an id containing a slash', () => {
-    expect(parseSubsDeepLink(subsDeepLinkPath('a/b'))).toBeNull();
-  });
 });

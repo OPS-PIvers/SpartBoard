@@ -1,9 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { FolderInput, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { LibraryFolder } from '@/types';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAliasAttr, tourAttr } from '@/config/tourAnchors';
 import { FolderPickerPopover } from './FolderPickerPopover';
+import { LibraryBulkSlotContext } from './LibraryBulkSlotContext';
 
 export interface BulkAction {
   id: string;
@@ -31,6 +33,12 @@ export interface BulkActionBarProps {
   };
 }
 
+const sharedAnchor = (
+  shared: ReturnType<typeof tourAttr>,
+  own: TourAnchorAttrs | undefined
+): TourAnchorAttrs =>
+  own ? { ...own, ...tourAliasAttr(shared['data-tour'], 'shared') } : shared;
+
 export const BulkActionBar: React.FC<BulkActionBarProps> = ({
   count,
   onClear,
@@ -43,10 +51,13 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
 }) => {
   const [showFolderPicker, setShowFolderPicker] = useState(false);
   const moveButtonRef = useRef<HTMLButtonElement>(null);
+  const slot = useContext(LibraryBulkSlotContext);
 
   if (count === 0) return null;
 
-  return (
+  const collapsible = slot ? '@max-[660px]:hidden' : undefined;
+
+  const bar = (
     <div
       {...anchors?.bar}
       role="region"
@@ -55,7 +66,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
       style={{
         gap: 'min(8px, 2cqmin)',
         paddingInline: 'min(12px, 3cqmin)',
-        paddingBlock: 'min(8px, 2cqmin)',
+        paddingBlock: slot ? 'min(6px, 1.5cqmin)' : 'min(8px, 2cqmin)',
+        ...(slot ? {} : { marginBottom: 'min(12px, 3cqmin)' }),
       }}
     >
       <span
@@ -83,6 +95,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                 if (!disabled) void action.onClick();
               }}
               disabled={disabled}
+              aria-label={action.label}
+              title={action.label}
               {...(action.anchor ?? tourAttr('library-shell.bulk-action'))}
               className={`inline-flex items-center rounded-lg bg-white font-bold uppercase tracking-wider shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 action.destructive
@@ -105,7 +119,9 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                   }}
                 />
               )}
-              {action.label}
+              <span className={Icon ? collapsible : undefined}>
+                {action.label}
+              </span>
             </button>
           );
         })}
@@ -114,7 +130,10 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
         {folders && onMove && (
           <div className="relative">
             <button
-              {...anchors?.move}
+              {...sharedAnchor(
+                tourAttr('library-shell.bulk-move'),
+                anchors?.move
+              )}
               ref={moveButtonRef}
               type="button"
               onClick={() => setShowFolderPicker((v) => !v)}
@@ -128,7 +147,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                   'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
               aria-haspopup="dialog"
-              {...tourAttr('library-shell.bulk-move')}
+              aria-label="Move"
+              title="Move"
               aria-expanded={showFolderPicker}
             >
               <FolderInput
@@ -137,7 +157,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                   height: 'min(14px, 3.5cqmin)',
                 }}
               />
-              Move
+              <span className={collapsible}>Move</span>
             </button>
             {showFolderPicker && (
               <FolderPickerPopover
@@ -157,13 +177,17 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
         {/* Legacy onDelete API. */}
         {onDelete && (
           <button
-            {...anchors?.delete}
+            {...sharedAnchor(
+              tourAttr('library-shell.bulk-delete'),
+              anchors?.delete
+            )}
             type="button"
             onClick={async () => {
               if (!busy) await onDelete();
             }}
             disabled={busy}
-            {...tourAttr('library-shell.bulk-delete')}
+            aria-label="Delete"
+            title="Delete"
             className="inline-flex items-center rounded-lg bg-white font-bold uppercase tracking-wider text-brand-red-dark shadow-xs transition-colors hover:bg-brand-red-lighter/30 disabled:cursor-not-allowed disabled:opacity-50"
             style={{
               gap: 'min(6px, 1.5cqmin)',
@@ -179,12 +203,15 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                 height: 'min(14px, 3.5cqmin)',
               }}
             />
-            Delete
+            <span className={collapsible}>Delete</span>
           </button>
         )}
 
         <button
-          {...anchors?.clear}
+          {...sharedAnchor(
+            tourAttr('library-shell.bulk-clear'),
+            anchors?.clear
+          )}
           type="button"
           onClick={onClear}
           disabled={busy}
@@ -196,7 +223,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
           aria-label="Clear selection"
-          {...tourAttr('library-shell.bulk-clear')}
+          title="Clear selection"
         >
           <X
             style={{
@@ -204,9 +231,11 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               height: 'min(14px, 3.5cqmin)',
             }}
           />
-          Clear
+          <span className={collapsible}>Clear</span>
         </button>
       </div>
     </div>
   );
+
+  return slot ? createPortal(bar, slot) : bar;
 };
