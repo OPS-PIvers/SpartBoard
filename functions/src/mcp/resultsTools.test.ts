@@ -22,7 +22,7 @@ function fakeDb(sessions: Map<string, Data>) {
     data: () => sessions.get(id),
     get: (k: string) => sessions.get(id)?.[k],
     ref: {
-      get: () => Promise.resolve(snap(id)),
+      id,
       collection: () => ({
         where: () => ({ get: () => Promise.resolve({ docs: [] }) }),
       }),
@@ -39,6 +39,8 @@ function fakeDb(sessions: Map<string, Data>) {
       }),
   });
   return {
+    getAll: (...refs: { id: string }[]) =>
+      Promise.resolve(refs.map((r) => snap(r.id))),
     collection: () => query(Infinity),
     doc: () => ({ get: () => Promise.resolve({ data: () => undefined }) }),
   };

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'util';
 import { isLiveAdmin } from '../authz';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -648,7 +649,10 @@ export async function saveSet(
   for (const key of EDITABLE)
     if (loaded.set[key] !== undefined) previous[key] = loaded.set[key];
   for (const key of RESTORABLE_SLIDE_FIELDS)
-    if (saved[key] !== loaded.set[key]) previous[key] = loaded.set[key] ?? null;
+    if (saved[key] !== loaded.set[key]) {
+      previous[key] = loaded.set[key] ?? null;
+      previous.savedImageUrls = saved.imageUrls;
+    }
   const batch = ctx.db.batch();
   const revisionId = snapshotRevision(ctx, batch, {
     itemType: 'guided_learning',
@@ -883,9 +887,12 @@ export async function restoreGuidedLearningRevision(
   const loaded = await loadSet(ctx, source, String(rev.get('itemId')));
   const steps = (data.steps as Step[] | undefined) ?? loaded.set.steps;
   const next: GlSet = { ...loaded.set, steps };
+  const slidesChangedSince =
+    'savedImageUrls' in data &&
+    !isDeepStrictEqual(data.savedImageUrls, loaded.set.imageUrls);
   for (const key of RESTORABLE_SLIDE_FIELDS)
     if (key in data) next[key] = (data[key] ?? undefined) as never;
-  if (!revisionStepsFitSlides(next, steps)) {
+  if (slidesChangedSince || !revisionStepsFitSlides(next, steps)) {
     throw new ToolError(
       "The set's slides changed since that version, so it can't be restored here. Restore it in SpartBoard."
     );

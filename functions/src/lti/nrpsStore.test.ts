@@ -136,7 +136,7 @@ function applySentinels({ path, data }: Write) {
     const { elements = [] } = value as unknown as { elements?: unknown[] };
     const current = Array.isArray(stored?.[key]) ? (stored[key] as []) : [];
     const next: unknown[] =
-      value.constructor.name === 'ArrayRemoveTransform'
+      elements.length > 0 && value.isEqual(FieldValue.arrayRemove(...elements))
         ? current.filter((v) => !elements.includes(v))
         : [...new Set<unknown>([...current, ...elements])];
     data[key] = next;

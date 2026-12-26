@@ -69,44 +69,61 @@ function fakeDb() {
   return { docs, db };
 }
 
-describe('restoring a Guided Learning version', () => {
-  it('removes added text and puts a swapped slide back', async () => {
-    const { docs, db } = fakeDb();
-    const ctx = {
-      db,
-      uid: 'u1',
-      email: 'a@x.org',
-      grantId: 'g',
-    } as unknown as ToolContext;
-    const set = docs.get(PATH) as never;
-    const loaded = {
-      set,
-      source: 'building' as const,
-      driveFileId: null,
-      updateTime: {},
-    } as unknown as Parameters<typeof saveSet>[1];
-    await saveSet(
-      ctx,
-      loaded,
-      {
-        ...(set as Data),
-        description: 'Added',
-        welcomeMessage: 'Hello',
-        welcomeEnabled: true,
-        imageUrls: ['https://x/after.png'],
-      } as never,
-      'update'
-    );
-    const [, data] = [...docs.entries()].find(([k]) =>
-      k.includes('/claude_revisions/')
-    ) as [string, Data];
-    await restoreGuidedLearningRevision(ctx, {
+async function editThenRestore(teacherChange?: (set: Data) => void) {
+  const { docs, db } = fakeDb();
+  const ctx = {
+    db,
+    uid: 'u1',
+    email: 'a@x.org',
+    grantId: 'g',
+  } as unknown as ToolContext;
+  const set = docs.get(PATH) as never;
+  const loaded = {
+    set,
+    source: 'building' as const,
+    driveFileId: null,
+    updateTime: {},
+  } as unknown as Parameters<typeof saveSet>[1];
+  await saveSet(
+    ctx,
+    loaded,
+    {
+      ...(set as Data),
+      description: 'Added',
+      welcomeMessage: 'Hello',
+      welcomeEnabled: true,
+      imageUrls: ['https://x/after.png'],
+    } as never,
+    'update'
+  );
+  const [, data] = [...docs.entries()].find(([k]) =>
+    k.includes('/claude_revisions/')
+  ) as [string, Data];
+  teacherChange?.(docs.get(PATH) as Data);
+  const restore = () =>
+    restoreGuidedLearningRevision(ctx, {
       get: (k: string) => data[k],
     } as unknown as admin.firestore.DocumentSnapshot);
+  return { docs, restore };
+}
+
+describe('restoring a Guided Learning version', () => {
+  it('removes added text and puts a swapped slide back', async () => {
+    const { docs, restore } = await editThenRestore();
+    await restore();
     const restored = docs.get(PATH) as Data;
     expect(restored).not.toHaveProperty('description');
     expect(restored).not.toHaveProperty('welcomeMessage');
     expect(restored).not.toHaveProperty('welcomeEnabled');
     expect(restored.imageUrls).toEqual(['https://x/before.png']);
+  });
+
+  it('refuses rather than dropping slides added since the edit', async () => {
+    const added = ['https://x/after.png', 'https://x/teacher.png'];
+    const { docs, restore } = await editThenRestore((set) => {
+      set.imageUrls = added;
+    });
+    await expect(restore()).rejects.toThrow("The set's slides changed");
+    expect((docs.get(PATH) as Data).imageUrls).toEqual(added);
   });
 });
