@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   generate: vi.fn(),
   uploadSticker: vi.fn(),
   uploadDisplayImage: vi.fn(),
+  addToast: vi.fn(),
   pickers: new Map<string, (file: File) => Promise<void>>(),
 }));
 
@@ -34,7 +35,7 @@ vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showPrompt: vi.fn().mockResolvedValue('a routine') }),
 }));
 vi.mock('@/context/useDashboard', () => ({
-  useDashboard: () => ({ addToast: vi.fn(), removeToast: vi.fn() }),
+  useDashboard: () => ({ addToast: mocks.addToast, removeToast: vi.fn() }),
 }));
 vi.mock('./IconPicker', () => ({ IconPicker: () => null }));
 vi.mock('@/components/common/imagePicker/ImagePicker', () => ({
@@ -123,6 +124,10 @@ describe('LibraryManager', () => {
       'Two',
       'Three',
     ]);
+    expect(mocks.addToast).toHaveBeenCalledWith(
+      'Your step edits were kept. Run Draft with AI again to replace the steps.',
+      'info'
+    );
   });
 
   it('puts a late upload on the step it was picked for', async () => {

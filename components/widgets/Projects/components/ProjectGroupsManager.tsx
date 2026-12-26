@@ -89,7 +89,9 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
 }) => {
   const { showConfirm } = useDialog();
   const dirtyRef = useRef(false);
+  const busyRef = useRef(false);
   const requestClose = async (): Promise<void> => {
+    if (busyRef.current) return;
     if (dirtyRef.current) {
       const discard = await showConfirm(
         'You have unsaved changes. Discard them?',
@@ -194,6 +196,9 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
             onDirtyChange={(dirty) => {
               dirtyRef.current = dirty;
             }}
+            onBusyChange={(saving) => {
+              busyRef.current = saving;
+            }}
           />
         ) : (
           <p className="text-sm text-slate-500">
@@ -218,6 +223,7 @@ interface ClassGroupsEditorProps {
   ) => Promise<void>;
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
+  onBusyChange: (busy: boolean) => void;
 }
 
 const GroupColorPicker: React.FC<{
@@ -292,6 +298,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
   onSave,
   onClose,
   onDirtyChange,
+  onBusyChange,
 }) => {
   const [original] = useState<DraftGroup[]>(() => draftFromGroups(classGroups));
   const [draft, setDraft] = useState<DraftGroup[]>(original);
@@ -407,6 +414,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
 
   const handleSave = async (): Promise<void> => {
     setBusy(true);
+    onBusyChange(true);
     setError(null);
     try {
       await onSave(commit.entries, commit.deleteGroupIds);
@@ -419,6 +427,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
       );
     } finally {
       setBusy(false);
+      onBusyChange(false);
     }
   };
 

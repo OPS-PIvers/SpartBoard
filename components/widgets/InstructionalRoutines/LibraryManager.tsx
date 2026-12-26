@@ -99,10 +99,10 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
       openRef.current = false;
     };
   }, []);
-  const [uploadingStickerIndex, setUploadingStickerIndex] = useState<
-    number | null
-  >(null);
-  const [uploadingImageIndex, setUploadingImageIndex] = useState<number | null>(
+  const [uploadingStickerKey, setUploadingStickerKey] = useState<string | null>(
+    null
+  );
+  const [uploadingImageKey, setUploadingImageKey] = useState<string | null>(
     null
   );
   const { showPrompt } = useDialog();
@@ -153,6 +153,12 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
         )
       );
       onChange({ ...current, ...untouched });
+      if (drafted.steps && current.steps !== asked.steps) {
+        addToast(
+          'Your step edits were kept. Run Draft with AI again to replace the steps.',
+          'info'
+        );
+      }
     } catch (error) {
       console.error('Magic Design failed:', error);
       showError('Failed to generate routine. Please try again.');
@@ -223,12 +229,12 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
 
   const pickerUpload = async (
     file: File,
-    index: number,
+    key: string,
     type: StepImageType
   ): Promise<string> => {
     const setUploading =
-      type === 'sticker' ? setUploadingStickerIndex : setUploadingImageIndex;
-    setUploading(index);
+      type === 'sticker' ? setUploadingStickerKey : setUploadingImageKey;
+    setUploading(key);
     try {
       return await uploadStepFile(file, type);
     } catch (e) {
@@ -241,7 +247,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   };
 
   const anyUploading =
-    uploadingStickerIndex !== null || uploadingImageIndex !== null;
+    uploadingStickerKey !== null || uploadingImageKey !== null;
 
   const updateStep = (
     index: number,
@@ -283,7 +289,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                   ),
           }}
           buttonClassName="p-1.5 hover:bg-slate-100 rounded-lg border border-transparent hover:border-slate-200 transition-colors disabled:opacity-40"
-          upload={(file) => pickerUpload(file, index, type)}
+          upload={(file) => pickerUpload(file, stepKey(step), type)}
           onChange={(next) => setStepImage(stepKey(step), type, next)}
           buttonContent={(busy) =>
             busy ? (

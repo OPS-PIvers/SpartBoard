@@ -284,4 +284,15 @@ describe('ProjectGroupsManager', () => {
     expect(onClose).toHaveBeenCalledOnce();
     expect(showConfirm).not.toHaveBeenCalled();
   });
+
+  it('stays open while the groups are saving', () => {
+    showConfirm.mockClear();
+    const { onSave, onClose } = renderManager();
+    onSave.mockReturnValue(new Promise<void>(() => undefined));
+    fireEvent.click(screen.getByRole('button', { name: /Add group/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(showConfirm).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

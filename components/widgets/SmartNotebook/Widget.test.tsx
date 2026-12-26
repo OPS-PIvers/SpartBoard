@@ -520,6 +520,56 @@ describe('SmartNotebookWidget', () => {
     expect(firestore.deleteDoc).toHaveBeenCalled();
   });
 
+  it('deletes every page of an old notebook that has a path for only one', async () => {
+    const mockNotebook = {
+      id: 'notebook-1',
+      title: 'To Delete',
+      pageUrls: ['http://example.com/p1.png', 'http://example.com/p2.png'],
+      pagePaths: ['users/test-uid/notebooks/notebook-1/page-new.svg'],
+      assetUrls: ['http://example.com/a1.png'],
+      createdAt: 123,
+    };
+
+    (firestore.onSnapshot as unknown as Mock).mockImplementation(
+      (_query: unknown, callback: (snapshot: { docs: unknown[] }) => void) => {
+        callback({
+          docs: [
+            {
+              data: () => mockNotebook,
+              id: 'notebook-1',
+            },
+          ],
+        });
+        return vi.fn();
+      }
+    );
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const mockDeleteFile = vi.fn().mockResolvedValue(undefined);
+    (useStorage as unknown as Mock).mockReturnValue({
+      uploadFile: vi.fn(),
+      deleteFile: mockDeleteFile,
+    });
+
+    render(<SmartNotebookWidget widget={mockWidget} />);
+
+    const deleteButtons = screen
+      .getAllByRole('button')
+      .filter((btn) => btn.querySelector('svg.lucide-trash-2'));
+    const actualDeleteBtn = deleteButtons.find(
+      (btn) => btn.tagName === 'BUTTON'
+    );
+    if (!actualDeleteBtn) throw new Error('Delete button not found');
+    fireEvent.click(actualDeleteBtn);
+
+    await waitFor(() => {
+      expect(mockDeleteFile).toHaveBeenCalledWith('http://example.com/p1.png');
+      expect(mockDeleteFile).toHaveBeenCalledWith('http://example.com/a1.png');
+    });
+
+    expect(firestore.deleteDoc).toHaveBeenCalled();
+  });
+
   it('converts a dropped-in .olf and reports the summary', async () => {
     (firestore.onSnapshot as unknown as Mock).mockImplementation(
       (_query: unknown, callback: (snapshot: { docs: unknown[] }) => void) => {

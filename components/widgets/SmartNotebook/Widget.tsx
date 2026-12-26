@@ -424,7 +424,8 @@ export const SmartNotebookWidget: React.FC<{
         const notebookToDelete = notebooks.find((n) => n.id === id);
         if (notebookToDelete) {
           const deletePromises = (
-            notebookToDelete.pagePaths?.length
+            notebookToDelete.pagePaths?.length ===
+            notebookToDelete.pageUrls.length
               ? notebookToDelete.pagePaths
               : notebookToDelete.pageUrls
           ).map((pathOrUrl) =>
