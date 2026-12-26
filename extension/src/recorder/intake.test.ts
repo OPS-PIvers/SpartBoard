@@ -235,4 +235,25 @@ describe('intake', () => {
       target: { kind: 'append', setId: 'd9' },
     });
   });
+
+  it('remembers only the last 20 finished jobs', async () => {
+    const intake = createIntake([ORIGIN], () => undefined);
+    const p = fakePort();
+    intake.handlePort(p.port);
+    await p.reply({ type: 'intake/ready', drafts: [] });
+    const jobIds: string[] = [];
+    for (let i = 0; i < 21; i++) {
+      const jobId = (await intake.save({ kind: 'append', setId: `d${i}` }, '', [
+        step('a'),
+      ])) as string;
+      jobIds.push(jobId);
+      await p.reply({ type: 'intake/ack', jobId, stepId: 'a' });
+    }
+    expect(Object.keys(store['recorder.done'] as object)).toEqual(
+      jobIds.slice(1)
+    );
+    expect(
+      await intake.save({ kind: 'new', title: '' }, '', [step('b')], jobIds[0])
+    ).toBe('');
+  });
 });

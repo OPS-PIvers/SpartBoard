@@ -23,11 +23,13 @@ interface Msg {
 const listeners: Listener[] = [];
 const saves: Msg[] = [];
 let failNext = false;
+let failure: string | null = null;
 
 beforeEach(() => {
   listeners.length = 0;
   saves.length = 0;
   failNext = false;
+  failure = null;
   (globalThis as { chrome?: unknown }).chrome = {
     runtime: {
       id: 'ext',
@@ -52,7 +54,7 @@ beforeEach(() => {
         saves.push(msg);
         const fail = failNext;
         failNext = saves.length === 1;
-        return Promise.resolve(fail ? null : 'job-1');
+        return Promise.resolve(fail ? failure : 'job-1');
       },
     },
     storage: { local: { get: () => Promise.resolve({}), set: vi.fn() } },
@@ -93,5 +95,36 @@ describe('SidePanel saving a long recording', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(saves).toHaveLength(3));
     expect(saves.map((s) => s.jobId)).toEqual([undefined, 'job-1', 'job-1']);
+  });
+
+  it('starts fresh on the next Save when the job is gone', async () => {
+    failure = '';
+    render(<SidePanel />);
+    await screen.findByText('Record a web tour');
+    act(() => {
+      for (let i = 0; i < 12; i++)
+        listeners[0](
+          {
+            type: 'rec/captured',
+            capture: {
+              id: `s${i}`,
+              urlPattern: 'https://docs.google.com/*',
+              action: 'click',
+              locator: { name: `Button ${i}` },
+              viewport: { w: 1000, h: 800 },
+              screenshot: null,
+            },
+          },
+          { id: 'ext' }
+        );
+    });
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Send 12 steps' })
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    await screen.findByText("Steps couldn't be sent. Try again.");
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saves).toHaveLength(3));
+    expect(saves.map((s) => s.jobId)).toEqual([undefined, 'job-1', undefined]);
   });
 });

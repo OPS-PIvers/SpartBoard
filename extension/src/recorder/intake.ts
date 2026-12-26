@@ -12,6 +12,7 @@ const SAVED_KEY = 'recorder.saved';
 const DONE_KEY = 'recorder.done';
 const INTAKE_PATH = '/web-tour-intake';
 const BATCH = 10;
+const DONE_KEPT = 20;
 
 export interface IntakeJob {
   jobId: string;
@@ -172,8 +173,12 @@ export function createIntake(origins: readonly string[], notify: () => void) {
                 (job.target.kind === 'append' ? job.target.setId : null);
               await writeJobs(jobs.filter((j) => j.steps.length > 0));
               if (job.steps.length === 0 && setId) {
+                const finished: [string, string][] = [
+                  ...Object.entries(await readDone()),
+                  [job.jobId, setId],
+                ];
                 await session().set({
-                  [DONE_KEY]: { ...(await readDone()), [job.jobId]: setId },
+                  [DONE_KEY]: Object.fromEntries(finished.slice(-DONE_KEPT)),
                   [SAVED_KEY]: { setId, title: job.title, origin: portOrigin },
                 });
                 await closeOpenedTab();
@@ -231,7 +236,7 @@ export function createIntake(origins: readonly string[], notify: () => void) {
           : undefined;
         const doneSetId =
           jobId && !existing ? (await readDone())[jobId] : undefined;
-        if (jobId && !existing && !doneSetId) return null;
+        if (jobId && !existing && !doneSetId) return '';
         const job: IntakeJob = existing ?? {
           jobId: jobId ?? crypto.randomUUID(),
           target: doneSetId ? { kind: 'append', setId: doneSetId } : target,
@@ -249,7 +254,7 @@ export function createIntake(origins: readonly string[], notify: () => void) {
         await session().remove(SAVED_KEY);
         return job.jobId;
       });
-      if (!savedId) return null;
+      if (!savedId) return savedId;
       await this.ensure();
       await flush();
       return savedId;

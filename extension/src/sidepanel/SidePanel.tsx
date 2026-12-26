@@ -571,6 +571,7 @@ export const SidePanel: React.FC = () => {
             ...(jobId ? { jobId } : {}),
           });
           if (!job) {
+            if (job === '') openJob.current = null;
             setError("Steps couldn't be sent. Try again.");
             return;
           }
