@@ -195,6 +195,9 @@ export interface PositionCsvResult {
   skipped: { line: number; text: string }[];
 }
 
+const csvCell = (cell: string): string =>
+  cell.trim().replace(/^"|"$/g, '').replace(/""/g, '"');
+
 export function parsePositionsCsv(
   text: string,
   positions: readonly StaffPosition[]
@@ -204,11 +207,14 @@ export function parsePositionsCsv(
   text.split(/\r?\n/).forEach((line, i) => {
     const trimmed = line.trim();
     if (!trimmed) return;
-    const [rawEmail = '', ...rest] = trimmed
-      .split(',')
-      .map((c) => c.trim().replace(/^"|"$/g, ''));
-    const email = staffEmailOf(rawEmail);
-    const position = positionByName(positions, rest.join(','));
+    const comma = trimmed.indexOf(',');
+    const email = staffEmailOf(
+      csvCell(comma < 0 ? trimmed : trimmed.slice(0, comma))
+    );
+    const position = positionByName(
+      positions,
+      csvCell(comma < 0 ? '' : trimmed.slice(comma + 1).replace(/[\s,]+$/, ''))
+    );
     if (!email || !position) {
       if (i === 0 && !email) return;
       skipped.push({ line: i + 1, text: trimmed });

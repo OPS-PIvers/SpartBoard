@@ -140,3 +140,16 @@ describe('parsePositionsCsv', () => {
     ).toEqual([{ email: 'jdoe@orono.k12.mn.us', positionId: 'teacher' }]);
   });
 });
+
+describe('parsePositionsCsv with a comma in a position name', () => {
+  const named = [{ id: 'g1', name: 'Teacher, Grade 1' }];
+  it.each([
+    'a@orono.k12.mn.us, Teacher, Grade 1',
+    'a@orono.k12.mn.us,"Teacher, Grade 1"',
+    '"a@orono.k12.mn.us","Teacher, Grade 1",',
+  ])('matches %s', (line) => {
+    expect(parsePositionsCsv(line, named).rows).toEqual([
+      { email: 'a@orono.k12.mn.us', positionId: 'g1' },
+    ]);
+  });
+});

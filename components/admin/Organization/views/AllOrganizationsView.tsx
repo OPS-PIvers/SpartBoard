@@ -14,7 +14,10 @@ import {
   LocalModal,
   Field,
 } from '@/components/admin/Organization/components/primitives';
+import { ArchiveOrgConfirm } from '@/components/admin/Organization/components/ArchiveOrgConfirm';
 import { Select } from '@/components/common/Select';
+import { csvField } from '@/utils/pollResults';
+import { downloadCsv } from '@/utils/quizResultsCsv';
 
 const PLAN_LABEL: Record<Plan, string> = {
   basic: 'Basic Pack',
@@ -26,18 +29,57 @@ interface Props {
   orgs: OrgRecord[];
   onOpen: (orgId: string) => void;
   onCreate: (org: Partial<OrgRecord>) => void;
+  onArchive: (orgId: string) => void;
 }
 
 type StatusFilter = 'all' | 'active' | 'trial';
+
+const STATUS_LABEL: Record<OrgRecord['status'], string> = {
+  active: 'Active',
+  trial: 'Trial',
+  archived: 'Inactive',
+};
+
+const orgListCsv = (orgs: OrgRecord[]): string =>
+  [
+    [
+      'Organization',
+      'Short code',
+      'State',
+      'Created',
+      'Plan',
+      'AI',
+      'Users',
+      'Buildings',
+      'Primary admin',
+      'Status',
+    ],
+    ...orgs.map((o) => [
+      o.name ?? '',
+      o.shortCode ?? '',
+      o.state ?? '',
+      o.createdAt ?? '',
+      PLAN_LABEL[o.plan] ?? '',
+      o.aiEnabled ? 'On' : 'Off',
+      o.users ?? '',
+      o.buildings ?? '',
+      o.primaryAdminEmail ?? '',
+      STATUS_LABEL[o.status] ?? '',
+    ]),
+  ]
+    .map((row) => row.map(csvField).join(','))
+    .join('\n');
 
 export const AllOrganizationsView: React.FC<Props> = ({
   orgs,
   onOpen,
   onCreate,
+  onArchive,
 }) => {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [showCreate, setShowCreate] = useState(false);
+  const [archiving, setArchiving] = useState<OrgRecord | null>(null);
 
   const filtered = orgs.filter((o) => {
     const matchSearch =
@@ -58,9 +100,8 @@ export const AllOrganizationsView: React.FC<Props> = ({
               {...tourAttr('admin.org.export-orgs')}
               variant="secondary"
               icon={<Download size={14} />}
-              onClick={() =>
-                console.warn('[AllOrganizations] export requested')
-              }
+              onClick={() => downloadCsv(orgListCsv(filtered), 'organizations')}
+              disabled={filtered.length === 0}
             >
               Export list
             </Btn>
@@ -201,8 +242,8 @@ export const AllOrganizationsView: React.FC<Props> = ({
                       },
                       {
                         label: 'Archive',
-                        onClick: () =>
-                          console.warn('[AllOrganizations] archive', org.id),
+                        onClick: () => setArchiving(org),
+                        disabled: org.status === 'archived',
                         danger: true,
                       },
                     ]}
@@ -218,6 +259,15 @@ export const AllOrganizationsView: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      <ArchiveOrgConfirm
+        org={archiving}
+        onCancel={() => setArchiving(null)}
+        onConfirm={(id) => {
+          onArchive(id);
+          setArchiving(null);
+        }}
+      />
 
       <CreateOrgModal
         isOpen={showCreate}
@@ -237,7 +287,7 @@ const CreateOrgModal: React.FC<{
   onCreate: (o: Partial<OrgRecord>) => void;
 }> = ({ isOpen, onClose, onCreate }) => {
   const [name, setName] = useState('');
-  const [shortCode, setShortCode] = useState('');
+  const [typedCode, setTypedCode] = useState<string | null>(null);
   const [plan, setPlan] = useState<Plan>('basic');
   const [email, setEmail] = useState('');
 
@@ -246,6 +296,7 @@ const CreateOrgModal: React.FC<{
     const clamped = letters.slice(0, 4);
     return clamped.length >= 2 ? clamped : (clamped + 'XX').slice(0, 2);
   };
+  const shortCode = typedCode ?? (name ? slug(name) : '');
 
   return (
     <LocalModal
@@ -285,10 +336,7 @@ const CreateOrgModal: React.FC<{
           <Input
             {...tourAttr('admin.org.new-org-name')}
             value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (!shortCode) setShortCode(slug(e.target.value));
-            }}
+            onChange={(e) => setName(e.target.value)}
             placeholder="Orono Public Schools"
             autoFocus
           />
@@ -299,7 +347,7 @@ const CreateOrgModal: React.FC<{
               {...tourAttr('admin.org.new-org-short-code')}
               value={shortCode}
               onChange={(e) =>
-                setShortCode(e.target.value.toUpperCase().slice(0, 4))
+                setTypedCode(e.target.value.toUpperCase().slice(0, 4))
               }
             />
           </Field>

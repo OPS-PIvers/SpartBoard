@@ -214,6 +214,7 @@ export interface CaseloadListPage {
     student: CaseloadStudent | null;
   }>;
   nextCursor: string | null;
+  partial?: boolean;
 }
 
 export async function readCaseloadPage(
@@ -228,6 +229,11 @@ export async function readCaseloadPage(
   const items: CaseloadListPage['items'] = [];
   let cursor = after;
   let scanned = 0;
+  let unanswered = false;
+  const pageOf = (nextCursor: string | null): CaseloadListPage =>
+    unanswered && scope.kind === 'building'
+      ? { items, nextCursor, partial: true }
+      : { items, nextCursor };
   while (scanned < maxScan) {
     const size = Math.min(LIST_READ_PAGE, maxScan - scanned);
     let q = db
@@ -241,9 +247,13 @@ export async function readCaseloadPage(
     await mapWithConcurrency(snap.docs, 8, async (doc) => {
       const sid = (doc.data() as SupportStaffCaseloadEntry).studentSourcedId;
       try {
-        students.set(doc.id, await d.fetchStudent(sid));
+        students.set(
+          doc.id,
+          await d.fetchStudent(sid).catch(() => d.fetchStudent(sid))
+        );
       } catch {
         students.set(doc.id, null);
+        unanswered = true;
       }
     });
     for (const doc of snap.docs) {
@@ -260,11 +270,11 @@ export async function readCaseloadPage(
         entry: doc.data() as SupportStaffCaseloadEntry,
         student,
       });
-      if (items.length >= MAX_LISTED) return { items, nextCursor: cursor };
+      if (items.length >= MAX_LISTED) return pageOf(cursor);
     }
-    if (snap.size < size) return { items, nextCursor: null };
+    if (snap.size < size) return pageOf(null);
   }
-  return { items, nextCursor: cursor };
+  return pageOf(cursor);
 }
 
 type CaseloadClassInfo = {
@@ -430,6 +440,7 @@ export async function listCaseloadForCaller(
   const page = await readCaseloadPage(db, d, scope, year, after);
   return {
     items: page.items,
+    ...(page.partial ? { partial: true } : {}),
     nextCursor:
       page.nextCursor && scope.kind === 'building'
         ? sealCaseloadCursor(key, email, page.nextCursor, now)
@@ -491,6 +502,7 @@ export const listSupportStaffCaseloadV1 = onCall(
       notice,
       district: scope.kind === 'district',
       nextCursor: page.nextCursor,
+      ...(page.partial ? { partial: true } : {}),
     };
   }
 );

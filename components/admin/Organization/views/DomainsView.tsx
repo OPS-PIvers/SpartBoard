@@ -197,22 +197,6 @@ export const DomainsView: React.FC<Props> = ({ domains, onAdd, onRemove }) => {
                       <RowMenu
                         items={[
                           {
-                            label: 'Edit',
-                            onClick: () => console.warn('[Domains] edit', d.id),
-                          },
-                          {
-                            label: 'Set as primary',
-                            onClick: () =>
-                              console.warn('[Domains] set primary', d.id),
-                            disabled: d.role === 'primary',
-                          },
-                          {
-                            label: 'Resend verification',
-                            onClick: () =>
-                              console.warn('[Domains] resend', d.id),
-                            disabled: d.status !== 'pending',
-                          },
-                          {
                             label: 'Remove',
                             onClick: () => onRemove(d.id),
                             danger: true,
@@ -252,6 +236,10 @@ const AddDomainModal: React.FC<{
   const normalized = normalizeDomainInput(domain);
   const isValid = NORMALIZED_DOMAIN_RE.test(normalized);
   const showError = domain.trim().length > 0 && !isValid;
+  const badSamlUrl =
+    method === 'saml' &&
+    samlUrl.trim().length > 0 &&
+    !/^https:\/\/\S+$/i.test(samlUrl.trim());
 
   return (
     <LocalModal
@@ -271,11 +259,14 @@ const AddDomainModal: React.FC<{
           <Btn
             {...tourAttr('admin.org.add-domain-submit')}
             variant="primary"
-            disabled={!isValid}
+            disabled={!isValid || badSamlUrl}
             onClick={() => {
               onAdd({
                 domain: normalized,
                 authMethod: method,
+                ...(method === 'saml' && samlUrl.trim()
+                  ? { samlMetadataUrl: samlUrl.trim() }
+                  : {}),
                 status: 'pending',
                 role: 'staff',
                 users: 0,
@@ -327,7 +318,10 @@ const AddDomainModal: React.FC<{
           </Select>
         </Field>
         {method === 'saml' && (
-          <Field label="IdP metadata URL">
+          <Field
+            label="IdP metadata URL"
+            error={badSamlUrl ? 'Enter an https:// URL.' : undefined}
+          >
             <Input
               {...tourAttr('admin.org.add-domain-saml-url')}
               value={samlUrl}

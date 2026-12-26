@@ -20,12 +20,13 @@ import { usePlcs } from '@/hooks/usePlcs';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { getPlcMembers } from '@/utils/plc';
+import { roleLabel } from '@/components/plc/teams/shell/teamShellData';
 import { Plc, PlcMember } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
 
 export const PlcRecoveryPanel: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showConfirm } = useDialog();
   const { isAdmin, orgId } = useAuth();
   const { addToast } = useDashboard();
@@ -64,6 +65,14 @@ export const PlcRecoveryPanel: React.FC = () => {
       'error'
     );
 
+  const midSentenceRole = (role: AdminMemberRole) => {
+    const label = roleLabel(t, role);
+    const language = i18n?.language ?? 'en';
+    return language.startsWith('de')
+      ? label
+      : label.toLocaleLowerCase(language);
+  };
+
   const handleSetMember = async (
     plc: Plc,
     target: AdminMemberTarget,
@@ -76,7 +85,7 @@ export const PlcRecoveryPanel: React.FC = () => {
         t('admin.plc.recovery.memberSaved', {
           defaultValue: '{{member}} is now a {{role}} of “{{name}}”.',
           member: target.displayName || target.email,
-          role,
+          role: midSentenceRole(role),
           name: plc.name,
         }),
         'success'

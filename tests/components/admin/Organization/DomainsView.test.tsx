@@ -73,3 +73,66 @@ describe('DomainsView — Add sign-in domain', () => {
     expect(record.domain).toBe('@orono.k12.mn.us');
   });
 });
+
+describe('DomainsView — domain rows and SAML', () => {
+  it('passes the SAML metadata URL to onAdd', () => {
+    const onAdd = vi.fn();
+    render(<DomainsView domains={[]} onAdd={onAdd} onRemove={vi.fn()} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /add domain/i })[0]);
+    fireEvent.change(screen.getByPlaceholderText('orono.k12.mn.us'), {
+      target: { value: 'orono.k12.mn.us' },
+    });
+    fireEvent.change(screen.getByDisplayValue('Google SSO'), {
+      target: { value: 'saml' },
+    });
+    fireEvent.change(
+      screen.getByPlaceholderText('https://idp.district.org/metadata.xml'),
+      { target: { value: ' https://idp.example.org/meta.xml ' } }
+    );
+    fireEvent.click(submitButton());
+    expect(onAdd.mock.calls[0][0]).toMatchObject({
+      authMethod: 'saml',
+      samlMetadataUrl: 'https://idp.example.org/meta.xml',
+    });
+  });
+
+  it('offers only actions that do something on a domain row', () => {
+    const domain: DomainRecord = {
+      id: 'd1',
+      orgId: 'orono',
+      domain: '@orono.k12.mn.us',
+      authMethod: 'google',
+      status: 'pending',
+      role: 'staff',
+      users: 0,
+      addedAt: '2026-01-01',
+    };
+    render(
+      <DomainsView domains={[domain]} onAdd={vi.fn()} onRemove={vi.fn()} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /actions|more|menu/i }));
+    expect(screen.getByText('Remove')).toBeTruthy();
+    for (const label of ['Edit', 'Set as primary', 'Resend verification']) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+  });
+});
+
+describe('DomainsView — SAML URL check', () => {
+  it('blocks a metadata URL that is not https', () => {
+    render(<DomainsView domains={[]} onAdd={vi.fn()} onRemove={vi.fn()} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /add domain/i })[0]);
+    fireEvent.change(screen.getByPlaceholderText('orono.k12.mn.us'), {
+      target: { value: 'orono.k12.mn.us' },
+    });
+    fireEvent.change(screen.getByDisplayValue('Google SSO'), {
+      target: { value: 'saml' },
+    });
+    fireEvent.change(
+      screen.getByPlaceholderText('https://idp.district.org/metadata.xml'),
+      { target: { value: 'idp.example.org/meta.xml' } }
+    );
+    expect(screen.getByText('Enter an https:// URL.')).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+  });
+});

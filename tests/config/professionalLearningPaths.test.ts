@@ -15,6 +15,7 @@ import {
   insertOnLine,
   lineTarget,
   orderNodes,
+  droppedByRemoving,
   removeHealing,
   routeTargets,
   tidyPath,
@@ -537,6 +538,26 @@ describe('building a path on the map', () => {
     const other = tidyPath(removeHealing(split, 'a', 'b'));
     expect(ids(other.nodes)).toEqual(['b', 'c', 'd']);
     expect(other.dropped).toEqual([]);
+  });
+
+  it('counts every module lost when the start keeps the Finish route', () => {
+    const line: PathNode[] = [
+      {
+        id: 'a',
+        moduleId: 'pre',
+        next: {
+          kind: 'score',
+          partId: 'q',
+          minPercent: 80,
+          pass: FINISH,
+          otherwise: 'b',
+        },
+      },
+      go('b', 'c'),
+      go('c', FINISH),
+    ];
+    expect(ids(droppedByRemoving(line, 'a', FINISH))).toEqual(['b', 'c']);
+    expect(droppedByRemoving(line, 'a', 'b')).toEqual([]);
   });
 
   it('orders modules by their routes, the start first', () => {
