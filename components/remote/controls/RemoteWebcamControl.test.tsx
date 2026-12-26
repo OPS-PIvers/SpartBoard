@@ -33,7 +33,7 @@ describe('RemoteWebcamControl', () => {
     });
 
     expect(
-      await screen.findByText("Couldn't open that picture. Try another one.")
+      await screen.findByText("Couldn't open that image. Try another one.")
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /take photo/i })).toBeEnabled()

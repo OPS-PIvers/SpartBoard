@@ -97,7 +97,7 @@ export const RemoteWebcamControl: React.FC<RemoteWebcamControlProps> = ({
 
       {failed && (
         <div role="alert" className="text-red-300 text-sm text-center">
-          Couldn&apos;t open that picture. Try another one.
+          Couldn&apos;t open that image. Try another one.
         </div>
       )}
 

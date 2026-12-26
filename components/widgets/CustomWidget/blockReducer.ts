@@ -341,7 +341,7 @@ function processEventConnections(
               ...newTargetState,
               reached: [
                 ...(newTargetState.reached ?? []),
-                newTargetState.value,
+                { value: newTargetState.value },
               ],
             }
           : newTargetState,

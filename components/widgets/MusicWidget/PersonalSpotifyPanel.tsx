@@ -103,7 +103,7 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
 
       {state.status === 'error' && (
         <div className="space-y-2">
-          {!disconnectWarning && (
+          {disconnectWarning !== state.message && (
             <div className="p-3 bg-red-50 rounded-lg border border-red-200 text-xs text-red-700">
               <p className="font-semibold mb-1">
                 {label('spotifyConnectError')}

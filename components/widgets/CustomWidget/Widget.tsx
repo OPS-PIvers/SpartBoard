@@ -165,8 +165,10 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     const prev = prevStateRef.current;
     for (const [blockId, bs] of Object.entries(state)) {
       const prevBs = prev[blockId];
-      for (const value of bs.reached?.slice(prevBs?.reached?.length ?? 0) ??
-        []) {
+      const seen = new Set(prevBs?.reached);
+      for (const entry of bs.reached ?? []) {
+        if (seen.has(entry)) continue;
+        const { value } = entry;
         const events = [
           `on-value-reach-${value}`,
           `on-counter-reach-${value}`,
