@@ -131,3 +131,55 @@ describe('WritingGrader when a new draft arrives', () => {
     expect(onSave.mock.calls.map(([i]) => i.draftId)).toEqual(['1', '1']);
   });
 });
+
+describe('WritingGrader rubric table Edit', () => {
+  const rubric = {
+    id: 'r1',
+    title: 'Essay rubric',
+    createdAt: 1,
+    updatedAt: 1,
+    criteria: [
+      {
+        id: 'c1',
+        name: 'Ideas',
+        levels: [
+          { id: 'l1', label: 'Beginning', points: 1 },
+          { id: 'l2', label: 'Strong', points: 3 },
+        ],
+      },
+    ],
+  };
+  const rubricGrader = (onSaveRubric?: () => Promise<void>) => (
+    <WritingGrader
+      session={
+        {
+          id: 's1',
+          title: 'Essay',
+          prompt: 'Write.',
+          grading: { mode: 'rubric', rubricId: 'r1', rubricSnapshot: rubric },
+          studentCanViewRecord: false,
+        } as unknown as React.ComponentProps<typeof WritingGrader>['session']
+      }
+      rows={[row]}
+      initialUid="u1"
+      draftsByStudent={new Map([['u1', [draft(1)]]])}
+      teacherUid="t1"
+      onSaveFeedback={onSave}
+      onSaveRubric={onSaveRubric}
+      onReturn={() => Promise.resolve()}
+      onClose={onClose}
+    />
+  );
+
+  it('offers Edit in the full rubric only when a save is passed', async () => {
+    const { unmount } = render(rubricGrader());
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: /View rubric/ }));
+    expect(screen.queryByRole('button', { name: /^Edit$/ })).toBeNull();
+    unmount();
+    render(rubricGrader(() => Promise.resolve()));
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: /View rubric/ }));
+    expect(screen.getByRole('button', { name: /^Edit$/ })).toBeTruthy();
+  });
+});

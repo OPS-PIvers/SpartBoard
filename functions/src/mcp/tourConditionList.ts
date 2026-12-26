@@ -198,6 +198,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'widget-face-edit',
   'widget-links',
   'writing-peer-review',
+  'writing-rubric-edit',
   'writing-student-results',
 ];
 

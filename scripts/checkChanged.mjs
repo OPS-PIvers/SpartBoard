@@ -35,6 +35,7 @@ export const GENERATORS = [
   ['tests/mcpWidgetFrameList.test.ts', 'UPDATE_WIDGET_FRAME_LIST'],
   ['tests/serverMirrorParity.test.ts', 'UPDATE_STUDENT_NAME_COPY'],
   ['tests/serverMirrorParity.test.ts', 'UPDATE_MODIFICATION_LEVELS_COPY'],
+  ['tests/serverMirrorParity.test.ts', 'UPDATE_RUBRIC_RESCORE_COPY'],
   ['tests/supportStaffSharedCopy.test.ts', 'UPDATE_SUPPORT_STAFF_SHARED_COPY'],
   ['tests/tourAnchorRoutes.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
 ];

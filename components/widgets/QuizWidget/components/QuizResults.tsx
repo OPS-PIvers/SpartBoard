@@ -3,6 +3,7 @@ import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import { isGoogleSheetUrl } from '@/utils/googleSheetUrl';
 import { roundScore } from '@/utils/formatScore';
+import { confirmRubricRecalculate } from './rubricRecalculateConfirm';
 import { promptLabel } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
 import { plainMathText } from '@/utils/promptMath';
@@ -985,17 +986,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               r.grading &&
               rescoreRubricGrades(before, rubric, r.grading).length > 0
           ).length;
-          if (
-            count > 0 &&
-            !(await showConfirm(
-              `This change will recalculate the score for ${count} student${count === 1 ? '' : 's'}. Send grades again if they were already sent.`,
-              {
-                title: 'Recalculate scores?',
-                variant: 'warning',
-                confirmLabel: 'Recalculate',
-              }
-            ))
-          )
+          if (!(await confirmRubricRecalculate(showConfirm, count, 'quiz')))
             throw new RubricSaveCancelled();
         }
         await saveRubricThenRescore(

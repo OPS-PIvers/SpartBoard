@@ -2021,6 +2021,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'writing-rubric-edit': {
+    label: 'Edit a Writing rubric while grading',
+    icon: PenLine,
+    description:
+      "Teachers edit a Writing assignment's rubric levels and points from the grader. Saved scores move to the new points.",
+    previewWidgets: ['writing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'widget-face-edit': {
     label: 'Edit content on widgets',
     icon: PenLine,

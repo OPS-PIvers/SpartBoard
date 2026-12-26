@@ -198,6 +198,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'rubric-score-scaling': 'full',
   'writing-peer-review': 'full',
   'writing-student-results': 'full',
+  'writing-rubric-edit': 'full',
   'focus-sessions': 'full',
   'input-signals': 'full',
   'managed-profile-check': 'full',

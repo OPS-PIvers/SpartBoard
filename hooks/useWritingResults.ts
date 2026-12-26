@@ -3,6 +3,7 @@ import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import type {
+  Rubric,
   WritingAssignmentRecord,
   WritingAssignmentSession,
   WritingDraft,
@@ -254,4 +255,20 @@ export async function setWritingResults(
     'setWritingResultsV1'
   )(input);
   return res.data;
+}
+
+export async function saveWritingSessionRubric(
+  sessionId: string,
+  rubric: Rubric
+): Promise<{ scoresFailed: number }> {
+  const res = await httpsCallable<
+    { sessionId: string; rubric: Rubric },
+    { rubricSaved?: true; scoresFailed?: number }
+  >(
+    functions,
+    'updateWritingSessionV1'
+  )({ sessionId, rubric });
+  if (res.data?.rubricSaved !== true)
+    throw new Error('The rubric could not be saved.');
+  return { scoresFailed: res.data.scoresFailed ?? 0 };
 }

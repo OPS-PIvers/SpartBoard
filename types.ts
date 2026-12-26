@@ -8004,6 +8004,7 @@ export type GlobalFeature =
   | 'district-admins'
   /** Writing results: show or hide one student's score and feedback apart from Return. */
   | 'writing-student-results'
+  | 'writing-rubric-edit'
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
   | 'dice-modes'
   /** Scoreboard: click a team name on the widget to rename it. */
