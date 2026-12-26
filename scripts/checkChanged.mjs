@@ -11,6 +11,15 @@ const guardTests = () => [
     .filter((f) => f.endsWith('.static.test.ts'))
     .map((f) => `tests/${f}`),
   'tests/copyGuard.test.ts',
+  'tests/fieldGuard.test.ts',
+  'tests/quizFileSize.test.ts',
+  'tests/sectionLabelGuard.test.ts',
+  'tests/tourAnchors.test.ts',
+];
+const FUNCTIONS_GUARD_TESTS = [
+  'src/districtCallerGuard.test.ts',
+  'src/safeLog.test.ts',
+  'src/viewAsCallableCoverage.test.ts',
 ];
 const WIDGET_SCHEMA = /^components\/widgets\/[^/]+\/settings\.schema\.ts$/;
 const PIN_TESTS = [
@@ -66,7 +75,7 @@ export function changedFiles(base) {
 /** The commands this set of files needs, in run order. */
 export function planChecks(
   files,
-  { lint = true, deleted = /** @type {string[]} */ ([]) } = {}
+  { lint = true, cloud = false, deleted = /** @type {string[]} */ ([]) } = {}
 ) {
   const pnpm = (...args) => ['pnpm', ...args];
   const steps = [];
@@ -177,6 +186,18 @@ export function planChecks(
         ...fns.map((f) => f.slice('functions/'.length))
       ),
     });
+  if (fns.length)
+    steps.push({
+      name: 'functions guard tests',
+      cmd: pnpm(
+        '-C',
+        'functions',
+        'exec',
+        'vitest',
+        'run',
+        ...FUNCTIONS_GUARD_TESTS
+      ),
+    });
   if (any(/(^|\/)package\.json$|^pnpm-lock\.yaml$/))
     steps.push({
       name: 'pin tests',
@@ -194,7 +215,12 @@ export function planChecks(
     deleted.some((f) => f.startsWith('backlog/'))
   )
     steps.push({ name: 'backlog', cmd: pnpm('run', 'backlog', 'check') });
-  if (any(SHARED_TYPES) || any(WIDGET_SCHEMA) || goneApp)
+  if (
+    any(SHARED_TYPES) ||
+    any(WIDGET_SCHEMA) ||
+    goneApp ||
+    (cloud && app.length)
+  )
     steps.push({ name: 'type-check (app)', cmd: pnpm('run', 'type-check') });
   if (fns.length || goneIn('functions/'))
     steps.push({
@@ -250,6 +276,7 @@ function main() {
     const { files, deleted } = changedFiles(base);
     const steps = planChecks(files, {
       lint: !argv.includes('--no-lint'),
+      cloud: process.env.CLAUDE_CODE_REMOTE === 'true',
       deleted,
     });
     return { files, steps };
