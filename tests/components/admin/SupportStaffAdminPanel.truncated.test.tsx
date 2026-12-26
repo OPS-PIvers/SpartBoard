@@ -64,6 +64,20 @@ describe('SupportStaffAdminPanel truncated list', () => {
     ).toBeInTheDocument();
   });
 
+  it('says ClassLink did not answer above a partial list', async () => {
+    listCaseload.mockResolvedValue({
+      ...result(false, [row]),
+      partial: true,
+    });
+    render(<SupportStaffAdminPanel />);
+    expect(
+      await screen.findByText(
+        'ClassLink did not answer. Try again in a minute.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('aide@school.org')).toBeInTheDocument();
+  });
+
   it('hides the notice when the list is complete', async () => {
     listCaseload.mockResolvedValue(result(false));
     render(<SupportStaffAdminPanel />);

@@ -13,8 +13,8 @@ import {
   ViewHeader,
   LocalModal,
   Field,
-  Confirm,
 } from '@/components/admin/Organization/components/primitives';
+import { ArchiveOrgConfirm } from '@/components/admin/Organization/components/ArchiveOrgConfirm';
 import { Select } from '@/components/common/Select';
 import { csvField } from '@/utils/pollResults';
 import { downloadCsv } from '@/utils/quizResultsCsv';
@@ -55,16 +55,16 @@ const orgListCsv = (orgs: OrgRecord[]): string =>
       'Status',
     ],
     ...orgs.map((o) => [
-      o.name,
-      o.shortCode,
-      o.state,
-      o.createdAt,
-      PLAN_LABEL[o.plan],
+      o.name ?? '',
+      o.shortCode ?? '',
+      o.state ?? '',
+      o.createdAt ?? '',
+      PLAN_LABEL[o.plan] ?? '',
       o.aiEnabled ? 'On' : 'Off',
-      o.users,
-      o.buildings,
-      o.primaryAdminEmail,
-      STATUS_LABEL[o.status],
+      o.users ?? '',
+      o.buildings ?? '',
+      o.primaryAdminEmail ?? '',
+      STATUS_LABEL[o.status] ?? '',
     ]),
   ]
     .map((row) => row.map(csvField).join(','))
@@ -260,23 +260,11 @@ export const AllOrganizationsView: React.FC<Props> = ({
         </div>
       </div>
 
-      <Confirm
-        key={archiving?.id ?? ''}
-        isOpen={archiving !== null}
-        title="Archive organization"
-        message={
-          <>
-            This will deactivate <strong>{archiving?.name}</strong>. All users
-            will be signed out and boards frozen. Type the district code to
-            confirm.
-          </>
-        }
-        requireTyping={archiving?.shortCode}
-        confirmLabel="Archive"
-        destructive
+      <ArchiveOrgConfirm
+        org={archiving}
         onCancel={() => setArchiving(null)}
-        onConfirm={() => {
-          if (archiving) onArchive(archiving.id);
+        onConfirm={(id) => {
+          onArchive(id);
           setArchiving(null);
         }}
       />

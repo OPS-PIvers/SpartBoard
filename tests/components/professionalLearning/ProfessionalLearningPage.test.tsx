@@ -149,7 +149,10 @@ it('says it could not load when assignments are refused', () => {
   h.loaded = false;
   h.failed = true;
   window.history.replaceState(null, '', '/learning');
-  show(true);
-  expect(screen.getByRole('alert')).toHaveTextContent("couldn't load");
-  h.failed = false;
+  try {
+    show(true);
+    expect(screen.getByRole('alert')).toHaveTextContent("couldn't load");
+  } finally {
+    h.failed = false;
+  }
 });

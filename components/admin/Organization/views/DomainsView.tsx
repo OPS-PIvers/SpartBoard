@@ -236,6 +236,10 @@ const AddDomainModal: React.FC<{
   const normalized = normalizeDomainInput(domain);
   const isValid = NORMALIZED_DOMAIN_RE.test(normalized);
   const showError = domain.trim().length > 0 && !isValid;
+  const badSamlUrl =
+    method === 'saml' &&
+    samlUrl.trim().length > 0 &&
+    !/^https:\/\/\S+$/i.test(samlUrl.trim());
 
   return (
     <LocalModal
@@ -255,7 +259,7 @@ const AddDomainModal: React.FC<{
           <Btn
             {...tourAttr('admin.org.add-domain-submit')}
             variant="primary"
-            disabled={!isValid}
+            disabled={!isValid || badSamlUrl}
             onClick={() => {
               onAdd({
                 domain: normalized,
@@ -314,7 +318,10 @@ const AddDomainModal: React.FC<{
           </Select>
         </Field>
         {method === 'saml' && (
-          <Field label="IdP metadata URL">
+          <Field
+            label="IdP metadata URL"
+            error={badSamlUrl ? 'Enter an https:// URL.' : undefined}
+          >
             <Input
               {...tourAttr('admin.org.add-domain-saml-url')}
               value={samlUrl}

@@ -327,8 +327,15 @@ export function planBuildingUpdate(
   return deny();
 }
 
-function isOptionalUrlText(v: unknown): boolean {
-  return v === undefined || (typeof v === 'string' && v.length <= 2000);
+function isValidSamlUrl(record: Data): boolean {
+  const v = record.samlMetadataUrl;
+  return (
+    v === undefined ||
+    (record.authMethod === 'saml' &&
+      typeof v === 'string' &&
+      v.length <= 2000 &&
+      /^https:\/\/\S+$/i.test(v))
+  );
 }
 
 export function planDomainCreate(
@@ -344,7 +351,7 @@ export function planDomainCreate(
     record.users === 0 &&
     typeof record.domain === 'string' &&
     DOMAIN_PATTERN.test(record.domain) &&
-    isOptionalUrlText(record.samlMetadataUrl) &&
+    isValidSamlUrl(record) &&
     hasOnly(record, DOMAIN_KEYS)
   ) {
     return record;

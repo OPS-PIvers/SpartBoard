@@ -62,11 +62,13 @@ const NOTICE_OPTIONS: {
   { value: 'silent', label: 'Silent', hint: 'Teachers are not told.' },
 ];
 
+const CLASSLINK_SILENT = 'ClassLink did not answer. Try again in a minute.';
+
 const errorText = (err: unknown): string => {
   if (err instanceof FirebaseError && USER_ERRORS.has(err.code))
     return err.message;
   if (err instanceof FirebaseError && err.code === 'functions/unavailable')
-    return 'ClassLink did not answer. Try again in a minute.';
+    return CLASSLINK_SILENT;
   return 'Something went wrong. Try again.';
 };
 
@@ -176,6 +178,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
   );
   const [district, setDistrict] = useState(false);
   const [truncated, setTruncated] = useState(false);
+  const [partial, setPartial] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -213,6 +216,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
         setEntries(res.entries);
         setDistrict(res.district);
         setTruncated(res.truncated);
+        setPartial(res.partial);
         setLoadError(null);
       },
       (err: unknown) => {
@@ -877,13 +881,18 @@ export const SupportStaffAdminPanel: React.FC = () => {
             This list may be incomplete. Reload the page to try again.
           </p>
         )}
+        {partial && !loadError && (
+          <p role="status" className="text-sm text-amber-700 mb-2">
+            {CLASSLINK_SILENT}
+          </p>
+        )}
         {loadError ? (
           <p role="alert" className="text-sm text-brand-red-primary">
             {loadError}
           </p>
         ) : entries === null ? (
           <p className="text-sm text-slate-500">Loading…</p>
-        ) : groups.length === 0 ? (
+        ) : partial && entries.length === 0 ? null : groups.length === 0 ? (
           <p className="text-sm text-slate-500">
             {entries.length === 0
               ? 'No support staff added by an admin yet.'

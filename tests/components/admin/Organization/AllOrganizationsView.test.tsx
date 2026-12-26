@@ -22,9 +22,9 @@ const org: OrgRecord = {
   seedColor: 'bg-indigo-600',
 };
 
-const show = () => {
+const show = (listed: OrgRecord = org) => {
   const props = { onOpen: vi.fn(), onCreate: vi.fn(), onArchive: vi.fn() };
-  render(<AllOrganizationsView orgs={[org]} {...props} />);
+  render(<AllOrganizationsView orgs={[listed]} {...props} />);
   return props;
 };
 
@@ -57,6 +57,42 @@ describe('AllOrganizationsView', () => {
     });
     fireEvent.click(confirm);
     expect(onArchive).toHaveBeenCalledWith('orono');
+  });
+
+  const openArchive = () => {
+    fireEvent.click(screen.getByRole('button', { name: /actions|more|menu/i }));
+    fireEvent.click(screen.getByText('Archive'));
+    return within(screen.getByRole('dialog', { name: 'Archive organization' }));
+  };
+
+  it('says what archiving does', () => {
+    show();
+    openArchive();
+    const dialog = screen.getByRole('dialog', {
+      name: 'Archive organization',
+    });
+    expect(dialog).toHaveTextContent(
+      "This marks Orono Public Schools inactive. When the sign-in allowlist is on, its staff can't sign in on their next visit. SpartBoard admins can still sign in. Boards are not changed."
+    );
+    expect(dialog).not.toHaveTextContent(/frozen/);
+  });
+
+  it('asks for the name when there is no short code', () => {
+    const { onArchive } = show({ ...org, shortCode: '' });
+    const dialog = openArchive();
+    const confirm = dialog.getByRole('button', { name: 'Archive' });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(dialog.getByRole('textbox'), {
+      target: { value: 'Orono Public Schools' },
+    });
+    fireEvent.click(confirm);
+    expect(onArchive).toHaveBeenCalledWith('orono');
+  });
+
+  it('never prints undefined in the export', () => {
+    show({ id: 'bare', name: 'Bare', status: 'active' } as OrgRecord);
+    fireEvent.click(screen.getByRole('button', { name: /export list/i }));
+    expect(vi.mocked(downloadCsv).mock.calls[0][0]).not.toContain('undefined');
   });
 
   it('keeps the short code following the name as it is typed', () => {

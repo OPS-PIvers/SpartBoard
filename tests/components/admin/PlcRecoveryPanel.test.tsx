@@ -270,7 +270,7 @@ describe('PlcRecoveryPanel - member role message', () => {
     );
     await waitFor(() =>
       expect(mockAddToast).toHaveBeenCalledWith(
-        'Mary Member is now a Co-lead of “Math PLC”.',
+        'Mary Member is now a co-lead of “Math PLC”.',
         'success'
       )
     );

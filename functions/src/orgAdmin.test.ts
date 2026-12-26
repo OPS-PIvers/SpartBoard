@@ -202,12 +202,23 @@ describe('planDomainCreate', () => {
     users: 0,
     addedAt: 't',
   };
-  it('accepts a SAML metadata URL only as short text', () => {
-    const saml = { ...rec, samlMetadataUrl: 'https://idp.x.edu/meta.xml' };
+  it('accepts only an https SAML metadata URL on a SAML domain', () => {
+    const saml = {
+      ...rec,
+      authMethod: 'saml',
+      samlMetadataUrl: 'https://idp.x.edu/meta.xml',
+    };
     expect(planDomainCreate(domainT, 'o', saml)).toEqual(saml);
-    expect(() =>
-      planDomainCreate(domainT, 'o', { ...rec, samlMetadataUrl: 5 })
-    ).toThrow(expect.objectContaining(notAllowed));
+    for (const bad of [
+      { ...saml, samlMetadataUrl: 5 },
+      { ...saml, samlMetadataUrl: '' },
+      { ...saml, samlMetadataUrl: 'http://idp.x.edu/meta.xml' },
+      { ...saml, authMethod: 'google' },
+    ]) {
+      expect(() => planDomainCreate(domainT, 'o', bad)).toThrow(
+        expect.objectContaining(notAllowed)
+      );
+    }
   });
   it('requires pending, users 0 and a normalized domain', () => {
     expect(planDomainCreate(domainT, 'o', rec)).toEqual(rec);

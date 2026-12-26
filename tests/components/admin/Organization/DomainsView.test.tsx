@@ -117,3 +117,22 @@ describe('DomainsView — domain rows and SAML', () => {
     }
   });
 });
+
+describe('DomainsView — SAML URL check', () => {
+  it('blocks a metadata URL that is not https', () => {
+    render(<DomainsView domains={[]} onAdd={vi.fn()} onRemove={vi.fn()} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /add domain/i })[0]);
+    fireEvent.change(screen.getByPlaceholderText('orono.k12.mn.us'), {
+      target: { value: 'orono.k12.mn.us' },
+    });
+    fireEvent.change(screen.getByDisplayValue('Google SSO'), {
+      target: { value: 'saml' },
+    });
+    fireEvent.change(
+      screen.getByPlaceholderText('https://idp.district.org/metadata.xml'),
+      { target: { value: 'idp.example.org/meta.xml' } }
+    );
+    expect(screen.getByText('Enter an https:// URL.')).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+  });
+});
