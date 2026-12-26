@@ -1,3 +1,4 @@
+import { formatRelativeEpoch } from './formatEpochDate';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -55,19 +56,6 @@ const DestinationCell: React.FC<{ destination: string }> = ({
       <span className="truncate">{destination}</span>
     </span>
   );
-};
-
-const formatRelative = (epoch: number | null | undefined): string => {
-  if (!epoch) return 'Never';
-  const diff = Date.now() - epoch;
-  const minute = 60 * 1000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-  if (diff < minute) return 'Just now';
-  if (diff < hour) return `${Math.floor(diff / minute)}m ago`;
-  if (diff < day) return `${Math.floor(diff / hour)}h ago`;
-  if (diff < 7 * day) return `${Math.floor(diff / day)}d ago`;
-  return formatEpochDate(epoch);
 };
 
 interface CreateFormProps {
@@ -534,7 +522,7 @@ export const LinkShortenerManager: React.FC = () => {
                         {link.clicks}
                       </div>
                       <div className="text-xs text-slate-500">
-                        {formatRelative(link.lastClickedAt)}
+                        {formatRelativeEpoch(link.lastClickedAt)}
                       </div>
                     </td>
                     <td className="px-4 py-3 align-top">

@@ -33,8 +33,8 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
     window.setTimeout(() => setSuccess(null), 3000);
   };
 
-  const handleSavePersonal = async () => {
-    if (!user || isAuthBypass) return;
+  const savePack = async (kind: 'personal' | 'global') => {
+    if (!user || isAuthBypass || (kind === 'global' && !isAdmin)) return;
     try {
       setSaving(true);
       setSuccess(null);
@@ -43,8 +43,7 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
           db,
           'artifacts',
           FIREBASE_APP_ID,
-          'users',
-          user.uid,
+          ...(kind === 'global' ? ['public', 'data'] : ['users', user.uid]),
           'starterPacks'
         ),
         {
@@ -53,45 +52,13 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
           icon: 'Wand2',
           color: 'indigo',
           gradeLevels: [...ALL_GRADE_LEVELS],
-          isLocked: false,
+          isLocked: kind === 'global',
           widgets: getWidgetSnapshot(),
         }
       );
-      showSuccess('personal');
+      showSuccess(kind);
     } catch (error) {
-      console.error('[StarterPack] Failed to save personal pack:', error);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSaveGlobal = async () => {
-    if (!user || !isAdmin || isAuthBypass) return;
-    try {
-      setSaving(true);
-      setSuccess(null);
-      await addDoc(
-        collection(
-          db,
-          'artifacts',
-          FIREBASE_APP_ID,
-          'public',
-          'data',
-          'starterPacks'
-        ),
-        {
-          name: packName,
-          description: t('capturedWorkspace'),
-          icon: 'Wand2',
-          color: 'indigo',
-          gradeLevels: [...ALL_GRADE_LEVELS],
-          isLocked: true,
-          widgets: getWidgetSnapshot(),
-        }
-      );
-      showSuccess('global');
-    } catch (error) {
-      console.error('[StarterPack] Failed to save global pack:', error);
+      console.error(`[StarterPack] Failed to save ${kind} pack:`, error);
     } finally {
       setSaving(false);
     }
@@ -126,7 +93,7 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
       <div className="flex flex-col gap-2 pt-1">
         <Button
           type="button"
-          onClick={() => void handleSavePersonal()}
+          onClick={() => void savePack('personal')}
           disabled={disabled}
           textCase="sentence"
           size="lg"
@@ -148,7 +115,7 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
         {isAdmin && (
           <Button
             type="button"
-            onClick={() => void handleSaveGlobal()}
+            onClick={() => void savePack('global')}
             disabled={disabled}
             variant="success"
             textCase="sentence"

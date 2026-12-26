@@ -1,12 +1,7 @@
 import React, { useId } from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import { NoteGlobalConfig, BuildingNoteDefaults } from '@/types';
+import { NoteGlobalConfig } from '@/types';
 import { STICKY_NOTE_COLORS } from '@/config/colors';
 import { FONTS } from '@/config/fonts';
 import { Card } from '@/components/common/Card';
@@ -41,32 +36,15 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
   onChange,
 }) => {
   const fieldId = useId();
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingNoteDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
-
-  const handleUpdateBuilding = (updates: Partial<BuildingNoteDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
 
   const activeColor =
     currentBuildingConfig.bgColor ?? STICKY_NOTE_COLORS.yellow;

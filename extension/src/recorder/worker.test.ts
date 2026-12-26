@@ -1152,4 +1152,42 @@ describe('recorder worker Page bar', () => {
       type: 'rec/stopFrame',
     });
   });
+
+  it('keeps a step queued while an acknowledgement for another lands', async () => {
+    const { worker, send, store, chromeFake } = await setup();
+    const step = (id: string) => ({
+      id,
+      urlPattern: 'https://orono.schoology.com/home',
+      action: 'click',
+      locator: { name: id },
+    });
+    const handlers: Listener[] = [];
+    const port = {
+      postMessage: vi.fn(),
+      disconnect: vi.fn(),
+      onMessage: { addListener: (fn: Listener) => handlers.push(fn) },
+      onDisconnect: { addListener: vi.fn() },
+    };
+    worker.handleRecorderPort(port as unknown as chrome.runtime.Port);
+    handlers[0]({ type: 'recorder/attach', setId: 't1', title: 'Tour' });
+    await flush();
+    await send(
+      { type: 'rec/send', setId: 't1', steps: [step('a')] },
+      { url: PANEL_URL }
+    );
+    const get = chromeFake.storage.session.get;
+    chromeFake.storage.session.get = async (key: string) => {
+      const got = structuredClone(await get(key));
+      await flush();
+      return got;
+    };
+    handlers[0]({ type: 'recorder/ack', setId: 't1', stepId: 'a' });
+    await send(
+      { type: 'rec/send', setId: 't1', steps: [step('b')] },
+      { url: PANEL_URL }
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    const box = store['recorder.outbox'] as Record<string, { id: string }[]>;
+    expect(box.t1?.map((s) => s.id)).toEqual(['b']);
+  });
 });

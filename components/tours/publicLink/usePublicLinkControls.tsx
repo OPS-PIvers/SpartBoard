@@ -78,11 +78,10 @@ export function usePublicLinkControls({
     seed?.published && setId in seed.published
       ? seed.published[setId]
       : published;
-  const status = publicLinkStatus(
-    record,
-    publishedNow ?? null,
-    window.location.origin
-  );
+  const status: PublicLinkStatus =
+    publishedNow === undefined && !record?.off
+      ? { kind: 'off' }
+      : publicLinkStatus(record, publishedNow ?? null, window.location.origin);
   const on = status.kind === 'on';
 
   const turnOff = async () => {

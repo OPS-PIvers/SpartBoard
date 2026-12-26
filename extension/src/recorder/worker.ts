@@ -58,6 +58,12 @@ const readBox = async (key: string): Promise<Outbox> => {
   return box && typeof box === 'object' ? (box as Outbox) : {};
 };
 const readOutbox = () => readBox(OUTBOX_KEY);
+let boxChain: Promise<unknown> = Promise.resolve();
+const withBoxes = <T>(fn: () => Promise<T>): Promise<T> => {
+  const run = boxChain.then(fn);
+  boxChain = run.catch(() => undefined);
+  return run;
+};
 const writeOutbox = (box: Outbox) => session.set({ [OUTBOX_KEY]: box });
 
 const readPick = async (): Promise<RecorderPick | null> => {
@@ -787,14 +793,16 @@ const postStep = (
   });
 
 async function send(setId: string, steps: RecordedWebStep[]): Promise<boolean> {
-  const box = await readOutbox();
-  const queued = box[setId] ?? [];
-  const ids = new Set(queued.map((s) => s.id));
-  box[setId] = [...queued, ...steps.filter((s) => !ids.has(s.id))];
-  const stored = await writeOutbox(box).then(
-    () => true,
-    () => false
-  );
+  const stored = await withBoxes(async () => {
+    const box = await readOutbox();
+    const queued = box[setId] ?? [];
+    const ids = new Set(queued.map((s) => s.id));
+    box[setId] = [...queued, ...steps.filter((s) => !ids.has(s.id))];
+    return writeOutbox(box).then(
+      () => true,
+      () => false
+    );
+  });
   if (!stored) return false;
   for (const step of steps) postStep(setId, 'recorder/step', step);
   notifyPanel();
@@ -815,15 +823,17 @@ async function sendFix(
     return false;
   const { tip: _tip, ...rest } = step;
   const fixed: RecordedWebStep = { ...rest, id: pick.stepId };
-  const box = await readBox(FIXES_KEY);
-  box[pick.setId] = [
-    ...(box[pick.setId] ?? []).filter((s) => s.id !== fixed.id),
-    fixed,
-  ];
-  const stored = await session.set({ [FIXES_KEY]: box }).then(
-    () => true,
-    () => false
-  );
+  const stored = await withBoxes(async () => {
+    const box = await readBox(FIXES_KEY);
+    box[pick.setId] = [
+      ...(box[pick.setId] ?? []).filter((s) => s.id !== fixed.id),
+      fixed,
+    ];
+    return session.set({ [FIXES_KEY]: box }).then(
+      () => true,
+      () => false
+    );
+  });
   if (!stored) return false;
   await session.remove(PICK_KEY);
   postStep(pick.setId, 'recorder/repicked', fixed);
@@ -832,13 +842,15 @@ async function sendFix(
 }
 
 async function ack(setId: string, stepId: string): Promise<void> {
-  for (const key of [OUTBOX_KEY, FIXES_KEY]) {
-    const box = await readBox(key);
-    const left = (box[setId] ?? []).filter((s) => s.id !== stepId);
-    if (left.length) box[setId] = left;
-    else delete box[setId];
-    await session.set({ [key]: box });
-  }
+  await withBoxes(async () => {
+    for (const key of [OUTBOX_KEY, FIXES_KEY]) {
+      const box = await readBox(key);
+      const left = (box[setId] ?? []).filter((s) => s.id !== stepId);
+      if (left.length) box[setId] = left;
+      else delete box[setId];
+      await session.set({ [key]: box });
+    }
+  });
   notifyPanel();
 }
 

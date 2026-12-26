@@ -1504,6 +1504,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AssignedHome: 'Needs live assignment data.',
   AssignedHomeRow: 'Needs live assignment data.',
   AssignedLeftOpenFlag: 'Needs live assignment data.',
+  LeftOpenHost: 'Needs live assignment data.',
   AssignedList: 'Needs live assignment data.',
   AssignedReopenDialog: 'A whole dialog.',
   AssignedRow: 'Needs live assignment data.',

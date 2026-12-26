@@ -178,7 +178,10 @@ export function describePiece(p: SketchPiece, kids?: ChildMap): string {
   return p.name ? `${body} named ${quote(p.name, 40)}` : body;
 }
 
-const edge = (cls: string | undefined): { left: number; top: number } => {
+export function borderPx(cls: string | undefined): {
+  left: number;
+  top: number;
+} {
   if (!cls) return { left: 0, top: 0 };
   let left = 0;
   let top = 0;
@@ -192,7 +195,7 @@ const edge = (cls: string | undefined): { left: number; top: number } => {
     if (!m[1] || m[1] === 'y' || m[1] === 't') top = w;
   }
   return widthOnly ? { left: 1, top: 1 } : { left, top };
-};
+}
 
 export function frameRects(
   pieces: readonly SketchPiece[]
@@ -206,7 +209,7 @@ export function frameRects(
     let r: ChangeRect = { x: p.x, y: p.y, w: p.w, h: p.h };
     if (parent && depth < 64) {
       const o = at(parent, depth + 1);
-      const b = edge(parent.style?.border);
+      const b = borderPx(parent.style?.border);
       r = { ...r, x: o.x + b.left + p.x, y: o.y + b.top + p.y };
     }
     r = { x: round(r.x), y: round(r.y), w: round(r.w), h: round(r.h) };

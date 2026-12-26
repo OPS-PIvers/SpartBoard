@@ -56,6 +56,7 @@ import type {
   VideoActivityData,
   VideoActivityMetadata,
   WidgetData,
+  WidgetType,
 } from '@/types';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
 import { jsonByteSize } from '@/utils/jsonByteSize';
@@ -137,16 +138,24 @@ async function bundleDrawing(
   return { pages: bundled };
 }
 
-function openNotebookIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'smartNotebook') continue;
-    const id = (widget.config as SmartNotebookConfig | undefined)
-      ?.activeNotebookId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const configIds = <C extends object>(
+  board: Dashboard,
+  type: WidgetType,
+  idOf: (config: C) => string | null | undefined
+): string[] =>
+  (board.widgets ?? []).flatMap((widget) => {
+    if (widget.type !== type) return [];
+    const config = widget.config as unknown as C | undefined;
+    const id = config ? idOf(config) : null;
+    return id ? [id] : [];
+  });
+
+const openNotebookIds = (board: Dashboard): string[] =>
+  configIds<SmartNotebookConfig>(
+    board,
+    'smartNotebook',
+    (config) => config.activeNotebookId
+  );
 
 async function bundleNotebook(
   hostUid: string,
@@ -169,16 +178,12 @@ async function bundleNotebook(
   return { notebook };
 }
 
-function customWidgetIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'custom-widget') continue;
-    const id = (widget.config as CustomWidgetConfig | undefined)
-      ?.customWidgetId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const customWidgetIds = (board: Dashboard): string[] =>
+  configIds<CustomWidgetConfig>(
+    board,
+    'custom-widget',
+    (config) => config.customWidgetId
+  );
 
 async function bundleCustomWidget(
   id: string
@@ -198,15 +203,8 @@ async function bundleCustomWidget(
   };
 }
 
-function openProjectIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'projects') continue;
-    const id = (widget.config as ProjectsConfig | undefined)?.projectId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const openProjectIds = (board: Dashboard): string[] =>
+  configIds<ProjectsConfig>(board, 'projects', (config) => config.projectId);
 
 async function bundleProject(
   hostUid: string,
@@ -253,16 +251,12 @@ export function projectShareView(
   };
 }
 
-function openActivityWallIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'activity-wall') continue;
-    const id = (widget.config as ActivityWallConfig | undefined)
-      ?.activeActivityId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const openActivityWallIds = (board: Dashboard): string[] =>
+  configIds<ActivityWallConfig>(
+    board,
+    'activity-wall',
+    (config) => config.activeActivityId
+  );
 
 async function bundleActivityWall(
   hostUid: string,
@@ -344,15 +338,12 @@ export function keepApprovedCalendars(
   };
 }
 
-function presentedFlashcardSetIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'flashcards') continue;
-    const id = (widget.config as FlashcardsConfig | undefined)?.presentSetId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const presentedFlashcardSetIds = (board: Dashboard): string[] =>
+  configIds<FlashcardsConfig>(
+    board,
+    'flashcards',
+    (config) => config.presentSetId
+  );
 
 export function flashcardSetShareView(
   id: string,
@@ -417,15 +408,8 @@ async function bundleCalendar(
   return { events: perCalendar.flat() };
 }
 
-function openQuizIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'quiz') continue;
-    const id = (widget.config as QuizConfig | undefined)?.selectedQuizId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const openQuizIds = (board: Dashboard): string[] =>
+  configIds<QuizConfig>(board, 'quiz', (config) => config.selectedQuizId);
 
 const MAX_BANK_QUIZ_BYTES = 900_000;
 const MAX_QUIZ_KEY_BYTES = 900_000;
@@ -488,16 +472,12 @@ async function bundleQuiz(
     : { quiz };
 }
 
-function openVideoActivityIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'video-activity') continue;
-    const id = (widget.config as VideoActivityConfig | undefined)
-      ?.selectedActivityId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const openVideoActivityIds = (board: Dashboard): string[] =>
+  configIds<VideoActivityConfig>(
+    board,
+    'video-activity',
+    (config) => config.selectedActivityId
+  );
 
 async function bundleVideoActivity(
   hostUid: string,
@@ -524,15 +504,12 @@ async function bundleVideoActivity(
   return { activity };
 }
 
-function openGuidedLearningSetIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'guided-learning') continue;
-    const id = (widget.config as GuidedLearningConfig | undefined)?.playerSetId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const openGuidedLearningSetIds = (board: Dashboard): string[] =>
+  configIds<GuidedLearningConfig>(
+    board,
+    'guided-learning',
+    (config) => config.playerSetId
+  );
 
 function stepForSub(step: GuidedLearningStep): SubShareGuidedLearningStep {
   const {

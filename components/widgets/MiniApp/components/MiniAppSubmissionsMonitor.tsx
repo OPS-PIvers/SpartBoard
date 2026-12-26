@@ -33,6 +33,7 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { isPausedAlone } from '@/hooks/useStudentPause';
 import { miniAppClasses, resolvableClass } from '../utils/miniAppClasses';
+import { unnamedStudentNames } from '../utils/miniAppStudentNames';
 import { useServerNow } from '@/hooks/useServerNow';
 import { needsLetInToResume } from '@/utils/perClassConversion';
 import {
@@ -212,14 +213,10 @@ export const MiniAppSubmissionsMonitor: React.FC<{
     !session.individualTargeting &&
     members.size > 0;
 
-  const unnamed = new Map(
-    submissions
-      .filter((s) => !formatStudentName(names.get(s.id)))
-      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-      .map((s, i) => [s.id, `Student ${i + 1}`])
+  const nameOf = unnamedStudentNames(
+    submissions.map((s) => s.id),
+    names
   );
-  const nameOf = (id: string): string =>
-    formatStudentName(names.get(id)) || (unnamed.get(id) ?? 'Student');
   const done = classFilter
     ? submissions.filter((s) => members.has(s.id))
     : submissions;

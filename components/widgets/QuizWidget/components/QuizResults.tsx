@@ -56,6 +56,8 @@ import {
   Printer,
   UserCheck,
   ListChecks,
+  type LucideIcon,
+  Pencil,
 } from 'lucide-react';
 import {
   QuizResponse,
@@ -101,7 +103,12 @@ import {
   isTabLockedOut,
 } from '@/utils/quizTeacherSubmit';
 import { resolveStudentTabWarningThreshold } from '@/utils/tabWarningThreshold';
-import { getResponseDocKey, type ResponseDocKey } from '@/hooks/useQuizSession';
+import {
+  getResponseDocKey,
+  type ResponseDocKey,
+  QUIZ_SESSIONS_COLLECTION,
+  RESPONSES_COLLECTION,
+} from '@/hooks/useQuizSession';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import {
@@ -286,11 +293,6 @@ import {
 } from '@/utils/runClassroomGradePush';
 import { requestClassroomTeacherToken } from '@/components/classroomAddon/gisOAuth';
 import { getClassroomAttachments } from '@/utils/classroomAttachments';
-import {
-  QUIZ_SESSIONS_COLLECTION,
-  RESPONSES_COLLECTION,
-} from '@/hooks/useQuizSession';
-import { Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_MASTERY_CUTOFFS } from '@/utils/learningTargets';
 import {
@@ -322,8 +324,10 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { writeQuizGrading } from '@/hooks/quizAssignments/gradeDocs';
 import { NAME_COLLATOR } from '@/utils/collators';
-import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
-import { SMALL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import {
+  SMALL_TEXT,
+  SMALL_ICON,
+} from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 type ExportErrorState =
   | { kind: 'generic'; message: string }
@@ -354,6 +358,26 @@ function buildSchemaMismatchMessage(
     'The lead probably edited the quiz after the sheet was created.'
   );
 }
+
+const StatCount: React.FC<{
+  Icon: LucideIcon;
+  toneClass: string;
+  children: React.ReactNode;
+}> = ({ Icon, toneClass, children }) => (
+  <div
+    className={`flex items-center ${toneClass} font-sans font-medium shrink-0`}
+    style={{
+      gap: 'min(4px, 1cqmin)',
+      fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+    }}
+  >
+    <Icon
+      aria-hidden
+      style={{ width: 'min(13px, 4cqmin)', height: 'min(13px, 4cqmin)' }}
+    />
+    {children}
+  </div>
+);
 
 interface QuizResultsProps {
   openGraderOnEnter?: boolean | GraderTarget;
@@ -2748,28 +2772,12 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               type="button"
               textCase="sentence"
               size="sm"
-              style={{
-                gap: 'min(6px, 1.5cqmin)',
-                padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize:
-                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-              }}
+              style={footerButtonStyle}
             >
               {pushingGrades ? (
-                <Spinner
-                  size="ml"
-                  style={{
-                    width: 'min(14px, 4.5cqmin)',
-                    height: 'min(14px, 4.5cqmin)',
-                  }}
-                />
+                <Spinner size="ml" style={footerIcon} />
               ) : (
-                <GraduationCap
-                  style={{
-                    width: 'min(14px, 4.5cqmin)',
-                    height: 'min(14px, 4.5cqmin)',
-                  }}
-                />
+                <GraduationCap style={footerIcon} />
               )}
               Push Grades
             </Button>
@@ -2791,28 +2799,12 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               type="button"
               textCase="sentence"
               size="sm"
-              style={{
-                gap: 'min(6px, 1.5cqmin)',
-                padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize:
-                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-              }}
+              style={footerButtonStyle}
             >
               {pushingSchoologyGrades || toolColumnPush.busy ? (
-                <Spinner
-                  size="ml"
-                  style={{
-                    width: 'min(14px, 4.5cqmin)',
-                    height: 'min(14px, 4.5cqmin)',
-                  }}
-                />
+                <Spinner size="ml" style={footerIcon} />
               ) : (
-                <Send
-                  style={{
-                    width: 'min(14px, 4.5cqmin)',
-                    height: 'min(14px, 4.5cqmin)',
-                  }}
-                />
+                <Send style={footerIcon} />
               )}
               Push to Schoology
             </Button>
@@ -4068,78 +4060,28 @@ const QuestionsScreen: React.FC<{
               >
                 {showAuto && (
                   <>
-                    <div
-                      className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
-                      style={{
-                        gap: 'min(4px, 1cqmin)',
-                        fontSize:
-                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                      }}
-                    >
-                      <CheckCircle2
-                        aria-hidden
-                        style={{
-                          width: 'min(13px, 4cqmin)',
-                          height: 'min(13px, 4cqmin)',
-                        }}
-                      />
+                    <StatCount Icon={CheckCircle2} toneClass="text-emerald-700">
                       {stats.correct} Correct
-                    </div>
-                    <div
-                      className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
-                      style={{
-                        gap: 'min(4px, 1cqmin)',
-                        fontSize:
-                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                      }}
+                    </StatCount>
+                    <StatCount
+                      Icon={XCircle}
+                      toneClass="text-brand-red-primary"
                     >
-                      <XCircle
-                        aria-hidden
-                        style={{
-                          width: 'min(13px, 4cqmin)',
-                          height: 'min(13px, 4cqmin)',
-                        }}
-                      />
                       {stats.autoTotal - stats.correct} Missed
-                    </div>
+                    </StatCount>
                   </>
                 )}
                 {showManual && (
                   <>
-                    <div
-                      className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
-                      style={{
-                        gap: 'min(4px, 1cqmin)',
-                        fontSize:
-                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                      }}
-                    >
-                      <CheckCircle2
-                        aria-hidden
-                        style={{
-                          width: 'min(13px, 4cqmin)',
-                          height: 'min(13px, 4cqmin)',
-                        }}
-                      />
+                    <StatCount Icon={CheckCircle2} toneClass="text-emerald-700">
                       {stats.graded} Graded
-                    </div>
-                    <div
-                      className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
-                      style={{
-                        gap: 'min(4px, 1cqmin)',
-                        fontSize:
-                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                      }}
+                    </StatCount>
+                    <StatCount
+                      Icon={XCircle}
+                      toneClass="text-brand-red-primary"
                     >
-                      <XCircle
-                        aria-hidden
-                        style={{
-                          width: 'min(13px, 4cqmin)',
-                          height: 'min(13px, 4cqmin)',
-                        }}
-                      />
                       {stats.manualTotal - stats.graded} Ungraded
-                    </div>
+                    </StatCount>
                   </>
                 )}
                 <div

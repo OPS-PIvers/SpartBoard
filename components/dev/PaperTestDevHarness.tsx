@@ -283,9 +283,13 @@ const BANK_RESOLVED = resolveQuizAssignment(
   ])
 );
 
-const PaperAssign: React.FC = () => (
+const PaperAssign: React.FC<{
+  quiz?: QuizData;
+  resolved?: React.ComponentProps<typeof PaperPrintModal>['resolved'];
+}> = ({ quiz = ASSIGN_QUIZ, resolved }) => (
   <PaperPrintModal
-    quiz={ASSIGN_QUIZ}
+    quiz={quiz}
+    resolved={resolved}
     rosters={ROSTERS}
     assign={{
       plcs: [],
@@ -859,50 +863,11 @@ const PRINT_RUBRIC_QUIZ: QuizData = {
 };
 
 const VIEWS = {
-  rubric: () => (
-    <PaperPrintModal
-      quiz={PRINT_RUBRIC_QUIZ}
-      rosters={ROSTERS}
-      assign={{
-        plcs: [],
-        initialSharing: { plcMode: false, plcId: '' },
-        onCreateAssignment: () => Promise.resolve(),
-      }}
-      onSaveBatch={() => Promise.resolve()}
-      onClose={noop}
-      onError={noop}
-    />
-  ),
-  score: () => (
-    <PaperPrintModal
-      quiz={PRINT_SCORE_QUIZ}
-      rosters={ROSTERS}
-      assign={{
-        plcs: [],
-        initialSharing: { plcMode: false, plcId: '' },
-        onCreateAssignment: () => Promise.resolve(),
-      }}
-      onSaveBatch={() => Promise.resolve()}
-      onClose={noop}
-      onError={noop}
-    />
-  ),
-  'every-type': () => (
-    <PaperPrintModal
-      quiz={EVERY_TYPE_QUIZ}
-      rosters={ROSTERS}
-      assign={{
-        plcs: [],
-        initialSharing: { plcMode: false, plcId: '' },
-        onCreateAssignment: () => Promise.resolve(),
-      }}
-      onSaveBatch={() => Promise.resolve()}
-      onClose={noop}
-      onError={noop}
-    />
-  ),
+  rubric: () => <PaperAssign quiz={PRINT_RUBRIC_QUIZ} />,
+  score: () => <PaperAssign quiz={PRINT_SCORE_QUIZ} />,
+  'every-type': () => <PaperAssign quiz={EVERY_TYPE_QUIZ} />,
   'every-type-test': () => (
-    <PaperPrintModal
+    <PaperAssign
       quiz={{
         ...EVERY_TYPE_QUIZ,
         paperSheetStimuli: [
@@ -916,31 +881,9 @@ const VIEWS = {
           },
         ],
       }}
-      rosters={ROSTERS}
-      assign={{
-        plcs: [],
-        initialSharing: { plcMode: false, plcId: '' },
-        onCreateAssignment: () => Promise.resolve(),
-      }}
-      onSaveBatch={() => Promise.resolve()}
-      onClose={noop}
-      onError={noop}
     />
   ),
-  groups: () => (
-    <PaperPrintModal
-      quiz={GROUPS_QUIZ}
-      rosters={ROSTERS}
-      assign={{
-        plcs: [],
-        initialSharing: { plcMode: false, plcId: '' },
-        onCreateAssignment: () => Promise.resolve(),
-      }}
-      onSaveBatch={() => Promise.resolve()}
-      onClose={noop}
-      onError={noop}
-    />
-  ),
+  groups: () => <PaperAssign quiz={GROUPS_QUIZ} />,
   'sheet-extras': () => (
     <PaperPrintModal
       quiz={{
@@ -978,20 +921,7 @@ const VIEWS = {
   ),
   library: () => <Manager tab="library" assignments={IN_PROGRESS} />,
   assign: () => <PaperAssign />,
-  'assign-written': () => (
-    <PaperPrintModal
-      quiz={WRITTEN_QUIZ}
-      rosters={ROSTERS}
-      assign={{
-        plcs: [],
-        initialSharing: { plcMode: false, plcId: '' },
-        onCreateAssignment: () => Promise.resolve(),
-      }}
-      onSaveBatch={() => Promise.resolve()}
-      onClose={noop}
-      onError={noop}
-    />
-  ),
+  'assign-written': () => <PaperAssign quiz={WRITTEN_QUIZ} />,
   'printed-group': () => (
     <PaperPrintModal
       quiz={printedGroupQuiz(ASSIGN_QUIZ, {
@@ -1058,27 +988,14 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  stimuli: () => (
-    <PaperPrintModal
-      quiz={STIMULI_QUIZ}
-      rosters={ROSTERS}
-      assign={{
-        plcs: [],
-        initialSharing: { plcMode: false, plcId: '' },
-        onCreateAssignment: () => Promise.resolve(),
-      }}
-      onSaveBatch={() => Promise.resolve()}
-      onClose={noop}
-      onError={noop}
-    />
-  ),
+  stimuli: () => <PaperAssign quiz={STIMULI_QUIZ} />,
   'essay-text': () => {
     const params = new URLSearchParams(window.location.search);
     const placement = params.get('place');
     const asPdf = params.get('stim') === 'pdf';
     const long = params.get('long') === '1';
     return (
-      <PaperPrintModal
+      <PaperAssign
         quiz={{
           ...ESSAY_TEXT_QUIZ,
           stimuli: ESSAY_TEXT_QUIZ.stimuli?.map((s) => {
@@ -1097,47 +1014,11 @@ const VIEWS = {
               : st;
           }),
         }}
-        rosters={ROSTERS}
-        assign={{
-          plcs: [],
-          initialSharing: { plcMode: false, plcId: '' },
-          onCreateAssignment: () => Promise.resolve(),
-        }}
-        onSaveBatch={() => Promise.resolve()}
-        onClose={noop}
-        onError={noop}
       />
     );
   },
-  preview: () => (
-    <PaperPrintModal
-      quiz={PREVIEW_QUIZ}
-      rosters={ROSTERS}
-      assign={{
-        plcs: [],
-        initialSharing: { plcMode: false, plcId: '' },
-        onCreateAssignment: () => Promise.resolve(),
-      }}
-      onSaveBatch={() => Promise.resolve()}
-      onClose={noop}
-      onError={noop}
-    />
-  ),
-  bank: () => (
-    <PaperPrintModal
-      quiz={BANK_QUIZ}
-      resolved={BANK_RESOLVED}
-      rosters={ROSTERS}
-      assign={{
-        plcs: [],
-        initialSharing: { plcMode: false, plcId: '' },
-        onCreateAssignment: () => Promise.resolve(),
-      }}
-      onSaveBatch={() => Promise.resolve()}
-      onClose={noop}
-      onError={noop}
-    />
-  ),
+  preview: () => <PaperAssign quiz={PREVIEW_QUIZ} />,
+  bank: () => <PaperAssign quiz={BANK_QUIZ} resolved={BANK_RESOLVED} />,
   'printed-bank': () => {
     const group = { answerChoices: 'two' as const, modifiedQuestions: true };
     return (

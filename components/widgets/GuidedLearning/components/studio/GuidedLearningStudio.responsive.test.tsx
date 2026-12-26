@@ -11,7 +11,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GuidedLearningSet, LibraryFolder } from '@/types';
 import { mockStageLayout } from '@/tests/utils/mockStageLayout';
 import { GuidedLearningStudio } from './GuidedLearningStudio';
-import { COMPACT_HEADER_QUERY, SMALL_SCREEN_QUERY } from './useMediaQuery';
+import {
+  COMPACT_HEADER_QUERY,
+  SMALL_SCREEN_QUERY,
+} from '@/hooks/useMediaQuery';
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({

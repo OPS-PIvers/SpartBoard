@@ -1,16 +1,8 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
 import React, { useId } from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import {
-  NeedDoPutThenGlobalConfig,
-  BuildingNeedDoPutThenDefaults,
-} from '@/types';
+import { NeedDoPutThenGlobalConfig } from '@/types';
 import { Card } from '@/components/common/Card';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
@@ -26,34 +18,15 @@ export const NeedDoPutThenConfigurationPanel: React.FC<
   NeedDoPutThenConfigurationPanelProps
 > = ({ config, onChange }) => {
   const fieldId = useId();
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingNeedDoPutThenDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingNeedDoPutThenDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
 
   const cardOpacity = currentBuildingConfig.cardOpacity ?? 1;
 

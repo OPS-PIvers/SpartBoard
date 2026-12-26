@@ -66,9 +66,9 @@ import {
   type WrittenAnswerGrade,
   type WrittenAnswerRubricScore,
   isFreeResponseType,
+  NOT_CHOSEN,
+  type QuizSessionSection,
 } from '@/types';
-import { NOT_CHOSEN } from '@/types';
-import type { QuizSessionSection } from '@/types';
 import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { isTeacherScored } from '@/utils/quizTeacherScored';
 import { overAnsweredResponseSections } from '@/utils/quizSections';
@@ -244,6 +244,43 @@ type EditSource =
   | 'pin'
   | 'adjudication'
   | 'markup';
+
+interface BankCount {
+  tag: NonNullable<WrittenAnswerAnnotation['bankComments']>[number];
+  count: number;
+}
+
+const BankCountChips: React.FC<{
+  counts: BankCount[];
+  bank: Parameters<typeof bankTagLabel>[1];
+  onJump: (itemId: string) => void;
+  className: string;
+}> = ({ counts, bank, onJump, className }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="group"
+      aria-label={t('commentBank.title', 'Comment bank')}
+      className={className}
+    >
+      {counts.map(({ tag, count }) => (
+        <Button
+          key={tag.itemId}
+          type="button"
+          {...tourFieldAttr('quiz-grading.bank-count', 'quiz', tag.itemId)}
+          variant="outline"
+          size="xs"
+          textCase="sentence"
+          title={t('commentBank.jump', 'Go to the next highlight')}
+          onClick={() => onJump(tag.itemId)}
+        >
+          {bankTagLabel(tag, bank)}
+          <span className="tabular-nums text-slate-500">{count}</span>
+        </Button>
+      ))}
+    </div>
+  );
+};
 
 export interface FreeResponseGraderProps {
   quiz: QuizData;
@@ -1748,13 +1785,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   );
 
   const bankCounts = useMemo(() => {
-    const counts = new Map<
-      string,
-      {
-        tag: NonNullable<WrittenAnswerAnnotation['bankComments']>[number];
-        count: number;
-      }
-    >();
+    const counts = new Map<string, BankCount>();
     for (const a of draftAnnotations)
       for (const tag of a.bankComments ?? []) {
         const row = counts.get(tag.itemId);
@@ -3779,31 +3810,12 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
           {target && !isMedia && paperBubbleFix}
 
           {target && isMedia && bankCounts.length > 0 && (
-            <div
-              role="group"
-              aria-label={t('commentBank.title', 'Comment bank')}
+            <BankCountChips
+              counts={bankCounts}
+              bank={commentBank?.bank}
+              onJump={handleJumpToBankItem}
               className="flex flex-wrap gap-1.5"
-            >
-              {bankCounts.map(({ tag, count }) => (
-                <Button
-                  key={tag.itemId}
-                  type="button"
-                  {...tourFieldAttr(
-                    'quiz-grading.bank-count',
-                    'quiz',
-                    tag.itemId
-                  )}
-                  variant="outline"
-                  size="xs"
-                  textCase="sentence"
-                  title={t('commentBank.jump', 'Go to the next highlight')}
-                  onClick={() => handleJumpToBankItem(tag.itemId)}
-                >
-                  {bankTagLabel(tag, commentBank?.bank)}
-                  <span className="tabular-nums text-slate-500">{count}</span>
-                </Button>
-              ))}
-            </div>
+            />
           )}
 
           {target && !isMedia && !autoTarget && !noAnswerExpected && (
@@ -3812,33 +3824,12 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                 {tg('highlights', { count: draftAnnotations.length })}
               </SectionLabel>
               {bankCounts.length > 0 && (
-                <div
-                  role="group"
-                  aria-label={t('commentBank.title', 'Comment bank')}
+                <BankCountChips
+                  counts={bankCounts}
+                  bank={commentBank?.bank}
+                  onJump={handleJumpToBankItem}
                   className="mb-2 flex flex-wrap gap-1.5"
-                >
-                  {bankCounts.map(({ tag, count }) => (
-                    <Button
-                      key={tag.itemId}
-                      type="button"
-                      {...tourFieldAttr(
-                        'quiz-grading.bank-count',
-                        'quiz',
-                        tag.itemId
-                      )}
-                      variant="outline"
-                      size="xs"
-                      textCase="sentence"
-                      title={t('commentBank.jump', 'Go to the next highlight')}
-                      onClick={() => handleJumpToBankItem(tag.itemId)}
-                    >
-                      {bankTagLabel(tag, commentBank?.bank)}
-                      <span className="tabular-nums text-slate-500">
-                        {count}
-                      </span>
-                    </Button>
-                  ))}
-                </div>
+                />
               )}
               <AnnotationsList
                 annotations={draftAnnotations}

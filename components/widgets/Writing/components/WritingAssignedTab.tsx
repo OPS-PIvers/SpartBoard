@@ -1,5 +1,12 @@
+import { LeftOpenHost } from '@/components/common/library/assigned/LeftOpenHost';
 import { useWritingLifecycle } from '../utils/useWritingLifecycle';
-import { heldOf } from '@/utils/assignedStatus';
+import {
+  heldOf,
+  deriveAssignedStatus,
+  type AssignedClass,
+  type AssignedResponse,
+  type AssignedStatus,
+} from '@/utils/assignedStatus';
 import React, {
   Suspense,
   lazy,
@@ -29,7 +36,6 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import type { ClassRoster, WritingAssignmentRecord } from '@/types';
 import {
-  AssignedLeftOpenFlag,
   AssignedList,
   AssignedReopenDialog,
   AssignedRow,
@@ -54,12 +60,6 @@ import {
   writingAssignedInput,
   writingWantsLiveData,
 } from '@/utils/assignedAdapters';
-import {
-  deriveAssignedStatus,
-  type AssignedClass,
-  type AssignedResponse,
-  type AssignedStatus,
-} from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import {
@@ -384,31 +384,20 @@ const WritingLeftOpenHost: React.FC<{
   rosters: ClassRoster[];
   onLeaveOpen: () => void;
 }> = ({ row, cls, index, rosters, onLeaveOpen }) => {
-  const r = row.record;
   const { lifecycle } = useWritingLifecycle();
-  const actions = useAssignmentClassActions(
-    r,
-    WRITING_CLASS_COLLECTIONS,
-    lifecycle,
-    rosters
-  );
-  const run = usePeriodRunner('WritingAssignedTab.leftOpen');
-  const [busy, setBusy] = useState(false);
-  const single = row.status.singleLine;
   return (
-    <AssignedLeftOpenFlag
-      title={r.title || 'Untitled writing assignment'}
-      classLabel={single ? null : cls.label}
-      busy={busy}
-      onClose={() => {
-        setBusy(true);
-        void run(() => actions.closeClass(single ? null : cls.key)).finally(
-          () => setBusy(false)
-        );
-      }}
-      onLeaveOpen={onLeaveOpen}
-      tourIndex={index}
+    <LeftOpenHost
+      assignment={row.record}
+      collections={WRITING_CLASS_COLLECTIONS}
+      lifecycle={lifecycle}
+      rosters={rosters}
+      singleLine={row.status.singleLine}
+      cls={cls}
+      index={index}
+      title={row.record.title || 'Untitled writing assignment'}
       tourWidgetType="writing"
+      logContext="WritingAssignedTab.leftOpen"
+      onLeaveOpen={onLeaveOpen}
     />
   );
 };

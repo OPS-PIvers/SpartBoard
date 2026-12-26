@@ -1,3 +1,7 @@
+import {
+  emptyCatalystSets,
+  loadInitialCatalystSets,
+} from '@/utils/initialCatalystSets';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextAreaField, TextField } from '@/components/common/TextField';
@@ -14,14 +18,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { getLucideIconNames, useLucideIconMap } from '@/utils/lucideIconMap';
-import {
-  collection,
-  onSnapshot,
-  query,
-  setDoc,
-  doc,
-  getDocs,
-} from 'firebase/firestore';
+import { collection, onSnapshot, query, setDoc, doc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import {
   CatalystGlobalConfig,
@@ -147,12 +144,7 @@ export const CatalystConfigurationModal: React.FC<
   useEffect(() => {
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      setSets([
-        { id: 'set-1', title: 'Set 1', routines: [], createdAt: Date.now() },
-        { id: 'set-2', title: 'Set 2', routines: [], createdAt: Date.now() },
-        { id: 'set-3', title: 'Set 3', routines: [], createdAt: Date.now() },
-        { id: 'set-4', title: 'Set 4', routines: [], createdAt: Date.now() },
-      ]);
+      setSets(emptyCatalystSets());
       setLoading(false);
       return;
     }
@@ -171,59 +163,8 @@ export const CatalystConfigurationModal: React.FC<
           setSets(items);
           setLoading(false);
         } else {
-          const initialSets: CatalystSet[] = [
-            {
-              id: 'set-1',
-              title: 'Set 1',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-2',
-              title: 'Set 2',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-3',
-              title: 'Set 3',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-4',
-              title: 'Set 4',
-              routines: [],
-              createdAt: Date.now(),
-            },
-          ];
-
-          try {
-            const oldRef = collection(
-              db,
-              'artifacts',
-              FIREBASE_APP_ID,
-              'public',
-              'data',
-              'catalystRoutines'
-            );
-            const oldSnap = await getDocs(oldRef);
-            const oldRoutines: CatalystRoutine[] = [];
-            oldSnap.forEach((d) =>
-              oldRoutines.push({ ...d.data(), id: d.id } as CatalystRoutine)
-            );
-            oldRoutines.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
-
-            if (oldRoutines.length > 0) {
-              initialSets[0].title = 'Legacy Routines';
-              initialSets[0].routines = oldRoutines;
-            }
-          } catch (err) {
-            console.error('Migration fetch failed', err);
-          } finally {
-            setSets(initialSets);
-            setLoading(false);
-          }
+          setSets(await loadInitialCatalystSets());
+          setLoading(false);
         }
       },
       () => setLoading(false)

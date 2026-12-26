@@ -48,7 +48,7 @@ import {
 import { readDroppedPage, type DroppedPage } from './fetchImportPage';
 import type { ReferenceWidget } from './reference/referenceLanding';
 import { usePhotoReference } from './reference/usePhotoReference';
-import { pageSourceKind } from '@/utils/import/pageImages';
+import { pageSourceKind } from '@/utils/import/pageSourceKind';
 import {
   GOOGLE_FORMS_READONLY_SCOPE,
   fetchGoogleForm,

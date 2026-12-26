@@ -145,7 +145,7 @@ export function finalizeWall(draft: Wall, now: number): Wall {
   };
   const classIds = next.classIds as string[] | undefined;
   if (classIds?.[0]) next.classId = classIds[0];
-  else delete next.classId;
+  else if (classIds || !next.classId) delete next.classId;
   return next;
 }
 
@@ -307,6 +307,7 @@ export async function restoreWallRevision(
       id,
       acceptingResponses: current.acceptingResponses,
       studentsCanSeePosts: current.studentsCanSeePosts,
+      classId: current.classId,
       classIds: current.classIds,
       memberClassIds: current.memberClassIds,
       rosterIds: current.rosterIds,
@@ -314,6 +315,7 @@ export async function restoreWallRevision(
     Date.now()
   );
   if (current.classIds === undefined) delete restored.classIds;
+  if (restored.classId === undefined) delete restored.classId;
   if (current.rosterIds === undefined) delete restored.rosterIds;
   if (current.memberClassIds === undefined) delete restored.memberClassIds;
   return writeWall(ctx, restored, { previous: current, action: 'restore' });

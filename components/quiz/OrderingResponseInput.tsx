@@ -14,7 +14,6 @@ import { useTranslation } from 'react-i18next';
 import type { QuizPublicQuestion } from '@/types';
 import { useResetOnChange } from '@/hooks/useResetOnChange';
 import {
-  ANSWER_TILE_WIDTH,
   AnswerImageZoomButton,
   AnswerLabel,
   AnswerImageReloadArea,
@@ -32,7 +31,7 @@ import { READ_ALOUD_HIGHLIGHT_CLASS } from './readAloud/readAloudHighlight';
 import type { ReadAloudItemControls } from './readAloud/useQuizReadAloud';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { BankDropZone } from '@/components/quiz/answerTiles';
+import { BankDropZone, DraggableChip } from '@/components/quiz/answerTiles';
 
 interface OrderingResponseInputProps {
   question: QuizPublicQuestion;
@@ -46,82 +45,6 @@ interface OrderingResponseInputProps {
 }
 
 const BANK_ID = '__bank__';
-
-const DraggableChip: React.FC<{
-  id: string;
-  label: string;
-  image?: string;
-  selected: boolean;
-  disabled?: boolean;
-  onTap: (byKeyboard: boolean) => void;
-  ariaLabel?: string;
-  light?: boolean;
-  pictureOnly?: boolean;
-}> = ({
-  id,
-  label,
-  image,
-  selected,
-  disabled,
-  onTap,
-  ariaLabel,
-  light,
-  pictureOnly = false,
-}) => {
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({ id, disabled });
-  const style: React.CSSProperties = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
-    : {};
-  const chip = (
-    <button
-      type="button"
-      ref={setNodeRef}
-      data-chip={id}
-      onClick={(e) => {
-        e.preventDefault();
-        if (!disabled) onTap(e.detail === 0);
-      }}
-      style={style}
-      className={`min-h-[44px] rounded-xl text-sm font-bold border-2 select-none touch-none transition-colors ${image ? `${ANSWER_TILE_WIDTH} flex flex-col p-2` : 'px-3 py-2'} ${
-        isDragging
-          ? 'opacity-40'
-          : selected
-            ? light
-              ? 'bg-brand-blue-primary border-brand-blue-light text-white shadow-xs ring-2 ring-brand-blue-light/40'
-              : 'bg-brand-blue-light border-brand-blue-lighter text-white shadow-lg ring-2 ring-brand-blue-lighter'
-            : light
-              ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-brand-blue-light/60'
-              : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-brand-blue-lighter/60'
-      } ${disabled ? 'cursor-default opacity-60' : 'cursor-grab active:cursor-grabbing'}`}
-      {...listeners}
-      {...attributes}
-      aria-pressed={selected}
-      aria-label={ariaLabel ?? label}
-      title={label}
-    >
-      <AnswerLabel
-        label={label}
-        image={image}
-        layout="tile"
-        pictureOnly={pictureOnly}
-      />
-    </button>
-  );
-  if (!image) return chip;
-  return (
-    <span className="relative inline-flex">
-      {chip}
-      {!isDragging && (
-        <AnswerImageZoomButton
-          src={image}
-          label={label}
-          className="absolute right-3 top-3"
-        />
-      )}
-    </span>
-  );
-};
 
 const Slot: React.FC<{
   id: string;

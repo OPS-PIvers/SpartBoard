@@ -16,6 +16,7 @@ import { WordCloudLayout } from './WordCloudLayout';
 import { LayoutRouter } from './LayoutRouter';
 import { makeSession, makeSubmission } from './fixtures';
 import { gapPlacement } from './addSpots';
+import { orderForIndex } from './wallDrag';
 import type { WallPlacement } from './types';
 
 vi.mock('@/config/firebase', () => ({ storage: {} }));
@@ -448,6 +449,17 @@ describe('wall layouts', () => {
       ).toHaveLength(3);
       const list = screen.getByTestId('aw-layout-timeline');
       expect(list.children).toHaveLength(7);
+    });
+
+    it('Timeline: spots and drags ignore the order of pinned posts', () => {
+      const items = [
+        makeSubmission({ id: 'pin', pinned: true, order: 9000 }),
+        makeSubmission({ id: 'a', order: 10 }),
+        makeSubmission({ id: 'b', order: 30 }),
+      ];
+      expect(gapPlacement(items, 1)).toEqual({ order: -990 });
+      expect(gapPlacement(items, 0)).toEqual({ order: -990 });
+      expect(orderForIndex(items, 2, 1)).toBe(9);
     });
 
     it('Timeline: an empty list offers a single spot stamped with now', () => {
