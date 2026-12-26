@@ -115,14 +115,10 @@ const isOn = (el: Element): boolean =>
 const own = <T extends Element>(el: HTMLElement, selector: string): T | null =>
   (el.matches(selector) ? el : el.querySelector(selector)) as T | null;
 
-const INTERACTIVE =
-  'button, a[href], input, select, textarea, label, [tabindex], [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"]';
-const PRESSABLE = 'button, a[href], [role="button"]';
-
 export const clickTargetOf = (el: HTMLElement): HTMLElement =>
-  el.matches(INTERACTIVE)
-    ? el
-    : (el.querySelector<HTMLElement>(PRESSABLE) ?? el);
+  el.getAttribute('data-tour-press') === 'inner'
+    ? (el.querySelector<HTMLElement>('button, a[href], [role="button"]') ?? el)
+    : el;
 
 const toggleIn = (el: HTMLElement) => own<HTMLElement>(el, TOGGLE);
 const fieldIn = (el: HTMLElement) => {

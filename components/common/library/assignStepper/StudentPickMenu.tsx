@@ -107,6 +107,7 @@ const ClassStudentRow: React.FC<{
       </span>
       <div
         {...anchor}
+        data-tour-press="inner"
         ref={rootRef}
         className="relative w-44 shrink-0"
         onKeyDown={onKeyDown}
