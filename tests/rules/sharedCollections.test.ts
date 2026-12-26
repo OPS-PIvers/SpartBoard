@@ -1283,6 +1283,51 @@ describe('shared_collections/keys — read', () => {
     await assertSucceeds(getDoc(doc(asAdmin(), keyPath)));
   });
 
+  const rosterSupportsPath = `shared_collections/${SHARE_ID}/keys/roster_supports`;
+  const seedRosterSupports = () =>
+    testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), sharePath), namedSubShareDoc());
+      await setDoc(doc(ctx.firestore(), keyPath), keyDoc());
+      await setDoc(doc(ctx.firestore(), rosterSupportsPath), {
+        students: { 'test:s1@orono.k12.mn.us': { readAloud: true } },
+      });
+    });
+
+  it('negative: a named sub is refused the roster supports key but still reads other keys', async () => {
+    await seedRosterSupports();
+    await assertFails(getDoc(doc(asOronoTeacher(), rosterSupportsPath)));
+    await assertSucceeds(getDoc(doc(asOronoTeacher(), keyPath)));
+  });
+
+  it('positive: host and admin can read the roster supports key', async () => {
+    await seedRosterSupports();
+    await assertSucceeds(getDoc(doc(asHost(), rosterSupportsPath)));
+    await assertSucceeds(getDoc(doc(asAdmin(), rosterSupportsPath)));
+  });
+
+  it('positive: the host lists every key, roster supports included', async () => {
+    await seedRosterSupports();
+    const keysPath = `shared_collections/${SHARE_ID}/keys`;
+    await assertSucceeds(getDocs(collection(asHost(), keysPath)));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(asHost(), keysPath),
+          where('kind', '==', 'guidedLearning')
+        )
+      )
+    );
+  });
+
+  it('negative: a named sub cannot list the keys collection', async () => {
+    await seedRosterSupports();
+    await assertFails(
+      getDocs(
+        collection(asOronoTeacher(), `shared_collections/${SHARE_ID}/keys`)
+      )
+    );
+  });
+
   it('negative: unauthenticated read of a key fails', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), sharePath), namedSubShareDoc());

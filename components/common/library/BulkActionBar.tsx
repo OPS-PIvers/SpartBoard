@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { FolderInput, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { LibraryFolder } from '@/types';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAliasAttr, tourAttr } from '@/config/tourAnchors';
 import { FolderPickerPopover } from './FolderPickerPopover';
 import { LibraryBulkSlotContext } from './LibraryBulkSlotContext';
 
@@ -32,6 +32,12 @@ export interface BulkActionBarProps {
     clear?: TourAnchorAttrs;
   };
 }
+
+const sharedAnchor = (
+  shared: ReturnType<typeof tourAttr>,
+  own: TourAnchorAttrs | undefined
+): TourAnchorAttrs =>
+  own ? { ...own, ...tourAliasAttr(shared['data-tour'], 'shared') } : shared;
 
 export const BulkActionBar: React.FC<BulkActionBarProps> = ({
   count,
@@ -124,7 +130,10 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
         {folders && onMove && (
           <div className="relative">
             <button
-              {...anchors?.move}
+              {...sharedAnchor(
+                tourAttr('library-shell.bulk-move'),
+                anchors?.move
+              )}
               ref={moveButtonRef}
               type="button"
               onClick={() => setShowFolderPicker((v) => !v)}
@@ -140,7 +149,6 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               aria-haspopup="dialog"
               aria-label="Move"
               title="Move"
-              {...tourAttr('library-shell.bulk-move')}
               aria-expanded={showFolderPicker}
             >
               <FolderInput
@@ -169,7 +177,10 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
         {/* Legacy onDelete API. */}
         {onDelete && (
           <button
-            {...anchors?.delete}
+            {...sharedAnchor(
+              tourAttr('library-shell.bulk-delete'),
+              anchors?.delete
+            )}
             type="button"
             onClick={async () => {
               if (!busy) await onDelete();
@@ -177,7 +188,6 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             disabled={busy}
             aria-label="Delete"
             title="Delete"
-            {...tourAttr('library-shell.bulk-delete')}
             className="inline-flex items-center rounded-lg bg-white font-bold uppercase tracking-wider text-brand-red-dark shadow-xs transition-colors hover:bg-brand-red-lighter/30 disabled:cursor-not-allowed disabled:opacity-50"
             style={{
               gap: 'min(6px, 1.5cqmin)',
@@ -198,7 +208,10 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
         )}
 
         <button
-          {...anchors?.clear}
+          {...sharedAnchor(
+            tourAttr('library-shell.bulk-clear'),
+            anchors?.clear
+          )}
           type="button"
           onClick={onClear}
           disabled={busy}
@@ -211,7 +224,6 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
           }}
           aria-label="Clear selection"
           title="Clear selection"
-          {...tourAttr('library-shell.bulk-clear')}
         >
           <X
             style={{
