@@ -1,0 +1,1 @@
+- **AB-850 Custom widget teacher settings have no effect.** They save to `adminSettings`, but no block reads them and nothing defines which block a setting key changes. The app has no custom widget builder, so there is no binding to apply (found in AB-824, 2026-12-26).

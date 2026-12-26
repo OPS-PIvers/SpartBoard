@@ -29,9 +29,14 @@ export function checklistStudents(
   }
   const firsts = lines(config.firstNames);
   const lasts = lines(config.lastNames);
+  const seen = new Map<string, number>();
   return Array.from({ length: Math.max(firsts.length, lasts.length) }, (_, i) =>
     `${firsts[i] || ''} ${lasts[i] || ''}`.trim()
   )
     .filter((name) => name)
-    .map((name) => ({ id: name, label: name }));
+    .map((name) => {
+      const nth = (seen.get(name) ?? 0) + 1;
+      seen.set(name, nth);
+      return { id: nth === 1 ? name : `${name}\u001f${nth}`, label: name };
+    });
 }

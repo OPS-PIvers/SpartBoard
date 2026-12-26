@@ -3,12 +3,18 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { WebcamWidget } from './Widget';
 import type { WidgetData } from '@/types';
 
+const addWidget = vi.fn();
+vi.mock('tesseract.js', () => ({
+  default: {
+    recognize: () => Promise.resolve({ data: { text: ' \n' } }),
+  },
+}));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: () => false }),
 }));
 vi.mock('@/context/dashboardCanvasStore', () => ({
   useDashboardActions: () => ({
-    addWidget: vi.fn(),
+    addWidget,
     addToast: vi.fn(),
     updateWidget: vi.fn(),
   }),
@@ -85,4 +91,31 @@ describe('WebcamWidget camera acquisition', () => {
       deviceId: { exact: 'cam-b' },
     });
   });
+});
+
+describe('WebcamWidget text recognition on a picture with no words', () => {
+  it.each([false, true])(
+    'says no text was found (auto send to Notes: %s)',
+    async (autoSendToNotes) => {
+      render(
+        <WebcamWidget
+          widget={{
+            ...widget,
+            config: {
+              isRemoteMode: true,
+              remoteCaptureDataUrl: 'data:image/png;base64,AA==',
+              ocrMode: 'standard',
+              autoSendToNotes,
+            },
+          }}
+        />
+      );
+      fireEvent.click(await screen.findByTitle('Extract Text (OCR)'));
+      expect(await screen.findByText('No text found.')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /send to notes/i })
+      ).toBeDisabled();
+      expect(addWidget).not.toHaveBeenCalled();
+    }
+  );
 });

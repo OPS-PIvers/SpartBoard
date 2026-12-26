@@ -200,13 +200,19 @@ export function useFocusOpen(
   classId: string | null | undefined,
   shareId: string | null | undefined,
   enabled: boolean
-): { sessionId: string | null; checking: boolean; recheck: () => void } {
+): {
+  sessionId: string | null;
+  checking: boolean;
+  error?: string | null;
+  recheck: () => void;
+} {
   const key = enabled && classId ? `${classId}::${shareId ?? ''}` : '';
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{
     key: string;
     sessionId: string | null;
-  }>({ key: '', sessionId: null });
+    error: string | null;
+  }>({ key: '', sessionId: null, error: null });
   const recheck = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
@@ -216,10 +222,13 @@ export function useFocusOpen(
     focusApi
       .open(shareId ? { classId, shareId } : { classId })
       .then((r) => {
-        if (!cancelled) setState({ key: k, sessionId: r.sessionId });
+        if (!cancelled)
+          setState({ key: k, sessionId: r.sessionId, error: null });
       })
-      .catch(() => {
-        if (!cancelled) setState({ key: k, sessionId: null });
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        logError('focusWidget.open', err);
+        setState({ key: k, sessionId: null, error: focusErrorMessage(err) });
       });
     return () => {
       cancelled = true;
@@ -231,6 +240,7 @@ export function useFocusOpen(
   return {
     sessionId: state.key === current ? state.sessionId : null,
     checking: state.key !== current,
+    error: state.key.startsWith(`${key}::`) ? state.error : null,
     recheck,
   };
 }

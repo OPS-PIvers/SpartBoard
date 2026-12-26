@@ -15,6 +15,7 @@ export const RemoteWebcamControl: React.FC<RemoteWebcamControlProps> = ({
   const config = widget.config as WebcamConfig;
   const inputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const handleCaptureClick = () => {
     if (inputRef.current) {
@@ -27,6 +28,11 @@ export const RemoteWebcamControl: React.FC<RemoteWebcamControlProps> = ({
     if (!file) return;
 
     setIsProcessing(true);
+    setFailed(false);
+    const fail = () => {
+      setIsProcessing(false);
+      setFailed(true);
+    };
 
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -51,10 +57,11 @@ export const RemoteWebcamControl: React.FC<RemoteWebcamControlProps> = ({
         });
         setIsProcessing(false);
       };
+      img.onerror = fail;
       img.src = e.target?.result as string;
     };
     reader.onerror = () => {
-      setIsProcessing(false);
+      fail();
       console.error('Failed to read file');
     };
     reader.readAsDataURL(file);
@@ -87,6 +94,12 @@ export const RemoteWebcamControl: React.FC<RemoteWebcamControlProps> = ({
         ref={inputRef}
         onChange={handleFileChange}
       />
+
+      {failed && (
+        <div role="alert" className="text-red-300 text-sm text-center">
+          Couldn&apos;t open that picture. Try another one.
+        </div>
+      )}
 
       {config.isRemoteMode && config.remoteCaptureDataUrl ? (
         <div className="flex flex-col items-center gap-4">

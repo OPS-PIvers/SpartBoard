@@ -26,7 +26,7 @@ interface ColumnMenuProps {
   anchor: DOMRect;
   sectionId: NeedDoPutThenSectionId;
   style: ResolvedSectionStyle;
-  onTitle: (title: string) => void;
+  onTitle: (title: string | undefined) => void;
   onShowTitle: (show: boolean) => void;
   onColor: (hex: string | undefined) => void;
   onClose: () => void;
@@ -101,7 +101,7 @@ export const ColumnMenu: React.FC<ColumnMenuProps> = ({
           value={style.rawTitle ?? style.title}
           onChange={(e) => onTitle(e.target.value)}
           onBlur={(e) => {
-            if (!e.target.value.trim()) onTitle('');
+            if (!e.target.value.trim()) onTitle(undefined);
           }}
           placeholder={DEFAULT_SECTION_TITLES[sectionId]}
           maxLength={MAX_TITLE_LENGTH}

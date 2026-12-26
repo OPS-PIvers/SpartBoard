@@ -138,8 +138,8 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
     });
   };
 
-  const setTitle = (id: NeedDoPutThenSectionId, title: string) => {
-    const next = { ...config.sections?.[id], title: title || undefined };
+  const setTitle = (id: NeedDoPutThenSectionId, title: string | undefined) => {
+    const next = { ...config.sections?.[id], title };
     if (next.title === undefined) delete next.title;
     updateWidget(widget.id, {
       config: { sections: { ...config.sections, [id]: next } },
