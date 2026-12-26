@@ -255,4 +255,20 @@ describe('CreateFromTemplateModal', () => {
       )
     );
   });
+
+  it('keeps the modal open when the board save fails inside the context', async () => {
+    createNewDashboard.mockResolvedValueOnce(undefined);
+    const onClose = vi.fn();
+    render(<CreateFromTemplateModal isOpen onClose={onClose} />);
+    onSnapshotCallback({
+      docs: [{ id: 'bt1', data: () => boardTemplate }],
+    });
+    await waitFor(() => screen.getByText('Board T'));
+    fireEvent.click(screen.getByText('Board T'));
+    await waitFor(() => expect(createNewDashboard).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByText('Board T').closest('button')).not.toBeDisabled()
+    );
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

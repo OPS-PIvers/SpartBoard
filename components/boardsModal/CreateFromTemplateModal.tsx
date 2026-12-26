@@ -97,7 +97,8 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
           }),
           ...importedConnections(tpl.connections),
         } as Dashboard;
-        await createNewDashboard(tpl.name, dashboard);
+        const createdId = await createNewDashboard(tpl.name, dashboard);
+        if (createdId === undefined) return;
         onClose();
       } catch (err) {
         logError('CreateFromTemplateModal.pickBoard', err, {

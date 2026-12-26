@@ -33,7 +33,9 @@ export const GoogleTasksSettings: React.FC = () => {
     let cancelled = false;
     httpsCallable<void, SyncStatus>(functions, 'getGoogleTasksSyncStatusV1')()
       .then((res) => {
-        if (!cancelled) setStatus(res.data);
+        if (cancelled) return;
+        setStatusFailed(false);
+        setStatus(res.data);
       })
       .catch((err: unknown) => {
         logError('GoogleTasksSettings.status', err, { uid });
