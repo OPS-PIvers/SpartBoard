@@ -13222,6 +13222,11 @@ export const TOUR_ANCHORS = {
       'Continue button on the finish screen of a completed module on Professional Learning',
     panel: true,
   },
+  'learning.module-wait-continue': {
+    label:
+      'Continue button on the finish screen of a module waiting for its minimum time on Professional Learning',
+    panel: true,
+  },
   'learning.record-certificate': {
     label:
       'Certificate button on a completed module in the Completed tab on Professional Learning',

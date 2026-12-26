@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   CircleCheck,
+  Clock,
   ExternalLink,
   Flag,
   Info,
@@ -23,6 +24,7 @@ import {
 import {
   MAX_REFLECTION,
   attemptStatus,
+  durationText,
   FRESH_PART_KINDS,
   hoursText,
   learnerState,
@@ -45,6 +47,7 @@ import {
 import {
   completePart,
   freshStartPart,
+  openModule,
   watchPartSessions,
 } from '../data/learningDelivery';
 import { StateBadge } from './ModuleRow';
@@ -517,6 +520,38 @@ export const ModuleView: React.FC<Props> = (props) => {
   const hasActivity = module.parts.some((p) =>
     SESSION_PART_KINDS.includes(p.kind)
   );
+  const opens =
+    module.status === 'published' && props.progress?.state !== 'completed';
+  const completesAt = props.progress?.completesAt ?? null;
+  useEffect(() => {
+    if (!opens) return;
+    let live = true;
+    let timer = 0;
+    const open = () => {
+      openModule(module.id)
+        .then((state) => {
+          if (live && completesAt !== null && state === 'in-progress') {
+            timer = window.setTimeout(open, HELD_RECHECK_MS);
+          }
+        })
+        .catch((err: unknown) => {
+          logError('ProfessionalLearning open module', err, {
+            moduleId: module.id,
+          });
+        });
+    };
+    if (completesAt === null) open();
+    else {
+      timer = window.setTimeout(
+        open,
+        Math.max(0, completesAt - Date.now()) + 1000
+      );
+    }
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [module.id, opens, completesAt]);
   useEffect(() => {
     if (!hasActivity) return;
     return watchPartSessions(module.id, setSessions, (err) => {
@@ -535,6 +570,7 @@ export const ModuleView: React.FC<Props> = (props) => {
   );
 };
 
+const HELD_RECHECK_MS = 45_000;
 const OVERVIEW = '';
 const FINISH = 'finish';
 
@@ -554,14 +590,16 @@ export const ModuleParts: React.FC<
   const [returnedPart] = useState(returnedPartFromUrl);
   const started = Object.keys(progress?.parts ?? {}).length > 0;
   const firstOpen = module.parts.find((_, i) => states[i] === 'open');
+  const allDone = module.parts.length > 0 && states.every((s) => s === 'done');
   const [selected, setSelected] = useState<string>(() =>
     module.parts.some((p) => p.id === returnedPart)
       ? returnedPart
-      : started
-        ? (firstOpen?.id ?? OVERVIEW)
-        : OVERVIEW
+      : allDone && progress?.state !== 'completed'
+        ? FINISH
+        : started
+          ? (firstOpen?.id ?? OVERVIEW)
+          : OVERVIEW
   );
-  const allDone = module.parts.length > 0 && states.every((s) => s === 'done');
   const [wasAllDone, setWasAllDone] = useState(allDone);
   if (allDone !== wasAllDone) {
     setWasAllDone(allDone);
@@ -738,6 +776,33 @@ export const ModuleParts: React.FC<
     </div>
   );
 
+  const waitMinutes =
+    progress?.state !== 'completed' && progress?.completesAt
+      ? (progress.completesAt - now) / 60_000
+      : null;
+  const minimum = `This module has a minimum time of ${durationText(module.minMinutes)}.`;
+  const waiting = (
+    <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+      <Clock className="h-12 w-12 text-slate-500" aria-hidden />
+      <h2 className="max-w-3xl text-2xl font-bold text-slate-900">
+        Your work is saved
+      </h2>
+      <p className="max-w-xl text-sm text-slate-700">
+        {waitMinutes !== null && waitMinutes > 0
+          ? `${minimum} Open this module again in ${durationText(waitMinutes)} to finish.`
+          : `${minimum} Open this module again to finish.`}
+      </p>
+      <Button
+        textCase="sentence"
+        onClick={onClose}
+        {...tourAttr('learning.module-wait-continue')}
+      >
+        Continue
+        <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+      </Button>
+    </div>
+  );
+
   const panel = part ? (
     <PartPanel
       key={part.id}
@@ -763,7 +828,11 @@ export const ModuleParts: React.FC<
       onNext={nextOf(index)}
     />
   ) : selected === FINISH && allDone ? (
-    finished
+    progress?.state === 'completed' ? (
+      finished
+    ) : (
+      waiting
+    )
   ) : (
     overview
   );

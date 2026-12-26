@@ -55254,6 +55254,20 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.module-wait-continue",
+    "label": "Continue button on the finish screen of a module waiting for its minimum time on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.record-certificate",
     "label": "Certificate button on a completed module in the Completed tab on Professional Learning",
     "scope": "field",
