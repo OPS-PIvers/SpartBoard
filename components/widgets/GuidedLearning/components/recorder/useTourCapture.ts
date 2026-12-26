@@ -559,7 +559,7 @@ export function useTourCapture({
     stepCount,
     start,
     pause: () => setStatus((s) => (s === 'recording' ? 'paused' : s)),
-    resume,
+    resume: () => void resume(),
     markStep,
     finish,
     discard: reset,
