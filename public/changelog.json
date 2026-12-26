@@ -1,6 +1,61 @@
 {
   "entries": [
     {
+      "version": "2026.12.26.2",
+      "date": "2026-12-26",
+      "title": "Fixes for lost work",
+      "overview": [
+        {
+          "type": "fix",
+          "subtitle": "Classes, notes and notebooks",
+          "items": [
+            {
+              "text": "You now see an error when class changes can't be saved to Google Drive."
+            },
+            {
+              "text": "Closing a PLC note before it loads no longer clears it."
+            },
+            {
+              "text": "Deleting a notebook page no longer copies it over the next page."
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "subtitle": "Phone remote",
+          "items": [
+            {
+              "text": "The phone remote can pick names from your class."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
+      "version": "2026.12.26.1",
+      "date": "2026-12-26",
+      "title": "Blank answers in question results",
+      "overview": [
+        {
+          "type": "improvement",
+          "subtitle": "Quizzes",
+          "items": [
+            {
+              "text": "Blank answers on a submitted quiz now count as wrong in question results. Some percents on past quizzes are lower now."
+            },
+            {
+              "text": "PLC question percents count blank answers the same way."
+            },
+            {
+              "text": "Student scores did not change."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
       "version": "2026.12.25.4",
       "date": "2026-12-25",
       "title": "Video Activity scores match",
