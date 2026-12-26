@@ -28,6 +28,7 @@ const { translationsApi } = vi.hoisted(() => ({
     save: vi.fn(),
     saveAll: vi.fn((): Promise<string | null> => Promise.resolve(null)),
     hasUnsavedChanges: false,
+    editCount: 0,
     staleIds: () => [] as string[],
     cap: null,
     error: null as string | null,
@@ -165,6 +166,8 @@ beforeEach(() => {
   translationsApi.error = null;
   translationsApi.needsLoad.mockReturnValue(false);
   translationsApi.hasUnsavedChanges = false;
+  translationsApi.editCount = 0;
+  translationsApi.byLocale = {};
   translationsApi.saveAll.mockImplementation(() => Promise.resolve(null));
   canAccessFeature.mockImplementation(
     (feature: string) => feature === 'quiz-translation'
@@ -242,9 +245,20 @@ describe('QuizEditorModal Languages tab', () => {
     );
     const { rerender } = render(editor());
     const first = saveOutcome.draftToken;
-    translationsApi.byLocale = { es: {} };
+    translationsApi.editCount = 1;
     rerender(editor());
     expect(saveOutcome.draftToken).not.toEqual(first);
+  });
+
+  it('starts no autosave when a translation is only opened', () => {
+    const editor = () => (
+      <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
+    );
+    const { rerender } = render(editor());
+    const first = saveOutcome.draftToken;
+    translationsApi.byLocale = { es: {} };
+    rerender(editor());
+    expect(saveOutcome.draftToken).toEqual(first);
   });
 
   it('hides the tab when the feature is not granted', () => {
