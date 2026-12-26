@@ -151,7 +151,11 @@ const wantsLiveData = (a: QuizAssignment) =>
 
 function useSubscriptionsById<T>(
   key: string,
-  subscribe: (id: string, onValue: (value: T) => void) => () => void
+  subscribe: (
+    id: string,
+    onValue: (value: T) => void,
+    onFail: () => void
+  ) => () => void
 ): Record<string, T> {
   const [byId, setById] = useState<Record<string, T>>({});
   const [subs] = useState(() => new Map<string, () => void>());
@@ -164,16 +168,20 @@ function useSubscriptionsById<T>(
       }
     for (const id of wanted) {
       if (subs.has(id)) continue;
-      const unsub = subscribe(id, (value) =>
-        setById((prev) => ({ ...prev, [id]: value }))
-      );
-      subs.set(id, () => {
-        unsub();
+      const drop = () =>
         setById((prev) =>
           Object.fromEntries(
             Object.entries(prev).filter(([entry]) => entry !== id)
           )
         );
+      const unsub = subscribe(
+        id,
+        (value) => setById((prev) => ({ ...prev, [id]: value })),
+        drop
+      );
+      subs.set(id, () => {
+        unsub();
+        drop();
       });
     }
   }, [key, subs, subscribe]);
@@ -189,7 +197,8 @@ function useSubscriptionsById<T>(
 
 function subscribeResponses(
   id: string,
-  onResponses: (responses: QuizResponse[]) => void
+  onResponses: (responses: QuizResponse[]) => void,
+  onFail: () => void
 ): () => void {
   return onSnapshot(
     collection(db, 'quiz_sessions', id, 'responses'),
@@ -200,7 +209,10 @@ function subscribeResponses(
           _responseKey: d.id,
         }))
       ),
-    (err) => logError('QuizAssignedTab.responses', err, { assignmentId: id })
+    (err) => {
+      logError('QuizAssignedTab.responses', err, { assignmentId: id });
+      onFail();
+    }
   );
 }
 

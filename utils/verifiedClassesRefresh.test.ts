@@ -44,6 +44,20 @@ describe('refreshVerifiedClassesIfStale', () => {
   });
 });
 
+describe('refreshVerifiedClassesIfStale in-flight entry', () => {
+  it('is cleared when the call throws at once', async () => {
+    call.mockReset();
+    localStorage.clear();
+    call.mockImplementationOnce(() => {
+      throw new Error('no app');
+    });
+    call.mockResolvedValue({ data: { count: 1, classlinkAt: 1 } });
+    await refreshVerifiedClassesIfStale('thrown', T);
+    await refreshVerifiedClassesIfStale('thrown', T + 1);
+    expect(call).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('withVerifiedClassesRetry', () => {
   const denied = Object.assign(new Error('denied'), {
     code: 'permission-denied',

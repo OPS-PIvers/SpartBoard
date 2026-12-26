@@ -38,8 +38,6 @@ async function refresh(uid: string, now: number): Promise<void> {
     );
   } catch (err) {
     console.warn('[verifiedClasses] refresh failed:', err);
-  } finally {
-    inFlight.delete(uid);
   }
 }
 
@@ -50,7 +48,7 @@ export function refreshVerifiedClassesIfStale(
   const running = inFlight.get(uid);
   if (running) return running;
   if (now - readStamp(uid) < REFRESH_EVERY_MS) return Promise.resolve();
-  const next = refresh(uid, now);
+  const next = refresh(uid, now).finally(() => inFlight.delete(uid));
   inFlight.set(uid, next);
   return next;
 }
