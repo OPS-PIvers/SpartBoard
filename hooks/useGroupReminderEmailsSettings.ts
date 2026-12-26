@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '@/config/firebase';
+import { useAdminSettingsDoc } from '@/hooks/useAdminSettingsDoc';
 import {
   DEFAULT_GROUP_REMINDER_EMAILS_SETTINGS,
   GROUP_REMINDER_EMAILS_SETTINGS_DOC,
@@ -11,23 +9,10 @@ import {
 export function useGroupReminderEmailsSettings(
   enabled: boolean = true
 ): GroupReminderEmailsSettings {
-  const [settings, setSettings] = useState<GroupReminderEmailsSettings>(
-    DEFAULT_GROUP_REMINDER_EMAILS_SETTINGS
-  );
-
-  useEffect(() => {
-    if (!enabled) return;
-    return onSnapshot(
-      doc(db, 'admin_settings', GROUP_REMINDER_EMAILS_SETTINGS_DOC),
-      (snap) =>
-        setSettings(
-          snap.exists()
-            ? normalizeGroupReminderEmailsSettings(snap.data())
-            : DEFAULT_GROUP_REMINDER_EMAILS_SETTINGS
-        ),
-      () => setSettings(DEFAULT_GROUP_REMINDER_EMAILS_SETTINGS)
-    );
-  }, [enabled]);
-
-  return settings;
+  return useAdminSettingsDoc(
+    GROUP_REMINDER_EMAILS_SETTINGS_DOC,
+    normalizeGroupReminderEmailsSettings,
+    DEFAULT_GROUP_REMINDER_EMAILS_SETTINGS,
+    enabled
+  ).settings;
 }

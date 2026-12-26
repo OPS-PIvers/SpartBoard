@@ -1,21 +1,12 @@
 import React from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import {
   AI_POLICY_LINE,
   AI_SCALE_PRESETS,
 } from '@/config/aiResponsibleUseContent';
 import { resolveAiContent } from '@/utils/aiResponsibleUse';
-import type {
-  AiResponsibleUseBuildingConfig,
-  AiResponsibleUseGlobalConfig,
-  AiScalePresetId,
-} from '@/types';
+import type { AiResponsibleUseGlobalConfig, AiScalePresetId } from '@/types';
 import { Card } from '@/components/common/Card';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { BuildingSelector } from './BuildingSelector';
@@ -31,25 +22,9 @@ const PRESET_IDS = Object.keys(AI_SCALE_PRESETS) as AiScalePresetId[];
 export const AiResponsibleUseConfigurationPanel: React.FC<
   AiResponsibleUseConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const current: AiResponsibleUseBuildingConfig =
-    buildingDefaults[canonicalId] ?? {};
+  const { selectedBuildingId, setSelectedBuildingId, current, update } =
+    useBuildingDefaults(config, onChange, () => ({}));
   const resolved = resolveAiContent(current);
-
-  const update = (updates: Partial<AiResponsibleUseBuildingConfig>) =>
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: { ...current, ...updates },
-      },
-    });
 
   return (
     <div className="space-y-6">

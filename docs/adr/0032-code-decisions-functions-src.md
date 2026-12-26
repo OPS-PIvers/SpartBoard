@@ -385,6 +385,7 @@ Status: accepted. 833 entries.
 
 ## `functions/src/finalizeExpiredQuizAttempts.ts`
 
+- **hourly-steps-share-the-tick**: Lapsed wall shares, held runs and idle attempts run inside this 5-minute function on one tick an hour instead of in their own hourly functions, which each paid for a cold start. The tick comes from the scheduled time, so a late start neither skips nor repeats it. The schedule is `*/5 * * * *`, not `every 5 minutes`, because the latter starts at an arbitrary minute; half past the hour leaves the rounding room on both sides. Each step has its own catch, and the run fails at the end if any step did.
 - **quiz-finalize-student-writable**: Only an attempt the teacher handed back waits: partHeld is student-writable, so it cannot exempt an expired attempt.
 
 ## `functions/src/finalizeIdleQuizAttempts.test.ts`

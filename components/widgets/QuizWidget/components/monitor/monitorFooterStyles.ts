@@ -7,3 +7,6 @@ export const monitorFooterIcon = {
   width: 'min(14px, 4.5cqmin)',
   height: 'min(14px, 4.5cqmin)',
 };
+
+export const monitorFooterButton =
+  'inline-flex items-center whitespace-nowrap font-sans font-semibold rounded-md transition-colors disabled:opacity-60';

@@ -850,6 +850,17 @@ async function readPiiSupplement(
     : {};
 }
 
+const readStoredJson = <T,>(key: string, failure: string): T | null => {
+  const saved = localStorage.getItem(key);
+  if (!saved) return null;
+  try {
+    return JSON.parse(saved) as T;
+  } catch (e) {
+    console.error(failure, e);
+    return null;
+  }
+};
+
 export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -1132,57 +1143,45 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     (WidgetType | InternalToolType)[]
   >(() => {
     if (!dockCacheMatchesUser) return [];
-    const saved = localStorage.getItem('classroom_visible_tools');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as (WidgetType | InternalToolType)[];
-      } catch (e) {
-        console.error('Failed to parse saved tools', e);
-      }
-    }
-    return [];
+    return (
+      readStoredJson<(WidgetType | InternalToolType)[]>(
+        'classroom_visible_tools',
+        'Failed to parse saved tools'
+      ) ?? []
+    );
   });
 
   const [libraryOrder, setLibraryOrder] = useState<
     (WidgetType | InternalToolType)[]
   >(() => {
     if (!dockCacheMatchesUser) return TOOLS.map((t) => t.type);
-    const saved = localStorage.getItem('spartboard_library_order');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as (WidgetType | InternalToolType)[];
-      } catch (e) {
-        console.error('Failed to parse library order', e);
-      }
-    }
-    return TOOLS.map((t) => t.type);
+    return (
+      readStoredJson<(WidgetType | InternalToolType)[]>(
+        'spartboard_library_order',
+        'Failed to parse library order'
+      ) ?? TOOLS.map((t) => t.type)
+    );
   });
 
   const [hiddenTools, setHiddenTools] = useState<
     (WidgetType | InternalToolType)[]
   >(() => {
     if (!dockCacheMatchesUser) return [];
-    const saved = localStorage.getItem('spartboard_hidden_tools');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as (WidgetType | InternalToolType)[];
-      } catch (e) {
-        console.error('Failed to parse hidden tools', e);
-      }
-    }
-    return [];
+    return (
+      readStoredJson<(WidgetType | InternalToolType)[]>(
+        'spartboard_hidden_tools',
+        'Failed to parse hidden tools'
+      ) ?? []
+    );
   });
 
   const [dockItems, setDockItems] = useState<DockItem[]>(() => {
     if (!dockCacheMatchesUser) return [];
-    const saved = localStorage.getItem('classroom_dock_items');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as DockItem[];
-      } catch (e) {
-        console.error('Failed to parse saved dock items', e);
-      }
-    }
+    const saved = readStoredJson<DockItem[]>(
+      'classroom_dock_items',
+      'Failed to parse saved dock items'
+    );
+    if (saved) return saved;
     const savedTools = localStorage.getItem('classroom_visible_tools');
     if (savedTools) {
       try {
@@ -1205,6 +1204,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const defaultBoardStartedForUidRef = useRef<string | null>(null);
   const firstBoardOnlineRetryRef = useRef<(() => void) | null>(null);
   const userUidRef = useRef<string | undefined>(undefined);
+  const emptyBoardsUidRef = useRef<string | null>(null);
+  const emptyBoardsUnconfirmedRef = useRef(false);
+  const boardsListenFailedUidRef = useRef<string | null>(null);
+  const [boardsRelistenCount, setBoardsRelistenCount] = useState(0);
+  const [firstBoardRetryCount, setFirstBoardRetryCount] = useState(0);
 
   const [dockHydrated, setDockHydrated] = useState(isAuthBypass);
   const [dockHydrationOk, setDockHydrationOk] = useState(isAuthBypass);
@@ -2406,8 +2410,84 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [hasDeferredSave]
   );
 
+  const ensureFirstBoard = useEffectEvent(() => {
+    if (
+      !user ||
+      emptyBoardsUidRef.current !== user.uid ||
+      migrated ||
+      !roleResolved ||
+      isStudentRole ||
+      roleId === 'student'
+    )
+      return;
+    const { uid } = user;
+    const defaultDb: Dashboard = {
+      id: firstBoardId(uid),
+      name: FIRST_BOARD_NAME,
+      background: DEFAULT_BOARD_BACKGROUND,
+      settings: { backgroundFromApp: true },
+      widgets: [],
+      createdAt: Date.now(),
+    };
+    if (isViewAsTab) {
+      viewAsPlaceholderBoardRef.current ??= defaultDb;
+      setDashboards([viewAsPlaceholderBoardRef.current]);
+      updateActiveId(viewAsPlaceholderBoardRef.current.id);
+      return;
+    }
+    if (defaultBoardStartedForUidRef.current === uid) return;
+    defaultBoardStartedForUidRef.current = uid;
+    void saveDashboardRef
+      .current(defaultDb, undefined, { createOnly: true })
+      .then((savedAt) => {
+        if (savedAt === 0) return;
+        const created = user.metadata.creationTime;
+        void markFirstRun(uid, created ? Date.parse(created) : null);
+        setToasts((prev) => [
+          ...prev,
+          {
+            id: crypto.randomUUID(),
+            message: 'Welcome! Board created',
+            type: 'info' as const,
+          },
+        ]);
+      })
+      .catch((err) => {
+        console.error(err);
+        if (defaultBoardStartedForUidRef.current === uid)
+          defaultBoardStartedForUidRef.current = null;
+        if (userUidRef.current !== uid || navigator.onLine) return;
+        firstBoardOnlineRetryRef.current?.();
+        const retry = () => {
+          firstBoardOnlineRetryRef.current = null;
+          setFirstBoardRetryCount((n) => n + 1);
+        };
+        window.addEventListener('online', retry, { once: true });
+        firstBoardOnlineRetryRef.current = () => {
+          window.removeEventListener('online', retry);
+          firstBoardOnlineRetryRef.current = null;
+        };
+      });
+  });
+
+  const isRoleResolved = useEffectEvent(() => roleResolved);
+
+  const relistenBoardsAfterRole = useEffectEvent(() => {
+    if (!user || !roleResolved) return;
+    const listenFailed = boardsListenFailedUidRef.current === user.uid;
+    const emptyUnconfirmed =
+      emptyBoardsUidRef.current === user.uid &&
+      emptyBoardsUnconfirmedRef.current;
+    if (!listenFailed && !emptyUnconfirmed) return;
+    boardsListenFailedUidRef.current = null;
+    emptyBoardsUidRef.current = null;
+    setBoardsRelistenCount((n) => n + 1);
+  });
+
   useEffect(() => {
     userUidRef.current = user?.uid;
+    emptyBoardsUidRef.current = null;
+    boardsListenFailedUidRef.current = null;
     if (!user) {
       defaultBoardStartedForUidRef.current = null;
       firstBoardOnlineRetryRef.current?.();
@@ -2418,8 +2498,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
     setLoading(true);
 
+    const roleWasResolvedAtStart = isRoleResolved();
+    let receivedSnapshot = false;
     const unsubscribe = subscribeToDashboards(
-      (updatedDashboards, hasPendingWrites, pendingDashboardIds) => {
+      (updatedDashboards, hasPendingWrites, pendingDashboardIds, fromCache) => {
+        receivedSnapshot = true;
         const sortedDashboards = [...updatedDashboards].sort((a, b) => {
           if (a.isDefault && !b.isDefault) return -1;
           if (!a.isDefault && b.isDefault) return 1;
@@ -2868,77 +2951,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         }
 
-        if (
-          updatedDashboards.length === 0 &&
-          !migrated &&
-          roleResolved &&
-          !isStudentRole &&
-          roleId !== 'student'
-        ) {
-          const defaultDb: Dashboard = {
-            id: firstBoardId(user.uid),
-            name: FIRST_BOARD_NAME,
-            background: DEFAULT_BOARD_BACKGROUND,
-            settings: { backgroundFromApp: true },
-            widgets: [],
-            createdAt: Date.now(),
-          };
-          if (isViewAsTab) {
-            viewAsPlaceholderBoardRef.current ??= defaultDb;
-            setDashboards([viewAsPlaceholderBoardRef.current]);
-            updateActiveId(viewAsPlaceholderBoardRef.current.id);
-            setLoading(false);
-            return;
-          }
-          if (defaultBoardStartedForUidRef.current === user.uid) {
-            setLoading(false);
-            return;
-          }
-          const createFirstBoard = () => {
-            defaultBoardStartedForUidRef.current = user.uid;
-            void saveDashboardRef
-              .current(defaultDb, undefined, { createOnly: true })
-              .then((savedAt) => {
-                if (savedAt === 0) return;
-                const created = user.metadata.creationTime;
-                void markFirstRun(
-                  user.uid,
-                  created ? Date.parse(created) : null
-                );
-                setToasts((prev) => [
-                  ...prev,
-                  {
-                    id: crypto.randomUUID(),
-                    message: 'Welcome! Board created',
-                    type: 'info' as const,
-                  },
-                ]);
-              })
-              .catch((err) => {
-                defaultBoardStartedForUidRef.current = null;
-                console.error(err);
-                if (!navigator.onLine) {
-                  firstBoardOnlineRetryRef.current?.();
-                  const retry = () => {
-                    firstBoardOnlineRetryRef.current = null;
-                    if (
-                      defaultBoardStartedForUidRef.current === null &&
-                      userUidRef.current === user.uid
-                    )
-                      createFirstBoard();
-                  };
-                  window.addEventListener('online', retry, { once: true });
-                  firstBoardOnlineRetryRef.current = () => {
-                    window.removeEventListener('online', retry);
-                    firstBoardOnlineRetryRef.current = null;
-                  };
-                }
-              });
-          };
-          createFirstBoard();
-        }
+        emptyBoardsUidRef.current =
+          updatedDashboards.length === 0 ? user.uid : null;
+        emptyBoardsUnconfirmedRef.current = fromCache === true;
+        ensureFirstBoard();
 
         setLoading(false);
+      },
+      () => {
+        emptyBoardsUidRef.current = null;
+        if (roleWasResolvedAtStart) return;
+        if (receivedSnapshot && isRoleResolved()) return;
+        boardsListenFailedUidRef.current = user.uid;
+        relistenBoardsAfterRole();
       }
     );
 
@@ -2991,10 +3016,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     rebaselineForSwitch,
     migrated,
     updateActiveId,
-    roleId,
-    isStudentRole,
-    roleResolved,
+    boardsRelistenCount,
   ]);
+
+  useEffect(() => {
+    relistenBoardsAfterRole();
+    ensureFirstBoard();
+  }, [roleId, isStudentRole, roleResolved, firstBoardRetryCount]);
 
   useEffect(() => {
     if (initialBoardSelectedRef.current) return;
@@ -6147,74 +6175,63 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
-  const pinBoard = useCallback(
+  const setBoardPinned = useCallback(
     // eslint-disable-next-line react-hooks/preserve-manual-memoization -- existing deps kept to preserve callback identity
-    async (boardId: string, options?: { silent?: boolean }): Promise<void> => {
+    async (
+      boardId: string,
+      pinned: boolean,
+      options?: { silent?: boolean }
+    ): Promise<void> => {
       if (!user?.uid) throw new Error('Not authenticated');
       const prev = dashboards.find((d) => d.id === boardId);
       const prevPinned = prev?.isPinned ?? false;
-      if (prevPinned) return;
+      if (prevPinned === pinned) return;
 
       setDashboards((curr) =>
-        curr.map((d) => (d.id === boardId ? { ...d, isPinned: true } : d))
+        curr.map((d) => (d.id === boardId ? { ...d, isPinned: pinned } : d))
       );
       if (isAuthBypass || isViewAsTab) return;
 
       try {
         await updateDoc(doc(db, 'users', user.uid, 'dashboards', boardId), {
-          isPinned: true,
+          isPinned: pinned,
           updatedAt: Date.now(),
         });
       } catch (err) {
-        logError('DashboardContext.pinBoard', err, {
-          uid: user.uid,
-          boardId,
-        });
+        logError(
+          pinned ? 'DashboardContext.pinBoard' : 'DashboardContext.unpinBoard',
+          err,
+          {
+            uid: user.uid,
+            boardId,
+          }
+        );
         setDashboards((curr) =>
           curr.map((d) =>
             d.id === boardId ? { ...d, isPinned: prevPinned } : d
           )
         );
-        if (!options?.silent) addToast('Failed to pin board', 'error');
+        if (!options?.silent)
+          addToast(
+            pinned ? 'Failed to pin board' : 'Failed to unpin board',
+            'error'
+          );
         throw err;
       }
     },
     [user?.uid, dashboards, addToast]
   );
 
+  const pinBoard = useCallback(
+    (boardId: string, options?: { silent?: boolean }) =>
+      setBoardPinned(boardId, true, options),
+    [setBoardPinned]
+  );
+
   const unpinBoard = useCallback(
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- existing deps kept to preserve callback identity
-    async (boardId: string, options?: { silent?: boolean }): Promise<void> => {
-      if (!user?.uid) throw new Error('Not authenticated');
-      const prev = dashboards.find((d) => d.id === boardId);
-      const prevPinned = prev?.isPinned ?? false;
-      if (!prevPinned) return;
-
-      setDashboards((curr) =>
-        curr.map((d) => (d.id === boardId ? { ...d, isPinned: false } : d))
-      );
-      if (isAuthBypass || isViewAsTab) return;
-
-      try {
-        await updateDoc(doc(db, 'users', user.uid, 'dashboards', boardId), {
-          isPinned: false,
-          updatedAt: Date.now(),
-        });
-      } catch (err) {
-        logError('DashboardContext.unpinBoard', err, {
-          uid: user.uid,
-          boardId,
-        });
-        setDashboards((curr) =>
-          curr.map((d) =>
-            d.id === boardId ? { ...d, isPinned: prevPinned } : d
-          )
-        );
-        if (!options?.silent) addToast('Failed to unpin board', 'error');
-        throw err;
-      }
-    },
-    [user?.uid, dashboards, addToast]
+    (boardId: string, options?: { silent?: boolean }) =>
+      setBoardPinned(boardId, false, options),
+    [setBoardPinned]
   );
 
   const markClaudeBoardSeen = useCallback(

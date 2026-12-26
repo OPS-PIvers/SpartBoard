@@ -10,6 +10,7 @@ import { DraftNumberField } from './DraftNumberField';
 
 import { AddLink } from '@/components/common/AddLink';
 import { Spinner } from '@/components/common/Spinner';
+import { INPUT_CLASS } from '@/components/admin/adminInputClass';
 const SCHOOLOGY_CATEGORIES_DOC = 'schoology_categories';
 const DEFAULT_SCHOOLOGY_CATEGORIES = [
   { title: 'Academic Practice', weight: 20 },
@@ -24,9 +25,6 @@ const toRows = (cats: { title: string; weight: number }[]): Row[] =>
 
 const clampWeight = (n: number): number =>
   Math.max(0, Math.min(100, Math.round(n)));
-
-const inputClass =
-  'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
 export const SchoologyCategoriesPanel: React.FC = () => {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -155,7 +153,7 @@ export const SchoologyCategoriesPanel: React.FC = () => {
                     )
                   )
                 }
-                className={`${inputClass} flex-1 min-w-0`}
+                className={`${INPUT_CLASS} flex-1 min-w-0`}
               />
               <DraftNumberField
                 {...tourFieldAttr(
@@ -176,7 +174,7 @@ export const SchoologyCategoriesPanel: React.FC = () => {
                     )
                   )
                 }
-                className={`${inputClass} w-20 text-right`}
+                className={`${INPUT_CLASS} w-20 text-right`}
               />
               <span className="text-sm text-slate-500" aria-hidden>
                 %

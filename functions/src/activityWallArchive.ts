@@ -20,6 +20,7 @@ import {
 import { GOOGLE_OAUTH_CLIENT_ID } from './secrets';
 import './functionsInit';
 import { DRIVE_APP_FOLDER } from './devDriveWriteGuard';
+import { safeErr } from './safeLog';
 
 const GOOGLE_OAUTH_CLIENT_SECRET = defineSecret('GOOGLE_OAUTH_CLIENT_SECRET');
 const GOOGLE_OAUTH_REFRESH_TOKEN_KEY = defineSecret(
@@ -547,6 +548,7 @@ const listDriveFiles = async (
 ): Promise<Array<{ id: string; name: string }>> => {
   const url = new URL(`${DRIVE_API_URL}/files`);
   url.searchParams.set('q', query);
+  url.searchParams.set('orderBy', 'createdTime');
   url.searchParams.set('fields', 'files(id,name)');
   const response = await fetch(url.toString(), {
     headers: getDriveHeaders(accessToken),
@@ -583,7 +585,20 @@ const getOrCreateDriveFolder = async (
     throw new Error(`Failed to create Drive folder ${folderName}`);
   }
   const folder = (await response.json()) as { id: string };
-  return folder.id;
+  return settleOnOldestFolder(accessToken, query, folder.id);
+};
+
+const settleOnOldestFolder = async (
+  accessToken: string,
+  query: string,
+  createdId: string
+): Promise<string> => {
+  try {
+    return (await listDriveFiles(accessToken, query))[0]?.id ?? createdId;
+  } catch (error) {
+    console.warn('[activityWallArchive] folder dedupe failed', safeErr(error));
+    return createdId;
+  }
 };
 
 const getDriveFolderPath = async (

@@ -31,19 +31,14 @@ import { CategorizeAnswer } from './CategorizeAnswer';
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
 import type { AnswerPicture } from '@/utils/quizAnswerImages';
 import { partGateNote, questionRef } from '@/utils/quizPartGroups';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { SMALL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 const NO_PICTURES: ReadonlyMap<string, AnswerPicture> = new Map();
 const PICTURE_SIZE = 'min(40px, 10cqmin)';
 
-const SMALL_TEXT = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-} as const;
 const BODY_TEXT = {
   fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-} as const;
-const SMALL_ICON = {
-  width: 'min(12px, 3.8cqmin)',
-  height: 'min(12px, 3.8cqmin)',
 } as const;
 
 const MARK_STYLE: Record<

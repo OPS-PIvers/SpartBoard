@@ -25,8 +25,10 @@ import {
   type ChangeImageStyle,
 } from '@/utils/changeImage';
 import { CopyImageButton } from './CopyImageButton';
-
-type CopyState = 'idle' | 'copying' | 'copied' | 'failed';
+import {
+  COPY_LABEL,
+  type CopyState,
+} from '@/components/playground/copyImageLabels';
 
 interface Props {
   sketch: Sketch;
@@ -42,13 +44,6 @@ interface Props {
   className?: string;
   icon?: React.ComponentType<{ className?: string }>;
 }
-
-const STATE_LABEL: Record<CopyState, string> = {
-  idle: 'Copy image',
-  copying: 'Copying',
-  copied: 'Copied',
-  failed: "Couldn't copy. Try again.",
-};
 
 async function writeImage(png: Promise<Blob>, text: string): Promise<boolean> {
   if (
@@ -159,8 +154,8 @@ export const CopyImageMenu: React.FC<Props> = ({
   return (
     <span className="contents" onPointerDown={(e) => e.stopPropagation()}>
       <OverflowMenu
-        ariaLabel={STATE_LABEL[state]}
-        triggerTitle={STATE_LABEL[state]}
+        ariaLabel={COPY_LABEL[state]}
+        triggerTitle={COPY_LABEL[state]}
         triggerAnchor={anchor}
         triggerClassName={className}
         triggerContent={icon}

@@ -1,3 +1,4 @@
+import { pointInPolygon } from '@/utils/pointInPolygon';
 import type { GuidedLearningRegion } from '@/types';
 import type {
   EffectiveRegion,
@@ -63,24 +64,6 @@ export function regionRect(region: EffectiveRegion): PxRect {
     w: region.w,
     h: region.h,
   };
-}
-
-function pointInPolygon(
-  pt: { x: number; y: number },
-  points: { x: number; y: number }[]
-): boolean {
-  let inside = false;
-  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-    const a = points[i];
-    const b = points[j];
-    if (
-      a.y > pt.y !== b.y > pt.y &&
-      pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x
-    ) {
-      inside = !inside;
-    }
-  }
-  return inside;
 }
 
 export function pointInRegion(

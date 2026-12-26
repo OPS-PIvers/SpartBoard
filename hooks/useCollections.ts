@@ -181,36 +181,6 @@ export const useCollections = (
     [userId, collections]
   );
 
-  const renameCollection = useCallback(
-    async (collectionId: string, nextName: string): Promise<void> => {
-      if (!userId) throw new Error('Not authenticated');
-      const trimmed = nextName.trim();
-      if (!trimmed) throw new Error('Folder name is required');
-
-      if (isAuthBypass) {
-        setCollections((prev) =>
-          prev.map((c) =>
-            c.id === collectionId
-              ? { ...c, name: trimmed, updatedAt: Date.now() }
-              : c
-          )
-        );
-        return;
-      }
-
-      const batch = writeBatch(db);
-      batch.update(
-        doc(db, 'users', userId, COLLECTIONS_SUBPATH, collectionId),
-        {
-          name: trimmed,
-          updatedAt: Date.now(),
-        }
-      );
-      await batch.commit();
-    },
-    [userId]
-  );
-
   const isDescendantOrSelf = useCallback(
     (candidateAncestorId: string, collectionId: string): boolean => {
       if (candidateAncestorId === collectionId) return true;
@@ -355,6 +325,12 @@ export const useCollections = (
       await batch.commit();
     },
     [userId]
+  );
+
+  const renameCollection = useCallback(
+    (collectionId: string, nextName: string): Promise<void> =>
+      setCollectionMetadata(collectionId, { name: nextName }),
+    [setCollectionMetadata]
   );
 
   const setCollectionLink = useCallback(

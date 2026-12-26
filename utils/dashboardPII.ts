@@ -6,6 +6,7 @@ import {
   mergeSentDetails,
   sentDetailsEntries,
 } from '@/components/widgets/LunchCount/redesign/lunchCountFormat';
+import { isRecord } from '@/utils/guards';
 
 export const PII_WIDGET_FIELDS = [
   'firstNames', // RandomWidget, ChecklistWidget — newline-delimited name list
@@ -41,9 +42,6 @@ const ROSTER_ID =
   /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(?=[\w-]*\d)[\w-]{16,})$/i;
 const NAME_KEYED_TYPES = new Set(['stations', 'lunchCount', 'seating-chart']);
 const QUIZ_TEAM_ID = /^(?:pin|uid)-/;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const hasNameKeys = (map: unknown): boolean =>
   isRecord(map) && Object.keys(map).some((key) => !ROSTER_ID.test(key));

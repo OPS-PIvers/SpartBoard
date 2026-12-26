@@ -1,38 +1,11 @@
+import { StepBadge } from './StepBadge';
 import React from 'react';
 import { RoutineGuideStep } from '@/types';
 import { getRoutineGuideColor } from '@/config/routineGuide';
-import { RoutineIcon } from './RoutineIcon';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 const CORNER_CLEARANCE = 'max(26px, 3cqmin)';
-
-const Badge: React.FC<{ step: RoutineGuideStep; size: string }> = ({
-  step,
-  size,
-}) => {
-  const color = getRoutineGuideColor(step.color);
-  return step.imageUrl ? (
-    <img
-      src={step.imageUrl}
-      alt=""
-      className="shrink-0 object-cover rounded-lg border border-slate-200 bg-white"
-      style={{ width: size, height: size }}
-    />
-  ) : (
-    <span
-      className="shrink-0 rounded-full flex items-center justify-center"
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: color.tint,
-        color: color.ink,
-      }}
-    >
-      <RoutineIcon name={step.icon} style={{ width: '55%', height: '55%' }} />
-    </span>
-  );
-};
 
 const stepProps = (
   i: number,
@@ -149,7 +122,7 @@ export const AllSteps: React.FC<{
                   </span>
                 )}
               </span>
-              <Badge step={step} size="min(56px, 15cqmin)" />
+              <StepBadge step={step} size="min(56px, 15cqmin)" />
             </span>
           </li>
         );

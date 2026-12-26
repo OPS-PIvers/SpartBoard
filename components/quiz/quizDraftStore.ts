@@ -1,3 +1,6 @@
+import { isRecord } from '@/utils/guards';
+import { safeStorage } from '@/utils/safeStorage';
+
 export interface QuizDraft {
   value: string;
   editedAt: number;
@@ -23,17 +26,6 @@ const CODE_JOINED_MAX_AGE_MS = DAY_MS;
 
 const tabDrafts = new Map<string, Record<string, QuizDraft>>();
 const signedInKeys = new Set<string>();
-
-const safeStorage = (): Storage | null => {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-};
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function parseCopy(raw: string | null): DeviceCopy | null {
   if (!raw) return null;

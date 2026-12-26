@@ -6,6 +6,7 @@ import {
   stepDurationMs,
   type StepDurationInput,
 } from '@/components/widgets/GuidedLearning/utils/motion';
+import { optionValueOf } from '@/components/tours/resolveTourAnchor';
 
 export const AUTO_LEAD_MIN_MS = 800;
 const AUTO_GLIDE_BUDGET_MS = 1500;
@@ -114,6 +115,11 @@ const isOn = (el: Element): boolean =>
 const own = <T extends Element>(el: HTMLElement, selector: string): T | null =>
   (el.matches(selector) ? el : el.querySelector(selector)) as T | null;
 
+export const clickTargetOf = (el: HTMLElement): HTMLElement =>
+  el.getAttribute('data-tour-press') === 'inner'
+    ? (el.querySelector<HTMLElement>('button, a[href], [role="button"]') ?? el)
+    : el;
+
 const toggleIn = (el: HTMLElement) => own<HTMLElement>(el, TOGGLE);
 const fieldIn = (el: HTMLElement) => {
   const f = own<HTMLInputElement | HTMLTextAreaElement>(el, FIELD);
@@ -125,11 +131,6 @@ const selectIn = (el: HTMLElement) => {
   const s = own<HTMLSelectElement>(el, 'select');
   return s instanceof HTMLSelectElement ? s : null;
 };
-
-const optionValue = (option: Element): string =>
-  option.getAttribute('data-value') ??
-  option.getAttribute('value') ??
-  (option.textContent ?? '').trim();
 
 const setNativeValue = (
   el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
@@ -206,7 +207,7 @@ async function chooseOption(
   signal: AbortSignal
 ): Promise<boolean> {
   const matches = (o: Element) =>
-    optionValue(o) === value || (o.textContent ?? '').trim() === value;
+    optionValueOf(o) === value || (o.textContent ?? '').trim() === value;
   if (el.matches('[role="option"]')) {
     dispatchAutoClick(el);
     return true;
@@ -264,7 +265,7 @@ export async function performStep(
       await typeInto(field, String(value ?? ''), opts.instant, opts.signal);
     return true;
   }
-  dispatchAutoClick(el);
+  dispatchAutoClick(clickTargetOf(el));
   return true;
 }
 

@@ -160,7 +160,8 @@ export const WebMarkupEditor: React.FC<{
     if (gesture && draft) {
       const made = draft.find((s) => s.id === gesture.id);
       if (gesture.kind === 'create' && made && tooSmall(made)) onSelect(null);
-      else if (draft !== shapes) onCommit(draft);
+      else if (JSON.stringify(draft) !== JSON.stringify(shapes))
+        onCommit(draft);
     }
     setGesture(null);
     setDraft(null);

@@ -373,6 +373,7 @@ function orderFrom(q: ExtractedQuestion, text: string): string | null {
       .map((e) => e.item)
       .join('|');
   }
+  if (items.some((item) => !comparable(item))) return null;
   const numbered = numberedItems(tidy(text));
   const ordered = numbered && matchItemOrder(items, numbered);
   if (ordered) return ordered.join('|');

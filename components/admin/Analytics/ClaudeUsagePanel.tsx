@@ -1,3 +1,4 @@
+import { CustomTooltip, PanelCard } from './AnalyticsCards';
 import React, { useMemo } from 'react';
 import {
   Bar,
@@ -34,28 +35,6 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   learning_path: 'Learning paths',
 };
 
-const ChangesTooltip = ({
-  active,
-  label,
-  payload,
-}: {
-  active?: boolean;
-  label?: string | number;
-  payload?: Array<{ name?: string; value?: number | string }>;
-}) => {
-  if (!active || !payload || payload.length === 0) return null;
-  return (
-    <div className="rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-slate-200 shadow-lg">
-      {label != null && <p className="mb-1 text-slate-400">{label}</p>}
-      {payload.map((entry, idx) => (
-        <p key={`${entry.name ?? 'item'}-${idx}`} className="font-medium">
-          {entry.name}: {NUMBER.format(Number(entry.value ?? 0))}
-        </p>
-      ))}
-    </div>
-  );
-};
-
 const Kpi: React.FC<{ title: string; value: number }> = ({ title, value }) => (
   <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
     <SectionLabel
@@ -71,18 +50,6 @@ const Kpi: React.FC<{ title: string; value: number }> = ({ title, value }) => (
       {NUMBER.format(value)}
     </p>
     <p className="text-sm text-slate-500 mt-1">Last 30 days</p>
-  </div>
-);
-
-const Card: React.FC<{ title: string; children: React.ReactNode }> = ({
-  title,
-  children,
-}) => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
-    <SectionLabel as="h3" size="sm" tracking="wider" tone="strong" space="xl">
-      {title}
-    </SectionLabel>
-    {children}
   </div>
 );
 
@@ -145,7 +112,7 @@ export const ClaudeUsagePanel: React.FC<{ usage: ClaudeUsage | undefined }> = ({
         <Kpi title="Changes saved" value={usage.changes} />
       </div>
 
-      <Card title="Changes per day">
+      <PanelCard className="min-w-0" title="Changes per day">
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={chartDays} margin={{ left: 0, right: 12 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
@@ -159,13 +126,13 @@ export const ClaudeUsagePanel: React.FC<{ usage: ClaudeUsage | undefined }> = ({
               allowDecimals={false}
               width={40}
             />
-            <Tooltip content={<ChangesTooltip />} />
+            <Tooltip content={<CustomTooltip rowsClassName="" />} />
             <Bar dataKey="Changes" fill={NAVY} radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
-      </Card>
+      </PanelCard>
 
-      <Card title="Changes by item type">
+      <PanelCard className="min-w-0" title="Changes by item type">
         {itemTypes.length === 0 ? (
           <p className="text-sm text-slate-500">
             No changes in the last 30 days.
@@ -187,9 +154,9 @@ export const ClaudeUsagePanel: React.FC<{ usage: ClaudeUsage | undefined }> = ({
             ))}
           </ul>
         )}
-      </Card>
+      </PanelCard>
 
-      <Card title="Users">
+      <PanelCard className="min-w-0" title="Users">
         {usage.users.length === 0 ? (
           <p className="text-sm text-slate-500">
             No one used Claude in the last 30 days.
@@ -235,7 +202,7 @@ export const ClaudeUsagePanel: React.FC<{ usage: ClaudeUsage | undefined }> = ({
             </table>
           </div>
         )}
-      </Card>
+      </PanelCard>
     </div>
   );
 };

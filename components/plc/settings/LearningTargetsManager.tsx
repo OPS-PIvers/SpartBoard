@@ -403,7 +403,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                         size="xs"
                         shape="rounded"
                         {...tourFieldAttr(
-                          'plc-settings.target-restore',
+                          'plc-settings.target-archive',
                           'plc',
                           target.id
                         )}
@@ -462,7 +462,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                       size="xs"
                       shape="rounded"
                       {...tourFieldAttr(
-                        'plc-settings.target-archive',
+                        'plc-settings.target-restore',
                         'plc',
                         target.id
                       )}
@@ -844,62 +844,56 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
             })}
           </p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <SectionLabel tracking="wider" block={false}>
-              {t('learningTargets.masteryCutoffs.proficient', {
-                defaultValue: 'Proficient',
-              })}
-              <input
-                aria-label={t('learningTargets.masteryCutoffs.proficient', {
-                  defaultValue: 'Proficient',
-                })}
-                {...tourFieldAttr(
-                  'plc-settings.cutoff-input',
-                  'plc',
-                  'proficient'
-                )}
-                type="number"
-                min={0}
-                max={100}
-                step={1}
-                value={proficientValue}
-                disabled={!canEdit}
-                onChange={(e) =>
-                  setCutoffDraft({
-                    proficient: e.target.value,
-                    approaching: approachingValue,
-                  })
-                }
-                className={`${INPUT_CLASS} mt-1 w-24 font-normal normal-case tracking-normal`}
-              />
-            </SectionLabel>
-            <SectionLabel tracking="wider" block={false}>
-              {t('learningTargets.masteryCutoffs.approaching', {
-                defaultValue: 'Approaching',
-              })}
-              <input
-                aria-label={t('learningTargets.masteryCutoffs.approaching', {
-                  defaultValue: 'Approaching',
-                })}
-                {...tourFieldAttr(
-                  'plc-settings.cutoff-input',
-                  'plc',
-                  'approaching'
-                )}
-                type="number"
-                min={0}
-                max={100}
-                step={1}
-                value={approachingValue}
-                disabled={!canEdit}
-                onChange={(e) =>
-                  setCutoffDraft({
-                    proficient: proficientValue,
-                    approaching: e.target.value,
-                  })
-                }
-                className={`${INPUT_CLASS} mt-1 w-24 font-normal normal-case tracking-normal`}
-              />
-            </SectionLabel>
+            {(
+              [
+                [
+                  'proficient',
+                  t('learningTargets.masteryCutoffs.proficient', {
+                    defaultValue: 'Proficient',
+                  }),
+                  proficientValue,
+                  tourFieldAttr(
+                    'plc-settings.cutoff-input',
+                    'plc',
+                    'proficient'
+                  ),
+                ],
+                [
+                  'approaching',
+                  t('learningTargets.masteryCutoffs.approaching', {
+                    defaultValue: 'Approaching',
+                  }),
+                  approachingValue,
+                  tourFieldAttr(
+                    'plc-settings.cutoff-input',
+                    'plc',
+                    'approaching'
+                  ),
+                ],
+              ] as const
+            ).map(([level, label, value, anchor]) => (
+              <SectionLabel key={level} tracking="wider" block={false}>
+                {label}
+                <input
+                  aria-label={label}
+                  {...anchor}
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={value}
+                  disabled={!canEdit}
+                  onChange={(e) =>
+                    setCutoffDraft({
+                      proficient: proficientValue,
+                      approaching: approachingValue,
+                      [level]: e.target.value,
+                    })
+                  }
+                  className={`${INPUT_CLASS} mt-1 w-24 font-normal normal-case tracking-normal`}
+                />
+              </SectionLabel>
+            ))}
             {canEdit && (
               <Button
                 {...tourAttr('plc-settings.cutoff-save')}

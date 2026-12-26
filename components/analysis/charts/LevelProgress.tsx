@@ -6,6 +6,7 @@ import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Private } from '@/components/gradebook/Private';
 import { LevelGlyph, LevelLegend } from './LevelLegend';
 import { levelColors, type StandardsTarget } from './levels';
+import { formatMonthDay } from '@/utils/formatDates';
 
 interface LevelProgressProps {
   scale: ProficiencyScale;
@@ -16,11 +17,6 @@ interface LevelProgressProps {
 
 const W = 300;
 const H = 100;
-const day = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
 const pct = (part: number, n: number) =>
   n ? `${Math.round((part / n) * 100)}%` : '0%';
 
@@ -213,7 +209,7 @@ const ProgressChart: React.FC<{
                 style={tipAt.style}
               >
                 <div className="font-semibold text-slate-900">
-                  {day(active.at)}
+                  {formatMonthDay(active.at)}
                 </div>
                 <div className="truncate text-slate-500">
                   {active.titles.join(', ')}
@@ -250,8 +246,8 @@ const ProgressChart: React.FC<{
           aria-hidden
           className="mt-1 flex justify-between text-[11px] text-slate-500"
         >
-          <span>{day(points[0].at)}</span>
-          {points.length > 1 && <span>{day(last.at)}</span>}
+          <span>{formatMonthDay(points[0].at)}</span>
+          {points.length > 1 && <span>{formatMonthDay(last.at)}</span>}
         </div>
       </div>
       <table className="sr-only">
@@ -270,7 +266,7 @@ const ProgressChart: React.FC<{
         <tbody>
           {points.map((p) => (
             <tr key={p.at}>
-              <th scope="row">{day(p.at)}</th>
+              <th scope="row">{formatMonthDay(p.at)}</th>
               <td>
                 <Private>
                   {p.n} of {p.total}

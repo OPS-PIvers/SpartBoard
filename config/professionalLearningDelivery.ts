@@ -203,13 +203,6 @@ export const durationText = (minutes: number): string => {
   return rest ? `${hoursText(hours)} ${minutesText(rest)}` : hoursText(hours);
 };
 
-export const dateText = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
 const strings = (v: unknown): string[] =>
   Array.isArray(v)
     ? (v as unknown[]).filter((x): x is string => typeof x === 'string')

@@ -4,13 +4,11 @@ import { usePlcNotesData } from '@/context/usePlcContext';
 import { HeroHead } from '@/components/plc/redesignMockup/DepartmentHubMock';
 import { TextLink } from '@/components/plc/redesignMockup/ui';
 import { NotesMarkdown } from '@/components/plc/bodies/notesMarkdown';
-import {
-  formatDayDate,
-  formatShortDate,
-} from '@/components/plc/teams/notes/noteFormat';
+import { formatShortDate } from '@/components/plc/teams/notes/noteFormat';
 import { openTeamNote } from '@/components/plc/teams/notes/teamNotesNavigation';
 import type { TeamHeroProps } from '@/components/plc/teams/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { formatWeekdayMonthDay as formatDayDate } from '@/utils/formatDates';
 
 export const TeamNoteHero: React.FC<TeamHeroProps> = ({
   plc,

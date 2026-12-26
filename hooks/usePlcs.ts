@@ -33,18 +33,10 @@ import { parseNormingLevelLabels } from '@/utils/plcNorming';
 import { featuresForTeamLayout, parseTeamLayout } from '@/utils/teamLayout';
 import { isSuperAdminActor } from '@/utils/superAdmin';
 import i18n from '@/i18n/index';
+import { resolveActorName } from '@/utils/resolveActorName';
 
 const PLCS_COLLECTION = 'plcs';
 
-function resolveActorName(user: {
-  displayName?: string | null;
-  email?: string | null;
-  uid: string;
-}): string {
-  const displayName = user.displayName?.trim() ?? '';
-  const email = user.email?.trim() ?? '';
-  return displayName || email || user.uid;
-}
 const ADMIN_PLCS_LIMIT = 500;
 
 interface UsePlcsResult {

@@ -119,6 +119,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayYear } from '@/utils/formatDates';
 
 const IMPORT_CHUNK = 200;
 const SAVE_DELAY_MS = 600;
@@ -266,13 +267,6 @@ const cropMimeOf = (blob: Blob): CropMime =>
 
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
-
-const formatDate = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 
 const SCORE_DOUBT_TEXT = {
   multiple: 'More than one bubble',
@@ -1700,7 +1694,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                       {b.printedGroup
                         ? `${printedGroupLabel(b.printedGroup.number, undefined, false, b.printedGroup.single, b.printedGroup.blank, b.printedGroup.copies)} · `
                         : ''}
-                      {formatDate(b.createdAt)} ·{' '}
+                      {formatMonthDayYear(b.createdAt)} ·{' '}
                       {Object.keys(b.seats).length + b.spareSeats.length} sheets
                       · {b.questionCount} questions
                       {b.printedByName
@@ -1745,7 +1739,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     </option>
                     {assignments.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {formatDate(a.createdAt)} ·{' '}
+                        {formatMonthDayYear(a.createdAt)} ·{' '}
                         {a.className?.trim() ? a.className : a.code}
                       </option>
                     ))}
@@ -1761,7 +1755,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             <section className="rounded-xl border border-brand-blue-primary/30 bg-brand-blue-lighter/20 p-3">
               <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
                 <History className="h-4 w-4 text-brand-blue-primary" />A review
-                from {formatDate(resumable.savedAt)} is waiting
+                from {formatMonthDayYear(resumable.savedAt)} is waiting
               </p>
               <p className="mt-0.5 text-xs text-slate-600">
                 {resumable.sheets.length} sheet
@@ -2672,7 +2666,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                           ? 'from an earlier paper import'
                           : 'answered on a device'}
                         {c.existingSubmittedAt
-                          ? ` · ${formatDate(c.existingSubmittedAt)}`
+                          ? ` · ${formatMonthDayYear(c.existingSubmittedAt)}`
                           : ''}
                       </span>
                     </span>

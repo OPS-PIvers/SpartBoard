@@ -6,10 +6,7 @@ import type {
   SpeakPreset,
 } from '@/types';
 import { SPEAK_PRESET_IDS } from '@/config/pronunciationGroups';
-import {
-  SPEAK_ATTEMPTS_MAX,
-  SPEAK_ATTEMPTS_MIN,
-} from '@/config/flashcardsSpeakAdmin';
+import { SPEAK_ATTEMPT_OPTIONS } from '@/config/flashcardsSpeakAdmin';
 import { tourAttr } from '@/config/tourAnchors';
 import { StepRow, StepToggleRow } from './QuizStepRows';
 import {
@@ -24,11 +21,6 @@ export interface FlashcardsSpeakRulesProps {
   onChange: (value: FlashcardSpeakSettings) => void;
   placement?: 'speak-step' | 'check-step';
 }
-
-const ATTEMPTS = Array.from(
-  { length: SPEAK_ATTEMPTS_MAX - SPEAK_ATTEMPTS_MIN + 1 },
-  (_, i) => SPEAK_ATTEMPTS_MIN + i
-);
 
 export const FlashcardsSpeakRules: React.FC<FlashcardsSpeakRulesProps> = ({
   language,
@@ -96,7 +88,7 @@ export const FlashcardsSpeakRules: React.FC<FlashcardsSpeakRulesProps> = ({
           anchor={anchors.attempts}
           className="w-auto"
         >
-          {ATTEMPTS.map((n) => (
+          {SPEAK_ATTEMPT_OPTIONS.map((n) => (
             <option key={n} value={n}>
               {n}
             </option>

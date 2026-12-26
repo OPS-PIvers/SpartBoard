@@ -65,6 +65,9 @@ export const FLASHCARD_ASSIGNMENTS_COLLECTION = 'flashcard_assignments';
 export const FLASHCARD_SESSIONS_COLLECTION = 'flashcard_sessions';
 export const FLASHCARD_PROGRESS_SUBCOLLECTION = 'progress';
 
+const assignmentDoc = (userId: string, id: string) =>
+  doc(db, 'users', userId, FLASHCARD_ASSIGNMENTS_COLLECTION, id);
+
 export interface CreateFlashcardAssignmentInput extends AudienceSessionFields {
   set: FlashcardSet;
   kind: FlashcardAssignmentKind;
@@ -355,10 +358,7 @@ export const useFlashcardAssignments = (
             content
           );
         }
-        batch.set(
-          doc(db, 'users', userId, FLASHCARD_ASSIGNMENTS_COLLECTION, id),
-          assignment
-        );
+        batch.set(assignmentDoc(userId, id), assignment);
         return batch.commit();
       });
       return id;
@@ -374,16 +374,7 @@ export const useFlashcardAssignments = (
       const now = Date.now();
       const patch = { status: 'ended', endedAt: now, updatedAt: now };
       const batch = writeBatch(db);
-      batch.update(
-        doc(
-          db,
-          'users',
-          userId,
-          FLASHCARD_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        patch
-      );
+      batch.update(assignmentDoc(userId, assignmentId), patch);
       batch.update(
         doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId),
         endSessionPatch('flashcards', now)
@@ -404,16 +395,7 @@ export const useFlashcardAssignments = (
         updatedAt: Date.now(),
       };
       const batch = writeBatch(db);
-      batch.update(
-        doc(
-          db,
-          'users',
-          userId,
-          FLASHCARD_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        patch
-      );
+      batch.update(assignmentDoc(userId, assignmentId), patch);
       batch.update(doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId), patch);
       await batch.commit();
     },
@@ -457,9 +439,7 @@ export const useFlashcardAssignments = (
       }
       const finalBatch = writeBatch(db);
       finalBatch.delete(doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId));
-      finalBatch.delete(
-        doc(db, 'users', userId, FLASHCARD_ASSIGNMENTS_COLLECTION, assignmentId)
-      );
+      finalBatch.delete(assignmentDoc(userId, assignmentId));
       await finalBatch.commit();
     },
     [userId]
@@ -469,16 +449,10 @@ export const useFlashcardAssignments = (
     async (assignmentId: string, patch: Record<string, unknown>) => {
       if (!userId) throw new Error('Not authenticated');
       const batch = writeBatch(db);
-      batch.update(
-        doc(
-          db,
-          'users',
-          userId,
-          FLASHCARD_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        { ...patch, updatedAt: Date.now() }
-      );
+      batch.update(assignmentDoc(userId, assignmentId), {
+        ...patch,
+        updatedAt: Date.now(),
+      });
       batch.update(doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId), patch);
       await batch.commit();
     },
@@ -514,13 +488,7 @@ export const useFlashcardAssignments = (
     async (assignmentId, patch) => {
       if (!userId) throw new Error('Not authenticated');
       const now = Date.now();
-      const assignmentRef = doc(
-        db,
-        'users',
-        userId,
-        FLASHCARD_ASSIGNMENTS_COLLECTION,
-        assignmentId
-      );
+      const assignmentRef = assignmentDoc(userId, assignmentId);
       const sessionRef = doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId);
       const session = (await getDoc(sessionRef)).data() as
         FlashcardSession | undefined;
@@ -600,16 +568,10 @@ export const useFlashcardAssignments = (
   const setPlcShare = useCallback<UseFlashcardAssignmentsResult['setPlcShare']>(
     async (assignmentId, plcShare) => {
       if (!userId) throw new Error('Not authenticated');
-      await updateDoc(
-        doc(
-          db,
-          'users',
-          userId,
-          FLASHCARD_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        { plcShare: plcShare ?? deleteField(), updatedAt: Date.now() }
-      );
+      await updateDoc(assignmentDoc(userId, assignmentId), {
+        plcShare: plcShare ?? deleteField(),
+        updatedAt: Date.now(),
+      });
     },
     [userId]
   );

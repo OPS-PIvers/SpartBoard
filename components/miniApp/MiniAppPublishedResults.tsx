@@ -4,9 +4,7 @@ import type { PublishedMiniAppResult } from '@/types';
 import { SubmissionDetails } from '@/components/widgets/MiniApp/components/SubmissionDetails';
 import { answerSummary } from '@/utils/miniAppSubmissionText';
 import { SectionLabel } from '@/components/common/SectionLabel';
-
-const percent = (score: number, max: number): number =>
-  max > 0 ? Math.round((score / max) * 100) : 0;
+import { percent } from '@/components/widgets/MiniApp/percent';
 
 export const MiniAppPublishedResults: React.FC<{
   appTitle: string;

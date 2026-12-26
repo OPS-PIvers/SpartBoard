@@ -207,6 +207,15 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   const anyUploading =
     uploadingStickerIndex !== null || uploadingImageIndex !== null;
 
+  const updateStep = (
+    index: number,
+    changes: Partial<InstructionalRoutine['steps'][number]>
+  ) => {
+    const steps = [...routine.steps];
+    steps[index] = { ...steps[index], ...changes };
+    onChange({ ...routine, steps });
+  };
+
   const stepImagePicker = (index: number, type: StepImageType) => {
     const step = routine.steps[index];
     const url = type === 'sticker' ? step.stickerUrl : step.imageUrl;
@@ -538,12 +547,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                     )}
                     color={step.color}
                     onSelect={(icon) => {
-                      const nextSteps = [...routine.steps];
-                      nextSteps[i] = { ...step, icon };
-                      onChange({
-                        ...routine,
-                        steps: nextSteps,
-                      });
+                      updateStep(i, { icon });
                     }}
                   />
                   <div className="flex items-center gap-1">
@@ -561,12 +565,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                       `step-${i + 1}`
                     )}
                     onChange={(e) => {
-                      const nextSteps = [...routine.steps];
-                      nextSteps[i] = { ...step, label: e.target.value };
-                      onChange({
-                        ...routine,
-                        steps: nextSteps,
-                      });
+                      updateStep(i, { label: e.target.value });
                     }}
                     placeholder="Label"
                     className="w-16 bg-white border-none rounded-sm px-2 py-0.5 text-xxs font-bold text-emerald-600"
@@ -580,12 +579,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                       `step-${i + 1}`
                     )}
                     onChange={(e) => {
-                      const nextSteps = [...routine.steps];
-                      nextSteps[i] = { ...step, color: e.target.value };
-                      onChange({
-                        ...routine,
-                        steps: nextSteps,
-                      });
+                      updateStep(i, { color: e.target.value });
                     }}
                     className="bg-white border-none rounded-sm px-2 py-0.5 text-xxs font-bold text-slate-600"
                   >
@@ -604,12 +598,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                     `step-${i + 1}`
                   )}
                   onChange={(e) => {
-                    const nextSteps = [...routine.steps];
-                    nextSteps[i] = { ...step, text: e.target.value };
-                    onChange({
-                      ...routine,
-                      steps: nextSteps,
-                    });
+                    updateStep(i, { text: e.target.value });
                   }}
                   rows={1}
                   placeholder="Instruction text..."

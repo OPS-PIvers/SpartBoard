@@ -31,6 +31,7 @@ import {
   type PathNode,
   type PathTarget,
 } from '@/config/professionalLearningPaths';
+import { andList } from '@/components/professionalLearning/manage/andList';
 
 const LEVEL_IDS = BUILDING_LEVELS.map((b) => b.id);
 
@@ -54,11 +55,6 @@ interface Props {
 
 const titleText = (m: LearningModule | undefined) =>
   m ? m.title || 'Untitled module' : 'Removed module';
-
-const andList = (names: readonly string[]) =>
-  names.length < 2
-    ? (names[0] ?? '')
-    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
 export const PathNodeEditor: React.FC<Props> = ({
   node,
