@@ -23,6 +23,9 @@ import type {
   WritingConfig,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
+import { useAssignedRowLink } from '@/components/common/library/assigned/useAssignedRowLink';
+import { WRITING_ROW_LINK } from '@/components/common/library/assigned/rowLinkSources';
+import { SubtitleWithAssignedLink } from '@/components/common/library/assigned/SubtitleWithAssignedLink';
 import { useDashboard } from '@/context/useDashboard';
 import {
   useWritingAssignmentLibrary,
@@ -226,6 +229,13 @@ export const WritingManager: React.FC<
     () => sessions.records.filter((r) => r.status === 'ended'),
     [sessions.records]
   );
+  const assignedLinkFor = useAssignedRowLink(WRITING_ROW_LINK, {
+    assignments: sessions.records,
+    flagOn: pageOn,
+    inWidget: !libraryPage,
+    rosters,
+    onShowAssigned: () => setTab('active'),
+  });
 
   const folderItemCounts = useMemo(
     () => countItemsByFolder(libraryItems),
@@ -408,11 +418,13 @@ export const WritingManager: React.FC<
   };
 
   const subtitleFor = (item: Item): React.ReactElement => (
-    <span>
-      {writingGradingLabel(item.grading)}
-      {' · Updated '}
-      {formatMonthDayYear(item.updatedAt)}
-    </span>
+    <SubtitleWithAssignedLink link={assignedLinkFor(item.id)}>
+      <span>
+        {writingGradingLabel(item.grading)}
+        {' · Updated '}
+        {formatMonthDayYear(item.updatedAt)}
+      </span>
+    </SubtitleWithAssignedLink>
   );
 
   const renderLibraryCard = (item: Item, index?: number) => {

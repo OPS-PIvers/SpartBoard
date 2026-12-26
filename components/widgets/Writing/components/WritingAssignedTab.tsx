@@ -56,7 +56,10 @@ import {
   useAssignmentClassActions,
 } from '@/hooks/useAssignmentClassActions';
 import { WRITING_CLASS_COLLECTIONS } from '../utils/writingClassLifecycle';
-import { writingAssignedInput } from '@/utils/assignedAdapters';
+import {
+  writingAssignedInput,
+  writingWantsLiveData,
+} from '@/utils/assignedAdapters';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import {
@@ -94,12 +97,6 @@ interface WritingAssignedTabProps extends WritingAssignedHandlers {
 
 const COUNT_MS = 60_000;
 const PIN_MS = 15 * 60_000;
-
-const wantsLiveData = (r: WritingAssignmentRecord) =>
-  !(r.status === 'ended' && r.doneAt != null) &&
-  (r.status !== 'ended' ||
-    r.closedAt != null ||
-    Object.values(r.periodAccess ?? {}).some((p) => p.closedAt != null));
 
 function useCounts(records: readonly WritingAssignmentRecord[]) {
   const fixture = useContext(WritingAssignedFixture);
@@ -196,12 +193,12 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
 }) => {
   const { featurePermissions } = useAuth();
   const now = useNow();
-  const live = useMemo(() => records.filter(wantsLiveData), [records]);
+  const live = useMemo(() => records.filter(writingWantsLiveData), [records]);
   const liveIds = useMemo(() => live.map((r) => r.id), [live]);
   const gradingById = useGrading(liveIds);
   const [asked, askCounts] = useAskedCounts();
   const counted = useMemo(
-    () => records.filter((r) => wantsLiveData(r) || asked.has(r.id)),
+    () => records.filter((r) => writingWantsLiveData(r) || asked.has(r.id)),
     [records, asked]
   );
   const countsById = useCounts(counted);
@@ -210,7 +207,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   const rows: RowModel[] = useMemo(
     () =>
       records.map((r) => {
-        const isLive = wantsLiveData(r);
+        const isLive = writingWantsLiveData(r);
         const counts = isLive || asked.has(r.id) ? countsById[r.id] : undefined;
         const grading = isLive ? (gradingById[r.id] ?? null) : null;
         let responses: AssignedResponse[] | null = null;

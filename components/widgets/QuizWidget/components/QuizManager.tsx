@@ -189,16 +189,10 @@ import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { quizNeedsManualGrading } from '@/utils/quizScoreOnSubmit';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import { QuizAssignedTab } from './QuizAssignedTab';
-import { openAssignedPage } from '@/components/common/library/assigned/assignedPlace';
 import { useQuizFolderShare } from './quizFolderShare';
-import { useMinuteClock } from '@/hooks/useMinuteClock';
-import { todaysBell } from '@/hooks/usePeriodAccess';
-import { homeLine } from '@/components/common/library/assigned/assignedHomeModel';
 import { quizExportAction } from '../useQuizExport';
-import {
-  deriveAssignedStatus,
-  quizAssignedInput,
-} from '@/utils/assignedStatus';
+import { useAssignedRowLink } from '@/components/common/library/assigned/useAssignedRowLink';
+import { QUIZ_ROW_LINK } from '@/components/common/library/assigned/rowLinkSources';
 import { QuizLibraryLoading } from './QuizLibraryLoading';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -546,11 +540,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     onMakeOwnCopy,
   } = district;
   const isReview = variant === 'review';
-  const {
-    canAccessFeature,
-    user,
-    featurePermissions: linkPermissions,
-  } = useAuth();
+  const { canAccessFeature, user } = useAuth();
   const supportStaffOn = canAccessFeature(SUPPORT_STAFF_FEATURE_ID);
   const pageOn =
     !isReview && !!classLifecycle && canAccessFeature('assignment-page');
@@ -1184,33 +1174,17 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     return actions;
   };
 
-  const linkNow = useMinuteClock(pageOn);
-  const pageLinkFor = (
-    related: readonly QuizAssignment[]
-  ): { label: string; open: () => void } | null => {
-    const mine = related.filter((a) => a.mode !== 'view-only');
-    if (mine.length === 0) return null;
-    const newest = (list: readonly QuizAssignment[]) =>
-      list.reduce((best, a) => (a.createdAt > best.createdAt ? a : best));
-    const live = mine.filter((a) => a.status !== 'inactive');
-    const a = newest(live.length > 0 ? live : mine);
-    const status = deriveAssignedStatus(
-      quizAssignedInput(a, {
-        responses: null,
-        needsGrading: null,
-        bellFor: (access) =>
-          todaysBell(access, rosters, linkPermissions, linkNow),
-      }),
-      linkNow
-    );
-    return {
-      label: homeLine(status, linkNow).text,
-      open: () => {
-        openAssignedPage('quiz', a.id);
-        onTabChange?.('active');
-      },
-    };
-  };
+  const showAssigned = useCallback(
+    () => onTabChange?.('active'),
+    [onTabChange]
+  );
+  const assignedLinkFor = useAssignedRowLink(QUIZ_ROW_LINK, {
+    assignments,
+    flagOn: pageOn,
+    inWidget: true,
+    rosters,
+    onShowAssigned: showAssigned,
+  });
 
   const buildQuizBadges = (quiz: QuizMetadata) => {
     const related = assignmentsByQuizId.get(quiz.id) ?? [];
@@ -2117,22 +2091,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       (max, a) => Math.max(max, a.createdAt ?? 0),
       0
     );
-    const linked = pageOn ? pageLinkFor(related) : null;
     return (
       <LibraryRowSubtitle
-        assignedLink={
-          linked
-            ? {
-                label: linked.label,
-                onClick: linked.open,
-                anchor: tourFieldAttr(
-                  'library-shell.assigned-library-link',
-                  variant,
-                  quiz.id
-                ),
-              }
-            : undefined
-        }
+        assignedLink={assignedLinkFor(quiz.id)}
         countLabel={`${quiz.questionCount} Qs`}
         status={`Updated ${new Date(quiz.updatedAt || quiz.createdAt).toLocaleDateString()}`}
         lastAssignedAt={lastAssignedAt}

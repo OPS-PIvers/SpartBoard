@@ -35,6 +35,9 @@ import { LibraryShell } from '@/components/common/library/LibraryShell';
 import { LibraryToolbar } from '@/components/common/library/LibraryToolbar';
 import { LibraryGrid } from '@/components/common/library/LibraryGrid';
 import { LibraryItemCard } from '@/components/common/library/LibraryItemCard';
+import { useAssignedRowLink } from '@/components/common/library/assigned/useAssignedRowLink';
+import { VIDEO_ACTIVITY_ROW_LINK } from '@/components/common/library/assigned/rowLinkSources';
+import { SubtitleWithAssignedLink } from '@/components/common/library/assigned/SubtitleWithAssignedLink';
 import type { AssignTargetingValue } from '@/components/common/library/AssignTargetingSection';
 import type { AssignPeriodAccessContext } from '@/components/common/library/AssignPeriodAccessSection';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
@@ -491,6 +494,14 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   const tab: LibraryTab =
     assignedOn && tabState === 'archive' ? 'active' : tabState;
   const [lastAssignedId, setLastAssignedId] = useState<string | null>(null);
+  const showAssigned = useCallback(() => setTab('active'), []);
+  const assignedLinkFor = useAssignedRowLink(VIDEO_ACTIVITY_ROW_LINK, {
+    assignments,
+    flagOn: canAccessFeature('assignment-page'),
+    inWidget: !!classLifecycle,
+    rosters,
+    onShowAssigned: showAssigned,
+  });
 
   const [assignTarget, setAssignTarget] =
     useState<VideoActivityMetadata | null>(null);
@@ -967,12 +978,14 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
                 id={activity.id}
                 title={activity.title}
                 subtitle={
-                  <span className="truncate">
-                    Updated{' '}
-                    {new Date(
-                      activity.updatedAt || activity.createdAt
-                    ).toLocaleDateString()}
-                  </span>
+                  <SubtitleWithAssignedLink link={assignedLinkFor(activity.id)}>
+                    <span className="truncate">
+                      Updated{' '}
+                      {new Date(
+                        activity.updatedAt || activity.createdAt
+                      ).toLocaleDateString()}
+                    </span>
+                  </SubtitleWithAssignedLink>
                 }
                 badges={activityBadges(activity)}
                 primaryAction={{

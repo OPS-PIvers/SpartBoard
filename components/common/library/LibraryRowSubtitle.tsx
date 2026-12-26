@@ -1,16 +1,12 @@
 import React from 'react';
-import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { AssignedRowLink, type AssignedLink } from './assigned/AssignedRowLink';
 
 interface LibraryRowSubtitleProps {
   countLabel: string;
   status: React.ReactNode;
   lastAssignedAt?: number;
   lastAssignedLabel?: string;
-  assignedLink?: {
-    label: string;
-    onClick: () => void;
-    anchor?: TourAnchorAttrs;
-  };
+  assignedLink?: AssignedLink;
 }
 
 export const LibraryRowSubtitle: React.FC<LibraryRowSubtitleProps> = ({
@@ -31,19 +27,7 @@ export const LibraryRowSubtitle: React.FC<LibraryRowSubtitleProps> = ({
       {countLabel}
     </span>
     <span>{status}</span>
-    {assignedLink && (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          assignedLink.onClick();
-        }}
-        {...assignedLink.anchor}
-        className="min-w-0 truncate font-semibold text-brand-blue-primary underline underline-offset-2 hover:text-brand-blue-dark"
-      >
-        {assignedLink.label}
-      </button>
-    )}
+    {assignedLink && <AssignedRowLink link={assignedLink} />}
     {!assignedLink && lastAssignedAt > 0 && (
       <span className="hidden [@container(min-width:600px)]:inline">
         · {lastAssignedLabel} {new Date(lastAssignedAt).toLocaleDateString()}

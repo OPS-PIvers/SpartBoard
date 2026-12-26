@@ -87,7 +87,7 @@ const SectionBody: React.FC<
 > = ({ library, archive, createSession, onCloseLibrary }) => {
   const { assignments, loading: assignmentsLoading } = archive;
   const { user, isAdmin } = useAuth();
-  const { addToast } = useDashboard();
+  const { addToast, rosters } = useDashboard();
   const { folders } = useFolders(user?.uid, 'guided_learning');
   const gl = useGuidedLearningLibrary({
     uid: user?.uid,
@@ -216,6 +216,7 @@ const SectionBody: React.FC<
     <div className="relative min-h-0 flex-1" style={{ containerType: 'size' }}>
       <GuidedLearningManager
         userId={user?.uid}
+        rosters={rosters}
         sets={sets}
         buildingSets={buildingSets}
         assignments={assignments}
