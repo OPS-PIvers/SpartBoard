@@ -21,6 +21,13 @@ import { CharacterBar } from './PlayerPrimitives';
 import { TestQuestionNav } from './TestQuestionNav';
 import { CardPicture } from './CardPicture';
 import { cx, getFlashcardSides } from './playerUtils';
+import { MatchingBlock } from './MatchingBlock';
+import {
+  buildQuestions,
+  questionSpan,
+  testTypeLabelKey,
+  type TestQuestion,
+} from './testQuestions';
 import { Spinner } from '@/components/common/Spinner';
 
 interface TestModeProps {
@@ -57,13 +64,6 @@ export interface TestModeCheck {
   onAnswer?: (cardId: string, response: string) => void;
 }
 
-interface TestQuestion {
-  id: string;
-  card: FlashcardCard;
-  type: FlashcardTestType;
-  options: string[];
-}
-
 interface TestResult {
   cardId: string;
   prompt: string;
@@ -71,73 +71,6 @@ interface TestResult {
   expected: string;
   correct: boolean;
 }
-
-const hash = (value: string): number => {
-  let result = 0;
-  for (const character of value) {
-    result = Math.imul(result ^ (character.codePointAt(0) ?? 0), 16777619);
-  }
-  return result >>> 0;
-};
-
-const stableShuffle = <T,>(items: T[], seed: string): T[] =>
-  [...items].sort(
-    (left, right) =>
-      hash(`${seed}:${JSON.stringify(left)}`) -
-      hash(`${seed}:${JSON.stringify(right)}`)
-  );
-
-const buildQuestions = (
-  cards: FlashcardCard[],
-  showFirst: FlashcardSide,
-  testTypes: FlashcardTestType[],
-  testCount: number | 'all',
-  seed: string,
-  choices = 4,
-  choicePool: FlashcardCard[] = cards
-): TestQuestion[] => {
-  const enabled =
-    choicePool.length < 4
-      ? testTypes.filter((type) => type !== 'mc')
-      : testTypes;
-  const usableTypes: FlashcardTestType[] =
-    enabled.length > 0 ? enabled : ['fib'];
-  const count =
-    testCount === 'all' ? cards.length : Math.min(testCount, cards.length);
-  const selected = stableShuffle(
-    cards.map((card) => card.id),
-    `${seed}:cards`
-  )
-    .slice(0, count)
-    .flatMap((id) => cards.filter((card) => card.id === id).slice(0, 1));
-  return selected.map((card, index) => {
-    const type = usableTypes[index % usableTypes.length] ?? 'fib';
-    const answer = getFlashcardSides(card, showFirst).answer;
-    const distractors = stableShuffle(
-      [
-        ...new Set(
-          choicePool
-            .filter((candidate) => candidate.id !== card.id)
-            .map((candidate) => getFlashcardSides(candidate, showFirst).answer)
-            .filter((candidate) => candidate !== answer)
-        ),
-      ],
-      `${seed}:${card.id}:distractors`
-    ).slice(0, Math.max(1, choices - 1));
-    return {
-      id: `${card.id}:${type}`,
-      card,
-      type,
-      options:
-        type === 'mc'
-          ? stableShuffle(
-              [answer, ...distractors],
-              `${seed}:${card.id}:options`
-            )
-          : [],
-    };
-  });
-};
 
 interface FibAnswerProps {
   question: TestQuestion;
@@ -281,7 +214,7 @@ export const TestMode: React.FC<TestModeProps> = ({
   });
   const responseFor = (question: TestQuestion): string => {
     const response = answers[question.id] ?? '';
-    return question.type === 'mc' && !question.options.includes(response)
+    return question.type !== 'fib' && !question.options.includes(response)
       ? ''
       : response;
   };
@@ -311,9 +244,12 @@ export const TestMode: React.FC<TestModeProps> = ({
     questions.findIndex((question) => question.id === currentId)
   );
 
+  const currentSpan = questionSpan(questions, currentIndex);
+
   const jumpTo = (index: number): void => {
     const target = Math.max(0, Math.min(index, questions.length - 1));
-    setCurrentId(questions[target]?.id ?? null);
+    const span = questionSpan(questions, target);
+    setCurrentId(questions[span.start]?.id ?? null);
     setFocusAnswer(true);
     scrollRef.current?.scrollTo({ top: 0 });
   };
@@ -323,7 +259,7 @@ export const TestMode: React.FC<TestModeProps> = ({
     const nextResults = questions.map((question) => {
       const sides = getFlashcardSides(question.card, showFirst);
       const response = responseFor(question);
-      if (question.type === 'mc') {
+      if (question.type !== 'fib') {
         return {
           cardId: question.card.id,
           prompt: sides.prompt,
@@ -553,10 +489,11 @@ export const TestMode: React.FC<TestModeProps> = ({
     );
   }
 
+  const visibleStart = questionBar ? currentSpan.start : 0;
   const visible = questionBar
-    ? questions.slice(currentIndex, currentIndex + 1)
+    ? questions.slice(currentSpan.start, currentSpan.end)
     : questions;
-  const onLast = currentIndex >= questions.length - 1;
+  const onLast = currentSpan.end >= questions.length;
 
   return (
     <div
@@ -566,7 +503,8 @@ export const TestMode: React.FC<TestModeProps> = ({
       {questionBar && (
         <TestQuestionNav
           total={questions.length}
-          current={currentIndex}
+          current={currentSpan.start}
+          currentEnd={currentSpan.end}
           answered={answeredList}
           dark={dark}
           onJump={jumpTo}
@@ -641,8 +579,52 @@ export const TestMode: React.FC<TestModeProps> = ({
           style={{ gap: 'min(13px, 3cqmin)', marginTop: 'min(13px, 3cqmin)' }}
         >
           {visible.map((question, visibleIndex) => {
-            const index = questionBar ? currentIndex : visibleIndex;
+            const index = visibleStart + visibleIndex;
             const sides = getFlashcardSides(question.card, showFirst);
+            const span = question.blockId
+              ? questionSpan(questions, index)
+              : null;
+            if (span && span.start !== index) return null;
+            if (span) {
+              return (
+                <section
+                  key={question.blockId}
+                  data-test-index={index}
+                  className={cx(
+                    'rounded-[min(22px,5cqmin)] border shadow-xs',
+                    dark
+                      ? 'border-white/15 bg-slate-950/55 text-white'
+                      : 'border-slate-200 bg-white text-slate-900'
+                  )}
+                  style={{ padding: 'min(20px, 4.5cqmin)' }}
+                >
+                  <h2
+                    className={cx(
+                      'font-black',
+                      dark ? 'text-cyan-200' : 'text-rose-700'
+                    )}
+                    style={{
+                      marginBottom: 'min(12px, 2.6cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+                    }}
+                  >
+                    {t('flashcards.test.numberType', {
+                      number: `${span.start + 1}-${span.end}`,
+                      type: t(testTypeLabelKey('matching')),
+                    })}
+                  </h2>
+                  <MatchingBlock
+                    questions={questions.slice(span.start, span.end)}
+                    showFirst={showFirst}
+                    dark={dark}
+                    responseFor={responseFor}
+                    onAnswer={answer}
+                    autoFocus={questionBar && focusAnswer}
+                  />
+                </section>
+              );
+            }
             return (
               <section
                 id={`flashcard-test-${question.id}`}
@@ -668,11 +650,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                 >
                   {t('flashcards.test.numberType', {
                     number: index + 1,
-                    type: t(
-                      question.type === 'mc'
-                        ? 'flashcards.settings.multipleChoice'
-                        : 'flashcards.settings.fillBlank'
-                    ),
+                    type: t(testTypeLabelKey(question.type)),
                   })}
                 </p>
                 <h2
@@ -744,8 +722,8 @@ export const TestMode: React.FC<TestModeProps> = ({
           >
             <button // no-tour-anchor: student test player
               type="button"
-              onClick={() => jumpTo(currentIndex - 1)}
-              disabled={currentIndex === 0}
+              onClick={() => jumpTo(currentSpan.start - 1)}
+              disabled={currentSpan.start === 0}
               className={cx(
                 'flex items-center rounded-lg border font-bold transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-300 disabled:invisible',
                 dark
@@ -772,7 +750,7 @@ export const TestMode: React.FC<TestModeProps> = ({
             {!onLast && (
               <button // no-tour-anchor: student test player
                 type="button"
-                onClick={() => jumpTo(currentIndex + 1)}
+                onClick={() => jumpTo(currentSpan.end)}
                 className="flex items-center rounded-lg bg-rose-600 font-bold text-white transition hover:bg-rose-700 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-rose-300"
                 style={{
                   gap: 'min(4px, 1cqmin)',

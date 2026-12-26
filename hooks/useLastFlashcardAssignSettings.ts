@@ -73,7 +73,7 @@ const MODES: readonly FlashcardMode[] = [
   'speak',
 ];
 const SIDES: readonly FlashcardSide[] = ['term', 'definition'];
-const TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib'];
+const TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib', 'matching'];
 const THRESHOLDS: readonly FlashcardMasteryThreshold[] = [2, 3, 4];
 const VISIBILITIES: readonly FlashcardScoreVisibility[] = [
   'none',

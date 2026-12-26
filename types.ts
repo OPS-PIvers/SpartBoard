@@ -6620,7 +6620,7 @@ export interface FlashcardsSpeakAdminConfig {
   unclearConfidence: number;
 }
 export type FlashcardSide = 'term' | 'definition';
-export type FlashcardTestType = 'mc' | 'fib';
+export type FlashcardTestType = 'mc' | 'fib' | 'matching';
 
 export interface FlashcardModeSettings {
   showFirst: FlashcardSide;
@@ -8019,6 +8019,7 @@ export type GlobalFeature =
   | 'excluded-student-count'
   | 'schoology-unopened-scores'
   | 'quiz-skip-students'
+  | 'flashcard-matching'
   | 'starter-board';
 
 export interface SpeechToTextSettings {

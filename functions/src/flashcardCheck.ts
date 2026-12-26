@@ -18,7 +18,7 @@ import { invalid } from './utils/invalid';
 import { sessionClassIds, windowField } from './utils/sessionWindow';
 
 type FlashcardMode = 'flashcards' | 'write' | 'test' | 'speak';
-type FlashcardTestType = 'mc' | 'fib';
+type FlashcardTestType = 'mc' | 'fib' | 'matching';
 type FlashcardAnswerType = FlashcardTestType | 'speak';
 
 export interface FlashcardCard {
@@ -80,8 +80,9 @@ const MAX_LOG_ENTRIES = 600;
 const MAX_RESPONSE_LENGTH = 2000;
 const MAX_ATTEMPTS = 1000;
 const DEFAULT_MASTERY_THRESHOLD = 3;
-const TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib'];
-const MC_MIN_CARDS = 4;
+const TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib', 'matching'];
+const DEFAULT_TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib'];
+const CHOICE_MIN_CARDS = 4;
 
 const isTestType = (value: unknown): value is FlashcardTestType =>
   TEST_TYPES.includes(value as FlashcardTestType);
@@ -248,7 +249,7 @@ function lockedSettingsFrom(raw: unknown): LockedSettings {
   return {
     showFirst: data.showFirst === 'definition' ? 'definition' : 'term',
     strict: data.strict === true,
-    testTypes: testTypes.length > 0 ? testTypes : [...TEST_TYPES],
+    testTypes: testTypes.length > 0 ? testTypes : [...DEFAULT_TEST_TYPES],
     testCount:
       isFiniteNumber(data.testCount) && data.testCount >= 1
         ? Math.floor(data.testCount)
@@ -523,9 +524,12 @@ export async function handleSubmitFlashcardCheck(
       invalid('answerLog does not match the locked question count.');
     const logCards = cardsForLog(input.answerLog, byId);
     const fewCards = settings.testTypes.filter(
-      (t) => cards.length >= MC_MIN_CARDS || t !== 'mc'
+      (t) => cards.length >= CHOICE_MIN_CARDS || t === 'fib'
     );
-    const allowedTypes = fewCards.length > 0 ? fewCards : ['fib'];
+    const allowedTypes =
+      fewCards.length > 0 && !settings.testTypes.includes('matching')
+        ? fewCards
+        : [...fewCards, 'fib'];
     graded = input.answerLog.map((entry, i) => {
       const type = entry.type ?? (forced ? 'fib' : undefined);
       if (
@@ -534,17 +538,17 @@ export async function handleSubmitFlashcardCheck(
         (!allowedTypes.includes(type) && entry.type !== undefined)
       )
         return invalid('answerLog uses a question type that is not allowed.');
-      if (type === 'mc' && cards.length < MC_MIN_CARDS)
-        invalid('Multiple choice needs at least four cards.');
+      if (type !== 'fib' && cards.length < CHOICE_MIN_CARDS)
+        invalid('Multiple choice and matching need at least four cards.');
       const card = logCards[i];
       return {
         cardId: entry.cardId,
         response: entry.response,
         type,
         correct:
-          type === 'mc'
-            ? entry.response === answerFor(card)
-            : typedCorrect(entry.response, card),
+          type === 'fib'
+            ? typedCorrect(entry.response, card)
+            : entry.response === answerFor(card),
       };
     });
     if (forced)

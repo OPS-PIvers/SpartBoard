@@ -818,6 +818,197 @@ describe('handleSubmitFlashcardCheck test mode', () => {
   });
 });
 
+describe('handleSubmitFlashcardCheck matching', () => {
+  const matchingSession = (over: Doc = {}) =>
+    session({
+      checkMode: 'test',
+      lockedSettings: {
+        showFirst: 'definition',
+        strict: false,
+        testTypes: ['matching'],
+        testCount: 'all',
+        ...over,
+      },
+    });
+  const pairs = (responses: Record<string, string>) =>
+    CARDS.map((card) => ({
+      cardId: card.id,
+      response: responses[card.id] ?? card.term,
+      type: 'matching',
+    }));
+
+  it('scores each pair against the session cards', async () => {
+    const docs: Record<string, Doc> = { [SESSION_PATH]: matchingSession() };
+    const result = await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      {
+        assignmentId: 'a1',
+        answerLog: pairs({ c1: 'el gato', c3: 'el perro' }),
+      },
+      NOW
+    );
+    expect(result).toEqual({ score: 2, total: 4, submittedAt: NOW });
+    expect(docs[PROGRESS_PATH].answerLog).toEqual([
+      { cardId: 'c1', response: 'el gato', type: 'matching', correct: false },
+      {
+        cardId: 'c2',
+        response: 'la canción',
+        type: 'matching',
+        correct: true,
+      },
+      { cardId: 'c3', response: 'el perro', type: 'matching', correct: false },
+      { cardId: 'c4', response: 'la casa', type: 'matching', correct: true },
+    ]);
+  });
+
+  it('scores a typed variant, a repeated answer or an invented one as wrong', async () => {
+    const variants: Array<Record<string, string>> = [
+      { c2: 'la cancion' },
+      { c1: 'la casa' },
+      { c1: 'invented' },
+      { c1: 'dog' },
+    ];
+    for (const responses of variants) {
+      const docs: Record<string, Doc> = { [SESSION_PATH]: matchingSession() };
+      const result = await handleSubmitFlashcardCheck(
+        makeDb(docs),
+        student,
+        { assignmentId: 'a1', answerLog: pairs(responses) },
+        NOW
+      );
+      expect(result).toEqual({ score: 3, total: 4, submittedAt: NOW });
+    }
+  });
+
+  it('grades a typed answer from an older page as wrong unless it is exact', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: matchingSession({ testTypes: ['fib', 'matching'] }),
+    };
+    const result = await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      {
+        assignmentId: 'a1',
+        answerLog: [
+          { cardId: 'c1', response: 'el pero', type: 'matching' },
+          { cardId: 'c2', response: 'la canción', type: 'fib' },
+          { cardId: 'c3', response: 'el gato', type: 'matching' },
+          { cardId: 'c4', response: 'la casa', type: 'fib' },
+        ],
+      },
+      NOW
+    );
+    expect(result).toEqual({ score: 3, total: 4, submittedAt: NOW });
+    expect(
+      (docs[PROGRESS_PATH].answerLog as Array<{ correct: boolean }>)[0]
+    ).toMatchObject({ correct: false });
+  });
+
+  it('defaults a Check with no saved types to multiple choice and fill in the blank', async () => {
+    await expectCode(
+      handleSubmitFlashcardCheck(
+        makeDb({
+          [SESSION_PATH]: matchingSession({ testTypes: [] }),
+        }),
+        student,
+        { assignmentId: 'a1', answerLog: pairs({}) },
+        NOW
+      ),
+      'invalid-argument'
+    );
+  });
+
+  const sevenCards = [
+    ...CARDS,
+    { id: 'c5', term: 'el sol', definition: 'sun' },
+    { id: 'c6', term: 'la luna', definition: 'moon' },
+    { id: 'c7', term: 'el mar', definition: 'sea' },
+  ];
+  const sevenSession = () =>
+    session({
+      checkMode: 'test',
+      cards: sevenCards,
+      lockedSettings: {
+        showFirst: 'definition',
+        strict: false,
+        testTypes: ['matching'],
+        testCount: 'all',
+      },
+      rules: { sessionOptions: { timeLimitMinutes: 10 } },
+    });
+  const sevenLog = () => [
+    ...sevenCards.slice(0, 6).map((card) => ({
+      cardId: card.id,
+      response: card.term,
+      type: 'matching',
+    })),
+    { cardId: 'c7', response: 'el mar', type: 'fib' },
+  ];
+
+  it('accepts the fill in the blank question left over from a 7-card matching test', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: sevenSession(),
+      [PROGRESS_PATH]: { attemptStartedAt: NOW - 60_000 },
+    };
+    const result = await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      { assignmentId: 'a1', answerLog: sevenLog() },
+      NOW
+    );
+    expect(result).toEqual({ score: 7, total: 7, submittedAt: NOW });
+  });
+
+  it('accepts the leftover fill in the blank on a forced submit too', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: sevenSession(),
+      [PROGRESS_PATH]: { attemptStartedAt: NOW - 60_000 },
+    };
+    const result = await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      { assignmentId: 'a1', answerLog: sevenLog().slice(3), forced: 'time' },
+      NOW
+    );
+    expect(result).toMatchObject({ score: 4, total: 7 });
+  });
+
+  it('refuses matching when the teacher did not lock it in', async () => {
+    await expectCode(
+      handleSubmitFlashcardCheck(
+        makeDb({ [SESSION_PATH]: matchingSession({ testTypes: ['fib'] }) }),
+        student,
+        { assignmentId: 'a1', answerLog: pairs({}) },
+        NOW
+      ),
+      'invalid-argument'
+    );
+  });
+
+  it('refuses matching when the set has fewer than four cards', async () => {
+    await expectCode(
+      handleSubmitFlashcardCheck(
+        makeDb({
+          [SESSION_PATH]: session({
+            checkMode: 'test',
+            cards: CARDS.slice(0, 3),
+            lockedSettings: {
+              showFirst: 'definition',
+              testTypes: ['matching'],
+              testCount: 'all',
+            },
+          }),
+        }),
+        student,
+        { assignmentId: 'a1', answerLog: pairs({}).slice(0, 3) },
+        NOW
+      ),
+      'invalid-argument'
+    );
+  });
+});
+
 describe('handleSubmitFlashcardCheck per-period access', () => {
   const SEAT_PATH = `${SESSION_PATH}/seats/${UID}`;
   const CONTENT_PATH = `${SESSION_PATH}/content/cards`;
