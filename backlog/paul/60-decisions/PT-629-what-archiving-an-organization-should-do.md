@@ -1,0 +1,1 @@
+- [ ] **PT-629 You: pick what Archive organization does** (AB-846). The confirm box says all users will be signed out and boards frozen. Neither happens: archiving sets the organization's status, which only stops new domain users being added when the sign-in allowlist is on. Pick new wording for the box, or ask for the sign-out and freeze to be built.

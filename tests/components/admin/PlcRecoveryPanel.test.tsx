@@ -258,3 +258,21 @@ describe('PlcRecoveryPanel - members', () => {
     confirmSpy.mockRestore();
   });
 });
+
+describe('PlcRecoveryPanel - member role message', () => {
+  it('names the role in words', async () => {
+    mockAdminSetMember.mockResolvedValue(undefined);
+    render(<PlcRecoveryPanel />);
+    fireEvent.click(screen.getByRole('button', { name: /^members$/i }));
+    fireEvent.change(
+      screen.getByLabelText('Role', { selector: '#role-plc-org-m-2' }),
+      { target: { value: 'coLead' } }
+    );
+    await waitFor(() =>
+      expect(mockAddToast).toHaveBeenCalledWith(
+        'Mary Member is now a Co-lead of “Math PLC”.',
+        'success'
+      )
+    );
+  });
+});

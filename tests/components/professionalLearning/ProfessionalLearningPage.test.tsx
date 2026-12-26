@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { ProfessionalLearningPage } from '@/components/professionalLearning/ProfessionalLearningPage';
 
-const h = vi.hoisted(() => ({ loaded: true }));
+const h = vi.hoisted(() => ({ loaded: true, failed: false }));
 const NOW = Date.now();
 const DAY = 86_400_000;
 const learningModule = (id: string, title: string) => ({
@@ -55,7 +55,13 @@ vi.mock('@/components/professionalLearning/useLearnerData', () => ({
           records: [],
           error: false,
         }
-      : { facts: null, modules: null, paths: null, mine: null, error: false },
+      : {
+          facts: null,
+          modules: h.failed ? new Map() : null,
+          paths: h.failed ? new Map() : null,
+          mine: null,
+          error: h.failed,
+        },
 }));
 vi.mock('@/components/professionalLearning/learn/ModuleView', () => ({
   ModuleView: ({ module }: { module: { title: string } }) => (
@@ -137,4 +143,13 @@ it('shows the tab title and placeholder rows while the framed page loads', () =>
     screen.getByRole('heading', { level: 2, name: 'Required' })
   ).toBeInTheDocument();
   expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+});
+
+it('says it could not load when assignments are refused', () => {
+  h.loaded = false;
+  h.failed = true;
+  window.history.replaceState(null, '', '/learning');
+  show(true);
+  expect(screen.getByRole('alert')).toHaveTextContent("couldn't load");
+  h.failed = false;
 });

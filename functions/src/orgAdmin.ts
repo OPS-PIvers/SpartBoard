@@ -118,6 +118,7 @@ const DOMAIN_KEYS = [
   'orgId',
   'domain',
   'authMethod',
+  'samlMetadataUrl',
   'status',
   'role',
   'users',
@@ -326,6 +327,10 @@ export function planBuildingUpdate(
   return deny();
 }
 
+function isOptionalUrlText(v: unknown): boolean {
+  return v === undefined || (typeof v === 'string' && v.length <= 2000);
+}
+
 export function planDomainCreate(
   t: CallerTier,
   orgId: string,
@@ -339,6 +344,7 @@ export function planDomainCreate(
     record.users === 0 &&
     typeof record.domain === 'string' &&
     DOMAIN_PATTERN.test(record.domain) &&
+    isOptionalUrlText(record.samlMetadataUrl) &&
     hasOnly(record, DOMAIN_KEYS)
   ) {
     return record;

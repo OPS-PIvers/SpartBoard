@@ -238,14 +238,22 @@ export async function readCaseloadPage(
     if (cursor) q = q.startAfter(cursor);
     const snap = await q.get();
     const students = new Map<string, CaseloadStudent | null>();
+    let unanswered = false;
     await mapWithConcurrency(snap.docs, 8, async (doc) => {
       const sid = (doc.data() as SupportStaffCaseloadEntry).studentSourcedId;
       try {
         students.set(doc.id, await d.fetchStudent(sid));
       } catch {
         students.set(doc.id, null);
+        unanswered = true;
       }
     });
+    if (unanswered && scope.kind === 'building') {
+      throw new HttpsError(
+        'unavailable',
+        'ClassLink did not answer. Try again in a minute.'
+      );
+    }
     for (const doc of snap.docs) {
       scanned += 1;
       cursor = doc.id;

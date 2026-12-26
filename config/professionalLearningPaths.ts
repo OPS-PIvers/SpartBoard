@@ -434,6 +434,17 @@ export function tidyPath(nodes: readonly PathNode[]): {
   };
 }
 
+export function droppedByRemoving(
+  nodes: readonly PathNode[],
+  id: string,
+  keep?: PathTarget
+): PathNode[] {
+  const kept = new Set(
+    tidyPath(removeHealing(nodes, id, keep)).nodes.map((n) => n.id)
+  );
+  return nodes.filter((n) => n.id !== id && !kept.has(n.id));
+}
+
 export function scoredParts(m: LearningModule | undefined) {
   return (m?.parts ?? []).filter(
     (p) =>

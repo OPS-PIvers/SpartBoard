@@ -20,6 +20,7 @@ import { usePlcs } from '@/hooks/usePlcs';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { getPlcMembers } from '@/utils/plc';
+import { roleLabel } from '@/components/plc/teams/shell/teamShellData';
 import { Plc, PlcMember } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
@@ -76,7 +77,7 @@ export const PlcRecoveryPanel: React.FC = () => {
         t('admin.plc.recovery.memberSaved', {
           defaultValue: '{{member}} is now a {{role}} of “{{name}}”.',
           member: target.displayName || target.email,
-          role,
+          role: roleLabel(t, role),
           name: plc.name,
         }),
         'success'

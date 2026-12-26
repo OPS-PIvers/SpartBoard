@@ -1148,11 +1148,22 @@ const InviteModal: React.FC<{
   ) => void;
 }> = ({ isOpen, onClose, roles, buildings, onInvite }) => {
   const [raw, setRaw] = useState('');
-  const [role, setRole] = useState(
-    roles.find((r) => r.id === 'teacher')?.id ?? roles[0]?.id ?? 'teacher'
-  );
+  const defaultRole =
+    roles.find((r) => r.id === 'teacher')?.id ?? roles[0]?.id ?? 'teacher';
+  const [role, setRole] = useState(defaultRole);
   const [bids, setBids] = useState<string[]>([]);
   const [message, setMessage] = useState('');
+
+  const [wasOpen, setWasOpen] = useState(false);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setRaw('');
+      setRole(defaultRole);
+      setBids([]);
+      setMessage('');
+    }
+  }
 
   const parsed = useMemo(() => {
     const tokens = raw.split(/[\s,;]+/).filter(Boolean);

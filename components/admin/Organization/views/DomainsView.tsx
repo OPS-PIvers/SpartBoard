@@ -197,22 +197,6 @@ export const DomainsView: React.FC<Props> = ({ domains, onAdd, onRemove }) => {
                       <RowMenu
                         items={[
                           {
-                            label: 'Edit',
-                            onClick: () => console.warn('[Domains] edit', d.id),
-                          },
-                          {
-                            label: 'Set as primary',
-                            onClick: () =>
-                              console.warn('[Domains] set primary', d.id),
-                            disabled: d.role === 'primary',
-                          },
-                          {
-                            label: 'Resend verification',
-                            onClick: () =>
-                              console.warn('[Domains] resend', d.id),
-                            disabled: d.status !== 'pending',
-                          },
-                          {
                             label: 'Remove',
                             onClick: () => onRemove(d.id),
                             danger: true,
@@ -276,6 +260,9 @@ const AddDomainModal: React.FC<{
               onAdd({
                 domain: normalized,
                 authMethod: method,
+                ...(method === 'saml' && samlUrl.trim()
+                  ? { samlMetadataUrl: samlUrl.trim() }
+                  : {}),
                 status: 'pending',
                 role: 'staff',
                 users: 0,

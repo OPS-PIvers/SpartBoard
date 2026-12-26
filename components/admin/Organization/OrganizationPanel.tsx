@@ -228,7 +228,12 @@ export const OrganizationPanel: React.FC = () => {
   const orgScopedOrgId = effectiveSection === 'orgs' ? null : activeOrgId;
   const isMembershipHydrating =
     !isSuperAdmin && Boolean(user) && authOrgId === null;
-  const { organizations, loading: orgsLoading, createOrg } = useOrganizations();
+  const {
+    organizations,
+    loading: orgsLoading,
+    createOrg,
+    archiveOrganization,
+  } = useOrganizations();
   const {
     organization: activeOrg,
     loading: orgLoadingRaw,
@@ -336,6 +341,14 @@ export const OrganizationPanel: React.FC = () => {
       return;
     }
     run('Archive organization', archiveOrg, 'Organization archived');
+  };
+  const handleArchiveListedOrg = (targetOrgId: string) => {
+    if (!writesEnabled) return comingSoon('Archive organization');
+    run(
+      'Archive organization',
+      () => archiveOrganization(targetOrgId),
+      'Organization archived'
+    );
   };
   const handleAddBuilding = (b: Partial<BuildingRecord>) => {
     run('Add building', () => addBuilding(b), `Added "${b.name ?? ''}"`);
@@ -791,6 +804,7 @@ export const OrganizationPanel: React.FC = () => {
                     setSection('overview');
                   }}
                   onCreate={handleCreateOrg}
+                  onArchive={handleArchiveListedOrg}
                 />
               )}
               {effectiveSection === 'overview' &&

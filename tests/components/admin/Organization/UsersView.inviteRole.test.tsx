@@ -80,3 +80,29 @@ describe('UsersView — invite default role', () => {
     ]);
   });
 });
+
+describe('UsersView — reopening Invite users', () => {
+  it('starts empty after invites were sent', () => {
+    render(
+      <UsersView
+        {...baseProps}
+        actorRole="domain_admin"
+        actorBuildingIds={['high']}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /invite users/i }));
+    fireEvent.change(screen.getByLabelText(/emails/i), {
+      target: { value: 'new@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/custom message/i), {
+      target: { value: 'Welcome' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /send 1 invite/i }));
+    fireEvent.click(screen.getByRole('button', { name: /invite users/i }));
+    expect(screen.getByLabelText(/emails/i)).toHaveValue('');
+    expect(screen.getByLabelText(/custom message/i)).toHaveValue('');
+    expect(
+      screen.getByRole('button', { name: /send .*invite/i })
+    ).toBeDisabled();
+  });
+});

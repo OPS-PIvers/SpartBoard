@@ -1,0 +1,1 @@
+- **AB-846 Make the Archive organization confirm true** (S, blocked on PT-629). `components/admin/Organization/views/OverviewView.tsx` and `AllOrganizationsView.tsx` show a confirm saying all users are signed out and boards frozen, and nothing does either. Apply the PT-629 pick to both places.

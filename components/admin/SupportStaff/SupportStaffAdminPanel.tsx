@@ -422,7 +422,14 @@ export const SupportStaffAdminPanel: React.FC = () => {
           ? errorText(lastError)
           : `${failed} of ${jobs.length} students were not added. Select Save all to try again.`
       );
-    setPending((prev) => prev.filter((p) => failedStaff.has(p.email)));
+    const attempted = new Set(jobs.map((j) => j.email));
+    setPending((prev) =>
+      prev.filter(
+        (p) =>
+          failedStaff.has(p.email) ||
+          (p.error !== null && !attempted.has(p.email))
+      )
+    );
     setOpenEmail(null);
     setBusy(false);
     setReload((n) => n + 1);

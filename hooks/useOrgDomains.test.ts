@@ -158,6 +158,23 @@ describe('useOrgDomains', () => {
     });
   });
 
+  it('addDomain keeps the SAML metadata URL', async () => {
+    mockUseAuth.mockReturnValue({ user: { uid: 'u' } });
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    const { result } = renderHook(() => useOrgDomains('orono'));
+    await act(async () => {
+      await result.current.addDomain({
+        domain: '@x.edu',
+        authMethod: 'saml',
+        samlMetadataUrl: 'https://idp.example.org/meta.xml',
+      });
+    });
+    const [req] = mockCall.mock.calls[0] as [{ record: unknown }];
+    expect(req.record).toMatchObject({
+      samlMetadataUrl: 'https://idp.example.org/meta.xml',
+    });
+  });
+
   it('addDomain rejects when domain is missing', async () => {
     mockUseAuth.mockReturnValue({ user: { uid: 'u' } });
     mockOnSnapshot.mockReturnValue(() => undefined);

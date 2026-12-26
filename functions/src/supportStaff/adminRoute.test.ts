@@ -761,6 +761,32 @@ describe('runCaseloadSync orphan sweep paging', () => {
 });
 
 describe('readCaseloadPage', () => {
+  it('fails a building list when ClassLink does not answer', async () => {
+    const { db } = makeStubFirestore({
+      'support_staff_caseload/e1': { ...entry },
+    });
+    const d = fakeDeps({
+      fetchStudent: () => Promise.reject(new Error('timeout')),
+    });
+    await expect(
+      readCaseloadPage(
+        asDb(db),
+        d,
+        { kind: 'building', buildingIds: ['b1'] } as never,
+        YEAR,
+        null
+      )
+    ).rejects.toMatchObject({ code: 'unavailable' });
+    const district = await readCaseloadPage(
+      asDb(db),
+      d,
+      { kind: 'district' },
+      YEAR,
+      null
+    );
+    expect(district.items).toHaveLength(1);
+  });
+
   const many = (n: number, grade: (i: number) => string) => {
     const data: Record<string, Record<string, unknown>> = {};
     const grades = new Map<string, string>();
