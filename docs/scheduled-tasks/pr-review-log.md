@@ -5501,3 +5501,31 @@ rather than "no data") is also still open.
     - #8225: `writing-rubric-edit` is checked only on the client. The callable still needs the session owner. Paul decides whether to gate it on the server too.
     - #8227: on the Library page, Back leaves a live run open with no way to reopen it there, and the Assigned list leaves teacher-paced runs out. This needs a product decision.
   - Not re-reviewed: #7203. It is unchanged at ecb75858 and still waits on the release-order decision (PT-388, PT-386). `dev-paul` changed `submitLunchReport.ts` on Dec 24 (#8153, #8157), in lines this PR doesn't touch, so it still merges cleanly.
+
+## 2026-12-26
+- PRs reviewed (14):
+  - New since the last run: #8319 AB-830 (video activity, flashcard and make-up fixes), #8318 AB-831 (Guided Learning fixes), #8317 AB-824 (remote, schedule and classroom widget fixes), #8316 AB-822 (admin organization and staff fixes), #8315 AB-826 (seating chart, notebook and routines fixes), #8308 AB-823 (board, folder and background fixes), #8301 AB-839 (sub share warning), #8299 AB-825 (Math Tools fixes), #8250 AB-732 (assignment page link on every library row).
+  - Follow-ups: #8227, #8226, #8225, #8224, #7203.
+- Comments processed: 25 claude[bot] notes, no unresolved inline threads.
+  - 0 fixed from a bot comment. 25 explained in the review bodies.
+  - The explanations include 5 earlier bot claims that turned out wrong:
+    - #8317: `reached` is never persisted.
+    - #8316: `partial` is already a boolean.
+    - #8299: no exact stacking until block 189.
+    - #8301: the toast lists emails correctly.
+    - #8308: the locale namespace is correct.
+- Fixes pushed (3):
+  - #8308 `claude/backlog-ab-823-20261225` (95e74180): the board template modal closed on a failed save, because `createNewDashboard` returns `undefined` rather than throwing outside silent mode, so the new error toast never fired. It now closes only when an id comes back, with a regression test. The Google Tasks status error also clears after a later success. Found by this run's review.
+  - #8250 `claude/backlog-ab-732-20261225` (56346c46): merged `dev-paul` to resolve a conflict in `WritingAssignedTab.tsx` (import move plus `writingWantsLiveData`).
+  - #8224 `claude/backlog-ab-730-20261225` (ca870004): merged `dev-paul` to resolve conflicts in `ModuleView.tsx` and `professionalLearningDelivery.ts`. Took the move of `dateText` to `formatMonthDayYear` and kept `durationText`.
+- Reviews posted: 14
+  - Ready: #8299, #8226, #8224.
+  - Ready with minor notes:
+    - #8319, #8318, #8317, #8316, #8315, #8308 (after the fix) and #8301 wait on Paul's screenshot or wording OK.
+    - #8250 is waiting for CI on its merge commit.
+    - #8227 and #8225: Paul decides whether to add a server-side flag gate.
+    - #7203 stays out of `main` until Paul picks the release order (PT-388, PT-386).
+- Not fixed (optional, left in the reviews):
+  - #8316: the client SAML URL check lacks the server's 2000-character cap.
+  - #8317: the `useFocusData` `error` field could be required.
+  - #8315: the `as keyof` merge in `LibraryManager`.
