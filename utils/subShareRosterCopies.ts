@@ -94,7 +94,7 @@ async function keptCopyId(
       : null;
   } catch (err) {
     logError('writeSubShareRosterCopies.keep', err, { shareId });
-    return null;
+    return existing.driveFileId;
   }
 }
 
@@ -125,17 +125,21 @@ export async function shareSubShareRosterCopies({
   if (shared.length === 0) {
     return { sharedRosters: [], driveGrants: [], failedPairs };
   }
+  const existingById = new Map((existing ?? []).map((r) => [r.id, r]));
   if (!drive) {
-    for (const entry of shared) {
+    const sharedRosters = shared.map((entry) => ({
+      ...entry,
+      driveFileId: existingById.get(entry.id)?.driveFileId ?? entry.driveFileId,
+    }));
+    for (const entry of sharedRosters) {
       for (const email of emails) {
         failedPairs.push({ email, fileId: entry.driveFileId });
       }
     }
-    return { sharedRosters: shared, driveGrants: [], failedPairs };
+    return { sharedRosters, driveGrants: [], failedPairs };
   }
 
   const rosterById = new Map(rosters.map((r) => [r.id, r]));
-  const existingById = new Map((existing ?? []).map((r) => [r.id, r]));
   const sharedRosters: SubstituteShareRoster[] = [];
   const copyIds: string[] = [];
   for (const entry of shared) {

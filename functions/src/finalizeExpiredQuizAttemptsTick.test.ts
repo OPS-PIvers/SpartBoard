@@ -58,7 +58,7 @@ const MINUTE = 60 * SECOND;
 const HOUR_START = Date.parse('2026-12-25T10:00:00Z');
 const HOURLY = '2026-12-25T10:30:02.123456Z';
 const ORDINARY = '2026-12-25T10:35:02.123456Z';
-const ALL = ['expired', 'shares', 'held', 'idle'];
+const ALL = ['expired', 'held', 'idle', 'shares'];
 
 const hourOfTicks = (offsetMs: number, driftMs: (i: number) => number) =>
   Array.from({ length: 12 }, (_, i) =>
@@ -144,7 +144,7 @@ describe('finalizeExpiredQuizAttempts schedule', () => {
   it('names every step that failed', async () => {
     ALL.forEach((step) => h.broken.add(step));
     await expect(tick(HOURLY)).rejects.toThrow(
-      'failed steps: expired attempts, lapsed wall shares, held runs, idle attempts'
+      'failed steps: expired attempts, held runs, idle attempts, lapsed wall shares'
     );
   });
 

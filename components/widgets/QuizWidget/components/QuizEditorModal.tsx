@@ -438,7 +438,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
       order,
       sections,
       bankTargetsDirty,
-      translations.byLocale,
+      translations.editCount,
       translations.hasUnsavedChanges,
     ],
     [
@@ -450,7 +450,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
       order,
       sections,
       bankTargetsDirty,
-      translations.byLocale,
+      translations.editCount,
       translations.hasUnsavedChanges,
     ]
   );

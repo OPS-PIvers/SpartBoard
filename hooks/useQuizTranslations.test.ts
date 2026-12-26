@@ -185,9 +185,11 @@ describe('useQuizTranslations', () => {
       await result.current.load('es');
     });
     expect(result.current.byLocale.es?.reviewedQuestionIds).toEqual(['q1']);
+    expect(result.current.editCount).toBe(0);
     act(() => {
       result.current.editQuestion('es', 'q1', { text: 'corregido' });
     });
+    expect(result.current.editCount).toBe(1);
     expect(result.current.byLocale.es?.questions.q1.text).toBe('corregido');
     expect(result.current.byLocale.es?.reviewedQuestionIds).toEqual([]);
   });

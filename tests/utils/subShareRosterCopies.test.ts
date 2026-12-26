@@ -245,4 +245,28 @@ describe('shareSubShareRosterCopies', () => {
     expect(result.driveGrants).toEqual([]);
     expect(result.failedPairs).toHaveLength(1);
   });
+
+  it.each([
+    ['without Drive', null],
+    [
+      'when Drive refuses every call',
+      drive({
+        uploadFile: vi.fn().mockRejectedValue(new Error('401')),
+        getFileNameIfExists: vi.fn().mockRejectedValue(new Error('401')),
+      }),
+    ],
+  ])('keeps the copy the share already points at %s', async (_name, d) => {
+    const existing = [{ ...shared[0], driveFileId: 'copy-file-1' }];
+    const result = await shareSubShareRosterCopies({
+      drive: d,
+      shareId: 'sh1',
+      shared,
+      rosters: [roster],
+      existing,
+      emails: [],
+      scope: 'test',
+    });
+
+    expect(result.sharedRosters).toEqual(existing);
+  });
 });
