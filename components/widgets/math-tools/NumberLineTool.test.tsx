@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import React, { useState } from 'react';
 import { describe, it, expect } from 'vitest';
 import { NumberLineTool } from './NumberLineTool';
 
@@ -80,5 +81,68 @@ describe('NumberLineTool', () => {
         'Number line from -50 to 150'
       );
     });
+  });
+});
+
+describe('NumberLineTool range boxes', () => {
+  const clamp = (n: number) => Math.max(-1000, Math.min(1000, n));
+  const Harness: React.FC = () => {
+    const [range, setRange] = useState({ min: -10, max: 10 });
+    return (
+      <NumberLineTool
+        min={range.min}
+        max={range.max}
+        onRangeChange={(min, max) =>
+          setRange({ min: clamp(min), max: clamp(max) })
+        }
+      />
+    );
+  };
+  const line = () => screen.getByRole('img').getAttribute('aria-label');
+
+  it.each(['Min:', 'Max:'])(
+    'leaves %s empty while it is cleared and keeps the old range',
+    (label) => {
+      render(<Harness />);
+      const box = screen.getByLabelText<HTMLInputElement>(label);
+      fireEvent.change(box, { target: { value: '' } });
+      expect(box.value).toBe('');
+      expect(line()).toBe('Number line from -10 to 10');
+    }
+  );
+
+  it('accepts a negative number typed after clearing the box', () => {
+    render(<Harness />);
+    const box = screen.getByLabelText<HTMLInputElement>('Min:');
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.change(box, { target: { value: '-5' } });
+    expect(box.value).toBe('-5');
+    expect(line()).toBe('Number line from -5 to 10');
+  });
+
+  it('shows the range in use again when an empty box loses focus', () => {
+    render(<Harness />);
+    const box = screen.getByLabelText<HTMLInputElement>('Min:');
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.blur(box);
+    expect(box.value).toBe('-10');
+  });
+
+  it('shows the range in use again when Enter is pressed on an empty box', () => {
+    render(<Harness />);
+    const box = screen.getByLabelText<HTMLInputElement>('Max:');
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(box.value).toBe('10');
+  });
+
+  it.each([
+    ['Max:', '5000', '1000'],
+    ['Min:', '-5000', '-1000'],
+  ])('shows the clamped value in %s', (label, typed, shown) => {
+    render(<Harness />);
+    const box = screen.getByLabelText<HTMLInputElement>(label);
+    fireEvent.change(box, { target: { value: typed } });
+    expect(box.value).toBe(shown);
   });
 });
