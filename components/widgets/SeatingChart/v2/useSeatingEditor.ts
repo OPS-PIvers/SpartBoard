@@ -198,17 +198,25 @@ export function useSeatingEditor(widget: WidgetData) {
   const syncHist = () =>
     setHist({ undo: undoStack.current.length, redo: redoStack.current.length });
 
+  const labelEdit = useRef<string | null>(null);
+  const endLabelEdit = () => {
+    labelEdit.current = null;
+  };
+
   const commitRoom = useCallback(
     (
       next: FurnitureItem[],
       nextRoom?: RoomSize,
-      extra?: Partial<SeatingChartConfig>
+      extra?: Partial<SeatingChartConfig>,
+      labelledId: string | null = null
     ) => {
       const cur = latest.current;
-      undoStack.current = [
-        ...undoStack.current.slice(-(HISTORY_LIMIT - 1)),
-        { furniture: cur.furniture ?? [], room: roomFor(cur) },
-      ];
+      if (labelledId === null || labelledId !== labelEdit.current)
+        undoStack.current = [
+          ...undoStack.current.slice(-(HISTORY_LIMIT - 1)),
+          { furniture: cur.furniture ?? [], room: roomFor(cur) },
+        ];
+      labelEdit.current = labelledId;
       redoStack.current = [];
       syncHist();
       const r = nextRoom ?? roomAround(next, roomFor(cur));
@@ -220,6 +228,7 @@ export function useSeatingEditor(widget: WidgetData) {
   const restore = (from: typeof undoStack, to: typeof undoStack) => {
     const snap = from.current.pop();
     if (!snap) return;
+    labelEdit.current = null;
     const cur = latest.current;
     to.current.push({ furniture: cur.furniture ?? [], room: roomFor(cur) });
     syncHist();
@@ -270,7 +279,10 @@ export function useSeatingEditor(widget: WidgetData) {
     commitRoom(
       furniture.map((f) =>
         f.id === id ? clampToRoom({ ...f, ...change }, room) : f
-      )
+      ),
+      undefined,
+      undefined,
+      Object.keys(change).join() === 'label' ? id : null
     );
 
   const setRoomSize = (next: RoomSize) =>
@@ -564,6 +576,7 @@ export function useSeatingEditor(widget: WidgetData) {
     nudgeSelected,
     align,
     updatePiece,
+    endLabelEdit,
     setRoomSize,
     roomShape,
     setRoomShape,

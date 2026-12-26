@@ -7,7 +7,10 @@ import { useProjectLibrary } from '@/hooks/useProjectLibrary';
 import { useProjectRuns } from '@/hooks/useProjectRuns';
 import { useRubrics } from '@/hooks/useRubrics';
 import { useFolders } from '@/hooks/useFolders';
-import { syncRunFromProject } from '@/utils/projectRunWrites';
+import {
+  setRunAcceptingUpdates,
+  syncRunFromProject,
+} from '@/utils/projectRunWrites';
 import { ProjectsManager } from './ProjectsManager';
 
 vi.mock('@/context/useAuth');
@@ -284,5 +287,22 @@ describe('ProjectsManager', () => {
       },
     });
     expect(screen.getByText(/2 groups from the/)).toBeInTheDocument();
+  });
+
+  it('offers to close an archived project that is still running', async () => {
+    mockLibrary([project({ archivedAt: 5 })]);
+    mockRuns([run()]);
+    renderManager({ managerTab: 'archive' });
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.queryByText('Reopen for updates')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Close to updates'));
+    await waitFor(() =>
+      expect(setRunAcceptingUpdates).toHaveBeenCalledWith(
+        expect.anything(),
+        'teacher-1_project-a',
+        false
+      )
+    );
   });
 });

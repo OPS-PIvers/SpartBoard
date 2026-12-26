@@ -567,15 +567,16 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
         onClick: () => onSetupGroups(project.id),
       });
     }
-    if (run && mode === 'active') {
+    if (run?.acceptingUpdates) {
       secondary.push({
         id: 'close',
         label: 'Close to updates',
         icon: ArchiveIcon,
         onClick: () => void closeRun(run, false),
       });
-    } else {
-      if (run) {
+    }
+    if (mode === 'archive') {
+      if (run && !run.acceptingUpdates) {
         secondary.push({
           id: 'reopen',
           label: 'Reopen for updates',

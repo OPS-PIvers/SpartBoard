@@ -50,6 +50,27 @@ const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 
 type StepImageType = 'sticker' | 'display';
 
+type RoutineStep = InstructionalRoutine['steps'][number];
+
+const stepKeys = new WeakMap<RoutineStep, string>();
+
+const stepKey = (step: RoutineStep): string => {
+  const known = stepKeys.get(step);
+  if (known) return known;
+  const key = crypto.randomUUID();
+  stepKeys.set(step, key);
+  return key;
+};
+
+const editStep = (
+  step: RoutineStep,
+  changes: Partial<RoutineStep>
+): RoutineStep => {
+  const next = { ...step, ...changes };
+  stepKeys.set(next, stepKey(step));
+  return next;
+};
+
 interface LibraryManagerProps {
   routine: InstructionalRoutine;
   onChange: (routine: InstructionalRoutine) => void;
@@ -71,6 +92,13 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   useLayoutEffect(() => {
     routineRef.current = routine;
   });
+  const openRef = useRef(true);
+  useLayoutEffect(() => {
+    openRef.current = true;
+    return () => {
+      openRef.current = false;
+    };
+  }, []);
   const [uploadingStickerIndex, setUploadingStickerIndex] = useState<
     number | null
   >(null);
@@ -91,6 +119,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
 
   const handleMagicDesign = async (prompt: string) => {
     setIsGenerating(true);
+    const asked = routineRef.current;
     try {
       const generate = httpsCallable(functions, 'generateWithAI', {
         timeout: 310_000,
@@ -105,18 +134,25 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
       };
       reportAiModelConfigFallback(data._modelConfigUsedFallback);
 
-      onChange({
-        ...routine,
-        name: data.name ?? routine.name,
-        grades: (data.grades as string) ?? routine.grades,
-        icon: data.icon ?? routine.icon,
-        color: data.color ?? routine.color,
-        steps:
-          data.steps?.map((s) => ({
-            ...s,
-            stickerUrl: undefined, // Ensure type compatibility
-          })) ?? routine.steps,
-      });
+      if (!openRef.current) return;
+      const current = routineRef.current;
+      const drafted: Partial<InstructionalRoutine> = {
+        name: data.name,
+        grades: data.grades,
+        icon: data.icon,
+        color: data.color,
+        steps: data.steps?.map((s) => ({ ...s, stickerUrl: undefined })),
+      };
+      const untouched = Object.fromEntries(
+        Object.entries(drafted).filter(
+          ([field, value]) =>
+            value !== undefined &&
+            value !== null &&
+            current[field as keyof InstructionalRoutine] ===
+              asked[field as keyof InstructionalRoutine]
+        )
+      );
+      onChange({ ...current, ...untouched });
     } catch (error) {
       console.error('Magic Design failed:', error);
       showError('Failed to generate routine. Please try again.');
@@ -171,17 +207,17 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   };
 
   const setStepImage = (
-    index: number,
+    key: string,
     type: StepImageType,
     url: string | undefined
   ) => {
     const current = routineRef.current;
-    if (!current.steps[index]) return;
-    const nextSteps = [...current.steps];
-    nextSteps[index] = {
-      ...nextSteps[index],
-      [type === 'sticker' ? 'stickerUrl' : 'imageUrl']: url,
-    };
+    if (!openRef.current) return;
+    if (!current.steps.some((s) => stepKey(s) === key)) return;
+    const field = type === 'sticker' ? 'stickerUrl' : 'imageUrl';
+    const nextSteps = current.steps.map((s) =>
+      stepKey(s) === key ? editStep(s, { [field]: url }) : s
+    );
     onChange({ ...current, steps: nextSteps });
   };
 
@@ -212,7 +248,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
     changes: Partial<InstructionalRoutine['steps'][number]>
   ) => {
     const steps = [...routine.steps];
-    steps[index] = { ...steps[index], ...changes };
+    steps[index] = editStep(steps[index], changes);
     onChange({ ...routine, steps });
   };
 
@@ -248,7 +284,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
           }}
           buttonClassName="p-1.5 hover:bg-slate-100 rounded-lg border border-transparent hover:border-slate-200 transition-colors disabled:opacity-40"
           upload={(file) => pickerUpload(file, index, type)}
-          onChange={(next) => setStepImage(index, type, next)}
+          onChange={(next) => setStepImage(stepKey(step), type, next)}
           buttonContent={(busy) =>
             busy ? (
               <Spinner size="sm" className="text-blue-500" />
@@ -278,7 +314,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
         {url && !anyUploading && (
           <button
             type="button"
-            onClick={() => setStepImage(index, type, undefined)}
+            onClick={() => setStepImage(stepKey(step), type, undefined)}
             aria-label="Remove image"
             className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover/upload:opacity-100 focus-visible:opacity-100 touch:opacity-100 transition-opacity"
             {...(type === 'sticker'
@@ -533,7 +569,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
           </SettingsLabel>
           {routine.steps.map((step, i) => (
             <div
-              key={i}
+              key={stepKey(step)}
               className="flex gap-2 items-center bg-slate-50 p-3 rounded-xl border border-slate-100 group"
             >
               <div className="flex-1 space-y-2">
@@ -623,16 +659,17 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                       const nextSteps = [...routine.steps];
                       const val = e.target.value;
                       if (!val) {
-                        nextSteps[i] = { ...step, attachedWidget: undefined };
+                        nextSteps[i] = editStep(step, {
+                          attachedWidget: undefined,
+                        });
                       } else {
                         const tool = TOOLS.find((t) => t.type === val);
-                        nextSteps[i] = {
-                          ...step,
+                        nextSteps[i] = editStep(step, {
                           attachedWidget: {
                             type: val,
                             label: tool?.label ?? val,
                           },
-                        };
+                        });
                       }
                       onChange({ ...routine, steps: nextSteps });
                     }}

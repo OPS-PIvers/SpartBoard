@@ -66,4 +66,34 @@ describe('uploadParsedNotebook', () => {
 
     expect(deleteFile).toHaveBeenCalledTimes(2);
   });
+
+  it('deletes the pages that uploaded when another page fails', async () => {
+    let finishSlowUpload: (url: string) => void = () => undefined;
+    uploadFile
+      .mockResolvedValueOnce('http://example.com/page0')
+      .mockRejectedValueOnce(new Error('upload failed'))
+      .mockReturnValueOnce(
+        new Promise<string>((resolve) => {
+          finishSlowUpload = resolve;
+        })
+      );
+    const page = {
+      blob: new Blob(['p'], { type: 'image/svg+xml' }),
+      extension: 'svg',
+    };
+
+    const result = uploadParsedNotebook(
+      'uid-1',
+      parsed({ pages: [page, page, page], assets: undefined }),
+      { uploadFile, deleteFile }
+    );
+    const rejected = expect(result).rejects.toThrow('upload failed');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    finishSlowUpload('http://example.com/page2');
+    await rejected;
+
+    expect(
+      deleteFile.mock.calls.map(([path]) => String(path).split('/').pop())
+    ).toEqual(['page0.svg', 'page2.svg']);
+  });
 });

@@ -424,7 +424,9 @@ export const SmartNotebookWidget: React.FC<{
         const notebookToDelete = notebooks.find((n) => n.id === id);
         if (notebookToDelete) {
           const deletePromises = (
-            notebookToDelete.pagePaths || notebookToDelete.pageUrls
+            notebookToDelete.pagePaths?.length
+              ? notebookToDelete.pagePaths
+              : notebookToDelete.pageUrls
           ).map((pathOrUrl) =>
             deleteFile(pathOrUrl).catch((err) => {
               console.error('Failed to delete notebook page file:', err);

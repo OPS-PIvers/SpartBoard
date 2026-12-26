@@ -1,6 +1,13 @@
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
-import React, { useMemo, useRef, useState } from 'react';
+import React, {
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useDialog } from '@/context/useDialog';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -80,6 +87,23 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
   onSave,
   onClose,
 }) => {
+  const { showConfirm } = useDialog();
+  const dirtyRef = useRef(false);
+  const requestClose = async (): Promise<void> => {
+    if (dirtyRef.current) {
+      const discard = await showConfirm(
+        'You have unsaved changes. Discard them?',
+        {
+          title: 'Discard changes?',
+          variant: 'warning',
+          confirmLabel: 'Discard',
+          cancelLabel: 'Keep editing',
+        }
+      );
+      if (!discard) return;
+    }
+    onClose();
+  };
   const [rosterId, setRosterId] = useState<string>(() => {
     const preferred = rosters.find((r) => r.id === initialRosterId);
     return preferred?.id ?? rosters[0]?.id ?? '';
@@ -104,7 +128,7 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
     <Modal
       accent={LIBRARY_HEADER_ACCENTS.projects}
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => void requestClose()}
       title={`Groups — ${projectTitle}`}
       allowFullscreen
       maxWidth="max-w-5xl"
@@ -167,6 +191,9 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
               onSave(classId, entries, deleteGroupIds)
             }
             onClose={onClose}
+            onDirtyChange={(dirty) => {
+              dirtyRef.current = dirty;
+            }}
           />
         ) : (
           <p className="text-sm text-slate-500">
@@ -190,6 +217,7 @@ interface ClassGroupsEditorProps {
     deleteGroupIds: string[]
   ) => Promise<void>;
   onClose: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
 const GroupColorPicker: React.FC<{
@@ -263,6 +291,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
   classPicker,
   onSave,
   onClose,
+  onDirtyChange,
 }) => {
   const [original] = useState<DraftGroup[]>(() => draftFromGroups(classGroups));
   const [draft, setDraft] = useState<DraftGroup[]>(original);
@@ -307,6 +336,11 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
   );
   const changeCount = commit.entries.length + commit.deleteGroupIds.length;
   const isDirty = changeCount > 0;
+  const reportDirty = useEffectEvent(onDirtyChange);
+  useLayoutEffect(() => {
+    reportDirty(isDirty);
+    return () => reportDirty(false);
+  }, [isDirty]);
 
   const unassigned = namesPending
     ? []
