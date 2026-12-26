@@ -17,6 +17,12 @@ const pseudonyms = vi.hoisted(() => ({
   targetRefKeyByStudentUid: new Map<string, string>(),
 }));
 
+const showConfirm = vi.hoisted(() => vi.fn());
+
+vi.mock('@/context/useDialog', () => ({
+  useDialog: () => ({ showConfirm }),
+}));
+
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
   useAssignmentPseudonymsMulti: () => ({
     byStudentUid: new Map(),
@@ -252,6 +258,41 @@ describe('ProjectGroupsManager', () => {
     fireEvent.click(screen.getByRole('button', { name: /Add group/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText('Network down')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('asks before Escape throws away unsaved moves', async () => {
+    showConfirm.mockResolvedValue(false);
+    const { onClose } = renderManager();
+    fireEvent.click(screen.getByRole('button', { name: 'Ada L' }));
+    fireEvent.click(
+      within(groupCard('Herons')).getByRole('button', { name: /Move here/ })
+    );
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(showConfirm).toHaveBeenCalled());
+    expect(onClose).not.toHaveBeenCalled();
+
+    showConfirm.mockResolvedValue(true);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  });
+
+  it('closes without asking when nothing changed', () => {
+    showConfirm.mockClear();
+    const { onClose } = renderManager();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(showConfirm).not.toHaveBeenCalled();
+  });
+
+  it('stays open while the groups are saving', () => {
+    showConfirm.mockClear();
+    const { onSave, onClose } = renderManager();
+    onSave.mockReturnValue(new Promise<void>(() => undefined));
+    fireEvent.click(screen.getByRole('button', { name: /Add group/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(showConfirm).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
 });

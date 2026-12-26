@@ -1149,4 +1149,37 @@ describe('convertOlfToBundle images, ink and shapes', () => {
     expect(svg.match(/<marker /g)).toHaveLength(1);
     expect(svg.match(/marker-end=/g)).toHaveLength(2);
   });
+
+  it('keeps a see-through shape see-through', async () => {
+    const content = doc([
+      page([
+        {
+          polygon: {
+            id: 'poly-1',
+            points: '0,0 10,0 10,10',
+            'stroke-width': 2,
+            stroke: '#80000000',
+            fill: '#80FF0000',
+          },
+        },
+        {
+          polygon: {
+            id: 'poly-2',
+            points: '0,0 10,0 10,10',
+            stroke: '#000000',
+            fill: '#00FFFFFF',
+          },
+        },
+      ]),
+    ]);
+    const result = await convertOlfToBundle(await olfFile(content), {
+      measureText: monoMeasure,
+    });
+    const { zip } = await readBundle(result.blob);
+    const svg = await pageSvg(zip);
+    expect(svg).toContain(
+      'stroke-opacity="0.5" fill="#ff0000" fill-opacity="0.5" data-olf-id="poly-1"'
+    );
+    expect(svg).toContain('fill="none" data-olf-id="poly-2"');
+  });
 });

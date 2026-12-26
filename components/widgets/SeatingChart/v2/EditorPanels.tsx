@@ -387,6 +387,7 @@ export const SelectionPanel: React.FC<{ editor: SeatingEditor }> = ({
             anchor={tourAttr('seating.piece-label', editor.widget.id, SC)}
             value={one.label ?? ''}
             maxLength={40}
+            onBlur={editor.endLabelEdit}
             onChange={(v) =>
               editor.updatePiece(one.id, { label: v || undefined })
             }
