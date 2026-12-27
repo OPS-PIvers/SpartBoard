@@ -199,7 +199,7 @@ export const useFlashcardEditorState = (
   const removeCard = (id: string): void => {
     setCards((current) =>
       current.length === 1
-        ? [{ ...current[0], term: '', definition: '' }]
+        ? [{ id: current[0].id, term: '', definition: '' }]
         : current.filter((entry) => entry.id !== id)
     );
   };

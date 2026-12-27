@@ -996,6 +996,59 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
     expect(mockCallLeave).toHaveBeenCalledWith('group-fail');
   });
 
+  it('importSharedAssignment keeps an existing group membership when the import fails', async () => {
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({
+        title: 'Again',
+        youtubeUrl: 'https://youtube.com/watch?v=jkl',
+        questions: [],
+        assignmentSettings: { sessionSettings: {} },
+        originalAuthor: 'teacher-A',
+        syncGroupId: 'group-mine',
+      }),
+    });
+    mockCallJoin.mockResolvedValue({
+      groupId: 'group-mine',
+      version: 1,
+      alreadyJoined: true,
+    });
+    mockPullContent.mockRejectedValue(new Error('canonical fetch failed'));
+    const { result } = renderHook(() =>
+      useVideoActivityAssignments(TEACHER_UID)
+    );
+    await expect(
+      result.current.importSharedAssignment('share-5', {
+        mode: 'sync',
+        saveActivity: vi.fn(),
+      })
+    ).rejects.toThrow(/canonical fetch failed/);
+    mockPullContent.mockResolvedValue({
+      title: 'Again',
+      youtubeUrl: 'https://youtube.com/watch?v=jkl',
+      questions: [],
+      version: 1,
+    });
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({
+        title: 'Again',
+        youtubeUrl: 'https://youtube.com/watch?v=jkl',
+        questions: [],
+        assignmentSettings: { sessionSettings: {} },
+        originalAuthor: 'teacher-A',
+        syncGroupId: 'group-mine',
+      }),
+    });
+    await expect(
+      result.current.importSharedAssignment('share-5', {
+        mode: 'sync',
+        saveActivity: vi.fn().mockRejectedValue(new Error('drive full')),
+      })
+    ).rejects.toThrow(/drive full/);
+    expect(mockCallLeave).not.toHaveBeenCalled();
+  });
+
   it('importSharedAssignment rolls back the synced-group join when attachSyncLinkage fails', async () => {
     const sharedDoc: SharedVideoActivityAssignment = {
       id: 'share-4',

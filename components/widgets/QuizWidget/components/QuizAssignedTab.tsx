@@ -156,7 +156,8 @@ const wantsLiveData = (a: QuizAssignment) =>
 
 function useSubscriptionsById<T>(
   key: string,
-  subscribe: KeptSubscribe<T>
+  subscribe: KeptSubscribe<T>,
+  onError: 'drop' | 'keep'
 ): Record<string, T> {
   const [byId, setById] = useState<Record<string, T>>({});
   const [subs] = useState(() => new Map<string, KeptRelease>());
@@ -169,19 +170,23 @@ function useSubscriptionsById<T>(
       }
     for (const id of wanted) {
       if (subs.has(id)) continue;
-      const unsub = subscribe(id, (value) =>
-        setById((prev) => ({ ...prev, [id]: value }))
-      );
-      subs.set(id, (linger) => {
-        unsub(linger);
+      const drop = () =>
         setById((prev) =>
           Object.fromEntries(
             Object.entries(prev).filter(([entry]) => entry !== id)
           )
         );
+      const unsub = subscribe(
+        id,
+        (value) => setById((prev) => ({ ...prev, [id]: value })),
+        onError === 'drop' ? drop : undefined
+      );
+      subs.set(id, (linger) => {
+        unsub(linger);
+        drop();
       });
     }
-  }, [key, subs, subscribe]);
+  }, [key, subs, subscribe, onError]);
   useEffect(
     () => () => {
       for (const unsub of subs.values()) unsub('linger');
@@ -204,7 +209,7 @@ const subscribeResponses = keptListeners<QuizResponse[]>((id, emit, fail) =>
       ),
     (err) => {
       logError('QuizAssignedTab.responses', err, { assignmentId: id });
-      fail([]);
+      fail();
     }
   )
 );
@@ -232,14 +237,16 @@ function useResponsesById(ids: readonly string[]) {
   const fixture = useContext(AssignedResponsesFixture);
   const byId = useSubscriptionsById(
     fixture ? '' : ids.join('|'),
-    subscribeResponses
+    subscribeResponses,
+    'drop'
   );
   const gradesById = useSubscriptionsById(
     Object.keys(byId)
       .filter((id) => byId[id].some((r) => r.status === 'completed'))
       .sort()
       .join('|'),
-    subscribeGrades
+    subscribeGrades,
+    'keep'
   );
   const graded = useMemo(
     () =>

@@ -299,20 +299,23 @@ export async function assignVideoActivity(
         );
       }
     };
-    try {
-      await runSetAssignmentTargets();
-    } catch (err) {
-      addToast(
-        `Assignment created, but individual student targeting failed${
-          err instanceof Error ? `: ${err.message}` : '.'
-        } Retry targeting?`,
-        'error',
-        {
-          label: 'Retry',
-          onClick: () => void runSetAssignmentTargets(),
-        }
-      );
-    }
+    const attemptTargeting = async (): Promise<void> => {
+      try {
+        await runSetAssignmentTargets();
+      } catch (err) {
+        addToast(
+          `Assignment created, but individual student targeting failed${
+            err instanceof Error ? `: ${err.message}` : '.'
+          } Retry targeting?`,
+          'error',
+          {
+            label: 'Retry',
+            onClick: () => void attemptTargeting(),
+          }
+        );
+      }
+    };
+    await attemptTargeting();
   }
 
   return sessionId;

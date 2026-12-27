@@ -7,7 +7,7 @@ type OpenListener<T> = (
 ) => () => void;
 
 interface Entry<T> {
-  watchers: Set<(value: T) => void>;
+  watchers: Map<(value: T) => void, (() => void) | undefined>;
   latest?: { value: T };
   stop?: () => void;
   expiry?: ReturnType<typeof setTimeout>;
@@ -17,7 +17,8 @@ export type KeptRelease = (linger?: 'linger') => void;
 
 export type KeptSubscribe<T> = (
   id: string,
-  onValue: (value: T) => void
+  onValue: (value: T) => void,
+  onFail?: () => void
 ) => KeptRelease;
 
 const stores: Array<() => void> = [];
@@ -34,23 +35,24 @@ export function keptListeners<T>(open: OpenListener<T>): KeptSubscribe<T> {
     entries.clear();
   });
 
-  return (id, onValue) => {
+  return (id, onValue, onFail) => {
     let entry = entries.get(id);
     if (entry) {
       clearTimeout(entry.expiry);
-      entry.watchers.add(onValue);
+      entry.watchers.set(onValue, onFail);
       if (entry.latest) onValue(entry.latest.value);
     } else {
-      const created: Entry<T> = { watchers: new Set([onValue]) };
+      const created: Entry<T> = { watchers: new Map([[onValue, onFail]]) };
       const emit = (value: T) => {
         created.latest = { value };
-        for (const watcher of created.watchers) watcher(value);
+        for (const watcher of created.watchers.keys()) watcher(value);
       };
       entries.set(id, created);
       created.stop = open(id, emit, (fallback) => {
         clearTimeout(created.expiry);
         if (entries.get(id) === created) entries.delete(id);
         if (fallback !== undefined) emit(fallback);
+        else for (const failed of created.watchers.values()) failed?.();
       });
       entry = created;
     }
