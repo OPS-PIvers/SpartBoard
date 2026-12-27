@@ -171,10 +171,6 @@ const READS: { kind: string; read: (db: Db) => Promise<unknown> }[] = [
       getDoc(doc(db, `focus_sessions/${FOCUS_ID}/students/${STUDENT_UID}`)),
   },
   {
-    kind: 'legacy-stamped focus session',
-    read: (db) => getDoc(doc(db, `focus_sessions/${LEGACY_FOCUS_ID}`)),
-  },
-  {
     kind: 'launched guided learning progress',
     read: (db) =>
       getDoc(
@@ -321,6 +317,12 @@ describe('substitute sharing switch', () => {
         await assertSucceeds(read(asSub()));
       });
     }
+
+    it('denies the sub a focus session stamped without a share map', async () => {
+      await assertFails(
+        getDoc(doc(asSub(), `focus_sessions/${LEGACY_FOCUS_ID}`))
+      );
+    });
   });
 
   describe('open to a Beta list without the sub', () => {
