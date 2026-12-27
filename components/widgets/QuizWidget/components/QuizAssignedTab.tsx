@@ -258,18 +258,35 @@ function useSessionSections(ids: readonly string[]) {
   const fixture = useContext(AssignedResponsesFixture);
   const key = fixture ? '' : ids.join('|');
   const [byId, setById] = useState<Record<string, QuizSessionSection[]>>({});
+  const [subs] = useState(() => new Map<string, KeptRelease>());
   useEffect(() => {
-    const unsubs = (key ? key.split('|') : []).map((id) =>
-      subscribeSections(id, (sections) =>
-        setById((prev) =>
-          prev[id] && stableStringify(prev[id]) === stableStringify(sections)
-            ? prev
-            : { ...prev, [id]: sections }
+    const wanted = new Set(key ? key.split('|') : []);
+    for (const [id, unsub] of subs)
+      if (!wanted.has(id)) {
+        unsub();
+        subs.delete(id);
+      }
+    for (const id of wanted) {
+      if (subs.has(id)) continue;
+      subs.set(
+        id,
+        subscribeSections(id, (sections) =>
+          setById((prev) =>
+            prev[id] && stableStringify(prev[id]) === stableStringify(sections)
+              ? prev
+              : { ...prev, [id]: sections }
+          )
         )
-      )
-    );
-    return () => unsubs.forEach((unsub) => unsub('linger'));
-  }, [key]);
+      );
+    }
+  }, [key, subs]);
+  useEffect(
+    () => () => {
+      for (const unsub of subs.values()) unsub('linger');
+      subs.clear();
+    },
+    [subs]
+  );
   return byId;
 }
 

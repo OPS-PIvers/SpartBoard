@@ -88,6 +88,18 @@ describe('keptListeners', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it('keeps a reopened listener when the failed one was lingering', () => {
+    const { opened, subscribe } = feed();
+    subscribe('a', vi.fn())('linger');
+    opened[0].fail();
+    const release = subscribe('a', vi.fn());
+    vi.advanceTimersByTime(KEEP_LISTENER_MS);
+    subscribe('a', vi.fn())();
+    expect(opened).toHaveLength(2);
+    release();
+    expect(opened[1].stop).toHaveBeenCalledTimes(1);
+  });
+
   it('opens a fresh listener after an error', () => {
     const { opened, subscribe } = feed();
     const seen = vi.fn();

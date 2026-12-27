@@ -48,6 +48,7 @@ export function keptListeners<T>(open: OpenListener<T>): KeptSubscribe<T> {
       };
       entries.set(id, created);
       created.stop = open(id, emit, (fallback) => {
+        clearTimeout(created.expiry);
         if (entries.get(id) === created) entries.delete(id);
         if (fallback !== undefined) emit(fallback);
       });
@@ -55,6 +56,7 @@ export function keptListeners<T>(open: OpenListener<T>): KeptSubscribe<T> {
     }
     const held = entry;
     const end = () => {
+      if (entries.get(id) !== held) return;
       entries.delete(id);
       held.stop?.();
     };
