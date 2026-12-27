@@ -1,3 +1,5 @@
+import type { TakeMicState } from '@/types';
+
 const DB_NAME = 'spartboard-take-recovery';
 const STORE = 'takes';
 
@@ -9,10 +11,8 @@ export interface TakeRecoveryKey {
   questionId: string;
 }
 
-export type RecoveredMicState = 'on' | 'denied' | 'unavailable';
-
 export interface TakeRecoveryBeginOptions {
-  micState?: RecoveredMicState;
+  micState?: TakeMicState;
   takeId?: string;
 }
 
@@ -23,7 +23,7 @@ export interface RecoveredTake {
   updatedAt: number;
   chunks: Blob[];
   log?: string;
-  micState?: RecoveredMicState;
+  micState?: TakeMicState;
   takeId?: string;
 }
 

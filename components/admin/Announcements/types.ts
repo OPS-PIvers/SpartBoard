@@ -1,26 +1,25 @@
-import {
-  WidgetType,
-  AnnouncementActivationType,
-  AnnouncementDismissalType,
-} from '@/types';
+import { Announcement } from '@/types';
+import type { DismissalUnit } from '@/components/admin/Announcements/dismissalDuration';
 
-export interface AnnouncementFormData {
-  name: string;
-  widgetType: WidgetType;
-  widgetConfig: Record<string, unknown>;
-  widgetSize: { w: number; h: number };
-  maximized: boolean;
-  activationType: AnnouncementActivationType;
+export interface AnnouncementFormData extends Pick<
+  Announcement,
+  | 'name'
+  | 'widgetType'
+  | 'widgetConfig'
+  | 'widgetSize'
+  | 'maximized'
+  | 'activationType'
+  | 'dismissalType'
+  | 'targetBuildings'
+> {
   scheduledActivationDate: string;
   scheduledActivationTime: string;
   autoDeactivateEnabled: boolean;
   scheduledEndDate: string;
   scheduledEndTime: string;
-  dismissalType: AnnouncementDismissalType;
   scheduledDismissalTime: string;
   dismissalDurationSeconds: number;
-  dismissalDurationUnit: 'seconds' | 'minutes';
-  targetBuildings: string[];
+  dismissalDurationUnit: DismissalUnit;
   targetUsers: string[];
 }
 

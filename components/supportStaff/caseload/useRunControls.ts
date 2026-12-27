@@ -10,6 +10,7 @@ import type {
   SupportRunAction,
   SupportRunKind,
 } from '@/utils/supportStaff/contract';
+import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/bucketLabels';
 
 const REFUSED: Record<string, string> = {
   ended: 'This assignment has ended. Only the teacher can open it again.',
@@ -30,7 +31,7 @@ const refusal = (err: unknown): string => {
 
 export interface RunControlState {
   kind: SupportRunKind;
-  status: 'notStarted' | 'inProgress' | 'done';
+  status: BucketKey;
   ended: boolean;
   locked: boolean;
   paused: boolean;

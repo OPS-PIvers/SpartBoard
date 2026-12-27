@@ -11,10 +11,8 @@ import {
 import { ResultsProtectionFieldset } from './ResultsProtectionFieldset';
 import {
   RESULTS_PROTECTION_DEFAULTS,
-  type GuidedLearningScoreVisibility,
   type QuizScoreVisibility,
   type ResultsProtection,
-  type VideoActivityScoreVisibility,
   type WrittenReturnMode,
 } from '@/types';
 import { DEFAULT_WRITTEN_RETURN_MODE } from '@/utils/paperWritten';
@@ -27,10 +25,7 @@ export interface PublishWrittenReturnConfig {
   loadPendingCount?: () => Promise<number>;
 }
 
-export type PublishScoresVisibility =
-  | QuizScoreVisibility
-  | VideoActivityScoreVisibility
-  | GuidedLearningScoreVisibility;
+export type PublishScoresVisibility = QuizScoreVisibility;
 
 interface PublishScoresModalProps {
   assignmentTitle: string;

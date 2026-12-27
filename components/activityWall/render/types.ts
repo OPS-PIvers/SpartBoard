@@ -8,13 +8,10 @@ import type {
 
 export type WallRenderMode = 'widget' | 'gallery' | 'teacher' | 'student';
 
-export interface WallPlacement {
-  sectionId?: string;
-  cellKey?: string;
-  order?: number;
-  lat?: number;
-  lng?: number;
-}
+export type WallPlacement = Pick<
+  ActivityWallSubmission,
+  'sectionId' | 'cellKey' | 'order' | 'lat' | 'lng'
+>;
 
 export interface WallMovePatch {
   sectionId?: string | null;

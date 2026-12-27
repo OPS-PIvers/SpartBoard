@@ -14,11 +14,9 @@ import {
   caseloadStatusLabel,
 } from '@/utils/supportStaff/caseloadStatus';
 import { CaseloadProgressMeter } from './CaseloadProgressMeter';
+import type { FlashcardBucket } from '@/utils/flashcardResults';
 
-const LEVEL: Record<
-  'new' | 'learning' | 'familiar' | 'mastered',
-  { label: string; dot: string }
-> = {
+const LEVEL: Record<FlashcardBucket, { label: string; dot: string }> = {
   mastered: { label: 'Mastered', dot: 'bg-emerald-500' },
   familiar: { label: 'Familiar', dot: 'bg-sky-500' },
   learning: { label: 'Learning', dot: 'bg-amber-500' },

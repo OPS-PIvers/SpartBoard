@@ -3,17 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Flag } from 'lucide-react';
 import type { PlcNormingLevel, PlcNormingLevelLabels } from '@/types';
 import { PLC_NORMING_LEVELS, normingLabelFor } from '@/utils/plcNorming';
-import { callSetPlcNormingFlag } from '@/hooks/usePlcNorming';
+import {
+  callSetPlcNormingFlag,
+  type NormingFlagRequest,
+} from '@/hooks/usePlcNorming';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { NormingLevelSymbol } from './NormingLevelSymbol';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
-export interface PlcNormingFlagControlProps {
-  sessionId: string;
-  responseKey: string;
-  questionId: string;
-  slot: 'primary' | 'addendum';
-  level: PlcNormingLevel | null;
+export interface PlcNormingFlagControlProps extends NormingFlagRequest {
   isAudio: boolean;
   labels?: PlcNormingLevelLabels;
   onError?: (message: string) => void;

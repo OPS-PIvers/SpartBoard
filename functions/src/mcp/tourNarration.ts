@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { ToolContext } from './activity';
 import type { GlSet } from './glTools';
 import { safeErr } from '../safeLog';
+import type { NarrationResult } from '../guidedLearningNarration';
 
 type Step = GlSet['steps'][number] & {
   label?: string;
@@ -10,16 +11,9 @@ type Step = GlSet['steps'][number] & {
   narration?: { source?: string; textHash?: string };
 };
 
-export interface Narrated {
-  storagePath: string;
-  voice: string;
-  textHash: string;
-  durationMs: number;
-}
-
 export interface NarrationDeps {
   hash: (text: string) => string;
-  synthesize: (text: string) => Promise<Narrated>;
+  synthesize: (text: string) => Promise<NarrationResult>;
   urlFor: (storagePath: string) => Promise<string>;
 }
 

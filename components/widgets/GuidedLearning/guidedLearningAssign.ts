@@ -6,8 +6,6 @@ import type {
   AssignmentMode,
   ClassRoster,
   GuidedLearningSet,
-  StudentOverride,
-  StudentTargetRef,
 } from '@/types';
 import { audienceSessionFields } from '@/utils/staffAudience';
 import {
@@ -39,29 +37,10 @@ import {
   answerKeysForSteps,
   stepTargetsForSteps,
 } from './utils/resultsScoring';
-
-interface SetAssignmentTargetsCallableInput {
-  assignmentId: string;
-  kind: 'guided-learning';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-interface SetAssignmentTargetsCallableResult {
-  written: number;
-  removed: number;
-  skipped: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
-}
+import type {
+  SetAssignmentTargetsCallInput,
+  SetAssignmentTargetsCallResult,
+} from '@/hooks/useSetAssignmentTargets';
 
 export interface GuidedLearningAssignDeps {
   uid: string;
@@ -191,8 +170,8 @@ export async function assignGuidedLearning(
   if (!isSandboxId(sessionId) && payloadRequiresCall(payload)) {
     try {
       const callable = httpsCallable<
-        SetAssignmentTargetsCallableInput,
-        SetAssignmentTargetsCallableResult
+        SetAssignmentTargetsCallInput,
+        SetAssignmentTargetsCallResult
       >(functions, 'setAssignmentTargetsV1');
       const res = await callable({
         assignmentId: sessionId,

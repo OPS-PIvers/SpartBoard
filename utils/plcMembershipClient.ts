@@ -5,6 +5,12 @@ import i18n from '@/i18n/index';
 
 type NonLeadRole = Exclude<PlcRole, 'lead'>;
 
+export interface AdminMemberTarget {
+  uid: string;
+  email: string;
+  displayName: string;
+}
+
 export type PlcMembershipRequest =
   | { action: 'acceptInvite'; inviteId: string }
   | { action: 'leave'; plcId: string }
@@ -15,7 +21,7 @@ export type PlcMembershipRequest =
   | {
       action: 'adminSetMember';
       plcId: string;
-      target: { uid: string; email: string; displayName: string };
+      target: AdminMemberTarget;
       role: NonLeadRole;
     }
   | { action: 'adminRemoveMember'; plcId: string; uid: string };

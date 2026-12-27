@@ -21,8 +21,25 @@ import type { BuildingRecord } from '@/types/organization';
 import type { AdminDocProvenance } from '@/utils/superAdmin';
 import type { DistrictPackage } from '@/config/districtPackages';
 import type { DistrictOffLists } from '@/config/districtSettings';
+import type { GraderMode } from '@/utils/gradeTraversal';
 
 export type UserPreferenceKey = 'settingsDrawerWidth' | 'timeToolStartSeconds';
+
+export interface AccountPreferenceUpdates {
+  disableCloseConfirmation?: boolean;
+  remoteControlEnabled?: boolean;
+  dockPosition?: DockPosition;
+  quizMonitorColorsEnabled?: boolean;
+  quizMonitorScoreDisplay?: 'percent' | 'count' | 'hidden';
+  quizGraderMode?: GraderMode;
+  quizGraderAutoAdvance?: boolean;
+  rubricLevelOrder?: RubricLevelOrder;
+  rubricAutoAdvance?: boolean;
+  rubricOpenNext?: boolean;
+  spartyEnabled?: boolean;
+  alignmentGuidesEnabled?: boolean;
+  spellCheckEnabled?: boolean;
+}
 
 export interface AuthContextType {
   user: User | null;
@@ -100,7 +117,7 @@ export interface AuthContextType {
   ) => Promise<void>;
   quizMonitorColorsEnabled: boolean;
   quizMonitorScoreDisplay: 'percent' | 'count' | 'hidden';
-  quizGraderMode: 'question' | 'student';
+  quizGraderMode: GraderMode;
   quizGraderAutoAdvance: boolean;
   rubricLevelOrder: RubricLevelOrder;
   rubricAutoAdvance: boolean;
@@ -111,21 +128,9 @@ export interface AuthContextType {
   timeToolStartSeconds?: number;
   lastActiveCollectionId: string | null | undefined;
   lastBoardIdByCollection: Record<string, string> | undefined;
-  updateAccountPreferences: (updates: {
-    disableCloseConfirmation?: boolean;
-    remoteControlEnabled?: boolean;
-    dockPosition?: DockPosition;
-    quizMonitorColorsEnabled?: boolean;
-    quizMonitorScoreDisplay?: 'percent' | 'count' | 'hidden';
-    quizGraderMode?: 'question' | 'student';
-    quizGraderAutoAdvance?: boolean;
-    rubricLevelOrder?: RubricLevelOrder;
-    rubricAutoAdvance?: boolean;
-    rubricOpenNext?: boolean;
-    spartyEnabled?: boolean;
-    alignmentGuidesEnabled?: boolean;
-    spellCheckEnabled?: boolean;
-  }) => Promise<void>;
+  updateAccountPreferences: (
+    updates: AccountPreferenceUpdates
+  ) => Promise<void>;
   orgId: string | null;
   roleId: string | null;
   isStudentRole: boolean;

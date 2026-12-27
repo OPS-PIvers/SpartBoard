@@ -41,6 +41,7 @@ import type {
   StudentAssignmentPointer,
   StudentOverride,
   PeriodAccessSessionFields,
+  FlashcardAssignmentKind,
 } from '@/types';
 import { activeResultsOverride } from '@/utils/quizResultsVisibility';
 import { hasPeriodAccess, studentPeriodKeys } from '@/utils/periodAccess';
@@ -89,7 +90,7 @@ export interface AssignmentSummary {
   acceptingResponses?: boolean;
   publiclyShared?: boolean;
   latestShareCode?: string;
-  flashcardKind?: 'check' | 'study';
+  flashcardKind?: FlashcardAssignmentKind;
   studentSubmit?: true;
   workKind: WorkKind;
   live?: boolean;

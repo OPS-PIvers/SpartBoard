@@ -33,7 +33,10 @@ import {
   type ImageOffset,
 } from '../utils/imageUtils';
 import { isGuidedLearningSetV2 } from '../utils/setMigration';
-import { fullSizeSlideUrl } from '@/utils/guidedLearningMedia';
+import {
+  fullSizeSlideUrl,
+  type GuidedLearningMediaKind,
+} from '@/utils/guidedLearningMedia';
 import { buildStageGeometry } from '../utils/stageGeometry';
 import { pointInRegion, regionRect } from '../utils/regionGeometry';
 import { placeBanner } from '../utils/calloutPlacement';
@@ -241,7 +244,7 @@ const StageBody: React.FC<
     [set.imageUrls]
   );
   const currentImageUrl = slideUrls[currentImageIndex] ?? slideUrls[0];
-  const slideKind: 'image' | 'video' =
+  const slideKind: GuidedLearningMediaKind =
     set.imageKinds?.[currentImageIndex] ?? 'image';
   const slideTrim = set.videoTrims?.[currentImageIndex] ?? null;
 

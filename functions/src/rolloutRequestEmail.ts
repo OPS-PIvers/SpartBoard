@@ -2,6 +2,7 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { escapeHtml } from './utils/escapeHtml';
+import type { MailContent } from './mailDoc';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -26,7 +27,7 @@ export interface RolloutRequestDoc {
 export function buildRolloutRequestEmail(
   requestId: string,
   doc: RolloutRequestDoc
-): { subject: string; text: string; html: string } {
+): MailContent {
   const kindLabel = doc.kind === 'district' ? 'District rollout' : 'Pilot';
   const subject = `[SpartBoard] ${kindLabel} request from ${doc.organization}`;
 

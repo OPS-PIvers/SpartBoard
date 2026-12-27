@@ -89,6 +89,13 @@ export function dedupeStepsById(
   return out;
 }
 
+export interface GuidedLearningAssignmentWindow {
+  openAt?: number;
+  closeAt?: number;
+  dueAt?: number;
+  dueAtByClassId?: Record<string, number>;
+}
+
 export interface UseGuidedLearningSessionTeacherResult {
   responses: GuidedLearningResponse[];
   responsesLoading: boolean;
@@ -98,12 +105,7 @@ export interface UseGuidedLearningSessionTeacherResult {
     periodNames?: string[],
     rosterIds?: string[],
     assignmentMode?: AssignmentMode,
-    assignmentWindow?: {
-      openAt?: number;
-      closeAt?: number;
-      dueAt?: number;
-      dueAtByClassId?: Record<string, number>;
-    },
+    assignmentWindow?: GuidedLearningAssignmentWindow,
     options?: { workKind?: WorkKind; audience?: AssignmentAudience },
     periodGate?: Pick<GuidedLearningSession, 'accessMode' | 'periodAccess'>
   ) => Promise<string>;
@@ -123,12 +125,7 @@ export const useGuidedLearningSessionTeacher = (
       periodNames: string[] = [],
       rosterIds: string[] = [],
       assignmentMode: AssignmentMode = 'submissions',
-      assignmentWindow?: {
-        openAt?: number;
-        closeAt?: number;
-        dueAt?: number;
-        dueAtByClassId?: Record<string, number>;
-      },
+      assignmentWindow?: GuidedLearningAssignmentWindow,
       options?: { workKind?: WorkKind; audience?: AssignmentAudience },
       periodGate?: Pick<GuidedLearningSession, 'accessMode' | 'periodAccess'>
     ): Promise<string> => {

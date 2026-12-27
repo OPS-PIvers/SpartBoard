@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { WidgetData, QuizConfig, QuizWidgetKind } from '@/types';
+import { WidgetData, QuizConfig } from '@/types';
 import {
   PAPER_HANDWRITING_AI_FEATURE,
   PAPER_KEPT_PAGES_FEATURE,
@@ -10,10 +10,7 @@ import {
   SharedBoardQuizUnavailable,
   SharedBoardQuizView,
 } from './SharedBoardQuizView';
-import {
-  SharedBoardItemGate,
-  type SharedBoardLocal,
-} from '@/components/sharedBoard/SharedBoardItemGate';
+import { SharedBoardItemGate } from '@/components/sharedBoard/SharedBoardItemGate';
 import { type SharedBoardQuizPayload } from '@/utils/sharedBoardItems';
 import { unfrozenAssignmentCount } from '@/utils/quizAssignBankDraw';
 import { BankEditorModal } from './components/BankEditorModal';
@@ -69,6 +66,7 @@ import { Spinner } from '@/components/common/Spinner';
 import {
   quizItemView,
   useQuizWidgetController,
+  type QuizWidgetControllerArgs,
 } from './controller/useQuizWidgetController';
 import {
   QuizAssignmentSettings,
@@ -87,12 +85,12 @@ import { QuizPreviewScreen } from './screens/QuizPreviewScreen';
 import { QuizResultsScreen } from './screens/QuizResultsScreen';
 import { QuizMonitorScreen } from './screens/QuizMonitorScreen';
 
-const TeacherQuizWidget: React.FC<{
-  widget: WidgetData;
-  variant?: QuizWidgetKind;
-  local?: SharedBoardLocal;
-  page?: { backLabel: string };
-}> = ({ widget, variant = 'quiz', local, page }) => {
+const TeacherQuizWidget: React.FC<QuizWidgetControllerArgs> = ({
+  widget,
+  variant = 'quiz',
+  local,
+  page,
+}) => {
   const controller = useQuizWidgetController({ widget, variant, local, page });
   const previousLibrary = usePreviousQuizLibrary();
   const {

@@ -1,16 +1,16 @@
 import React from 'react';
+import {
+  TeamDashboard,
+  type TeamDashboardProps,
+} from './teams/shell/TeamDashboard';
 
-import { Plc } from '@/types';
-import type { PlcSectionId } from './sections';
-import { TeamDashboard } from './teams/shell/TeamDashboard';
-
-interface PlcDashboardProps {
-  plc: Plc;
-  activeSection: PlcSectionId;
+interface PlcDashboardProps extends Pick<
+  TeamDashboardProps,
+  'plc' | 'activeSection' | 'onClose'
+> {
   meetingId?: string | null;
   assessmentId?: string | null;
   docId?: string | null;
-  onClose: () => void;
 }
 
 export const PlcDashboard: React.FC<PlcDashboardProps> = ({

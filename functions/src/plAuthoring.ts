@@ -1,4 +1,9 @@
-import { FINISH, MAX_PATH_MODULES, type PathNext } from './plPathLogic';
+import {
+  FINISH,
+  MAX_PATH_MODULES,
+  type PathNext,
+  type PathNode,
+} from './plPathLogic';
 import { attemptLimits } from './plProgressLogic';
 
 export const PL_CATEGORIES = [
@@ -320,12 +325,6 @@ export interface StepModule {
   parts: StoredPart[];
 }
 
-export interface StoredNode {
-  id: string;
-  moduleId: string;
-  next: PathNext;
-}
-
 export const FINISH_WORD = 'finish';
 
 export const nextTargets = (next: PathNext): string[] =>
@@ -335,7 +334,7 @@ export const nextTargets = (next: PathNext): string[] =>
       ? [next.pass, next.otherwise]
       : [...next.branches.map((b) => b.to), next.otherwise];
 
-export function orderNodes(nodes: readonly StoredNode[]): StoredNode[] {
+export function orderNodes(nodes: readonly PathNode[]): PathNode[] {
   const index = new Map(nodes.map((n, i) => [n.id, i]));
   const outs = nodes.map((n, i) =>
     [...new Set(nextTargets(n.next))]
@@ -377,7 +376,7 @@ export function orderNodes(nodes: readonly StoredNode[]): StoredNode[] {
   return order.map((i) => nodes[i]);
 }
 
-function hasLoop(nodes: readonly StoredNode[]): boolean {
+function hasLoop(nodes: readonly PathNode[]): boolean {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const state = new Map<string, 'open' | 'done'>();
   const visit = (id: string): boolean => {
@@ -395,7 +394,7 @@ function hasLoop(nodes: readonly StoredNode[]): boolean {
   return nodes.some((n) => visit(n.id));
 }
 
-function reachable(nodes: readonly StoredNode[]): Set<string> {
+function reachable(nodes: readonly PathNode[]): Set<string> {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const out = new Set<string>();
   const queue = nodes.length > 0 ? [nodes[0].id] : [];
@@ -411,11 +410,11 @@ function reachable(nodes: readonly StoredNode[]): Set<string> {
 
 export function buildNodes(
   steps: readonly StepInput[],
-  previous: readonly StoredNode[],
+  previous: readonly PathNode[],
   modules: ReadonlyMap<string, StepModule>,
   config: PlConfig,
   newId: () => string
-): { nodes: StoredNode[]; problems: string[] } {
+): { nodes: PathNode[]; problems: string[] } {
   const problems: string[] = [];
   if (steps.length === 0) problems.push('Add a module.');
   if (steps.length > MAX_PATH_MODULES) {
@@ -447,7 +446,7 @@ export function buildNodes(
     steps.map((s) => [s.module_id, prevIds.get(s.module_id) ?? newId()])
   );
   const positions = new Set(config.positions.map((p) => p.id));
-  const nodes = steps.map((s, i): StoredNode => {
+  const nodes = steps.map((s, i): PathNode => {
     const n = i + 1;
     const target = (to: string): string => {
       const t = to.trim();
@@ -547,7 +546,7 @@ export function buildNodes(
   return { nodes: problems.length ? [] : orderNodes(nodes), problems };
 }
 
-export function stepsOf(nodes: readonly StoredNode[]): StepInput[] {
+export function stepsOf(nodes: readonly PathNode[]): StepInput[] {
   const moduleOf = new Map(nodes.map((n) => [n.id, n.moduleId]));
   const to = (t: string) =>
     t === FINISH ? FINISH_WORD : (moduleOf.get(t) ?? FINISH_WORD);

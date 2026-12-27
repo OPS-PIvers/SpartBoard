@@ -270,6 +270,7 @@ import type {
   QuizManagerTab,
   QuizStepperAssign,
 } from './quizManagerProps';
+import type { LibraryViewMode } from '@/components/common/library/types';
 
 export type { PaperStackChoice, PlcOptions, QuizManagerTab, QuizStepperAssign };
 
@@ -2946,9 +2947,7 @@ const LibraryTabContent: React.FC<{
   orderedItems: QuizMetadata[];
   onAssignClick: (quiz: QuizMetadata) => void;
   buildSecondaryActions: (quiz: QuizMetadata) => LibraryMenuAction[];
-  buildBadges?: (
-    quiz: QuizMetadata
-  ) => { label: string; tone: LibraryBadgeTone; dot?: boolean }[];
+  buildBadges?: (quiz: QuizMetadata) => AssignmentStatusBadge[];
   onEdit: (quiz: QuizMetadata) => void;
   onImport: () => void;
   renderSubtitle: (quiz: QuizMetadata) => React.ReactNode;
@@ -2959,7 +2958,7 @@ const LibraryTabContent: React.FC<{
   reorderLocked: boolean;
   reorderLockedReason: string | undefined;
   enableCardDrag: boolean;
-  viewMode: 'grid' | 'list';
+  viewMode: LibraryViewMode;
   selection: LibrarySelectionApi;
   selectionMode: boolean;
   bulkBusy: boolean;
@@ -3147,7 +3146,7 @@ const AssignmentsList: React.FC<{
   >;
   emptyTitle: string;
   emptySub: string;
-  tourWidgetType: 'quiz' | 'review';
+  tourWidgetType: QuizWidgetKind;
 }> = ({
   assignments,
   loading,
@@ -3222,7 +3221,7 @@ interface QuizArchiveRowProps {
   skippedTargets?: { ref: StudentTargetRef; reason: string }[];
   rosters: ClassRoster[];
   tourIndex?: number;
-  tourWidgetType: 'quiz' | 'review';
+  tourWidgetType: QuizWidgetKind;
 }
 
 const QuizSyncNotes: React.FC<{

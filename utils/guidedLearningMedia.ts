@@ -119,7 +119,7 @@ export async function prepareImageForUpload(file: File): Promise<File> {
 
 export function pickThumbnailUrl(set: {
   imageUrls: string[];
-  imageKinds?: ('image' | 'video')[];
+  imageKinds?: GuidedLearningMediaKind[];
   slideThumbnails?: Record<string, string>;
 }): string {
   const kinds = set.imageKinds ?? [];

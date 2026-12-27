@@ -842,6 +842,24 @@ export const useQuizSessionTeacher = (
   };
 };
 
+export interface QuizSessionLookup {
+  periodNames: string[];
+  classIds: string[];
+  sessionId: string;
+  anonymousJoinBlocked: boolean;
+  staffAudience: boolean;
+  viewOnly: boolean;
+}
+
+export interface SubmitAnswerOptions {
+  isDraft?: boolean;
+  timedOutUnderMinimum?: boolean;
+  timedOut?: boolean;
+  locale?: string;
+  liveRevisit?: boolean;
+  dictated?: boolean;
+}
+
 export interface UseQuizSessionStudentResult {
   session: QuizSession | null;
   myResponse: QuizResponse | null;
@@ -853,14 +871,7 @@ export interface UseQuizSessionStudentResult {
   lookupSession: (
     code: string,
     teacherUid?: string
-  ) => Promise<{
-    periodNames: string[];
-    classIds: string[];
-    sessionId: string;
-    anonymousJoinBlocked: boolean;
-    staffAudience: boolean;
-    viewOnly: boolean;
-  } | null>;
+  ) => Promise<QuizSessionLookup | null>;
   joinQuizSession: (
     code: string,
     pin?: string,
@@ -873,14 +884,7 @@ export interface UseQuizSessionStudentResult {
     questionId: string,
     answer: string,
     speedBonus?: number,
-    opts?: {
-      isDraft?: boolean;
-      timedOutUnderMinimum?: boolean;
-      timedOut?: boolean;
-      locale?: string;
-      liveRevisit?: boolean;
-      dictated?: boolean;
-    }
+    opts?: SubmitAnswerOptions
   ) => Promise<void>;
   commitRecordingTake: (
     input: CommitRecordingTakeInput
@@ -1262,14 +1266,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     async (
       code: string,
       teacherUid?: string
-    ): Promise<{
-      periodNames: string[];
-      classIds: string[];
-      sessionId: string;
-      anonymousJoinBlocked: boolean;
-      staffAudience: boolean;
-      viewOnly: boolean;
-    } | null> => {
+    ): Promise<QuizSessionLookup | null> => {
       lookupRef.current = null;
       const uid = auth.currentUser?.uid;
       try {
@@ -1908,14 +1905,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       questionId: string,
       answer: string,
       speedBonus?: number,
-      opts?: {
-        isDraft?: boolean;
-        timedOutUnderMinimum?: boolean;
-        timedOut?: boolean;
-        locale?: string;
-        liveRevisit?: boolean;
-        dictated?: boolean;
-      }
+      opts?: SubmitAnswerOptions
     ) => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;

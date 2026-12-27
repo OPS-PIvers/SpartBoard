@@ -13,7 +13,7 @@ import {
   FolderOpen,
   Users2,
 } from 'lucide-react';
-import type { Plc, QuestionBankMetadata } from '@/types';
+import type { QuestionBankMetadata } from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import type { BankSource } from '@/hooks/useBankSources';
 import {
@@ -43,7 +43,10 @@ import { useSourceFolders } from '@/components/common/library/useSourceFolders';
 import { isSourceFolderId } from '@/components/common/library/sourceFolders';
 import { visibleTeammateBanks } from './teammateBankRows';
 import { placementSourceKey } from '@/hooks/useLibraryPlacements';
-import { useBankMenuActions } from './useBankMenuActions';
+import {
+  useBankMenuActions,
+  type BankMenuActionsOptions,
+} from './useBankMenuActions';
 import { LibraryKindIcon } from './LibraryKindIcon';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
@@ -55,15 +58,13 @@ export interface BankLibraryFolders {
   sidebar: React.ReactNode;
 }
 
-export interface QuizBanksTabProps {
-  userId?: string;
+export interface QuizBanksTabProps extends BankMenuActionsOptions {
   banks: QuestionBankMetadata[];
   loading: boolean;
   sharedBankSources: BankSource[];
   districtBankSources?: BankSource[];
   onRemoveDistrictBank?: (source: BankSource) => void | Promise<void>;
   onOpenDistrictFolder?: () => void;
-  plcs: readonly Plc[];
   shell: Pick<
     LibraryShellProps,
     | 'tab'
@@ -79,18 +80,10 @@ export interface QuizBanksTabProps {
   onNewBank: () => void;
   headerAction?: LibraryShellProps['primaryAction'];
   onImportBank?: () => void;
-  onEditBank: (meta: QuestionBankMetadata) => void;
-  onDuplicateBank: (meta: QuestionBankMetadata) => void | Promise<void>;
-  onDeleteBank: (meta: QuestionBankMetadata) => unknown;
   onBulkDeleteBanks?: (banks: QuestionBankMetadata[]) => Promise<boolean>;
   folderDeleteActions?: FolderDeleteActions;
   onReorderBanks?: (orderedIds: string[]) => Promise<void> | void;
-  onShareBankWithPlc?: (meta: QuestionBankMetadata) => void;
   onBulkShareBanksWithPlc?: (banks: QuestionBankMetadata[]) => void;
-  onUnshareBankFromPlc?: (
-    meta: QuestionBankMetadata,
-    plcId: string
-  ) => void | Promise<void>;
   onPreviewBank?: (source: BankSource) => void;
   onError?: (message: string) => void;
   libraryFolders?: BankLibraryFolders;

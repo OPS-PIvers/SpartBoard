@@ -31,6 +31,7 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
 import { isSafeArtifactMapKey } from './pendingTakes';
+import type { StuckArtifact } from './sweepStuckQuizArchives';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -1169,13 +1170,6 @@ export async function deleteOrgQuizMediaSets(
   return { results };
 }
 
-export interface StuckDeleteTarget {
-  sessionId: string;
-  responseKey: string;
-  questionId: string;
-  artifactId: string;
-}
-
 async function unclaimedKeptPagePath(
   db: Firestore,
   who: { teacherUid: string; sessionId: string; responseKey: string },
@@ -1215,7 +1209,7 @@ async function unclaimedKeptPagePath(
 }
 
 export async function finishStuckMediaDelete(
-  input: StuckDeleteTarget,
+  input: StuckArtifact,
   deps: OrgMediaDeps
 ): Promise<void> {
   const { db } = deps;

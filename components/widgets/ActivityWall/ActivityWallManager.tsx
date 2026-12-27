@@ -21,7 +21,10 @@ import {
   useLibrarySelection,
   useSortableReorder,
 } from '@/components/common/library';
-import type { LibraryBadge } from '@/components/common/library/types';
+import type {
+  LibraryBadge,
+  LibrarySortDir,
+} from '@/components/common/library/types';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useFolders, type UseFoldersResult } from '@/hooks/useFolders';
@@ -51,7 +54,7 @@ const SORT_COMPARATORS = {
   manual: (
     a: ActivityWallLibraryEntry,
     b: ActivityWallLibraryEntry,
-    dir: 'asc' | 'desc'
+    dir: LibrarySortDir
   ) => {
     const diff =
       (a.order ?? Number.POSITIVE_INFINITY) -
@@ -61,7 +64,7 @@ const SORT_COMPARATORS = {
   title: (
     a: ActivityWallLibraryEntry,
     b: ActivityWallLibraryEntry,
-    dir: 'asc' | 'desc'
+    dir: LibrarySortDir
   ) => {
     const diff = a.title.localeCompare(b.title);
     return dir === 'asc' ? diff : -diff;
@@ -69,7 +72,7 @@ const SORT_COMPARATORS = {
   updatedAt: (
     a: ActivityWallLibraryEntry,
     b: ActivityWallLibraryEntry,
-    dir: 'asc' | 'desc'
+    dir: LibrarySortDir
   ) => {
     const diff = a.updatedAt - b.updatedAt;
     return dir === 'asc' ? diff : -diff;
@@ -77,7 +80,7 @@ const SORT_COMPARATORS = {
   createdAt: (
     a: ActivityWallLibraryEntry,
     b: ActivityWallLibraryEntry,
-    dir: 'asc' | 'desc'
+    dir: LibrarySortDir
   ) => {
     const diff = a.createdAt - b.createdAt;
     return dir === 'asc' ? diff : -diff;
@@ -87,7 +90,7 @@ const SORT_COMPARATORS = {
 const GET_ID = (entry: ActivityWallLibraryEntry): string => entry.id;
 const WALL_NOUN = ['wall', 'walls'] as const;
 
-interface ActivityWallManagerProps {
+export interface ActivityWallManagerProps {
   widget: Pick<WidgetData, 'id' | 'type' | 'config'>;
   uid: string | undefined;
   entries: ActivityWallLibraryEntry[];

@@ -16,7 +16,7 @@ export const DOT_GROUP_LIMIT = 15;
 export const DENSE_GROUPS = 10;
 export const DENSE_STEPS = 8;
 
-interface RosterLike {
+export interface RosterLike {
   id: string;
   name: string;
   classlinkClassId?: string;

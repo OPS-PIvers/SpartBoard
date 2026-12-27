@@ -101,13 +101,11 @@ const ADDABLE_TOOLS = TOOLS.filter(
 
 type PackWidgetEntry = Omit<WidgetData, 'id'>;
 
-interface PackFormData {
-  name: string;
+interface PackFormData extends Pick<
+  StarterPack,
+  'name' | 'icon' | 'color' | 'gradeLevels' | 'isLocked'
+> {
   description: string;
-  icon: string;
-  color: string;
-  gradeLevels: string[];
-  isLocked: boolean;
   widgets: PackWidgetEntry[];
 }
 

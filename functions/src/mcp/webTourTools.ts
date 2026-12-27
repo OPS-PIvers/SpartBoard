@@ -403,7 +403,7 @@ export interface StepPlace {
 }
 
 export type StepListEntry =
-  | ({ id: string; title?: string; tip?: string } & StepPlace)
+  | (TextEdit & StepPlace)
   | { new_message: true; title?: string; tip: string }
   | ({
       new_step: true;

@@ -36,6 +36,7 @@ import {
   type QuestionRef,
   type ReaderOptions,
   type SuggestedTarget,
+  type SectionBreak,
 } from './types';
 import { joinSegments } from '@/utils/quizDocumentImport/joinSegments';
 import { pictureKind } from '@/utils/quizDocumentImport/pictureKind';
@@ -1185,10 +1186,7 @@ function atNumberPosition(
   );
 }
 
-function sectionHeading(
-  text: string,
-  examView = false
-): { name: string; printed?: number; ungraded: boolean } | null {
+function sectionHeading(text: string, examView = false): SectionBreak | null {
   const trimmed = tidy(text);
   if (!trimmed || trimmed.endsWith('?')) return null;
   if (examView && EXAMVIEW_TYPE_HEADING.test(trimmed)) {
@@ -1497,11 +1495,7 @@ export function parseDocument(
     lastOption = null;
   };
 
-  const startSection = (heading?: {
-    name: string;
-    printed?: number;
-    ungraded: boolean;
-  }): void => {
+  const startSection = (heading?: SectionBreak): void => {
     if (heading && BARE_HEADER_FIELD.test(heading.name)) return;
     endQuestion();
     section = {

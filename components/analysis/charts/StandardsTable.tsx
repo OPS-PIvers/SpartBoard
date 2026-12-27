@@ -1,30 +1,12 @@
 import React from 'react';
-import {
-  proficiencyLevel,
-  topCutoff,
-  type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+import { proficiencyLevel, topCutoff } from '@/utils/gradebook/gradebookCore';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Private } from '@/components/gradebook/Private';
 import { LevelGlyph, LevelLegend } from './LevelLegend';
-import {
-  levelColors,
-  shownScore,
-  type StandardsStudent,
-  type StandardsTarget,
-} from './levels';
+import { levelColors, shownScore } from './levels';
+import type { StandardsChartProps } from './levels';
 
-interface StandardsTableProps {
-  scale: ProficiencyScale;
-  targets: StandardsTarget[];
-  students: StandardsStudent[];
-  value: (uid: string, targetId: string) => number | null;
-  onSelectTarget?: (id: string) => void;
-  onSelectStudent?: (uid: string) => void;
-  empty?: string;
-}
-
-export const StandardsTable: React.FC<StandardsTableProps> = ({
+export const StandardsTable: React.FC<StandardsChartProps> = ({
   scale,
   targets,
   students,

@@ -2,7 +2,6 @@ import {
   isCompletionOnly,
   type FinalScore,
   type GradebookFlagDef,
-  type GradebookKind,
   type OverallResult,
 } from '@/utils/gradebook/gradebookCore';
 import {
@@ -10,6 +9,8 @@ import {
   studentName,
   type CellFormat,
   type NameFormat,
+  type SortableStudent,
+  type GradebookColumn,
 } from '@/utils/gradebook/gradebookModel';
 
 export interface GradebookExportOptions {
@@ -24,17 +25,10 @@ export const DEFAULT_EXPORT_OPTIONS: GradebookExportOptions = {
   flagsAsCodes: true,
 };
 
-export interface GradebookExportStudent {
-  uid: string;
-  firstName: string;
-  lastName: string;
-}
-
-export interface GradebookExportColumn {
-  sessionId: string;
-  title: string;
-  kind: GradebookKind;
-  max: number | null;
+export interface GradebookExportColumn extends Pick<
+  GradebookColumn,
+  'sessionId' | 'title' | 'kind' | 'max'
+> {
   completionOnly?: boolean;
 }
 
@@ -42,7 +36,7 @@ const completionColumn = (c: GradebookExportColumn): boolean =>
   c.completionOnly ?? isCompletionOnly(c.kind);
 
 export interface GradebookExportView {
-  students: GradebookExportStudent[];
+  students: SortableStudent[];
   columns: GradebookExportColumn[];
   cell: (studentUid: string, sessionId: string) => FinalScore;
   overall: (studentUid: string) => OverallResult | null;

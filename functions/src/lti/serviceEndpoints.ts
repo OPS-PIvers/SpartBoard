@@ -147,7 +147,7 @@ export const ltiSignDeepLinkResponseV1 = onCall(
   }
 );
 
-interface GradeResult {
+export interface GradeResult {
   pseudonymUid: string;
   ok: boolean;
   status?: number;

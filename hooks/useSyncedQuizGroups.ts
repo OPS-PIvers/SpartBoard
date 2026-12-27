@@ -21,31 +21,18 @@ import { normalizeQuizTranslation } from '@/utils/quizTranslationNormalize';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import type { QuizDriveLike } from '@/utils/mockQuizDriveService';
 import type {
-  PaperSheetStimulus,
   PlcQuizVersionContent,
-  QuizBankSlot,
   QuizBehaviorSettings,
-  QuizOrderEntry,
-  QuizQuestion,
-  QuizSection,
-  QuizStimulus,
   QuizTranslation,
   QuizTranslationIndexEntry,
   SyncedQuizGroup,
   SyncedQuizVersionSnapshot,
+  QuizContent,
 } from '@/types';
 
 const SYNCED_QUIZZES_COLLECTION = 'synced_quizzes';
 
-export interface PublishSyncedQuizInput {
-  title: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  paperSheetStimuli?: PaperSheetStimulus[];
-  language?: string;
-  bankSlots?: QuizBankSlot[];
-  order?: QuizOrderEntry[];
-  sections?: QuizSection[];
+export interface PublishSyncedQuizInput extends QuizContent {
   expectedVersion: number;
   uid: string;
   behavior?: QuizBehaviorSettings;
@@ -165,37 +152,17 @@ function normalizeSyncedTranslations(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-export async function pullSyncedQuizContent(groupId: string): Promise<{
-  title: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  paperSheetStimuli?: PaperSheetStimulus[];
-  language?: string;
-  bankSlots?: QuizBankSlot[];
-  order?: QuizOrderEntry[];
-  sections?: QuizSection[];
-  behavior?: QuizBehaviorSettings;
-  translations?: Record<string, QuizTranslation>;
-  version: number;
-}> {
+export async function pullSyncedQuizContent(
+  groupId: string
+): Promise<
+  QuizContent & Pick<SyncedQuizGroup, 'behavior' | 'translations' | 'version'>
+> {
   const snap = await getDoc(doc(db, SYNCED_QUIZZES_COLLECTION, groupId));
   if (!snap.exists()) {
     throw new Error('Synced quiz group not found.');
   }
-  const data = snap.data() as Pick<
-    SyncedQuizGroup,
-    | 'title'
-    | 'questions'
-    | 'stimuli'
-    | 'paperSheetStimuli'
-    | 'language'
-    | 'bankSlots'
-    | 'order'
-    | 'sections'
-    | 'behavior'
-    | 'translations'
-    | 'version'
-  >;
+  const data = snap.data() as QuizContent &
+    Pick<SyncedQuizGroup, 'behavior' | 'translations' | 'version'>;
   const translations = normalizeSyncedTranslations(data.translations);
   return {
     title: data.title,
@@ -230,21 +197,17 @@ export async function isSyncedQuizGroupParticipant(
   );
 }
 
-export async function createSyncedQuizGroup(input: {
+export interface CreateSyncedQuizGroupInput
+  extends
+    QuizContent,
+    Pick<SyncedQuizGroup, 'plcId' | 'behavior' | 'translations'> {
   groupId: string;
   uid: string;
-  title: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  paperSheetStimuli?: PaperSheetStimulus[];
-  language?: string;
-  bankSlots?: QuizBankSlot[];
-  order?: QuizOrderEntry[];
-  sections?: QuizSection[];
-  plcId?: string;
-  behavior?: QuizBehaviorSettings;
-  translations?: Record<string, QuizTranslation>;
-}): Promise<void> {
+}
+
+export async function createSyncedQuizGroup(
+  input: CreateSyncedQuizGroupInput
+): Promise<void> {
   const now = Date.now();
   const payload: SyncedQuizGroup = {
     id: input.groupId,
@@ -421,7 +384,7 @@ export async function restoreSyncedVersion(
   });
 }
 
-interface JoinResponse {
+export interface JoinResponse {
   groupId: string;
   version: number;
   alreadyJoined: boolean;

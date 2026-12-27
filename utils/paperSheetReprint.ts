@@ -47,6 +47,7 @@ import type {
   SheetFill,
   SheetWrittenFill,
 } from './paperSheetPrint';
+import type { ResultsKeyMode } from '@/utils/quizStudentReportPrint';
 
 export interface SheetReprint {
   batchId: string;
@@ -303,7 +304,7 @@ export function printedPageOf(
 
 export interface SheetReprintMarks {
   markAnswers: boolean;
-  keyMode: 'off' | 'missed' | 'all';
+  keyMode: ResultsKeyMode;
   score?: string;
   written?: Readonly<Record<string, SheetWrittenFill>>;
 }

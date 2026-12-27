@@ -20,10 +20,11 @@ import { isSandboxId } from '@/utils/tourSandbox';
 import { audienceSessionFields } from '@/utils/staffAudience';
 import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 import type { MiniAppResultsChoice } from '@/utils/miniAppResults';
+import type {} from './components/MiniAppAssignModal';
 import type {
-  SetAssignmentTargetsParams,
-  SetAssignmentTargetsResult,
-} from './components/MiniAppAssignModal';
+  SetAssignmentTargetsCallInput,
+  SetAssignmentTargetsCallResult,
+} from '@/hooks/useSetAssignmentTargets';
 
 export interface MiniAppAssignDeps {
   uid: string;
@@ -131,8 +132,8 @@ export async function assignMiniApp(
   ) {
     try {
       const setAssignmentTargets = httpsCallable<
-        SetAssignmentTargetsParams,
-        SetAssignmentTargetsResult
+        SetAssignmentTargetsCallInput,
+        SetAssignmentTargetsCallResult
       >(functions, 'setAssignmentTargetsV1');
       const result = await setAssignmentTargets({
         assignmentId,

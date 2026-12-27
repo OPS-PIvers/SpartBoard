@@ -193,6 +193,14 @@ export class PlcSheetSchemaMismatchError extends Error {
   }
 }
 
+interface QuizExportOptions {
+  pinToName?: Record<string, string>;
+  byStudentUid?: Map<string, { givenName: string; familyName: string }>;
+  teacherName?: string;
+  fibGrading?: FibGradingContext | null;
+  paperWrittenQuestionIds?: readonly string[];
+}
+
 export class QuizDriveService {
   private session: DriveSession;
 
@@ -523,13 +531,7 @@ export class QuizDriveService {
   private buildResultsSheetData(
     responses: QuizResponse[],
     questions: QuizQuestion[],
-    options?: {
-      pinToName?: Record<string, string>;
-      byStudentUid?: Map<string, { givenName: string; familyName: string }>;
-      teacherName?: string;
-      fibGrading?: FibGradingContext | null;
-      paperWrittenQuestionIds?: readonly string[];
-    },
+    options?: QuizExportOptions,
     includeAnswerText = true
   ): { headers: string[]; dataRows: string[][] } {
     return buildResultsSheetDataShared<QuizQuestion, QuizResponse>(
@@ -548,13 +550,7 @@ export class QuizDriveService {
     sheetUrl: string,
     responses: QuizResponse[],
     questions: QuizQuestion[],
-    options?: {
-      pinToName?: Record<string, string>;
-      byStudentUid?: Map<string, { givenName: string; familyName: string }>;
-      teacherName?: string;
-      fibGrading?: FibGradingContext | null;
-      paperWrittenQuestionIds?: readonly string[];
-    }
+    options?: QuizExportOptions
   ): Promise<string> {
     const ownerName =
       (options?.teacherName?.trim() ? options.teacherName.trim() : null) ??

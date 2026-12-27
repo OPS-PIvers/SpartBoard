@@ -15,6 +15,7 @@ import {
 } from '@/components/flashcards';
 import { useLibraryPageItem } from './useLibraryPageItem';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
 
 export interface FlashcardsSectionSource {
   sets: FlashcardSet[];
@@ -28,7 +29,7 @@ type OpenItem =
   | {
       kind: 'results';
       assignmentId: string;
-      screen: 'monitor' | 'results';
+      screen: AssignmentRowView;
     };
 
 const BACK_LABEL = 'Back to Flashcards';

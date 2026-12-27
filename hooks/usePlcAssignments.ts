@@ -20,16 +20,18 @@ const VALID_SESSION_MODES: ReadonlySet<QuizSessionMode> = new Set([
   'student',
 ]);
 
-interface ShareAssignmentTemplateInput {
+interface ShareAssignmentTemplateInput extends Pick<
+  PlcAssignmentTemplate,
+  | 'quizId'
+  | 'quizTitle'
+  | 'syncGroupId'
+  | 'sessionMode'
+  | 'sessionOptions'
+  | 'attemptLimit'
+  | 'sharedByName'
+  | 'sharedByEmail'
+> {
   plcAssignmentId: string;
-  quizId: string;
-  quizTitle: string;
-  syncGroupId: string;
-  sessionMode: QuizSessionMode;
-  sessionOptions: QuizSessionOptions;
-  attemptLimit: number | null;
-  sharedByName: string;
-  sharedByEmail: string;
 }
 
 interface UsePlcAssignmentsResult {

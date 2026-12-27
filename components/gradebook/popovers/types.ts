@@ -1,11 +1,10 @@
 import type {
   FinalScore,
-  GradebookColumnConfig,
-  GradebookKind,
   GradebookMark,
   GradebookSettingsBody,
   GradeIndexRow,
 } from '@/utils/gradebook/gradebookCore';
+import type { GradebookColumn } from '@/utils/gradebook/gradebookModel';
 
 export interface GradebookStudentRef {
   uid: string;
@@ -13,13 +12,10 @@ export interface GradebookStudentRef {
   firstName: string;
 }
 
-export interface GradebookColumnRef {
-  sessionId: string;
-  kind: GradebookKind;
-  title: string;
-  dueAt: number | null;
-  closeAt: number | null;
-  config: GradebookColumnConfig | null;
+export interface GradebookColumnRef extends Pick<
+  GradebookColumn,
+  'sessionId' | 'kind' | 'title' | 'dueAt' | 'closeAt' | 'config'
+> {
   completionOnly?: boolean;
 }
 

@@ -8,39 +8,12 @@ import {
   Link2,
   X,
 } from 'lucide-react';
-import type {
-  AssignmentMode,
-  StudentOverride,
-  StudentTargetRef,
-} from '@/types';
+import type { AssignmentMode } from '@/types';
 import { copyText } from '@/utils/copyText';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
-
-export interface SetAssignmentTargetsParams {
-  assignmentId: string;
-  kind: 'quiz' | 'video-activity' | 'guided-learning' | 'mini-app';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-export interface SetAssignmentTargetsResult {
-  written: number;
-  removed: number;
-  skipped: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
-}
 
 interface MiniAppAssignModalProps {
   appTitle: string;

@@ -1,13 +1,8 @@
 import type { FrameRef } from './messages';
-
-export interface CoverFrame {
-  frameId: number;
-  parentFrameId: number;
-  url: string;
-}
+import type { FrameInfo } from './geometry';
 
 export function framesToCover(
-  frames: readonly CoverFrame[],
+  frames: readonly FrameInfo[],
   unconfirmed: readonly number[]
 ): FrameRef[] | null {
   const byId = new Map(frames.map((f) => [f.frameId, f]));

@@ -22,6 +22,7 @@ import { TestQuestionNav } from './TestQuestionNav';
 import { CardPicture } from './CardPicture';
 import { cx, getFlashcardSides } from './playerUtils';
 import { Spinner } from '@/components/common/Spinner';
+import type { FlashcardTestRecord } from '@/components/flashcards/adapters';
 
 interface TestModeProps {
   cards: FlashcardCard[];
@@ -35,11 +36,7 @@ interface TestModeProps {
   dark: boolean;
   seed?: string;
   onRecordBatch: (answers: Array<{ cardId: string; correct: boolean }>) => void;
-  onComplete?: (result: {
-    types: FlashcardTestType[];
-    count: number;
-    score: number;
-  }) => void;
+  onComplete?: (result: FlashcardTestRecord) => void;
   check?: TestModeCheck;
   questionBar?: boolean;
   choiceCards?: FlashcardCard[];

@@ -21,6 +21,7 @@ import {
   DashboardTemplate,
   CollectionTemplate,
   isCollectionTemplate,
+  AccessLevel,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
@@ -43,8 +44,6 @@ import {
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-
-type AccessLevel = 'admin' | 'beta' | 'public';
 
 const TEMPLATES_COLLECTION = 'dashboard_templates';
 

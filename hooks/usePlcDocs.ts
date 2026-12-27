@@ -29,20 +29,18 @@ import {
 const PLCS_COLLECTION = 'plcs';
 const DOCS_SUBCOLLECTION = 'docs';
 
+export interface PlcDocPatch extends Partial<
+  Pick<PlcDoc, 'title' | 'url' | 'actionItems'>
+> {
+  actionItemsBase?: PlcActionItem[];
+}
+
 interface UsePlcDocsResult {
   docs: PlcDoc[];
   loading: boolean;
   error: Error | null;
   createDoc: (input: { title: string; url: string }) => Promise<string>;
-  updateDoc: (
-    docId: string,
-    patch: {
-      title?: string;
-      url?: string;
-      actionItems?: PlcActionItem[];
-      actionItemsBase?: PlcActionItem[];
-    }
-  ) => Promise<void>;
+  updateDoc: (docId: string, patch: PlcDocPatch) => Promise<void>;
   deleteDoc: (docId: string) => Promise<void>;
   restoreDoc: (docId: string) => Promise<void>;
 }
@@ -148,15 +146,7 @@ export const usePlcDocs = (plcId: string | null): UsePlcDocsResult => {
   );
 
   const updateDoc = useCallback(
-    async (
-      docId: string,
-      patch: {
-        title?: string;
-        url?: string;
-        actionItems?: PlcActionItem[];
-        actionItemsBase?: PlcActionItem[];
-      }
-    ): Promise<void> => {
+    async (docId: string, patch: PlcDocPatch): Promise<void> => {
       if (!plcId || !user) throw new Error('Not signed in');
       const { actionItems, actionItemsBase } = patch;
       if (patch.title !== undefined || patch.url !== undefined) {

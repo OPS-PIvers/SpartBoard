@@ -72,6 +72,7 @@ import type {
   VideoActivityScoreVisibility,
   VideoActivitySession,
   VideoActivitySessionOptions,
+  AssignmentWindowFields,
 } from '@/types';
 import {
   VA_KEY_DOC_ID,
@@ -150,12 +151,9 @@ const VIDEO_ACTIVITY_METADATA_COLLECTION = 'video_activities';
 const SHARED_VA_ASSIGNMENTS_COLLECTION = 'shared_video_activity_assignments';
 const RESPONSES_COLLECTION = 'responses';
 
-export type VideoAssignmentSettingsPatch =
+export type VideoAssignmentSettingsPatch = AssignmentWindowFields &
   Partial<VideoActivityAssignmentSettings> & {
     sessionOptionEdits?: Partial<VideoActivitySessionOptions>;
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
     dueAtByRosterId?: Record<string, number>;
     dueAtByClassId?: Record<string, number>;
     periodAccessEdits?: PeriodAccessWindowEdits;
@@ -678,11 +676,7 @@ export const useVideoActivityAssignments = (
         ],
         () => batch.commit()
       );
-      const pointerWindow: {
-        openAt?: number | null;
-        closeAt?: number | null;
-        dueAt?: number | null;
-      } = {};
+      const pointerWindow: AssignmentWindowFields = {};
       if ('openAt' in patch) pointerWindow.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) pointerWindow.closeAt = patch.closeAt ?? null;
       if ('dueAt' in patch) pointerWindow.dueAt = patch.dueAt ?? null;

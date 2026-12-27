@@ -1,4 +1,9 @@
-import type { AccessMode, ClassRoster, PeriodAccess } from '@/types';
+import type {
+  AccessMode,
+  ClassRoster,
+  PeriodAccess,
+  AssignmentWindowFields,
+} from '@/types';
 import type {
   AssignAvailability,
   PeriodAccessWindowEdits,
@@ -22,11 +27,7 @@ export interface WritingStoredWindow {
 }
 
 export interface WritingClassTimesEdit {
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
+  window: AssignmentWindowFields;
   rows?: PeriodAccessWindowEdits;
   classDues?: Record<string, number> | null;
 }

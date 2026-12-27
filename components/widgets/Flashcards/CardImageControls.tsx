@@ -5,6 +5,7 @@ import { ImageLightbox } from '@/components/common/ImageLightbox';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { CardImageState, CardImageUploader } from './useCardImage';
 import { Spinner } from '@/components/common/Spinner';
+import type { FlashcardSide } from '@/types';
 
 const ICON = { width: 'min(15px, 4cqmin)', height: 'min(15px, 4cqmin)' };
 const THUMB = 'min(26px, 6.5cqmin)';
@@ -13,7 +14,7 @@ interface ButtonProps {
   image: CardImageState;
   url: string | undefined;
   label: string;
-  side: 'term' | 'definition';
+  side: FlashcardSide;
   fieldKey: string;
   upload: CardImageUploader | null;
   onPick: (url: string) => void;

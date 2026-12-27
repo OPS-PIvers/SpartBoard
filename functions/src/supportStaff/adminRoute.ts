@@ -30,6 +30,7 @@ import {
   type SupportStaffLogEntry,
   type SupportStaffTeacherNotice,
 } from './shared.gen';
+import type { ClassLinkCreds } from '../classlinkCredentials';
 
 export interface CaseloadStudent {
   sourcedId: string;
@@ -476,12 +477,6 @@ export async function respondToRequests(
     }
     return { changed };
   });
-}
-
-export interface ClassLinkCreds {
-  classlinkClientId: string;
-  classlinkClientSecret: string;
-  tenantUrl: string;
 }
 
 interface OneRosterStudentUser {

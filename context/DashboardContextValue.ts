@@ -80,6 +80,48 @@ export interface AnnotationState {
   canvasHeight?: number;
 }
 
+export interface UpdateSubstituteCollectionShareInput {
+  shareId: string;
+  collection: Collection;
+  boards: Dashboard[];
+  expiresAt?: number;
+  availableFrom?: number;
+  availableThrough?: number;
+  subEmails?: string[];
+  sharedRosters?: SubstituteShareRoster[];
+  onBundle?: (bundle: SubShareBundle) => void;
+  onWarnings?: (messages: string[]) => void;
+}
+
+export interface ShareSubstituteCollectionInput {
+  collection: Collection;
+  boards: Dashboard[];
+  sourceId: string;
+  onBundle?: (bundle: SubShareBundle) => void;
+  onWarnings?: (messages: string[]) => void;
+}
+
+export interface ShareLinkedCollectionInput {
+  collection: Collection;
+  boards: Dashboard[];
+  tree: CopyShareTree;
+  mode: LinkedCollectionMode;
+}
+
+export interface AddWidgetsEntry {
+  type: WidgetType;
+  config?: WidgetConfig;
+  gridConfig?: GridPosition;
+  placement?: WidgetPlacement;
+}
+
+export interface UpdateWidgetOptions {
+  immediate?: boolean;
+  skipHistory?: boolean;
+  joinHistory?: boolean;
+  pickItem?: boolean;
+}
+
 export interface DashboardContextValue {
   driveService: GoogleDriveService | null;
   collectionsApi: UseCollectionsResult;
@@ -130,14 +172,7 @@ export interface DashboardContextValue {
   markClaudeBoardSeen: (boardId: string) => Promise<void>;
   setActiveCollectionId: (collectionId: string | null) => void;
   addWidget: (type: WidgetType, overrides?: AddWidgetOverrides) => void;
-  addWidgets: (
-    widgetsToAdd: {
-      type: WidgetType;
-      config?: WidgetConfig;
-      gridConfig?: GridPosition;
-      placement?: WidgetPlacement;
-    }[]
-  ) => void;
+  addWidgets: (widgetsToAdd: AddWidgetsEntry[]) => void;
   removeWidget: (id: string, opts?: { forget?: boolean }) => void;
   duplicateWidget: (id: string) => void;
   removeWidgets: (ids: string[]) => void;
@@ -157,12 +192,7 @@ export interface DashboardContextValue {
   updateWidget: (
     id: string,
     updates: Partial<WidgetData>,
-    opts?: {
-      immediate?: boolean;
-      skipHistory?: boolean;
-      joinHistory?: boolean;
-      pickItem?: boolean;
-    }
+    opts?: UpdateWidgetOptions
   ) => void;
   undoWidgets: (boardId?: string) => void;
   redoWidgets: (boardId?: string) => void;
@@ -260,12 +290,7 @@ export interface DashboardContextValue {
     boards: Dashboard[];
     tree?: CopyShareTree;
   }) => Promise<string>;
-  shareLinkedCollection: (input: {
-    collection: Collection;
-    boards: Dashboard[];
-    tree: CopyShareTree;
-    mode: LinkedCollectionMode;
-  }) => Promise<string>;
+  shareLinkedCollection: (input: ShareLinkedCollectionInput) => Promise<string>;
   stopSharingCollection: (collectionId: string) => Promise<void>;
   leaveSharedCollection: (collectionId: string) => Promise<void>;
   countLinkedBoardRemovals: (
@@ -278,27 +303,11 @@ export interface DashboardContextValue {
   ) => number;
   shareSubstituteCollection: (
     input: CollectionSubstituteShareInput &
-      SubShareTree & {
-        collection: Collection;
-        boards: Dashboard[];
-        sourceId: string;
-        onBundle?: (bundle: SubShareBundle) => void;
-        onWarnings?: (messages: string[]) => void;
-      }
+      SubShareTree &
+      ShareSubstituteCollectionInput
   ) => Promise<string>;
   updateSubstituteCollectionShare: (
-    input: SubShareTree & {
-      shareId: string;
-      collection: Collection;
-      boards: Dashboard[];
-      expiresAt?: number;
-      availableFrom?: number;
-      availableThrough?: number;
-      subEmails?: string[];
-      sharedRosters?: SubstituteShareRoster[];
-      onBundle?: (bundle: SubShareBundle) => void;
-      onWarnings?: (messages: string[]) => void;
-    }
+    input: SubShareTree & UpdateSubstituteCollectionShareInput
   ) => Promise<void>;
   extendSubstituteCollectionShare: (
     shareId: string,

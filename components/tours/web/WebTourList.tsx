@@ -29,6 +29,7 @@ import { usePublishedTour } from '@/components/tours/publishedTours';
 import {
   tourPublishStatus,
   type PublishedTour,
+  type TourPublishStatus,
 } from '@/components/tours/tourSnapshot';
 import { usePublicLinkControls } from '@/components/tours/publicLink/usePublicLinkControls';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
@@ -84,8 +85,6 @@ const Badge: React.FC<{ tone: Tone; children: React.ReactNode }> = ({
   </span>
 );
 
-export type PublishState = 'draft' | 'changed' | 'published';
-
 const LIST_GRID =
   'lg:grid lg:gap-x-6 lg:grid-cols-[minmax(12rem,1fr)_repeat(2,auto)] 2xl:grid-cols-[minmax(12rem,1fr)_repeat(4,auto)]';
 const LIST_GRID_FRESH =
@@ -94,7 +93,7 @@ const ROW_GRID =
   'lg:col-span-full lg:grid lg:grid-cols-subgrid lg:gap-x-[normal]';
 
 export interface RowFacts {
-  publish: PublishState | null;
+  publish: TourPublishStatus | null;
   status: TourStatus;
   publicOn: boolean;
   fresh: FreshState;
@@ -461,7 +460,7 @@ const WebTourRow: React.FC<{
   const status = tourStatus(set, rows);
   const problems = rows.filter((r) => r.problem);
 
-  const publish: PublishState | null = useMemo(
+  const publish: TourPublishStatus | null = useMemo(
     () => (published.loaded ? tourPublishStatus(set, live) : null),
     [published.loaded, set, live]
   );

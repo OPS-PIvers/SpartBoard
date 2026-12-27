@@ -1,15 +1,9 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import type { ChoiceOption } from '@/components/common/SettingsRow';
 
-export interface AssignTopSwitchOption<T extends string> {
-  value: T;
-  label: string;
-  icon?: React.ElementType;
-  anchor?: TourAnchorAttrs;
-  disabled?: boolean;
-  title?: string;
-}
+export type AssignTopSwitchOption<T extends string> = ChoiceOption<T>;
 
 export function AssignTopSwitch<T extends string>({
   value,

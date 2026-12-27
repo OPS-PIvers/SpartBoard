@@ -4,6 +4,7 @@ import { useBlockReload } from '@/utils/reloadBlockers';
 import {
   firebaseMeetingRecordingBackend,
   type MeetingRecordingBackend,
+  type CreateRecordingInput,
 } from '@/utils/meetingRecording/backend';
 import {
   defaultSegmentQueue,
@@ -112,12 +113,6 @@ interface Session {
   recordingId: string;
 }
 
-export interface StartMeetingRecordingInput {
-  plcId: string;
-  noteId: string;
-  recorderUid: string;
-}
-
 export interface UseMeetingRecorderResult {
   isSupported: boolean;
   phase: MeetingRecorderPhase;
@@ -129,7 +124,7 @@ export interface UseMeetingRecorderResult {
   error: MeetingRecorderError | null;
   mics: MicOption[];
   selectedMicId: string | null;
-  start: (input: StartMeetingRecordingInput) => Promise<void>;
+  start: (input: CreateRecordingInput) => Promise<void>;
   pause: () => Promise<void>;
   resume: () => Promise<void>;
   stop: () => Promise<void>;
@@ -410,7 +405,7 @@ export function useMeetingRecorder(
   }, [deps]);
 
   const start = useCallback(
-    (input: StartMeetingRecordingInput) =>
+    (input: CreateRecordingInput) =>
       runExclusive(async () => {
         if (phaseRef.current !== 'idle' && phaseRef.current !== 'stopped') {
           return;

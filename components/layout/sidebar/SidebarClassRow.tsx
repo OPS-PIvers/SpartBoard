@@ -1,27 +1,31 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { GraduationCap, MoreVertical, Pencil } from 'lucide-react';
-
-import type { ClassRoster } from '@/types';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
-import { classActionItems, classNeedsBackfill } from './classActionItems';
+import {
+  classActionItems,
+  classNeedsBackfill,
+  type ClassActionArgs,
+} from './classActionItems';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-interface SidebarClassRowProps {
-  roster: ClassRoster;
-  classLinkEnabled: boolean;
+interface SidebarClassRowProps extends Pick<
+  ClassActionArgs,
+  | 'roster'
+  | 'classLinkEnabled'
+  | 'onSyncClassLink'
+  | 'onLinkClassroom'
+  | 'onViewStudentPage'
+  | 'onDelete'
+  | 'onSupportStaff'
+  | 'inCourse'
+> {
   rowKey: string;
   onEdit: () => void;
-  onSyncClassLink: () => void;
-  onLinkClassroom: () => void;
-  onViewStudentPage?: () => void;
-  onDelete: () => void;
-  onSupportStaff?: () => void;
   supportStaffNote?: 'waiting' | 'new';
-  inCourse?: boolean;
 }
 
 export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({

@@ -24,6 +24,7 @@ import type {
   StudentOverride,
   StudentTargetRef,
   WritingAssignmentRecord,
+  FlashcardAssignmentKind,
 } from '@/types';
 
 export type { AssignmentKind };
@@ -55,7 +56,7 @@ export interface UnifiedAssignmentRow {
   plc?: { id: string; name: string };
   quizId?: string;
   syncGroupId?: string;
-  flashcardKind?: 'check' | 'study';
+  flashcardKind?: FlashcardAssignmentKind;
   periodAccess?: Record<string, PeriodAccess>;
   accessMode?: AccessMode;
   dueAtByClassId?: Record<string, number>;

@@ -3,19 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { ClipboardList } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { PlcImportModal } from './PlcImportModal';
-import type { SharedAssignmentImportMode } from '@/hooks/useQuizAssignments';
+import type { PlcQuizCopyImportProps } from './PlcImportModeOptions';
 
-interface PlcAssignmentImportModalProps {
-  quizTitle: string;
-  sharedByName?: string;
-  onPick: (mode: SharedAssignmentImportMode) => void;
-  onClose: () => void;
-  canSync?: boolean;
-}
-
-export const PlcAssignmentImportModal: React.FC<
-  PlcAssignmentImportModalProps
-> = ({ quizTitle, sharedByName, onPick, onClose, canSync = true }) => {
+export const PlcAssignmentImportModal: React.FC<PlcQuizCopyImportProps> = ({
+  quizTitle,
+  sharedByName,
+  onPick,
+  onClose,
+  canSync = true,
+}) => {
   const { t } = useTranslation();
   return (
     <PlcImportModal

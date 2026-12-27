@@ -96,39 +96,24 @@ interface UseGuidedLearningEditorStateProps {
   onUploadIssues?: (issues: SlideUploadIssue[]) => void;
 }
 
-export interface GuidedLearningEditorController extends EditorHistoryApi {
-  title: string;
+export interface GuidedLearningEditorController
+  extends EditorHistoryApi, EditorDocument {
   setTitle: (next: string) => void;
-  description: string;
   setDescription: (next: string) => void;
-  mode: GuidedLearningMode;
   setMode: (next: GuidedLearningMode) => void;
-  hotspotPulse: 'consistent' | 'reminder' | 'off';
   setHotspotPulse: (next: 'consistent' | 'reminder' | 'off') => void;
-  imageTransition: 'none' | 'slide' | 'fade';
   setImageTransition: (next: 'none' | 'slide' | 'fade') => void;
-  welcomeEnabled: boolean;
   setWelcomeEnabled: (next: boolean) => void;
-  welcomeMessage: string;
   setWelcomeMessage: (next: string) => void;
-  welcomeImageUrl: string;
-  welcomeImageAlt: string;
   setWelcomeImageAlt: (next: string) => void;
   setWelcomeImageFromFile: (file: File) => Promise<boolean>;
   removeWelcomeImage: () => void;
   welcomeImageUploading: boolean;
-  watchPace: GuidedLearningWatchPace | undefined;
   setWatchPace: (next: GuidedLearningWatchPace | undefined) => void;
-  tourSetupWidgets: WidgetType[];
   setTourSetupWidgets: (next: WidgetType[]) => void;
-  tourSetupLayouts: TourWidgetLayout[];
   setTourSetupLayouts: (next: TourWidgetLayout[]) => void;
-  tourUseTeacherBoard: boolean;
   setTourUseTeacherBoard: (next: boolean) => void;
   recaptureStep: (capture: StepRecapture) => boolean;
-  imageUrls: string[];
-  imageKinds: GuidedLearningMediaKind[];
-  videoTrims: (GuidedLearningVideoTrim | null)[];
   slideThumbnails: Record<string, string>;
   setVideoTrim: (index: number, trim: GuidedLearningVideoTrim | null) => void;
   currentImageIndex: number;
@@ -149,7 +134,6 @@ export interface GuidedLearningEditorController extends EditorHistoryApi {
   reorderImages: (order: number[], moveStepsOf?: number) => void;
   slideMoveReordersSteps: (order: number[], moved: number) => boolean;
   imageError: string;
-  steps: GuidedLearningStep[];
   setSteps: React.Dispatch<React.SetStateAction<GuidedLearningStep[]>>;
   selectedStepId: string | null;
   setSelectedStepId: (id: string | null) => void;

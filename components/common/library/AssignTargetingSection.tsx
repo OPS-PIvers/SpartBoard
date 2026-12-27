@@ -31,17 +31,10 @@ import {
   type AssignTargetingValue,
 } from '@/utils/studentTargetRef';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import type { AssignmentTargetKind } from '@/hooks/useSetAssignmentTargets';
 
 export type { AssignTargetingValue } from '@/utils/studentTargetRef';
 export { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
-
-export type AssignTargetingKind =
-  | 'quiz'
-  | 'video-activity'
-  | 'guided-learning'
-  | 'mini-app'
-  | 'flashcards'
-  | 'writing';
 
 export interface AssignTargetingQuizContext {
   questions: OverrideEditorQuestion[];
@@ -54,7 +47,7 @@ export interface AssignTargetingSectionProps {
   selectedRosterIds?: string[];
   value: AssignTargetingValue;
   onChange: (next: AssignTargetingValue) => void;
-  kind: AssignTargetingKind;
+  kind: AssignmentTargetKind;
   quizContext?: AssignTargetingQuizContext;
   readAloudAvailable?: boolean;
   speechToTextAvailable?: boolean;

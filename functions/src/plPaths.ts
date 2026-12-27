@@ -25,16 +25,11 @@ import {
   type WalkLearnerFacts,
 } from './plPathLogic';
 import { stringsIn } from './utils/guards';
+import type { PlLearner } from './plProgress';
 
 type Db = admin.firestore.Firestore;
 
 export type PlLearnerFacts = PlMember & WalkLearnerFacts;
-
-interface Person {
-  email: string;
-  uid: string;
-  name: string;
-}
 
 export async function learnerFacts(
   db: Db,
@@ -189,7 +184,7 @@ export type PathOutcome = 'completed' | 'open' | 'already';
 
 export async function finishPath(
   db: Db,
-  who: Person,
+  who: PlLearner,
   me: WalkLearnerFacts,
   target: ReachingPath,
   now = Date.now()
@@ -255,7 +250,7 @@ export async function finishPath(
 
 export async function completePathsWith(
   db: Db,
-  who: Person,
+  who: PlLearner,
   moduleId: string
 ): Promise<void> {
   try {

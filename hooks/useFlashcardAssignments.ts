@@ -45,20 +45,15 @@ import {
 } from '@/utils/flashcardSessionContent';
 import type {
   AudienceSessionFields,
-  FlashcardSpeakChoice,
-  FlashcardStudySettings,
   FlashcardAssignment,
-  FlashcardAssignmentKind,
-  FlashcardCardSelection,
   FlashcardCheckRules,
-  FlashcardMasteryThreshold,
-  FlashcardMode,
-  FlashcardModeSettings,
   FlashcardPublishedVisibility,
   FlashcardSession,
   FlashcardSet,
   ResultsProtection,
-  StudentOverride,
+  FlashcardRunSettings,
+  AssignmentWindowFields,
+  AssignmentTargetingFields,
 } from '@/types';
 
 export const FLASHCARD_ASSIGNMENTS_COLLECTION = 'flashcard_assignments';
@@ -68,39 +63,31 @@ export const FLASHCARD_PROGRESS_SUBCOLLECTION = 'progress';
 const assignmentDoc = (userId: string, id: string) =>
   doc(db, 'users', userId, FLASHCARD_ASSIGNMENTS_COLLECTION, id);
 
-export interface CreateFlashcardAssignmentInput extends AudienceSessionFields {
+export interface CreateFlashcardAssignmentInput
+  extends
+    AudienceSessionFields,
+    FlashcardRunSettings,
+    AssignmentWindowFields,
+    Pick<
+      FlashcardSession,
+      'lockedSettings' | 'masteryThreshold' | 'speakChoice' | 'studySettings'
+    >,
+    Pick<AssignmentTargetingFields, 'targetGroupIds' | 'overridesBySourcedId'> {
   set: FlashcardSet;
-  kind: FlashcardAssignmentKind;
-  checkMode?: FlashcardMode;
-  lockedSettings?: FlashcardModeSettings;
-  masteryThreshold?: FlashcardMasteryThreshold;
-  scoreVisibility?: FlashcardPublishedVisibility;
   classIds: string[];
   periodNames: string[];
   rosterIds: string[];
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByRosterId?: Record<string, number>;
   dueAtByClassId?: Record<string, number>;
   workKind?: WorkKind;
   periodGate?: Pick<FlashcardSession, 'accessMode' | 'periodAccess'>;
   speakLocked?: boolean;
   speakOff?: boolean;
-  speakChoice?: FlashcardSpeakChoice;
-  studySettings?: FlashcardStudySettings;
-  cardSelection?: FlashcardCardSelection;
-  rules?: FlashcardCheckRules;
   plcLink?: { plcId: string; syncGroupId: string };
 }
 
-export interface FlashcardAssignmentSettingsPatch {
+export interface FlashcardAssignmentSettingsPatch extends AssignmentWindowFields {
   classEdit?: AssignmentClassEdit;
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByRosterId?: Record<string, number>;
   dueAtByClassId?: Record<string, number>;
   periodAccessEdits?: PeriodAccessWindowEdits;

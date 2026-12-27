@@ -24,6 +24,7 @@ import {
   SpecialistScheduleGlobalConfig,
   SpecialistScheduleBuildingConfig,
   FeaturePermission,
+  SpecialistScheduleRotationMode,
 } from '@/types';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -205,7 +206,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     updateBuilding({ blocks: newBlocks });
   };
 
-  const setRotationMode = (mode: 'calendar' | 'blocks') => {
+  const setRotationMode = (mode: SpecialistScheduleRotationMode) => {
     if (mode === 'calendar') {
       updateBuilding({ rotationMode: 'calendar', dayLabel: 'Day', blocks: [] });
       return;

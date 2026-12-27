@@ -84,7 +84,7 @@ import {
   saveQuizPasswords,
 } from '@/utils/quizPasswords';
 
-interface UseQuizAssignArgs {
+export interface UseQuizAssignArgs {
   user: AuthContextType['user'];
   widgetId: string;
   config: QuizConfig;

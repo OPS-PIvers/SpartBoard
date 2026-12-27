@@ -16,12 +16,14 @@ export interface RecordingPatch {
   heartbeat?: boolean;
 }
 
+export interface CreateRecordingInput {
+  plcId: string;
+  noteId: string;
+  recorderUid: string;
+}
+
 export interface MeetingRecordingBackend {
-  createRecording: (input: {
-    plcId: string;
-    noteId: string;
-    recorderUid: string;
-  }) => Promise<string>;
+  createRecording: (input: CreateRecordingInput) => Promise<string>;
   updateRecording: (
     plcId: string,
     recordingId: string,

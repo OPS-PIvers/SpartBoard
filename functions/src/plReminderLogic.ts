@@ -8,6 +8,7 @@ import {
 import { assignedPeople } from './plReportLogic';
 import type { PlMember } from './plProgressLogic';
 import { boundedName, MAX_STAFF_NAME } from './staffNameText';
+import type { MailContent } from './mailDoc';
 
 export const DAY_MS = 86_400_000;
 export const DUE_SOON_MS = 3 * DAY_MS;
@@ -96,11 +97,7 @@ function openItem(
   );
 }
 
-export interface PlMail {
-  subject: string;
-  text: string;
-  html: string;
-}
+export type PlMail = MailContent;
 
 export function openWork(input: {
   assignments: readonly PlAssignmentRow[];

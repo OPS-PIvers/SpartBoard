@@ -26,6 +26,7 @@ import { assertViewAsAllowed } from '../viewAsGuard';
 import { isDistrictTeacher } from './teacherAuth';
 import { safeErr } from '../safeLog';
 import { taughtClassLinkClassIds } from './taughtClasses';
+import type { ClasslinkCredentials } from './classlinkBridge';
 
 export { isActiveInstructor };
 
@@ -91,7 +92,7 @@ export async function taughtLinkableRosters(
   db: admin.firestore.Firestore,
   uid: string,
   email: string | undefined,
-  creds: ClasslinkCreds | null
+  creds: ClasslinkCredentials | null
 ): Promise<{
   rosters: OwnedRoster[];
   uncertain: boolean;
@@ -165,14 +166,8 @@ export async function ownedLinkableRosters(
   return out;
 }
 
-export interface ClasslinkCreds {
-  tenantUrl: string;
-  clientId: string;
-  clientSecret: string;
-}
-
 async function overlapByClass(
-  creds: ClasslinkCreds,
+  creds: ClasslinkCredentials,
   classIds: string[],
   learnerEmails: Set<string>
 ): Promise<Map<string, number>> {
@@ -211,7 +206,7 @@ async function overlapByClass(
 async function overlapByRoster(
   db: admin.firestore.Firestore,
   callerEmail: string,
-  creds: ClasslinkCreds | null,
+  creds: ClasslinkCredentials | null,
   rosters: OwnedRoster[],
   learnerEmails: Set<string>
 ): Promise<Map<string, number>> {
@@ -368,7 +363,7 @@ export const ltiLinkSectionByUrlV1 = onCall(
       );
     }
 
-    const rawCreds: ClasslinkCreds = {
+    const rawCreds: ClasslinkCredentials = {
       tenantUrl: CLASSLINK_TENANT_URL.value(),
       clientId: CLASSLINK_CLIENT_ID.value(),
       clientSecret: CLASSLINK_CLIENT_SECRET.value(),

@@ -214,6 +214,12 @@ const transformedBox = (svgEl: SVGSVGElement, obj: SVGGraphicsElement): Box => {
   };
 };
 
+interface HandleElements {
+  group: SVGGElement;
+  bg: SVGCircleElement;
+  icon: SVGPathElement;
+}
+
 export const PageEditor: React.FC<PageEditorProps> = ({
   svg,
   objectClipboard,
@@ -251,16 +257,8 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     stem: SVGLineElement;
     dot: SVGCircleElement;
   } | null>(null);
-  const linkHandleRef = useRef<{
-    group: SVGGElement;
-    bg: SVGCircleElement;
-    icon: SVGPathElement;
-  } | null>(null);
-  const followHandleRef = useRef<{
-    group: SVGGElement;
-    bg: SVGCircleElement;
-    icon: SVGPathElement;
-  } | null>(null);
+  const linkHandleRef = useRef<HandleElements | null>(null);
+  const followHandleRef = useRef<HandleElements | null>(null);
   const onRequestLinkRef = useRef(onRequestLink);
 
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -432,15 +430,7 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     }
 
     const fabRadius = hs * 0.95;
-    const layoutFab = (
-      handle: {
-        group: SVGGElement;
-        bg: SVGCircleElement;
-        icon: SVGPathElement;
-      },
-      cx: number,
-      cy: number
-    ) => {
+    const layoutFab = (handle: HandleElements, cx: number, cy: number) => {
       const { group, bg, icon } = handle;
       bg.setAttribute('cx', String(cx));
       bg.setAttribute('cy', String(cy));

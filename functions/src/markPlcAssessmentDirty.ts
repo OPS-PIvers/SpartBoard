@@ -9,11 +9,12 @@ import {
 } from './recomputePlcAssessments';
 import { asString } from './utils/guards';
 import { isDocId } from './utils/ids';
+import type { AssessmentKind } from './plcAssessmentMath';
 
 type Firestore = admin.firestore.Firestore;
 
 export interface LinkedSession {
-  kind: 'quiz' | 'video-activity' | 'flashcard-check';
+  kind: AssessmentKind;
   plcId: string;
   syncGroupId: string;
   quizId: string;

@@ -4,6 +4,7 @@ import type {
   SpeakDialect,
   SpeakLanguage,
   SpeakVerdict,
+  SpeakSoundCounts,
 } from '@/types';
 import {
   PRONUNCIATION_GROUPS,
@@ -46,10 +47,7 @@ export interface SpeakJudgeEntry extends AlignmentEntry {
   groupId?: string;
 }
 
-export type SpeakSoundTally = Record<
-  string,
-  { n: number; m: number; f: number }
->;
+export type SpeakSoundTally = Record<string, SpeakSoundCounts>;
 
 export interface SpeakJudgement {
   verdict: SpeakVerdict;
