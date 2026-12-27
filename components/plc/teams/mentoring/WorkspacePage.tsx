@@ -195,14 +195,24 @@ export const WorkspaceScreen: React.FC<
           )
         }
         onAddActionItem={({ text, assigneeUid, dueDate }) =>
-          void addWorkspaceActionItem(
+          addWorkspaceActionItem(
             plc.id,
             ws.id,
             newActionItem(text, uid, Date.now(), {
               assigneeUid,
               dueAt: dueDate ? new Date(`${dueDate}T12:00`).getTime() : null,
             })
-          ).catch((err) => logError('WorkspacePage.addItem', err))
+          ).then(
+            () => true,
+            (err: unknown) => {
+              logError('WorkspacePage.addItem', err);
+              addToast?.(
+                "Couldn't save your changes. Please try again.",
+                'error'
+              );
+              return false;
+            }
+          )
         }
         onOpenDoc={(id) => {
           const d = ws.docs.find((x) => x.id === id);

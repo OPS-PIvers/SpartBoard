@@ -38,6 +38,8 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
   const [rollupOpen, setRollupOpen] = useState(false);
   const [selectNoteId, setSelectNoteId] = useState<string | null>(noteId);
   const [selectDocId, setSelectDocId] = useState<string | null>(null);
+  const [selectNoteRequest, setSelectNoteRequest] = useState(0);
+  const [selectDocRequest, setSelectDocRequest] = useState(0);
   const [importing, setImporting] = useState(false);
 
   const { notes, createNote, updateNote } = usePlcNotes(plc.id);
@@ -57,11 +59,13 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
 
   const handleSelectDoc = (id: string) => {
     setSelectDocId(id);
+    setSelectDocRequest((n) => n + 1);
     setRollupOpen(false);
   };
 
   const handleSelectNote = (noteId: string) => {
     setSelectNoteId(noteId);
+    setSelectNoteRequest((n) => n + 1);
     setRollupOpen(false);
   };
 
@@ -220,6 +224,8 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
           plc={plc}
           selectNoteId={selectNoteId}
           selectDocId={selectDocId ?? docId}
+          selectNoteRequest={selectNoteRequest}
+          selectDocRequest={selectDocRequest}
           actionItemsHeading={rollupMenu || null}
         />
       </div>

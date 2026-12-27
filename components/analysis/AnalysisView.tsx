@@ -36,6 +36,7 @@ import {
   median,
   missingColumns,
   proficiencyTable,
+  countTopOnEveryTarget,
   studentOverall,
   targetName,
   type AnalysisData,
@@ -166,12 +167,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const missingTotal = missingBy.reduce((n, x) => n + x.cols.length, 0);
   const allTop = useMemo(
     () =>
-      students.filter((s) =>
-        targets.every((t) => {
-          const p = proficiency.get(s.uid)?.get(t.id);
-          return p === undefined || p >= topCutoff(scale);
-        })
-      ).length,
+      countTopOnEveryTarget(students, targets, proficiency, topCutoff(scale)),
     [students, targets, proficiency, scale]
   );
 
@@ -375,9 +371,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               <Kpi
                 value={
                   <Private>
-                    {students.length
-                      ? `${Math.round((allTop / students.length) * 100)}%`
-                      : '0%'}
+                    {formatPct(
+                      allTop.scored ? (allTop.top / allTop.scored) * 100 : null
+                    )}
                   </Private>
                 }
                 label={`${top} on every target`}

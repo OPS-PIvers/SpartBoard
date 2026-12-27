@@ -279,6 +279,7 @@ function usePresenceHeartbeat(
     const ref = doc(db, PLCS_COLLECTION, plcId, 'presence', uid);
 
     const beat = (): void => {
+      if (document.visibilityState === 'hidden') return;
       void setDoc(ref, {
         uid,
         displayName: latest.current.displayName,
@@ -313,6 +314,7 @@ function usePresenceHeartbeat(
 
   useEffect(() => {
     if (!uid || isAuthBypass) return;
+    if (document.visibilityState === 'hidden') return;
     const ref = doc(db, PLCS_COLLECTION, plcId, 'presence', uid);
     void setDoc(ref, {
       uid,
