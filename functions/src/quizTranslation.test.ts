@@ -1,3 +1,4 @@
+import { aiAccessMessages } from './aiMessages';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import * as admin from './firebaseAdmin';
 
@@ -830,6 +831,22 @@ describe('assertGeminiEnabled', () => {
         makeDb({ 'global_permissions/gemini-functions': { enabled: false } })
       )
     ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+  it('tells an excluded teacher it is their account that lacks access', async () => {
+    await expect(
+      assertGeminiEnabled(
+        makeDb({
+          'global_permissions/gemini-functions': {
+            enabled: true,
+            excludedUsers: ['teacher@x.org'],
+          },
+        }),
+        'teacher@x.org'
+      )
+    ).rejects.toMatchObject({
+      code: 'permission-denied',
+      message: aiAccessMessages('gemini-functions').noAccess,
+    });
   });
   it('passes when the doc is missing or enabled', async () => {
     await expect(assertGeminiEnabled(makeDb({}))).resolves.toBeUndefined();
