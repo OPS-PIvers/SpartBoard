@@ -476,14 +476,19 @@ export function summarizeColumn(
 export function countTopOnEveryTarget(
   students: readonly { uid: string }[],
   targets: readonly { id: string }[],
-  proficiency: ReadonlyMap<string, ReadonlyMap<string, number | null>>,
+  proficiency: ProficiencyTable,
   cutoff: number
-): number {
-  return students.filter((s) => {
+): { top: number; scored: number } {
+  let top = 0;
+  let scored = 0;
+  for (const s of students) {
     const scores = targets.flatMap((t) => {
       const p = proficiency.get(s.uid)?.get(t.id);
-      return p === undefined || p === null ? [] : [p];
+      return p === undefined ? [] : [p];
     });
-    return scores.length > 0 && scores.every((p) => p >= cutoff);
-  }).length;
+    if (scores.length === 0) continue;
+    scored += 1;
+    if (scores.every((p) => p >= cutoff)) top += 1;
+  }
+  return { top, scored };
 }

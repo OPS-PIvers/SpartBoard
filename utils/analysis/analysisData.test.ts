@@ -273,14 +273,26 @@ describe('countTopOnEveryTarget', () => {
         ['t2', 92],
       ]),
     ],
-    ['b', new Map([['t1', 95]])],
+    ['b', new Map([['t1', 50]])],
   ]);
 
-  it('leaves out students with no score on any target', () => {
-    expect(countTopOnEveryTarget(students, targets, proficiency, 90)).toBe(2);
+  it('has nobody scored when no targets are tagged', () => {
+    expect(countTopOnEveryTarget(students, [], proficiency, 90)).toEqual({
+      top: 0,
+      scored: 0,
+    });
   });
 
-  it('counts nobody when no targets are tagged', () => {
-    expect(countTopOnEveryTarget(students, [], proficiency, 90)).toBe(0);
+  it('leaves unscored students out of both counts', () => {
+    expect(countTopOnEveryTarget(students, targets, proficiency, 90)).toEqual({
+      top: 1,
+      scored: 2,
+    });
+  });
+
+  it('counts every student when all are scored', () => {
+    expect(
+      countTopOnEveryTarget(students.slice(0, 2), targets, proficiency, 40)
+    ).toEqual({ top: 2, scored: 2 });
   });
 });

@@ -181,4 +181,15 @@ describe('DriveStudentPhotosProvider save', () => {
     });
     expect([...drive.files.keys()]).toEqual(['other']);
   });
+
+  it('deletes the old file when photos finish loading during the upload', async () => {
+    const release = startSlowLoad();
+    await act(async () => {
+      const saving = api.save('stu-1', new Blob(['a']), 'Ada');
+      release();
+      await saving;
+    });
+    expect(api.status).toBe('ready');
+    expect([...drive.files.keys()]).toEqual(['file-1']);
+  });
 });

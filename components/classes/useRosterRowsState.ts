@@ -22,6 +22,11 @@ export interface DraftRow {
 const joinName = (firstName: string, lastName: string): string =>
   [firstName, lastName].filter(Boolean).join(' ').trim();
 
+const isMergeOf = (row: DraftRow, split: DraftRow['nameBeforeMerge']) =>
+  !!split &&
+  !row.lastName &&
+  joinName(split.firstName, split.lastName) === row.firstName;
+
 export function useRosterRowsState(roster: ClassRoster | null) {
   const [name, setName] = useState(roster?.name ?? '');
   const [rows, setRows] = useState<DraftRow[]>(
@@ -151,10 +156,9 @@ export function useRosterRowsState(roster: ClassRoster | null) {
         setRows((rs) =>
           rs.map((r) => ({
             ...r,
-            nameBeforeMerge: {
-              firstName: r.firstName,
-              lastName: r.lastName,
-            },
+            nameBeforeMerge: isMergeOf(r, r.nameBeforeMerge)
+              ? r.nameBeforeMerge
+              : { firstName: r.firstName, lastName: r.lastName },
             firstName: joinName(r.firstName, r.lastName),
             lastName: '',
           }))
@@ -164,9 +168,8 @@ export function useRosterRowsState(roster: ClassRoster | null) {
         setRows((rs) =>
           rs.map((r) => {
             if (r.lastName) return r;
-            const kept = r.nameBeforeMerge;
-            if (kept && joinName(kept.firstName, kept.lastName) === r.firstName)
-              return { ...r, ...kept };
+            if (isMergeOf(r, r.nameBeforeMerge))
+              return { ...r, ...r.nameBeforeMerge };
             const trimmed = r.firstName.trim();
             const lastSpace = trimmed.lastIndexOf(' ');
             if (lastSpace > 0) {

@@ -371,9 +371,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               <Kpi
                 value={
                   <Private>
-                    {students.length
-                      ? `${Math.round((allTop / students.length) * 100)}%`
-                      : '0%'}
+                    {formatPct(
+                      allTop.scored ? (allTop.top / allTop.scored) * 100 : null
+                    )}
                   </Private>
                 }
                 label={`${top} on every target`}

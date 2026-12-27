@@ -123,6 +123,7 @@ export const DriveStudentPhotosProvider: React.FC<{
       if (!driveService) throw new Error('Connect Google Drive to add photos.');
       const small = await shrinkPhoto(image);
       const old = entriesRef.current?.get(key);
+      const wasLoaded = loadedRef.current;
       const file = await uploadDriveAsset(driveService, {
         blob: small,
         name: `${nameHint || 'Student'} photo.jpg`,
@@ -141,7 +142,7 @@ export const DriveStudentPhotosProvider: React.FC<{
         forget(old);
         await driveService.deleteFile(old.fileId).catch(() => undefined);
       }
-      if (!loadedRef.current) await deleteStoredPhotos(key, file.id);
+      if (!wasLoaded) await deleteStoredPhotos(key, file.id);
     },
     [driveService, deleteStoredPhotos]
   );
