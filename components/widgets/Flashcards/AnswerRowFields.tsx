@@ -6,13 +6,14 @@ import {
   answerFieldStyle,
   type AnswerRows,
 } from './useAnswerRows';
+import type { FlashcardSide } from '@/types';
 
 const ICON = { width: 'min(15px, 4cqmin)', height: 'min(15px, 4cqmin)' };
 
 interface MainFieldProps {
   answers: AnswerRows;
   cardId: string;
-  side: 'term' | 'definition';
+  side: FlashcardSide;
   label: string;
   placeholder: string;
   maxLength: number;
@@ -87,7 +88,7 @@ export const AnswerMainField: React.FC<MainFieldProps> = ({
 interface AltFieldsProps {
   answers: AnswerRows;
   cardId: string;
-  side: 'term' | 'definition';
+  side: FlashcardSide;
   label: string;
   maxLength: number;
   className: string;

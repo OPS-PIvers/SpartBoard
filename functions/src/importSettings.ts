@@ -1,22 +1,21 @@
 import { isRecord } from './utils/guards';
+import type { ConversionTarget } from './importConversionAi';
 
-export type ImportAiTarget = 'flashcards' | 'activityWall' | 'board' | 'rubric';
-
-export const IMPORT_AI_TARGET_SOURCES: Record<ImportAiTarget, string[]> = {
+export const IMPORT_AI_TARGET_SOURCES: Record<ConversionTarget, string[]> = {
   flashcards: ['web', 'youtube', 'document', 'slides', 'course', 'text'],
   activityWall: ['web', 'youtube', 'document', 'slides', 'course', 'text'],
   board: ['web', 'youtube', 'document', 'slides', 'text'],
   rubric: ['web', 'document', 'picture', 'text'],
 };
 
-export const IMPORT_AI_USAGE_KEYS: Record<ImportAiTarget, string> = {
+export const IMPORT_AI_USAGE_KEYS: Record<ConversionTarget, string> = {
   flashcards: 'import-ai-flashcards',
   activityWall: 'import-ai-activity-wall',
   board: 'import-ai-board',
   rubric: 'import-ai-rubric',
 };
 
-const LABELS: Record<ImportAiTarget, string> = {
+const LABELS: Record<ConversionTarget, string> = {
   flashcards: 'Flashcards',
   activityWall: 'Activity Wall',
   board: 'New board',
@@ -48,7 +47,7 @@ export interface ImportAiAccess {
 
 export function importAiAccess(
   settings: unknown,
-  target: ImportAiTarget,
+  target: ConversionTarget,
   legacyLimit: unknown,
   flag?: ImportFlagLimits
 ): ImportAiAccess {

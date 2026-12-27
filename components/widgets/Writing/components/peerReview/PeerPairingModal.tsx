@@ -13,18 +13,13 @@ import {
   unpair,
   PEER_GROUP_MAX,
   type PeerGroup,
+  type PeerStudent,
 } from '@/utils/writingPeerReview';
 import { PEER_PAIRING_STRINGS } from './peerPairingStrings';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 const TYPE = 'writing';
-
-export interface PeerStudent {
-  uid: string;
-  name: string;
-  classId?: string;
-}
 
 const S = PEER_PAIRING_STRINGS;
 

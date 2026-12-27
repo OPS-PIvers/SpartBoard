@@ -27,6 +27,7 @@ import {
   type FlashcardFlagRow,
   type FlashcardResultRecord,
   type FlashcardStudyRow,
+  type FlashcardTestScore,
 } from '@/utils/flashcardResults';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { FlashcardSpeakResults } from './FlashcardSpeakResults';
@@ -76,7 +77,7 @@ interface FlashcardMonitorProps {
   notStarted?: { rows: StudentNameRow[]; present: number };
   session: FlashcardSession;
   results: FlashcardResultRecord[];
-  tests: Record<string, { at: number; count: number; score: number }[]>;
+  tests: Record<string, FlashcardTestScore[]>;
   nameFor: (studentUid: string) => string;
   sortNameFor?: (studentUid: string) => string | undefined;
   now: number;

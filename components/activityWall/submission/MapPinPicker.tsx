@@ -13,22 +13,19 @@ import { useStudentWallTour } from './studentWallTour';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { mapMarkerIcon } from '@/components/activityWall/mapMarkerIcon';
 import { INPUT_CLASS } from '@/components/activityWall/submission/fieldClass';
+import type { ActivityWallMapCenter } from '@/types';
 export interface MapPin {
   lat: number;
   lng: number;
 }
 
 interface MapPinPickerProps {
-  center: { lat: number; lng: number; zoom: number };
+  center: ActivityWallMapCenter;
   pin: MapPin | null;
   onPick: (pin: MapPin) => void;
 }
 
-const MapViewSync: React.FC<{ lat: number; lng: number; zoom: number }> = ({
-  lat,
-  lng,
-  zoom,
-}) => {
+const MapViewSync: React.FC<ActivityWallMapCenter> = ({ lat, lng, zoom }) => {
   const map = useMap();
   useEffect(() => {
     map.setView([lat, lng], zoom);

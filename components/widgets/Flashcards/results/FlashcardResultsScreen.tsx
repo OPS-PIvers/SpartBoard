@@ -84,9 +84,9 @@ import {
 import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 import { SMALL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 import { CONTROL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import type { StudentSort } from '@/components/widgets/QuizWidget/components/results/studentViewPrefs';
 
 type Screen = 'home' | 'cards' | 'students' | 'speaking';
-type StudentSort = 'score' | 'lastName';
 
 export type FlashcardResultsRecord = FlashcardResultRecord &
   StaffResponseFields;

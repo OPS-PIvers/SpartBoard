@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
-import type { StudentOverride, StudentTargetRef } from '@/types';
+import type { StudentTargetRef } from '@/types';
+import type { SetAssignmentTargetsPayload } from '@/utils/studentTargetRef';
 
 export type AssignmentTargetKind =
   | 'quiz'
@@ -11,21 +12,19 @@ export type AssignmentTargetKind =
   | 'flashcards'
   | 'writing';
 
-export interface SetAssignmentTargetsCallInput {
+export interface SetAssignmentTargetsCallInput extends Pick<
+  SetAssignmentTargetsPayload,
+  | 'add'
+  | 'remove'
+  | 'overridesBySourcedId'
+  | 'excludedTargets'
+  | 'studentTargetClassIds'
+  | 'window'
+> {
   assignmentId: string;
   kind: AssignmentTargetKind;
   sessionId: string;
   targetMode?: 'class' | 'students';
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  studentTargetClassIds?: string[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
 }
 
 export type SkipReason =

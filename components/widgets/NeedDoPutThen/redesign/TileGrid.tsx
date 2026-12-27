@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Package, Plus, X } from 'lucide-react';
-import type { NeedDoPutThenSectionId, NeedDoPutThenTile } from '@/types';
+import type { NeedDoPutThenTile } from '@/types';
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
 import { getContrastingTextColor } from '@/components/widgets/MaterialsWidget/constants';
 import {
@@ -11,17 +11,20 @@ import {
 } from './columnHelpers';
 import { InlineIconMenu } from './InlineIconMenu';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import type { TileListProps } from '@/components/widgets/NeedDoPutThen/redesign/SectionColumn';
 
-interface TileGridProps {
-  widgetId: string;
-  widgetType: string;
-  sectionId: NeedDoPutThenSectionId;
-  items: NeedDoPutThenTile[];
-  editing: boolean;
+interface TileGridProps extends Pick<
+  TileListProps,
+  | 'widgetId'
+  | 'widgetType'
+  | 'sectionId'
+  | 'items'
+  | 'editing'
+  | 'maxItems'
+  | 'onChange'
+> {
   readOnlyItems: boolean;
-  maxItems: number;
   multiplier: number;
-  onChange: (items: NeedDoPutThenTile[]) => void;
 }
 
 const bestColumns = (count: number, w: number, h: number): number => {

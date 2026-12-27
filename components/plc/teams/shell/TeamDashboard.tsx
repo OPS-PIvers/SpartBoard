@@ -98,7 +98,7 @@ const isTextEntry = (target: EventTarget | null): boolean =>
     target.closest('[contenteditable]:not([contenteditable="false"])') !==
       null);
 
-interface TeamDashboardProps {
+export interface TeamDashboardProps {
   plc: Plc;
   activeSection: PlcSectionId;
   meetingId: string | null;

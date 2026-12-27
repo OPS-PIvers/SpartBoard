@@ -79,6 +79,19 @@ const quietForbiddenError = async (
     : new DrivePermissionForbiddenError(message);
 };
 
+export interface DownloadedDriveFile {
+  blob: Blob;
+  mimeType: string;
+  name: string;
+}
+
+export interface DriveFilePermission {
+  id: string;
+  emailAddress?: string;
+  role?: string;
+  type?: string;
+}
+
 export class GoogleDriveService {
   private session: DriveSession;
 
@@ -604,12 +617,7 @@ export class GoogleDriveService {
   async getPermission(
     fileId: string,
     permissionId: string
-  ): Promise<{
-    id: string;
-    emailAddress?: string;
-    role?: string;
-    type?: string;
-  } | null> {
+  ): Promise<DriveFilePermission | null> {
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}/permissions/${permissionId}?fields=id,type,role,emailAddress&supportsAllDrives=true`,
       { headers: this.headers }
@@ -624,12 +632,7 @@ export class GoogleDriveService {
         `Failed to read Drive permission ${permissionId}: ${response.status} ${body.slice(0, 200)}`
       );
     }
-    return (await response.json()) as {
-      id: string;
-      emailAddress?: string;
-      role?: string;
-      type?: string;
-    };
+    return (await response.json()) as DriveFilePermission;
   }
 
   async getSignedInEmail(): Promise<string | null> {
@@ -953,7 +956,7 @@ export class GoogleDriveService {
   async downloadFileAsBlob(
     fileId: string,
     knownMetadata?: DriveFile
-  ): Promise<{ blob: Blob; mimeType: string; name: string }> {
+  ): Promise<DownloadedDriveFile> {
     const metadata = knownMetadata ?? (await this.getFileMetadata(fileId));
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}?alt=media`,
@@ -981,7 +984,7 @@ export class GoogleDriveService {
   async downloadDocumentAsBlob(
     fileId: string,
     googleDocAs: 'docx' | 'pdf' = 'docx'
-  ): Promise<{ blob: Blob; mimeType: string; name: string }> {
+  ): Promise<DownloadedDriveFile> {
     const metadata = await this.getFileMetadata(fileId);
     const sourceType = metadata.mimeType ?? '';
 

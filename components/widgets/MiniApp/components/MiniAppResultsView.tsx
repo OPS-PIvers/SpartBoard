@@ -45,6 +45,10 @@ import { SMALL_ICON } from '@/components/widgets/QuizWidget/components/results/r
 import { readStored } from '@/utils/safeStorage';
 import { answerText } from '@/components/widgets/MiniApp/components/answerText';
 import { percent } from '@/components/widgets/MiniApp/percent';
+import type {
+  ScoreDisplay,
+  StudentSort,
+} from '@/components/widgets/QuizWidget/components/results/studentViewPrefs';
 
 export interface MiniAppResultRow {
   id: string;
@@ -94,8 +98,6 @@ export interface MiniAppAttemptView {
 }
 
 type Screen = 'home' | 'questions' | 'students';
-type StudentSort = 'score' | 'lastName';
-type ScoreDisplay = 'percent' | 'points';
 
 const HIDE_NAMES_KEY = 'spartboard.quizResults.hideNames';
 const STUDENT_VIEW_KEY = 'spartboard.quizResults.studentView';

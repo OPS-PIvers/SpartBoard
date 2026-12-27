@@ -9,6 +9,7 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { GL_TOURS_COLLECTION } from './glTours';
 import { safeErr } from './safeLog';
 import { authorPassesFlag } from './tourAuthors';
+import type { PublicTourKind } from './tourPublicLinkModel';
 
 type Firestore = admin.firestore.Firestore;
 type Token = { email?: string; [k: string]: unknown };
@@ -81,8 +82,6 @@ export interface FreshserviceCatalog {
   defaultFolderId: string;
   saved: ArticleOptions | null;
 }
-
-export type TourKind = 'web' | 'live';
 
 export type FreshserviceRequest =
   | { action: 'status' }
@@ -221,7 +220,10 @@ export interface FreshserviceDeps {
   loadSite: () => Promise<FreshserviceSite | null>;
   saveSite: (site: FreshserviceSite, by: string) => Promise<void>;
   loadApiKey: () => Promise<string | null>;
-  publishedTitle: (setId: string, kind: TourKind) => Promise<string | null>;
+  publishedTitle: (
+    setId: string,
+    kind: PublicTourKind
+  ) => Promise<string | null>;
   article: (setId: string) => Promise<ArticleRecord | null>;
   saveArticle: (
     setId: string,
@@ -446,7 +448,7 @@ export async function sendArticle(
   by: string,
   deps: FreshserviceDeps,
   options?: ArticleOptions,
-  kind: TourKind = 'web'
+  kind: PublicTourKind = 'web'
 ): Promise<{ sent: true; articleId: number } | { sent: false }> {
   const config = await loadConfig(deps);
   if (!config) return { sent: false };

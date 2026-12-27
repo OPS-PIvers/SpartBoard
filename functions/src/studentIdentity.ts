@@ -68,6 +68,7 @@ import { staffNameForUser } from './staffName';
 import {
   ORG_CLASSLINK_COLLECTION,
   ORG_CLASSLINK_DOC_ID,
+  type ClassLinkCreds,
 } from './classlinkCredentials';
 import {
   fetchFormerStudents,
@@ -926,6 +927,14 @@ export const getStudentClassDirectoryV1 = onCall(
   }
 );
 
+interface AssignmentPseudonymRecord {
+  studentUid: string;
+  assignmentPseudonym: string;
+  givenName: string;
+  familyName: string;
+  targetRefKey: string;
+}
+
 export const getPseudonymsForAssignmentV1 = onCall(
   {
     memory: '256MiB',
@@ -1032,16 +1041,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
         ctx,
         hmacSecret
       );
-      const pseudonyms: Record<
-        string,
-        {
-          studentUid: string;
-          assignmentPseudonym: string;
-          givenName: string;
-          familyName: string;
-          targetRefKey: string;
-        }
-      > = {};
+      const pseudonyms: Record<string, AssignmentPseudonymRecord> = {};
       for (const target of resolved) {
         const name = namesByRefKey.get(target.key);
         pseudonyms[
@@ -1099,16 +1099,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
             )
           : [];
 
-        const pseudonyms: Record<
-          string,
-          {
-            studentUid: string;
-            assignmentPseudonym: string;
-            givenName: string;
-            familyName: string;
-            targetRefKey: string;
-          }
-        > = {};
+        const pseudonyms: Record<string, AssignmentPseudonymRecord> = {};
         for (const rawEmail of memberEmails) {
           const emailLower = rawEmail.toLowerCase();
           const studentUid = computeTestStudentUid(emailLower, hmacSecret);
@@ -1222,16 +1213,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
         }
       }
 
-      const pseudonyms: Record<
-        string,
-        {
-          studentUid: string;
-          assignmentPseudonym: string;
-          givenName: string;
-          familyName: string;
-          targetRefKey: string;
-        }
-      > = {};
+      const pseudonyms: Record<string, AssignmentPseudonymRecord> = {};
       for (const s of students) {
         if (!s.sourcedId) continue;
         const studentUid = computeStudentUid(
@@ -1298,12 +1280,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
 
 const PIN_INDEX_SUBCOLLECTION = 'pin_index';
 export const PIN_INDEX_MAX_ENTRIES = 200;
-
-type ClassLinkCreds = {
-  classlinkClientId: string;
-  classlinkClientSecret: string;
-  tenantUrl: string;
-};
 
 function assertClassLinkCreds(creds: ClassLinkCreds): void {
   if (

@@ -22,7 +22,10 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import { LaunchedBySubTag } from '@/components/common/sessionViews/LaunchedBySubTag';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
-import { filterResultsByClass } from '@/utils/flashcardResults';
+import {
+  filterResultsByClass,
+  type FlashcardTestScore,
+} from '@/utils/flashcardResults';
 import { speakLanguageOf } from '@/config/pronunciationGroups';
 import { EXTEND_MS, usePeriodAccess } from '@/hooks/usePeriodAccess';
 import { useServerNow } from '@/hooks/useServerNow';
@@ -49,6 +52,7 @@ import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { RunMakeUp } from '@/components/common/library/assigned/RunMakeUp';
 import type { AssignmentLifecycle } from '@/hooks/useAssignmentClassActions';
 import { FLASHCARD_CLASS_COLLECTIONS } from '../utils/flashcardClassLifecycle';
+import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
 
 interface FlashcardResultsViewProps {
   assignment: FlashcardAssignment;
@@ -57,7 +61,7 @@ interface FlashcardResultsViewProps {
   onEnd?: () => Promise<void>;
   monitorPrefs?: MonitorRosterPrefs;
   onUpdateMonitorPrefs?: (updates: Partial<MonitorRosterPrefs>) => void;
-  screen?: 'monitor' | 'results';
+  screen?: AssignmentRowView;
   onEditSettings?: () => void;
   initialClass?: string | null;
   makeUpLifecycle?: AssignmentLifecycle;
@@ -97,7 +101,7 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     syncPlcShare && !loading && !error && !session?.plcId
   );
   const [classFilters, setClassFilters] = useState<
-    Record<'monitor' | 'results', string | null>
+    Record<AssignmentRowView, string | null>
   >({
     monitor: screen === 'monitor' ? initialClass : null,
     results: initialClass,
@@ -266,8 +270,7 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   );
 
   const testsByStudent = useMemo(() => {
-    const map: Record<string, { at: number; count: number; score: number }[]> =
-      {};
+    const map: Record<string, FlashcardTestScore[]> = {};
     for (const result of visibleResults)
       map[result.studentUid] = result.tests ?? [];
     return map;

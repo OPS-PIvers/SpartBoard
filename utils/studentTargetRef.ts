@@ -6,6 +6,7 @@ import type {
   Student,
   StudentOverride,
   StudentTargetRef,
+  AssignmentWindowFields,
 } from '@/types';
 import {
   isEmptyStudentOverride,
@@ -202,11 +203,7 @@ export interface SetAssignmentTargetsPayload {
   excludedTargets?: StudentTargetRef[];
   unskipped?: StudentTargetRef[];
   studentTargetClassIds?: string[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
+  window: AssignmentWindowFields;
 }
 
 const WINDOW_FIELDS = ['openAt', 'closeAt', 'dueAt'] as const;

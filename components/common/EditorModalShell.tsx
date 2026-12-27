@@ -16,9 +16,10 @@ import { DashboardContext } from '@/context/DashboardContextValue';
 import { useAutosave, type AutosaveStatus } from '@/hooks/useAutosave';
 import { usePageHistoryEntry } from '@/hooks/usePageHistoryEntry';
 import { EditorAutosaveContext } from './editorAutosaveContext';
-import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { tourTypeAttr } from '@/config/tourAnchors';
 import { IconButton } from './IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import type { EditorWorkspaceProps } from '@/components/common/EditorWorkspace';
 
 export interface EditorAutosaveConfig {
   draftToken: unknown;
@@ -86,37 +87,39 @@ export const AutosaveIndicator: React.FC<{
   return null;
 };
 
-interface EditorModalShellProps {
-  isOpen: boolean;
-  title: string;
-  subtitle?: React.ReactNode;
-  onTitleChange?: (next: string) => void;
-  titlePlaceholder?: string;
-  headerExtras?: React.ReactNode;
-  isDirty: boolean;
-  isSaving?: boolean;
-  saveLabel?: string;
-  saveDisabled?: boolean;
-  footerExtras?: React.ReactNode;
+interface EditorModalShellProps extends Pick<
+  EditorWorkspaceProps,
+  | 'isOpen'
+  | 'title'
+  | 'subtitle'
+  | 'onTitleChange'
+  | 'titlePlaceholder'
+  | 'headerExtras'
+  | 'isDirty'
+  | 'isSaving'
+  | 'saveLabel'
+  | 'saveDisabled'
+  | 'footerExtras'
+  | 'onSave'
+  | 'autosave'
+  | 'incompleteNotice'
+  | 'onClose'
+  | 'confirmDiscardMessage'
+  | 'confirmDiscardTitle'
+  | 'maxWidth'
+  | 'className'
+  | 'saveErrorMessage'
+  | 'tourScope'
+  | 'saveAnchor'
+  | 'headerAccent'
+  | 'asPage'
+> {
   hideSaveButton?: boolean;
   footerEnd?: React.ReactNode;
   hideHeaderClose?: boolean;
-  onSave: () => void | Promise<void>;
-  autosave?: EditorAutosaveConfig;
-  incompleteNotice?: string | null;
-  onClose: () => void;
-  confirmDiscardMessage?: string;
-  confirmDiscardTitle?: string;
-  maxWidth?: string;
-  className?: string;
   bodyClassName?: string;
-  saveErrorMessage?: string | false;
   allowFullscreen?: boolean;
   allowPopOut?: boolean;
-  tourScope?: string;
-  saveAnchor?: TourAnchorAttrs;
-  headerAccent?: string;
-  asPage?: { backLabel: string };
   children: React.ReactNode;
 }
 

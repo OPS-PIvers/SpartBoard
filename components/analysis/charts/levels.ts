@@ -33,6 +33,16 @@ export interface StandardsTarget {
   label: string;
 }
 
+export interface StandardsChartProps {
+  scale: ProficiencyScale;
+  targets: StandardsTarget[];
+  students: StandardsStudent[];
+  value: (uid: string, targetId: string) => number | null;
+  onSelectTarget?: (id: string) => void;
+  onSelectStudent?: (uid: string) => void;
+  empty?: string;
+}
+
 export interface LeveledScore {
   uid: string;
   name: string;

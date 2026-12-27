@@ -145,38 +145,30 @@ const aiError = (error: unknown, unreachable: string): Error => {
   });
 };
 
+interface AiGenerationPayload {
+  type: AIGenerationType;
+  prompt?: string;
+  image?: string;
+  typeCounts?: QuizTypeCounts;
+  count?: number;
+  source?: AISource;
+  html?: string;
+  /** `mini-app` only: build a graded app, with the editor's questions on an edit. */
+  results?: true | MiniAppResultsContext;
+  layoutMode?: 'templates';
+  allowedWidgets?: string[];
+}
+
 async function callAI(
-  payload: {
-    type: AIGenerationType;
-    prompt?: string;
-    image?: string;
-    typeCounts?: QuizTypeCounts;
-    count?: number;
-    source?: AISource;
-    html?: string;
-    /** `mini-app` only: build a graded app, with the editor's questions on an edit. */
-    results?: true | MiniAppResultsContext;
-    layoutMode?: 'templates';
-    allowedWidgets?: string[];
-  },
+  payload: AiGenerationPayload,
   unreachableMessage: string
 ): Promise<AIResponseData> {
   try {
-    const generateWithAI = httpsCallable<
-      {
-        type: AIGenerationType;
-        prompt?: string;
-        image?: string;
-        typeCounts?: QuizTypeCounts;
-        count?: number;
-        source?: AISource;
-        html?: string;
-        results?: true | MiniAppResultsContext;
-        layoutMode?: 'templates';
-        allowedWidgets?: string[];
-      },
-      AIResponseData
-    >(functions, 'generateWithAI', { timeout: 310_000 });
+    const generateWithAI = httpsCallable<AiGenerationPayload, AIResponseData>(
+      functions,
+      'generateWithAI',
+      { timeout: 310_000 }
+    );
 
     const result = await generateWithAI(payload);
     reportAiModelConfigFallback(result.data?._modelConfigUsedFallback);

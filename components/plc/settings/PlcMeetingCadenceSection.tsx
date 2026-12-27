@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Plc, PlcMeetingCadence, PlcMeetingFrequency } from '@/types';
+import type { Plc, PlcMeetingCadence } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { usePlcs } from '@/hooks/usePlcs';
@@ -11,12 +11,11 @@ import { describeMeetingCadence, weekdayName } from '@/utils/plcMeetingCadence';
 import { tourAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
 
-interface Draft {
-  frequency: PlcMeetingFrequency;
-  weekday: number;
+interface Draft extends Pick<
+  PlcMeetingCadence,
+  'frequency' | 'weekday' | 'time' | 'anchorDate'
+> {
   nth: number;
-  time: string;
-  anchorDate: string;
   defaultAgenda: string;
 }
 

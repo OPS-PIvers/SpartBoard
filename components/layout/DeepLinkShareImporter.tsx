@@ -35,17 +35,10 @@ import {
   readFolderLink,
   SHARED_FOLDERS_COLLECTION,
 } from '@/components/common/library/folderLink';
-import type { PlcLinkage } from '@/types';
 import type { BankContent } from '@/utils/questionBanks';
+import type { AssignmentSharePreview } from '@/hooks/quizAssignments/types';
 
 type AssignmentShareKind = 'assignment' | 'videoActivity';
-
-interface AssignmentSharePreview {
-  title: string;
-  originalAuthor: string;
-  syncGroupId?: string;
-  plc?: PlcLinkage;
-}
 
 const errorText = (err: unknown): string =>
   err instanceof Error ? err.message : typeof err === 'string' ? err : '';

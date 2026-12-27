@@ -74,6 +74,7 @@ import type {
   QuizSessionOptions,
   ResultsProtection,
   SharedQuizAssignment,
+  AssignmentWindowFields,
 } from '@/types';
 import { buildRevealedExplanations } from '@/utils/quizExplanations';
 import { sessionTotalQuestions } from '@/utils/quizBankDraw';
@@ -1300,11 +1301,7 @@ export const useQuizAssignments = (
             true
           )
         );
-      const pointerWindow: {
-        openAt?: number | null;
-        closeAt?: number | null;
-        dueAt?: number | null;
-      } = {};
+      const pointerWindow: AssignmentWindowFields = {};
       if ('openAt' in patch) pointerWindow.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) pointerWindow.closeAt = patch.closeAt ?? null;
       if ('dueAt' in patch) pointerWindow.dueAt = patch.dueAt ?? null;

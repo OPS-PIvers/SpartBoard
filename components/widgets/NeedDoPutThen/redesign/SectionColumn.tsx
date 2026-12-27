@@ -269,7 +269,7 @@ const AddRow: React.FC<{
   </button>
 );
 
-interface TileListProps {
+export interface TileListProps {
   widgetId: string;
   widgetType: string;
   sectionId: NeedDoPutThenSectionId;

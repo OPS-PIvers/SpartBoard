@@ -1,12 +1,9 @@
 import React, { useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
-import type { TurnInMap } from '@/hooks/useStudentTurnIns';
 import {
   completedItems,
   recentResults,
   upNextRows,
-  type DoneItem,
-  type LandingPartition,
 } from '@/utils/studentLanding';
 import {
   DoneRow,
@@ -19,16 +16,19 @@ import {
 import type { LandingClass } from './types';
 import { LandingResultsContext } from './resultsContext';
 import { tourAttr } from '@/config/tourAnchors';
+import type { StudentLandingLayoutProps } from '@/components/student/landing/StudentLandingLayout';
 
-interface LandingOverviewProps {
-  partition: LandingPartition;
+interface LandingOverviewProps extends Pick<
+  StudentLandingLayoutProps,
+  | 'partition'
+  | 'firstName'
+  | 'nowMs'
+  | 'pseudonymUid'
+  | 'checks'
+  | 'onLockedClick'
+  | 'onOpenGradeOnly'
+> {
   classOf: (a: AssignmentSummary) => LandingClass | undefined;
-  firstName: string | null;
-  nowMs: number;
-  pseudonymUid: string | null;
-  checks: TurnInMap;
-  onLockedClick: (a: AssignmentSummary) => void;
-  onOpenGradeOnly: (item: DoneItem) => void;
 }
 
 const greetingFor = (hour: number): string =>

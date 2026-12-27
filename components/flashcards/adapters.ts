@@ -7,6 +7,7 @@ import type {
   FlashcardStudyState,
   FlashcardTestType,
   TabExit,
+  SpeakSoundCounts,
 } from '@/types';
 import {
   createFlashcardStudyState,
@@ -134,7 +135,7 @@ export const sanitizeFlashcardStudyState = (
     candidate.speak,
     isSpeakProgress
   );
-  const speakSounds = filterMap<{ n: number; m: number; f: number }>(
+  const speakSounds = filterMap<SpeakSoundCounts>(
     candidate.speakSounds,
     isSoundTally
   );

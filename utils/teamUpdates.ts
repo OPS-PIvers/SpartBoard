@@ -147,7 +147,7 @@ export function splitComposeText(text: string): {
 }
 
 export interface AckRoster {
-  acknowledged: { uid: string; name: string; ackedAt: number }[];
+  acknowledged: PlcUpdateAck[];
   notYet: { uid: string; name: string }[];
   total: number;
 }

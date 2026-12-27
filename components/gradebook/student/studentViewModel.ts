@@ -5,8 +5,6 @@ import {
   proficiencyLevel,
   type FinalScore,
   type GradebookCategory,
-  type GradebookColumnConfig,
-  type GradebookKind,
   type GradebookMark,
   type GradeIndexRow,
   type OverallCell,
@@ -14,18 +12,21 @@ import {
   type ProficiencyMethod,
   type ProficiencyScale,
 } from '@/utils/gradebook/gradebookCore';
+import type { TargetEvidenceView } from '@/utils/gradebook/studentGrades';
+import type { GradebookColumn } from '@/utils/gradebook/gradebookModel';
 
-export interface SvColumn {
-  sessionId: string;
-  kind: GradebookKind;
-  title: string;
-  dueAt: number | null;
-  sortAt: number;
-  max: number | null;
-  config: GradebookColumnConfig | null;
-  categoryId: string;
-  completionOnly: boolean;
-}
+export type SvColumn = Pick<
+  GradebookColumn,
+  | 'sessionId'
+  | 'kind'
+  | 'title'
+  | 'dueAt'
+  | 'sortAt'
+  | 'max'
+  | 'config'
+  | 'categoryId'
+  | 'completionOnly'
+>;
 
 export interface SvCell {
   row: GradeIndexRow | null;
@@ -182,19 +183,12 @@ export function whatIfOverall(
   return computeOverall(cells, categoriesEnabled, categories).pct;
 }
 
-export interface TargetEvidenceItem {
-  sessionId: string;
-  title: string;
-  pct: number;
-  at: number;
-}
-
 export interface TargetRow {
   targetId: string;
   label: string;
   pct: number | null;
   level: ProficiencyLevel | null;
-  evidence: TargetEvidenceItem[];
+  evidence: TargetEvidenceView[];
 }
 
 export function standardsRows(
@@ -205,7 +199,7 @@ export function standardsRows(
   scale: ProficiencyScale,
   labelFor: (targetId: string) => string
 ): TargetRow[] {
-  const byTarget = new Map<string, TargetEvidenceItem[]>();
+  const byTarget = new Map<string, TargetEvidenceView[]>();
   for (const c of [...columns].sort(byDate)) {
     const cell = getCell(c.sessionId, studentUid);
     for (const e of evidenceForCell(cell.row, cell.final, c.config)) {

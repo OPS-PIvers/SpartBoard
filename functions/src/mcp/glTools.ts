@@ -41,7 +41,7 @@ import {
 
 const KNOWN_ANCHORS = new Set(TOUR_ANCHOR_LIST.map((a) => a.id));
 
-type Source = 'mine' | 'building';
+export type Source = 'mine' | 'building';
 export type Step = Record<string, unknown> & {
   id: string;
   imageIndex: number;
@@ -908,7 +908,7 @@ export function glSlideStoragePath(
   url: URL,
   bucketName: string,
   uid: string,
-  source: 'mine' | 'building'
+  source: Source
 ): string {
   const match = /^\/v0\/b\/([^/]+)\/o\/([^/?#]+)$/.exec(url.pathname);
   const path = match ? decodeURIComponent(match[2]) : '';
@@ -925,7 +925,7 @@ export function glSlideStoragePath(
 export async function slideBytes(
   ctx: ToolContext,
   url: string,
-  source: 'mine' | 'building'
+  source: Source
 ): Promise<{ data: Buffer; mimeType: string }> {
   const data = /^data:(image\/(?:png|jpeg));base64,(.+)$/.exec(url);
   if (data) return { data: Buffer.from(data[2], 'base64'), mimeType: data[1] };

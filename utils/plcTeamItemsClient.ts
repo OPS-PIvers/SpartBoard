@@ -2,23 +2,15 @@ import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { ViewAsRawWrite } from '@/utils/viewAsAudit';
 import { guardPlcCallable } from '@/utils/plcViewAsCallable';
-
-export interface PlcUpdateDraftPayload {
-  title: string;
-  body: string;
-  linkUrl?: string;
-  attachment?: { name: string; url: string };
-  requiresAck: boolean;
-  inDigest: boolean;
-}
+import type { PlcUpdateDraft } from '@/hooks/usePlcUpdates';
 
 export type PlcTeamItemRequest =
-  | { action: 'postUpdate'; plcId: string; draft: PlcUpdateDraftPayload }
+  | { action: 'postUpdate'; plcId: string; draft: PlcUpdateDraft }
   | {
       action: 'editUpdate';
       plcId: string;
       updateId: string;
-      draft: PlcUpdateDraftPayload;
+      draft: PlcUpdateDraft;
     }
   | { action: 'pinUpdate'; plcId: string; updateId: string; pinned: boolean }
   | { action: 'deleteUpdate'; plcId: string; updateId: string }

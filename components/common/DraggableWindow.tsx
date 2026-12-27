@@ -211,7 +211,7 @@ const ResizeHandleArc = ({
   </svg>
 );
 
-interface KeyboardActionDetail {
+export interface KeyboardActionDetail {
   widgetId: string;
   key: string;
   shiftKey: boolean;

@@ -1,7 +1,8 @@
 import React from 'react';
 import { ClipboardList, Library } from 'lucide-react';
+import type { DistrictLibraryKind } from '@/types/districtLibrary';
 
-export const LibraryKindIcon: React.FC<{ kind: 'quiz' | 'bank' }> = ({
+export const LibraryKindIcon: React.FC<{ kind: DistrictLibraryKind }> = ({
   kind,
 }) => {
   const Icon = kind === 'quiz' ? ClipboardList : Library;

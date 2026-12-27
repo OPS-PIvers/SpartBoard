@@ -48,7 +48,11 @@ import {
 } from 'lucide-react';
 import { TextEditorOverlay } from './TextEditorOverlay';
 import { applyTextWrapOnResize } from './renderers/text';
-import { useImageInsertion, INSERT_MAX_BYTES } from './useImageInsertion';
+import {
+  useImageInsertion,
+  INSERT_MAX_BYTES,
+  type ImageInsertionResult,
+} from './useImageInsertion';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { translateObject, useSelection } from './useSelection';
 import type { ShapeStyle } from './useDrawingCanvas';
@@ -446,19 +450,7 @@ export const DrawingWidget: React.FC<{
     setEditingText(null);
   };
 
-  const handleImageReady = ({
-    src,
-    x,
-    y,
-    w,
-    h,
-  }: {
-    src: string;
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-  }) => {
+  const handleImageReady = ({ src, x, y, w, h }: ImageInsertionResult) => {
     const obj: ImageObject = {
       id: crypto.randomUUID(),
       kind: 'image',

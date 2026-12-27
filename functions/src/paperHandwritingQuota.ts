@@ -10,8 +10,9 @@ import {
   PAPER_HANDWRITTEN_DEFAULT_DAILY_LIMIT,
   PAPER_HANDWRITTEN_FEATURE,
 } from './paperWrittenTypes';
+import type { AiTier } from './aiModels';
 
-export type PaperModelTier = 'standard' | 'advanced';
+export type PaperModelTier = AiTier;
 
 export interface PaperHandwritingQuota {
   geminiDisabled: boolean;

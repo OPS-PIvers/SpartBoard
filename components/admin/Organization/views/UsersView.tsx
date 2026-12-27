@@ -51,12 +51,13 @@ import {
 } from '@/config/buildings';
 import { SearchField } from '@/components/common/SearchField';
 import { Select } from '@/components/common/Select';
+import type { ActorRole } from '@/types/organization';
 
 interface Props {
   users: UserRecord[];
   roles: RoleRecord[];
   buildings: BuildingRecord[];
-  actorRole: 'super_admin' | 'domain_admin' | 'building_admin';
+  actorRole: ActorRole;
   actorBuildingIds: string[];
   activityPartial: boolean;
   onUpdate: (id: string, patch: Partial<UserRecord>) => void;

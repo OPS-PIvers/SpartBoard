@@ -85,12 +85,7 @@ Rules:
 - Audience: teachers, unless the tour is plainly for substitutes (the substitute portal) or for students and that audience is offered.
 - Widgets: every widget the tour stages, adds or teaches. Use only ids from the list. An empty list is fine for a tour that uses no widget.`;
 
-interface TourFacts {
-  title: string;
-  description: string;
-  categoryId: string;
-  audience: Audience;
-  widgetTypes: string[];
+interface TourFacts extends HelpDetails {
   tourWidgets: string[];
   steps: { label: string; text: string; anchor: string }[];
 }

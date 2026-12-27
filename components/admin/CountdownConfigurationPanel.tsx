@@ -7,6 +7,7 @@ import { CountdownGlobalConfig } from '@/types';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import type { CountdownDateKey } from '@/components/widgets/Countdown/settingsFields';
 
 interface CountdownConfigurationPanelProps {
   config: CountdownGlobalConfig;
@@ -33,10 +34,7 @@ export const CountdownConfigurationPanel: React.FC<
     return storedValue.split('T')[0];
   };
 
-  const handleDateChange = (
-    field: 'startDate' | 'eventDate',
-    value: string
-  ) => {
+  const handleDateChange = (field: CountdownDateKey, value: string) => {
     if (!value) {
       handleUpdateBuilding(
         field === 'startDate'

@@ -23,11 +23,17 @@ export interface OlfConvertResult {
   warnings: string[];
 }
 
+export interface OlfManifestPage {
+  file: string;
+  width: number;
+  height: number;
+}
+
 interface OlfBundleManifest {
   version: number;
   title: string;
   pageCount: number;
-  pages: { file: string; width: number; height: number }[];
+  pages: OlfManifestPage[];
   sections: never[];
   hiddenPages?: number[];
   objectLinks?: NotebookObjectLink[];
@@ -1268,7 +1274,7 @@ export const convertOlfToBundle = async (
   }
 
   const out = new JSZip();
-  const manifestPages: { file: string; width: number; height: number }[] = [];
+  const manifestPages: OlfManifestPage[] = [];
   const pageOrigins: { x: number; y: number }[] = [];
   const hiddenPages: number[] = [];
   const elementBoxes = new Map<string, { page: number } & Json>();

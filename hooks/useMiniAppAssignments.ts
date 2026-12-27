@@ -26,14 +26,21 @@ import type {
   MiniAppAssignment,
   MiniAppItem,
   MiniAppSession,
-  StudentOverride,
+  AssignmentWindowFields,
+  AssignmentTargetingFields,
 } from '@/types';
 import { useSandboxedMiniAppAssignments } from './useTourSandboxed';
 
 const ASSIGNMENTS_COLLECTION = 'miniapp_assignments';
 const SESSIONS_COLLECTION = 'mini_app_sessions';
 
-export interface CreateMiniAppAssignmentInput {
+export interface CreateMiniAppAssignmentInput
+  extends
+    AssignmentWindowFields,
+    Pick<
+      AssignmentTargetingFields,
+      'targetMode' | 'targetGroupIds' | 'overridesBySourcedId'
+    > {
   id?: string;
   sessionId: string;
   app: Pick<MiniAppItem, 'id' | 'title'>;
@@ -41,13 +48,7 @@ export interface CreateMiniAppAssignmentInput {
   rosterIds?: string[];
   mode?: AssignmentMode;
   audience?: AssignmentAudience;
-  targetMode?: 'class' | 'students';
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  dueAt?: number | null;
   resultsVersion?: 2;
-  openAt?: number | null;
-  closeAt?: number | null;
   periodGate?: Pick<MiniAppAssignment, 'accessMode' | 'periodAccess'>;
 }
 

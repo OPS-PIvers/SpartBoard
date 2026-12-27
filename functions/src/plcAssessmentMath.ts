@@ -149,6 +149,12 @@ export interface CompletedResponse {
   modificationLevel?: unknown;
 }
 
+export interface ServedOverride {
+  language?: string;
+  modifiedQuestions?: boolean;
+  modificationLevel?: 2;
+}
+
 export interface SessionInput {
   id: string;
   teacherUid: string;
@@ -160,10 +166,7 @@ export interface SessionInput {
   scorePublishedAt: number | null;
   localizedFibAnswers?: Record<string, Record<string, string[]>>;
   lenientFibLocales?: string[];
-  overridesByStudentUid?: Record<
-    string,
-    { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
-  >;
+  overridesByStudentUid?: Record<string, ServedOverride>;
   servedLanguageByStudentUid?: Record<string, string>;
   sections?: ChooseSection[];
   paperWrittenQuestionIds?: string[];

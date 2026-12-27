@@ -65,7 +65,11 @@ import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDelete
 import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
 import { flashcardSetIncompleteReason } from './useFlashcardEditorState';
 import { flashcardLifecycle } from './utils/flashcardClassLifecycle';
-import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import {
+  useSetAssignmentTargets,
+  type SetAssignmentTargetsCallInput,
+  type SetAssignmentTargetsCallResult,
+} from '@/hooks/useSetAssignmentTargets';
 import {
   createFlashcardImportAdapter,
   type FlashcardImportData,
@@ -74,11 +78,7 @@ import { flashcardAssignmentUrl } from '@/utils/staffAudience';
 import { DriveSession } from '@/utils/driveRequest';
 import { FlashcardShareModal } from '@/components/flashcards';
 import type { FlashcardLibrary } from './FlashcardLibrary';
-import {
-  submitFlashcardAssignment,
-  type SetAssignmentTargetsCallableInput,
-  type SetAssignmentTargetsCallableResult,
-} from './utils/flashcardAssignSubmit';
+import { submitFlashcardAssignment } from './utils/flashcardAssignSubmit';
 
 const SHEETS_API_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
 
@@ -559,14 +559,14 @@ export const useFlashcardLibraryController = ({
     if (!target) return;
     try {
       await updateAssignmentSettings(target.id, patch);
-      const window: SetAssignmentTargetsCallableInput['window'] = {};
+      const window: SetAssignmentTargetsCallInput['window'] = {};
       if ('openAt' in patch) window.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) window.closeAt = patch.closeAt ?? null;
       if ('dueAt' in patch) window.dueAt = patch.dueAt ?? null;
       if (Object.keys(window).length > 0 && hasStudentPointers(target)) {
         await httpsCallable<
-          SetAssignmentTargetsCallableInput,
-          SetAssignmentTargetsCallableResult
+          SetAssignmentTargetsCallInput,
+          SetAssignmentTargetsCallResult
         >(
           functions,
           'setAssignmentTargetsV1'

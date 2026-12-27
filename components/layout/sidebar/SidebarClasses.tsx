@@ -54,6 +54,7 @@ import { CourseActionsMenu } from '@/components/classes/course/CourseActionsMenu
 import { useCourses } from '@/hooks/useCourses';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import type { GoogleClassroomCourse } from '@/utils/classroomCourses';
 
 const CLASSROOM_COURSES_READONLY_SCOPE =
   'https://www.googleapis.com/auth/classroom.courses.readonly';
@@ -63,12 +64,6 @@ const COURSES_PAGE_SIZE = 100;
 const MAX_COURSE_PAGES = 25;
 
 const COURSES_API_TIMEOUT_MS = 10000;
-
-interface GoogleClassroomCourse {
-  id: string;
-  name: string;
-  section?: string;
-}
 
 interface LinkClassroomCourseParams {
   accessToken: string;

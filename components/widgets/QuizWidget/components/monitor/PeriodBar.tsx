@@ -12,6 +12,7 @@ import {
 import { Spinner } from '@/components/common/Spinner';
 import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
 import { formatClockTime } from '@/utils/formatDates';
+import type { PeriodAccessStripProps } from '@/components/widgets/QuizWidget/components/monitor/PeriodAccessStrip';
 
 const STATE_LABEL: Record<EffectivePeriodState, string> = {
   open: 'Live',
@@ -34,15 +35,9 @@ const iconStyle = {
   height: 'min(14px, 4.5cqmin)',
 };
 
-export interface PeriodBarProps {
-  periodAccess: Record<string, PeriodAccess>;
+export interface PeriodBarProps extends PeriodAccessStripProps {
   selected: string;
   onSelect: (key: string) => void;
-  onStart: (key: string) => Promise<void>;
-  onPause: (key: string) => Promise<void>;
-  onExtend: (key: string, by: number | null) => Promise<void>;
-  extendMs: number;
-  dueAt?: number | null;
   anchors?: {
     select?: TourAnchorAttrs;
     start?: TourAnchorAttrs;

@@ -5,24 +5,17 @@ import type {
   QuizAssignment,
   QuizData,
   QuizMetadata,
-  QuizWidgetKind,
 } from '@/types';
 import {
   EMPTY_ASSIGN_CLASSES_VALUE,
   type AssignClassesValue,
 } from '@/components/common/library/assignStepper/assignClassesValue';
-import type { AuthContextType } from '@/context/AuthContextValue';
-import type { DashboardContextValue } from '@/context/DashboardContextValue';
-import type { UseBankSourcesResult } from '@/hooks/useBankSources';
 import type {
   PaperAssignOptions,
   PaperAssignPicks,
   PaperPrintSetup,
 } from '@/components/widgets/QuizWidget/components/PaperPrintModal';
-import {
-  SyncedQuizVersionConflictError,
-  type UseQuizResult,
-} from '@/hooks/useQuiz';
+import { SyncedQuizVersionConflictError } from '@/hooks/useQuiz';
 import type { UseQuizAssignmentsResult } from '@/hooks/useQuizAssignments';
 import type { useQuizPaperPrint } from '@/hooks/useQuizPaperPrint';
 import type { useSyncedQuizGroupsByIds } from '@/hooks/useSyncedQuizGroups';
@@ -40,24 +33,27 @@ import {
   type ResolvedQuizAssignment,
 } from '@/utils/questionBanks';
 import { getQuizBehavior } from '@/utils/quizBehavior';
+import type { UseQuizAssignArgs } from '@/hooks/useQuizAssign';
 
 type PaperPrint = ReturnType<typeof useQuizPaperPrint>;
 
-interface UseQuizPaperAssignArgs {
-  user: AuthContextType['user'];
+interface UseQuizPaperAssignArgs extends Pick<
+  UseQuizAssignArgs,
+  | 'user'
+  | 'plcs'
+  | 'kindTag'
+  | 'addToast'
+  | 'loadQuiz'
+  | 'loadBankContentsForQuiz'
+  | 'freezeForAssign'
+  | 'saveQuiz'
+  | 'saveDriveSnapshot'
+  | 'createAssignment'
+> {
   paperUid: string | undefined;
-  plcs: Plc[];
   syncedGroups: ReturnType<typeof useSyncedQuizGroupsByIds>['groups'];
   assignments: QuizAssignment[];
-  kindTag: { widgetKind: QuizWidgetKind };
-  addToast: DashboardContextValue['addToast'];
-  loadQuiz: (meta: QuizMetadata) => Promise<QuizData | null>;
-  loadBankContentsForQuiz: UseBankSourcesResult['loadBankContentsForQuiz'];
   isDistrictCopy: (quiz: QuizMetadata) => boolean;
-  freezeForAssign: (data: QuizData) => Promise<string | undefined>;
-  saveQuiz: UseQuizResult['saveQuiz'];
-  saveDriveSnapshot: UseQuizResult['saveDriveSnapshot'];
-  createAssignment: UseQuizAssignmentsResult['createAssignment'];
   deactivateAssignment: UseQuizAssignmentsResult['deactivateAssignment'];
   paperAssignmentMeta: PaperPrint['paperAssignmentMeta'];
   loadPaperQuizUsed: PaperPrint['loadPaperQuizUsed'];

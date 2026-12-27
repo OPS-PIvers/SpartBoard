@@ -1,5 +1,8 @@
 import React, { useContext, useMemo, useState } from 'react';
-import { DashboardContext } from '@/context/DashboardContextValue';
+import {
+  DashboardContext,
+  type UpdateWidgetOptions,
+} from '@/context/DashboardContextValue';
 import { DashboardActionsContext } from '@/context/dashboardCanvasStore';
 import { useDashboard } from '@/context/useDashboard';
 import type { WidgetData } from '@/types';
@@ -31,12 +34,7 @@ export const LocalWidgetConfigScope: React.FC<LocalWidgetConfigScopeProps> = ({
       (
         id: string,
         updates: Partial<WidgetData>,
-        opts?: {
-          immediate?: boolean;
-          skipHistory?: boolean;
-          joinHistory?: boolean;
-          pickItem?: boolean;
-        }
+        opts?: UpdateWidgetOptions
       ) => {
         if (id !== widgetId) {
           realUpdate(id, updates, opts);

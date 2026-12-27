@@ -19,7 +19,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
 import { newTileId } from '@/components/widgets/NeedDoPutThen/redesign/columnHelpers';
 
-type TileKey = 'needItems' | 'putItems' | 'thenItems';
+export type TileKey = 'needItems' | 'putItems' | 'thenItems';
 
 const configFor = (ctx: CustomRenderCtx): NeedDoPutThenConfig => ctx.config;
 

@@ -6,16 +6,7 @@ import {
 } from '@/components/widgets/Classes/rosterUtils';
 import { normalizeRestrictions } from '@/utils/rosterRestrictions';
 
-export interface DraftRow {
-  id: string;
-  firstName: string;
-  lastName: string;
-  pin: string;
-  formerPins?: string[];
-  formerPinsAt?: number;
-  classLinkSourcedId?: string;
-  email?: string;
-  restrictedStudentIds?: string[];
+export interface DraftRow extends Student {
   nameBeforeMerge?: { firstName: string; lastName: string };
 }
 

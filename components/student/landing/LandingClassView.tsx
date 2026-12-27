@@ -1,14 +1,6 @@
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React from 'react';
-import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
-import type { StudentGradesState } from '@/hooks/useStudentGrades';
-import type { TurnInMap } from '@/hooks/useStudentTurnIns';
-import type { SeenMarks } from '@/utils/gradebook/studentGrades';
-import {
-  completedItems,
-  type DoneItem,
-  type LandingPartition,
-} from '@/utils/studentLanding';
+import { completedItems, type DoneItem } from '@/utils/studentLanding';
 import { LandingGradebook } from './LandingGradebook';
 import {
   DoneRow,
@@ -18,25 +10,28 @@ import {
   ResourceRow,
   WorkRow,
 } from './LandingRows';
-import type { LandingClass, LandingTab } from './types';
+import type { LandingClass } from './types';
 import { landingTabs, panelId, tabId } from './tabs';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import type { StudentLandingLayoutProps } from '@/components/student/landing/StudentLandingLayout';
 
-interface LandingClassViewProps {
+interface LandingClassViewProps extends Pick<
+  StudentLandingLayoutProps,
+  | 'partition'
+  | 'checks'
+  | 'tab'
+  | 'onTabChange'
+  | 'gradesEnabled'
+  | 'grades'
+  | 'initialSeen'
+  | 'nowMs'
+  | 'pseudonymUid'
+  | 'onLockedClick'
+  | 'onOpenGradeOnly'
+  | 'classTop'
+> {
   cls: LandingClass;
-  partition: LandingPartition;
-  checks: TurnInMap;
-  tab: LandingTab;
-  onTabChange: (tab: LandingTab) => void;
-  gradesEnabled: boolean;
-  grades?: StudentGradesState;
-  initialSeen?: SeenMarks;
   doneCount: number;
-  nowMs: number;
-  pseudonymUid: string | null;
-  onLockedClick: (a: AssignmentSummary) => void;
-  onOpenGradeOnly: (item: DoneItem) => void;
-  classTop?: React.ReactNode;
 }
 
 export const LandingClassView: React.FC<LandingClassViewProps> = ({

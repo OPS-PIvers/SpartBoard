@@ -3,21 +3,16 @@ import type {
   TourLayoutKeyframe,
   TourWidgetLayout,
   WidgetData,
-  WidgetType,
 } from '@/types';
 import { pixelToProp } from '@/utils/proportionalLayout';
 import { pickAppearanceKeys } from '@/utils/widgetConfigPersistence';
 
-export interface RecordedBoardWidget {
+export interface RecordedBoardWidget extends Pick<
+  TourWidgetLayout,
+  'type' | 'xProp' | 'yProp' | 'wProp' | 'hProp' | 'aspectRatio' | 'appearance'
+> {
   id: string;
-  type: WidgetType;
   z: number;
-  xProp: number;
-  yProp: number;
-  wProp: number;
-  hProp: number;
-  aspectRatio?: number;
-  appearance?: Record<string, unknown>;
 }
 
 const round = (n: number) => Math.round(n * 10000) / 10000;

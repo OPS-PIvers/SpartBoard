@@ -31,6 +31,7 @@ import {
   type GlSet,
   type Step,
   type StepInput,
+  type Source,
 } from './glTools';
 import {
   planAnchorRequests,
@@ -68,7 +69,7 @@ export type CreateStepInput = Omit<StepInput, SlideStepField> &
 
 export interface CreateInput {
   kind: 'live_tour' | 'standard';
-  source?: 'mine' | 'building';
+  source?: Source;
   title: string;
   description?: string;
   mode?: 'structured' | 'guided' | 'explore';
@@ -92,7 +93,7 @@ export interface HelpCenterPlacement {
   scope?: string;
 }
 
-export function createSource(input: CreateInput): 'mine' | 'building' {
+export function createSource(input: CreateInput): Source {
   if (input.kind === 'live_tour') {
     if (input.source === 'mine')
       throw new ToolError(
@@ -154,7 +155,7 @@ export function validateCreate(input: CreateInput): Step[] {
 export function buildNewSet(
   input: CreateInput,
   ids: { id: string; uid: string; now: number },
-  source: 'mine' | 'building',
+  source: Source,
   steps: Step[],
   slides: { urls: string[]; paths: string[] }
 ): GlSet {
@@ -271,7 +272,7 @@ const WHERE = {
 
 export interface SavedSet {
   set: GlSet;
-  source: 'mine' | 'building';
+  source: Source;
   anchorsRequested: number;
 }
 

@@ -47,6 +47,7 @@ import {
   useMaterialCatalogTiles,
   useMaterialsNeedItems,
 } from './useMaterialsNeedItems';
+import type { TileKey } from '@/components/widgets/NeedDoPutThen/settingsFields';
 
 const MAX_STEPS = 12;
 
@@ -61,8 +62,6 @@ const showAnchor = (
     put: tourAttr('need-do-put-then.show-put', widgetId, widgetType),
     then: tourAttr('need-do-put-then.show-then', widgetId, widgetType),
   })[id];
-
-type TileKey = 'needItems' | 'putItems' | 'thenItems';
 const TILE_KEY: Record<Exclude<NeedDoPutThenSectionId, 'do'>, TileKey> = {
   need: 'needItems',
   put: 'putItems',

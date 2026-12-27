@@ -27,7 +27,10 @@ import {
   parseMeetingCadence,
 } from '@/utils/plcMeetingCadence';
 import { writePlcActivityEvent } from '@/utils/plcActivity';
-import { callPlcMembership } from '@/utils/plcMembershipClient';
+import {
+  callPlcMembership,
+  type AdminMemberTarget,
+} from '@/utils/plcMembershipClient';
 import { callPlcSettings } from '@/utils/plcSettingsClient';
 import { parseNormingLevelLabels } from '@/utils/plcNorming';
 import { featuresForTeamLayout, parseTeamLayout } from '@/utils/teamLayout';
@@ -61,7 +64,7 @@ interface UsePlcsResult {
   adminReassignLead: (plcId: string, toUid: string) => Promise<void>;
   adminSetMember: (
     plcId: string,
-    target: { uid: string; email: string; displayName: string },
+    target: AdminMemberTarget,
     role: Exclude<PlcRole, 'lead'>
   ) => Promise<void>;
   adminRemoveMember: (plcId: string, uid: string) => Promise<void>;
@@ -402,7 +405,7 @@ export const usePlcs = (options?: UsePlcsOptions): UsePlcsResult => {
   const adminSetMember = useCallback(
     async (
       plcId: string,
-      target: { uid: string; email: string; displayName: string },
+      target: AdminMemberTarget,
       role: Exclude<PlcRole, 'lead'>
     ) => {
       if (!user) throw new Error(i18n.t('plc.errors.notSignedIn'));

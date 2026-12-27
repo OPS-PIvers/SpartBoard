@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Lock, QrCode, Trash2, Unlock } from 'lucide-react';
-import { WidgetData, ActivityWallConfig } from '@/types';
+import {
+  WidgetData,
+  ActivityWallConfig,
+  ActivityWallSubmission,
+} from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useActivityWallLibrary } from '@/hooks/useActivityWallLibrary';
 import { db } from '@/config/firebase';
@@ -23,12 +27,11 @@ interface RemoteActivityWallControlProps {
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
 }
 
-interface RemoteSubmission {
-  id: string;
-  content: string;
-  submittedAt: number;
+interface RemoteSubmission extends Pick<
+  ActivityWallSubmission,
+  'id' | 'content' | 'submittedAt' | 'participantLabel'
+> {
   status?: 'approved' | 'pending';
-  participantLabel?: string;
 }
 
 export const RemoteActivityWallControl: React.FC<

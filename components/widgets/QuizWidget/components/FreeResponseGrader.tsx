@@ -282,6 +282,12 @@ const BankCountChips: React.FC<{
   );
 };
 
+export interface GraderTarget {
+  questionId: string;
+  responseKey: string;
+  attempt?: number;
+}
+
 export interface FreeResponseGraderProps {
   quiz: QuizData;
   responses: QuizResponse[];
@@ -314,7 +320,7 @@ export interface FreeResponseGraderProps {
   onAutoAdvanceChange?: (enabled: boolean) => void;
   onSaveRubric?: (rubric: Rubric) => Promise<void>;
   onAttachRubric?: (questionId: string, rubric: Rubric) => Promise<void>;
-  initialTarget?: { questionId: string; responseKey: string; attempt?: number };
+  initialTarget?: GraderTarget;
   attemptsByResponseKey?: ReadonlyMap<string, readonly QuizResponse[]>;
   renderNormingFlag?: (answer: {
     responseKey: string;

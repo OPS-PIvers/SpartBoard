@@ -22,15 +22,12 @@ import {
   DEFAULT_GLOBAL_STYLE,
   AddWidgetOverrides,
   TourWidgetLayout,
-  GridPosition,
-  WidgetPlacement,
   FeaturePermission,
   DrawableObject,
   DrawingConfig,
   DrawingPage,
   UserProfile,
   SharedCollection,
-  SubstituteShareRoster,
   ROOT_COLLECTION_KEY,
   Collection,
   LinkedCollectionMode,
@@ -212,7 +209,6 @@ import {
   type CopyShareTree,
   type SubShareRosterCopyWriter,
 } from '@/hooks/useSharedCollection';
-import type { SubShareBundle } from '@/utils/bundleSubShareContent';
 import { authError, setDriveAuthErrorHandler } from '@/utils/driveAuthErrors';
 import { setGlobalPermissionsErrorHandler } from '@/utils/globalPermissionsErrors';
 import { setPointerWindowSyncFailureHandler } from '@/utils/pointerWindowSync';
@@ -227,6 +223,11 @@ import {
   SharedBoardImportMode,
   SubstituteShareInput,
   SubstituteShareResult,
+  type UpdateSubstituteCollectionShareInput,
+  type ShareSubstituteCollectionInput,
+  type ShareLinkedCollectionInput,
+  type AddWidgetsEntry,
+  type UpdateWidgetOptions,
 } from './DashboardContextValue';
 import {
   createDashboardCanvasStore,
@@ -4969,12 +4970,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const shareLinkedCollection = useCallback(
-    async (input: {
-      collection: Collection;
-      boards: Dashboard[];
-      tree: CopyShareTree;
-      mode: LinkedCollectionMode;
-    }): Promise<string> => {
+    async (input: ShareLinkedCollectionInput): Promise<string> => {
       if (!user) throw new Error('Not authenticated');
       if (input.boards.some((b) => b.linkedShareId && !b.linkedShareEnded)) {
         throw new Error('A board in this folder is already shared live');
@@ -5105,13 +5101,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const shareSubstituteCollection = useCallback(
     async (
       input: CollectionSubstituteShareInput &
-        SubShareTree & {
-          collection: Collection;
-          boards: Dashboard[];
-          sourceId: string;
-          onBundle?: (bundle: SubShareBundle) => void;
-          onWarnings?: (messages: string[]) => void;
-        }
+        SubShareTree &
+        ShareSubstituteCollectionInput
     ): Promise<string> => {
       if (!user) throw new Error('Not authenticated');
       const warn = subShareWarner(input.onWarnings, addToast);
@@ -5217,18 +5208,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const updateSubstituteCollectionShare = useCallback(
     async (
-      input: SubShareTree & {
-        shareId: string;
-        collection: Collection;
-        boards: Dashboard[];
-        expiresAt?: number;
-        availableFrom?: number;
-        availableThrough?: number;
-        subEmails?: string[];
-        sharedRosters?: SubstituteShareRoster[];
-        onBundle?: (bundle: SubShareBundle) => void;
-        onWarnings?: (messages: string[]) => void;
-      }
+      input: SubShareTree & UpdateSubstituteCollectionShareInput
     ): Promise<void> => {
       if (!user) throw new Error('Not authenticated');
       const warn = subShareWarner(input.onWarnings, addToast);
@@ -6945,14 +6925,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const addWidgets = useCallback(
-    (
-      widgetsToAdd: {
-        type: WidgetType;
-        config?: WidgetConfig;
-        gridConfig?: GridPosition;
-        placement?: WidgetPlacement;
-      }[]
-    ) => {
+    (widgetsToAdd: AddWidgetsEntry[]) => {
       if (!activeId) return;
       if (isActiveBoardReadOnlyRef.current) return;
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
@@ -7348,16 +7321,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [activeId, addToast, recordHistory, undoWidgets]);
 
   const updateWidget = useCallback(
-    (
-      id: string,
-      updates: Partial<WidgetData>,
-      opts?: {
-        immediate?: boolean;
-        skipHistory?: boolean;
-        joinHistory?: boolean;
-        pickItem?: boolean;
-      }
-    ) => {
+    (id: string, updates: Partial<WidgetData>, opts?: UpdateWidgetOptions) => {
       if (!activeIdRef.current) return;
       if (isActiveBoardReadOnlyRef.current) return;
       if (updates.minimized === true) releaseTourRestore(id);

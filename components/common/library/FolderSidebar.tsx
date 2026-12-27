@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useDroppable } from '@dnd-kit/core';
 import type { LibraryFolder, LibraryFolderColor } from '@/types';
-import type { FolderDeleteUndo } from '@/hooks/useFolderTree';
+import type { FolderDeleteUndo, DeleteFolderMode } from '@/hooks/useFolderTree';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { FolderTree } from './FolderTree';
 import {
@@ -38,8 +38,6 @@ import {
 import { SOURCE_LABELS, SOURCE_ORDER, isSourceFolderId } from './sourceFolders';
 import type { PlacedItem } from './useSourceFolders';
 import { SectionLabel } from '@/components/common/SectionLabel';
-
-export type FolderDeleteMode = 'move-to-parent' | 'delete-all';
 
 export interface FolderDeleteConfig {
   noun: LibraryItemNoun;
@@ -81,7 +79,7 @@ export interface FolderSidebarProps {
   ) => Promise<void>;
   onDeleteFolder?: (
     folderId: string,
-    mode: FolderDeleteMode
+    mode: DeleteFolderMode
   ) => Promise<FolderDeleteUndo | undefined | void>;
   onSetFolderColor?: (
     folderId: string,

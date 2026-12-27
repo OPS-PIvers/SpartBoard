@@ -4,8 +4,10 @@ import type {
   FlashcardMode,
   FlashcardSession,
   FlashcardSpeakProgress,
-  QuizResultsOverride,
   SpeakLanguage,
+  FlashcardProgress,
+  SpeakSoundCounts,
+  FlashcardFlag,
 } from '@/types';
 import {
   checkOptionsOf,
@@ -26,7 +28,25 @@ export interface FlashcardBucketCounts {
   mastered: number;
 }
 
-export interface FlashcardResultRecord {
+export interface FlashcardTestScore {
+  at: number;
+  count: number;
+  score: number;
+}
+
+export interface FlashcardResultRecord extends Pick<
+  FlashcardProgress,
+  | 'submittedAt'
+  | 'score'
+  | 'total'
+  | 'resultsOverride'
+  | 'resultsTabWarnings'
+  | 'resultsLockedOut'
+  | 'completedAttempts'
+  | 'forcedSubmit'
+  | 'handRaisedAt'
+  | 'cardSubset'
+> {
   studentUid: string;
   classId?: string;
   cards?: Record<string, FlashcardCardProgress>;
@@ -34,30 +54,20 @@ export interface FlashcardResultRecord {
   studyMs?: number;
   modesUsed?: FlashcardMode[];
   lastActiveAt?: number;
-  tests?: Array<{ at: number; count: number; score: number }>;
-  submittedAt?: number;
-  score?: number;
-  total?: number;
+  tests?: Array<FlashcardTestScore>;
   answerLog?: Array<{
     cardId: string;
     response: string;
     correct?: boolean;
     attempts?: number;
   }>;
-  flags?: Array<{ cardId: string; response: string; accepted?: boolean }>;
-  resultsOverride?: QuizResultsOverride;
-  resultsTabWarnings?: number;
-  resultsLockedOut?: boolean;
-  completedAttempts?: number;
-  forcedSubmit?: 'time' | 'tab';
-  handRaisedAt?: number | null;
-  cardSubset?: string[] | null;
+  flags?: Array<FlashcardFlag>;
   checkLog?: Record<
     string,
     { response: string; attempts?: number; done: boolean }
   >;
   speak?: Record<string, FlashcardSpeakProgress>;
-  speakSounds?: Record<string, { n: number; m: number; f: number }>;
+  speakSounds?: Record<string, SpeakSoundCounts>;
 }
 
 export interface FlashcardStudyRow {

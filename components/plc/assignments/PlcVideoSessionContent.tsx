@@ -23,19 +23,11 @@ import { VideoActivityLiveMonitor } from '@/components/widgets/VideoActivityWidg
 import { Results } from '@/components/widgets/VideoActivityWidget/components/Results';
 import { Spinner } from '@/components/common/Spinner';
 import { resultsClassName } from '@/components/common/library/assigned/resultsClass';
-import type { ResultsClass } from '@/utils/gradebook/resultsView';
+import type { PlcSessionContentProps } from './plcSessionContentProps';
 
 const SESSIONS_COLLECTION = 'video_activity_sessions';
 
-interface PlcVideoSessionContentProps {
-  assignmentId: string;
-  view: 'monitor' | 'results';
-  gradeStudentUid?: string;
-  initialClass?: ResultsClass | null;
-  onClose: () => void;
-}
-
-export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
+export const PlcVideoSessionContent: React.FC<PlcSessionContentProps> = ({
   assignmentId,
   view,
   gradeStudentUid,

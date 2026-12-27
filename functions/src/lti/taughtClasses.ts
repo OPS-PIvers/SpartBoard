@@ -2,12 +2,7 @@ import type * as admin from '../firebaseAdmin';
 import { VERIFIED_CLASSES_COLLECTION } from '../verifiedClassList';
 import { safeErr } from '../safeLog';
 import { rawClassIdsForEmail } from '../issuerClassId';
-
-export interface TaughtClassLinkCreds {
-  classlinkClientId: string;
-  classlinkClientSecret: string;
-  tenantUrl: string;
-}
+import type { ClassLinkCreds } from '../classlinkCredentials';
 
 export interface TaughtClasses {
   taught: Set<string>;
@@ -19,7 +14,7 @@ export async function taughtClassLinkClassIds(
   uid: string,
   email: string | undefined,
   candidates: readonly string[],
-  creds: TaughtClassLinkCreds
+  creds: ClassLinkCreds
 ): Promise<TaughtClasses> {
   const wanted = [...new Set(candidates.filter((id) => !!id))];
   const taught = new Set<string>();

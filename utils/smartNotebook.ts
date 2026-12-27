@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { NotebookSection } from '@/types';
+import { NotebookSection, NotebookObjectLink } from '@/types';
 
 export const PAGE_SVG_RE = /^page\d+\.svg$/i;
 
@@ -80,14 +80,11 @@ export const resolveImageKey = (
   return null;
 };
 
-export interface ImportedShortcutLink {
-  objectId: string;
-  sourcePage: number;
+export interface ImportedShortcutLink extends Pick<
+  NotebookObjectLink,
+  'objectId' | 'sourcePage' | 'xFrac' | 'yFrac' | 'wFrac' | 'hFrac'
+> {
   targetFile: string;
-  xFrac: number;
-  yFrac: number;
-  wFrac: number;
-  hFrac: number;
 }
 
 const SHORTCUT_TAG_RE =

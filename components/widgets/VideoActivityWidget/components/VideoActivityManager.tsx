@@ -43,7 +43,6 @@ import {
   VideoAssignStepper,
   type VideoAssignStepperResult,
 } from '@/components/common/library/assignStepper/VideoAssignStepper';
-import type { AssignClassesValue } from '@/components/common/library/assignStepper/assignClassesValue';
 import { useLastVideoAssignPacing } from '@/hooks/useLastVideoAssignPacing';
 import { useLastVideoAssignSettings } from '@/hooks/useLastVideoAssignSettings';
 import {
@@ -115,11 +114,10 @@ import { VideoActivityAssignedTab } from './VideoActivityAssignedTab';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 
-export interface VideoActivityAssignExtras {
-  classes: AssignClassesValue;
-  manualStart: boolean;
-  dueAtByRosterId?: Record<string, number>;
-  plc: Plc | null;
+export interface VideoActivityAssignExtras extends Pick<
+  VideoAssignStepperResult,
+  'classes' | 'manualStart' | 'dueAtByRosterId' | 'plc'
+> {
   rules?: VideoAssignRules | null;
   audience?: AssignmentAudience;
 }

@@ -1,5 +1,8 @@
 import type * as admin from '../firebaseAdmin';
-import { parseLaunchBindingMode } from './browserBinding';
+import {
+  parseLaunchBindingMode,
+  type LaunchBindingMode,
+} from './browserBinding';
 
 export const SCHOOLOGY_ISSUER = 'https://schoology.schoology.com';
 export const SCHOOLOGY_AUTHORIZE_URL =
@@ -52,7 +55,7 @@ export interface LtiPlatformConfig {
   authorizeUrl: string;
   tokenUrl: string;
   jwksUri: string;
-  launchBinding: 'monitor' | 'enforce';
+  launchBinding: LaunchBindingMode;
 }
 
 export const LTI_CONFIG_DOC = 'admin_settings/lti_config';

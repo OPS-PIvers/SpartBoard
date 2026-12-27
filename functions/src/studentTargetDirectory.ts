@@ -22,6 +22,7 @@ import {
 import { isRevokedMemberStatus } from './authz';
 import { testMemberName } from './testClassNames';
 import { rawClassId } from './districtClassId';
+import type { ClassLinkCreds } from './classlinkCredentials';
 
 export const MAX_TARGET_REFS = 250;
 export const MAX_STORED_TARGET_REFS = 2000;
@@ -421,17 +422,11 @@ export interface TargetDirectory {
   namesByRefKey: Map<string, TargetDirectoryName>;
 }
 
-export interface ClassLinkCredentials {
-  classlinkClientId: string;
-  classlinkClientSecret: string;
-  tenantUrl: string;
-}
-
 export async function loadTargetDirectory(
   db: admin.firestore.Firestore,
   callerUid: string,
   teacherEmail: string,
-  creds: ClassLinkCredentials,
+  creds: ClassLinkCreds,
   onClassLinkError: (err: unknown) => never
 ): Promise<TargetDirectory> {
   const namesByRefKey = new Map<string, TargetDirectoryName>();

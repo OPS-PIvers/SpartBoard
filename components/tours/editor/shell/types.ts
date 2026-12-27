@@ -3,8 +3,9 @@ import type { LucideIcon } from 'lucide-react';
 import type { tourAttr } from '@/config/tourAnchors';
 import type { TourPublishStatus } from '@/components/tours/tourSnapshot';
 import type { TourKind, TourMainAction, TourMainState } from './tourMainAction';
+import type { TourEditorSaveState } from '@/components/tours/editor/useTourEditorSession';
 
-export type TourShellSaveState = 'saved' | 'saving' | 'error' | 'conflict';
+export type TourShellSaveState = TourEditorSaveState;
 
 export interface TourShellStep {
   id: string;

@@ -16,14 +16,16 @@ import {
 } from '@/components/admin/Organization/components/primitives';
 import { StatTile } from '@/components/admin/Organization/components/StatTile';
 
+export interface AddTestClassInput {
+  classId?: string;
+  title: string;
+  subject?: string;
+  memberEmails: string;
+}
+
 interface Props {
   testClasses: TestClassRecord[];
-  onAdd: (input: {
-    classId?: string;
-    title: string;
-    subject?: string;
-    memberEmails: string;
-  }) => void;
+  onAdd: (input: AddTestClassInput) => void;
   onUpdate: (
     id: string,
     patch: { title?: string; subject?: string; memberEmails?: string }
@@ -203,12 +205,7 @@ interface ModalProps {
   mode: 'add' | 'edit';
   initial?: TestClassRecord;
   onClose: () => void;
-  onSubmit: (input: {
-    classId?: string;
-    title: string;
-    subject?: string;
-    memberEmails: string;
-  }) => void;
+  onSubmit: (input: AddTestClassInput) => void;
 }
 
 const TestClassModal: React.FC<ModalProps> = ({

@@ -1,9 +1,10 @@
 import React from 'react';
 import { QuizLeaderboardEntry } from '@/types';
 import { PresentStandings } from './PresentStandings';
+import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/bucketLabels';
 
 interface PresentSelfPacedProps {
-  counts: { notStarted: number; inProgress: number; done: number };
+  counts: Record<BucketKey, number>;
   total: number;
   standings: QuizLeaderboardEntry[];
   showNames: boolean;

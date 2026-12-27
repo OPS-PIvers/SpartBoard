@@ -23,9 +23,10 @@ import type { WebStep } from './webEditorModel';
 import { stagePlacement, stageScale } from './pictureTarget';
 import { WebMessageStage } from './WebMessageStage';
 import { isMessageStep } from './tourSequence';
+import type { PictureTool } from '@/components/tours/web/useWebPictureTools';
 
 export interface StageEditing {
-  kind: 'blur' | 'crop' | 'markup';
+  kind: PictureTool;
   render: (box: Size) => React.ReactNode;
 }
 

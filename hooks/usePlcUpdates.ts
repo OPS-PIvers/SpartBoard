@@ -27,14 +27,10 @@ import {
 
 const UPDATES_LIMIT = 100;
 
-export interface PlcUpdateDraft {
-  title: string;
-  body: string;
-  linkUrl?: string;
-  attachment?: { name: string; url: string };
-  requiresAck: boolean;
-  inDigest: boolean;
-}
+export type PlcUpdateDraft = Pick<
+  PlcUpdate,
+  'title' | 'body' | 'linkUrl' | 'attachment' | 'requiresAck' | 'inDigest'
+>;
 
 const updatesCol = (plcId: string) => collection(db, 'plcs', plcId, 'updates');
 

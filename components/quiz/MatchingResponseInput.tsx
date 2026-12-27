@@ -10,7 +10,6 @@ import {
 } from '@dnd-kit/core';
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { QuizPublicQuestion } from '@/types';
 import { useResetOnChange } from '@/hooks/useResetOnChange';
 import { ZoomableAnswerImage, AnswerImageReloadArea } from './AnswerImage';
 import { seededBankOrder } from '@/utils/quizShuffle';
@@ -21,23 +20,12 @@ import {
   useKeyboardChipFocus,
 } from './bankInputA11y';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
+import type { StructuredResponseInputProps } from './structuredResponseInputProps';
 import { SIDE_BANK_WRAPPER, hasSideBank } from './structuredLayout';
 import { BANK_ID, BankDropZone, DraggableChip } from './answerTiles';
 import { READ_ALOUD_HIGHLIGHT_CLASS } from './readAloud/readAloudHighlight';
-import type { ReadAloudItemControls } from './readAloud/useQuizReadAloud';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
-
-interface MatchingResponseInputProps {
-  question: QuizPublicQuestion;
-  savedAnswer: string | null;
-  onChange: (answer: string) => void;
-  disabled?: boolean;
-  light?: boolean;
-  readAloud?: ReadAloudItemControls;
-  sideBank?: boolean;
-  shuffleSeed?: string;
-}
 
 interface DropZoneProps {
   id: string;
@@ -85,7 +73,7 @@ const DropZone: React.FC<DropZoneProps> = ({
   );
 };
 
-export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
+export const MatchingResponseInput: React.FC<StructuredResponseInputProps> = ({
   question,
   savedAnswer,
   onChange,
