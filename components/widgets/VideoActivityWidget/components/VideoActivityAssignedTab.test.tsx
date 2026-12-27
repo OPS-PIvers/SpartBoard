@@ -8,6 +8,7 @@ import {
   within,
 } from '@testing-library/react';
 import type { VideoActivityAssignment } from '@/types';
+import { endKeptListeners } from '@/utils/keptListeners';
 import type { AssignedRowProps } from '@/components/common/library/assigned';
 import { VideoActivityAssignedTab } from './VideoActivityAssignedTab';
 import type { VideoActivityLifecycle } from '../videoActivityLifecycle';
@@ -142,6 +143,7 @@ const renderTab = (assignments: VideoActivityAssignment[], h = handlers()) => {
 };
 
 beforeEach(() => {
+  endKeptListeners();
   store.responses = {};
   store.sessions = {};
   store.toasts = [];

@@ -52,6 +52,7 @@ import {
   GOOGLE_SHEETS_SCOPE,
   GOOGLE_CALENDAR_READONLY_SCOPE,
 } from '@/config/firebase';
+import { endKeptListeners, setKeptListenersOwner } from '@/utils/keptListeners';
 import { resolveAuthBypassFeatureOverride } from '@/utils/authBypassFeatureOverrides';
 import {
   FeaturePermission,
@@ -2604,6 +2605,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     if (isAuthBypass) return;
 
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      setKeptListenersOwner(firebaseUser?.uid ?? null);
       if (firebaseUser) {
         const lastActivity = localStorage.getItem(LAST_ACTIVITY_KEY);
         const idleLimitMs = INACTIVITY_TIMEOUT_MS;
@@ -2974,6 +2976,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       localStorage.removeItem(GOOGLE_TOKEN_EXPIRY_KEY);
       backendConsentLatchRef.current = newBackendConsentLatch(null);
       await flushDebouncedWrites();
+      endKeptListeners();
       await firebaseSignOut(auth);
       setGoogleAccessToken(null);
       onDemandScopesRef.current.clear();
