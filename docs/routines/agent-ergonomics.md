@@ -2,7 +2,7 @@
 
 A weekly Claude Code routine that makes the repo cheaper and more predictable for agents: fewer flaky checks, less to read, and repeated lessons turned into tests. It started from the Dec 6 2026 audit (https://claude.ai/artifact/2jj68YXXcXzycNubgaicJ5) and its first PR, #7391 (four flaky checks, the root `.ignore`, `pnpm check:changed`).
 
-A scheduled task runs it Saturdays at 7:23 AM America/Chicago, one new project thread per run, on Sonnet 5.5 high (the run switches itself). It ships at most 2 small PRs into `dev-paul` a week, files bigger work as `AB-` items, and posts one summary line.
+A scheduled task runs it Saturdays at 7:23 AM America/Chicago, one new project thread per run, on Sonnet 5.6 high (the run switches itself). It ships at most 2 small PRs into `dev-paul` a week, files bigger work as `AB-` items, and posts one summary line.
 
 ## Each run
 
