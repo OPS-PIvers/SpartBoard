@@ -1919,17 +1919,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           profileUpdate.selectedBuildings = canonical;
         }
 
+        setSetupCompletedState(true);
+        if (canonical && canonical.length > 0) {
+          setSelectedBuildingsState(canonical);
+        }
+        setReturningCheckedUid(probeUid);
         if (!viewAsSuppressesBackgroundWrites()) {
           await setDoc(
             doc(db, 'users', probeUid, 'userProfile', 'profile'),
             profileUpdate,
             { merge: true }
           );
-        }
-        if (firestoreProbedForUidRef.current !== probeUid) return;
-        setSetupCompletedState(true);
-        if (canonical && canonical.length > 0) {
-          setSelectedBuildingsState(canonical);
         }
       } catch (e) {
         if (auth.currentUser) {

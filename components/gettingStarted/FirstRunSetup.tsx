@@ -1,22 +1,15 @@
 import React, { useEffect, useEffectEvent } from 'react';
-import {
-  doc,
-  getDocFromServer,
-  setDoc,
-  type DocumentData,
-} from 'firebase/firestore';
+import { doc, getDocFromServer, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { DEFAULT_DOCK_TYPES } from '@/config/defaultDock';
 import { useAuth } from '@/context/useAuth';
 import { useToolVisibility } from '@/context/useToolVisibility';
 import type { DockItem } from '@/types';
 import { logError } from '@/utils/logError';
+import { hasSavedDock } from '@/utils/savedDock';
 import { viewAsBlocksWrite } from '@/utils/viewAsTab';
 
-const hasSavedDock = (profile: DocumentData | undefined): boolean =>
-  profile?.dockInitialized !== false &&
-  (profile?.dockInitialized === true ||
-    (Array.isArray(profile?.dockItems) && profile.dockItems.length > 0));
+const PROFILE_RETRY_MS = 3000;
 
 export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
   fallback,
@@ -36,8 +29,8 @@ export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
           (await getDocFromServer(profileRef)).data()
         );
       } catch (err) {
-        keepsSavedDock = true;
         logError('FirstRunSetup.readProfile', err);
+        return false;
       }
       if (!keepsSavedDock && !signal.cancelled) {
         try {
@@ -51,16 +44,23 @@ export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
         }
       }
     }
-    if (signal.cancelled) return;
+    if (signal.cancelled) return true;
     if (!keepsSavedDock) reorderDockItems(dockItems);
     await completeSetup();
+    return true;
   });
 
   useEffect(() => {
     const signal = { cancelled: false };
-    void finishSetup(signal);
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const run = async () => {
+      if ((await finishSetup(signal)) || signal.cancelled) return;
+      retry = setTimeout(() => void run(), PROFILE_RETRY_MS);
+    };
+    void run();
     return () => {
       signal.cancelled = true;
+      clearTimeout(retry);
     };
   }, []);
 

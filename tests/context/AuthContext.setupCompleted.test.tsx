@@ -323,6 +323,21 @@ describe('AuthContext — setupCompleted resolution', () => {
       });
     });
 
+    it('does not wait for the profile write before finishing the check', async () => {
+      vi.mocked(firestore.setDoc).mockImplementation(
+        () => new Promise<void>(() => undefined)
+      );
+      await mountWithFakes({
+        profile: null,
+        rootUser: null,
+        hasDashboard: true,
+      });
+      await waitFor(() => {
+        expect(getCtx().returningTeacherChecked).toBe(true);
+      });
+      expect(getCtx().setupCompleted).toBe(true);
+    });
+
     it('leaves setupCompleted=false when there is no prior data anywhere', async () => {
       await mountWithFakes({
         profile: null,

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 
@@ -76,10 +76,6 @@ describe('FirstRunSetup', () => {
           data: () => ({ dockItems: [], dockInitialized: true }),
         }),
     ],
-    [
-      'a profile it cannot read',
-      () => Promise.reject(new Error('client is offline')),
-    ],
   ])('leaves %s alone and still finishes setup', async (_name, read) => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     h.readProfile.mockImplementationOnce(read);
@@ -87,5 +83,18 @@ describe('FirstRunSetup', () => {
     await waitFor(() => expect(h.order).toContain('complete'));
     expect(h.order).toEqual(['complete']);
     expect(h.setDoc).not.toHaveBeenCalled();
+  });
+
+  it('saves nothing and stays unfinished until the profile can be read', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    h.readProfile.mockRejectedValueOnce(new Error('client is offline'));
+    render(<FirstRunSetup fallback={<p>Loading</p>} />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(h.order).toEqual([]);
+    expect(h.setDoc).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(h.order).toEqual(['write', 'dock', 'complete']);
+    vi.useRealTimers();
   });
 });
