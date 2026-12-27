@@ -85,6 +85,7 @@ export const isUntouchedFirstBoard = (
   return (
     first !== undefined &&
     first.widgets.length === 0 &&
+    (first.annotationOverlay?.objects.length ?? 0) === 0 &&
     first.name === FIRST_BOARD_NAME
   );
 };

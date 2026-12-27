@@ -292,9 +292,9 @@ export async function runQuizAttemptTick(
   ];
   if (isHourlyTick(scheduleTime))
     steps.push(
-      ['lapsed wall shares', () => relockLapsedWallShares(db)],
       ['held runs', () => runEndHeldRuns(db)],
-      ['idle attempts', () => runFinalizeIdleQuizAttempts(db)]
+      ['idle attempts', () => runFinalizeIdleQuizAttempts(db)],
+      ['lapsed wall shares', () => relockLapsedWallShares(db)]
     );
   const failedSteps: string[] = [];
   for (const [name, run] of steps) {

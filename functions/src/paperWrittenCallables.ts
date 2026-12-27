@@ -20,6 +20,7 @@ import {
   blankAnswerFromTranscript,
   transcriptToHtml,
 } from './paperTranscribe';
+import { preparePaperPageCharge } from './paperHandwritingQuota';
 import { parseJob } from './paperTranscriptionWorker';
 import { studentMaySeeHandwriting } from './quizResultsVisibilityServer';
 import {
@@ -719,6 +720,14 @@ async function queueBoxJob(
   const carried = open
     ? prev.boxes.filter((b) => b.questionId !== job.box.questionId)
     : [];
+  const stuckCharge =
+    latestRef && prev?.status === 'running' && prev.charged
+      ? await preparePaperPageCharge(tx, db, {
+          uid,
+          jobRef: latestRef,
+          nowMs: now,
+        })
+      : null;
   const fresh: PaperTranscriptionJob = {
     sessionId: job.sessionId,
     responseKey: job.responseKey,
@@ -734,6 +743,7 @@ async function queueBoxJob(
   return {
     jobId,
     write: () => {
+      stuckCharge?.release();
       tx.create(nextRef, fresh);
       if (open && latestRef) {
         tx.update(latestRef, {

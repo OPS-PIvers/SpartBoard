@@ -179,6 +179,14 @@ export const CatalystConfigurationModal: React.FC<
     }
   };
 
+  useEffect(
+    () => () => {
+      if (imagePreviewUrlRef.current)
+        URL.revokeObjectURL(imagePreviewUrlRef.current);
+    },
+    []
+  );
+
   const handleImageChange = (file: File, isRoutine: boolean) => {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
       showMessage('error', 'Please select a PNG, JPEG, or WebP image.');

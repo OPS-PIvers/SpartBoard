@@ -16,7 +16,10 @@ vi.mock('firebase-admin/firestore', () => ({
   getFirestore: () => ({
     doc: (path: string) => ({
       path,
-      get: async () => ({ exists: db.docs.has(path) }),
+      get: async () => ({
+        exists: db.docs.has(path),
+        data: () => db.docs.get(path),
+      }),
     }),
     collection: () => ({ get: async () => ({ docs: [] }) }),
     batch: () => {
@@ -80,6 +83,28 @@ describe('setup-organization re-run', () => {
     await setup();
 
     expect(Object.fromEntries(db.docs)).toEqual(Object.fromEntries(before));
+  });
+
+  it('keeps the perms of a system role saved in the app', async () => {
+    vi.stubEnv('FIREBASE_SERVICE_ACCOUNT', '{}');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    db.docs.clear();
+    await setup();
+    const teacher = `${ORG}/roles/teacher`;
+    db.docs.set(teacher, {
+      ...db.docs.get(teacher),
+      name: 'Old name',
+      perms: { viewBoards: 'none' },
+      permsEdited: true,
+    });
+
+    await setup();
+
+    expect(db.docs.get(teacher)).toMatchObject({
+      name: 'Teacher',
+      perms: { viewBoards: 'none' },
+      permsEdited: true,
+    });
   });
 
   it('still writes changed seed values and system roles', async () => {

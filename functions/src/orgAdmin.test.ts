@@ -241,8 +241,9 @@ describe('roles', () => {
   });
   it('lets only a super admin patch system role perms', () => {
     const sys = { ...role, system: true };
-    expect(planSystemRolePerms(superT, sys, { a: true }).perms).toEqual({
-      a: true,
+    expect(planSystemRolePerms(superT, sys, { a: true })).toMatchObject({
+      perms: { a: true },
+      permsEdited: true,
     });
     expect(() => planSystemRolePerms(domainT, sys, { a: true })).toThrow(
       expect.objectContaining(notAllowed)
@@ -738,6 +739,33 @@ describe('runOrgAdminAction', () => {
         record: { id: 'x', name: 'X' },
       })
     ).rejects.toMatchObject(notAllowed);
+  });
+
+  it('marks a system role whose perms a super admin saved', async () => {
+    const s = seed();
+    s['organizations/o/members/sa@x.edu'] = {
+      roleId: 'super_admin',
+      status: 'active',
+    };
+    s['organizations/o/roles/teacher'] = {
+      id: 'teacher',
+      system: true,
+      perms: {},
+    };
+    const { db, store } = makeStubFirestore(s);
+    await run(db, caller('sa@x.edu'), {
+      action: 'saveRoles',
+      orgId: 'o',
+      upserts: [],
+      systemPerms: [{ id: 'teacher', perms: { viewBoards: 'none' } }],
+      deletes: [],
+    });
+    expect(store.get('organizations/o/roles/teacher')).toEqual({
+      id: 'teacher',
+      system: true,
+      perms: { viewBoards: 'none' },
+      permsEdited: true,
+    });
   });
 
   it('saves roles in one transaction and skips a role already gone', async () => {

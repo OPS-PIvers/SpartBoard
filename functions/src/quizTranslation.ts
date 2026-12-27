@@ -365,11 +365,14 @@ export async function assertGeminiEnabled(
     .collection('global_permissions')
     .doc('gemini-functions')
     .get();
-  if (snap.data()?.enabled === false || isExcludedFrom(snap.data(), email))
+  const off = snap.data()?.enabled === false;
+  if (off || isExcludedFrom(snap.data(), email)) {
+    const messages = aiAccessMessages('gemini-functions');
     throw new HttpsError(
       'permission-denied',
-      aiAccessMessages('gemini-functions').disabled
+      off ? messages.disabled : messages.noAccess
     );
+  }
 }
 
 const nonBlank = (s: string | undefined): s is string =>

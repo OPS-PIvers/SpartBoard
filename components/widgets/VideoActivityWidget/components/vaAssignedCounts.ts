@@ -10,6 +10,7 @@ import type {
 import { useVideoActivityGradesById } from '@/hooks/useVideoActivityGradedResponses';
 import { videoActivityAssignedResponse } from '@/utils/assignedAdapters';
 import type { AssignedResponse } from '@/utils/assignedStatus';
+import { keptListeners, type KeptRelease } from '@/utils/keptListeners';
 import { logError } from '@/utils/logError';
 import { applyVideoActivityGrades } from '@/utils/readVideoActivityGrade';
 import {
@@ -71,11 +72,36 @@ export const wantsLiveData = (a: MarkedAssignment) =>
     a.closedAt != null ||
     Object.values(a.periodAccess ?? {}).some((r) => r.closedAt != null));
 
+const subscribeResponses = keptListeners<VideoActivityResponse[]>(
+  (id, emit, fail) =>
+    onSnapshot(
+      collection(
+        db,
+        VIDEO_ACTIVITY_RUN_COLLECTIONS.sessionCollection,
+        id,
+        'responses'
+      ),
+      (snap) =>
+        emit(
+          snap.docs.map((d) => ({
+            ...(d.data() as VideoActivityResponse),
+            _responseKey: d.id,
+          }))
+        ),
+      (err) => {
+        logError('VideoActivityAssignedTab.responses', err, {
+          assignmentId: id,
+        });
+        fail();
+      }
+    )
+);
+
 function useResponsesById(ids: readonly string[]) {
   const fixture = useContext(VaAssignedFixture);
   const key = fixture ? '' : ids.join('|');
   const [byId, setById] = useState<Record<string, VideoActivityResponse[]>>({});
-  const [subs] = useState(() => new Map<string, () => void>());
+  const [subs] = useState(() => new Map<string, KeptRelease>());
   useEffect(() => {
     const wanted = new Set(key ? key.split('|') : []);
     for (const [id, unsub] of subs)
@@ -87,38 +113,22 @@ function useResponsesById(ids: readonly string[]) {
       if (subs.has(id)) continue;
       subs.set(
         id,
-        onSnapshot(
-          collection(
-            db,
-            VIDEO_ACTIVITY_RUN_COLLECTIONS.sessionCollection,
-            id,
-            'responses'
-          ),
-          (snap) =>
-            setById((prev) => ({
-              ...prev,
-              [id]: snap.docs.map((d) => ({
-                ...(d.data() as VideoActivityResponse),
-                _responseKey: d.id,
-              })),
-            })),
-          (err) => {
-            logError('VideoActivityAssignedTab.responses', err, {
-              assignmentId: id,
-            });
+        subscribeResponses(
+          id,
+          (list) => setById((prev) => ({ ...prev, [id]: list })),
+          () =>
             setById((prev) =>
               Object.fromEntries(
-                Object.entries(prev).filter(([key]) => key !== id)
+                Object.entries(prev).filter(([entry]) => entry !== id)
               )
-            );
-          }
+            )
         )
       );
     }
   }, [key, subs]);
   useEffect(
     () => () => {
-      for (const unsub of subs.values()) unsub();
+      for (const unsub of subs.values()) unsub('linger');
       subs.clear();
     },
     [subs]

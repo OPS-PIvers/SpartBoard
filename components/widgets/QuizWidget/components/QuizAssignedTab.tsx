@@ -3,7 +3,12 @@ import { notScoredSectionsOf, withNotChosen } from '@/utils/quizSections';
 import type { QuizSessionSection } from '@/types';
 import { scoresShown } from '@/utils/assignedStatus';
 import { subscribeQuizGrades } from '@/hooks/useQuizGradedResponses';
-import { applyQuizGrades } from '@/utils/applyQuizGrades';
+import { applyQuizGrades, type QuizGradesByKey } from '@/utils/applyQuizGrades';
+import {
+  keptListeners,
+  type KeptRelease,
+  type KeptSubscribe,
+} from '@/utils/keptListeners';
 import { stableStringify } from '@/utils/stableStringify';
 import {
   gradingKeyOf,
@@ -151,14 +156,10 @@ const wantsLiveData = (a: QuizAssignment) =>
 
 function useSubscriptionsById<T>(
   key: string,
-  subscribe: (
-    id: string,
-    onValue: (value: T) => void,
-    onFail: () => void
-  ) => () => void
+  subscribe: KeptSubscribe<T>
 ): Record<string, T> {
   const [byId, setById] = useState<Record<string, T>>({});
-  const [subs] = useState(() => new Map<string, () => void>());
+  const [subs] = useState(() => new Map<string, KeptRelease>());
   useEffect(() => {
     const wanted = new Set(key ? key.split('|') : []);
     for (const [id, unsub] of subs)
@@ -179,15 +180,15 @@ function useSubscriptionsById<T>(
         (value) => setById((prev) => ({ ...prev, [id]: value })),
         drop
       );
-      subs.set(id, () => {
-        unsub();
+      subs.set(id, (linger) => {
+        unsub(linger);
         drop();
       });
     }
   }, [key, subs, subscribe]);
   useEffect(
     () => () => {
-      for (const unsub of subs.values()) unsub();
+      for (const unsub of subs.values()) unsub('linger');
       subs.clear();
     },
     [subs]
@@ -195,15 +196,11 @@ function useSubscriptionsById<T>(
   return byId;
 }
 
-function subscribeResponses(
-  id: string,
-  onResponses: (responses: QuizResponse[]) => void,
-  onFail: () => void
-): () => void {
-  return onSnapshot(
+const subscribeResponses = keptListeners<QuizResponse[]>((id, emit, fail) =>
+  onSnapshot(
     collection(db, 'quiz_sessions', id, 'responses'),
     (snap) =>
-      onResponses(
+      emit(
         snap.docs.map((d) => ({
           ...wellFormedQuizResponse(d.data() as QuizResponse),
           _responseKey: d.id,
@@ -211,10 +208,29 @@ function subscribeResponses(
       ),
     (err) => {
       logError('QuizAssignedTab.responses', err, { assignmentId: id });
-      onFail();
+      fail();
     }
-  );
-}
+  )
+);
+
+const subscribeGrades = keptListeners<QuizGradesByKey>((id, emit, fail) =>
+  subscribeQuizGrades(id, emit, () => fail())
+);
+
+const subscribeSections = keptListeners<QuizSessionSection[]>(
+  (id, emit, fail) =>
+    onSnapshot(
+      doc(db, 'quiz_sessions', id),
+      (snap) => {
+        if (!snap.exists()) return;
+        emit((snap.data() as QuizSession).sections ?? []);
+      },
+      (err) => {
+        logError('QuizAssignedTab.sections', err, { assignmentId: id });
+        fail();
+      }
+    )
+);
 
 function useResponsesById(ids: readonly string[]) {
   const fixture = useContext(AssignedResponsesFixture);
@@ -227,7 +243,7 @@ function useResponsesById(ids: readonly string[]) {
       .filter((id) => byId[id].some((r) => r.status === 'completed'))
       .sort()
       .join('|'),
-    subscribeQuizGrades
+    subscribeGrades
   );
   const graded = useMemo(
     () =>
@@ -246,24 +262,35 @@ function useSessionSections(ids: readonly string[]) {
   const fixture = useContext(AssignedResponsesFixture);
   const key = fixture ? '' : ids.join('|');
   const [byId, setById] = useState<Record<string, QuizSessionSection[]>>({});
+  const [subs] = useState(() => new Map<string, KeptRelease>());
   useEffect(() => {
-    const unsubs = (key ? key.split('|') : []).map((id) =>
-      onSnapshot(
-        doc(db, 'quiz_sessions', id),
-        (snap) => {
-          if (!snap.exists()) return;
-          const sections = (snap.data() as QuizSession).sections ?? [];
+    const wanted = new Set(key ? key.split('|') : []);
+    for (const [id, unsub] of subs)
+      if (!wanted.has(id)) {
+        unsub();
+        subs.delete(id);
+      }
+    for (const id of wanted) {
+      if (subs.has(id)) continue;
+      subs.set(
+        id,
+        subscribeSections(id, (sections) =>
           setById((prev) =>
             prev[id] && stableStringify(prev[id]) === stableStringify(sections)
               ? prev
               : { ...prev, [id]: sections }
-          );
-        },
-        (err) => logError('QuizAssignedTab.sections', err, { assignmentId: id })
-      )
-    );
-    return () => unsubs.forEach((unsub) => unsub());
-  }, [key]);
+          )
+        )
+      );
+    }
+  }, [key, subs]);
+  useEffect(
+    () => () => {
+      for (const unsub of subs.values()) unsub('linger');
+      subs.clear();
+    },
+    [subs]
+  );
   return byId;
 }
 

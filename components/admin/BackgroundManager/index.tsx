@@ -165,6 +165,11 @@ export const BackgroundManager: React.FC = () => {
     [addToast]
   );
 
+  const addToList = (preset: BackgroundPreset) =>
+    setPresets((prev) =>
+      prev.some((p) => p.id === preset.id) ? prev : [preset, ...prev]
+    );
+
   const handleStockPhotoSelect = async (photo: StockPhotoSelection) => {
     const presetId = crypto.randomUUID();
     try {
@@ -179,7 +184,7 @@ export const BackgroundManager: React.FC = () => {
         createdAt: Date.now(),
       };
       await setDoc(doc(db, 'admin_backgrounds', newPreset.id), newPreset);
-      setPresets((prev) => [newPreset, ...prev]);
+      addToList(newPreset);
       showMessage('success', `Added "${newPreset.label}"`);
       setShowStockPicker(false);
     } catch (error) {
@@ -287,7 +292,7 @@ export const BackgroundManager: React.FC = () => {
       createdAt: Date.now(),
     };
     await setDoc(doc(db, 'admin_backgrounds', id), newPreset);
-    setPresets((prev) => [newPreset, ...prev]);
+    addToList(newPreset);
   };
 
   const uploadPickedBackground = async (file: File): Promise<string> => {
@@ -343,7 +348,7 @@ export const BackgroundManager: React.FC = () => {
       };
 
       await setDoc(doc(db, 'admin_backgrounds', presetId), newPreset);
-      setPresets((prev) => [newPreset, ...prev]);
+      addToList(newPreset);
       showMessage('success', 'YouTube background added successfully');
       setYoutubeUrl('');
       setYoutubeLabel('');

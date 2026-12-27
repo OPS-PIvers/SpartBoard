@@ -1209,6 +1209,28 @@ describe('applyPaperNewerScanV1', () => {
     );
   });
 
+  it('returns the page a crashed run was charged before queueing it again', async () => {
+    const usage = 'ai_usage/t1_paper-handwritten-responses_2026-09-25';
+    const { deps, stub } = makeDeps(
+      newerSeed({
+        [`${JOBS}/scan2_3_1_0`]: {
+          ...job('scan2', 1, 0, 'running', ['q3']),
+          leaseUntil: NOW - 1,
+          charged: true,
+          chargedAt: NOW - 1000,
+        },
+        [usage]: { count: 4 },
+      }),
+      scan2Crop
+    );
+    await handleApplyPaperNewerScan(deps, TEACHER, target);
+    expect(stub.get(usage)).toMatchObject({ count: 3 });
+    expect(stub.get(`${JOBS}/scan2_3_1_0`)).toMatchObject({
+      status: 'superseded',
+      charged: false,
+    });
+  });
+
   it('needs a newer scan and its image', async () => {
     const { deps } = makeDeps(seed(), scan2Crop);
     await expectCode(
