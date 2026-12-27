@@ -155,6 +155,19 @@ function advanceWrite(
   };
 }
 
+function finiteIndex(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : -1;
+}
+
+export function furthestQuestionIndex(
+  session: Pick<QuizSession, 'currentQuestionIndex' | 'reachedQuestionIndex'>
+): number {
+  return Math.max(
+    finiteIndex(session.currentQuestionIndex),
+    finiteIndex(session.reachedQuestionIndex)
+  );
+}
+
 type ReopenFields = Pick<
   QuizSession,
   | 'currentQuestionIndex'
@@ -176,13 +189,7 @@ export function reopenIndexPatch(
   return {
     currentQuestionIndex: session.sessionMode === 'student' ? 0 : -1,
     questionPhase: 'answering',
-    reachedQuestionIndex: Math.max(
-      session.currentQuestionIndex,
-      typeof session.reachedQuestionIndex === 'number' &&
-        Number.isFinite(session.reachedQuestionIndex)
-        ? session.reachedQuestionIndex
-        : -1
-    ),
+    reachedQuestionIndex: furthestQuestionIndex(session),
   };
 }
 

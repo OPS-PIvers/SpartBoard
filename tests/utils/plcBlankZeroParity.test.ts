@@ -12,7 +12,10 @@ import {
   type CompletedResponse,
   type ManualGrade,
 } from '@/functions/src/plcAssessmentMath';
-import { reopenIndexPatch } from '@/utils/quizSessionPhase';
+import {
+  furthestQuestionIndex,
+  reopenIndexPatch,
+} from '@/utils/quizSessionPhase';
 
 type ClientAnswer = QuizResponse['answers'][number];
 type ClientGrading = NonNullable<QuizResponse['grading']>;
@@ -503,6 +506,38 @@ describe('questions a paced quiz never showed', () => {
     expect(unshownQuizQuestionIds(withQuestions(steppedAfterReopen))).toEqual([
       'q5',
     ]);
+  });
+
+  it('a paused run at q4 that changes to auto and ends from the lobby still counts blanks as zeros', () => {
+    const switchedToAuto: ShownQuestionSession = {
+      status: 'ended',
+      sessionMode: 'auto',
+      currentQuestionIndex: -1,
+      reachedQuestionIndex: furthestQuestionIndex({
+        currentQuestionIndex: 3,
+      }),
+    };
+    const blankQ2: Case = {
+      name: 'left q2 blank',
+      answers: [
+        given('q1', 'a'),
+        skipped('q2', 'abandoned'),
+        given('q3', 'Because'),
+        given('q4', 'Spoken'),
+        skipped('q5', 'abandoned'),
+      ],
+    };
+    expect([
+      ...unshownQuestionIds(withQuestions(switchedToAuto), [
+        clientResponse(blankQ2, 0),
+      ]),
+    ]).toEqual(['q5']);
+    expect(unshownQuizQuestionIds(withQuestions(switchedToAuto))).toEqual([
+      'q5',
+    ]);
+    const server = compare([blankQ2], switchedToAuto);
+    expect(server.perQuestion[1]).toMatchObject({ graded: 1, correct: 0 });
+    expect(server.perQuestion[4]).toMatchObject({ graded: 0, servedCount: 0 });
   });
 
   it('leaves the score average alone', () => {

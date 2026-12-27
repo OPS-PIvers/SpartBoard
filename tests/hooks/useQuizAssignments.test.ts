@@ -2427,6 +2427,55 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     );
   });
 
+  it('keeps how far a paused paced run got when the mode changes', async () => {
+    const { pullSyncedQuizContent } =
+      await import('@/hooks/useSyncedQuizGroups');
+    (pullSyncedQuizContent as Mock).mockResolvedValueOnce({
+      title: 'T',
+      questions: [],
+      version: 5,
+      behavior: { sessionMode: 'auto', sessionOptions: {}, attemptLimit: 1 },
+    });
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({
+        id: ASSIGNMENT_ID,
+        teacherUid: TEACHER_UID,
+        status: 'paused',
+        sessionMode: 'teacher',
+        sessionOptions: {},
+        attemptLimit: 1,
+        sync: { groupId: 'group-1', syncedVersion: 4 },
+      }),
+    });
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({
+        status: 'paused',
+        sessionMode: 'teacher',
+        currentQuestionIndex: 3,
+        publicQuestions: [],
+      }),
+    });
+    mockGetDocs.mockResolvedValueOnce({ docs: [] });
+
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.syncAssignmentToLatest(ASSIGNMENT_ID);
+    });
+
+    const sessionCall = batchUpdate.mock.calls.find(
+      ([ref]) => typeof ref === 'string' && ref.startsWith('quiz_sessions/')
+    );
+    expect(sessionCall?.[1]).toEqual(
+      expect.objectContaining({
+        sessionMode: 'auto',
+        currentQuestionIndex: -1,
+        reachedQuestionIndex: 3,
+      })
+    );
+  });
+
   it('does not mirror a time limit or score on submit to a teacher without those flags', async () => {
     const { pullSyncedQuizContent } =
       await import('@/hooks/useSyncedQuizGroups');
