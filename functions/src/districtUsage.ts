@@ -13,6 +13,8 @@ export const UNATTRIBUTED_ORG = '_unattributed';
 export const AI_LIST_PRICES: Readonly<
   Record<string, { input: number; output: number }>
 > = {
+  'claude-opus-5-6': { input: 4, output: 20 },
+  'claude-sonnet-5-6': { input: 2, output: 10 },
   'claude-opus-5-5': { input: 4, output: 20 },
   'claude-sonnet-5-5': { input: 2, output: 10 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },

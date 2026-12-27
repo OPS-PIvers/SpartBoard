@@ -1,12 +1,13 @@
 import React from 'react';
 import { Save, Sparkles } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { KNOWN_GEMINI_MODELS, currentModelId } from '@/config/geminiModels';
+import { KNOWN_GEMINI_MODELS } from '@/config/geminiModels';
 import {
   AI_MODEL_OPTIONS,
   DEFAULT_ADVANCED_MODEL,
   DEFAULT_STANDARD_MODEL,
   aiModelLabel,
+  currentModelId,
   modelReadsInputs,
   providerOf,
 } from '@/config/aiModels';

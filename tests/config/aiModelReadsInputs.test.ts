@@ -8,7 +8,7 @@ describe('modelReadsInputs', () => {
 
   it('keeps Claude off inputs it cannot read', () => {
     expect(modelReadsInputs('claude-haiku-5-5', ['video'])).toBe(false);
-    expect(modelReadsInputs('claude-sonnet-5-5', ['audio'])).toBe(false);
+    expect(modelReadsInputs('claude-sonnet-5-6', ['audio'])).toBe(false);
     expect(modelReadsInputs('gemini-3.7-flash', ['video'])).toBe(true);
   });
 
