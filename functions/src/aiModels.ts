@@ -5,11 +5,16 @@ export type AiTier = 'advanced' | 'standard';
 export type AiInputKind = 'text' | 'image' | 'pdf' | 'docx' | 'audio' | 'video';
 
 export const CLAUDE_MODEL_IDS = [
-  'claude-opus-5-5',
-  'claude-sonnet-5-5',
+  'claude-opus-5-6',
+  'claude-sonnet-5-6',
   'claude-haiku-5-5',
   'claude-fable-5-1',
 ] as const;
+
+export const RETIRED_CLAUDE_REPLACEMENTS: Readonly<Record<string, string>> = {
+  'claude-opus-5-5': 'claude-opus-5-6',
+  'claude-sonnet-5-5': 'claude-sonnet-5-6',
+};
 
 export const CLAUDE_INPUTS: readonly AiInputKind[] = ['text', 'image', 'pdf'];
 
@@ -28,8 +33,9 @@ export function normalizeAiModelId(raw: unknown): string | undefined {
   if (gemini) return gemini;
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim();
-  return (CLAUDE_MODEL_IDS as readonly string[]).includes(trimmed)
-    ? trimmed
+  const current = RETIRED_CLAUDE_REPLACEMENTS[trimmed] ?? trimmed;
+  return (CLAUDE_MODEL_IDS as readonly string[]).includes(current)
+    ? current
     : undefined;
 }
 

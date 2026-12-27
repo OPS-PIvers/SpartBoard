@@ -36,9 +36,9 @@ vi.mock('./useAiUsageLog', async (importOriginal) => {
           outputTokens: 500,
           fallbacks: 2,
           errors: 0,
-          byModel: { 'claude-sonnet-5-5': 12 },
+          byModel: { 'claude-sonnet-5-6': 12 },
           tokensByModel: {
-            'claude-sonnet-5-5': { input: 1_000_000, output: 100_000 },
+            'claude-sonnet-5-6': { input: 1_000_000, output: 100_000 },
           },
         },
       },
@@ -56,14 +56,14 @@ describe('AiModelsPanel', () => {
   beforeEach(() => {
     updatePermission.mockReset();
     config = {
-      allowedModels: ['gemini-3.8-flash', 'claude-sonnet-5-5'],
-      integrationModels: { quiz: 'claude-sonnet-5-5' },
+      allowedModels: ['gemini-3.8-flash', 'claude-sonnet-5-6'],
+      integrationModels: { quiz: 'claude-sonnet-5-6' },
     };
   });
 
   it('lists every AI feature with its model and usage', () => {
     render(<AiModelsPanel />);
-    expect(modelSelect('Quiz generation')).toHaveValue('claude-sonnet-5-5');
+    expect(modelSelect('Quiz generation')).toHaveValue('claude-sonnet-5-6');
     expect(screen.getByText(/12 calls/)).toBeInTheDocument();
     expect(screen.getByText(/2 fell back/)).toBeInTheDocument();
     expect(
@@ -71,28 +71,49 @@ describe('AiModelsPanel', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows and saves picks of a retired Claude model as its replacement', () => {
+    config = {
+      allowedModels: ['gemini-3.8-flash', 'claude-sonnet-5-5'],
+      integrationModels: { quiz: 'claude-sonnet-5-5' },
+    };
+    render(<AiModelsPanel />);
+    expect(modelSelect('Quiz generation')).toHaveValue('claude-sonnet-5-6');
+    fireEvent.change(modelSelect('PLC meeting notes'), {
+      target: { value: 'claude-sonnet-5-6' },
+    });
+    expect(updatePermission).toHaveBeenLastCalledWith('gemini-functions', {
+      config: expect.objectContaining({
+        allowedModels: ['gemini-3.8-flash', 'claude-sonnet-5-6'],
+        integrationModels: {
+          quiz: 'claude-sonnet-5-6',
+          'plc-meeting-summary': 'claude-sonnet-5-6',
+        },
+      }) as unknown,
+    });
+  });
+
   it('offers Claude only where it can read the input', () => {
     render(<AiModelsPanel />);
     const video = within(modelSelect('Video activity questions'));
     expect(
-      video.queryByRole('option', { name: 'Claude Sonnet 5.5' })
+      video.queryByRole('option', { name: 'Claude Sonnet 5.6' })
     ).toBeNull();
     const notes = within(modelSelect('PLC meeting notes'));
     expect(
-      notes.getByRole('option', { name: 'Claude Sonnet 5.5' })
+      notes.getByRole('option', { name: 'Claude Sonnet 5.6' })
     ).toBeInTheDocument();
   });
 
   it('saves a per-feature choice and clears it back to the default', () => {
     render(<AiModelsPanel />);
     fireEvent.change(modelSelect('PLC meeting notes'), {
-      target: { value: 'claude-sonnet-5-5' },
+      target: { value: 'claude-sonnet-5-6' },
     });
     expect(updatePermission).toHaveBeenLastCalledWith('gemini-functions', {
       config: expect.objectContaining({
         integrationModels: {
-          quiz: 'claude-sonnet-5-5',
-          'plc-meeting-summary': 'claude-sonnet-5-5',
+          quiz: 'claude-sonnet-5-6',
+          'plc-meeting-summary': 'claude-sonnet-5-6',
         },
       }) as unknown,
     });
@@ -108,7 +129,7 @@ describe('AiModelsPanel', () => {
     render(<AiModelsPanel />);
     fireEvent.click(screen.getByRole('button', { name: 'Allowed models' }));
     fireEvent.click(
-      screen.getByRole('menuitemcheckbox', { name: /Claude Sonnet 5\.5/ })
+      screen.getByRole('menuitemcheckbox', { name: /Claude Sonnet 5\.6/ })
     );
     expect(updatePermission).toHaveBeenLastCalledWith('gemini-functions', {
       config: expect.objectContaining({
@@ -199,7 +220,7 @@ describe('AiModelsPanel limit blur', () => {
 });
 
 describe('claudeCost', () => {
-  it('prices Claude tokens and ignores Gemini', () => {
+  it('prices Claude tokens, retired models included, and ignores Gemini', () => {
     expect(
       claudeCost({
         calls: 2,
@@ -209,10 +230,11 @@ describe('claudeCost', () => {
         errors: 0,
         byModel: {},
         tokensByModel: {
-          'claude-sonnet-5-5': { input: 1_000_000, output: 100_000 },
+          'claude-sonnet-5-6': { input: 1_000_000, output: 100_000 },
+          'claude-opus-5-5': { input: 1_000_000, output: 100_000 },
           'gemini-3.8-flash': { input: 5_000_000, output: 5_000_000 },
         },
       })
-    ).toBeCloseTo(3);
+    ).toBeCloseTo(9);
   });
 });
