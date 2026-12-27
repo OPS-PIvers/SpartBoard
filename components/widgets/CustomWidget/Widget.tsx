@@ -165,6 +165,24 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     const prev = prevStateRef.current;
     for (const [blockId, bs] of Object.entries(state)) {
       const prevBs = prev[blockId];
+      const seen = new Set(prevBs?.reached);
+      for (const entry of bs.reached ?? []) {
+        if (seen.has(entry)) continue;
+        const { value } = entry;
+        const events = [
+          `on-value-reach-${value}`,
+          `on-counter-reach-${value}`,
+          `on-score-reach-${value}`,
+        ];
+        for (const conn of activeGrid.connections) {
+          if (conn.sourceBlockId !== blockId || !events.includes(conn.event))
+            continue;
+          if (!conditionPasses(conn.condition, state)) continue;
+          if (conn.action === 'play-sound') playBeep();
+          if (conn.action === 'show-toast' && conn.actionPayload)
+            addToast(conn.actionPayload, 'info');
+        }
+      }
       if (
         prevBs &&
         prevBs.timerRemaining > 0 &&

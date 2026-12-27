@@ -1,38 +1,31 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Check, RotateCcw } from 'lucide-react';
 import { WidgetData, ScheduleConfig, ScheduleItem } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { resolveActiveSchedule } from '@/components/widgets/Schedule/utils';
 
 interface RemoteScheduleControlProps {
   widget: WidgetData;
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
 }
 
-const getActiveItems = (config: ScheduleConfig): ScheduleItem[] => {
-  if (config.schedules && config.schedules.length > 0) {
-    const today = new Date().getDay();
-    const active = config.schedules.find((s) => s.days.includes(today));
-    return active?.items ?? config.schedules[0]?.items ?? [];
-  }
-  return config.items ?? [];
-};
-
 export const RemoteScheduleControl: React.FC<RemoteScheduleControlProps> = ({
   widget,
   updateWidget,
 }) => {
   const config = widget.config as ScheduleConfig;
-  const items = useMemo(() => getActiveItems(config), [config]);
+  const active = resolveActiveSchedule(
+    config.schedules ?? [],
+    config.items ?? [],
+    new Date().getDay()
+  );
+  const items: ScheduleItem[] = active?.schedule.items ?? [];
 
   const toggleItem = (index: number) => {
-    if (config.schedules && config.schedules.length > 0) {
-      const today = new Date().getDay();
-      const scheduleIdx = config.schedules.findIndex((s) =>
-        s.days.includes(today)
-      );
-      const targetIdx = scheduleIdx >= 0 ? scheduleIdx : 0;
-      const updatedSchedules = config.schedules.map((s, si) => {
-        if (si !== targetIdx) return s;
+    if (!active) return;
+    if (!active.isLegacy) {
+      const updatedSchedules = (config.schedules ?? []).map((s) => {
+        if (s.id !== active.schedule.id) return s;
         return {
           ...s,
           items: s.items.map((it, ii) =>
@@ -69,10 +62,7 @@ export const RemoteScheduleControl: React.FC<RemoteScheduleControlProps> = ({
     }
   };
 
-  const doneCount = useMemo(
-    () => items.reduce((acc, i) => acc + (i.done ? 1 : 0), 0),
-    [items]
-  );
+  const doneCount = items.reduce((acc, i) => acc + (i.done ? 1 : 0), 0);
 
   return (
     <div className="flex flex-col h-full">

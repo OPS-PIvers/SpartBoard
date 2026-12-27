@@ -103,28 +103,32 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
 
       {state.status === 'error' && (
         <div className="space-y-2">
-          <div className="p-3 bg-red-50 rounded-lg border border-red-200 text-xs text-red-700">
-            <p className="font-semibold mb-1">{label('spotifyConnectError')}</p>
-            <p>{state.message}</p>
-            {state.message.toLowerCase().includes('403') && (
-              <p className="mt-2 text-xs text-red-600">
-                {label('spotifyWrongAccountPrefix')}{' '}
-                <span className="font-semibold">
-                  {label('spotifyDisconnect')}
-                </span>{' '}
-                {label('spotifyWrongAccountMiddle')}{' '}
-                <a
-                  href="https://accounts.spotify.com/logout"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline font-medium"
-                >
-                  accounts.spotify.com/logout
-                </a>{' '}
-                {label('spotifyWrongAccountSuffix')}
+          {disconnectWarning !== state.message && (
+            <div className="p-3 bg-red-50 rounded-lg border border-red-200 text-xs text-red-700">
+              <p className="font-semibold mb-1">
+                {label('spotifyConnectError')}
               </p>
-            )}
-          </div>
+              <p>{state.message}</p>
+              {state.message.toLowerCase().includes('403') && (
+                <p className="mt-2 text-xs text-red-600">
+                  {label('spotifyWrongAccountPrefix')}{' '}
+                  <span className="font-semibold">
+                    {label('spotifyDisconnect')}
+                  </span>{' '}
+                  {label('spotifyWrongAccountMiddle')}{' '}
+                  <a
+                    href="https://accounts.spotify.com/logout"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-medium"
+                  >
+                    accounts.spotify.com/logout
+                  </a>{' '}
+                  {label('spotifyWrongAccountSuffix')}
+                </p>
+              )}
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <Button
               type="button"
