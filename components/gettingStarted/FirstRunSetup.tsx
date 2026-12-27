@@ -1,5 +1,10 @@
 import React, { useEffect, useEffectEvent } from 'react';
-import { doc, setDoc } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  setDoc,
+  type DocumentData,
+} from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { DEFAULT_DOCK_TYPES } from '@/config/defaultDock';
 import { useAuth } from '@/context/useAuth';
@@ -7,6 +12,11 @@ import { useToolVisibility } from '@/context/useToolVisibility';
 import type { DockItem } from '@/types';
 import { logError } from '@/utils/logError';
 import { viewAsBlocksWrite } from '@/utils/viewAsTab';
+
+const hasSavedDock = (profile: DocumentData | undefined): boolean =>
+  profile?.dockInitialized !== false &&
+  (profile?.dockInitialized === true ||
+    (Array.isArray(profile?.dockItems) && profile.dockItems.length > 0));
 
 export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
   fallback,
@@ -18,19 +28,31 @@ export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
     const dockItems: DockItem[] = DEFAULT_DOCK_TYPES.filter((type) =>
       canAccessWidget(type)
     ).map((type) => ({ type: 'tool', toolType: type }));
+    let keepsSavedDock = false;
     if (user && !isAuthBypass && !viewAsBlocksWrite()) {
+      const profileRef = doc(db, 'users', user.uid, 'userProfile', 'profile');
       try {
-        await setDoc(
-          doc(db, 'users', user.uid, 'userProfile', 'profile'),
-          { dockItems, dockInitialized: true, setupCompleted: true },
-          { merge: true }
+        keepsSavedDock = hasSavedDock(
+          (await getDocFromServer(profileRef)).data()
         );
       } catch (err) {
-        logError('FirstRunSetup', err);
+        keepsSavedDock = true;
+        logError('FirstRunSetup.readProfile', err);
+      }
+      if (!keepsSavedDock && !signal.cancelled) {
+        try {
+          await setDoc(
+            profileRef,
+            { dockItems, dockInitialized: true, setupCompleted: true },
+            { merge: true }
+          );
+        } catch (err) {
+          logError('FirstRunSetup', err);
+        }
       }
     }
     if (signal.cancelled) return;
-    reorderDockItems(dockItems);
+    if (!keepsSavedDock) reorderDockItems(dockItems);
     await completeSetup();
   });
 

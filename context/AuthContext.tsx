@@ -81,6 +81,7 @@ import {
   canonicalizeBuildingIds,
   getBuildingGradeLevels,
 } from '@/config/buildings';
+import { firstBoardId } from '@/utils/starterBoard';
 import {
   bandsFromGrades,
   gradesFromBands,
@@ -410,6 +411,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   );
   const [profileLoaded, setProfileLoaded] = useState(isAuthBypass);
   const [setupCompleted, setSetupCompletedState] = useState(isAuthBypass);
+  const [returningCheckedUid, setReturningCheckedUid] = useState<string | null>(
+    null
+  );
+  const returningTeacherChecked =
+    isAuthBypass || (!!user && returningCheckedUid === user.uid);
   const [disableCloseConfirmation, setDisableCloseConfirmationState] =
     useState(false);
   const [remoteControlEnabled, setRemoteControlEnabledState] = useState(true);
@@ -1598,6 +1604,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!user) {
         driveProbedForUidRef.current = null;
         firestoreProbedForUidRef.current = null;
+        setReturningCheckedUid(null);
         setSelectedBuildingsState([]);
         setProfileLoaded(true);
         return;
@@ -1880,7 +1887,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         const [rootSnap, dashboardsSnap] = await Promise.all([
           getDoc(rootRef),
           getDocs(
-            query(collection(db, 'users', probeUid, 'dashboards'), limit(1))
+            query(collection(db, 'users', probeUid, 'dashboards'), limit(2))
           ),
         ]);
         if (firestoreProbedForUidRef.current !== probeUid) return;
@@ -1895,7 +1902,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
               )
             : [];
         const hasRootBuildings = rootBuildingsRaw.length > 0;
-        const hasDashboards = !dashboardsSnap.empty;
+        const hasDashboards = dashboardsSnap.docs.some(
+          (board) => board.id !== firstBoardId(probeUid)
+        );
 
         if (!hasRootBuildings && !hasDashboards) return;
 
@@ -1928,6 +1937,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
             uid: probeUid,
           });
         }
+      } finally {
+        setReturningCheckedUid(probeUid);
       }
     })();
   }, [user, profileLoaded, setupCompleted]);
@@ -3044,6 +3055,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       savePenColors,
       profileLoaded,
       setupCompleted,
+      returningTeacherChecked,
       completeSetup,
       disableCloseConfirmation,
       remoteControlEnabled,
@@ -3134,6 +3146,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       savePenColors,
       profileLoaded,
       setupCompleted,
+      returningTeacherChecked,
       completeSetup,
       disableCloseConfirmation,
       remoteControlEnabled,

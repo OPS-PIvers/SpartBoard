@@ -2414,6 +2414,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     if (
       !user ||
       emptyBoardsUidRef.current !== user.uid ||
+      emptyBoardsUnconfirmedRef.current ||
       migrated ||
       !roleResolved ||
       isStudentRole ||

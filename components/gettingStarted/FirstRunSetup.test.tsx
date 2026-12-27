@@ -1,16 +1,21 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 
 const h = vi.hoisted(() => ({
   order: [] as string[],
   setDoc: vi.fn((..._args: unknown[]) => Promise.resolve()),
+  readProfile: vi.fn(
+    (): Promise<{ data: () => Record<string, unknown> | undefined }> =>
+      Promise.resolve({ data: () => undefined })
+  ),
 }));
 
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/utils/viewAsTab', () => ({ viewAsBlocksWrite: () => false }));
 vi.mock('firebase/firestore', () => ({
   doc: () => ({}),
+  getDocFromServer: () => h.readProfile(),
   setDoc: (...args: unknown[]) => {
     h.order.push('write');
     return h.setDoc(...args);
@@ -35,6 +40,11 @@ vi.mock('@/context/useToolVisibility', () => ({
 const { FirstRunSetup } = await import('./FirstRunSetup');
 
 describe('FirstRunSetup', () => {
+  beforeEach(() => {
+    h.order.length = 0;
+    h.setDoc.mockClear();
+  });
+
   it('saves the default dock with setup done, then finishes setup, behind the loader', async () => {
     render(<FirstRunSetup fallback={<p>Loading</p>} />);
     expect(screen.getByText('Loading')).toBeInTheDocument();
@@ -49,5 +59,33 @@ describe('FirstRunSetup', () => {
     expect(written.dockInitialized).toBe(true);
     expect(written.dockItems.map((i) => i.toolType)).not.toContain('weather');
     expect(written.dockItems.map((i) => i.toolType)).toContain('clock');
+  });
+
+  it.each([
+    [
+      'a customized dock',
+      () =>
+        Promise.resolve({
+          data: () => ({ dockItems: [{ type: 'tool', toolType: 'dice' }] }),
+        }),
+    ],
+    [
+      'a dock emptied on purpose',
+      () =>
+        Promise.resolve({
+          data: () => ({ dockItems: [], dockInitialized: true }),
+        }),
+    ],
+    [
+      'a profile it cannot read',
+      () => Promise.reject(new Error('client is offline')),
+    ],
+  ])('leaves %s alone and still finishes setup', async (_name, read) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    h.readProfile.mockImplementationOnce(read);
+    render(<FirstRunSetup fallback={<p>Loading</p>} />);
+    await waitFor(() => expect(h.order).toContain('complete'));
+    expect(h.order).toEqual(['complete']);
+    expect(h.setDoc).not.toHaveBeenCalled();
   });
 });

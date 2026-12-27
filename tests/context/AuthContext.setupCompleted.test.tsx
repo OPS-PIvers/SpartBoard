@@ -94,6 +94,7 @@ interface FakeData {
   profile: Record<string, unknown> | null;
   rootUser: Record<string, unknown> | null;
   hasDashboard: boolean;
+  dashboardIds?: string[];
 }
 
 function installFirestoreFakes(data: FakeData): void {
@@ -132,9 +133,11 @@ function installFirestoreFakes(data: FakeData): void {
   });
 
   vi.mocked(firestore.getDocs).mockImplementation(() => {
+    const ids = data.dashboardIds ?? (data.hasDashboard ? ['board-1'] : []);
     return Promise.resolve({
-      empty: !data.hasDashboard,
-      size: data.hasDashboard ? 1 : 0,
+      empty: ids.length === 0,
+      size: ids.length,
+      docs: ids.map((id) => ({ id })),
     } as unknown as QuerySnap);
   });
 }
@@ -270,6 +273,53 @@ describe('AuthContext — setupCompleted resolution', () => {
       });
       await waitFor(() => {
         expect(getCtx().setupCompleted).toBe(true);
+      });
+    });
+
+    it('does not count the first board this account just made', async () => {
+      await mountWithFakes({
+        profile: null,
+        rootUser: null,
+        hasDashboard: true,
+        dashboardIds: ['first-board-test-uid'],
+      });
+      await waitFor(() => {
+        expect(getCtx().returningTeacherChecked).toBe(true);
+      });
+      expect(getCtx().setupCompleted).toBe(false);
+    });
+
+    it('counts another board beside the first board', async () => {
+      await mountWithFakes({
+        profile: null,
+        rootUser: null,
+        hasDashboard: true,
+        dashboardIds: ['first-board-test-uid', 'board-1'],
+      });
+      await waitFor(() => {
+        expect(getCtx().setupCompleted).toBe(true);
+      });
+    });
+
+    it('reports the check as pending until the probe reads finish', async () => {
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const data = { profile: null, rootUser: null, hasDashboard: false };
+      const mounted = mountWithFakes(data);
+      vi.mocked(firestore.getDocs).mockImplementation(async () => {
+        await held;
+        return { empty: true, size: 0, docs: [] } as unknown as QuerySnap;
+      });
+      await mounted;
+      expect(getCtx().returningTeacherChecked).toBe(false);
+      await act(async () => {
+        release();
+        await held;
+      });
+      await waitFor(() => {
+        expect(getCtx().returningTeacherChecked).toBe(true);
       });
     });
 

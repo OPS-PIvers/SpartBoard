@@ -121,6 +121,7 @@ const AppContent: React.FC = () => {
     signOut,
     canAccessFeature,
     globalPermissionsLoaded,
+    returningTeacherChecked,
   } = useAuth();
   const {
     loading: dashLoading,
@@ -184,7 +185,12 @@ const AppContent: React.FC = () => {
   }
 
   if (!setupCompleted) {
-    if (!globalPermissionsLoaded || isAdmin === null) return <FullPageLoader />;
+    if (
+      !returningTeacherChecked ||
+      !globalPermissionsLoaded ||
+      isAdmin === null
+    )
+      return <FullPageLoader />;
     return (
       <Suspense fallback={<FullPageLoader />}>
         <FirstRunSetup fallback={<FullPageLoader />} />

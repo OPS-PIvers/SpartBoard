@@ -289,6 +289,24 @@ describe('DashboardProvider boards listener', () => {
     expect(listens).toHaveLength(2);
   });
 
+  it('waits for the server when the list is empty only in the cache and the role is already known', async () => {
+    const { setAuth } = mount(teacher);
+    await step(() => latest().snapshot([], true));
+    await setAuth({ roleId: 'building_admin' });
+    await step(() => latest().snapshot([], true));
+    expect(firstBoardIds()).toEqual([]);
+    await step(() => latest().snapshot([]));
+    expect(firstBoardIds()).toEqual(['first-board-user-a']);
+  });
+
+  it('shows the boards and makes none when the server answers a cached empty list with boards', async () => {
+    mount(teacher);
+    await step(() => latest().snapshot([], true));
+    await step(() => latest().snapshot([board]));
+    expect(firstBoardIds()).toEqual([]);
+    expect(seen.current?.activeDashboard?.id).toBe('b1');
+  });
+
   it('makes no first board when an empty account turns out to be a student', async () => {
     const { setAuth } = mount();
     await step(() => latest().snapshot([]));
