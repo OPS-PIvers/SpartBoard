@@ -3,7 +3,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { First5GlobalConfig } from '@/types';
 import { DraftNumberField } from './DraftNumberField';
-import { computeCurrentDayNumber } from '@/utils/first5';
+import { computeCurrentDayNumber, ROLLOVER_HOUR } from '@/utils/first5';
 
 interface First5ConfigurationPanelProps {
   config: First5GlobalConfig;
@@ -16,12 +16,15 @@ export const First5ConfigurationPanel: React.FC<
   const activeDayNumber = config.activeDayNumber ?? 0;
   const referenceDate = config.referenceDate ?? '';
 
+  const now = new Date();
+  const afterRollover = new Date(now);
+  afterRollover.setHours(Math.max(now.getHours(), ROLLOVER_HOUR));
+
   const todaysDayNumber =
     activeDayNumber && referenceDate
-      ? computeCurrentDayNumber(activeDayNumber, referenceDate)
+      ? computeCurrentDayNumber(activeDayNumber, referenceDate, afterRollover)
       : null;
 
-  const now = new Date();
   const localTodayISO = new Date(
     now.getTime() - now.getTimezoneOffset() * 60000
   )
