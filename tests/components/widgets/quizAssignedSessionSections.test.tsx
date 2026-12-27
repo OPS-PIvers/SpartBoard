@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuizAssignment, QuizData, QuizMetadata } from '@/types';
+import { endKeptListeners } from '@/utils/keptListeners';
 import { bankSlotKey, type BankContent } from '@/utils/questionBanks';
 import { useQuizAssignedRows } from '@/components/widgets/QuizWidget/components/QuizAssignedTab';
 
@@ -63,6 +64,7 @@ const emitSections = (sections: object[]) =>
 
 describe('Assigned rows with session sections', () => {
   beforeEach(() => {
+    endKeptListeners();
     listeners.clear();
     access.sectionScoring = true;
   });
@@ -126,6 +128,7 @@ describe('Assigned rows with grade docs', () => {
     renderHook(() => useQuizAssignedRows(assignments, quizzes, load, []));
 
   beforeEach(() => {
+    endKeptListeners();
     listeners.clear();
     access.sectionScoring = false;
   });
@@ -217,6 +220,7 @@ describe('Assigned rows score with the copy the class was given', () => {
   ];
 
   beforeEach(() => {
+    endKeptListeners();
     listeners.clear();
     vi.clearAllMocks();
     access.sectionScoring = false;
@@ -327,6 +331,7 @@ describe('Assigned rows with a partly filled rubric', () => {
     });
 
   beforeEach(() => {
+    endKeptListeners();
     listeners.clear();
     access.sectionScoring = false;
   });

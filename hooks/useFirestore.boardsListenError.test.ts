@@ -35,4 +35,37 @@ describe('subscribeToDashboards', () => {
     expect(callback).not.toHaveBeenCalled();
     errorSpy.mockRestore();
   });
+
+  it('confirms a cached empty list with the server', () => {
+    type Snap = {
+      docs: unknown[];
+      metadata: { fromCache: boolean; hasPendingWrites: boolean };
+    };
+    const empty = (fromCache: boolean): Snap => ({
+      docs: [],
+      metadata: { fromCache, hasPendingWrites: false },
+    });
+    const stopMain = vi.fn();
+    const stopConfirm = vi.fn();
+    onSnapshotMock.mockReset();
+    onSnapshotMock
+      .mockReturnValueOnce(stopMain)
+      .mockReturnValueOnce(stopConfirm);
+    const { result } = renderHook(() => useFirestore('user-a'));
+    const callback = vi.fn();
+    const stop = result.current.subscribeToDashboards(callback);
+    const emit = onSnapshotMock.mock.calls[0]?.[1] as (s: Snap) => void;
+    emit(empty(true));
+    expect(onSnapshotMock.mock.calls[1]?.[1]).toEqual({
+      includeMetadataChanges: true,
+    });
+    const confirm = onSnapshotMock.mock.calls[1]?.[2] as (s: Snap) => void;
+    confirm(empty(true));
+    expect(callback).toHaveBeenCalledTimes(1);
+    confirm(empty(false));
+    expect(callback).toHaveBeenLastCalledWith([], false, new Set(), false);
+    expect(stopConfirm).toHaveBeenCalledTimes(1);
+    stop();
+    expect(stopMain).toHaveBeenCalledTimes(1);
+  });
 });

@@ -61,7 +61,7 @@ export interface WorkspaceViewProps {
     text: string;
     assigneeUid: string | null;
     dueDate: string;
-  }) => void;
+  }) => Promise<boolean> | void;
   onOpenDoc?: (id: string) => void;
   onAddDoc?: () => void;
 }
@@ -132,18 +132,27 @@ const AddActionItem: React.FC<{
   const [text, setText] = useState('');
   const [assignee, setAssignee] = useState('');
   const [due, setDue] = useState('');
-  const add = () => {
+  const add = async () => {
     if (!text.trim()) return;
-    onAdd({ text: text.trim(), assigneeUid: assignee || null, dueDate: due });
+    const sent = { text, due };
     setText('');
     setDue('');
+    const saved = await onAdd({
+      text: sent.text.trim(),
+      assigneeUid: assignee || null,
+      dueDate: sent.due,
+    });
+    if (saved === false) {
+      setText((now) => now || sent.text);
+      setDue((now) => now || sent.due);
+    }
   };
   return (
     <form
       className="mt-2 flex flex-wrap items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        add();
+        void add();
       }}
     >
       <input

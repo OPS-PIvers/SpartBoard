@@ -109,6 +109,7 @@ import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
 import { markFirstRun } from '@/utils/gettingStartedProgress';
 import { FIRST_BOARD_NAME, firstBoardId } from '@/utils/starterBoard';
+import { hasSavedDock } from '@/utils/savedDock';
 import {
   defaultBackgroundFor,
   firstBoardOnDefault,
@@ -1582,10 +1583,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           data && Array.isArray(data.dockItems) ? data.dockItems : null;
         const cloudLibrary =
           data && Array.isArray(data.libraryOrder) ? data.libraryOrder : null;
-        const cloudInitialized =
-          data && typeof data.dockInitialized === 'boolean'
-            ? data.dockInitialized
-            : null;
 
         if (cloudDock !== null) {
           setDockItems(cloudDock);
@@ -1619,11 +1616,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             JSON.stringify(cloudHidden)
           );
         }
-        const inferredInitialized =
-          cloudInitialized !== false &&
-          (cloudInitialized === true ||
-            (cloudDock !== null && cloudDock.length > 0));
-        if (inferredInitialized) {
+        if (hasSavedDock(data)) {
           setIsDockInitialized(true);
           localStorage.setItem('classroom_dock_initialized', 'true');
         }
@@ -2414,6 +2407,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     if (
       !user ||
       emptyBoardsUidRef.current !== user.uid ||
+      emptyBoardsUnconfirmedRef.current ||
       migrated ||
       !roleResolved ||
       isStudentRole ||

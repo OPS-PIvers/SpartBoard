@@ -8,7 +8,8 @@
  *
  * All writes use `{ merge: true }`. On a re-run, existing docs keep their user
  * counts, dates, domain status and student page settings. Seed values, building
- * admins, the building count and system roles are written every time.
+ * admins, the building count and system roles are written every time, except the
+ * permissions of a system role saved in the app (`permsEdited`).
  *
  * Usage:
  *   node scripts/setup-organization.js [--dry-run] [--seed <path>]
@@ -198,15 +199,20 @@ class Writer {
     this.queued = [];
   }
 
-  set(refPath, data, onCreate = {}) {
-    this.queued.push({ path: refPath, data, onCreate });
+  set(refPath, data, onCreate = {}, onExisting = () => data) {
+    this.queued.push({ path: refPath, data, onCreate, onExisting });
   }
 
   async resolve() {
     const resolved = await Promise.all(
-      this.queued.map(async ({ path, data, onCreate }) => {
-        const { exists } = await this.db.doc(path).get();
-        return { path, data: exists ? data : { ...onCreate, ...data } };
+      this.queued.map(async ({ path, data, onCreate, onExisting }) => {
+        const snap = await this.db.doc(path).get();
+        return {
+          path,
+          data: snap.exists
+            ? onExisting(snap.data())
+            : { ...onCreate, ...data },
+        };
       })
     );
     this.queued = resolved;
@@ -339,7 +345,13 @@ async function run() {
   }
 
   for (const role of SYSTEM_ROLES) {
-    writer.set(`organizations/${orgId}/roles/${role.id}`, role);
+    const { perms: _perms, ...withoutPerms } = role;
+    writer.set(
+      `organizations/${orgId}/roles/${role.id}`,
+      role,
+      {},
+      (existing) => (existing.permsEdited ? withoutPerms : role)
+    );
   }
 
   const studentPage = seed.studentPage ?? {};

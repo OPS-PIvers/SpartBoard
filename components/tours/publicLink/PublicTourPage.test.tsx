@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/require-await -- the fakes stand in for async calls */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicTourPage } from './PublicTourPage';
 
@@ -190,7 +190,7 @@ describe('PublicTourPage', () => {
     vi.stubGlobal('fetch', respond(200, tour));
     render(<PublicTourPage />);
     const page = await screen.findByTestId('public-tour');
-    expect(document.title).toBe('Post a grade');
+    await waitFor(() => expect(document.title).toBe('Post a grade'));
     expect(page).toHaveAttribute('data-print-flow');
   });
 

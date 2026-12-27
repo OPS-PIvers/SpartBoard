@@ -93,6 +93,8 @@ interface NotesBodyProps {
   plc: Plc;
   selectNoteId?: string | null;
   selectDocId?: string | null;
+  selectNoteRequest?: number;
+  selectDocRequest?: number;
   actionItemsHeading?: React.ReactNode;
 }
 
@@ -128,6 +130,8 @@ const NotesBodyInner: React.FC<
   plc,
   selectNoteId,
   selectDocId = null,
+  selectNoteRequest = 0,
+  selectDocRequest = 0,
   actionItemsHeading = null,
   recorder,
 }) => {
@@ -147,19 +151,18 @@ const NotesBodyInner: React.FC<
   const { docs, updateDoc, deleteDoc, restoreDoc } = usePlcDocs(plc.id);
   const noteGoogleDoc = usePlcNoteGoogleDoc(plc);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
-  const [appliedSelectDocId, setAppliedSelectDocId] = useState<string | null>(
-    null
-  );
+  const [appliedSelectDoc, setAppliedSelectDoc] = useState<string | null>(null);
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [addDocOpen, setAddDocOpen] = useState(false);
   const newMenuRef = useRef<HTMLDivElement>(null);
   useClickOutside(newMenuRef, () => setNewMenuOpen(false));
+  const docSelection = `${selectDocRequest}:${selectDocId}`;
   if (
     selectDocId != null &&
-    selectDocId !== appliedSelectDocId &&
+    docSelection !== appliedSelectDoc &&
     docs.some((d) => d.id === selectDocId)
   ) {
-    setAppliedSelectDocId(selectDocId);
+    setAppliedSelectDoc(docSelection);
     setSelectedDocId(selectDocId);
     setOpenPanel('actions');
   }
@@ -244,22 +247,25 @@ const NotesBodyInner: React.FC<
     }
   }
 
-  const [appliedSelectNoteId, setAppliedSelectNoteId] = useState<string | null>(
+  const [appliedSelectNote, setAppliedSelectNote] = useState<string | null>(
     null
   );
+  const noteSelection = `${selectNoteRequest}:${selectNoteId}`;
   if (
     selectNoteId != null &&
-    selectNoteId !== appliedSelectNoteId &&
+    noteSelection !== appliedSelectNote &&
     notes.some((n) => n.id === selectNoteId)
   ) {
-    setAppliedSelectNoteId(selectNoteId);
+    setAppliedSelectNote(noteSelection);
     const note = notes.find((n) => n.id === selectNoteId);
     if (note) {
       setSelectedDocId(null);
-      setSelectedId(note.id);
-      // eslint-disable-next-line react-hooks/refs -- seedDraft resets the baseline while adjusting state
-      seedDraft(note);
       setOpenPanel('actions');
+      if (note.id !== selectedId) {
+        setSelectedId(note.id);
+        // eslint-disable-next-line react-hooks/refs -- seedDraft resets the baseline while adjusting state
+        seedDraft(note);
+      }
     }
   }
 

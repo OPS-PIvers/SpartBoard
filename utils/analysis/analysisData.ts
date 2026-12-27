@@ -472,3 +472,23 @@ export function summarizeColumn(
       })),
   };
 }
+
+export function countTopOnEveryTarget(
+  students: readonly { uid: string }[],
+  targets: readonly { id: string }[],
+  proficiency: ProficiencyTable,
+  cutoff: number
+): { top: number; scored: number } {
+  let top = 0;
+  let scored = 0;
+  for (const s of students) {
+    const scores = targets.flatMap((t) => {
+      const p = proficiency.get(s.uid)?.get(t.id);
+      return p === undefined ? [] : [p];
+    });
+    if (scores.length === 0) continue;
+    scored += 1;
+    if (scores.every((p) => p >= cutoff)) top += 1;
+  }
+  return { top, scored };
+}

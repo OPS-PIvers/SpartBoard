@@ -3995,6 +3995,7 @@ export interface QuizSession
   sessionMode: QuizSessionMode;
   widgetKind?: QuizWidgetKind;
   currentQuestionIndex: number;
+  reachedQuestionIndex?: number;
   startedAt: number | null;
   endedAt: number | null;
   autoProgressAt?: number | null;

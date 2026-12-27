@@ -204,6 +204,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
     }
 
     setSaving(true);
+    let uploadedPath: string | null = null;
     try {
       let finalUrl = editExistingUrl ?? '';
       let finalPath = editExistingPath ?? '';
@@ -215,14 +216,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
         finalUrl = url;
         finalPath = storagePath;
         finalSize = editFile.size;
-
-        if (editExistingPath && editExistingPath !== storagePath) {
-          try {
-            await deleteAdminAsset(editExistingPath);
-          } catch {
-            // non-fatal
-          }
-        }
+        if (storagePath !== editExistingPath) uploadedPath = storagePath;
       }
 
       const id = editingId ?? crypto.randomUUID();
@@ -248,6 +242,12 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
           : Date.now(), // to sort correctly in query
       });
 
+      if (uploadedPath && editExistingPath) {
+        await deleteAdminAsset(editExistingPath).catch((err: unknown) =>
+          console.error('Failed to delete replaced PDF:', err)
+        );
+      }
+
       showMessage(
         'success',
         editingId ? 'PDF updated' : 'PDF published to library'
@@ -255,6 +255,11 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
       setView('list');
     } catch (err) {
       console.error(err);
+      if (uploadedPath) {
+        await deleteAdminAsset(uploadedPath).catch((cleanupError: unknown) =>
+          console.error('Failed to delete unsaved PDF:', cleanupError)
+        );
+      }
       showMessage('error', 'Save failed');
     } finally {
       setSaving(false);

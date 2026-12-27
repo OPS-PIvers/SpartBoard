@@ -114,4 +114,82 @@ describe('DriveStudentPhotosProvider save', () => {
     });
     expect(drive.files.size).toBe(0);
   });
+
+  const startSlowLoad = () => {
+    drive.files.set('old-file', 'stu-1');
+    const release = vi.fn<() => void>();
+    const gate = new Promise<void>((r) => {
+      release.mockImplementation(r);
+    });
+    const list = () =>
+      Promise.resolve(
+        [...drive.files].map(([id, key]) => ({
+          id,
+          appProperties: { [PHOTO_PROP]: key },
+        }))
+      );
+    let first = true;
+    drive.service = {
+      ...drive.service,
+      listAppFolderFiles: async () => {
+        if (!first) return list();
+        first = false;
+        const snapshot = await list();
+        await gate;
+        return snapshot;
+      },
+    };
+    render(
+      <DriveStudentPhotosProvider enabled>
+        <Probe />
+      </DriveStudentPhotosProvider>
+    );
+    return release;
+  };
+
+  it('deletes the old file when a photo is replaced while photos load', async () => {
+    const release = startSlowLoad();
+    await act(async () => {
+      await api.save('stu-1', new Blob(['a']), 'Ada');
+      release();
+    });
+    expect([...drive.files.keys()]).toEqual(['file-1']);
+  });
+
+  it('removes every stored photo for a student', async () => {
+    drive.files.set('old-a', 'stu-1');
+    drive.files.set('old-b', 'stu-1');
+    drive.files.set('other', 'stu-2');
+    drive.service = {
+      ...drive.service,
+      listAppFolderFiles: () =>
+        Promise.resolve(
+          [...drive.files].map(([id, key]) => ({
+            id,
+            appProperties: { [PHOTO_PROP]: key },
+          }))
+        ),
+    };
+    render(
+      <DriveStudentPhotosProvider enabled>
+        <Probe />
+      </DriveStudentPhotosProvider>
+    );
+    await waitFor(() => expect(api.status).toBe('ready'));
+    await act(async () => {
+      await api.remove('stu-1');
+    });
+    expect([...drive.files.keys()]).toEqual(['other']);
+  });
+
+  it('deletes the old file when photos finish loading during the upload', async () => {
+    const release = startSlowLoad();
+    await act(async () => {
+      const saving = api.save('stu-1', new Blob(['a']), 'Ada');
+      release();
+      await saving;
+    });
+    expect(api.status).toBe('ready');
+    expect([...drive.files.keys()]).toEqual(['file-1']);
+  });
 });

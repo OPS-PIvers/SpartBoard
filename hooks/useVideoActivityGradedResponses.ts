@@ -12,6 +12,7 @@ import {
   readVideoActivityGrade,
   type VideoActivityGradesByKey,
 } from '@/utils/readVideoActivityGrade';
+import { keptListeners, type KeptRelease } from '@/utils/keptListeners';
 import { logError } from '@/utils/logError';
 
 function logGradeReadError(
@@ -25,14 +26,22 @@ function logGradeReadError(
 
 export function subscribeVideoActivityGrades(
   sessionId: string,
-  onGrades: (grades: VideoActivityGradesByKey) => void
+  onGrades: (grades: VideoActivityGradesByKey) => void,
+  onError?: () => void
 ): () => void {
   return onSnapshot(
     collection(db, 'video_activity_sessions', sessionId, VA_GRADES_COLLECTION),
     (snap) => onGrades(new Map(snap.docs.map((d) => [d.id, d.data()]))),
-    (err) => logGradeReadError('subscribeVideoActivityGrades', err, sessionId)
+    (err) => {
+      logGradeReadError('subscribeVideoActivityGrades', err, sessionId);
+      onError?.();
+    }
   );
 }
+
+const subscribeKeptGrades = keptListeners<VideoActivityGradesByKey>(
+  (id, emit, fail) => subscribeVideoActivityGrades(id, emit, () => fail())
+);
 
 export function useVideoActivityGradesById(
   sessionIds: readonly string[]
@@ -41,7 +50,7 @@ export function useVideoActivityGradesById(
   const [byId, setById] = useState<Record<string, VideoActivityGradesByKey>>(
     {}
   );
-  const [subs] = useState(() => new Map<string, () => void>());
+  const [subs] = useState(() => new Map<string, KeptRelease>());
   useEffect(() => {
     const wanted = new Set(key ? key.split('|') : []);
     for (const [id, unsub] of subs)
@@ -53,7 +62,7 @@ export function useVideoActivityGradesById(
       if (subs.has(id)) continue;
       subs.set(
         id,
-        subscribeVideoActivityGrades(id, (grades) =>
+        subscribeKeptGrades(id, (grades) =>
           setById((prev) => ({ ...prev, [id]: grades }))
         )
       );
@@ -61,7 +70,7 @@ export function useVideoActivityGradesById(
   }, [key, subs]);
   useEffect(
     () => () => {
-      for (const unsub of subs.values()) unsub();
+      for (const unsub of subs.values()) unsub('linger');
       subs.clear();
     },
     [subs]

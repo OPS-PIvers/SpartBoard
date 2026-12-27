@@ -420,6 +420,32 @@ describe('PlcProvider presence heartbeat', () => {
     expect(ownPresenceWrites().length).toBeGreaterThan(afterHide);
   });
 
+  it('does not mark a hidden tab as online again', () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('visible');
+    const { rerender } = render(
+      <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="home">
+        <div />
+      </PlcProvider>
+    );
+    visibility.mockReturnValue('hidden');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const afterHide = ownPresenceWrites().length;
+    act(() => {
+      vi.advanceTimersByTime(180_000);
+    });
+    rerender(
+      <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="docs">
+        <div />
+      </PlcProvider>
+    );
+    visibility.mockRestore();
+    expect(ownPresenceWrites().length).toBe(afterHide);
+  });
+
   it('clears presence on pagehide', () => {
     render(
       <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="home">

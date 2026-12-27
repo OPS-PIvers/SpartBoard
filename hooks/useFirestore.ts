@@ -715,8 +715,28 @@ export const useFirestore = (
         return () => {
           /* no-op */
         };
-      return onSnapshot(
-        query(dashboardsRef, orderBy('createdAt', 'desc')),
+      const boardsQuery = query(dashboardsRef, orderBy('createdAt', 'desc'));
+      let stopConfirming: (() => void) | null = null;
+      const endConfirming = () => {
+        stopConfirming?.();
+        stopConfirming = null;
+      };
+      const confirmEmptyList = () => {
+        stopConfirming ??= onSnapshot(
+          boardsQuery,
+          { includeMetadataChanges: true },
+          (snapshot) => {
+            const { fromCache, hasPendingWrites } = snapshot.metadata;
+            if (fromCache || hasPendingWrites) return;
+            endConfirming();
+            if (snapshot.docs.length === 0)
+              callback([], false, new Set(), false);
+          },
+          () => endConfirming()
+        );
+      };
+      const stopListening = onSnapshot(
+        boardsQuery,
         (snapshot) => {
           const dashboards = snapshot.docs.map(
             (doc) => ({ ...doc.data(), id: doc.id }) as Dashboard
@@ -732,6 +752,8 @@ export const useFirestore = (
             pendingIds,
             snapshot.metadata.fromCache
           );
+          if (dashboards.length === 0 && snapshot.metadata.fromCache)
+            confirmEmptyList();
         },
         (error) => {
           logError('useFirestore.subscribeToDashboards', error, {
@@ -740,6 +762,10 @@ export const useFirestore = (
           onError?.();
         }
       );
+      return () => {
+        endConfirming();
+        stopListening();
+      };
     },
     [dashboardsRef]
   );

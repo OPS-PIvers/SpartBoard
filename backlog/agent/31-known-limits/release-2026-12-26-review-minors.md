@@ -1,0 +1,7 @@
+- Release 2026.12.26 review (#8321), left as they are:
+  - A SpartBoard tab left open across a deploy needs a refresh before a live tour, a notebook file drop or a rubric AI read works, because `loadOptionalChunk` skips the automatic reload. No work is lost.
+  - A student page whose code fails to load twice within 5 minutes keeps showing the loader (`utils/pageOnceLoaded.ts`). It was a blank page before.
+  - A sub share's class list is a snapshot (#8296). Students added later reach the sub when the teacher presses Update. Shares made before 2026.12.26 keep their old Drive access until they end.
+  - If Drive refuses the class list write but answers the permission calls, the sub keeps the earlier copy with no message (`utils/subShareRosterCopies.ts`). A copy the teacher moved to the Drive trash is reused until the next share.
+  - Turning Google Tasks sync off and on does not bring back tasks deleted by hand in Google (`google-tasks-sync`, admin preview).
+  - A PR into `dev-paul` that is retargeted to `main` keeps its partial test result. The production deploy notices and reruns every check first.
