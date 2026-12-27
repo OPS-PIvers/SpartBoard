@@ -1,4 +1,4 @@
-import { doc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import type {
@@ -10,6 +10,11 @@ import type {
   StudentTargetRef,
 } from '@/types';
 import { audienceSessionFields } from '@/utils/staffAudience';
+import {
+  GL_CONTENT_COLLECTION,
+  GL_CONTENT_DOC,
+} from '@/utils/guidedLearningSessionContent';
+import { GL_SESSIONS_COLLECTION } from '@/utils/studentResultsPublish';
 import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import { buildPeriodGate, DEFAULT_PERIOD_PLAN } from '@/utils/periodPlan';
 import {
@@ -81,6 +86,29 @@ export interface GuidedLearningAssignOptions {
   onAssigned?: () => void;
 }
 
+async function discardSession(
+  sessionId: string,
+  hasContent: boolean
+): Promise<void> {
+  if (isSandboxId(sessionId)) return;
+  try {
+    if (hasContent) {
+      await deleteDoc(
+        doc(
+          db,
+          GL_SESSIONS_COLLECTION,
+          sessionId,
+          GL_CONTENT_COLLECTION,
+          GL_CONTENT_DOC
+        )
+      );
+    }
+    await deleteDoc(doc(db, GL_SESSIONS_COLLECTION, sessionId));
+  } catch (err) {
+    console.warn('[GuidedLearning] Failed to remove the session:', err);
+  }
+}
+
 export async function assignGuidedLearning(
   deps: GuidedLearningAssignDeps,
   data: GuidedLearningSet,
@@ -131,7 +159,6 @@ export async function assignGuidedLearning(
     periodGate
   );
   const sessionId = url.split('/').pop() ?? '';
-  options?.onSessionCreated?.(sessionId);
   if (!sessionId) return { url, sessionId };
   try {
     await deps.createAssignment({
@@ -151,10 +178,13 @@ export async function assignGuidedLearning(
       answerKeys: answerKeysForSteps(data.steps),
       stepTargets: stepTargetsForSteps(data.steps),
     });
-    options?.onAssigned?.();
   } catch (err) {
     console.warn('[GuidedLearning] Failed to record assignment:', err);
+    await discardSession(sessionId, !!periodGate?.periodAccess);
+    throw err;
   }
+  options?.onSessionCreated?.(sessionId);
+  options?.onAssigned?.();
   const payload = mixed
     ? buildMixedTargetsPayload(undefined, mixed)
     : buildSetAssignmentTargetsPayload(undefined, expandedTargeting);

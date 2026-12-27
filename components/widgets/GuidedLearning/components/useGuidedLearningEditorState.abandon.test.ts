@@ -37,7 +37,7 @@ describe('abandonUploads', () => {
       useGuidedLearningEditorState({ existingSet: null })
     );
     const file = new File(['x'], 'slide.png', { type: 'image/png' });
-    let upload: Promise<void> = Promise.resolve();
+    let upload: Promise<unknown> = Promise.resolve();
     act(() => {
       upload = result.current.uploadFromFiles([file]);
     });

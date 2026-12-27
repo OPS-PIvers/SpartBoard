@@ -135,14 +135,14 @@ export interface GuidedLearningEditorController extends EditorHistoryApi {
   setCurrentImageIndex: (next: number) => void;
   uploading: boolean;
   uploadProgress: SlideUploadProgress | null;
-  uploadFromFiles: (files: File[]) => Promise<void>;
+  uploadFromFiles: (files: File[]) => Promise<number>;
   abandonUploads: () => void;
   uploadFromClipboard: () => Promise<void>;
   addCapturedMedia: (
     blob: Blob,
     kind: GuidedLearningMediaKind,
     baseName: string
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   deleteImage: (index: number, tag?: object) => void;
   replaceSlideImage: (index: number, blob: Blob | File) => Promise<boolean>;
   replaceSlideFromFile: (index: number, file: File) => Promise<boolean>;
@@ -419,8 +419,9 @@ export function useGuidedLearningEditorState({
 
   const uploadFromFiles = useCallback(
     async (files: File[]) => {
-      if (!user || files.length === 0) return;
+      if (!user || files.length === 0) return 0;
       setImageError('');
+      let added = 0;
 
       const errors: string[] = [];
       const issues: SlideUploadIssue[] = [];
@@ -454,10 +455,16 @@ export function useGuidedLearningEditorState({
                     prev ? { ...prev, percent } : prev
                   )
               );
-              if (!discardIfAbandoned(url)) appendSlides([url], ['video']);
+              if (!discardIfAbandoned(url)) {
+                appendSlides([url], ['video']);
+                added++;
+              }
             } else {
               const url = await uploadSlideImage(user.uid, file);
-              if (url) appendSlides([url], ['image']);
+              if (url) {
+                appendSlides([url], ['image']);
+                added++;
+              }
             }
           } catch (err) {
             console.error('[GuidedLearningEditor] Slide upload failed:', err);
@@ -474,6 +481,7 @@ export function useGuidedLearningEditorState({
       }
       if (errors.length > 0) setImageError(errors.join(' '));
       if (issues.length > 0) onUploadIssuesRef.current?.(issues);
+      return added;
     },
     [
       user,
@@ -518,7 +526,7 @@ export function useGuidedLearningEditorState({
       const file = new File([blob], `${baseName}.${ext}`, {
         type: blob.type || (kind === 'video' ? 'video/webm' : 'image/png'),
       });
-      await uploadFromFiles([file]);
+      return (await uploadFromFiles([file])) > 0;
     },
     [uploadFromFiles]
   );
